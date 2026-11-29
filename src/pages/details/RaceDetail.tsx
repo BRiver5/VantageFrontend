@@ -15,14 +15,12 @@ import {
   Languages,
   Mountain,
   Ruler,
-  Star,
   Users,
   VenetianMask,
   Waves,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import {
-  ABILITY_RU,
   getSubraces,
   isFramedArt,
   originImage,
@@ -44,7 +42,7 @@ import { WorldBackdrop } from '../../creature/CreatureStage'
 import { useBookWorld, type BookWorld } from '../../worldArt'
 import { splitRaceArticle } from '../../raceArticle'
 import { Img } from '../../media'
-import { Chip, DetailSection, DetailShell, Rich, DetailTopline, ListBackLink } from './shared'
+import { Chip, DetailSection, Rich, DetailTopline, ListBackLink } from './shared'
 import { useBookRef, useOne } from './hooks'
 import { countLabel, plural } from '../../lib/plural'
 import { ElementEditionToggle } from '../../editions/EditionControls'
@@ -66,6 +64,53 @@ function RaceDetailPortrait({ src, alt }: { src: string | null; alt: string }) {
         <VenetianMask className="class-detail-fallback" aria-hidden="true" />
       )}
     </div>
+  )
+}
+
+/**
+ * Карточка подрасы: фигура в полный рост в золотом ореоле, под ней — плашка
+ * с названием, прибавками и началом описания. Без арта подрасы — арт расы.
+ */
+function SubraceCard({ sr, parent, href }: { sr: Subrace; parent: Race | null; href?: string }) {
+  const [broken, setBroken] = useState(false)
+  const art = originImage(parent, sr)
+  const framed = isFramedArt(art)
+  const speed = sr.speed_bonus > 0 ? `+${sr.speed_bonus} фт.` : sr.speed != null && sr.speed !== parent?.speed ? `${sr.speed} фт.` : null
+  const body = (
+    <>
+      <div className={`subrace-card-visual${framed ? ' is-framed' : ''}`}>
+        <span className="subrace-card-aura" aria-hidden="true" />
+        <span className="subrace-card-ring" aria-hidden="true" />
+        {art && !broken ? (
+          <Img src={art} alt={sr.subrace_name} loading="lazy" onError={() => setBroken(true)} />
+        ) : (
+          <VenetianMask className="subrace-card-fallback" aria-hidden="true" />
+        )}
+      </div>
+      <div className="subrace-card-panel">
+        <h3 className="subrace-card-name">{sr.subrace_name}</h3>
+        <RaceBoosts info={boostInfo(sr)} />
+        {(sr.darkvision_override != null || speed) && (
+          <div className="card-chips subrace-card-chips">
+            {speed && <Chip icon={Footprints}>скорость {speed}</Chip>}
+            {sr.darkvision_override != null && <Chip icon={Eye}>тьма {sr.darkvision_override} фт.</Chip>}
+          </div>
+        )}
+        <TermDesc text={sr.traits ?? sr.description} className="card-desc subrace-card-desc" />
+        {href && (
+          <span className="subrace-card-go">
+            подробнее <ArrowRight aria-hidden="true" />
+          </span>
+        )}
+      </div>
+    </>
+  )
+  return href ? (
+    <Link to={href} className="subrace-card">
+      {body}
+    </Link>
+  ) : (
+    <div className="subrace-card">{body}</div>
   )
 }
 
@@ -199,34 +244,9 @@ export function RaceDetailBody({
       {!embedded && subraces.length > 0 && (
         <DetailSection title={`Подрасы — ${subraces.length}`}>
           <div className="subrace-grid">
-            {subraces.map((sr) => {
-              const body = (
-                <>
-                  <span className="subrace-card-name">{sr.subrace_name}</span>
-                  <RaceBoosts info={boostInfo(sr)} />
-                  {(sr.darkvision_override != null || sr.speed_bonus > 0) && (
-                    <div className="card-chips">
-                      {sr.speed_bonus > 0 && <Chip icon={Footprints}>скорость +{sr.speed_bonus} фт.</Chip>}
-                      {sr.darkvision_override != null && <Chip icon={Eye}>тьма {sr.darkvision_override} фт.</Chip>}
-                    </div>
-                  )}
-                  <TermDesc text={sr.traits ?? sr.description} className="card-desc subrace-card-desc" />
-                </>
-              )
-              // в конструкторе подраса выбирается следующим шагом — без перехода
-              return embedded ? (
-                <div key={sr.id} className="subrace-card">
-                  {body}
-                </div>
-              ) : (
-                <Link key={sr.id} to={editionLink(`/subraces/${sr.id}`, sr)} className="subrace-card">
-                  {body}
-                  <span className="subrace-card-go">
-                    подробнее <ArrowRight aria-hidden="true" />
-                  </span>
-                </Link>
-              )
-            })}
+            {subraces.map((sr) => (
+              <SubraceCard key={sr.id} sr={sr} parent={r} href={editionLink(`/subraces/${sr.id}`, sr)} />
+            ))}
           </div>
         </DetailSection>
       )}
@@ -282,8 +302,18 @@ export function SubraceDetailPage() {
   const { data: sr, error } = useOne<Subrace>('subraces', id)
   // раса — той же редакции, что и подраса
   const editionLink = useEditionLink('races')
+  const subraceLink = useEditionLink('subraces')
   const book = useBookRef(sr?.book_source_id)
   const { data: parent } = useOne<Race>('races', sr?.parent_race_id)
+  // фоном — арт мира книги подрасы (или её расы)
+  const world = useBookWorld(sr?.book_source_id ?? parent?.book_source_id)
+  // соседние ветви той же расы — внизу страницы
+  const edition = useRecordEdition('subraces', sr)
+  const [siblings, setSiblings] = useState<Subrace[]>([])
+  useEffect(() => {
+    setSiblings([])
+    if (sr?.parent_race_id) getSubraces(sr.parent_race_id, edition).then(setSiblings).catch(() => {})
+  }, [sr?.parent_race_id, edition])
   const article = useMemo(
     () =>
       sr && parent && isHtmlDescription(parent.description)
@@ -294,36 +324,71 @@ export function SubraceDetailPage() {
   if (error) return <p className="status-line is-error">Подраса не найдена: {error}</p>
   if (!sr) return <p className="status-line">Изучаем родословную…</p>
 
-  const abilities = Object.entries(sr.increase_ability_scores ?? {})
-    .map(([k, v]) => `${ABILITY_RU[k] ?? k} +${v}`)
-    .join(', ')
-  const speeds = [
-    sr.speed_bonus ? `скорость +${sr.speed_bonus} фт.` : null,
-    sr.flight_speed > 0 && `полёт ${sr.flight_speed} фт.`,
-    sr.swimming_speed > 0 && `плавание ${sr.swimming_speed} фт.`,
-    sr.climbing_speed > 0 && `лазание ${sr.climbing_speed} фт.`,
-  ].filter(Boolean).join(', ')
+  const others = siblings.filter((o) => o.id !== sr.id)
   const showTraits = sr.traits && sr.traits !== sr.description
+  // факты подрасы поверх расы: что подраса не меняет — берём у расы
+  const baseSpeed = sr.speed ?? parent?.speed ?? null
+  const speed = baseSpeed != null ? baseSpeed + (sr.speed_bonus ?? 0) : null
+  const darkvision = sr.darkvision_override ?? parent?.darkvision ?? null
+  const flight = sr.flight_speed || parent?.flight_speed || 0
+  const swim = sr.swimming_speed || parent?.swimming_speed || 0
+  const climb = sr.climbing_speed || parent?.climbing_speed || 0
+  const languages = [...new Set([...(parent?.languages ?? []), ...(sr.extra_languages ?? [])])]
+  const backHref = editionLink(`/races/${sr.parent_race_id}`, sr)
 
   return (
-    <DetailShell
-      reviews={{ entity: 'subraces', id: sr.id }}
-      edition={<ElementEditionToggle resource="subraces" id={sr.id} record={sr} />}
-      backTo={editionLink(`/races/${sr.parent_race_id}`, sr)}
-      backLabel={parent ? `к расе «${parent.race_name}»` : 'к расе'}
-      kicker="подраса"
-      title={sr.subrace_name}
-      image={originImage(parent, sr)}
-      imageIcon={Users}
-      chips={
-        <>
-          <SourceBadge book={book} />
-          {abilities && <Chip icon={Star}>{abilities}</Chip>}
-          {sr.darkvision_override != null && <Chip icon={Eye}>тёмное зрение {sr.darkvision_override} фт.</Chip>}
-          {speeds && <Chip icon={Footprints}>{speeds}</Chip>}
-        </>
-      }
-    >
+    <section className={`book-page race-detail-page subrace-detail-page${world ? ' has-world' : ''}`}>
+      {world && <WorldBackdrop art={world.art} />}
+      <DetailTopline edition={<ElementEditionToggle resource="subraces" id={sr.id} record={sr} />}>
+        <Link to={backHref} className="back-link">
+          <ArrowLeft aria-hidden="true" /> {parent ? `к расе «${parent.race_name}»` : 'к расе'}
+        </Link>
+      </DetailTopline>
+
+      <header className="race-detail-hero">
+        <div className="race-detail-stage">
+          <div className="race-detail-aura" aria-hidden="true" />
+          <div className="race-detail-ring" aria-hidden="true" />
+          <RaceDetailPortrait src={originImage(parent, sr)} alt={sr.subrace_name} />
+
+          <div className="class-detail-meta race-detail-meta">
+            <h1 className="class-detail-name-plate race-detail-name-plate">{sr.subrace_name}</h1>
+            <div className="race-detail-tags">
+              <span className="race-detail-kind">подраса</span>
+              {parent && (
+                <Link to={backHref} className="chip chip--link">
+                  <VenetianMask aria-hidden="true" /> {parent.race_name}
+                </Link>
+              )}
+              <SourceBadge book={book} />
+            </div>
+            <RaceBoosts info={boostInfo(sr)} className="race-detail-boosts" />
+          </div>
+        </div>
+      </header>
+
+      <Divider />
+
+      <div className="race-facts">
+        <RaceFact icon={Ruler} label="Размер" value={sizeRu(sr.size ?? parent?.size)} />
+        <RaceFact icon={Footprints} label="Скорость" value={speed != null ? `${speed} фт.` : null} />
+        <RaceFact icon={Eye} label="Тёмное зрение" value={darkvision ? `${darkvision} фт.` : parent ? 'нет' : null} />
+        <RaceFact icon={Feather} label="Полёт" value={flight > 0 ? `${flight} фт.` : null} />
+        <RaceFact icon={Waves} label="Плавание" value={swim > 0 ? `${swim} фт.` : null} />
+        <RaceFact icon={Mountain} label="Лазание" value={climb > 0 ? `${climb} фт.` : null} />
+      </div>
+
+      {languages.length > 0 && (
+        <div className="race-langs">
+          <span className="race-langs-label">
+            <Languages aria-hidden="true" /> Языки
+          </span>
+          <div className="card-chips">
+            {languages.map((l) => <Chip key={l} icon={Users}>{l}</Chip>)}
+          </div>
+        </div>
+      )}
+
       {article && (
         <section className="detail-section">
           <ClassArticle html={article} cutSubclasses={false} backLabel={sr.subrace_name} />
@@ -339,14 +404,19 @@ export function SubraceDetailPage() {
           <Rich text={structureTraitText(sr.traits)} />
         </DetailSection>
       )}
-      {sr.extra_languages && sr.extra_languages.length > 0 && (
-        <DetailSection title="Дополнительные языки">
-          <div className="card-chips">
-            {sr.extra_languages.map((l) => <Chip key={l} icon={Users}>{l}</Chip>)}
+
+      {others.length > 0 && (
+        <DetailSection title={parent ? `Другие подрасы — ${parent.race_name}` : 'Другие подрасы'}>
+          <div className="subrace-grid">
+            {others.map((o) => (
+              <SubraceCard key={o.id} sr={o} parent={parent} href={subraceLink(`/subraces/${o.id}`, o)} />
+            ))}
           </div>
         </DetailSection>
       )}
-    </DetailShell>
+
+      <ReviewsPanel entity="subraces" id={sr.id} />
+    </section>
   )
 }
 

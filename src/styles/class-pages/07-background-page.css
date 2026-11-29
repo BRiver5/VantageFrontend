@@ -278,42 +278,158 @@
   }
 }
 
-/* подрасы — карточки-ссылки без арта (картинок у подрас нет) */
+/* подрасы — карточки с фигурой в полный рост: ореол и кольцо, как на странице расы */
 .subrace-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(282px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 20px;
 }
 
 .subrace-card {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 17px 20px 15px;
   text-decoration: none;
   border: 1px solid transparent;
   background:
-    linear-gradient(var(--panel), var(--panel)) padding-box,
-    linear-gradient(160deg, rgb(var(--gold-2-rgb) / 0.45), rgb(var(--silver-1-rgb) / 0.2) 45%, rgb(var(--silver-1-rgb) / 0.55)) border-box;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+    linear-gradient(180deg, rgb(var(--bg-0-rgb) / 0.35), var(--panel) 46%) padding-box,
+    linear-gradient(165deg, rgb(var(--gold-2-rgb) / 0.55), rgb(var(--silver-1-rgb) / 0.16) 42%, rgb(var(--silver-1-rgb) / 0.2) 70%, rgb(var(--gold-2-rgb) / 0.45)) border-box;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 .subrace-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 18px rgb(var(--gold-2-rgb) / 0.14);
+  transform: translateY(-4px);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55), 0 0 26px rgb(var(--gold-2-rgb) / 0.16);
+}
+
+/* сцена фигуры */
+.subrace-card-visual {
+  position: relative;
+  height: 290px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+.subrace-card-aura {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 52%;
+  width: 118%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgb(var(--gold-2-rgb) / 0.3) 0%,
+    rgba(150, 116, 44, 0.14) 36%,
+    transparent 66%
+  );
+  transition: opacity 0.3s ease, transform 0.4s ease;
+  opacity: 0.8;
+}
+.subrace-card-ring {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 44%;
+  width: 72%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.28);
+  border-radius: 50%;
+  box-shadow: inset 0 0 40px rgb(var(--gold-2-rgb) / 0.08);
+  transition: transform 0.5s ease, border-color 0.3s ease;
+}
+.subrace-card-ring::before {
+  content: '';
+  position: absolute;
+  inset: 9%;
+  border: 1px solid rgb(var(--silver-2-rgb) / 0.16);
+  border-radius: 50%;
+}
+.subrace-card-visual > img {
+  position: relative;
+  height: 96%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.6));
+  transform-origin: center bottom;
+  transition: transform 0.35s ease, filter 0.35s ease;
+  /* ноги фигуры мягко уходят в плашку */
+  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 82%, transparent 100%);
+}
+/* картинка с фоном (не вырезанная фигура) — в арочную рамку */
+.subrace-card-visual.is-framed { padding: 18px 18px 0; }
+.subrace-card-visual.is-framed > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  border-radius: 999px 999px 0 0;
+  filter: none;
+}
+.subrace-card-fallback {
+  width: 34%;
+  height: auto;
+  margin: auto;
+  color: rgb(var(--gold-2-rgb) / 0.4);
+  stroke-width: 0.85;
+}
+.subrace-card:hover .subrace-card-aura { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+.subrace-card:hover .subrace-card-ring { transform: translate(-50%, -50%) rotate(25deg) scale(1.04); border-color: rgb(var(--gold-2-rgb) / 0.45); }
+.subrace-card:hover .subrace-card-visual > img {
+  transform: scale(1.04);
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 14px rgb(var(--gold-2-rgb) / 0.22));
+}
+.subrace-card:hover .subrace-card-visual.is-framed > img { filter: brightness(1.05); }
+
+/* плашка под фигурой */
+.subrace-card-panel {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px 15px;
+  text-align: center;
+  border-top: 1px solid rgb(var(--gold-2-rgb) / 0.35);
+  background: linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.07), transparent 60%);
+}
+/* золотой ромб на стыке сцены и плашки */
+.subrace-card-panel::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--gold-2);
+  box-shadow: 0 0 10px rgb(var(--gold-2-rgb) / 0.6);
 }
 
 .subrace-card-name {
+  margin: 0;
   font-family: var(--font-display);
-  font-size: 1.12rem;
+  font-size: 1.14rem;
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--parchment);
   line-height: 1.2;
+  text-wrap: balance;
 }
+.subrace-card:hover .subrace-card-name { color: var(--gold-4); }
+.subrace-card-panel .race-boosts,
+.subrace-card-chips { justify-content: center; }
 
-.subrace-card-desc { -webkit-line-clamp: 3; font-size: 0.95rem; }
+.subrace-card-desc { -webkit-line-clamp: 3; font-size: 0.93rem; text-align: left; align-self: stretch; }
 
 .subrace-card-go {
   display: inline-flex;
@@ -329,6 +445,13 @@
 }
 .subrace-card-go svg { width: 14px; height: 14px; transition: transform 0.2s ease; }
 .subrace-card:hover .subrace-card-go svg { transform: translateX(4px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .subrace-card,
+  .subrace-card-aura,
+  .subrace-card-ring,
+  .subrace-card-visual > img { transition: none; }
+}
 
 @media (max-width: 700px) {
   .race-detail-stage { min-height: clamp(380px, 64vh, 520px); }
