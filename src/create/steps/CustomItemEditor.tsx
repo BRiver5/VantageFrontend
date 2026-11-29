@@ -47,11 +47,16 @@ export function valuesOf(it: InventoryItemInstance): CustomItemValues {
 /** Изменения снимка предмета по значениям формы (каталог не трогается) */
 export function applyValues(it: InventoryItemInstance, v: CustomItemValues): Partial<InventoryItemInstance> {
   const gallery = v.image ? [v.image] : []
+  // своё описание у каталожного предмета: сервер не хранит описание предметов со ссылкой на каталог
+  // (оно берётся из каталога) — такой предмет становится своим, со своим описанием
+  const ownText = v.description.trim() !== valuesOf(it).description.trim()
+  const ref = ownText ? { catalog_ref: null } : {}
   if (it.magic_item) {
-    return { magic_item: { ...it.magic_item, item_name: v.name, description: v.description, item_image_gallery: gallery } as Item }
+    return { ...ref, magic_item: { ...it.magic_item, item_name: v.name, description: v.description, item_image_gallery: gallery } as Item }
   }
   const eq = it.equipment as Equipment
   return {
+    ...ref,
     equipment: {
       ...eq,
       equipment_name: v.name,
