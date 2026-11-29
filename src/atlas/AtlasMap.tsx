@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { BookOpen, Crosshair, Eye, EyeOff, Hourglass, Search, X } from 'lucide-react'
-import { formatDR, getAtlasArticle, getEvents } from '../api/atlas'
+import { getAtlasArticle, getEvents } from '../api/atlas'
 import type { AtlasArticle, AtlasEvent, AtlasMap as MapData, AtlasMarker } from '../api/atlas'
 import { useAtlas, useWorldParams } from './AtlasContext'
 import { AtlasText, InfoboxCard, WikiSource } from './AtlasText'
@@ -225,7 +225,7 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
 }
 
 function PlaceCard({ place, color, layerName, onClose, onFocus }: { place: AtlasMarker; color?: string; layerName: string; onClose: () => void; onFocus: () => void }) {
-  const { world, go, pick } = useAtlas()
+  const { world, go, pick, fmtYear } = useAtlas()
   const { set } = useWorldParams()
   const [article, setArticle] = useState<AtlasArticle | null>(null)
   const [open, setOpen] = useState(false)
@@ -287,7 +287,7 @@ function PlaceCard({ place, color, layerName, onClose, onFocus }: { place: Atlas
               {events.items.map((ev) => (
                 <li key={ev.id}>
                   <button type="button" className="atlas-year-link" onClick={() => go({ kind: 'year', year: ev.year })}>
-                    {formatDR(ev.year)}
+                    {fmtYear(ev.year)}
                   </button>
                   <AtlasText src={pick(ev.text_ru, ev.text)} />
                 </li>

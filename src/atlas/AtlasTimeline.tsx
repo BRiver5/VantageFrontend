@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, Check, ChevronDown, Hourglass, MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
-import { formatDR, getEra, getEvents } from '../api/atlas'
+import { DALE_RECKONING, getEra, getEvents } from '../api/atlas'
 import type { AtlasEra, AtlasEvent, AtlasTimeline as TimelineData, AtlasYear } from '../api/atlas'
 import { useAtlas, useWorldParams } from './AtlasContext'
 import { AtlasText, WikiSource } from './AtlasText'
@@ -31,9 +31,11 @@ const CAT_COLORS: Record<string, string> = {
   abeir: '#c8977c',
 }
 
-function eraRange(e: AtlasEra): string {
-  const end = e.end == null ? 'наши дни' : formatDR(e.end)
-  return `${formatDR(e.start)} — ${end}`
+/** период эпохи: подпись из данных («ок. 100 лет до Расхождения») или годы в летоисчислении мира */
+function eraRange(e: AtlasEra, fmt: (y: number) => string): string {
+  if (e.range) return e.range
+  const end = e.end == null ? 'наши дни' : fmt(e.end)
+  return e.start == null ? end : `${fmt(e.start)} — ${end}`
 }
 
 export default function AtlasTimeline() {
@@ -43,7 +45,8 @@ export default function AtlasTimeline() {
 }
 
 function TimelineView({ data }: { data: TimelineData }) {
-  const { world, map, links, go, pick } = useAtlas()
+  const { world, map, links, go, pick, fmtYear } = useAtlas()
+  const calendar = world.calendar ?? DALE_RECKONING
   const { params, set } = useWorldParams()
   const yearParam = params.get('year')
   const year = yearParam != null && yearParam !== '' ? Number(yearParam) : null
@@ -172,7 +175,7 @@ function TimelineView({ data }: { data: TimelineData }) {
             >
               <span className="tl-era-dot" aria-hidden="true" />
               <span className="tl-era-name">{e.name_ru}</span>
-              <span className="tl-era-range">{eraRange(e)}</span>
+              <span className="tl-era-range">{eraRange(e, fmtYear)}</span>
             </button>
           ))}
         </div>
@@ -249,7 +252,7 @@ function TimelineView({ data }: { data: TimelineData }) {
             <span>
               {searching ? 'Найдено ' : ''}
               {countLabel(total, ['событие', 'события', 'событий'])}
-              {!searching && year != null && ` · с ${formatDR(year)}`}
+              {!searching && year != null && ` · с ${fmtYear(year)}`}
             </span>
             {year != null && !searching && (
               <button type="button" className="tl-link" onClick={() => set({ year: null, era })}>
@@ -270,10 +273,15 @@ function TimelineView({ data }: { data: TimelineData }) {
             <section key={y} className={`tl-year${y === year ? ' is-target' : ''}`} id={`year-${y}`}>
               <header className="tl-year-head">
                 <div className="tl-year-sticky">
-                  <span className="tl-year-num">
-                    {Math.abs(y) >= 10000 ? Math.abs(y).toLocaleString('ru-RU') : Math.abs(y)}
-                    <small>{y < 0 ? 'до ЛД' : 'ЛД'}</small>
-                  </span>
+                  {info?.label ? (
+                    // дата словами (до Расхождения): число — только порядок в летописи
+                    <span className="tl-year-num tl-year-num--label">{info.label}</span>
+                  ) : (
+                    <span className="tl-year-num">
+                      {Math.abs(y) >= 10000 ? Math.abs(y).toLocaleString('ru-RU') : Math.abs(y)}
+                      <small>{y < 0 ? calendar.before : calendar.after}</small>
+                    </span>
+                  )}
                   {info?.name && <span className="tl-year-name">{pick(info.name_ru, info.name)}</span>}
                 </div>
               </header>
@@ -320,7 +328,7 @@ function TimelineView({ data }: { data: TimelineData }) {
 }
 
 function EraIntro({ era, position }: { era: AtlasEra; position: string }) {
-  const { world, pick } = useAtlas()
+  const { world, pick, fmtYear } = useAtlas()
   const [full, setFull] = useState<AtlasEra | null>(null)
   const [open, setOpen] = useState(false)
   useEffect(() => {
@@ -338,7 +346,7 @@ function EraIntro({ era, position }: { era: AtlasEra; position: string }) {
         <h2 className="tl-era-title gold-text">{era.name_ru}</h2>
         <p className="tl-era-meta">
           <span>{era.title}</span>
-          <span>{eraRange(era)}</span>
+          <span>{eraRange(era, fmtYear)}</span>
           <span>{countLabel(era.years, ['год', 'года', 'лет'])} в летописи</span>
           <span>{countLabel(era.events, ['событие', 'события', 'событий'])}</span>
         </p>
@@ -358,7 +366,7 @@ function EraIntro({ era, position }: { era: AtlasEra; position: string }) {
           {full ? (
             <div className="atlas-article">
               <AtlasText src={pick(full.body_ru, full.body ?? '')} />
-              <WikiSource url={full.url} title={full.title} />
+              {full.url && <WikiSource url={full.url} title={full.title} />}
             </div>
           ) : (
             <p className="status-line">Открываем…</p>

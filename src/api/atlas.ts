@@ -11,9 +11,20 @@ export interface AtlasWorld {
   setting_en: string
   title_ru: string
   has: { map: boolean; timeline: boolean; lore: boolean }
+  /** летоисчисление мира: Экзандрия — «П.Р.» (после Расхождения); нет — Фаэрун, «ЛД» */
+  calendar?: AtlasCalendar
   counts: { markers: number; articles: number; events: number; eras: number; lore: number }
   sources: { name: string; url: string }[]
 }
+
+export interface AtlasCalendar {
+  after: string
+  before: string
+  name?: string
+}
+
+/** Летоисчисление Долин (Фаэрун) — по умолчанию */
+export const DALE_RECKONING: AtlasCalendar = { after: 'ЛД', before: 'до ЛД', name: 'Летоисчисление Долин' }
 
 export interface AtlasLayer {
   id: string
@@ -83,9 +94,11 @@ export interface AtlasEra {
   index: number
   title: string
   name_ru: string
-  start: number
+  /** подпись периода, если годы словами («ок. 100 лет до Расхождения») */
+  range?: string
+  start: number | null
   end: number | null
-  url: string
+  url: string | null
   summary: string
   body?: string
   summary_ru?: string
@@ -105,6 +118,8 @@ export interface AtlasYear {
   headline_ru?: string
   count: number
   cats: string[]
+  /** дата словами вместо числа («Незадолго до Бедствия»): у таких годов число — только порядок */
+  label?: string
 }
 
 export interface AtlasEvent {
@@ -161,7 +176,7 @@ export function getEvents(world: string, query: EventQuery): Promise<{ total: nu
   return request(`${base(world)}/timeline/events?${p}`)
 }
 
-/** Год DR для подписи: −339 → «339 до ЛД», 1358 → «1358 ЛД» */
-export function formatDR(year: number): string {
-  return year < 0 ? `${Math.abs(year).toLocaleString('ru-RU')} до ЛД` : `${year} ЛД`
+/** Год для подписи: −339 → «339 до ЛД», 1358 → «1358 ЛД»; у Экзандрии — «П.Р.» */
+export function formatDR(year: number, cal: AtlasCalendar = DALE_RECKONING): string {
+  return year < 0 ? `${Math.abs(year).toLocaleString('ru-RU')} ${cal.before}` : `${year} ${cal.after}`
 }

@@ -6,7 +6,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { getAtlasMap, getLoreIndex, getTimeline } from '../api/atlas'
+import { DALE_RECKONING, formatDR, getAtlasMap, getLoreIndex, getTimeline } from '../api/atlas'
 import type { AtlasMap, AtlasTimeline, AtlasWorld, LoreSection } from '../api/atlas'
 import { makeResolver, type LinkResolver, type LinkTarget } from './links'
 
@@ -29,6 +29,8 @@ interface AtlasState {
   setLang: (lang: AtlasLang) => void
   /** перевод, если он есть и выбран русский; иначе оригинал */
   pick: <T>(ru: T | null | undefined, en: T) => T
+  /** подпись года в летоисчислении мира; дата словами («Незадолго до Бедствия») — как есть */
+  fmtYear: (year: number) => string
 }
 
 const Ctx = createContext<AtlasState | null>(null)
@@ -129,9 +131,15 @@ export function AtlasProvider({ world, children }: { world: AtlasWorld; children
     [set],
   )
 
+  const fmtYear = useMemo(() => {
+    const labels = new Map((timeline?.years ?? []).filter((y) => y.label).map((y) => [y.year, y.label as string]))
+    const cal = world.calendar ?? DALE_RECKONING
+    return (year: number) => labels.get(year) ?? formatDR(year, cal)
+  }, [timeline, world.calendar])
+
   const value = useMemo(
-    () => ({ world, map, lore, timeline, error, links, go, lang, setLang, pick }),
-    [world, map, lore, timeline, error, links, go, lang, setLang, pick],
+    () => ({ world, map, lore, timeline, error, links, go, lang, setLang, pick, fmtYear }),
+    [world, map, lore, timeline, error, links, go, lang, setLang, pick, fmtYear],
   )
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
