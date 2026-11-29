@@ -132,10 +132,10 @@ export function AtlasProvider({ world, children }: { world: AtlasWorld; children
   )
 
   const fmtYear = useMemo(() => {
-    const labels = new Map((timeline?.years ?? []).filter((y) => y.label).map((y) => [y.year, y.label as string]))
+    const labels = new Map((timeline?.years ?? []).filter((y) => y.label).map((y) => [y.year, pick(y.label_ru, y.label as string)]))
     const cal = world.calendar ?? DALE_RECKONING
     return (year: number) => labels.get(year) ?? formatDR(year, cal)
-  }, [timeline, world.calendar])
+  }, [timeline, world.calendar, pick])
 
   const value = useMemo(
     () => ({ world, map, lore, timeline, error, links, go, lang, setLang, pick, fmtYear }),

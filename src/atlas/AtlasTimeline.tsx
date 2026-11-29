@@ -275,7 +275,7 @@ function TimelineView({ data }: { data: TimelineData }) {
                 <div className="tl-year-sticky">
                   {info?.label ? (
                     // дата словами (до Расхождения): число — только порядок в летописи
-                    <span className="tl-year-num tl-year-num--label">{info.label}</span>
+                    <span className="tl-year-num tl-year-num--label">{pick(info.label_ru, info.label)}</span>
                   ) : (
                     <span className="tl-year-num">
                       {Math.abs(y) >= 10000 ? Math.abs(y).toLocaleString('ru-RU') : Math.abs(y)}

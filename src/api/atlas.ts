@@ -120,6 +120,7 @@ export interface AtlasYear {
   cats: string[]
   /** дата словами вместо числа («Незадолго до Бедствия»): у таких годов число — только порядок */
   label?: string
+  label_ru?: string
 }
 
 export interface AtlasEvent {
