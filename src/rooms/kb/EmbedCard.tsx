@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { Backpack, Dices, Gem, Skull, Sparkles } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { getCachedEntity, getOne } from '../../api/catalog'
+import { getCachedEntity, getOne, isPartial } from '../../api/catalog'
 import { Img } from '../../media'
 import type { EmbedKind } from './mdparse'
 import { formatCopper } from './money'
@@ -77,7 +77,8 @@ export function EmbedCard({ kind, id }: { kind: CatalogKind; id: string }) {
   const [data, setData] = useState<Row | null>(() => (resource ? getCachedEntity<Row>(resource, id) : null))
   const [failed, setFailed] = useState(false)
   useEffect(() => {
-    if (!resource || data) return
+    // запись из облегчённого списка каталога — без описания: догружаем полную
+    if (!resource || (data && !isPartial(data))) return
     let alive = true
     getOne<Row>(resource, id).then(
       (d) => alive && setData(d),

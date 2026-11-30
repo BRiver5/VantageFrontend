@@ -89,7 +89,7 @@ function allOfEdition<T>(resource: string, edition: string): Promise<T[]> {
   const key = `${resource}:${edition}`
   let p = allCache.get(key)
   if (!p) {
-    p = fetchAll<T>(resource, { edition: edition as '2014' | '2024' }).catch((e: unknown) => {
+    p = fetchAll<T>(resource, { edition: edition as '2014' | '2024', view: 'card' }).catch((e: unknown) => {
       allCache.delete(key)
       throw e
     })
@@ -387,7 +387,7 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
 
     if (!cfg.noPaging && !activeSort && activeGroups.length === 0 && !query) {
       // поиск находит и записи другой редакции — после записей выбранной, с подписью
-      fetchPage<T>(cfg.resource, { skip: page * pageSize, limit: pageSize, q: query || undefined, edition, otherEditions: true })
+      fetchPage<T>(cfg.resource, { skip: page * pageSize, limit: pageSize, q: query || undefined, edition, otherEditions: true, view: 'card' })
         .then((res) => {
           if (stale) return
           setItems(res.items)
@@ -408,7 +408,7 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
       Promise.all([
         allOfEdition<T>(cfg.resource, edition),
         query ? smartSearchRanks(cfg.resource, query) : Promise.resolve(null),
-        query ? fetchAll<T>(cfg.resource, { q: query, edition, otherEditions: true }).catch(() => [] as T[]) : Promise.resolve([] as T[]),
+        query ? fetchAll<T>(cfg.resource, { q: query, edition, otherEditions: true, view: 'card' }).catch(() => [] as T[]) : Promise.resolve([] as T[]),
       ])
         .then(([base, ranks, byText]) => {
           if (stale) return

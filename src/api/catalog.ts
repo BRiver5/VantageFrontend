@@ -20,7 +20,17 @@ export const requestEdition = (resource: string, edition: EditionOpt): Edition |
  * только другой редакции: сервер ставит их после записей выбранной, с полем
  * `other_edition`. Без `q` или без редакции не действует.
  */
-export type CatalogListOpts = { skip?: number; limit?: number; q?: string; edition?: EditionOpt; otherEditions?: boolean }
+export type CatalogListOpts = { skip?: number; limit?: number; q?: string; edition?: EditionOpt; otherEditions?: boolean; view?: CatalogView }
+
+/**
+ * `card` — записи без тяжёлых полей, которые не нужны карточкам каталога (у классов
+ * нет описания, у существ — действий и т.п.); такие записи помечены `partial: true`.
+ * Полная запись — `getOne`. Без параметра — записи целиком.
+ */
+export type CatalogView = 'card'
+
+/** Запись из облегчённого списка (`view=card`): части полей нет, за полной надо сходить */
+export const isPartial = (data: unknown): boolean => !!(data as { partial?: unknown } | null)?.partial
 
 /** Параметры списка каталога: страница, поиск и редакция (если ресурс её понимает) */
 export function catalogParams(resource: string, opts: CatalogListOpts = {}): URLSearchParams {
@@ -30,6 +40,7 @@ export function catalogParams(resource: string, opts: CatalogListOpts = {}): URL
   if (opts.q) params.set('q', opts.q)
   appendEdition(params, resource, requestEdition(resource, opts.edition))
   if (opts.otherEditions && opts.q && params.has('edition')) params.set('other_editions', '1')
+  if (opts.view) params.set('view', opts.view)
   return params
 }
 
@@ -62,14 +73,14 @@ export async function getBookMap(): Promise<BookMap> {
  * нужно для клиентской сортировки, т.к. бэкенд её не поддерживает.
  * cap ограничивает на случай аномально большого каталога.
  */
-export async function fetchAll<T>(resource: string, opts: { q?: string; edition?: EditionOpt; otherEditions?: boolean } = {}, cap = 3000): Promise<T[]> {
+export async function fetchAll<T>(resource: string, opts: { q?: string; edition?: EditionOpt; otherEditions?: boolean; view?: CatalogView } = {}, cap = 3000): Promise<T[]> {
   // редакцию фиксируем на весь обход: смена посреди него не смешает страницы
   const edition = requestEdition(resource, opts.edition)
-  const first = await fetchPage<T>(resource, { skip: 0, limit: 500, q: opts.q, edition, otherEditions: opts.otherEditions })
+  const first = await fetchPage<T>(resource, { skip: 0, limit: 500, q: opts.q, edition, otherEditions: opts.otherEditions, view: opts.view })
   const all = [...first.items]
   const total = Math.min(first.total, cap)
   while (all.length < total) {
-    const page = await fetchPage<T>(resource, { skip: all.length, limit: 500, q: opts.q, edition, otherEditions: opts.otherEditions })
+    const page = await fetchPage<T>(resource, { skip: all.length, limit: 500, q: opts.q, edition, otherEditions: opts.otherEditions, view: opts.view })
     if (page.items.length === 0) break
     all.push(...page.items)
   }
@@ -85,7 +96,10 @@ export async function fetchAll<T>(resource: string, opts: { q?: string; edition?
 const entityCache = new Map<string, unknown>()
 
 export function cacheEntity(resource: string, id: string, data: unknown): void {
-  entityCache.set(`${resource}:${id}`, data)
+  const key = `${resource}:${id}`
+  // облегчённая запись из списка не затирает уже загруженную полную
+  if (isPartial(data) && entityCache.has(key) && !isPartial(entityCache.get(key))) return
+  entityCache.set(key, data)
 }
 
 export function getCachedEntity<T>(resource: string, id: string | undefined): T | null {
