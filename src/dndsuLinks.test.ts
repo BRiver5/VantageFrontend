@@ -34,4 +34,8 @@ describe('dndSuTarget', () => {
     expect(dndSuTarget('/mechanics/spellcasting', 'статье')).toBeNull()
     expect(dndSuTarget('https://example.com/feats/1-x', 'x')).toBeNull()
   })
+  it('вкладка класса ведёт на класс из адреса, а не по подписи', () => {
+    expect(dndSuTarget('/class/sorcerer/wild-surges', 'Всплески дикой магии')).toEqual({ find: 'classes', q: 'чародей', fallback: '/classes', exact: true })
+    expect(dndSuTarget('/class/wow/warlock', 'x')).toEqual({ route: '/classes' })
+  })
 })

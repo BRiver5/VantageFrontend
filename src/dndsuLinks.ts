@@ -11,7 +11,7 @@ export type DndSuTarget =
   /** готовый адрес Vantage */
   | { route: string }
   /** найти запись раздела по названию (сущность поиска: feats, equipment, items, creatures, classes) */
-  | { find: string; q: string; alt?: string; fallback: string }
+  | { find: string; q: string; alt?: string; fallback: string; exact?: boolean }
 
 /** Классы next.dnd.su: английские slug и числовые коды списка заклинаний */
 const CLASS_RU: Record<string, string> = {
@@ -98,11 +98,19 @@ export function dndSuTarget(href: string, text: string, pageClass?: string | nul
     return { route: qs ? `/spells?${qs}` : '/spells' }
   }
 
+  // вкладка страницы класса (/class/sorcerer/wild-surges, /class/fighter/maneuvers): класс — из адреса,
+  // не из подписи («Всплески дикой магии» поиск по классам находил варвара или друида)
+  if (section === 'class' && tail && parts[2]) {
+    const cls = CLASS_RU[tail]
+    return cls ? { find: 'classes', q: cls, fallback: '/classes', exact: true } : { route: '/classes' }
+  }
+
   const sec = section ? SECTIONS[section] : undefined
   if (sec) {
     if (!tail) return { route: sec.list }
     const name = text.replace(/\s+/g, ' ').replace(/\[.*?\]/g, '').trim()
-    return { find: sec.find, q: name, alt: slugWords(tail) || undefined, fallback: sec.list }
+    // класс — только по точному названию: «первый похожий» класс — всегда не тот
+    return { find: sec.find, q: name, alt: slugWords(tail) || undefined, fallback: sec.list, ...(section === 'class' ? { exact: true } : {}) }
   }
   return null
 }
@@ -125,14 +133,14 @@ export const ENTITY_PATH: Record<string, string> = {
 
 const normName = (s: string) => s.toLocaleLowerCase('ru').replace(/ё/g, 'е').replace(/\s+/g, ' ').trim()
 
-/** id записи раздела по названию: точное совпадение, иначе первое найденное; потом — запасной запрос */
-export async function findEntity(entity: string, q: string, alt?: string): Promise<string | null> {
+/** id записи раздела по названию: точное совпадение, иначе (если не exact) первое найденное; потом — запасной запрос */
+export async function findEntity(entity: string, q: string, alt?: string, exact = false): Promise<string | null> {
   for (const query of [q, alt].filter((x): x is string => !!x)) {
     try {
       const res = await searchCatalog(query, { entities: [entity], limit: 5, otherEditions: true })
       const hits = res.items.filter((h) => h.entity === entity)
-      const exact = hits.find((h) => normName(h.title) === normName(query) || normName(h.alias ?? '') === normName(query))
-      const hit = exact ?? hits[0]
+      const exactHit = hits.find((h) => normName(h.title) === normName(query) || normName(h.alias ?? '') === normName(query))
+      const hit = exactHit ?? (exact ? undefined : hits[0])
       if (hit) return hit.id
     } catch {
       // поиск недоступен — вызывающий уйдёт в каталог раздела

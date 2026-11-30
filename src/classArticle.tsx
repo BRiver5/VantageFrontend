@@ -93,7 +93,7 @@ export function ClassArticle({
         go(target.route)
         return
       }
-      void findEntity(target.find, target.q, target.alt).then((id) => go(id ? `${ENTITY_PATH[target.find]}/${id}` : target.fallback))
+      void findEntity(target.find, target.q, target.alt, target.exact).then((id) => go(id ? `${ENTITY_PATH[target.find]}/${id}` : target.fallback))
       return
     }
     const link = (e.target as HTMLElement).closest<HTMLElement>('.ca-link')
