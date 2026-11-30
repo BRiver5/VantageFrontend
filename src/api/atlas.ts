@@ -13,7 +13,11 @@ export interface AtlasWorld {
   has: { map: boolean; timeline: boolean; lore: boolean }
   /** летоисчисление мира: Экзандрия — «П.Р.» (после Расхождения); нет — Фаэрун, «ЛД» */
   calendar?: AtlasCalendar
-  counts: { markers: number; articles: number; events: number; eras: number; lore: number }
+  /** вики, из которой взяты тексты; нет — Forgotten Realms Wiki */
+  wiki?: AtlasWiki
+  /** примеры в подсказках поиска хронологии; нет — фаэрунские */
+  hints?: { search: string; year: number }
+  counts:{ markers: number; articles: number; events: number; eras: number; lore: number }
   sources: { name: string; url: string }[]
 }
 
@@ -21,6 +25,23 @@ export interface AtlasCalendar {
   after: string
   before: string
   name?: string
+}
+
+export interface AtlasWiki {
+  name: string
+  /** начало адреса статьи: base + «Название_статьи» */
+  base: string
+  /** лицензия текстов («CC BY-SA»); null — вики её не указывает */
+  license?: string | null
+  /** страница-летопись (годовые статьи) */
+  years?: string
+}
+
+export const FR_WIKI: AtlasWiki = {
+  name: 'Forgotten Realms Wiki',
+  base: 'https://forgottenrealms.fandom.com/wiki/',
+  license: 'CC BY-SA',
+  years: 'https://forgottenrealms.fandom.com/wiki/Category:Years',
 }
 
 /** Летоисчисление Долин (Фаэрун) — по умолчанию */
@@ -41,7 +62,7 @@ export interface AtlasMarker {
   /** пиксели исходной картинки карты */
   x: number
   y: number
-  /** статья FR Wiki; null — статьи нет */
+  /** статья вики мира (world.wiki); null — статьи нет */
   wiki: string | null
   summary?: string
   summary_ru?: string

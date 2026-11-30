@@ -1,11 +1,11 @@
 /**
  * Текст атласа: Markdown базы знаний, где [[ссылки]] ведут по атласу (метка,
- * лор, год) или в FR Wiki. Плюс инфобокс статьи и подпись источника.
+ * лор, год) или в вики мира. Плюс инфобокс статьи и подпись источника.
  */
 import { useMemo } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { MarkdownBody, type PageLookup } from '../rooms/kb/Markdown'
-import type { Infobox } from '../api/atlas'
+import { FR_WIKI, type Infobox } from '../api/atlas'
 import { useAtlas } from './AtlasContext'
 import { linkHint } from './links'
 
@@ -16,7 +16,7 @@ export function AtlasText({ src, inline = false }: { src: string; inline?: boole
     [links],
   )
   const onOpen = (title: string) => links && go(links.resolve(title))
-  const hint = (title: string) => (links ? linkHint(links.resolve(title), title) : title)
+  const hint = (title: string) => (links ? linkHint(links.resolve(title), title, links.wiki) : title)
   return (
     <div className={`atlas-md${inline ? ' is-inline' : ''}`}>
       <MarkdownBody src={src} pages={pages} onOpen={onOpen} linkHint={hint} />
@@ -54,9 +54,11 @@ export function InfoboxCard({ box, title }: { box: Infobox; title: string }) {
 }
 
 export function WikiSource({ url, title }: { url: string; title: string }) {
+  const wiki = useAtlas().world.wiki ?? FR_WIKI
   return (
     <a className="atlas-source" href={url} target="_blank" rel="noreferrer noopener">
-      <ExternalLink aria-hidden="true" /> «{title}» — Forgotten Realms Wiki, CC BY-SA
+      <ExternalLink aria-hidden="true" /> «{title.replace(/^Category:/, '')}» — {wiki.name}
+      {wiki.license ? `, ${wiki.license}` : ''}
     </a>
   )
 }

@@ -1,8 +1,9 @@
 /**
  * Куда ведёт ссылка [[Статья вики]] в текстах атласа: на метку карты, в раздел
- * лора, на год или эпоху хронологии — а если у нас такого нет, в саму FR Wiki.
+ * лора, на год или эпоху хронологии — а если у нас такого нет, в вики мира
+ * (world.wiki: FR Wiki, Critical Role Wiki, Mistipedia…).
  */
-import type { AtlasEra, AtlasMarker, LoreSection } from '../api/atlas'
+import { FR_WIKI, type AtlasEra, type AtlasMarker, type AtlasWiki, type LoreSection } from '../api/atlas'
 
 export type LinkTarget =
   | { kind: 'place'; id: string }
@@ -11,21 +12,29 @@ export type LinkTarget =
   | { kind: 'era'; index: number }
   | { kind: 'wiki'; url: string }
 
-export const WIKI_BASE = 'https://forgottenrealms.fandom.com/wiki/'
-
-export const wikiUrl = (title: string) => WIKI_BASE + encodeURIComponent(title.replace(/ /g, '_')).replace(/%2F/g, '/')
+export const wikiUrl = (title: string, wiki: AtlasWiki = FR_WIKI) =>
+  wiki.base + encodeURIComponent(title.replace(/ /g, '_')).replace(/%2F/g, '/').replace(/%3A/g, ':')
 
 const norm = (s: string) => s.trim().replace(/_/g, ' ').replace(/\s+/g, ' ').toLowerCase()
 
-const YEAR = /^([−-]?\d+)\s*DR$/i
+// «1358 DR» (Фаэрун), «351 BC» (Равенлофт, Барованский календарь)
+const YEAR = /^([−-]?\d+)\s*(?:DR|BC)$/i
 
 export interface LinkResolver {
   resolve: (title: string) => LinkTarget
   /** ведёт ли ссылка внутрь атласа */
   internal: (title: string) => boolean
+  /** вики, куда ведут остальные ссылки */
+  wiki: AtlasWiki
 }
 
-export function makeResolver(markers: AtlasMarker[], lore: LoreSection[], eras: AtlasEra[], years: Set<number>): LinkResolver {
+export function makeResolver(
+  markers: AtlasMarker[],
+  lore: LoreSection[],
+  eras: AtlasEra[],
+  years: Set<number>,
+  wiki: AtlasWiki = FR_WIKI,
+): LinkResolver {
   const places = new Map<string, string>()
   for (const m of markers) {
     if (m.wiki) places.set(norm(m.wiki), m.id)
@@ -47,12 +56,12 @@ export function makeResolver(markers: AtlasMarker[], lore: LoreSection[], eras: 
     if (sec) return { kind: 'lore', id: sec }
     const era = ages.get(title)
     if (era != null) return { kind: 'era', index: era }
-    return { kind: 'wiki', url: wikiUrl(raw) }
+    return { kind: 'wiki', url: wikiUrl(raw, wiki) }
   }
-  return { resolve, internal: (t) => resolve(t).kind !== 'wiki' }
+  return { resolve, internal: (t) => resolve(t).kind !== 'wiki', wiki }
 }
 
-export function linkHint(target: LinkTarget, title: string): string {
+export function linkHint(target: LinkTarget, title: string, wiki: AtlasWiki = FR_WIKI): string {
   switch (target.kind) {
     case 'place':
       return `${title} — показать на карте`
@@ -62,6 +71,6 @@ export function linkHint(target: LinkTarget, title: string): string {
     case 'era':
       return `${title} — в хронологии`
     case 'wiki':
-      return `${title} — статья Forgotten Realms Wiki (англ.)`
+      return `${title} — статья ${wiki.name} (англ.)`
   }
 }

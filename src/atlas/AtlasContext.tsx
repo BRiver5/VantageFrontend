@@ -6,7 +6,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { DALE_RECKONING, formatDR, getAtlasMap, getLoreIndex, getTimeline } from '../api/atlas'
+import { DALE_RECKONING, FR_WIKI, formatDR, getAtlasMap, getLoreIndex, getTimeline } from '../api/atlas'
 import type { AtlasMap, AtlasTimeline, AtlasWorld, LoreSection } from '../api/atlas'
 import { makeResolver, type LinkResolver, type LinkTarget } from './links'
 
@@ -103,9 +103,15 @@ export function AtlasProvider({ world, children }: { world: AtlasWorld; children
   const links = useMemo(
     () =>
       map || lore || timeline
-        ? makeResolver(map?.markers ?? [], lore ?? [], timeline?.eras ?? [], new Set((timeline?.years ?? []).map((y) => y.year)))
+        ? makeResolver(
+            map?.markers ?? [],
+            lore ?? [],
+            timeline?.eras ?? [],
+            new Set((timeline?.years ?? []).map((y) => y.year)),
+            world.wiki ?? FR_WIKI,
+          )
         : null,
-    [map, lore, timeline],
+    [map, lore, timeline, world.wiki],
   )
 
   const go = useCallback(

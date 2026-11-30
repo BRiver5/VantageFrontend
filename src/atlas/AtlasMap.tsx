@@ -12,6 +12,7 @@ import type { AtlasArticle, AtlasEvent, AtlasMap as MapData, AtlasMarker } from 
 import { useAtlas, useWorldParams } from './AtlasContext'
 import { AtlasText, InfoboxCard, WikiSource } from './AtlasText'
 import { wikiUrl } from './links'
+import { FR_WIKI } from '../api/atlas'
 
 const placeName = (m: AtlasMarker) => m.name_ru ?? m.name
 
@@ -55,6 +56,12 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
   const colors = useMemo(() => new Map(data.layers.map((l) => [l.id, l.color])), [data])
   const byId = useMemo(() => new Map(data.markers.map((m) => [m.id, m])), [data])
   const selected = placeId ? byId.get(placeId) ?? null : null
+  // пример для поиска — метка главного слоя мира (столицы Фаэруна, мегаполисы Эксандрии, домены Равенлофта)
+  const example = useMemo(() => {
+    const main = ['portcapitals', 'capitals', 'metropolis', 'domains'].find((l) => data.markers.some((x) => x.layer === l))
+    const m = data.markers.find((x) => x.layer === main) ?? data.markers[0]
+    return m ? (m.name_ru && m.name_ru !== m.name ? `${m.name_ru}, ${m.name}` : m.name) : ''
+  }, [data])
 
   // карта создаётся один раз на данные
   useEffect(() => {
@@ -166,7 +173,7 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
       <div className="atlas-map-panel">
         <label className="atlas-search">
           <Search aria-hidden="true" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Найти место: Уотердип, Waterdeep…" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={example ? `Найти место: ${example}…` : 'Найти место…'} />
           {query && (
             <button type="button" onClick={() => setQuery('')} aria-label="Очистить">
               <X aria-hidden="true" />
@@ -226,6 +233,7 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
 
 function PlaceCard({ place, color, layerName, onClose, onFocus }: { place: AtlasMarker; color?: string; layerName: string; onClose: () => void; onFocus: () => void }) {
   const { world, go, pick, fmtYear } = useAtlas()
+  const wiki = world.wiki ?? FR_WIKI
   const { set } = useWorldParams()
   const [article, setArticle] = useState<AtlasArticle | null>(null)
   const [open, setOpen] = useState(false)
@@ -259,7 +267,7 @@ function PlaceCard({ place, color, layerName, onClose, onFocus }: { place: Atlas
         {place.image && <img className="atlas-place-img" src={place.image} alt={place.name} loading="lazy" />}
         <h3 className="gold-text">{placeName(place)}</h3>
         {place.name_ru && <div className="atlas-place-en">{place.name}</div>}
-        {!place.wiki && <p className="atlas-muted">О месте пока нет статьи в Forgotten Realms Wiki.</p>}
+        {!place.wiki && <p className="atlas-muted">О месте пока нет статьи в {wiki.name}.</p>}
         {place.summary && !open && <p className="atlas-place-summary">{pick(place.summary_ru, place.summary)}</p>}
 
         {article && (
@@ -300,7 +308,11 @@ function PlaceCard({ place, color, layerName, onClose, onFocus }: { place: Atlas
             )}
           </section>
         )}
-        {place.wiki && !article && <a className="atlas-source" href={wikiUrl(place.wiki)} target="_blank" rel="noreferrer noopener">Forgotten Realms Wiki</a>}
+        {place.wiki && !article && (
+          <a className="atlas-source" href={wikiUrl(place.wiki, wiki)} target="_blank" rel="noreferrer noopener">
+            {wiki.name}
+          </a>
+        )}
       </div>
     </article>
   )

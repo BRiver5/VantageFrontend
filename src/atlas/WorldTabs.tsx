@@ -103,13 +103,13 @@ export function WorldTabs({ world, worldName, overview }: { world: AtlasWorld | 
 }
 
 function LangToggle() {
-  const { lang, setLang } = useAtlas()
+  const { lang, setLang, world } = useAtlas()
   return (
     <div className="atlas-lang" role="group" aria-label="Язык текстов">
       <button type="button" className={lang === 'ru' ? 'is-on' : ''} onClick={() => setLang('ru')} title="Перевод на русский">
         RU
       </button>
-      <button type="button" className={lang === 'en' ? 'is-on' : ''} onClick={() => setLang('en')} title="Английский оригинал (Forgotten Realms Wiki)">
+      <button type="button" className={lang === 'en' ? 'is-on' : ''} onClick={() => setLang('en')} title={`Английский оригинал (${world.wiki?.name ?? 'Forgotten Realms Wiki'})`}>
         EN
       </button>
     </div>

@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, Check, ChevronDown, Hourglass, MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
-import { DALE_RECKONING, getEra, getEvents } from '../api/atlas'
+import { DALE_RECKONING, FR_WIKI, getEra, getEvents } from '../api/atlas'
 import type { AtlasEra, AtlasEvent, AtlasTimeline as TimelineData, AtlasYear } from '../api/atlas'
 import { useAtlas, useWorldParams } from './AtlasContext'
 import { AtlasText, WikiSource } from './AtlasText'
@@ -47,6 +47,8 @@ export default function AtlasTimeline() {
 function TimelineView({ data }: { data: TimelineData }) {
   const { world, map, links, go, pick, fmtYear } = useAtlas()
   const calendar = world.calendar ?? DALE_RECKONING
+  const wiki = world.wiki ?? FR_WIKI
+  const hints = world.hints ?? { search: 'Нетерил, Эльминстер', year: 1358 }
   const { params, set } = useWorldParams()
   const yearParam = params.get('year')
   const year = yearParam != null && yearParam !== '' ? Number(yearParam) : null
@@ -186,7 +188,7 @@ function TimelineView({ data }: { data: TimelineData }) {
       <div className="tl-bar">
         <label className="tl-field tl-search">
           <Search aria-hidden="true" />
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Поиск по всей истории — Нетерил, Эльминстер…" />
+          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Поиск по всей истории — ${hints.search}…`} />
           {draft && (
             <button type="button" className="tl-clear" onClick={() => { setDraft(''); set({ q: null }) }} aria-label="Очистить">
               <X aria-hidden="true" />
@@ -195,7 +197,7 @@ function TimelineView({ data }: { data: TimelineData }) {
         </label>
         <form className="tl-field tl-jump" onSubmit={(e) => { e.preventDefault(); doJump() }}>
           <Hourglass aria-hidden="true" />
-          <input value={jump} onChange={(e) => setJump(e.target.value)} placeholder="К году: 1358" inputMode="numeric" aria-label="Перейти к году" />
+          <input value={jump} onChange={(e) => setJump(e.target.value)} placeholder={`К году: ${hints.year}`} inputMode="numeric" aria-label="Перейти к году" />
         </form>
         <div className="tl-cats" ref={catsRef}>
           <button type="button" className={`tl-field tl-cats-btn${catsOpen ? ' is-open' : ''}`} onClick={() => setCatsOpen((v) => !v)} aria-expanded={catsOpen}>
@@ -318,10 +320,13 @@ function TimelineView({ data }: { data: TimelineData }) {
         )}
       </div>
       <p className="tl-credits">
-        Летопись — годовые статьи Forgotten Realms Wiki (CC BY-SA). Золотые ссылки ведут на карту, в лор и к другим годам.{' '}
-        <button type="button" className="tl-link" onClick={() => go({ kind: 'wiki', url: 'https://forgottenrealms.fandom.com/wiki/Category:Years' })}>
-          Источник
-        </button>
+        Летопись — годовые статьи {wiki.name}
+        {wiki.license ? ` (${wiki.license})` : ''}. Золотые ссылки ведут на карту, в лор и к другим годам.{' '}
+        {wiki.years && (
+          <button type="button" className="tl-link" onClick={() => go({ kind: 'wiki', url: wiki.years as string })}>
+            Источник
+          </button>
+        )}
       </p>
     </div>
   )
