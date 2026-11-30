@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { areaCaption, areaFromText, areaGrid, showSpellArea, spellAreaSpec } from './spellAreaGeometry'
+import { areaCaption, areaFromText, areaGrid, showSpellArea, spellAreaSpec, spellReach } from './spellAreaGeometry'
+import { heightFromText, voxelScene } from './spellAreaVoxels'
 
 describe('spellArea', () => {
   it('сфера 20 фт из точки — радиус 4 клетки от пересечения', () => {
@@ -55,12 +56,48 @@ describe('spellArea', () => {
 })
 
 describe('showSpellArea', () => {
-  it('«на себя» и «касание» без области — без рисунка', () => {
-    expect(showSpellArea({ range: 'Касание', description: null, mechanics: null })).toBe(false)
+  it('«на себя» без области — без рисунка, «касание» — значком', () => {
+    expect(showSpellArea({ range: 'Касание', description: null, mechanics: null })).toBe(true)
     expect(showSpellArea({ range: 'На себя', description: null, mechanics: null })).toBe(false)
   })
   it('аура «на себя» и дальняя цель — с рисунком', () => {
     expect(showSpellArea({ range: 'На себя (30-футовый радиус)', description: null, mechanics: null })).toBe(true)
     expect(showSpellArea({ range: '120 футов', description: null, mechanics: null })).toBe(true)
+  })
+})
+
+describe('voxelScene', () => {
+  it('сфера из точки — купол: в центре высота радиуса, у края 1', () => {
+    const v = voxelScene({ shape: 'sphere', sizeFt: 20, origin: 'point' })
+    expect(v.columns.length).toBe(areaGrid({ shape: 'sphere', sizeFt: 20, origin: 'point' }).cells.size)
+    const max = Math.max(...v.columns.map((c) => c.h))
+    expect(max).toBe(4)
+    expect(Math.min(...v.columns.map((c) => c.h))).toBe(1)
+  })
+
+  it('цилиндр уходит вверх на высоту из описания', () => {
+    expect(heightFromText('цилиндр радиусом 5 футов и высотой 40 футов')).toBe(40)
+    const v = voxelScene({ shape: 'cylinder', sizeFt: 5, origin: 'point' }, 40)
+    expect(v.columns.every((c) => c.h === 8)).toBe(true)
+  })
+
+  it('конус — полуконус: растёт от заклинателя', () => {
+    const v = voxelScene({ shape: 'cone', sizeFt: 30, origin: 'self' })
+    const [, cy] = v.caster!
+    const near = v.columns.filter((c) => c.x === 1 && c.y === cy)
+    const far = v.columns.filter((c) => c.x === 6 && c.y === cy)
+    expect(Math.max(...far.map((c) => c.h))).toBeGreaterThan(Math.max(...near.map((c) => c.h)))
+  })
+
+  it('огромная область укрупняет кубик', () => {
+    expect(voxelScene({ shape: 'sphere', sizeFt: 300, origin: 'point' }).unitFt).toBeGreaterThan(5)
+  })
+})
+
+describe('spellReach', () => {
+  it('касание, дистанция, видимость', () => {
+    expect(spellReach({ range: 'Касание', mechanics: null })).toEqual({ kind: 'touch' })
+    expect(spellReach({ range: '120 футов', mechanics: null })).toEqual({ kind: 'ranged', feet: 120 })
+    expect(spellReach({ range: 'На себя', mechanics: null })).toBeNull()
   })
 })

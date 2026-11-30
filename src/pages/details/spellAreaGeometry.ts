@@ -173,13 +173,55 @@ export function areaCaption(spec: AreaSpec): string {
   return `${shape} · ${measure} ${spec.sizeFt} фт · ${cells} ${word}${width}${spec.origin === 'self' ? ' · от заклинателя' : ''}`
 }
 
+/** Короткая подпись под рисунком: «Конус 60 фт», «Цилиндр радиусом 10 фт, высотой 40 фт» */
+export function areaTitle(spec: AreaSpec, heightFt: number | null = null): string {
+  const ft = `${spec.sizeFt} фт`
+  const tall = heightFt ? `, высотой ${heightFt} фт` : ''
+  const wide = spec.widthFt && spec.widthFt !== CELL_FT ? ` × ${spec.widthFt} фт` : ''
+  switch (spec.shape) {
+    case 'sphere':
+      return spec.origin === 'self' ? `Аура радиусом ${ft}` : `Сфера радиусом ${ft}`
+    case 'emanation':
+      return `Аура радиусом ${ft}`
+    case 'cylinder':
+      return `Цилиндр радиусом ${ft}${tall}`
+    case 'cone':
+      return `Конус ${ft}`
+    case 'line':
+      return `Линия ${spec.sizeFt}${wide || ' фт'}`
+    case 'wall':
+      return `Стена ${ft}${tall}`
+    case 'cube':
+      return `Куб ${ft}`
+    case 'square':
+      return `Квадрат ${ft}`
+    default:
+      return 'Одна цель'
+  }
+}
+
+export type Reach = { kind: 'touch' } | { kind: 'ranged'; feet: number } | { kind: 'sight' } | { kind: 'unlimited' }
+
+/** Как далеко достаёт заклинание без области */
+export function spellReach(s: Pick<Spell, 'range' | 'mechanics'>): Reach | null {
+  const r = s.mechanics?.range
+  const text = s.range ?? ''
+  if (r?.kind === 'touch' || /^\s*касани/i.test(text)) return { kind: 'touch' }
+  if (r?.kind === 'self' || /^\s*на себя/i.test(text)) return null
+  if (r?.kind === 'sight' || /видимост|видите/i.test(text)) return { kind: 'sight' }
+  if (r?.kind === 'unlimited' || /без ограничен|неогранич/i.test(text)) return { kind: 'unlimited' }
+  const feet = r?.feet ?? Number(/(\d[\d\s]*)\s*(?:футов|фт)/i.exec(text)?.[1]?.replace(/\s/g, '') ?? NaN)
+  if (feet > 0) return { kind: 'ranged', feet }
+  const miles = Number(/(\d+)\s*мил/i.exec(text)?.[1] ?? NaN)
+  if (miles > 0) return { kind: 'ranged', feet: miles * 5280 }
+  return null
+}
+
 /**
- * Нужен ли рисунок: заклинание «на себя» или «касание» без области — это одна клетка,
- * и сетка ничего не добавляет к дистанции.
+ * Нужен ли рисунок: область — объёмом; касание и дальняя цель — значком.
+ * «На себя» без области ничего не добавляет к дистанции.
  */
 export function showSpellArea(s: Pick<Spell, 'range' | 'description' | 'mechanics'>): boolean {
   if (spellAreaSpec(s).shape !== 'single') return true
-  const kind = s.mechanics?.range?.kind
-  if (kind === 'self' || kind === 'touch') return false
-  return !/^\s*(?:на себя|касани)/i.test(s.range ?? '')
+  return spellReach(s) !== null
 }

@@ -139,23 +139,49 @@
 }
 
 
-/* ---------- область заклинания на сетке 5 фт ---------- */
-.spell-area { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 0; }
-.spell-area-grid { flex: none; max-width: 100%; height: auto; padding: 6px; border: 1px solid rgb(var(--gold-2-rgb) / 0.3); background: rgb(var(--bg-0-rgb) / 0.6); }
-.spell-area-grid rect { fill: rgb(var(--silver-2-rgb) / 0.06); stroke: rgb(var(--silver-2-rgb) / 0.16); stroke-width: 0.6; }
-.spell-area-grid rect.is-on { fill: rgb(var(--gold-3-rgb) / 0.42); stroke: rgb(var(--gold-3-rgb) / 0.8); }
-.spell-area-grid rect.is-caster { fill: rgba(132, 190, 232, 0.25); stroke: rgba(132, 190, 232, 0.8); }
-.spell-area-caster { fill: #8fc3e8; }
-.spell-area-point { fill: var(--parchment); stroke: var(--bg-0); stroke-width: 1.5; }
-.spell-area figcaption { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.spell-area figcaption b { font-family: var(--font-display); font-size: 1.05rem; color: var(--parchment); letter-spacing: 0.03em; }
-.spell-area-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 0.82rem; color: var(--text-dim); }
-.spell-area-legend i { display: inline-block; width: 12px; height: 12px; border: 1px solid; vertical-align: middle; }
-.spell-area-legend i.is-on { background: rgb(var(--gold-3-rgb) / 0.42); border-color: rgb(var(--gold-3-rgb) / 0.8); }
-.spell-area-legend i.is-caster { border-radius: 50%; background: #8fc3e8; border-color: #8fc3e8; }
-.spell-area-legend i.is-point { width: 8px; height: 8px; border-radius: 50%; background: var(--parchment); border-color: var(--bg-0); }
-.spell-area-legend em { font-style: normal; opacity: 0.8; }
-.spell-area-big { margin: 0; color: var(--text-dim); }
+/* ---------- область заклинания: изометрия из вокселей ---------- */
+.spell-area { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 0;
+  --vx: rgb(var(--gold-3-rgb));
+  --fig-grey: rgb(var(--silver-2-rgb));
+}
+.spell-area-iso { flex: none; max-width: 100%; height: auto; padding: 8px; border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
+  background: radial-gradient(ellipse at 50% 35%, rgb(var(--gold-3-rgb) / 0.07), transparent 70%), rgb(var(--bg-0-rgb) / 0.6); overflow: visible; }
+.spell-area-iso polygon, .spell-area-iso path, .spell-area-iso line, .spell-area-iso rect { vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+
+.iso-floor polygon { fill: rgb(var(--silver-2-rgb) / 0.05); }
+.iso-floor path { fill: none; stroke: rgb(var(--silver-2-rgb) / 0.18); stroke-width: 0.7; }
+
+/* воксели — стекло: видно заклинателя и центр насквозь */
+.vx { stroke: var(--vx); stroke-opacity: 0.55; stroke-width: 0.6; fill: var(--vx); }
+.vx.f-t { fill: color-mix(in srgb, var(--vx) 85%, white); fill-opacity: 0.3; }
+.vx.f-f { fill-opacity: 0.22; }
+.vx.f-s { fill: color-mix(in srgb, var(--vx) 70%, black); fill-opacity: 0.2; }
+.vx.f-b { fill: color-mix(in srgb, var(--vx) 55%, black); fill-opacity: 0.14; }
+.vx.is-back { stroke-opacity: 0.22; }
+
+.fig { stroke-width: 0.6; }
+.fig-grey { stroke: color-mix(in srgb, var(--fig-grey) 35%, black); }
+.fig-grey.f-t { fill: color-mix(in srgb, var(--fig-grey) 92%, white); }
+.fig-grey.f-f { fill: color-mix(in srgb, var(--fig-grey) 78%, black); }
+.fig-grey.f-s, .fig-grey.f-b { fill: color-mix(in srgb, var(--fig-grey) 55%, black); }
+.fig-gold { stroke: color-mix(in srgb, var(--vx) 40%, black); }
+.fig-gold.f-t { fill: color-mix(in srgb, var(--vx) 80%, white); }
+.fig-gold.f-f { fill: var(--vx); }
+.fig-gold.f-s, .fig-gold.f-b { fill: color-mix(in srgb, var(--vx) 62%, black); }
+
+.iso-point polygon { fill: rgb(var(--gold-3-rgb) / 0.25); stroke: var(--parchment); stroke-width: 1; stroke-dasharray: 2 2; }
+.iso-point circle { fill: var(--parchment); stroke: var(--bg-0); stroke-width: 1.2; }
+
+.iso-arc path { fill: none; stroke: rgb(var(--gold-3-rgb)); stroke-width: 1.6; stroke-dasharray: 5 4; filter: drop-shadow(0 0 3px rgb(var(--gold-3-rgb) / 0.6)); }
+.iso-arc circle { fill: var(--parchment); }
+.iso-gap { stroke: rgb(var(--silver-2-rgb) / 0.35); stroke-width: 1; stroke-dasharray: 1 5; stroke-linecap: round; }
+.iso-dim line { stroke: rgb(var(--silver-2-rgb) / 0.6); stroke-width: 1; }
+.iso-dim text { text-anchor: middle; }
+.iso-dim text, .iso-label text { font-family: var(--font-display); font-weight: 600; fill: var(--parchment); letter-spacing: 0.03em; }
+.iso-label rect { fill: var(--bg-0); stroke: rgb(var(--gold-3-rgb) / 0.8); stroke-width: 1; }
+.iso-label text { text-anchor: middle; }
+
+.spell-area figcaption { font-family: var(--font-display); font-size: 1.05rem; color: var(--parchment); letter-spacing: 0.03em; }
 
 /* ---------- описание черты 2024: пункты с жирными названиями ---------- */
 .feat-text .rich p { margin: 0 0 10px; }
