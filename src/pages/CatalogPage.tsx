@@ -42,6 +42,7 @@ import type {
   Termin,
 } from '../api'
 import { Divider } from '../ornaments'
+import { ProgressiveImages } from '../media'
 import { OTHER_CLASSES_LABEL, isCoreClass } from '../create/dnd5e'
 import { useEquipmentDrawer } from '../equipmentDrawer'
 import { type VTDocument } from './catalog/transitions'
@@ -526,139 +527,141 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
   }
 
   return (
-    <section ref={sectionRef} className={`catalog${cfg.wide ? ' catalog--wide' : ''}`}>
-      {/* шапка раздела уезжает под масthead при раскрытии предмета (см. CSS) */}
-      <div className="section-head">
-        <h1 className="section-title gold-text">{cfg.title}</h1>
-        <SectionEditionToggle section={cfg.resource} />
-      </div>
-
-      <CatalogToolbar
-        q={q}
-        onQ={setQ}
-        busy={loading || q.trim() !== query}
-        total={total}
-        filters={cfg.filters}
-        filterSel={filterSel}
-        onToggleFilter={toggleFilter}
-        onResetFilters={() => setFilterSel({})}
-        bookMap={bookMap}
-        allItems={allItems}
-        sorts={cfg.sorts}
-        sortKey={sortKey}
-        onSort={setSortKey}
-      />
-
-      {error && <p className="status-line is-error">Архив недоступен: {error}</p>}
-
-      {!error && !bookGroups && !trailing && (
-        <div className="card-grid" data-loading={loading || undefined}>
-          {items.map(renderCard)}
+    <ProgressiveImages enabled={!!cfg.progressiveImages}>
+      <section ref={sectionRef} className={`catalog${cfg.wide ? ' catalog--wide' : ''}`}>
+        {/* шапка раздела уезжает под масthead при раскрытии предмета (см. CSS) */}
+        <div className="section-head">
+          <h1 className="section-title gold-text">{cfg.title}</h1>
+          <SectionEditionToggle section={cfg.resource} />
         </div>
-      )}
 
-      {!error && !bookGroups && trailing && (
-        <div className="catalog-groups" data-loading={loading || undefined}>
-          {trailing.main.length > 0 && <div className="card-grid">{trailing.main.map(renderCard)}</div>}
-          {trailing.rest.length > 0 && (
-            <section className="catalog-group">
-              <header className="catalog-group-head">
-                <span className="catalog-group-rule" aria-hidden="true" />
-                <span className="catalog-group-plate">
-                  {cfg.trailingGroup!.label}
-                  <b>{trailing.rest.length}</b>
-                </span>
-                <span className="catalog-group-rule" aria-hidden="true" />
-              </header>
-              <div className="card-grid">{trailing.rest.map(renderCard)}</div>
-            </section>
-          )}
-        </div>
-      )}
+        <CatalogToolbar
+          q={q}
+          onQ={setQ}
+          busy={loading || q.trim() !== query}
+          total={total}
+          filters={cfg.filters}
+          filterSel={filterSel}
+          onToggleFilter={toggleFilter}
+          onResetFilters={() => setFilterSel({})}
+          bookMap={bookMap}
+          allItems={allItems}
+          sorts={cfg.sorts}
+          sortKey={sortKey}
+          onSort={setSortKey}
+        />
 
-      {!error && bookGroups && (
-        <div className="catalog-groups" data-loading={loading || undefined}>
-          {bookGroups.map((group) => {
-            const { ru, en } = group.book ? splitTitle(group.book.title) : { ru: 'Прочие источники', en: null }
-            const plate = (
-              <>
-                <BookMarked aria-hidden="true" />
-                {ru}
-                {group.book?.book_code && <i>{group.book.book_code}</i>}
-                <b>{group.items.length}</b>
-              </>
-            )
-            return (
-              <section className="catalog-group" key={group.id || 'none'}>
+        {error && <p className="status-line is-error">Архив недоступен: {error}</p>}
+
+        {!error && !bookGroups && !trailing && (
+          <div className="card-grid" data-loading={loading || undefined}>
+            {items.map(renderCard)}
+          </div>
+        )}
+
+        {!error && !bookGroups && trailing && (
+          <div className="catalog-groups" data-loading={loading || undefined}>
+            {trailing.main.length > 0 && <div className="card-grid">{trailing.main.map(renderCard)}</div>}
+            {trailing.rest.length > 0 && (
+              <section className="catalog-group">
                 <header className="catalog-group-head">
                   <span className="catalog-group-rule" aria-hidden="true" />
-                  {group.book ? (
-                    <Link
-                      to={`/books/${group.book.id}`}
-                      className="catalog-group-plate catalog-group-plate--link"
-                      title={en ? `${en} — открыть том` : 'Открыть том'}
-                    >
-                      {plate}
-                    </Link>
-                  ) : (
-                    <span className="catalog-group-plate">{plate}</span>
-                  )}
+                  <span className="catalog-group-plate">
+                    {cfg.trailingGroup!.label}
+                    <b>{trailing.rest.length}</b>
+                  </span>
                   <span className="catalog-group-rule" aria-hidden="true" />
                 </header>
-                {(() => {
-                  const subs = cfg.subgroupBy ? subgroups(group.items, cfg.subgroupBy) : null
-                  if (!subs) return <div className="card-grid">{group.items.map(renderCard)}</div>
-                  return subs.map((sg) => (
-                    <div className="catalog-subgroup" key={sg.label || 'none'}>
-                      <h3 className="catalog-subgroup-head">
-                        <span>{sg.label || 'Прочие'}</span>
-                        <b>{sg.items.length}</b>
-                      </h3>
-                      <div className="card-grid">{sg.items.map(renderCard)}</div>
-                    </div>
-                  ))
-                })()}
+                <div className="card-grid">{trailing.rest.map(renderCard)}</div>
               </section>
-            )
-          })}
-        </div>
-      )}
+            )}
+          </div>
+        )}
 
-      {!error && !loading && items.length === 0 && (
-        <p className="hive-empty">
-          <EmptyIcon aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 8 }} />
-          По такому запросу в архивах пусто…
-        </p>
-      )}
+        {!error && bookGroups && (
+          <div className="catalog-groups" data-loading={loading || undefined}>
+            {bookGroups.map((group) => {
+              const { ru, en } = group.book ? splitTitle(group.book.title) : { ru: 'Прочие источники', en: null }
+              const plate = (
+                <>
+                  <BookMarked aria-hidden="true" />
+                  {ru}
+                  {group.book?.book_code && <i>{group.book.book_code}</i>}
+                  <b>{group.items.length}</b>
+                </>
+              )
+              return (
+                <section className="catalog-group" key={group.id || 'none'}>
+                  <header className="catalog-group-head">
+                    <span className="catalog-group-rule" aria-hidden="true" />
+                    {group.book ? (
+                      <Link
+                        to={`/books/${group.book.id}`}
+                        className="catalog-group-plate catalog-group-plate--link"
+                        title={en ? `${en} — открыть том` : 'Открыть том'}
+                      >
+                        {plate}
+                      </Link>
+                    ) : (
+                      <span className="catalog-group-plate">{plate}</span>
+                    )}
+                    <span className="catalog-group-rule" aria-hidden="true" />
+                  </header>
+                  {(() => {
+                    const subs = cfg.subgroupBy ? subgroups(group.items, cfg.subgroupBy) : null
+                    if (!subs) return <div className="card-grid">{group.items.map(renderCard)}</div>
+                    return subs.map((sg) => (
+                      <div className="catalog-subgroup" key={sg.label || 'none'}>
+                        <h3 className="catalog-subgroup-head">
+                          <span>{sg.label || 'Прочие'}</span>
+                          <b>{sg.items.length}</b>
+                        </h3>
+                        <div className="card-grid">{sg.items.map(renderCard)}</div>
+                      </div>
+                    ))
+                  })()}
+                </section>
+              )
+            })}
+          </div>
+        )}
 
-      {!error && pages > 1 && (
-        <nav className="pager" aria-label="Страницы">
-          <button
-            type="button"
-            className="car-arrow pager-arrow"
-            disabled={page === 0}
-            onClick={() => setPage((p) => p - 1)}
-            aria-label="Назад"
-          >
-            <span><ChevronLeft /></span>
-          </button>
-          <span className="pager-label">
-            лист <b className="gold-text">{page + 1}</b> из {pages}
-          </span>
-          <button
-            type="button"
-            className="car-arrow pager-arrow"
-            disabled={page >= pages - 1}
-            onClick={() => setPage((p) => p + 1)}
-            aria-label="Вперёд"
-          >
-            <span><ChevronRight /></span>
-          </button>
-        </nav>
-      )}
+        {!error && !loading && items.length === 0 && (
+          <p className="hive-empty">
+            <EmptyIcon aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 8 }} />
+            По такому запросу в архивах пусто…
+          </p>
+        )}
 
-      <Divider />
-    </section>
+        {!error && pages > 1 && (
+          <nav className="pager" aria-label="Страницы">
+            <button
+              type="button"
+              className="car-arrow pager-arrow"
+              disabled={page === 0}
+              onClick={() => setPage((p) => p - 1)}
+              aria-label="Назад"
+            >
+              <span><ChevronLeft /></span>
+            </button>
+            <span className="pager-label">
+              лист <b className="gold-text">{page + 1}</b> из {pages}
+            </span>
+            <button
+              type="button"
+              className="car-arrow pager-arrow"
+              disabled={page >= pages - 1}
+              onClick={() => setPage((p) => p + 1)}
+              aria-label="Вперёд"
+            >
+              <span><ChevronRight /></span>
+            </button>
+          </nav>
+        )}
+
+        <Divider />
+      </section>
+    </ProgressiveImages>
   )
 }
 
@@ -717,6 +720,7 @@ export const FeatsPage = () => (
       groupByBook: (f) => f.book_source_id,
       subgroupBy: (f) => f.category_label,
       noPaging: true,
+      progressiveImages: true,
     }}
   />
 )
@@ -732,6 +736,7 @@ export const BackgroundsPage = () => (
       filters: backgroundFilters,
       groupByBook: (bg) => bg.book_source_id,
       noPaging: true,
+      progressiveImages: true,
     }}
   />
 )
@@ -762,6 +767,7 @@ export const BestiaryPage = () => (
       sorts: creatureSorts,
       filters: creatureFilters,
       heroNav: true,
+      progressiveImages: true,
     }}
   />
 )
@@ -811,6 +817,7 @@ export function EquipmentPage() {
         sorts: equipmentSorts,
         filters,
         wide: true,
+        progressiveImages: true,
       }}
     />
   )
@@ -827,6 +834,7 @@ export const ItemsPage = () => (
       filters: itemFilters,
       wide: true,
       sorts: itemSorts,
+      progressiveImages: true,
       inlineUrl: 'query',
       inlineDetail: (ctx) => <ItemSplitView {...ctx} />,
     }}

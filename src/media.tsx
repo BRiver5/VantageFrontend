@@ -9,8 +9,13 @@
  * побольше; уменьшилась — остаётся прежняя, второй раз качать незачем. Не
  * загрузилась уменьшенная копия — берётся исходник. Чужие ссылки, data:/blob: и
  * файлы из бандла не трогаются.
+ *
+ * Внутри `<ProgressiveImages>` (длинные списки каталога) картинка сперва
+ * показывается копией 200 px, а нужная копия качается потом, в общей очереди
+ * по несколько штук, и подменяет её, когда уже готова: весь лист сразу
+ * заполняется превью, а не ждёт сотни крупных файлов.
  */
-import { useLayoutEffect, useRef, useState, type ImgHTMLAttributes, type Ref } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ImgHTMLAttributes, type ReactNode, type Ref } from 'react'
 
 export type Quality = 'low' | 'medium' | 'high'
 
@@ -46,6 +51,50 @@ export function bgUrl(url: string | null | undefined, cssPx?: number): string | 
   return mediaUrl(url, qualityFor(width))
 }
 
+/* ---------- Прогрессивная загрузка ---------- */
+
+const Progressive = createContext(false)
+
+/** Картинки внутри сначала грузятся копией 200 px, потом по очереди подменяются нужной */
+export function ProgressiveImages({ enabled = true, children }: { enabled?: boolean; children: ReactNode }) {
+  return <Progressive.Provider value={enabled}>{children}</Progressive.Provider>
+}
+
+/** Сколько крупных копий качается одновременно: остальные ждут, не отнимая канал у превью */
+const UPGRADE_CONCURRENCY = 3
+
+type UpgradeJob = { url: string; done: (ok: boolean) => void; cancelled: boolean }
+const upgradeQueue: UpgradeJob[] = []
+let upgradesActive = 0
+
+function pumpUpgrades() {
+  while (upgradesActive < UPGRADE_CONCURRENCY && upgradeQueue.length) {
+    const job = upgradeQueue.shift()!
+    if (job.cancelled) continue
+    upgradesActive++
+    const img = new Image()
+    const finish = (ok: boolean) => {
+      upgradesActive--
+      if (!job.cancelled) job.done(ok)
+      pumpUpgrades()
+    }
+    // decode — подмена не мигнёт: картинка уже разобрана, когда её поставят в src
+    img.onload = () => void (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => finish(true))
+    img.onerror = () => finish(false)
+    img.src = job.url
+  }
+}
+
+/** Скачать картинку в общей очереди; возвращает отмену (картинку убрали с экрана) */
+export function queueUpgrade(url: string, done: (ok: boolean) => void): () => void {
+  const job: UpgradeJob = { url, done, cancelled: false }
+  upgradeQueue.push(job)
+  pumpUpgrades()
+  return () => {
+    job.cancelled = true
+  }
+}
+
 type ImgProps = ImgHTMLAttributes<HTMLImageElement> & {
   ref?: Ref<HTMLImageElement>
   /** если размер заранее известен (CSS-пиксели по большей стороне), измерять не нужно */
@@ -53,11 +102,16 @@ type ImgProps = ImgHTMLAttributes<HTMLImageElement> & {
 }
 
 /** Замена `<img>`: сама выбирает копию по размеру на экране */
-export function Img({ src, sizeHint, onError, ref, ...rest }: ImgProps) {
+export function Img({ src, sizeHint, onError, onLoad, ref, ...rest }: ImgProps) {
   const own = typeof src === 'string' && hasVariants(src)
+  const progressive = useContext(Progressive)
   const el = useRef<HTMLImageElement | null>(null)
+  // нужная копия по размеру на экране
   const [quality, setQuality] = useState<Quality | null>(() => (own && sizeHint ? qualityFor(sizeHint) : null))
   const [failed, setFailed] = useState(false)
+  // прогрессивно: какая копия уже скачана и показана поверх превью (null — пока превью)
+  const [upgraded, setUpgraded] = useState<Quality | null>(null)
+  const [previewLoaded, setPreviewLoaded] = useState(false)
 
   useLayoutEffect(() => {
     const node = el.current
@@ -82,7 +136,23 @@ export function Img({ src, sizeHint, onError, ref, ...rest }: ImgProps) {
     setSeen(src)
     setFailed(false)
     setQuality(own && sizeHint ? qualityFor(sizeHint) : null)
+    setUpgraded(null)
+    setPreviewLoaded(false)
   }
+
+  // какая копия стоит в src: без прогрессивной загрузки — сразу нужная
+  const displayed: Quality | null = quality && progressive ? (upgraded ?? 'low') : quality
+
+  // превью на экране — встаём в очередь за нужной копией
+  const want = progressive && own && !failed && previewLoaded && quality && displayed && RANK[displayed] < RANK[quality]
+    ? mediaUrl(src as string, quality)
+    : null
+  useEffect(() => {
+    if (!want || !quality) return
+    const target = quality
+    // не скачалась — остаёмся на превью: лучше мелкая картинка, чем пустое место
+    return queueUpgrade(want, (ok) => ok && setUpgraded(target))
+  }, [want, quality])
 
   const setRef = (node: HTMLImageElement | null) => {
     el.current = node
@@ -91,15 +161,19 @@ export function Img({ src, sizeHint, onError, ref, ...rest }: ImgProps) {
   }
 
   // пока не измерили, src не ставим: иначе браузер успеет начать качать исходник
-  const shown = !own || failed ? src : quality ? mediaUrl(src as string, quality) : undefined
+  const shown = !own || failed ? src : displayed ? mediaUrl(src as string, displayed) : undefined
 
   return (
     <img
       {...rest}
       ref={setRef}
       src={shown}
+      onLoad={(e) => {
+        if (progressive && own && !failed) setPreviewLoaded(true)
+        onLoad?.(e)
+      }}
       onError={(e) => {
-        if (own && !failed && quality !== 'high') {
+        if (own && !failed && displayed !== 'high') {
           setFailed(true)
           return
         }

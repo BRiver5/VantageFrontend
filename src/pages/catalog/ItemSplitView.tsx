@@ -24,7 +24,7 @@ import type {
 import { PriceMark } from '../../coins'
 import { ParchmentScroll } from '../../ornaments'
 import { RichText } from '../../terms/terms'
-import { Img } from '../../media'
+import { Img, ProgressiveImages } from '../../media'
 import { type SwitchRoles, toggleIn } from './config'
 import { rarityKeyOf } from './rarity'
 import { itemFilters } from './filters'
@@ -171,7 +171,10 @@ export function ItemSplitView({
           <div className="item-art" style={vt(artName)}>
             <span className="item-glow" aria-hidden="true" />
             {image && !broken ? (
-              <Img src={image} alt={selected.item_name} onError={() => setBroken(true)} />
+              // открытый предмет — сразу нужной копией, без очереди за карточками
+              <ProgressiveImages enabled={false}>
+                <Img src={image} alt={selected.item_name} onError={() => setBroken(true)} />
+              </ProgressiveImages>
             ) : (
               <Gem className="item-art-fallback" aria-hidden="true" />
             )}
