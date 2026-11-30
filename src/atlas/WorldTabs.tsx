@@ -11,6 +11,7 @@ import { AtlasProvider, useAtlas, useWorldParams, type WorldTab } from './AtlasC
 const AtlasMap = lazy(() => import('./AtlasMap'))
 const AtlasTimeline = lazy(() => import('./AtlasTimeline'))
 const AtlasLore = lazy(() => import('./AtlasLore'))
+const AtlasReader = lazy(() => import('./AtlasReader'))
 
 let worldsPromise: Promise<AtlasWorld[]> | null = null
 const loadWorlds = () =>
@@ -55,7 +56,7 @@ export function WorldTabs({ world, worldName, overview }: { world: AtlasWorld | 
           role="tab"
           aria-selected={tab === id}
           className={`atlas-tab${tab === id ? ' is-active' : ''}${has(id) ? '' : ' is-empty'}`}
-          onClick={() => set({ tab: id, place: null, section: null, year: null, era: null, q: null, cat: null, link: null })}
+          onClick={() => set({ tab: id, place: null, section: null, year: null, era: null, q: null, cat: null, link: null, page: null, article: null })}
           title={has(id) ? label : `${label}: для этого мира пока нет данных`}
         >
           <Icon aria-hidden="true" />
@@ -118,12 +119,17 @@ function LangToggle() {
 
 function AtlasBody({ tab }: { tab: WorldTab }) {
   const { error, world } = useAtlas()
+  const { params } = useWorldParams()
+  const page = params.get('page')
+  const article = params.get('article')
+  const reading = Boolean(page || article)
   if (error) return <p className="status-line is-error">Атлас не загрузился: {error}</p>
   return (
     <Suspense fallback={<p className="status-line">Открываем атлас…</p>}>
-      {tab === 'map' && <AtlasMap />}
-      {tab === 'timeline' && <AtlasTimeline />}
-      {tab === 'lore' && <AtlasLore />}
+      {reading && <AtlasReader key={`${article ?? ''}|${page ?? ''}`} page={page} article={article} />}
+      {!reading && tab === 'map' && <AtlasMap />}
+      {!reading && tab === 'timeline' && <AtlasTimeline />}
+      {!reading && tab === 'lore' && <AtlasLore />}
       <footer className="atlas-sources">
         Источники:{' '}
         {world.sources.map((s, i) => (

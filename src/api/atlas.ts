@@ -180,6 +180,13 @@ const base = (world: string) => `/atlas/${encodeURIComponent(world)}`
 export const getAtlasWorlds = () => request<AtlasWorld[]>('/atlas')
 export const getAtlasMap = (world: string) => request<AtlasMap>(`${base(world)}/map`)
 export const getAtlasArticle = (world: string, id: string) => request<AtlasArticle>(`${base(world)}/articles/${encodeURIComponent(id)}`)
+/** Статья по названию ссылки: target — она есть в атласе, page — статья вики (сервер кэширует) */
+export interface AtlasPageResult {
+  target: { kind: 'place'; id: string } | { kind: 'lore'; id: string } | { kind: 'era'; index: number } | null
+  page: AtlasArticle | null
+}
+export const getAtlasPage = (world: string, title: string) =>
+  request<AtlasPageResult>(`${base(world)}/page?title=${encodeURIComponent(title)}`)
 export const getLoreIndex = (world: string) => request<LoreSection[]>(`${base(world)}/lore`)
 export const getLoreSection = (world: string, id: string) => request<LoreSection>(`${base(world)}/lore/${encodeURIComponent(id)}`)
 export const getTimeline = (world: string) => request<AtlasTimeline>(`${base(world)}/timeline`)

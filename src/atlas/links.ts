@@ -1,7 +1,8 @@
 /**
  * Куда ведёт ссылка [[Статья вики]] в текстах атласа: на метку карты, в раздел
- * лора, на год или эпоху хронологии — а если у нас такого нет, в вики мира
- * (world.wiki: FR Wiki, Critical Role Wiki, Mistipedia…).
+ * лора, на год или эпоху хронологии — а если у нас такого нет, на нашу страницу
+ * статьи (AtlasReader): сервер берёт её из вики мира (FR Wiki, Critical Role Wiki,
+ * Mistipedia…) и кэширует. Внешняя ссылка ('wiki') — только подпись источника.
  */
 import { FR_WIKI, type AtlasEra, type AtlasMarker, type AtlasWiki, type LoreSection } from '../api/atlas'
 
@@ -10,6 +11,7 @@ export type LinkTarget =
   | { kind: 'lore'; id: string }
   | { kind: 'year'; year: number }
   | { kind: 'era'; index: number }
+  | { kind: 'page'; title: string }
   | { kind: 'wiki'; url: string }
 
 export const wikiUrl = (title: string, wiki: AtlasWiki = FR_WIKI) =>
@@ -22,9 +24,9 @@ const YEAR = /^([−-]?\d+)\s*(?:DR|BC)$/i
 
 export interface LinkResolver {
   resolve: (title: string) => LinkTarget
-  /** ведёт ли ссылка внутрь атласа */
+  /** есть ли статья в самом атласе (метка, лор, год, эпоха); остальные открываются страницей статьи вики */
   internal: (title: string) => boolean
-  /** вики, куда ведут остальные ссылки */
+  /** вики мира — источник статей */
   wiki: AtlasWiki
 }
 
@@ -56,9 +58,9 @@ export function makeResolver(
     if (sec) return { kind: 'lore', id: sec }
     const era = ages.get(title)
     if (era != null) return { kind: 'era', index: era }
-    return { kind: 'wiki', url: wikiUrl(raw, wiki) }
+    return { kind: 'page', title: raw.split('#')[0].trim() }
   }
-  return { resolve, internal: (t) => resolve(t).kind !== 'wiki', wiki }
+  return { resolve, internal: (t) => resolve(t).kind !== 'page', wiki }
 }
 
 export function linkHint(target: LinkTarget, title: string, wiki: AtlasWiki = FR_WIKI): string {
@@ -70,7 +72,9 @@ export function linkHint(target: LinkTarget, title: string, wiki: AtlasWiki = FR
     case 'year':
     case 'era':
       return `${title} — в хронологии`
+    case 'page':
+      return `${title} — открыть статью (${wiki.name})`
     case 'wiki':
-      return `${title} — статья ${wiki.name} (англ.)`
+      return `${title} — на сайте ${wiki.name}`
   }
 }

@@ -41,7 +41,7 @@ export function useAtlas(): AtlasState {
   return v
 }
 
-/** Параметры вкладок в адресе: tab, place, section, year, era */
+/** Параметры вкладок в адресе: tab, place, section, year, era; page / article — открытая статья на всю страницу */
 export function useWorldParams() {
   const [params, setParams] = useSearchParams()
   const tab = (params.get('tab') as WorldTab | null) ?? 'overview'
@@ -118,16 +118,19 @@ export function AtlasProvider({ world, children }: { world: AtlasWorld; children
     (target: LinkTarget) => {
       switch (target.kind) {
         case 'place':
-          set({ tab: 'map', place: target.id })
+          set({ tab: 'map', place: target.id, page: null, article: null })
           break
         case 'lore':
-          set({ tab: 'lore', section: target.id })
+          set({ tab: 'lore', section: target.id, page: null, article: null })
           break
         case 'year':
-          set({ tab: 'timeline', year: target.year, era: null })
+          set({ tab: 'timeline', year: target.year, era: null, page: null, article: null })
           break
         case 'era':
-          set({ tab: 'timeline', era: target.index, year: null })
+          set({ tab: 'timeline', era: target.index, year: null, page: null, article: null })
+          break
+        case 'page':
+          set({ page: target.title, article: null })
           break
         case 'wiki':
           window.open(target.url, '_blank', 'noopener,noreferrer')

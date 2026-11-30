@@ -1,7 +1,8 @@
 /**
  * Интерактивная карта мира: пирамида тайлов (Leaflet, CRS.Simple — координаты
  * меток в пикселях исходной картинки, как у LoreMaps), слои меток, поиск и
- * карточка места: сводка, полная статья, события хронологии со ссылкой на место.
+ * карточка места: сводка, события хронологии со ссылкой на место и переход
+ * к полной статье на всю страницу (AtlasReader).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
@@ -10,8 +11,7 @@ import { BookOpen, Crosshair, Eye, EyeOff, Hourglass, Search, X } from 'lucide-r
 import { getAtlasArticle, getEvents } from '../api/atlas'
 import type { AtlasArticle, AtlasEvent, AtlasMap as MapData, AtlasMarker } from '../api/atlas'
 import { useAtlas, useWorldParams } from './AtlasContext'
-import { AtlasText, InfoboxCard, WikiSource } from './AtlasText'
-import { wikiUrl } from './links'
+import { AtlasText } from './AtlasText'
 import { FR_WIKI } from '../api/atlas'
 
 const placeName = (m: AtlasMarker) => m.name_ru ?? m.name
@@ -235,22 +235,22 @@ function PlaceCard({ place, color, layerName, onClose, onFocus }: { place: Atlas
   const { world, go, pick, fmtYear } = useAtlas()
   const wiki = world.wiki ?? FR_WIKI
   const { set } = useWorldParams()
-  const [article, setArticle] = useState<AtlasArticle | null>(null)
-  const [open, setOpen] = useState(false)
+  const [article, setArticle] = useState<Pick<AtlasArticle, 'title'> | null>(null)
   const [events, setEvents] = useState<{ total: number; items: AtlasEvent[] } | null>(null)
 
   useEffect(() => {
-    if (!place.wiki) return
     let alive = true
+    setArticle(null)
+    setEvents(null)
     getAtlasArticle(world.world, place.id).then((a) => alive && setArticle(a)).catch(() => undefined)
-    getEvents(world.world, { link: place.wiki, limit: 40 }).then((r) => alive && setEvents(r)).catch(() => undefined)
+    if (place.wiki) getEvents(world.world, { link: place.wiki, limit: 40 }).then((r) => alive && setEvents(r)).catch(() => undefined)
     return () => {
       alive = false
     }
   }, [world.world, place])
 
   return (
-    <article className={`atlas-place${open ? ' is-open' : ''}`}>
+    <article className="atlas-place">
       <header>
         <span className="atlas-place-kind" style={{ color }}>
           <span className="atlas-dot" style={{ background: color }} />
@@ -267,23 +267,17 @@ function PlaceCard({ place, color, layerName, onClose, onFocus }: { place: Atlas
         {place.image && <img className="atlas-place-img" src={place.image} alt={place.name} loading="lazy" />}
         <h3 className="gold-text">{placeName(place)}</h3>
         {place.name_ru && <div className="atlas-place-en">{place.name}</div>}
-        {!place.wiki && <p className="atlas-muted">О месте пока нет статьи в {wiki.name}.</p>}
-        {place.summary && !open && <p className="atlas-place-summary">{pick(place.summary_ru, place.summary)}</p>}
+        {!place.wiki && !article && <p className="atlas-muted">О месте пока нет статьи в {wiki.name}.</p>}
+        {place.summary && <p className="atlas-place-summary">{pick(place.summary_ru, place.summary)}</p>}
 
-        {article && (
-          <>
-            {open ? (
-              <div className="atlas-article">
-                {article.infobox && <InfoboxCard box={pick(article.infobox_ru, article.infobox)} title={article.title} />}
-                <AtlasText src={pick(article.body_ru, article.body)} />
-                <WikiSource url={article.url} title={article.title} />
-              </div>
-            ) : (
-              <button type="button" className="atlas-btn" onClick={() => setOpen(true)}>
-                <BookOpen aria-hidden="true" /> Вся статья
-              </button>
-            )}
-          </>
+        {(article || place.wiki) && (
+          <button
+            type="button"
+            className="atlas-btn"
+            onClick={() => set(article ? { article: place.id, page: null } : { page: place.wiki ?? null, article: null })}
+          >
+            <BookOpen aria-hidden="true" /> Вся статья
+          </button>
         )}
 
         {events && events.total > 0 && (
@@ -307,11 +301,6 @@ function PlaceCard({ place, color, layerName, onClose, onFocus }: { place: Atlas
               </button>
             )}
           </section>
-        )}
-        {place.wiki && !article && (
-          <a className="atlas-source" href={wikiUrl(place.wiki, wiki)} target="_blank" rel="noreferrer noopener">
-            {wiki.name}
-          </a>
         )}
       </div>
     </article>
