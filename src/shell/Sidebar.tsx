@@ -82,11 +82,11 @@ export function Sidebar() {
           <Search aria-hidden="true" />
         </button>
 
+        <RailEdition />
+
         <button type="button" className="sidebar-rail-btn sidebar-rail-btn--bug" onClick={openBugReport} title="Сообщить о баге" aria-label="Сообщить о баге">
           <Bug aria-hidden="true" />
         </button>
-
-        <RailEdition />
       </div>
 
       {open && createPortal(<SiteMenu onClose={close} />, document.body)}

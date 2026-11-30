@@ -1,6 +1,7 @@
 /* ---------- баг-репорты: кнопка в боковой панели, окно формы, канбан-доска админа ---------- */
 
-.sidebar-rail-btn--bug { color: var(--text-dim); }
+.sidebar-rail-btn--bug { flex: none; width: 38px; height: calc(38px * var(--hex-aspect)); margin-top: 4px; color: var(--text-dim); }
+.sidebar-rail-btn--bug svg { width: 17px; height: 17px; }
 .sidebar-rail-btn--bug:hover, .sidebar-rail-btn--bug:focus-visible { --rail-edge: rgb(214 104 86 / 0.8); color: #f0a08f; }
 
 .bug-btn {
