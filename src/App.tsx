@@ -23,6 +23,7 @@ import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import ProfilePage from './pages/ProfilePage'
 import ModerationPage from './reviews/ModerationPage'
+import BugBoardPage from './bugs/BugBoardPage'
 import { TerminDetailPage } from './pages/details/TerminDetail'
 import { EquipmentDetailPage } from './pages/details/EquipmentDetail'
 import { ItemDetailPage } from './pages/details/ItemDetail'
@@ -147,6 +148,14 @@ export default function App() {
               element={
                 <RequireAuth>
                   <ModerationPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/admin/bugs"
+              element={
+                <RequireAuth>
+                  <BugBoardPage />
                 </RequireAuth>
               }
             />

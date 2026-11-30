@@ -12,6 +12,8 @@ import {
   Award,
   Backpack,
   BookMarked,
+  Bug,
+  KanbanSquare,
   DoorOpen,
   Gem,
   GraduationCap,
@@ -39,6 +41,7 @@ import { openSettings } from '../settings/open'
 import { openToursPanel } from '../tours/store'
 import { useGlobalEdition } from '../editions/useEdition'
 import { EditionToggle } from '../ui/EditionToggle'
+import { BugReportHost, openBugReport } from '../bugs/BugReportDialog'
 
 type MenuItem = { label: string; icon: LucideIcon } & ({ to: string; end?: boolean } | { onClick: () => void })
 
@@ -79,10 +82,15 @@ export function Sidebar() {
           <Search aria-hidden="true" />
         </button>
 
+        <button type="button" className="sidebar-rail-btn sidebar-rail-btn--bug" onClick={openBugReport} title="Сообщить о баге" aria-label="Сообщить о баге">
+          <Bug aria-hidden="true" />
+        </button>
+
         <RailEdition />
       </div>
 
       {open && createPortal(<SiteMenu onClose={close} />, document.body)}
+      <BugReportHost />
     </aside>
   )
 }
@@ -171,6 +179,8 @@ function SiteMenu({ onClose }: { onClose: () => void }) {
             : [{ to: '/login', label: 'Войти', icon: LogIn } as MenuItem]),
         { onClick: () => (onClose(), openSettings()), label: 'Настройки', icon: Settings },
         { onClick: () => (onClose(), openToursPanel()), label: 'Обучение', icon: GraduationCap },
+        { onClick: () => (onClose(), openBugReport()), label: 'Сообщить о баге', icon: Bug },
+        ...(user?.role === 'admin' ? [{ to: '/admin/bugs', label: 'Баг-репорты', icon: KanbanSquare } as MenuItem] : []),
       ],
     },
   ]
