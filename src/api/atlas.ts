@@ -25,6 +25,8 @@ export interface AtlasCalendar {
   after: string
   before: string
   name?: string
+  /** шкала «лет назад» (Spelljammer): год −N = N лет назад, «К году: 300» ведёт к −300 */
+  ago?: boolean
 }
 
 export interface AtlasWiki {
@@ -79,7 +81,8 @@ export interface AtlasMap {
     height: number
     tiles_url: string
     max_zoom: number
-    meters_per_pixel: number
+    /** null — масштаба у карты нет (Флогистон Spelljammer): ни линейки, ни маршрута */
+    meters_per_pixel: number | null
     attribution: string
   }
   layers: AtlasLayer[]

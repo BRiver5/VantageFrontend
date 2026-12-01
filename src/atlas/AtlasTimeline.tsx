@@ -141,7 +141,7 @@ function TimelineView({ data }: { data: TimelineData }) {
   const [jump, setJump] = useState('')
   const doJump = () => {
     const raw = jump.trim().replace(/\s/g, '')
-    const neg = /^(-|−)|до/i.test(jump)
+    const neg = /^(-|−)|до|назад/i.test(jump) || (!!calendar.ago && !/спустя/i.test(jump))
     const n = Number(raw.replace(/[^\d]/g, ''))
     if (!raw || Number.isNaN(n)) return
     const target = nearestYear(data.years, neg ? -n : n)

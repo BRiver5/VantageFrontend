@@ -278,12 +278,13 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
     if (!routing) setCursor(null)
   }, [routing])
 
-  const legs = useMemo(() => routeMiles(route, data.image.meters_per_pixel), [route, data])
+  const mpp = data.image.meters_per_pixel ?? 0
+  const legs = useMemo(() => routeMiles(route, mpp), [route, mpp])
   const total = legs.reduce((a, b) => a + b, 0)
-  const toCursor = routing && cursor && route.length ? routeMiles([route[route.length - 1], cursor], data.image.meters_per_pixel)[0] : null
+  const toCursor = routing && cursor && route.length ? routeMiles([route[route.length - 1], cursor], mpp)[0] : null
 
   // линейка масштаба
-  const metersPerScreenPx = data.image.meters_per_pixel * 2 ** (data.image.max_zoom - zoom)
+  const metersPerScreenPx = mpp * 2 ** (data.image.max_zoom - zoom)
   const scale = scaleBar(metersPerScreenPx)
 
   const results = useMemo(() => {
@@ -337,7 +338,7 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
           )}
         </div>
 
-        <div className="atlas-map-tools">
+        {mpp > 0 && <div className="atlas-map-tools">
           {routing && (
             <section className="atlas-route" aria-label="Маршрут">
               <header>
@@ -390,7 +391,7 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
               <span className="atlas-scale-label">{fmtMiles(scale.miles)} · {fmtKm(scale.miles)}</span>
             </div>
           </div>
-        </div>
+        </div>}
 
         {selected && (
           <PlaceCard
