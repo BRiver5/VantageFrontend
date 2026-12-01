@@ -132,3 +132,5 @@
 @import './styles/components/catalog-toolbar.css' layer(components);
 /* атлас — без слоя: стили Leaflet (leaflet.css из JS) тоже без слоя и иначе перебили бы любой слой */
 @import './styles/details/08-atlas.css';
+/* без слоя: правила читалки должны перебивать pdf_viewer.css из PDF.js (он тоже без слоя) */
+@import './styles/details/09-reading.css';

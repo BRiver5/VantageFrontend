@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAuth } from './auth/AuthContext'
 import {
@@ -13,6 +14,8 @@ import {
 import ClassesPage from './pages/ClassesPage'
 import BookPage from './pages/BookPage'
 import SettingPage from './pages/SettingPage'
+// PDF.js тяжёлый — грузится, только когда открывают книгу
+const BookReaderPage = lazy(() => import('./pages/BookReaderPage'))
 import CharacterEditorPage from './pages/CharacterEditorPage'
 import CharactersPage from './pages/CharactersPage'
 import RoomsPage from './pages/RoomsPage'
@@ -160,6 +163,14 @@ export default function App() {
             />
             <Route path="/__cw-preview" element={<CreateCharacterWizard />} />
             <Route path="/books/:id" element={<BookPage />} />
+            <Route
+              path="/books/:id/read"
+              element={
+                <Suspense fallback={<p className="status-line">Раскрываем фолиант…</p>}>
+                  <BookReaderPage />
+                </Suspense>
+              }
+            />
             <Route path="/settings/:id" element={<SettingPage />} />
           </Routes>
         </RouteReadyGate>

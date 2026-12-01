@@ -6,6 +6,7 @@ export * from './api/media'
 export * from './api/text'
 export * from './api/types'
 export * from './api/http'
+export * from './api/bookPdfs'
 
 export type { Character, CharacterInput, Sheet } from './types/character'
 export type {

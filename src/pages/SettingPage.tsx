@@ -18,6 +18,7 @@ import { scrollToTomeSection } from '../contentSections'
 import { bgUrl } from '../media'
 import { countLabel } from '../lib/plural'
 import { useAtlasWorld, WorldTabs } from '../atlas/WorldTabs'
+import { ReadingShelf } from '../books/ReadingRoom'
 
 export default function SettingPage() {
   const { id } = useParams<{ id: string }>()
@@ -113,6 +114,8 @@ export default function SettingPage() {
                 )
               })}
             </div>
+
+            <ReadingShelf books={books} />
 
             <Divider />
 
