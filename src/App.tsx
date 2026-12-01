@@ -15,7 +15,7 @@ import ClassesPage from './pages/ClassesPage'
 import BookPage from './pages/BookPage'
 import SettingPage from './pages/SettingPage'
 // PDF.js тяжёлый — грузится, только когда открывают книгу
-const BookReaderPage = lazy(() => import('./pages/BookReaderPage'))
+const BookReaderPage = lazy(() => import('./reader/ReaderPage'))
 import CharacterEditorPage from './pages/CharacterEditorPage'
 import CharactersPage from './pages/CharactersPage'
 import RoomsPage from './pages/RoomsPage'

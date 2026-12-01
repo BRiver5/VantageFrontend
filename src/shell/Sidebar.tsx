@@ -59,7 +59,7 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar-wrap is-collapsed" aria-label="Навигация">
-      <div className="sidebar">
+      <div className="sidebar-rail">
         <Link to="/" className="sidebar-logo" title="На главную" aria-label="На главную">
           <VantageLogo size={38} />
         </Link>

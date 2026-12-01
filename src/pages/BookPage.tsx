@@ -13,7 +13,7 @@ import { CONTENT_SECTIONS, scrollToTomeSection } from '../contentSections'
 import { Corners, CoverImage, Divider } from '../ornaments'
 import { TomeSections } from './bookContentsUi'
 import { bgUrl } from '../media'
-import { BookReadingRoom } from '../books/ReadingRoom'
+import { BookGallery, BookShowcase } from '../books/ReadingRoom'
 
 
 export default function BookPage() {
@@ -97,7 +97,9 @@ export default function BookPage() {
 
       <Divider />
 
-      <BookReadingRoom book={book} />
+      <BookShowcase book={book} />
+
+      <BookGallery book={book} />
 
       {contents && (
         <div className="loot-bar">

@@ -1,41 +1,39 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpenText, Download, Loader2, LogIn, Trash2, Upload } from 'lucide-react'
-import { deleteBookPdf, formatMb, getBookPdfLinks, getBookPdfs, resolvePdfUrl, splitTitle, uploadBookPdf } from '../api'
+import { BookOpenText, Download, Images, Loader2, LogIn, Settings2 } from 'lucide-react'
+import { formatMb, getBookPdfLinks, getBookPdfs, resolvePdfUrl, splitTitle } from '../api'
 import type { Book, BookPdfInfo } from '../api'
 import { useAuth } from '../auth/AuthContext'
-import { Corners, CoverImage } from '../ornaments'
+import { bgUrl, Img } from '../media'
+import { loadPosition } from '../reader/readerPrefs'
+import { Lightbox } from '../ui/Lightbox'
+import { Book3D } from './Book3D'
+
+const ADMIN_URL = import.meta.env.VITE_ADMIN_URL?.replace(/\/$/, '')
 
 /** Какие книги можно читать: book_id → PDF. */
-export function useBookPdfs(): { pdfs: Map<string, BookPdfInfo>; reload: () => void } {
+function useBookPdfs(): Map<string, BookPdfInfo> {
   const [pdfs, setPdfs] = useState<Map<string, BookPdfInfo>>(new Map())
-  const load = useCallback((fresh = false) => {
-    getBookPdfs(fresh)
+  const load = useCallback(() => {
+    getBookPdfs()
       .then((list) => setPdfs(new Map(list.map((p) => [p.book_id, p]))))
       .catch(() => {})
   }, [])
-  useEffect(() => load(), [load])
-  return { pdfs, reload: () => load(true) }
+  useEffect(load, [load])
+  return pdfs
 }
 
-/** «Читать» и «Скачать». Гостя обе кнопки ведут на вход и возвращают обратно. */
-export function PdfButtons({ bookId, size, compact = false }: { bookId: string; size: number; compact?: boolean }) {
-  const { user } = useAuth()
+/** Где читатель остановился в этой книге (в этом браузере). */
+function readProgress(bookId: string, pagesFallback: number) {
+  const pos = loadPosition(bookId)
+  const pages = pos?.pages || pagesFallback
+  return pos && pos.page > 1 && pages ? { page: pos.page, pages, share: Math.min(1, pos.page / pages) } : null
+}
+
+function useDownload(bookId: string) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const readPath = `/books/${bookId}/read`
-
-  if (!user) {
-    return (
-      <div className="reading-actions">
-        <Link to={`/login?next=${encodeURIComponent(readPath)}`} className="cs-btn">
-          <LogIn aria-hidden="true" /> Войти, чтобы читать
-        </Link>
-      </div>
-    )
-  }
-
-  const download = async () => {
+  const run = async () => {
     setBusy(true)
     setError(null)
     try {
@@ -53,124 +51,175 @@ export function PdfButtons({ bookId, size, compact = false }: { bookId: string; 
       setBusy(false)
     }
   }
+  return { busy, error, run }
+}
 
+function ProgressBar({ share }: { share: number }) {
   return (
-    <div className="reading-actions">
-      <Link to={readPath} className="cs-btn">
-        <BookOpenText aria-hidden="true" /> Читать
-      </Link>
-      <button type="button" className="cs-btn cs-btn--ghost" onClick={download} disabled={busy}>
-        {busy ? <Loader2 className="spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
-        {compact ? 'PDF' : 'Скачать PDF'} · {formatMb(size)}
-      </button>
-      {error && <span className="reading-error">{error}</span>}
-    </div>
+    <span className="read-progress-bar">
+      <span style={{ width: `${Math.max(2, share * 100)}%` }} />
+    </span>
   )
 }
 
-/** Админ: загрузить, заменить или убрать PDF книги. */
-function PdfAdmin({ bookId, hasPdf, onChange }: { bookId: string; hasPdf: boolean; onChange: () => void }) {
-  const input = useRef<HTMLInputElement>(null)
-  const [progress, setProgress] = useState<number | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  const upload = async (file: File | undefined) => {
-    if (!file) return
-    setError(null)
-    setProgress(0)
-    try {
-      await uploadBookPdf(bookId, file, setProgress)
-      onChange()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    } finally {
-      setProgress(null)
-      if (input.current) input.current.value = ''
-    }
-  }
-
-  const remove = async () => {
-    if (!window.confirm('Убрать PDF этой книги?')) return
-    try {
-      await deleteBookPdf(bookId)
-      onChange()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-    }
-  }
-
-  return (
-    <div className="reading-admin">
-      <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => upload(e.target.files?.[0])} />
-      <button type="button" className="pf-text-btn" onClick={() => input.current?.click()} disabled={progress !== null}>
-        <Upload aria-hidden="true" />
-        {progress !== null ? `Загрузка… ${Math.round(progress * 100)}%` : hasPdf ? 'Заменить PDF' : 'Загрузить PDF'}
-      </button>
-      {hasPdf && progress === null && (
-        <button type="button" className="pf-text-btn" onClick={remove}>
-          <Trash2 aria-hidden="true" /> Убрать
-        </button>
-      )}
-      {error && <span className="reading-error">{error}</span>}
-    </div>
-  )
-}
-
-/** Блок на странице книги. Без PDF виден только админу — чтобы загрузить. */
-export function BookReadingRoom({ book }: { book: Book }) {
+/** Блок на странице книги: объёмная книга и баннер «Читального зала». */
+export function BookShowcase({ book }: { book: Book }) {
   const { user } = useAuth()
-  const { pdfs, reload } = useBookPdfs()
+  const pdfs = useBookPdfs()
+  const download = useDownload(book.id)
   const pdf = pdfs.get(book.id)
   const isAdmin = user?.role === 'admin'
-  if (!pdf && !isAdmin) return null
+  if (!pdf) {
+    return isAdmin && ADMIN_URL ? (
+      <p className="showcase-admin-note">
+        PDF этой книги не загружен.{' '}
+        <a href={`${ADMIN_URL}/books/${book.id}`} target="_blank" rel="noreferrer">
+          Загрузить в админке
+        </a>
+      </p>
+    ) : null
+  }
+
+  const progress = readProgress(book.id, book.pages_count)
+  const readPath = `/books/${book.id}/read`
+  const target = user ? readPath : `/login?next=${encodeURIComponent(readPath)}`
+  const { ru } = splitTitle(book.title)
+  const art = bgUrl(book.banner_url || book.book_cover_url, 1200)
 
   return (
-    <div className="reading-room">
-      <Corners size={38} />
-      <BookOpenText className="reading-room-icon" aria-hidden="true" />
-      <div className="reading-room-text">
-        <div className="loot-title">Читальный зал</div>
-        <p className="section-sub">
-          {pdf
-            ? `Полная книга в PDF${book.pages_count ? ` · ${book.pages_count} стр.` : ''}. Читайте прямо здесь — страницы подгружаются по мере чтения.`
-            : 'PDF этой книги ещё не загружен.'}
-        </p>
+    <section className="showcase" aria-label="Читальный зал">
+      {art && (
+        <span
+          className={`showcase-bg${book.banner_url ? '' : ' showcase-bg--cover'}`}
+          style={{ backgroundImage: `url("${art}")` }}
+          aria-hidden="true"
+        />
+      )}
+      <div className="showcase-book">
+        <Book3D
+          cover={book.book_cover_url}
+          title={ru}
+          to={target}
+          size={190}
+          leaf={
+            <>
+              <BookOpenText />
+              <span>{progress ? `стр. ${progress.page}` : 'Открыть'}</span>
+            </>
+          }
+        />
       </div>
-      {pdf && <PdfButtons bookId={book.id} size={pdf.size} />}
-      {isAdmin && <PdfAdmin bookId={book.id} hasPdf={!!pdf} onChange={reload} />}
-    </div>
+      <div className="showcase-text">
+        <span className="showcase-kicker">Читальный зал</span>
+        <h2 className="showcase-title">{ru}</h2>
+        <p className="showcase-meta">
+          Полная книга{book.pages_count ? ` · ${book.pages_count} стр.` : ''} · PDF {formatMb(pdf.size)}
+        </p>
+        {progress ? (
+          <div className="showcase-progress">
+            <ProgressBar share={progress.share} />
+            <span>
+              Вы остановились на стр. {progress.page} из {progress.pages}
+            </span>
+          </div>
+        ) : (
+          <p className="showcase-hint">Читайте лентой, по странице или разворотом — как бумажную книгу.</p>
+        )}
+        <div className="showcase-actions">
+          <Link to={target} className="read-btn">
+            {user ? <BookOpenText aria-hidden="true" /> : <LogIn aria-hidden="true" />}
+            {!user ? 'Войдите, чтобы читать' : progress ? 'Продолжить чтение' : 'Начать читать'}
+          </Link>
+          {user && (
+            <button type="button" className="read-link" onClick={download.run} disabled={download.busy}>
+              {download.busy ? <Loader2 className="spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
+              Скачать PDF
+            </button>
+          )}
+          {isAdmin && ADMIN_URL && (
+            <a className="read-link" href={`${ADMIN_URL}/books/${book.id}`} target="_blank" rel="noreferrer">
+              <Settings2 aria-hidden="true" /> В админке
+            </a>
+          )}
+        </div>
+        {download.error && <span className="reading-error">{download.error}</span>}
+      </div>
+    </section>
   )
 }
 
-/** Полка на странице мира: книги этого мира, у которых есть PDF. */
+/** «Иллюстрации из книги»: сетка превью и просмотр на весь экран. Видна всем. */
+export function BookGallery({ book }: { book: Book }) {
+  const images = (book.image_gallery ?? []).filter(Boolean)
+  const [open, setOpen] = useState<number | null>(null)
+  if (!images.length) return null
+  const { ru } = splitTitle(book.title)
+  return (
+    <section className="book-gallery" aria-label="Иллюстрации из книги">
+      <h2 className="section-title gold-text">Иллюстрации из книги</h2>
+      <p className="section-sub">
+        <Images aria-hidden="true" /> {images.length} — нажмите, чтобы рассмотреть
+      </p>
+      <div className="book-gallery-grid">
+        {images.map((src, i) => (
+          <button key={src} type="button" className="book-gallery-item" onClick={() => setOpen(i)} aria-label={`Иллюстрация ${i + 1}`}>
+            <Img src={src} alt="" sizeHint={320} loading="lazy" draggable={false} />
+          </button>
+        ))}
+      </div>
+      {open != null && <Lightbox images={images} index={open} title={ru} onIndex={setOpen} onClose={() => setOpen(null)} />}
+    </section>
+  )
+}
+
+function ShelfCard({ book, pdf }: { book: Book; pdf: BookPdfInfo }) {
+  const { user } = useAuth()
+  const { ru, en } = splitTitle(book.title)
+  const progress = readProgress(book.id, book.pages_count)
+  const readPath = `/books/${book.id}/read`
+  const target = user ? readPath : `/login?next=${encodeURIComponent(readPath)}`
+  return (
+    <article className="shelf-card">
+      <Book3D cover={book.book_cover_url} title={ru} to={target} size={96} />
+      <div className="shelf-card-body">
+        <span className="shelf-card-code">{book.book_code}</span>
+        <Link to={`/books/${book.id}`} className="shelf-card-name">
+          {ru}
+        </Link>
+        {en && <span className="shelf-card-en">{en}</span>}
+        {progress ? (
+          <span className="shelf-card-progress">
+            <ProgressBar share={progress.share} />
+            стр. {progress.page} из {progress.pages}
+          </span>
+        ) : (
+          <span className="shelf-card-meta">
+            {book.pages_count ? `${book.pages_count} стр. · ` : ''}PDF {formatMb(pdf.size)}
+          </span>
+        )}
+        <Link to={target} className="read-link shelf-card-read">
+          <BookOpenText aria-hidden="true" />
+          {!user ? 'Войти и читать' : progress ? 'Продолжить' : 'Читать'}
+        </Link>
+      </div>
+    </article>
+  )
+}
+
+/** Полка мира (главная «Базовые правила», страница сеттинга): книги с PDF. */
 export function ReadingShelf({ books }: { books: Book[] }) {
-  const { pdfs } = useBookPdfs()
+  const pdfs = useBookPdfs()
   const readable = books.filter((b) => pdfs.has(b.id))
   if (!readable.length) return null
-
   return (
-    <>
+    <section className="shelf" aria-label="Читальный зал">
       <h2 className="section-title gold-text">Читальный зал</h2>
-      <p className="section-sub">Книги, которые можно открыть прямо на сайте или скачать</p>
-      <div className="reading-shelf">
-        {readable.map((b) => {
-          const t = splitTitle(b.title)
-          const pdf = pdfs.get(b.id)!
-          return (
-            <article key={b.id} className="reading-card">
-              <Link to={`/books/${b.id}`} className="reading-card-cover">
-                <CoverImage src={b.book_cover_url} alt={b.title} />
-              </Link>
-              <div className="reading-card-body">
-                <span className="reading-card-code">{b.book_code}</span>
-                <Link to={`/books/${b.id}`} className="reading-card-name">{t.ru}</Link>
-                {t.en && <span className="setting-name-en">{t.en}</span>}
-                <PdfButtons bookId={b.id} size={pdf.size} compact />
-              </div>
-            </article>
-          )
-        })}
+      <p className="section-sub">Книги, которые можно открыть прямо на сайте</p>
+      <div className="shelf-grid">
+        {readable.map((b) => (
+          <ShelfCard key={b.id} book={b} pdf={pdfs.get(b.id)!} />
+        ))}
       </div>
-    </>
+    </section>
   )
 }

@@ -9,6 +9,7 @@ import { DieImage } from '../../dice/diceAssets'
 import { SearchBar } from '../../search/GlobalSearch'
 import { ContinueRoom } from '../../rooms/ContinueRoom'
 import { LootBar } from './LootChips'
+import { ReadingShelf } from '../../books/ReadingRoom'
 import { BookHive } from './BookHive'
 import { BASIC_ID, CORE_RULES_ART, type Realm, SettingsCarousel } from './SettingsCarousel'
 
@@ -102,6 +103,7 @@ export function HomePage() {
         <h2 className="home-h2">Книги</h2>
         {!loading && !error && <LootBar realm={realm} />}
         {!error && <BookHive books={realm.books} loading={loading} />}
+        {!loading && !error && <ReadingShelf books={realm.books} />}
       </section>
     </>
   )

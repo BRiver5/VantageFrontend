@@ -23,6 +23,8 @@ export interface Book {
   book_code: string
   author: string
   book_cover_url: string | null
+  banner_url?: string | null
+  image_gallery?: string[] | null
   settings_id: string | null
   is_basic: boolean
   pages_count: number

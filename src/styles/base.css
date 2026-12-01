@@ -345,7 +345,7 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
   transition: width 0.28s ease;
 }
 
-.sidebar {
+.sidebar-rail {
   position: relative;
   z-index: 1;
   width: 100%;
@@ -549,7 +549,7 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
 
 /* ---------- узкая панель: логотип, «Все разделы», поиск, редакция ---------- */
 
-.sidebar-wrap.is-collapsed .sidebar {
+.sidebar-wrap.is-collapsed .sidebar-rail {
   align-items: center;
   gap: 12px;
   padding: 16px 0 18px;

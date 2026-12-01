@@ -3,6 +3,8 @@
 interface ImportMetaEnv {
   /** Базовый адрес API; по умолчанию same-origin `/api` */
   readonly VITE_API_BASE?: string
+  /** адрес админки: ссылка «В админке» у книги для админов */
+  readonly VITE_ADMIN_URL?: string
   /**
    * Прямой адрес WebSocket сервера для комнат, например
    * `wss://vantage-api-production-0324.up.railway.app/api`.
