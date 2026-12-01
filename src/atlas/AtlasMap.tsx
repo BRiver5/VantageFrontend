@@ -4,35 +4,58 @@
  * карточка места: сводка, события хронологии со ссылкой на место и переход
  * к полной статье на всю страницу (AtlasReader).
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { BookOpen, Crosshair, Eye, EyeOff, Hourglass, Search, X } from 'lucide-react'
+import { BookOpen, Crosshair, Hourglass, Magnet, Route, Search, Undo2, X } from 'lucide-react'
 import { getAtlasArticle, getEvents } from '../api/atlas'
-import type { AtlasArticle, AtlasEvent, AtlasMap as MapData, AtlasMarker } from '../api/atlas'
+import type { AtlasArticle, AtlasEvent, AtlasLayer, AtlasMap as MapData, AtlasMarker } from '../api/atlas'
 import { useAtlas, useWorldParams } from './AtlasContext'
 import { AtlasText } from './AtlasText'
 import { FR_WIKI } from '../api/atlas'
+import { fmtDays, fmtKm, fmtMiles, labelLevel, legendGroups, routeMiles, scaleBar, styleOf, tierOf } from './mapLayers'
+import type { RoutePoint } from './mapLayers'
 
 const placeName = (m: AtlasMarker) => m.name_ru ?? m.name
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+/** экранных пикселей до метки, на которых точка маршрута к ней «примагничивается» */
+const SNAP_PX = 22
+
+function pinSvg(color: string, scale = 1): string {
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${26 * scale}" height="${34 * scale}" viewBox="0 0 26 34">` +
+    `<path d="M13 1C6.4 1 1 6.4 1 13c0 9 12 20 12 20s12-11 12-20C25 6.4 19.6 1 13 1z" fill="${color}" stroke="#1a1510" stroke-width="1.5"/>` +
+    `<circle cx="13" cy="13" r="4.5" fill="#f5eeda"/></svg>`
+  )
+}
 
 function pin(color: string, selected: boolean): L.DivIcon {
   const s = selected ? 1.35 : 1
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${26 * s}" height="${34 * s}" viewBox="0 0 26 34">` +
-    `<path d="M13 1C6.4 1 1 6.4 1 13c0 9 12 20 12 20s12-11 12-20C25 6.4 19.6 1 13 1z" fill="${color}" stroke="#1a1510" stroke-width="1.5"/>` +
-    `<circle cx="13" cy="13" r="4.5" fill="#f5eeda"/></svg>`
   return L.divIcon({
     className: `atlas-pin${selected ? ' is-selected' : ''}`,
-    html: svg,
+    html: pinSvg(color, s),
     iconSize: [26 * s, 34 * s],
     iconAnchor: [13 * s, 33 * s],
     tooltipAnchor: [0, -30 * s],
   })
 }
 
-/** С какого зума подпись видна постоянно: столицы раньше, остальное ближе */
-const LABEL_ZOOM: Record<string, number> = { capitals: 0, portcapitals: 0, cities: 3.5, ports: 3.5 }
+/** Подпись земли поверх нарисованной на карте: золотой текст на тёмной плашке, центр — точка метки */
+function areaLabel(text: string, layer: string, selected: boolean): L.DivIcon {
+  return L.divIcon({
+    className: `atlas-area is-${layer}${selected ? ' is-selected' : ''}`,
+    html: `<span>${esc(text)}</span>`,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  })
+}
+
+interface LayerInfo extends AtlasLayer {
+  tier: number
+  style: 'pin' | 'label'
+  /** номер порога подписи булавок (класс show-tN у карты) */
+  labelIdx: number
+}
 
 export default function AtlasMap() {
   const { world, map } = useAtlas()
@@ -47,21 +70,48 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
   const mapRef = useRef<L.Map | null>(null)
   const markersRef = useRef(new Map<string, L.Marker>())
   const groupsRef = useRef(new Map<string, L.LayerGroup>())
+  const syncRef = useRef<() => void>(() => undefined)
   const selectRef = useRef(onSelect)
   selectRef.current = onSelect
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [query, setQuery] = useState('')
   const [zoom, setZoom] = useState(0)
+  // общий план: зум, при котором карта целиком в окне; ступени слоёв считаются от него
+  const [fitZoom, setFitZoom] = useState(0)
+  const level = zoom - fitZoom
 
+  // маршрут
+  const [routing, setRouting] = useState(false)
+  const [route, setRoute] = useState<RoutePoint[]>([])
+  const [cursor, setCursor] = useState<RoutePoint | null>(null)
+  const routingRef = useRef(false)
+  routingRef.current = routing
+  const addPointRef = useRef<(p: RoutePoint) => void>(() => undefined)
+  const routeLayerRef = useRef<L.LayerGroup | null>(null)
+
+  const layers: LayerInfo[] = useMemo(() => {
+    const base = data.layers.map((l) => ({ ...l, tier: tierOf(l), style: styleOf(l) }))
+    const levels = [...new Set(base.map((l) => labelLevel(l.tier)))].sort((a, b) => a - b)
+    return base.map((l) => ({ ...l, labelIdx: levels.indexOf(labelLevel(l.tier)) }))
+  }, [data])
+  const layerById = useMemo(() => new Map(layers.map((l) => [l.id, l])), [layers])
+  const labelLevels = useMemo(() => [...new Set(layers.map((l) => labelLevel(l.tier)))].sort((a, b) => a - b), [layers])
   const colors = useMemo(() => new Map(data.layers.map((l) => [l.id, l.color])), [data])
   const byId = useMemo(() => new Map(data.markers.map((m) => [m.id, m])), [data])
   const selected = placeId ? byId.get(placeId) ?? null : null
-  // пример для поиска — метка главного слоя мира (столицы Фаэруна, мегаполисы Эксандрии, домены Равенлофта)
   const example = useMemo(() => {
     const main = ['portcapitals', 'capitals', 'metropolis', 'domains'].find((l) => data.markers.some((x) => x.layer === l))
     const m = data.markers.find((x) => x.layer === main) ?? data.markers[0]
     return m ? (m.name_ru && m.name_ru !== m.name ? `${m.name_ru}, ${m.name}` : m.name) : ''
   }, [data])
+
+  const iconFor = useCallback(
+    (m: AtlasMarker, sel: boolean) => {
+      const l = layerById.get(m.layer)
+      return l?.style === 'label' ? areaLabel(placeName(m), m.layer, sel) : pin(colors.get(m.layer) ?? '#c49a3c', sel)
+    },
+    [layerById, colors],
+  )
 
   // карта создаётся один раз на данные
   useEffect(() => {
@@ -92,30 +142,66 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
     }).addTo(map)
     map.setMaxBounds(bounds.pad(0.15))
     map.fitBounds(bounds)
-    map.setMinZoom(Math.max(0, map.getZoom() - 0.5))
+    const fit = map.getZoom()
+    map.setMinZoom(Math.max(0, fit - 0.5))
+    setFitZoom(fit)
 
+    // слои не добавляются на карту сразу: какие видны — решает эффект ниже (ступень зума + скрытые)
     const groups = new Map<string, L.LayerGroup>()
-    for (const layer of data.layers) groups.set(layer.id, L.layerGroup().addTo(map))
+    for (const layer of layers) groups.set(layer.id, L.layerGroup())
     const markers = new Map<string, L.Marker>()
     for (const m of data.markers) {
-      const color = colors.get(m.layer) ?? '#c49a3c'
-      const marker = L.marker(at(m.x, m.y), { icon: pin(color, false), title: placeName(m), riseOnHover: true })
-      marker.bindTooltip(placeName(m), {
-        permanent: true,
-        direction: 'top',
-        className: `atlas-label is-${m.layer}`,
+      const info = layerById.get(m.layer)
+      const marker = L.marker(at(m.x, m.y), { icon: iconFor(m, false), title: placeName(m), riseOnHover: true })
+      if (info?.style !== 'label') {
+        marker.bindTooltip(placeName(m), {
+          permanent: true,
+          direction: 'top',
+          className: `atlas-label is-${m.layer} t${info?.labelIdx ?? 0}`,
+        })
+      }
+      marker.on('click', () => {
+        if (routingRef.current) addPointRef.current({ x: m.x, y: m.y, name: placeName(m) })
+        else selectRef.current(m.id)
       })
-      marker.on('click', () => selectRef.current(m.id))
-      marker.addTo(groups.get(m.layer)!)
       markers.set(m.id, marker)
     }
+    routeLayerRef.current = L.layerGroup().addTo(map)
+
+    const toPx = (ll: L.LatLng) => map.project(ll, img.max_zoom)
+    // клик по карте в режиме маршрута: точка, примагниченная к ближайшей видимой метке
+    map.on('click', (e: L.LeafletMouseEvent) => {
+      if (!routingRef.current) return
+      let best: { d: number; m: AtlasMarker } | null = null
+      for (const m of data.markers) {
+        const g = groups.get(m.layer)
+        const mk = markers.get(m.id)!
+        if (!g || !map.hasLayer(g) || !g.hasLayer(mk)) continue
+        const p = map.latLngToContainerPoint(mk.getLatLng())
+        const d = p.distanceTo(e.containerPoint)
+        if (d <= SNAP_PX && (!best || d < best.d)) best = { d, m }
+      }
+      if (best) addPointRef.current({ x: best.m.x, y: best.m.y, name: placeName(best.m) })
+      else {
+        const p = toPx(e.latlng)
+        addPointRef.current({ x: p.x, y: p.y })
+      }
+    })
+    map.on('mousemove', (e: L.LeafletMouseEvent) => {
+      if (!routingRef.current) return
+      const p = toPx(e.latlng)
+      setCursor({ x: p.x, y: p.y })
+    })
+    map.on('mouseout', () => setCursor(null))
+
     const syncZoom = () => setZoom(map.getZoom())
     map.on('zoomend', syncZoom)
+    // метки за краем экрана не держим в DOM: на сдвиге/зуме пересобираем видимые
+    map.on('moveend', () => syncRef.current())
     syncZoom()
     mapRef.current = map
     markersRef.current = markers
     groupsRef.current = groups
-    // карта внутри вкладки: размер известен только после раскладки
     const ro = new ResizeObserver(() => map.invalidateSize())
     ro.observe(el)
     return () => {
@@ -123,35 +209,82 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
       map.remove()
       mapRef.current = null
     }
-  }, [data, colors])
+    // iconFor/layers/layerById выводятся из data — карта пересоздаётся только при смене данных
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data])
 
-  // видимость слоёв
-  useEffect(() => {
+  // видимость: слой не скрыт и дорос до своей ступени (слой выбранного места — всегда); в DOM — только метки
+  // в пределах экрана с запасом: так на карте Кринна вблизи десятки элементов, а не 845
+  syncRef.current = () => {
     const map = mapRef.current
     if (!map) return
+    const view = map.getBounds().pad(0.35)
+    const lvl = map.getZoom() - fitZoom
     for (const [id, g] of groupsRef.current) {
-      if (hidden.has(id)) g.removeFrom(map)
-      else g.addTo(map)
+      const info = layerById.get(id)
+      const show = !hidden.has(id) && (lvl >= (info?.tier ?? 0) - 0.01 || selected?.layer === id)
+      if (show && !map.hasLayer(g)) g.addTo(map)
+      else if (!show && map.hasLayer(g)) g.removeFrom(map)
     }
-  }, [hidden])
+    for (const m of data.markers) {
+      const marker = markersRef.current.get(m.id)
+      const g = groupsRef.current.get(m.layer)
+      if (!marker || !g) continue
+      const want = map.hasLayer(g) && (m.id === selected?.id || view.contains(marker.getLatLng()))
+      if (want && !g.hasLayer(marker)) g.addLayer(marker)
+      else if (!want && g.hasLayer(marker)) g.removeLayer(marker)
+    }
+  }
+  useEffect(() => syncRef.current(), [hidden, level, layerById, selected, fitZoom])
 
-  // выбранная метка: крупный значок и перелёт
+  // выбранная метка: крупный значок и перелёт на ступень, где виден её слой
   useEffect(() => {
     const map = mapRef.current
     if (!map || !selected) return
     const marker = markersRef.current.get(selected.id)
     if (!marker) return
-    marker.setIcon(pin(colors.get(selected.layer) ?? '#c49a3c', true))
+    marker.setIcon(iconFor(selected, true))
     marker.setZIndexOffset(1000)
     if (hidden.has(selected.layer)) setHidden((h) => new Set([...h].filter((x) => x !== selected.layer)))
-    map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 3), { duration: 0.8 })
+    const tier = layerById.get(selected.layer)?.tier ?? 0
+    map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), fitZoom + tier + 0.5), { duration: 0.8 })
     return () => {
-      marker.setIcon(pin(colors.get(selected.layer) ?? '#c49a3c', false))
+      marker.setIcon(iconFor(selected, false))
       marker.setZIndexOffset(0)
     }
-    // hidden намеренно не в зависимостях: перелёт — только при смене места
+    // hidden/fitZoom намеренно не в зависимостях: перелёт — только при смене места
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, colors])
+  }, [selected, iconFor])
+
+  // маршрут на карте: линия, точки, «резинка» до курсора
+  addPointRef.current = (p: RoutePoint) => setRoute((r) => [...r, p])
+  useEffect(() => {
+    const map = mapRef.current
+    const g = routeLayerRef.current
+    if (!map || !g) return
+    g.clearLayers()
+    const at = (p: RoutePoint) => map.unproject([p.x, p.y], data.image.max_zoom)
+    if (route.length > 1) L.polyline(route.map(at), { className: 'atlas-route-line', interactive: false }).addTo(g)
+    if (routing && cursor && route.length) {
+      L.polyline([at(route[route.length - 1]), at(cursor)], { className: 'atlas-route-rubber', interactive: false }).addTo(g)
+    }
+    route.forEach((p, i) =>
+      L.circleMarker(at(p), { radius: i === 0 ? 6 : 5, className: `atlas-route-dot${i === 0 ? ' is-start' : ''}`, interactive: false }).addTo(g),
+    )
+  }, [route, cursor, routing, data])
+
+  useEffect(() => {
+    host.current?.classList.toggle('is-routing', routing)
+    if (!routing) setCursor(null)
+  }, [routing])
+
+  const legs = useMemo(() => routeMiles(route, data.image.meters_per_pixel), [route, data])
+  const total = legs.reduce((a, b) => a + b, 0)
+  const toCursor = routing && cursor && route.length ? routeMiles([route[route.length - 1], cursor], data.image.meters_per_pixel)[0] : null
+
+  // линейка масштаба
+  const metersPerScreenPx = data.image.meters_per_pixel * 2 ** (data.image.max_zoom - zoom)
+  const scale = scaleBar(metersPerScreenPx)
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -161,72 +294,164 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
       .slice(0, 12)
   }, [query, data])
 
-  const labelClass = Object.entries(LABEL_ZOOM)
-    .filter(([, z]) => zoom >= z)
-    .map(([l]) => `show-${l}`)
+  const labelClass = labelLevels
+    .map((lv, i) => (level >= lv - 0.01 ? `show-t${i}` : ''))
+    .filter(Boolean)
     .join(' ')
+  const toggle = (id: string) =>
+    setHidden((h) => {
+      const n = new Set(h)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
 
   return (
-    <div className="atlas-map-shell">
-      <div ref={host} className={`atlas-map ${labelClass}${zoom >= 4.5 ? ' show-all' : ''}${zoom < 2 ? ' is-far' : zoom < 3.5 ? ' is-mid' : ''}`} />
+    <div className="atlas-map-wrap">
+      <MapLegend layers={layers} level={level} hidden={hidden} onToggle={toggle} />
+      <div className="atlas-map-shell">
+        <div ref={host} className={`atlas-map ${labelClass}${level < 0.5 ? ' is-far' : level < 1.5 ? ' is-mid' : ''}`} />
 
-      <div className="atlas-map-panel">
-        <label className="atlas-search">
-          <Search aria-hidden="true" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={example ? `Найти место: ${example}…` : 'Найти место…'} />
-          {query && (
-            <button type="button" onClick={() => setQuery('')} aria-label="Очистить">
-              <X aria-hidden="true" />
-            </button>
-          )}
-        </label>
-        {results.length > 0 && (
-          <ul className="atlas-results">
-            {results.map((m) => (
-              <li key={m.id}>
-                <button type="button" onClick={() => { onSelect(m.id); setQuery('') }}>
-                  <span className="atlas-dot" style={{ background: colors.get(m.layer) }} />
-                  {placeName(m)}
-                  {m.name_ru && <small>{m.name}</small>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="atlas-layers">
-          {data.layers.map((l) => {
-            const off = hidden.has(l.id)
-            return (
-              <button
-                key={l.id}
-                type="button"
-                className={`atlas-layer${off ? ' is-off' : ''}`}
-                onClick={() => setHidden((h) => { const n = new Set(h); if (off) n.delete(l.id); else n.add(l.id); return n })}
-                title={off ? 'Показать слой' : 'Скрыть слой'}
-              >
-                <span className="atlas-dot" style={{ background: l.color }} />
-                {l.name_ru}
-                <small>{l.count}</small>
-                {off ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+        <div className="atlas-map-panel">
+          <label className="atlas-search">
+            <Search aria-hidden="true" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={example ? `Найти место: ${example}…` : 'Найти место…'} />
+            {query && (
+              <button type="button" onClick={() => setQuery('')} aria-label="Очистить">
+                <X aria-hidden="true" />
               </button>
-            )
-          })}
+            )}
+          </label>
+          {results.length > 0 && (
+            <ul className="atlas-results">
+              {results.map((m) => (
+                <li key={m.id}>
+                  <button type="button" onClick={() => { onSelect(m.id); setQuery('') }}>
+                    <span className="atlas-dot" style={{ background: colors.get(m.layer) }} />
+                    {placeName(m)}
+                    {m.name_ru && <small>{m.name}</small>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-      </div>
 
-      {selected && (
-        <PlaceCard
-          key={selected.id}
-          place={selected}
-          color={colors.get(selected.layer)}
-          layerName={data.layers.find((l) => l.id === selected.layer)?.name_ru ?? ''}
-          onClose={() => onSelect(null)}
-          onFocus={() => {
-            const m = markersRef.current.get(selected.id)
-            if (m) mapRef.current?.flyTo(m.getLatLng(), 4, { duration: 0.6 })
-          }}
-        />
-      )}
+        <div className="atlas-map-tools">
+          {routing && (
+            <section className="atlas-route" aria-label="Маршрут">
+              <header>
+                <Route aria-hidden="true" />
+                <strong>Маршрут</strong>
+                <span className="atlas-route-hint"><Magnet aria-hidden="true" /> точки липнут к меткам</span>
+              </header>
+              {route.length === 0 ? (
+                <p className="atlas-muted">Щёлкайте по карте или по меткам — отрезки сложатся в путь.</p>
+              ) : (
+                <ol>
+                  {route.map((p, i) => (
+                    <li key={i}>
+                      <span className="atlas-route-n">{i + 1}</span>
+                      <span className="atlas-route-name">{p.name ?? 'Точка на карте'}</span>
+                      {i > 0 && <span className="atlas-route-leg">+{fmtMiles(legs[i - 1])}</span>}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {route.length > 1 && (
+                <div className="atlas-route-total">
+                  <b>{fmtMiles(total)}</b>
+                  <span>{fmtKm(total)} · ≈ {fmtDays(total)}</span>
+                </div>
+              )}
+              {toCursor !== null && <div className="atlas-route-cursor">до курсора: {fmtMiles(toCursor)} · {fmtKm(toCursor)}</div>}
+              <footer>
+                <button type="button" className="atlas-btn is-ghost" disabled={!route.length} onClick={() => setRoute((r) => r.slice(0, -1))}>
+                  <Undo2 aria-hidden="true" /> Отменить
+                </button>
+                <button type="button" className="atlas-btn is-ghost" disabled={!route.length} onClick={() => setRoute([])}>
+                  Сбросить
+                </button>
+              </footer>
+            </section>
+          )}
+          <div className="atlas-tools-row">
+            <button
+              type="button"
+              className={`atlas-route-btn${routing ? ' is-on' : ''}`}
+              onClick={() => setRouting((r) => !r)}
+              title={routing ? 'Закончить маршрут' : 'Проложить маршрут и измерить расстояние'}
+            >
+              {routing ? <X aria-hidden="true" /> : <Route aria-hidden="true" />}
+              {routing ? 'Готово' : 'Маршрут'}
+            </button>
+            <div className="atlas-scale" title="Масштаб">
+              <span className="atlas-scale-bar" style={{ width: `${Math.round(scale.px)}px` }} />
+              <span className="atlas-scale-label">{fmtMiles(scale.miles)} · {fmtKm(scale.miles)}</span>
+            </div>
+          </div>
+        </div>
+
+        {selected && (
+          <PlaceCard
+            key={selected.id}
+            place={selected}
+            color={colors.get(selected.layer)}
+            layerName={data.layers.find((l) => l.id === selected.layer)?.name_ru ?? ''}
+            onClose={() => onSelect(null)}
+            onFocus={() => {
+              const m = markersRef.current.get(selected.id)
+              const tier = layerById.get(selected.layer)?.tier ?? 0
+              if (m) mapRef.current?.flyTo(m.getLatLng(), Math.max(fitZoom + tier + 1, mapRef.current.getZoom()), { duration: 0.6 })
+            }}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Легенда над картой: группы слоёв, образец значка, число меток и ступень зума, с которой слой появляется */
+function MapLegend({ layers, level, hidden, onToggle }: { layers: LayerInfo[]; level: number; hidden: Set<string>; onToggle: (id: string) => void }) {
+  const groups = legendGroups(layers)
+  const maxTier = Math.max(1, ...layers.map((l) => l.tier))
+  return (
+    <div className="atlas-legend" role="group" aria-label="Слои карты">
+      {groups.map((g) => (
+        <section key={g.id} className="atlas-legend-group">
+          <h4>{g.name}</h4>
+          <div className="atlas-legend-items">
+            {g.layers.map((l) => {
+              const off = hidden.has(l.id)
+              const far = level < l.tier - 0.01
+              const steps = Math.round(l.tier * 2)
+              return (
+                <button
+                  key={l.id}
+                  type="button"
+                  className={`atlas-legend-item${off ? ' is-off' : ''}${far ? ' is-far' : ''}`}
+                  onClick={() => onToggle(l.id)}
+                  aria-pressed={!off}
+                  title={`${off ? 'Показать' : 'Скрыть'} слой${far && !off ? ' · появится при приближении' : ''}`}
+                >
+                  {l.style === 'label' ? (
+                    <span className="atlas-legend-sample is-label">Аа</span>
+                  ) : (
+                    <span className="atlas-legend-sample" dangerouslySetInnerHTML={{ __html: pinSvg(l.color, 0.62) }} />
+                  )}
+                  <span className="atlas-legend-name">{l.name_ru}</span>
+                  <span className="atlas-legend-count">{l.count}</span>
+                  <span className="atlas-legend-zoom" aria-hidden="true">
+                    {Array.from({ length: Math.round(maxTier * 2) + 1 }, (_, i) => (
+                      <i key={i} className={i <= steps ? (i <= Math.floor(level * 2 + 0.02) ? 'is-lit' : 'is-need') : ''} />
+                    ))}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   )
 }

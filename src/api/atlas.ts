@@ -52,6 +52,10 @@ export interface AtlasLayer {
   name_ru: string
   color: string
   count: number
+  /** ступень зума от общего плана, с которой слой виден (src/atlas/mapLayers.ts; нет — по id слоя) */
+  tier?: number
+  /** pin — булавка; label — подпись поверх нарисованной на карте (нет — по id слоя) */
+  style?: 'pin' | 'label'
 }
 
 export interface AtlasMarker {
