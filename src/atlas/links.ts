@@ -19,8 +19,8 @@ export const wikiUrl = (title: string, wiki: AtlasWiki = FR_WIKI) =>
 
 const norm = (s: string) => s.trim().replace(/_/g, ' ').replace(/\s+/g, ' ').toLowerCase()
 
-// «1358 DR» (Фаэрун), «351 BC» (Равенлофт, Барованский календарь)
-const YEAR = /^([−-]?\d+)\s*(?:DR|BC)$/i
+// «1358 DR» (Фаэрун), «351 BC» (Равенлофт, Барованский календарь), «994 YK» (Эберрон, календарь Галифара)
+const YEAR = /^([−-]?\d+)\s*(?:DR|BC|YK)$/i
 
 export interface LinkResolver {
   resolve: (title: string) => LinkTarget
