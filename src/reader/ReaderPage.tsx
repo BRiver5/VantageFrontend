@@ -19,10 +19,10 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
-import pdfViewerCss from 'pdfjs-dist/web/pdf_viewer.css?inline'
-import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import pdfViewerCss from 'pdfjs-dist/legacy/web/pdf_viewer.css?inline'
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
-import type { EventBus, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/web/pdf_viewer.mjs'
+import type { EventBus, PDFFindController, PDFLinkService, PDFViewer } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs'
 import { ApiError, getBookFull, getBookPdfLinks, resolvePdfUrl, splitTitle } from '../api'
 import type { BookPdfLinks } from '../api'
 import { useAuth } from '../auth/AuthContext'
@@ -62,12 +62,16 @@ const ZOOM_PRESETS: { label: string; value: string }[] = [
 const ICONS: Record<ReaderMode, typeof Rows3> = { scroll: Rows3, page: File, spread: BookOpen }
 const NARROW = '(max-width: 900px)'
 
-/** pdf_viewer.mjs берёт ядро из globalThis.pdfjsLib, поэтому порядок загрузки важен. */
+/**
+ * Legacy-сборка PDF.js: обычная использует новинки JS (Map.getOrInsertComputed и др.),
+ * которых нет в Safari на iOS, — там книга не открывалась. В legacy они с полифиллами.
+ * pdf_viewer.mjs берёт ядро из globalThis.pdfjsLib, поэтому порядок загрузки важен.
+ */
 async function loadPdfJs() {
-  const lib = await import('pdfjs-dist')
+  const lib = await import('pdfjs-dist/legacy/build/pdf.mjs')
   lib.GlobalWorkerOptions.workerSrc = workerUrl
   ;(globalThis as { pdfjsLib?: unknown }).pdfjsLib = lib
-  const viewer = await import('pdfjs-dist/web/pdf_viewer.mjs')
+  const viewer = await import('pdfjs-dist/legacy/web/pdf_viewer.mjs')
   return { lib, viewer }
 }
 
