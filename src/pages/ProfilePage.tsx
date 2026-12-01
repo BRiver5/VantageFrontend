@@ -439,14 +439,9 @@ export default function ProfilePage() {
           <p className="pf-handle">
             @{user.nickname}
             {user.role === 'admin' && (
-              <>
-                <Link to="/moderation" className="pf-badge" title="Жалобы на комментарии">
-                  админ · модерация
-                </Link>
-                <Link to="/admin/bugs" className="pf-badge" title="Канбан-доска баг-репортов">
-                  баг-репорты
-                </Link>
-              </>
+              <Link to="/moderation" className="pf-badge" title="Жалобы на комментарии">
+                админ · модерация
+              </Link>
             )}
             <i>{user.email}</i>
           </p>

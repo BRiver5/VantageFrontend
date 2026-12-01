@@ -13,7 +13,6 @@ import {
   Backpack,
   BookMarked,
   Bug,
-  KanbanSquare,
   DoorOpen,
   Gem,
   GraduationCap,
@@ -180,7 +179,6 @@ function SiteMenu({ onClose }: { onClose: () => void }) {
         { onClick: () => (onClose(), openSettings()), label: 'Настройки', icon: Settings },
         { onClick: () => (onClose(), openToursPanel()), label: 'Обучение', icon: GraduationCap },
         { onClick: () => (onClose(), openBugReport()), label: 'Сообщить о баге', icon: Bug },
-        ...(user?.role === 'admin' ? [{ to: '/admin/bugs', label: 'Баг-репорты', icon: KanbanSquare } as MenuItem] : []),
       ],
     },
   ]
