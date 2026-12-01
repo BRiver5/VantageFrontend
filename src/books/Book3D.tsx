@@ -16,13 +16,17 @@ export function Book3D({
 }: {
   cover: string | null | undefined
   title: string
-  to: string
-  size?: number
+  /** без ссылки книга не открывается при наведении — просто объёмная обложка */
+  to?: string
+  /** ширина: число в CSS-пикселях или CSS-значение (clamp(…)) */
+  size?: number | string
   /** что видно на первой странице под приоткрытой обложкой */
   leaf?: ReactNode
 }) {
-  return (
-    <Link to={to} className="book3d" style={{ '--book-w': `${size}px` } as React.CSSProperties} aria-label={`Открыть «${title}»`}>
+  const width = typeof size === 'number' ? `${size}px` : size
+  const hint = typeof size === 'number' ? size : 260
+  const body = (
+    <>
       <span className="book3d-body">
         <span className="book3d-back" aria-hidden="true" />
         <span className="book3d-pages" aria-hidden="true" />
@@ -31,11 +35,21 @@ export function Book3D({
           {leaf ?? <BookOpen />}
         </span>
         <span className="book3d-cover">
-          {cover ? <Img src={cover} alt="" sizeHint={size} draggable={false} /> : <span className="book3d-blank">{title}</span>}
+          {cover ? <Img src={cover} alt="" sizeHint={hint} draggable={false} /> : <span className="book3d-blank">{title}</span>}
           <span className="book3d-sheen" aria-hidden="true" />
         </span>
       </span>
       <span className="book3d-shadow" aria-hidden="true" />
+    </>
+  )
+  const style = { '--book-w': width } as React.CSSProperties
+  return to ? (
+    <Link to={to} className="book3d" style={style} aria-label={`Открыть «${title}»`}>
+      {body}
     </Link>
+  ) : (
+    <span className="book3d book3d--static" style={style} role="img" aria-label={title}>
+      {body}
+    </span>
   )
 }

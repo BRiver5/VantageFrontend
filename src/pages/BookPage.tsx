@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   BookOpen,
+  BookOpenText,
   Feather,
   ScrollText,
   Star,
@@ -10,10 +11,11 @@ import {
 import { enrichBookContents, getBookContents, getBookFull, getOne, settingPictureUrl, splitTitle } from '../api'
 import type { BookContents, BookFull, Setting } from '../api'
 import { CONTENT_SECTIONS, scrollToTomeSection } from '../contentSections'
-import { Corners, CoverImage, Divider } from '../ornaments'
+import { Corners, Divider } from '../ornaments'
 import { TomeSections } from './bookContentsUi'
 import { bgUrl } from '../media'
-import { BookGallery, BookShowcase } from '../books/ReadingRoom'
+import { BookGallery, BookReadActions, useBookReading } from '../books/ReadingRoom'
+import { Book3D } from '../books/Book3D'
 
 
 export default function BookPage() {
@@ -23,6 +25,7 @@ export default function BookPage() {
   const [contents, setContents] = useState<BookContents | null>(null)
   const [setting, setSetting] = useState<Setting | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const reading = useBookReading(book)
 
   useEffect(() => {
     if (!id) return
@@ -76,8 +79,19 @@ export default function BookPage() {
           />
         )}
         <div className="world-hero-inner book-hero-inner">
-          <div className="book-cover">
-            <CoverImage src={book.book_cover_url} alt={book.title} />
+          <div className="book-hero-book">
+            <Book3D
+              cover={book.book_cover_url}
+              title={ru}
+              to={reading.target}
+              size="clamp(150px, 19vw, 230px)"
+              leaf={
+                <>
+                  <BookOpenText />
+                  <span>{reading.progress ? `стр. ${reading.progress.page}` : 'Открыть'}</span>
+                </>
+              }
+            />
           </div>
           <div className="book-meta">
             <span className="setting-kicker">{book.book_code}</span>
@@ -91,13 +105,12 @@ export default function BookPage() {
                 <span key={v} className="chip"><Star aria-hidden="true" />{v}</span>
               ))}
             </div>
+            <BookReadActions book={book} reading={reading} />
           </div>
         </div>
       </div>
 
       <Divider />
-
-      <BookShowcase book={book} />
 
       <BookGallery book={book} />
 

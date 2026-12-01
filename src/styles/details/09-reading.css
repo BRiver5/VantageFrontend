@@ -176,62 +176,26 @@
   .book3d-cover { transition: none; }
 }
 
-/* ---------- витрина на странице книги ---------- */
-.showcase {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  margin: 8px auto 40px;
-  max-width: 1040px;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 28px 56px;
-  padding: 40px 56px 44px 64px;
-  border-radius: 14px;
-  background: linear-gradient(110deg, rgb(var(--bg-2-rgb) / 0.96), rgb(var(--bg-1-rgb) / 0.9));
-  box-shadow: inset 0 0 0 1px rgb(var(--gold-1-rgb) / 0.45), 0 24px 60px rgb(0 0 0 / 0.35);
+/* ---------- хиро книги: объёмная обложка и чтение ---------- */
+.book-hero-book {
+  flex-shrink: 0;
+  padding: 8px 26px 22px 18px; /* место под поворот и тень */
 }
-.showcase-bg {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-size: cover;
-  background-position: center 30%;
-  opacity: 0.38;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 45%, #000 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 45%, #000 100%);
-}
-.showcase-bg--cover { filter: blur(22px) saturate(1.1); transform: scale(1.2); opacity: 0.3; }
-.showcase-book { padding: 6px 18px 18px 10px; }
-.showcase-text { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.showcase-kicker {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--gold-2);
-}
-.showcase-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.7rem, 3vw, 2.4rem);
-  font-weight: 700;
-  line-height: 1.05;
-  color: var(--parchment);
-}
-.showcase-meta { margin: 0; color: var(--text-dim); font-size: 0.95rem; }
-.showcase-hint { margin: 4px 0 0; color: var(--text); font-size: 0.95rem; }
-.showcase-progress { display: flex; flex-direction: column; gap: 7px; max-width: 380px; margin-top: 4px; color: var(--text); font-size: 0.92rem; }
-.showcase-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 12px; }
-.showcase-admin-note { margin: 0 auto 28px; max-width: 1040px; color: var(--text-dim); font-size: 0.9rem; }
-.showcase-admin-note a { color: var(--gold-3); }
+/* обложка без PDF: не открывается, только чуть поворачивается к читателю */
+.book3d--static:hover .book3d-body { transform: rotateY(-20deg) rotateX(3deg) translateY(-3px); }
+.book3d--static:hover .book3d-cover { transform: translateZ(calc(var(--book-t) / 2)); }
+
+.hero-read { display: flex; flex-direction: column; gap: 12px; margin-top: 22px; max-width: 520px; }
+.hero-read-progress { display: flex; flex-direction: column; gap: 7px; max-width: 380px; color: var(--text); font-size: 0.92rem; }
+.hero-read-meta { color: var(--text-dim); font-size: 0.92rem; }
+.hero-read-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+.hero-read-note { margin: 18px 0 0; color: var(--text-dim); font-size: 0.88rem; }
+.hero-read-note a { color: var(--gold-3); }
 
 @media (max-width: 760px) {
-  .showcase { grid-template-columns: 1fr; justify-items: center; padding: 30px 20px; text-align: center; }
-  .showcase-text { align-items: center; }
-  .showcase-actions { justify-content: center; }
-  .showcase-bg { -webkit-mask-image: none; mask-image: none; }
+  .book-hero-book { padding: 34px 18px 18px; }
+  .hero-read { align-items: center; text-align: center; margin-inline: auto; }
+  .hero-read-actions { justify-content: center; }
 }
 
 /* ---------- галерея ---------- */

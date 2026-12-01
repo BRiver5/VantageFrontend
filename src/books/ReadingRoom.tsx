@@ -4,7 +4,7 @@ import { BookOpenText, Download, Images, Loader2, LogIn, Settings2 } from 'lucid
 import { formatMb, getBookPdfLinks, getBookPdfs, resolvePdfUrl, splitTitle } from '../api'
 import type { Book, BookPdfInfo } from '../api'
 import { useAuth } from '../auth/AuthContext'
-import { bgUrl, Img } from '../media'
+import { Img } from '../media'
 import { loadPosition } from '../reader/readerPrefs'
 import { Lightbox } from '../ui/Lightbox'
 import { Book3D } from './Book3D'
@@ -62,89 +62,67 @@ function ProgressBar({ share }: { share: number }) {
   )
 }
 
-/** Блок на странице книги: объёмная книга и баннер «Читального зала». */
-export function BookShowcase({ book }: { book: Book }) {
-  const { user } = useAuth()
+/** PDF книги и прогресс чтения: для хиро страницы книги. */
+export function useBookReading(book: Book | null) {
   const pdfs = useBookPdfs()
+  const { user } = useAuth()
+  const pdf = (book && pdfs.get(book.id)) || null
+  if (!book || !pdf) return { pdf: null, progress: null, target: undefined }
+  const readPath = `/books/${book.id}/read`
+  return {
+    pdf,
+    progress: readProgress(book.id, book.pages_count),
+    target: user ? readPath : `/login?next=${encodeURIComponent(readPath)}`,
+  }
+}
+
+/** Прогресс и кнопки чтения в хиро книги (только если у книги есть PDF). */
+export function BookReadActions({ book, reading }: { book: Book; reading: ReturnType<typeof useBookReading> }) {
+  const { user } = useAuth()
   const download = useDownload(book.id)
-  const pdf = pdfs.get(book.id)
   const isAdmin = user?.role === 'admin'
-  if (!pdf) {
+  const { pdf, progress, target } = reading
+  if (!pdf || !target) {
     return isAdmin && ADMIN_URL ? (
-      <p className="showcase-admin-note">
-        PDF этой книги не загружен.{' '}
+      <p className="hero-read-note">
+        PDF не загружен.{' '}
         <a href={`${ADMIN_URL}/books/${book.id}`} target="_blank" rel="noreferrer">
           Загрузить в админке
         </a>
       </p>
     ) : null
   }
-
-  const progress = readProgress(book.id, book.pages_count)
-  const readPath = `/books/${book.id}/read`
-  const target = user ? readPath : `/login?next=${encodeURIComponent(readPath)}`
-  const { ru } = splitTitle(book.title)
-  const art = bgUrl(book.banner_url || book.book_cover_url, 1200)
-
   return (
-    <section className="showcase" aria-label="Читальный зал">
-      {art && (
-        <span
-          className={`showcase-bg${book.banner_url ? '' : ' showcase-bg--cover'}`}
-          style={{ backgroundImage: `url("${art}")` }}
-          aria-hidden="true"
-        />
-      )}
-      <div className="showcase-book">
-        <Book3D
-          cover={book.book_cover_url}
-          title={ru}
-          to={target}
-          size={190}
-          leaf={
-            <>
-              <BookOpenText />
-              <span>{progress ? `стр. ${progress.page}` : 'Открыть'}</span>
-            </>
-          }
-        />
-      </div>
-      <div className="showcase-text">
-        <span className="showcase-kicker">Читальный зал</span>
-        <h2 className="showcase-title">{ru}</h2>
-        <p className="showcase-meta">
-          Полная книга{book.pages_count ? ` · ${book.pages_count} стр.` : ''} · PDF {formatMb(pdf.size)}
-        </p>
-        {progress ? (
-          <div className="showcase-progress">
-            <ProgressBar share={progress.share} />
-            <span>
-              Вы остановились на стр. {progress.page} из {progress.pages}
-            </span>
-          </div>
-        ) : (
-          <p className="showcase-hint">Читайте лентой, по странице или разворотом — как бумажную книгу.</p>
-        )}
-        <div className="showcase-actions">
-          <Link to={target} className="read-btn">
-            {user ? <BookOpenText aria-hidden="true" /> : <LogIn aria-hidden="true" />}
-            {!user ? 'Войдите, чтобы читать' : progress ? 'Продолжить чтение' : 'Начать читать'}
-          </Link>
-          {user && (
-            <button type="button" className="read-link" onClick={download.run} disabled={download.busy}>
-              {download.busy ? <Loader2 className="spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
-              Скачать PDF
-            </button>
-          )}
-          {isAdmin && ADMIN_URL && (
-            <a className="read-link" href={`${ADMIN_URL}/books/${book.id}`} target="_blank" rel="noreferrer">
-              <Settings2 aria-hidden="true" /> В админке
-            </a>
-          )}
+    <div className="hero-read">
+      {progress ? (
+        <div className="hero-read-progress">
+          <ProgressBar share={progress.share} />
+          <span>
+            Вы остановились на стр. {progress.page} из {progress.pages}
+          </span>
         </div>
-        {download.error && <span className="reading-error">{download.error}</span>}
+      ) : (
+        <span className="hero-read-meta">Полная книга в PDF · {formatMb(pdf.size)} · читайте прямо на сайте</span>
+      )}
+      <div className="hero-read-actions">
+        <Link to={target} className="read-btn">
+          {user ? <BookOpenText aria-hidden="true" /> : <LogIn aria-hidden="true" />}
+          {!user ? 'Войдите, чтобы читать' : progress ? 'Продолжить чтение' : 'Начать читать'}
+        </Link>
+        {user && (
+          <button type="button" className="read-link" onClick={download.run} disabled={download.busy}>
+            {download.busy ? <Loader2 className="spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
+            Скачать PDF · {formatMb(pdf.size)}
+          </button>
+        )}
+        {isAdmin && ADMIN_URL && (
+          <a className="read-link" href={`${ADMIN_URL}/books/${book.id}`} target="_blank" rel="noreferrer">
+            <Settings2 aria-hidden="true" /> В админке
+          </a>
+        )}
       </div>
-    </section>
+      {download.error && <span className="reading-error">{download.error}</span>}
+    </div>
   )
 }
 
