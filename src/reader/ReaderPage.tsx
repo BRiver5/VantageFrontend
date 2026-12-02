@@ -63,11 +63,37 @@ const ICONS: Record<ReaderMode, typeof Rows3> = { scroll: Rows3, page: File, spr
 const NARROW = '(max-width: 900px)'
 
 /**
+ * page.getTextContent() в PDF.js перебирает ReadableStream через `for await`, а Safari этого
+ * не умеет и legacy-сборка не подставляет замену — текст страниц не извлекался и поиск
+ * по книге всегда отвечал «нет». Рисовать страницы это не мешало.
+ */
+function polyfillStreamIteration() {
+  const proto = ReadableStream.prototype as ReadableStream & { [Symbol.asyncIterator]?: unknown; values?: unknown }
+  if (proto[Symbol.asyncIterator]) return
+  async function* values(this: ReadableStream, { preventCancel = false } = {}) {
+    const reader = this.getReader()
+    try {
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) return
+        yield value
+      }
+    } finally {
+      if (!preventCancel) void reader.cancel().catch(() => {})
+      reader.releaseLock()
+    }
+  }
+  Object.defineProperty(proto, 'values', { value: values, writable: true, configurable: true })
+  Object.defineProperty(proto, Symbol.asyncIterator, { value: values, writable: true, configurable: true })
+}
+
+/**
  * Legacy-сборка PDF.js: обычная использует новинки JS (Map.getOrInsertComputed и др.),
  * которых нет в Safari на iOS, — там книга не открывалась. В legacy они с полифиллами.
  * pdf_viewer.mjs берёт ядро из globalThis.pdfjsLib, поэтому порядок загрузки важен.
  */
 async function loadPdfJs() {
+  polyfillStreamIteration()
   const lib = await import('pdfjs-dist/legacy/build/pdf.mjs')
   lib.GlobalWorkerOptions.workerSrc = workerUrl
   ;(globalThis as { pdfjsLib?: unknown }).pdfjsLib = lib
@@ -116,7 +142,10 @@ export default function ReaderPage() {
   const [outline, setOutline] = useState<OutlineNode[]>([])
   const [zoomMenu, setZoomMenu] = useState(false)
   const [query, setQuery] = useState('')
-  const [found, setFound] = useState<{ current: number; total: number } | null>(null)
+  // done: PDF.js прошёл все страницы; пока нет — «нет совпадений» показывать рано
+  const [found, setFound] = useState<{ current: number; total: number; done: boolean } | null>(null)
+  // события поиска приходят и после того, как запрос стёрли, — их надо отбрасывать
+  const searching = useRef(false)
   const [cache, setCache] = useState<CacheState>({ kind: 'idle' })
   const [scrub, setScrub] = useState<number | null>(null)
   const [pageInput, setPageInput] = useState('1')
@@ -221,12 +250,22 @@ export default function ReaderPage() {
           savePosition(id, pageNumber, pdfDoc.numPages)
         })
         bus.on('scalechanging', ({ scale: s }: { scale: number }) => setScale(s))
-        bus.on('updatefindmatchescount', ({ matchesCount }: { matchesCount: { current: number; total: number } }) =>
-          setFound(matchesCount),
-        )
-        bus.on('updatefindcontrolstate', ({ matchesCount }: { matchesCount?: { current: number; total: number } }) => {
-          if (matchesCount) setFound(matchesCount)
+        // PDF.js достаёт текст страниц по очереди (по сети — частями), счётчик растёт постепенно
+        bus.on('updatefindmatchescount', ({ matchesCount }: { matchesCount: { current: number; total: number } }) => {
+          if (searching.current) setFound((f) => ({ ...matchesCount, done: f?.done ?? false }))
         })
+        bus.on(
+          'updatefindcontrolstate',
+          ({ state, matchesCount }: { state: number; matchesCount?: { current: number; total: number } }) => {
+            if (!searching.current) return
+            // 3 = PENDING: текст ещё извлекается; 1 = NOT_FOUND: обошли всю книгу
+            const done = state !== v.FindState.PENDING
+            setFound((f) => {
+              const m = matchesCount && matchesCount.total ? matchesCount : (f ?? { current: 0, total: 0 })
+              return { current: m.current, total: m.total, done: done && (state === v.FindState.NOT_FOUND || m.total > 0) }
+            })
+          },
+        )
 
         viewer.setDocument(pdfDoc)
         linkService.setDocument(pdfDoc)
@@ -311,6 +350,8 @@ export default function ReaderPage() {
   const runFind = (again: boolean, previous = false) => {
     const k = kit.current
     if (!k || !query.trim()) return
+    searching.current = true
+    if (!again) setFound({ current: 0, total: 0, done: false })
     k.bus.dispatch('find', {
       source: null,
       type: again ? 'again' : '',
@@ -321,6 +362,12 @@ export default function ReaderPage() {
       findPrevious: previous,
       matchDiacritics: false,
     })
+  }
+
+  const clearFind = () => {
+    searching.current = false
+    setFound(null)
+    kit.current?.bus.dispatch('findbarclose', { source: null })
   }
 
   const toggleFullscreen = () => {
@@ -496,7 +543,7 @@ export default function ReaderPage() {
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value)
-                setFound(null)
+                clearFind()
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && e.shiftKey) {
@@ -505,7 +552,7 @@ export default function ReaderPage() {
                 }
                 if (e.key === 'Escape') {
                   setQuery('')
-                  setFound(null)
+                  clearFind()
                   ;(e.target as HTMLInputElement).blur()
                 }
               }}
@@ -514,7 +561,11 @@ export default function ReaderPage() {
             />
             {found && (
               <>
-                <span className="reader-found">{found.total ? `${found.current} из ${found.total}` : 'нет'}</span>
+                <span className="reader-found">{found.total
+                    ? `${found.current} из ${found.total}${found.done ? '' : '…'}`
+                    : found.done
+                      ? 'нет'
+                      : 'ищу…'}</span>
                 <button type="button" className="reader-mini" onClick={() => runFind(true, true)} title="Предыдущее" disabled={!found.total}>
                   <ChevronUp aria-hidden="true" />
                 </button>
@@ -526,7 +577,7 @@ export default function ReaderPage() {
                   className="reader-mini"
                   onClick={() => {
                     setQuery('')
-                    setFound(null)
+                    clearFind()
                   }}
                   title="Очистить"
                 >

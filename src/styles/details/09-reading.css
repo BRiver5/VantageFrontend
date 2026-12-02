@@ -635,11 +635,12 @@
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 72px;
+  width: 46px;
+  height: 84px;
   transform: translateY(-50%);
   border: none;
-  border-radius: 10px;
+  /* вытянутый вверх шестиугольник: грани под 30°, как у правильного, но с длинными боками */
+  clip-path: polygon(50% 0, 100% 16%, 100% 84%, 50% 100%, 0 84%, 0 16%);
   background: rgb(0 0 0 / 0.25);
   color: #d5d8de;
   cursor: pointer;
