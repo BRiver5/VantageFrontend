@@ -18,7 +18,7 @@ import { scrollToTomeSection } from '../contentSections'
 import { bgUrl } from '../media'
 import { countLabel } from '../lib/plural'
 import { useAtlasWorld, WorldTabs } from '../atlas/WorldTabs'
-import { ReadingShelf } from '../books/ReadingRoom'
+import { LangBadge, LangFilter, useLangFilter } from '../books/bookLang'
 
 export default function SettingPage() {
   const { id } = useParams<{ id: string }>()
@@ -26,6 +26,7 @@ export default function SettingPage() {
   const [books, setBooks] = useState<Book[]>([])
   const [contents, setContents] = useState<BookContents | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const lang = useLangFilter(books)
 
   useEffect(() => {
     if (!id) return
@@ -98,15 +99,19 @@ export default function SettingPage() {
           <>
             <Divider />
 
-            <h2 className="section-title gold-text">Тома мира</h2>
-            <p className="section-sub">Летописи и приключения, изданные для этого сеттинга</p>
+            <div className="lang-scope">
+              {lang.useful && <LangFilter value={lang.value} onChange={lang.set} />}
+              <h2 className="section-title gold-text">Тома мира</h2>
+              <p className="section-sub">Летописи и приключения, изданные для этого сеттинга</p>
+            </div>
             <div className="carousel tome-carousel">
-              {books.map((b) => {
+              {lang.filtered.map((b) => {
                 const t = splitTitle(b.title)
                 return (
                   <Link key={b.id} to={`/books/${b.id}`} className="tome-card">
                     <span className="tome-card-cover">
                       <CoverImage src={b.book_cover_url} alt={b.title} />
+                      <LangBadge book={b} />
                     </span>
                     <span className="hex-code">{b.book_code}</span>
                     <span className="tome-card-name">{t.ru}</span>
@@ -114,8 +119,6 @@ export default function SettingPage() {
                 )
               })}
             </div>
-
-            <ReadingShelf books={books} />
 
             <Divider />
 

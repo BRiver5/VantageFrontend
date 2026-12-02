@@ -10,6 +10,7 @@ import { SearchBar } from '../../search/GlobalSearch'
 import { ContinueRoom } from '../../rooms/ContinueRoom'
 import { LootBar } from './LootChips'
 import { BookHive } from './BookHive'
+import { LangFilter, useLangFilter } from '../../books/bookLang'
 import { BASIC_ID, CORE_RULES_ART, type Realm, SettingsCarousel } from './SettingsCarousel'
 
 /** Справочник под поиском на главной */
@@ -66,6 +67,7 @@ export function HomePage() {
   }, [settings, books])
 
   const realm = realms.find((r) => r.id === activeRealm) ?? realms[0]
+  const lang = useLangFilter(realm.books)
 
   return (
     <>
@@ -98,10 +100,11 @@ export function HomePage() {
         )}
       </section>
 
-      <section className="home-section" aria-label="Книги мира">
+      <section className="home-section lang-scope" aria-label="Книги мира">
+        {lang.useful && <LangFilter value={lang.value} onChange={lang.set} />}
         <h2 className="home-h2">Книги</h2>
         {!loading && !error && <LootBar realm={realm} />}
-        {!error && <BookHive books={realm.books} loading={loading} />}
+        {!error && <BookHive books={lang.filtered} loading={loading} />}
       </section>
     </>
   )

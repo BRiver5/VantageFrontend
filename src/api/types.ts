@@ -30,6 +30,7 @@ export interface Book {
   pages_count: number
   published_date: string | null
   supported_versions: string[] | null
+  supported_languages?: string[] | null
   new_classes: string[] | null
   new_races: string[] | null
   new_subclasses: string[] | null

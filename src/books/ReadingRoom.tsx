@@ -7,7 +7,6 @@ import { useAuth } from '../auth/AuthContext'
 import { Img } from '../media'
 import { loadPosition } from '../reader/readerPrefs'
 import { Lightbox } from '../ui/Lightbox'
-import { Book3D } from './Book3D'
 
 const ADMIN_URL = import.meta.env.VITE_ADMIN_URL?.replace(/\/$/, '')
 
@@ -146,58 +145,6 @@ export function BookGallery({ book }: { book: Book }) {
         ))}
       </div>
       {open != null && <Lightbox images={images} index={open} title={ru} onIndex={setOpen} onClose={() => setOpen(null)} />}
-    </section>
-  )
-}
-
-function ShelfCard({ book, pdf }: { book: Book; pdf: BookPdfInfo }) {
-  const { user } = useAuth()
-  const { ru, en } = splitTitle(book.title)
-  const progress = readProgress(book.id, book.pages_count)
-  const readPath = `/books/${book.id}/read`
-  const target = user ? readPath : `/login?next=${encodeURIComponent(readPath)}`
-  return (
-    <article className="shelf-card">
-      <Book3D cover={book.book_cover_url} title={ru} to={target} size={96} />
-      <div className="shelf-card-body">
-        <span className="shelf-card-code">{book.book_code}</span>
-        <Link to={`/books/${book.id}`} className="shelf-card-name">
-          {ru}
-        </Link>
-        {en && <span className="shelf-card-en">{en}</span>}
-        {progress ? (
-          <span className="shelf-card-progress">
-            <ProgressBar share={progress.share} />
-            стр. {progress.page} из {progress.pages}
-          </span>
-        ) : (
-          <span className="shelf-card-meta">
-            {book.pages_count ? `${book.pages_count} стр. · ` : ''}PDF {formatMb(pdf.size)}
-          </span>
-        )}
-        <Link to={target} className="read-link shelf-card-read">
-          <BookOpenText aria-hidden="true" />
-          {!user ? 'Войти и читать' : progress ? 'Продолжить' : 'Читать'}
-        </Link>
-      </div>
-    </article>
-  )
-}
-
-/** Полка мира (главная «Базовые правила», страница сеттинга): книги с PDF. */
-export function ReadingShelf({ books }: { books: Book[] }) {
-  const pdfs = useBookPdfs()
-  const readable = books.filter((b) => pdfs.has(b.id))
-  if (!readable.length) return null
-  return (
-    <section className="shelf" aria-label="Читальный зал">
-      <h2 className="section-title gold-text">Читальный зал</h2>
-      <p className="section-sub">Книги, которые можно открыть прямо на сайте</p>
-      <div className="shelf-grid">
-        {readable.map((b) => (
-          <ShelfCard key={b.id} book={b} pdf={pdfs.get(b.id)!} />
-        ))}
-      </div>
     </section>
   )
 }
