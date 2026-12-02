@@ -609,6 +609,8 @@ export interface FeatureEntry {
   name: string
   /** полный HTML блока умения (заголовок + тело) — для рендера в конструкторе */
   html: string
+  /** якорь заголовка (id из dnd.su вида feature.*), на него ссылается таблица развития */
+  anchorId: string
 }
 
 /**
@@ -629,7 +631,7 @@ export function parseFeatureEntries(sectionHtml: string): FeatureEntry[] {
     if (seen.has(key)) continue
     seen.add(key)
     const html = block.nodes.map((n) => (n as HTMLElement).outerHTML).join('')
-    out.push({ level: block.level, name: block.name, html })
+    out.push({ level: block.level, name: block.name, html, anchorId: block.anchorId })
   }
   return out
 }

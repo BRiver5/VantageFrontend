@@ -279,7 +279,10 @@ export default function CelebrationOverlay({
   }, [skipAll, next])
 
   const scene = scenes[index]
-  const portalTarget = document.getElementById('root') ?? document.body
+  // портал в body, а не в #root: у #root свой контекст наложения (z-index: 1),
+  // и всё внутри него проигрывает панели шагов мастера (.cw-foot, тоже в body).
+  // Сцена награды — полноэкранная, она должна перекрывать вообще всё.
+  const portalTarget = document.body
 
   // итог: вся лента полученного по центру
   if (!scene) {

@@ -29,8 +29,11 @@ import { DIE_NUM_IMAGE_URLS, DieChipIcon, hitDieType } from '../../dice/diceAsse
 import { parseClassTable, stripClassTable } from '../../classTable'
 import type { ClassTable } from '../../classTable'
 import { ClassArticle, OpenLinksInNewTab } from '../../classArticle'
-import { isHtmlDescription, resolveSubclassSectionHtml, parseSubclassFeatures } from '../../classArticleHtml'
-import { MulticlassButton } from '../../multiclass'
+import { isHtmlDescription, resolveSubclassSectionHtml, parseSubclassFeatures, parseFeatureEntries } from '../../classArticleHtml'
+import { shownEdition } from '../../editions/edition'
+import { useMulticlass, loadClass, type LoadedClass } from '../../multiclass/useMulticlass'
+import { MulticlassStage, MulticlassAddHex, type StageFigure } from '../../multiclass/MulticlassStage'
+import { MulticlassBoard, type BoardClass } from '../../multiclass/MulticlassBoard'
 import { hasClassProficiencies, parseClassProficiencies } from '../../classProficiencies'
 import { Img } from '../../media'
 import { Chip, DetailSection, DetailTopline, MobileFold, Rich, StatRow, ListBackLink } from './shared'
@@ -316,6 +319,50 @@ export function ClassDetailView({
     if (picked) window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  /* ---------- Мультикласс: сцена в шапке + общая доска ниже ---------- */
+  const mc = useMulticlass(c?.id, edition, !embedded)
+  // подкласс основного класса из печати на сцене — без прокрутки к шапке (она и так на экране)
+  const setPrimarySub = (nextId: string | null) =>
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev)
+        if (nextId) p.set('subclass', nextId)
+        else p.delete('subclass')
+        return p
+      },
+      { replace: true, preventScrollReset: true },
+    )
+  const primaryLoaded = useMemo(() => (c ? loadClass(c, subclasses) : null), [c, subclasses])
+  const boardClasses = useMemo<BoardClass[] | null>(() => {
+    if (!primaryLoaded || !mc.active) return null
+    const make = (key: string, data: LoadedClass, level: number, sub: Subclass | null, ed: typeof edition): BoardClass => {
+      const subHtml = sub ? resolveSubclassSectionHtml(sub.description, sub.subclass_name, data.cls.description) : null
+      return {
+        key,
+        cls: data.cls,
+        name: data.cls.class_name,
+        edition: ed,
+        hitDie: data.cls.hit_dice,
+        isCaster: !!data.cls.is_caster,
+        subclassIsCaster: !!sub?.is_caster,
+        subclassName: sub?.subclass_name ?? null,
+        level,
+        progression: data.progression,
+        classFeatures: data.features,
+        subFeatures: subHtml ? parseFeatureEntries(subHtml) : [],
+      }
+    }
+    const list = [make('p', primaryLoaded, mc.primaryLevel, selectedSub, edition)]
+    for (const [i, e] of mc.extras.entries()) {
+      const data = mc.loaded[e.classId]
+      // пока хоть один класс грузится — доску не собираем, иначе цвета и строки «прыгают»
+      if (!data) return null
+      const sub = data.subs.find((s) => s.id === e.subId) ?? null
+      list.push(make(`c${i + 1}`, data, e.level, sub, shownEdition(data.cls.editions, edition)))
+    }
+    return list
+  }, [primaryLoaded, mc.active, mc.primaryLevel, mc.extras, mc.loaded, selectedSub, edition])
+
   if (error) return <p className="status-line is-error">Класс не найден: {error}</p>
   if (!c) return <p className="status-line">Листаем хроники орденов…</p>
 
@@ -323,6 +370,39 @@ export function ClassDetailView({
 
   const vt = (name: string) =>
     embedded ? undefined : ({ viewTransitionName: name } as CSSProperties)
+
+  const staged = mc.staged && !embedded
+  const figures: StageFigure[] = staged
+    ? [
+        {
+          key: 'primary',
+          cls: c,
+          subs: subclasses,
+          sub: selectedSub,
+          level: mc.primaryLevel,
+          onLevel: mc.setPrimaryLevel,
+          onSub: setPrimarySub,
+        },
+        ...mc.extras.flatMap((e): StageFigure[] => {
+          const data = mc.loaded[e.classId]
+          const cls = data?.cls ?? mc.classList.find((x) => x.id === e.classId)
+          if (!cls) return []
+          return [
+            {
+              key: e.classId,
+              cls,
+              subs: data?.subs ?? [],
+              sub: data?.subs.find((s) => s.id === e.subId) ?? null,
+              level: e.level,
+              pending: !data,
+              onLevel: (n) => mc.setLevel(e.classId, n),
+              onSub: (id) => mc.setSub(e.classId, id),
+              onRemove: () => mc.removeClass(e.classId),
+            },
+          ]
+        }),
+      ]
+    : []
 
   return (
     <OpenLinksInNewTab.Provider value={embedded}>
@@ -341,7 +421,10 @@ export function ClassDetailView({
           </DetailTopline>
         )}
 
-        <header ref={heroRef} className={`class-detail-hero${c.is_caster ? ' is-caster' : ' is-martial'}`}>
+        <header ref={heroRef} className={`class-detail-hero${c.is_caster ? ' is-caster' : ' is-martial'}${staged ? ' is-mc' : ''}`}>
+          {staged ? (
+            <MulticlassStage figures={figures} mc={mc} edition={edition} />
+          ) : (
           <div className="class-detail-stage">
             <div className="class-detail-aura" aria-hidden="true" />
             <Img
@@ -397,10 +480,24 @@ export function ClassDetailView({
                 <span className="class-detail-subhex-name">{selectedSub.subclass_name}</span>
               </div>
             )}
+
+            {!embedded && (
+              <MulticlassAddHex className="class-detail-mc-add" onClick={mc.openPicker} label="Мультикласс" />
+            )}
           </div>
+          )}
         </header>
 
         <Divider />
+
+        {mc.active && !embedded ? (
+          boardClasses ? (
+            <MulticlassBoard classes={boardClasses} order={mc.order} onOrder={mc.setOrder} />
+          ) : (
+            <p className="status-line">Сводим таблицы классов…</p>
+          )
+        ) : (
+        <>
 
         <div className="class-cta-row">
           {c.is_caster && (
@@ -427,7 +524,6 @@ export function ClassDetailView({
               <ArrowDown aria-hidden="true" />
             </button>
           )}
-          {!embedded && <MulticlassButton fromLabel={c.class_name} />}
         </div>
 
         {hasClassProficiencies(proficiencies) && (
@@ -500,6 +596,8 @@ export function ClassDetailView({
             </p>
             <SubclassHive subclasses={legacy.list} selectedId={subclassId} onToggle={toggleSubclass} />
           </DetailSection>
+        )}
+        </>
         )}
         {!embedded && <ReviewsPanel entity="classes" id={c.id} />}
       </section>

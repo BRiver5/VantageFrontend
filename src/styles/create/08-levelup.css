@@ -48,9 +48,13 @@
 }
 .cw-hp-total b { font-family: var(--font-display); font-size: 1.3rem; }
 
+/* выбранная кнопка: обводка — это сам гекс-контур (::before/::after),
+   а не box-shadow — тот рисуется по прямоугольнику и не повторяет срез углов */
 .cs-btn--ghost.is-active {
   color: var(--gold-4);
-  box-shadow: inset 0 0 0 1px var(--gold-2);
+  --hex-edge: var(--gold-2);
+  --hex-in: linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.2), rgb(var(--gold-2-rgb) / 0.06)), linear-gradient(180deg, var(--bg-3), var(--bg-1));
+  filter: drop-shadow(0 0 8px rgb(var(--gold-3-rgb) / 0.25));
 }
 
 .cw-pills { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -54,6 +54,7 @@
 @import './styles/class-pages/06-race-page.css' layer(legacy);
 @import './styles/class-pages/07-background-page.css' layer(legacy);
 @import './styles/class-pages/08-catalog-detail-fade.css' layer(legacy);
+@import './styles/class-pages/09-multiclass.css' layer(legacy);
 @import './styles/equipment.css' layer(legacy);
 @import './styles/lobby.css' layer(legacy);
 @import './styles/create/01-shell.css' layer(legacy);
