@@ -10,7 +10,7 @@ import { DALE_RECKONING, FR_WIKI, formatDR, getAtlasMap, getLoreIndex, getTimeli
 import type { AtlasMap, AtlasTimeline, AtlasWorld, LoreSection } from '../api/atlas'
 import { makeResolver, type LinkResolver, type LinkTarget } from './links'
 
-export type WorldTab = 'overview' | 'lore' | 'map' | 'timeline'
+export type WorldTab = 'overview' | 'lore' | 'graph' | 'map' | 'timeline'
 export type AtlasLang = 'ru' | 'en'
 
 const LANG_KEY = 'atlas-lang'

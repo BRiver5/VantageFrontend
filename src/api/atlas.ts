@@ -216,3 +216,42 @@ export function getEvents(world: string, query: EventQuery): Promise<{ total: nu
 export function formatDR(year: number, cal: AtlasCalendar = DALE_RECKONING): string {
   return year < 0 ? `${Math.abs(year).toLocaleString('ru-RU')} ${cal.before}` : `${year} ${cal.after}`
 }
+
+/** Узел графа связей — статья атласа (раздел лора и/или метка карты) */
+export interface GraphNode {
+  id: string
+  title: string
+  name: string
+  name_ru?: string | null
+  /** тема лора или слой карты */
+  group?: string | null
+  summary?: string | null
+  summary_ru?: string | null
+  image?: string | null
+  /** id раздела лора, если статья — раздел лора */
+  lore?: string
+  /** id метки карты */
+  place?: string
+  layer?: string
+  /** сколько событий хронологии ссылается на статью */
+  events: number
+  degree: number
+}
+
+/** Ссылка из статьи source на статью target; quote — фраза, где она стоит */
+export interface GraphEdge {
+  source: string
+  target: string
+  weight: number
+  quote?: string | null
+  quote_ru?: string | null
+}
+
+export interface AtlasGraph {
+  nodes: GraphNode[]
+  edges: GraphEdge[]
+}
+
+export function getGraph(world: string): Promise<AtlasGraph> {
+  return request(`${base(world)}/graph`)
+}
