@@ -40,6 +40,7 @@ import RouteReadyGate from './RouteReadyGate'
 import { useAppShell } from './shell'
 import { SearchProvider } from './search/GlobalSearch'
 import { TermDetailPage, TermsIndexPage } from './terms/TermPages'
+import { LanguageDetailPage, LanguagesIndexPage } from './languages/LanguagePages'
 import { Sidebar } from './shell/Sidebar'
 import { TermTipHost } from './terms/TermTipHost'
 import { HomePage } from './pages/home/HomePage'
@@ -84,6 +85,8 @@ export default function App() {
             <Route path="/bestiary/:id" element={<CreatureDetailPage />} />
             <Route path="/terms" element={<TermsIndexPage />} />
             <Route path="/terms/:slug" element={<TermDetailPage />} />
+            <Route path="/languages" element={<LanguagesIndexPage />} />
+            <Route path="/languages/:slug" element={<LanguageDetailPage />} />
             <Route path="/termins" element={<TerminsPage />} />
             <Route path="/termins/:id" element={<TerminDetailPage />} />
             <Route path="/character" element={<Navigate to="/characters" replace />} />

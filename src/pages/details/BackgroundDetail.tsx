@@ -1,5 +1,6 @@
 import { useContext, useMemo, useState } from 'react'
 import { ReviewsPanel } from '../../reviews/Reviews'
+import { LanguageText } from '../../languages/LanguageLinks'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -60,10 +61,13 @@ function BackgroundFact({
   icon: Icon,
   label,
   values,
+  languages = false,
 }: {
   icon: LucideIcon
   label: string
   values: FactValue[] | null | undefined
+  /** названия языков — ссылки на их страницы */
+  languages?: boolean
 }) {
   if (!values || values.length === 0) return null
   return (
@@ -74,7 +78,7 @@ function BackgroundFact({
       </span>
       <div className="bg-fact-values">
         {values.map((v) => {
-          if (typeof v === 'string') return <span className="bg-fact-value" key={v}>{v}</span>
+          if (typeof v === 'string') return <span className="bg-fact-value" key={v}>{languages ? <LanguageText text={v} /> : v}</span>
           if (v.to)
             return (
               <Link className="bg-fact-value is-link" key={v.label} to={v.to} title={v.hint}>
@@ -225,7 +229,7 @@ export function BackgroundDetailBody({ bg, embedded = false }: { bg: Background;
         <BackgroundFact icon={Award} label="Черта" values={featValues} />
         <BackgroundFact icon={Star} label="Навыки" values={skillValues} />
         <BackgroundFact icon={Shield} label="Инструменты" values={bg.tool_proficiencies} />
-        <BackgroundFact icon={Users} label="Языки" values={bg.languages} />
+        <BackgroundFact icon={Users} label="Языки" values={bg.languages} languages />
       </div>
 
       <Divider />

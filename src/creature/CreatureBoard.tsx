@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { LanguageText } from '../languages/LanguageLinks'
 import {
   CircleSlash,
   Eye,
@@ -133,7 +134,7 @@ export function CreatureBoard({ c, image }: { c: Creature; image: string | null 
           {languages.length > 0 && (
             <div className="beast-langs">
               {languages.map((l) => (
-                <span key={l} className="beast-lang">{l}</span>
+                <span key={l} className="beast-lang"><LanguageText text={l} /></span>
               ))}
             </div>
           )}

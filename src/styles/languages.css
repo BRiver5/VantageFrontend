@@ -1,0 +1,114 @@
+/* Языки: список, страница языка, алфавит, конструктор письма */
+
+.script-text { display: inline-block; vertical-align: middle; overflow: visible; }
+.script-text--common { font-family: Cormorant, Georgia, serif; font-style: italic; line-height: 1; }
+
+/* ---------- список ---------- */
+.lang-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
+.lang-card { position: relative; display: flex; flex-direction: column; gap: 3px; height: 100%; padding: 14px 16px 12px; border: 1px solid rgb(var(--silver-1-rgb) / 0.25); background: var(--panel); color: var(--text); text-decoration: none; overflow: hidden; transition: border-color 0.15s, transform 0.2s; }
+.lang-card:hover { border-color: rgb(var(--gold-2-rgb) / 0.55); transform: translateY(-1px); }
+.lang-card-script { display: flex; align-items: center; min-height: 34px; margin-bottom: 4px; color: var(--gold-2); overflow: hidden; mask-image: linear-gradient(90deg, #000 80%, transparent); }
+.lang-card:hover .lang-card-script { color: var(--gold-3); }
+.lang-card-none { color: var(--text-dim); font: italic 0.85rem var(--font-body); opacity: 0.7; }
+.lang-card b { color: var(--parchment); font: 600 1.08rem var(--font-display); letter-spacing: 0.03em; }
+.lang-card-en { color: var(--text-dim); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.lang-card-short { margin-top: 4px; color: var(--text-dim); font-size: 0.88rem; line-height: 1.4; }
+.lang-card-meta { margin-top: auto; padding-top: 8px; color: rgb(var(--gold-2-rgb) / 0.85); font-size: 0.78rem; }
+
+/* ---------- страница языка ---------- */
+.lang-article { max-width: 920px; margin: 0 auto; }
+.lang-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 18px; text-align: center; }
+.lang-hero-script { max-width: 100%; margin-bottom: 4px; color: var(--gold-2); overflow: hidden; filter: drop-shadow(0 0 12px rgb(var(--gold-2-rgb) / 0.25)); }
+.lang-hero .book-title { margin: 0; }
+.lang-en { margin: 0; color: var(--text-dim); font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.lang-hero .tm-short { max-width: 640px; }
+.lang-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; margin: 14px 0 0; }
+.lang-facts div { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 120px; }
+.lang-facts dt { color: var(--text-dim); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.lang-facts dd { margin: 0; color: var(--parchment); font-size: 0.95rem; }
+.lang-facts a { color: var(--gold-3); }
+.lang-toc { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; }
+.lang-toc a { padding: 6px 14px; clip-path: var(--hex-chip); background: rgba(255, 255, 255, 0.05); color: var(--text-dim); font: 500 0.85rem var(--font-body); text-decoration: none; transition: background 0.15s, color 0.15s; }
+.lang-toc a:hover { background: rgb(var(--gold-2-rgb) / 0.22); color: var(--gold-3); }
+
+.lang-sec { scroll-margin-top: 80px; margin-top: 26px; }
+.lang-sec > h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--gold-3); font: 600 1.35rem var(--font-display); letter-spacing: 0.05em; }
+.lang-sec > h2::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgb(var(--gold-2-rgb) / 0.5), transparent); }
+.lang-sec .tm-body { max-width: 760px; }
+.lang-sec .tm-body blockquote { font-size: 0.92rem; font-style: italic; }
+.lang-note { max-width: 760px; margin: 10px 0 0; color: var(--text-dim); font-size: 0.9rem; line-height: 1.5; }
+
+/* ---------- алфавит ---------- */
+.lang-abc { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; margin-top: 14px; }
+.lang-abc--small { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+.lang-abc-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 6px; border: 1px solid rgb(var(--silver-1-rgb) / 0.18); background: linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.06), transparent 70%), var(--panel); }
+.lang-abc-cell.is-silent { opacity: 0.55; }
+.lang-abc-glyph { display: grid; place-items: center; min-height: 46px; color: var(--parchment); }
+.lang-abc-cell b { color: var(--gold-3); font: 600 1rem var(--font-display); }
+.lang-abc-cell small { color: var(--text-dim); font-size: 0.72rem; }
+.lang-abc-common { color: var(--parchment); font: italic 500 1.6rem Cormorant, Georgia, serif; letter-spacing: 0.04em; }
+.lang-abc-more { margin-top: 12px; }
+.lang-abc-more summary { color: var(--gold-2); font-size: 0.9rem; cursor: pointer; }
+
+/* ---------- письмо ---------- */
+.lang-sec--letter { margin-top: 30px; padding: 18px; border: 1px solid rgb(var(--gold-2-rgb) / 0.3); background: radial-gradient(120% 80% at 80% 0%, rgb(var(--gold-2-rgb) / 0.08), transparent 60%), rgb(var(--bg-0-rgb) / 0.55); }
+.letter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 22px; margin-top: 14px; align-items: start; }
+.letter-form { display: flex; flex-direction: column; gap: 12px; }
+.letter-field { display: flex; flex-direction: column; gap: 6px; }
+.letter-field > span, .letter-label { color: var(--text-dim); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; }
+.letter-field textarea, .letter-field input { width: 100%; padding: 10px 12px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); background: rgb(var(--bg-0-rgb) / 0.7); color: var(--text); font: 1rem/1.5 var(--font-body); resize: vertical; outline: none; }
+.letter-field textarea:focus, .letter-field input:focus { border-color: rgb(var(--gold-2-rgb) / 0.8); }
+.letter-translit { display: flex; gap: 8px; margin: -4px 0 0; color: var(--text-dim); font: italic 0.85rem/1.4 var(--font-body); word-break: break-word; }
+.letter-translit svg { flex: none; width: 15px; height: 15px; margin-top: 2px; color: var(--gold-2); }
+.letter-row { display: flex; flex-direction: column; gap: 6px; }
+.letter-row--split { flex-direction: row; flex-wrap: wrap; gap: 14px 22px; }
+.letter-row--split > div { display: flex; flex-direction: column; gap: 6px; }
+.letter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.letter-paper { padding: 6px 12px; border: 1px solid transparent; color: #2a1b10; font: 500 0.85rem var(--font-body); cursor: pointer; }
+.letter-paper--parchment { background: linear-gradient(135deg, #ecdcb3, #c9a46a); }
+.letter-paper--paper { background: linear-gradient(135deg, #f3ead6, #d3bb8e); }
+.letter-paper--vellum { background: linear-gradient(135deg, #faf5ea, #e0d1b1); }
+.letter-paper--night { background: linear-gradient(135deg, #273047, #0c0f16); color: #d9b45c; }
+.letter-paper.is-on { border-color: var(--gold-3); box-shadow: 0 0 0 2px rgb(var(--gold-2-rgb) / 0.35); }
+.letter-ink { width: 28px; height: 28px; padding: 0; border: 2px solid rgb(var(--silver-1-rgb) / 0.3); border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ink) 70%, #fff), var(--ink) 60%); cursor: pointer; }
+.letter-ink.is-on { border-color: var(--gold-3); box-shadow: 0 0 0 2px rgb(var(--gold-2-rgb) / 0.4); }
+.letter-seg { display: inline-flex; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); }
+.letter-seg button { padding: 6px 12px; border: 0; background: none; color: var(--text-dim); font: 500 0.85rem var(--font-body); cursor: pointer; }
+.letter-seg button + button { border-left: 1px solid rgb(var(--gold-2-rgb) / 0.25); }
+.letter-seg button.is-on { background: rgb(var(--gold-2-rgb) / 0.22); color: var(--gold-3); }
+.letter-toggles { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--text); font-size: 0.9rem; }
+.letter-toggles label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.letter-toggles input { accent-color: var(--gold-2); }
+.letter-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.letter-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border: 1px solid rgb(var(--gold-2-rgb) / 0.5); background: rgb(var(--bg-0-rgb) / 0.6); color: var(--gold-3); font: 600 0.95rem var(--font-body); cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.letter-btn svg { width: 17px; height: 17px; }
+.letter-btn:hover:not(:disabled) { background: rgb(var(--gold-2-rgb) / 0.16); border-color: var(--gold-2); }
+.letter-btn.is-primary { background: linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.9), rgb(var(--gold-2-rgb) / 0.7)); color: #1a1206; border-color: var(--gold-3); }
+.letter-btn.is-primary:hover:not(:disabled) { background: var(--gold-3); }
+.letter-btn:disabled { opacity: 0.55; cursor: progress; }
+
+.letter-preview { position: sticky; top: 80px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.letter-sheet { display: block; width: 100%; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4); transform: rotate(-0.6deg); }
+.letter-sheet--a4 { aspect-ratio: 210 / 297; }
+.letter-sheet--a5 { aspect-ratio: 148 / 210; }
+.letter-sheet.is-empty { background: linear-gradient(135deg, #e9d6aa, #b98d52); opacity: 0.35; }
+.letter-pages { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.letter-pages button { padding: 4px 12px; border: 1px solid rgb(var(--gold-2-rgb) / 0.3); background: none; color: var(--text-dim); font-size: 0.82rem; cursor: pointer; }
+.letter-pages button.is-on { background: rgb(var(--gold-2-rgb) / 0.2); color: var(--gold-3); }
+
+/* ---------- кто говорит ---------- */
+.lang-speakers { margin-top: 14px; }
+.lang-speakers h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; color: var(--parchment); font: 600 1rem var(--font-display); letter-spacing: 0.04em; }
+.lang-speakers h3 span { color: var(--text-dim); font: 500 0.8rem var(--font-body); }
+.lang-speakers .chip { text-decoration: none; }
+.lang-cr { margin-left: 6px; color: var(--text-dim); font-size: 0.72rem; }
+.lang-more { border: 0; cursor: pointer; color: var(--gold-3); }
+
+/* ссылки на языки внутри фишек каталога */
+.chip .lang-link, .beast-lang .lang-link, .bg-fact-value .lang-link { color: inherit; text-decoration-color: rgb(var(--gold-2-rgb) / 0.6); }
+
+@media (max-width: 860px) {
+  .letter { grid-template-columns: 1fr; }
+  .letter-preview { position: static; order: -1; }
+  .letter-sheet { max-width: 420px; }
+}

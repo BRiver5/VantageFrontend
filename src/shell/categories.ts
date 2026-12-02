@@ -9,6 +9,7 @@ import {
   Swords,
   VenetianMask,
   BookMarked,
+  Languages,
 } from 'lucide-react'
 
 /* ---------- Разделы каталога ---------- */
@@ -23,6 +24,7 @@ export const CATEGORIES = [
   { path: '/items', label: 'Предметы', icon: Gem },
   { path: '/bestiary', label: 'Бестиарий', icon: Skull },
   { path: '/terms', label: 'Термины', icon: BookMarked },
+  { path: '/languages', label: 'Языки', icon: Languages },
   { path: '/characters', label: 'Персонажи', icon: ScrollText },
 ] as const
 

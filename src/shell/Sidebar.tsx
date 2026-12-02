@@ -30,6 +30,7 @@ import {
   UserRound,
   VenetianMask,
   X,
+  Languages,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
@@ -166,6 +167,7 @@ function SiteMenu({ onClose }: { onClose: () => void }) {
       items: [
         { to: '/bestiary', label: 'Бестиарий', icon: Skull },
         { to: '/terms', label: 'Термины', icon: BookMarked },
+        { to: '/languages', label: 'Языки', icon: Languages },
       ],
     },
     {

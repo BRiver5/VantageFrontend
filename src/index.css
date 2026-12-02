@@ -107,6 +107,7 @@
 @import './styles/maps.css' layer(legacy);
 @import './styles/maps-tools.css' layer(legacy);
 @import './styles/terms.css' layer(legacy);
+@import './styles/languages.css' layer(legacy);
 @import './styles/lss.css' layer(legacy);
 @import './styles/reviews.css' layer(legacy);
 @import './styles/profile.css' layer(legacy);

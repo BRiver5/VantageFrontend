@@ -4,14 +4,15 @@
  * при наведении на ссылку — карточка с кратким описанием.
  */
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, BookMarked, Search } from 'lucide-react'
 import { request } from '../api'
 import { parseBlocks, parseInline, type Block, type Inline } from '../rooms/kb/mdparse'
 import { getTerm, loadTerms, TermRef, type TermPage, type TermSummary } from './terms'
 import { plural } from '../lib/plural'
+import { termPath } from '../languages/api'
 
-const ORDER = ['Основы', 'Характеристики', 'Навыки', 'Бой', 'Урон', 'Состояния', 'Магия', 'Чувства', 'Окружение', 'Отдых', 'Существа', 'Снаряжение', 'Классы']
+const ORDER = ['Основы', 'Характеристики', 'Навыки', 'Бой', 'Урон', 'Состояния', 'Магия', 'Чувства', 'Окружение', 'Отдых', 'Существа', 'Снаряжение', 'Классы', 'Языки']
 
 /* ---------- Markdown страницы термина ---------- */
 
@@ -218,7 +219,7 @@ export function TermsIndexPage() {
             <ul className="tm-grid">
               {g.items.map((t) => (
                 <li key={t.slug}>
-                  <Link to={`/terms/${t.slug}`} className="tm-card">
+                  <Link to={termPath(t.slug)} className="tm-card">
                     {t.icon_url ? <TermIcon url={t.icon_url} /> : <BookMarked aria-hidden="true" />}
                     <b>{t.title}</b>
                     <span>{t.short}</span>
@@ -236,6 +237,11 @@ export function TermsIndexPage() {
 
 export function TermDetailPage() {
   const { slug = '' } = useParams<{ slug: string }>()
+  if (slug.startsWith('lang-')) return <Navigate to={termPath(slug)} replace />
+  return <TermDetail slug={slug} />
+}
+
+function TermDetail({ slug }: { slug: string }) {
   const [t, setT] = useState<TermPage | null>(null)
   const [err, setErr] = useState<string | null>(null)
   useEffect(() => {
@@ -303,7 +309,7 @@ function TermChips({ list }: { list: TermSummary[] }) {
   return (
     <div className="card-chips">
       {list.map((r) => (
-        <Link key={r.slug} to={`/terms/${r.slug}`} className="chip" title={r.short}>
+        <Link key={r.slug} to={termPath(r.slug)} className="chip" title={r.short}>
           {r.title}
         </Link>
       ))}

@@ -1,4 +1,5 @@
 import { darkvisionLabel } from '../../raceDarkvision'
+import { LanguageText } from '../../languages/LanguageLinks'
 import { isRaceText2024, parseRaceText } from './raceText'
 import { useEffect, useMemo, useState } from 'react'
 import { ReviewsPanel } from '../../reviews/Reviews'
@@ -214,7 +215,7 @@ export function RaceDetailBody({
             <Languages aria-hidden="true" /> Языки
           </span>
           <div className="card-chips">
-            {r.languages.map((l) => <Chip key={l} icon={Users}>{l}</Chip>)}
+            {r.languages.map((l) => <Chip key={l} icon={Users}><LanguageText text={l} /></Chip>)}
           </div>
         </div>
       )}
@@ -384,7 +385,7 @@ export function SubraceDetailPage() {
             <Languages aria-hidden="true" /> Языки
           </span>
           <div className="card-chips">
-            {languages.map((l) => <Chip key={l} icon={Users}>{l}</Chip>)}
+            {languages.map((l) => <Chip key={l} icon={Users}><LanguageText text={l} /></Chip>)}
           </div>
         </div>
       )}

@@ -10,6 +10,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { Link } from 'react-router-dom'
 import { cleanDescription, request } from '../api'
 import { termLinksFor, type TermLink } from './registry'
+import { termPath } from '../languages/api'
 
 export type { TermLink }
 
@@ -101,7 +102,7 @@ export function TermRef({ slug, children, plain = false }: { slug: string; child
     )
   }
   return (
-    <Link to={`/terms/${slug}`} className="term-link">
+    <Link to={termPath(slug)} className="term-link">
       {children}
       {tip}
     </Link>
