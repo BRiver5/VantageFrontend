@@ -32,7 +32,7 @@ import { ClassArticle, OpenLinksInNewTab } from '../../classArticle'
 import { isHtmlDescription, resolveSubclassSectionHtml, parseSubclassFeatures, parseFeatureEntries } from '../../classArticleHtml'
 import { shownEdition } from '../../editions/edition'
 import { useMulticlass, loadClass, type LoadedClass } from '../../multiclass/useMulticlass'
-import { MulticlassStage, MulticlassAddHex, type StageFigure } from '../../multiclass/MulticlassStage'
+import { MulticlassStage, MulticlassAddHex, SubclassSeal, type StageFigure } from '../../multiclass/MulticlassStage'
 import { MulticlassBoard, type BoardClass } from '../../multiclass/MulticlassBoard'
 import { hasClassProficiencies, parseClassProficiencies } from '../../classProficiencies'
 import { Img } from '../../media'
@@ -478,6 +478,16 @@ export function ClassDetailView({
                   </button>
                 </div>
                 <span className="class-detail-subhex-name">{selectedSub.subclass_name}</span>
+              </div>
+            )}
+
+            {!embedded && !selectedSub && subclasses.length > 0 && (
+              // та же печать «+ подкласс», что у портрета на сцене мультикласса: выбор подкласса прямо из шапки
+              <div className="class-detail-seal">
+                <SubclassSeal
+                  fig={{ key: 'primary', cls: c, subs: subclasses, sub: null, level: 20, onLevel: () => {}, onSub: setPrimarySub }}
+                  unlockAt={null}
+                />
               </div>
             )}
 

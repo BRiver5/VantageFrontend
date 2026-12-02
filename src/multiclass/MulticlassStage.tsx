@@ -81,7 +81,7 @@ function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLE
   }, [open, close, ref])
 }
 
-function SubclassSeal({ fig, unlockAt }: { fig: StageFigure; unlockAt: number | null }) {
+export function SubclassSeal({ fig, unlockAt }: { fig: StageFigure; unlockAt: number | null }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useDismiss(open, () => setOpen(false), ref)

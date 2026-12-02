@@ -72,6 +72,16 @@
 @keyframes mc-ants { to { stroke-dashoffset: -22; } }
 
 /* на обычной сцене класса — справа от портрета, на уровне груди */
+/* печать «+ подкласс» в обычной шапке класса — слева от портрета, зеркально кнопке «Мультикласс» */
+.class-detail-seal {
+  position: absolute;
+  z-index: 5;
+  top: 40%;
+  right: calc(50% + min(250px, 27vw));
+  transform: translateY(-50%);
+}
+.class-detail-seal .mc-seal { position: relative; top: auto; right: auto; width: 78px; }
+.class-detail-seal .mc-subpop { right: auto; left: -6px; }
 .class-detail-mc-add {
   position: absolute;
   z-index: 5;
@@ -240,7 +250,8 @@
   display: grid;
   place-items: center;
   cursor: pointer;
-  opacity: 0;
+  /* видно всегда (раньше — только при наведении, и класс было не убрать, не зная о кнопке) */
+  opacity: 0.6;
   transition: opacity 0.18s ease, transform 0.18s ease, background 0.18s ease;
 }
 .mc-fig-remove::before {
@@ -1181,6 +1192,8 @@ button.mc-feat-chip:hover {
     top: 34%;
   }
   .class-detail-mc-add .mc-add-hex-shape { width: 58px; }
+  .class-detail-seal { right: auto; left: 8px; top: 34%; }
+  .class-detail-seal .mc-seal { width: 52px; }
   .class-detail-mc-add .mc-add-hex-label { font-size: 0.68rem; }
 
   .mc-stage { --fig-h: min(300px, 44vh) !important; min-height: 0; padding-top: 12px; }
