@@ -19,8 +19,9 @@ export const wikiUrl = (title: string, wiki: AtlasWiki = FR_WIKI) =>
 
 const norm = (s: string) => s.trim().replace(/_/g, ' ').replace(/\s+/g, ' ').toLowerCase()
 
-// «1358 DR» (Фаэрун), «351 BC» (Равенлофт, Барованский календарь), «994 YK» (Эберрон, календарь Галифара)
-const YEAR = /^([−-]?\d+)\s*(?:DR|BC|YK)$/i
+// «1358 DR» (Фаэрун), «351 BC» (Равенлофт, Барованский календарь), «994 YK» (Эберрон, календарь Галифара),
+// «127 YFHR» / «503 BFHR» (Планы Бытия, годы фактола Хашкара; BFHR — до его правления, год отрицательный)
+const YEAR = /^([−-]?\d+)\s*(DR|BC|YK|YFHR|BFHR)$/i
 
 export interface LinkResolver {
   resolve: (title: string) => LinkTarget
@@ -49,7 +50,7 @@ export function makeResolver(
     const title = norm(raw.split('#')[0])
     const y = YEAR.exec(title)
     if (y) {
-      const year = Number(y[1].replace('−', '-'))
+      const year = Number(y[1].replace('−', '-')) * (y[2].toLowerCase() === 'bfhr' ? -1 : 1)
       if (years.has(year)) return { kind: 'year', year }
     }
     const place = places.get(title)

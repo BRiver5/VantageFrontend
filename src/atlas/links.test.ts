@@ -11,6 +11,11 @@ describe('ссылки атласа', () => {
     expect(r.resolve('1358 DR')).toEqual({ kind: 'year', year: 1358 })
     expect(r.internal('Waterdeep')).toBe(true)
   })
+  it('годы фактола Хашкара: BFHR — до правления, год отрицательный', () => {
+    const ps = makeResolver([], [], [], new Set([127, -503]))
+    expect(ps.resolve('127 YFHR')).toEqual({ kind: 'year', year: 127 })
+    expect(ps.resolve('503 BFHR')).toEqual({ kind: 'year', year: -503 })
+  })
   it('прочее — наша страница статьи, а не сайт вики', () => {
     expect(r.resolve('Tymora#Worship')).toEqual({ kind: 'page', title: 'Tymora' })
     expect(r.internal('Tymora')).toBe(false)
