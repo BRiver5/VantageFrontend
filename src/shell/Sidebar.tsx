@@ -6,6 +6,7 @@
  * сеткой групп: всё, что есть на сайте, плюс профиль, настройки и обучение.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
@@ -27,7 +28,6 @@ import {
   Skull,
   Sparkles,
   Swords,
-  UserRound,
   VenetianMask,
   X,
   Languages,
@@ -43,7 +43,7 @@ import { useGlobalEdition } from '../editions/useEdition'
 import { EditionToggle } from '../ui/EditionToggle'
 import { BugReportHost, openBugReport } from '../bugs/BugReportDialog'
 
-type MenuItem = { label: string; icon: LucideIcon } & ({ to: string; end?: boolean } | { onClick: () => void })
+type NavItem = { to: string; end?: boolean; label: string; hint: string; icon: LucideIcon }
 
 export function Sidebar() {
   const [open, setOpen] = useState(false)
@@ -89,7 +89,7 @@ export function Sidebar() {
         </button>
       </div>
 
-      {open && createPortal(<SiteMenu onClose={close} />, document.body)}
+      {open && createPortal(<SiteMenu onClose={close} onSearch={() => openSearch()} />, document.body)}
       <BugReportHost />
     </aside>
   )
@@ -123,66 +123,59 @@ function RailEdition() {
   )
 }
 
-/** Большое меню: группы разделов сайта, аккаунт и настройки */
-function SiteMenu({ onClose }: { onClose: () => void }) {
+/** Большое меню: четыре колонки разделов, внизу — аккаунт и служебные действия */
+function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => void }) {
   const { user, ready } = useAuth()
   const panel = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
-    panel.current?.querySelector<HTMLElement>('a, button')?.focus()
+    panel.current?.querySelector<HTMLElement>('.site-menu-grid a')?.focus()
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const groups: { title: string; items: MenuItem[] }[] = [
+  const groups: { title: string; items: NavItem[] }[] = [
     {
       title: 'Игра',
       items: [
-        { to: '/', end: true, label: 'Главная', icon: Home },
-        { to: '/rooms', label: 'Комнаты', icon: DoorOpen },
-        { to: '/characters', label: 'Персонажи', icon: ScrollText },
-        { to: '/characters/new', label: 'Новый герой', icon: PlusCircle },
+        { to: '/', end: true, label: 'Главная', hint: 'Стартовый экран', icon: Home },
+        { to: '/rooms', label: 'Комнаты', hint: 'Игровые столы', icon: DoorOpen },
+        { to: '/characters', label: 'Персонажи', hint: 'Ваши листы героев', icon: ScrollText },
+        { to: '/characters/new', label: 'Новый герой', hint: 'Пошаговое создание', icon: PlusCircle },
       ],
     },
     {
       title: 'Персонаж',
       items: [
-        { to: '/classes', label: 'Классы', icon: Swords },
-        { to: '/races', label: 'Расы', icon: VenetianMask },
-        { to: '/backgrounds', label: 'Предыстории', icon: Landmark },
-        { to: '/feats', label: 'Черты', icon: Award },
-        { to: '/spells', label: 'Заклинания', icon: Sparkles },
+        { to: '/classes', label: 'Классы', hint: 'Умения и подклассы', icon: Swords },
+        { to: '/races', label: 'Расы', hint: 'Виды и происхождение', icon: VenetianMask },
+        { to: '/backgrounds', label: 'Предыстории', hint: 'Прошлое героя', icon: Landmark },
+        { to: '/feats', label: 'Черты', hint: 'Особые таланты', icon: Award },
+        { to: '/spells', label: 'Заклинания', hint: 'Все круги магии', icon: Sparkles },
       ],
     },
     {
       title: 'Предметы',
       items: [
-        { to: '/equipment', label: 'Снаряжение', icon: Backpack },
-        { to: '/items', label: 'Магические предметы', icon: Gem },
+        { to: '/equipment', label: 'Снаряжение', hint: 'Оружие, доспехи, товары', icon: Backpack },
+        { to: '/items', label: 'Магические предметы', hint: 'Артефакты и диковины', icon: Gem },
       ],
     },
     {
       title: 'Мастерская',
       items: [
-        { to: '/bestiary', label: 'Бестиарий', icon: Skull },
-        { to: '/terms', label: 'Термины', icon: BookMarked },
-        { to: '/languages', label: 'Языки', icon: Languages },
+        { to: '/bestiary', label: 'Бестиарий', hint: 'Монстры и статблоки', icon: Skull },
+        { to: '/terms', label: 'Термины', hint: 'Правила и глоссарий', icon: BookMarked },
+        { to: '/languages', label: 'Языки', hint: 'Речь, алфавиты, письма', icon: Languages },
       ],
     },
-    {
-      title: 'Аккаунт',
-      items: [
-        ...(!ready
-          ? []
-          : user
-            ? [{ to: '/me', label: 'Профиль', icon: UserRound } as MenuItem]
-            : [{ to: '/login', label: 'Войти', icon: LogIn } as MenuItem]),
-        { onClick: () => (onClose(), openSettings()), label: 'Настройки', icon: Settings },
-        { onClick: () => (onClose(), openToursPanel()), label: 'Обучение', icon: GraduationCap },
-        { onClick: () => (onClose(), openBugReport()), label: 'Сообщить о баге', icon: Bug },
-      ],
-    },
+  ]
+
+  const utils: { label: string; icon: LucideIcon; onClick: () => void; tour?: string }[] = [
+    { label: 'Настройки', icon: Settings, onClick: () => (onClose(), openSettings()) },
+    { label: 'Обучение', icon: GraduationCap, onClick: () => (onClose(), openToursPanel()), tour: 'sidebar-tours' },
+    { label: 'Сообщить о баге', icon: Bug, onClick: () => (onClose(), openBugReport()) },
   ]
 
   return (
@@ -190,45 +183,43 @@ function SiteMenu({ onClose }: { onClose: () => void }) {
       <button type="button" className="site-menu-scrim" aria-label="Закрыть меню" onClick={onClose} />
       <div id="site-menu" className="site-menu" role="dialog" aria-label="Все разделы" ref={panel}>
         <header className="site-menu-head">
-          <VantageLogo size={46} />
-          <span className="site-menu-brand">
-            <b className="gold-text">Vantage</b>
-            <i>Справочник и стол для D&amp;D 5e — 2014 и 2024</i>
-          </span>
-          {ready && user && (
-            <Link to="/me" className="site-menu-user" title="Профиль">
-              <span className="site-menu-avatar" aria-hidden="true">
-                {user.avatar_url ? <Img src={user.avatar_url} alt="" /> : (user.nickname || '?').slice(0, 1).toUpperCase()}
-              </span>
-              <span>{user.nickname}</span>
-            </Link>
-          )}
+          <Link to="/" className="site-menu-brand" onClick={onClose}>
+            <VantageLogo size={34} />
+            <span>
+              <b className="gold-text">Vantage</b>
+              <i>Справочник и стол для D&amp;D 5e</i>
+            </span>
+          </Link>
+          <button type="button" className="site-menu-search" onClick={() => (onClose(), onSearch())}>
+            <Search aria-hidden="true" />
+            <span>Заклинание, монстр, предмет…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
         </header>
+
         <nav className="site-menu-grid" aria-label="Разделы сайта">
-          {groups.map((g) => (
-            <section key={g.title} className="site-menu-group">
+          {groups.map((g, gi) => (
+            <section key={g.title} className="site-menu-group" style={{ '--i': gi } as CSSProperties}>
               <h3>{g.title}</h3>
               <ul>
                 {g.items.map((it) => {
                   const Icon = it.icon
                   return (
                     <li key={it.label}>
-                      {'to' in it ? (
-                        <NavLink
-                          to={it.to}
-                          end={it.end}
-                          data-tour={`nav-${it.to.slice(1).replace(/\//g, '-') || 'home'}`}
-                          className={({ isActive }) => `site-menu-link${isActive ? ' is-active' : ''}`}
-                        >
+                      <NavLink
+                        to={it.to}
+                        end={it.end}
+                        data-tour={`nav-${it.to.slice(1).replace(/\//g, '-') || 'home'}`}
+                        className={({ isActive }) => `site-menu-link${isActive ? ' is-active' : ''}`}
+                      >
+                        <span className="site-menu-ico">
                           <Icon aria-hidden="true" />
+                        </span>
+                        <span className="site-menu-text">
                           <span>{it.label}</span>
-                        </NavLink>
-                      ) : (
-                        <button type="button" className="site-menu-link" onClick={it.onClick} data-tour={it.label === 'Обучение' ? 'sidebar-tours' : undefined}>
-                          <Icon aria-hidden="true" />
-                          <span>{it.label}</span>
-                        </button>
-                      )}
+                          <small>{it.hint}</small>
+                        </span>
+                      </NavLink>
                     </li>
                   )
                 })}
@@ -236,6 +227,42 @@ function SiteMenu({ onClose }: { onClose: () => void }) {
             </section>
           ))}
         </nav>
+
+        <footer className="site-menu-foot">
+          {ready &&
+            (user ? (
+              <Link to="/me" className="site-menu-user" onClick={onClose}>
+                <span className="site-menu-avatar" aria-hidden="true">
+                  {user.avatar_url ? <Img src={user.avatar_url} alt="" /> : (user.nickname || '?').slice(0, 1).toUpperCase()}
+                </span>
+                <span className="site-menu-text">
+                  <span>{user.nickname}</span>
+                  <small>Профиль</small>
+                </span>
+              </Link>
+            ) : (
+              <Link to="/login" className="site-menu-user" onClick={onClose}>
+                <span className="site-menu-avatar" aria-hidden="true">
+                  <LogIn />
+                </span>
+                <span className="site-menu-text">
+                  <span>Войти</span>
+                  <small>Сохранять героев и играть</small>
+                </span>
+              </Link>
+            ))}
+          <div className="site-menu-utils">
+            {utils.map((u) => {
+              const Icon = u.icon
+              return (
+                <button key={u.label} type="button" className="site-menu-util" onClick={u.onClick} data-tour={u.tour}>
+                  <Icon aria-hidden="true" />
+                  <span>{u.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </footer>
       </div>
     </>
   )
