@@ -1,69 +1,43 @@
-/** Строка, записанная письмом языка, в SVG: образцы, заголовки, ячейки алфавита */
-import { useMemo } from 'react'
-import { textOps } from './draw'
-import { isGlyphScript, SCRIPTS, transliterate, type ScriptId } from './scripts'
-
-const TOP = -3.6
-const BOTTOM = 13.8
+/** Строка, набранная каноническим шрифтом письменности: образцы, заголовки, ячейки алфавита */
+import { cssFamily, FONTS, fontChars, mainFont, isScript, useFontReady, type FontId, type ScriptId } from './fonts'
+import { forFont } from './scripts'
 
 export function ScriptText({
   script,
+  font,
   text,
   height = 28,
   className,
   title,
   raw = false,
 }: {
-  script: ScriptId | string | null | undefined
+  script?: ScriptId | string | null
+  /** конкретный шрифт (иначе основной у письменности) */
+  font?: FontId
   text: string
-  /** высота строки знаков в пикселях */
+  /** кегль в пикселях (мелкие шрифты сами увеличиваются на свой множитель) */
   height?: number
   className?: string
   title?: string
-  /** текст уже латиницей (ячейки алфавита): не транслитерировать */
+  /** текст уже латиницей и без фильтра (поле «попробовать») */
   raw?: boolean
 }) {
-  const ops = useMemo(() => {
-    if (!isGlyphScript(script)) return null
-    return textOps(SCRIPTS[script], raw ? text : transliterate(text))
-  }, [script, text, raw])
-
-  if (!isGlyphScript(script)) {
-    return (
-      <span className={`script-text script-text--common ${className ?? ''}`} style={{ fontSize: height * 0.9 }} title={title}>
-        {text}
-      </span>
-    )
-  }
-  if (!ops || !ops.length) return null
-  const s = SCRIPTS[script].style
-  const x0 = Math.min(...ops.map((o) => o.x0)) - 2.2
-  const x1 = Math.max(...ops.map((o) => o.x1)) + 2.6 + s.skew * 10
-  const w = x1 - x0
-  const h = BOTTOM - TOP
+  const f = font ? FONTS[font] : isScript(script) ? mainFont(script) : null
+  const ready = useFontReady(f?.id ?? null)
+  if (!f) return null
+  const shown = raw ? text : forFont(text, fontChars(f)).text
   return (
-    <svg
-      className={`script-text ${className ?? ''}`}
-      viewBox={`${x0} ${TOP} ${w} ${h}`}
-      width={(w * height) / 10}
-      height={(h * height) / 10}
-      role="img"
+    <span
+      className={`script-text${ready ? '' : ' is-loading'} ${className ?? ''}`}
+      style={{
+        fontFamily: `"${cssFamily(f)}"`,
+        fontSize: height * (f.scale ?? 1),
+        letterSpacing: f.tracking ? `${f.tracking}em` : undefined,
+      }}
+      title={title ?? text}
       aria-label={title ?? text}
     >
-      {title && <title>{title}</title>}
-      <g fill="none" stroke="currentColor" strokeWidth={s.width} strokeLinecap={s.cap} strokeLinejoin={s.join}>
-        {ops.map((o, i) => (
-          <g key={i}>
-            {o.extra && <path d={o.extra} strokeWidth={s.width * 0.8} />}
-            {o.glyphs.map((g, j) => (
-              <g key={j}>
-                {g.stroke && <path d={g.stroke} />}
-                {g.fill && <path d={g.fill} fill="currentColor" stroke="none" />}
-              </g>
-            ))}
-          </g>
-        ))}
-      </g>
-    </svg>
+      {shown}
+    </span>
   )
 }

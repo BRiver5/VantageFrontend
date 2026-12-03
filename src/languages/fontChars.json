@@ -1,0 +1,15 @@
+{
+  "barazhad": "abcdefghijklmnopqrstuvwxyz0123456789",
+  "celestial": "abcdefghijklmnopqrstuvwxyz",
+  "davek": "abcdefghijklmnopqrstuvwxyz0123456789.",
+  "dethek": "abcdefghijklmnopqrstuvwxyz0123456789-",
+  "espruar": "abcdefghijklmnopqrstuvwxyz0123456789.,!?",
+  "high-drowic": "abcdefghijklmnopqrstuvwxyz0123456789.,!?",
+  "infernal": "abcdefghijklmnopqrstuvwxyz0123456789.,!?:;-'\"()",
+  "iokharic": "abcdefghijklmnopqrstuvwxyz0123456789",
+  "olde-dethek": "abcdefghijklmnopqrstuvwxyz0123456789.-()",
+  "olde-espruar": "abcdefghijklmnopqrstuvwxyz0123456789.:;()",
+  "olde-thorass": "abcdefghijklmnopqrstuvwxyz0123456789.?()",
+  "rellanic": "abcdefghijklmnopqrstuvwxyz0123456789.",
+  "thorass": "abcdefghijklmnopqrstuvwxyz0123456789-"
+}

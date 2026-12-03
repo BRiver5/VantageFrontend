@@ -1,6 +1,6 @@
 /** Языки D&D: GET /languages, /languages/{slug}, /languages/{slug}/speakers */
 import { request } from '../api'
-import type { ScriptId } from './scripts'
+import type { ScriptId } from './fonts'
 
 export interface LanguageSummary {
   slug: string
@@ -13,6 +13,8 @@ export interface LanguageSummary {
   speakers: string[]
   script: ScriptId | null
   script_title: string | null
+  /** есть канонический шрифт для скачивания и письма */
+  has_font?: boolean
   related: string[]
   dialect_of: string | null
   /** все написания для списков «Языки: …» */

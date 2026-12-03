@@ -1,0 +1,8 @@
+Davek — TrueType
+
+Converted from the original OpenType (CFF) files by Neale Davidson / Pixel Sagas
+(https://www.pixelsagas.com) for download from Vantage. Outlines were converted from cubic to
+quadratic curves (fontTools cu2qu, max error 1 unit); glyphs, metrics and names are unchanged.
+
+The font remains licensed under the SIL Open Font License 1.1 — see OFL.txt.
+Шрифт переведён из OTF в TTF без изменения начертаний и распространяется по лицензии SIL OFL 1.1 (OFL.txt).

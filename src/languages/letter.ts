@@ -1,19 +1,21 @@
 /**
  * Письмо на языке: лист бумаги на canvas и PDF из листов.
  *
- * Один рендер на предпросмотр и на файл: всё задаётся в долях ширины листа, а
- * случайности (волокна бумаги, дрожь руки) — от зерна, поэтому превью и PDF
- * совпадают. PDF собирается без библиотек: каждая страница — JPEG во весь лист.
+ * Текст набирается каноническим шрифтом письменности (src/languages/fonts.ts). Один рендер
+ * на предпросмотр и на файл: всё задаётся в долях ширины листа, а случайности (волокна бумаги,
+ * неровность руки) — от зерна, поэтому превью и PDF совпадают. PDF собирается без библиотек:
+ * каждая страница — JPEG во весь лист (OFL разрешает встраивать шрифт в документы).
  */
-import { wordOps } from './draw'
-import { isGlyphScript, layoutText, layoutWord, SCRIPTS, transliterate, type PlacedLine, type Script, type ScriptId } from './scripts'
+import { cssFamily, FONTS, fontChars, loadFont, type FontId } from './fonts'
+import { forFont } from './scripts'
 
 export type Paper = 'parchment' | 'paper' | 'vellum' | 'night'
 export type PageSize = 'a4' | 'a5'
 export type TextSize = 's' | 'm' | 'l'
 
 export interface LetterOptions {
-  script: ScriptId
+  /** шрифт письменности (Pixel Sagas, OFL) */
+  font: FontId
   text: string
   signature: string
   paper: Paper
@@ -50,7 +52,8 @@ const MM_TO_PT = 72 / 25.4
 /** ширина листа в пикселях для PDF (~200 dpi) */
 export const EXPORT_WIDTH: Record<PageSize, number> = { a4: 1654, a5: 1166 }
 
-const GLYPH_H: Record<TextSize, number> = { s: 0.024, m: 0.031, l: 0.04 }
+/** кегль письма в долях ширины листа */
+const TEXT_SIZE: Record<TextSize, number> = { s: 0.032, m: 0.04, l: 0.05 }
 
 /* ---------- случайность от зерна ---------- */
 
@@ -123,7 +126,7 @@ function hexA(hex: string, a: number): string {
 
 /* ---------- рамка и печать ---------- */
 
-function drawBorder(ctx: CanvasRenderingContext2D, W: number, H: number, ink: string, script: Script | null, bg: string) {
+function drawBorder(ctx: CanvasRenderingContext2D, W: number, H: number, ink: string, bg: string) {
   const a = W * 0.05
   const b = W * 0.064
   ctx.save()
@@ -132,9 +135,7 @@ function drawBorder(ctx: CanvasRenderingContext2D, W: number, H: number, ink: st
   ctx.strokeRect(a, a, W - a * 2, H - a * 2)
   ctx.lineWidth = W * 0.0009
   ctx.strokeRect(b, b, W - b * 2, H - b * 2)
-  // уголки: знак письма на «окошке» бумаги
-  const corner = script?.glyphs.o ?? null
-  const size = W * 0.034
+  const size = W * 0.03
   for (const [x, y] of [
     [b, b],
     [W - b, b],
@@ -146,30 +147,19 @@ function drawBorder(ctx: CanvasRenderingContext2D, W: number, H: number, ink: st
     ctx.strokeStyle = hexA(ink, 0.7)
     ctx.lineWidth = W * 0.0012
     ctx.strokeRect(x - size * 0.5, y - size * 0.5, size, size)
-    if (corner && script) {
-      ctx.save()
-      const u = (size * 0.62) / 10
-      const ops = wordOps(script, layoutWord(script, 'o'))
-      const gw = ops.x1 - ops.x0
-      ctx.translate(x - (gw * u) / 2, y - 5 * u)
-      ctx.scale(u, u)
-      strokeOps(ctx, script, ops)
-      ctx.restore()
-    } else {
-      ctx.beginPath()
-      ctx.moveTo(x, y - size * 0.3)
-      ctx.lineTo(x + size * 0.3, y)
-      ctx.lineTo(x, y + size * 0.3)
-      ctx.lineTo(x - size * 0.3, y)
-      ctx.closePath()
-      ctx.fillStyle = hexA(ink, 0.7)
-      ctx.fill()
-    }
+    ctx.beginPath()
+    ctx.moveTo(x, y - size * 0.3)
+    ctx.lineTo(x + size * 0.3, y)
+    ctx.lineTo(x, y + size * 0.3)
+    ctx.lineTo(x - size * 0.3, y)
+    ctx.closePath()
+    ctx.fillStyle = hexA(ink, 0.7)
+    ctx.fill()
   }
   ctx.restore()
 }
 
-function drawSeal(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, script: Script | null, letter: string, seed: number) {
+function drawSeal(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, family: string, letter: string, seed: number, letterScale = 1) {
   const rand = rng(seed)
   ctx.save()
   // капля сургуча с неровным краем
@@ -194,7 +184,7 @@ function drawSeal(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
   ctx.fillStyle = g
   ctx.fill()
   ctx.shadowColor = 'transparent'
-  // оттиск: кольцо и знак
+  // оттиск: кольцо и знак письма
   ctx.lineWidth = r * 0.06
   ctx.strokeStyle = 'rgba(60,5,5,0.7)'
   ctx.beginPath()
@@ -204,60 +194,16 @@ function drawSeal(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
   ctx.beginPath()
   ctx.arc(x + r * 0.03, y + r * 0.03, r * 0.72, Math.PI * 0.1, Math.PI * 0.9)
   ctx.stroke()
-  if (script && letter) {
-    const placed = layoutWord(script, letter)
-    if (placed.glyphs.length) {
-      const ops = wordOps(script, placed)
-      const u = (r * 0.9) / 10
-      const gw = ops.x1 - ops.x0
-      for (const [dx, color] of [
-        [u * 0.5, 'rgba(255,170,150,0.35)'],
-        [0, 'rgba(50,4,4,0.85)'],
-      ] as const) {
-        ctx.save()
-        ctx.translate(x - (gw * u) / 2 + dx, y - 5 * u + dx)
-        ctx.scale(u, u)
-        ctx.strokeStyle = color
-        ctx.fillStyle = color
-        strokeOps(ctx, script, ops, 1.3)
-        ctx.restore()
-      }
-    }
-  } else if (letter) {
-    ctx.fillStyle = 'rgba(50,4,4,0.85)'
-    ctx.font = `italic 600 ${r * 0.9}px Cormorant, Georgia, serif`
+  if (letter) {
+    ctx.font = `${r * 0.85 * letterScale}px "${family}"`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(letter.toUpperCase(), x, y + r * 0.05)
+    ctx.fillStyle = 'rgba(255,170,150,0.35)'
+    ctx.fillText(letter, x + r * 0.04, y + r * 0.04)
+    ctx.fillStyle = 'rgba(50,4,4,0.85)'
+    ctx.fillText(letter, x, y)
   }
   ctx.restore()
-}
-
-/* ---------- знаки ---------- */
-
-/** Нарисовать слово в единицах знака; стиль обводки — текущий у ctx */
-function strokeOps(ctx: CanvasRenderingContext2D, script: Script, ops: ReturnType<typeof wordOps>, boost = 1, rand?: () => number) {
-  const s = script.style
-  ctx.lineCap = s.cap
-  ctx.lineJoin = s.join
-  ctx.lineWidth = s.width * boost
-  if (ops.extra) {
-    ctx.lineWidth = s.width * 0.8 * boost
-    ctx.stroke(new Path2D(ops.extra))
-    ctx.lineWidth = s.width * boost
-  }
-  for (const g of ops.glyphs) {
-    ctx.save()
-    if (rand) {
-      // рука не робот: чуть повернуть и сдвинуть знак
-      ctx.translate(g.cx, 5 + (rand() - 0.5) * 0.5)
-      ctx.rotate((rand() - 0.5) * 0.05)
-      ctx.translate(-g.cx, -5)
-    }
-    if (g.stroke) ctx.stroke(new Path2D(g.stroke))
-    if (g.fill) ctx.fill(new Path2D(g.fill))
-    ctx.restore()
-  }
 }
 
 /* ---------- раскладка листа ---------- */
@@ -269,29 +215,25 @@ interface Metrics {
   right: number
   top: number
   bottom: number
-  /** пикселей на единицу знака; шаг строки */
-  u: number
+  /** кегль письма и шаг строки */
+  size: number
   step: number
-  font: number
+  /** кегль страницы перевода */
+  plain: number
 }
 
 function metrics(W: number, opts: LetterOptions): Metrics {
   const [mw, mh] = PAGE_MM[opts.size]
   const H = Math.round((W * mh) / mw)
-  const glyph = W * GLYPH_H[opts.textSize] * (opts.size === 'a5' ? 1.15 : 1)
-  const u = glyph / 10
+  const size = W * TEXT_SIZE[opts.textSize] * (opts.size === 'a5' ? 1.15 : 1)
   const left = W * (opts.border ? 0.13 : 0.1)
-  return { W, H, left, right: W - left, top: H * (opts.border ? 0.12 : 0.09), bottom: H * (opts.border ? 0.9 : 0.92), u, step: glyph * 2.05, font: glyph * 1.35 }
+  return { W, H, left, right: W - left, top: H * (opts.border ? 0.12 : 0.09), bottom: H * (opts.border ? 0.9 : 0.92), size, step: size * 1.75, plain: W * 0.03 }
 }
 
-type Body = { kind: 'glyph'; lines: PlacedLine[] } | { kind: 'font'; lines: string[] }
+const plainFont = (px: number) => `italic 500 ${px}px Cormorant, Georgia, serif`
 
-function fontOf(m: Metrics, scale = 1) {
-  return `italic 500 ${m.font * scale}px Cormorant, Georgia, serif`
-}
-
-/** Перенос строк обычным шрифтом (Общий и страница перевода) */
-function wrapFont(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
+/** Перенос строк по ширине: абзацы — по переводам строк */
+function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
   const out: string[] = []
   for (const para of text.split(/\n/)) {
     let line = ''
@@ -305,12 +247,6 @@ function wrapFont(ctx: CanvasRenderingContext2D, text: string, width: number): s
     out.push(line)
   }
   return out
-}
-
-function body(ctx: CanvasRenderingContext2D, m: Metrics, opts: LetterOptions, script: Script | null): Body {
-  if (script) return { kind: 'glyph', lines: layoutText(script, opts.text, (m.right - m.left) / m.u) }
-  ctx.font = fontOf(m)
-  return { kind: 'font', lines: wrapFont(ctx, opts.text, m.right - m.left) }
 }
 
 /** Сколько строк на каждой странице; подпись — место на последней */
@@ -336,7 +272,9 @@ export interface Rendered {
   heightPt: number
 }
 
-export async function ensureFonts() {
+/** Шрифт письма и Cormorant (страница перевода) — до рисования */
+export async function ensureFonts(font: FontId) {
+  await loadFont(FONTS[font])
   try {
     await Promise.all([document.fonts.load('italic 500 40px Cormorant'), document.fonts.load('600 40px "Cormorant Unicase"')])
   } catch {
@@ -344,17 +282,43 @@ export async function ensureFonts() {
   }
 }
 
+/** Строка рукой: слово за словом, с лёгким наклоном и неровной строкой */
+function handLine(ctx: CanvasRenderingContext2D, line: string, x: number, y: number, m: Metrics, hand: () => number) {
+  let cx = x
+  const space = ctx.measureText(' ').width
+  for (const word of line.split(' ')) {
+    if (!word) continue
+    const w = ctx.measureText(word).width
+    ctx.save()
+    ctx.translate(cx, y + (hand() - 0.5) * m.size * 0.06)
+    ctx.rotate((hand() - 0.5) * 0.02)
+    ctx.globalAlpha = 0.86 + hand() * 0.14
+    ctx.fillText(word, 0, 0)
+    ctx.restore()
+    cx += w + space
+  }
+}
+
 export function renderLetter(opts: LetterOptions, W: number): Rendered {
-  const script = isGlyphScript(opts.script) ? SCRIPTS[opts.script] : null
+  const font = FONTS[opts.font]
+  const family = cssFamily(font)
   const m = metrics(W, opts)
   const seed = hash(`${opts.paper}|${opts.size}`)
-  const handSeed = hash(opts.text + opts.signature)
+  const hand = rng(hash(opts.text + opts.signature))
+  const text = forFont(opts.text, fontChars(font)).text
+  // мелкие по рисунку шрифты (инфернальный) набираем крупнее и вразрядку
+  const px = m.size * (font.scale ?? 1)
+  const track = (ctx: CanvasRenderingContext2D, size: number) => {
+    if (font.tracking && 'letterSpacing' in ctx) ctx.letterSpacing = `${font.tracking * size}px`
+  }
   const scratch = document.createElement('canvas').getContext('2d')!
-  const content = body(scratch, m, opts, script)
-  const hasTail = !!opts.signature.trim() || opts.seal
-  const pages = paginate(content.lines.length, m, hasTail)
+  scratch.font = `${px}px "${family}"`
+  track(scratch, px)
+  const lines = wrap(scratch, text, m.right - m.left)
+  const sign = forFont(opts.signature, fontChars(font)).text.trim()
+  const hasTail = !!sign || opts.seal
+  const pages = paginate(lines.length, m, hasTail)
   const canvases: HTMLCanvasElement[] = []
-  const hand = rng(handSeed)
 
   const sheet = () => {
     const c = document.createElement('canvas')
@@ -362,42 +326,26 @@ export function renderLetter(opts: LetterOptions, W: number): Rendered {
     c.height = m.H
     const ctx = c.getContext('2d')!
     drawPaper(ctx, m.W, m.H, opts.paper, seed)
-    if (opts.border) drawBorder(ctx, m.W, m.H, opts.ink, script, PAPERS[opts.paper].base)
+    if (opts.border) drawBorder(ctx, m.W, m.H, opts.ink, PAPERS[opts.paper].base)
     canvases.push(c)
     return ctx
-  }
-  const inkStyle = (ctx: CanvasRenderingContext2D) => {
-    ctx.strokeStyle = opts.ink
-    ctx.fillStyle = opts.ink
-    // чернила чуть расплываются по волокнам
-    ctx.shadowColor = hexA(opts.ink, 0.35)
-    ctx.shadowBlur = m.u * 1.2
   }
 
   pages.forEach(([from, to], pi) => {
     const ctx = sheet()
-    inkStyle(ctx)
+    ctx.fillStyle = opts.ink
+    // чернила чуть расплываются по волокнам
+    ctx.shadowColor = hexA(opts.ink, 0.35)
+    ctx.shadowBlur = m.size * 0.08
+    ctx.textBaseline = 'top'
+    ctx.font = `${px}px "${family}"`
+    track(ctx, px)
     let y = m.top
     for (let li = from; li < to; li++) {
-      if (content.kind === 'glyph' && script) {
-        const line = content.lines[li]
-        for (const word of line.words) {
-          const ops = wordOps(script, word)
-          ctx.save()
-          ctx.translate(m.left, y)
-          ctx.scale(m.u, m.u)
-          ctx.globalAlpha = 0.86 + hand() * 0.14
-          strokeOps(ctx, script, ops, 1, hand)
-          ctx.restore()
-        }
-      } else if (content.kind === 'font') {
-        ctx.font = fontOf(m)
-        ctx.textBaseline = 'top'
-        ctx.fillText(content.lines[li], m.left, y)
-      }
+      handLine(ctx, lines[li], m.left, y, m, hand)
       y += m.step
     }
-    if (pi === pages.length - 1 && hasTail) drawTail(ctx, m, opts, script, y, hand)
+    if (pi === pages.length - 1 && hasTail) drawTail(ctx, m, opts, family, sign, y, hand, font.scale ?? 1)
   })
 
   if (opts.translation) {
@@ -405,27 +353,25 @@ export function renderLetter(opts: LetterOptions, W: number): Rendered {
     ctx.fillStyle = opts.ink
     ctx.textBaseline = 'top'
     ctx.textAlign = 'center'
-    ctx.font = `600 ${m.font * 0.8}px "Cormorant Unicase", Cormorant, Georgia, serif`
-    ctx.fillText(`Перевод · ${opts.language}`, m.W / 2, m.top - m.step * 0.4)
+    ctx.font = `600 ${m.plain * 0.8}px "Cormorant Unicase", Cormorant, Georgia, serif`
+    ctx.fillText(`Перевод · ${opts.language}`, m.W / 2, m.top - m.plain)
     ctx.textAlign = 'left'
-    ctx.font = fontOf(m, 0.92)
-    let y = m.top + m.step * 1.2
-    for (const line of wrapFont(ctx, opts.text, m.right - m.left)) {
+    ctx.font = plainFont(m.plain)
+    let y = m.top + m.plain * 1.6
+    for (const line of wrap(ctx, opts.text, m.right - m.left)) {
       if (y > m.bottom) break
       ctx.fillText(line, m.left, y)
-      y += m.step * 0.92
+      y += m.plain * 1.45
     }
     if (opts.signature.trim()) {
       ctx.textAlign = 'right'
-      ctx.fillText(`— ${opts.signature.trim()}`, m.right, Math.min(y + m.step * 0.6, m.bottom))
+      ctx.fillText(`— ${opts.signature.trim()}`, m.right, Math.min(y + m.plain, m.bottom))
     }
-    if (script) {
-      ctx.textAlign = 'left'
-      ctx.globalAlpha = 0.6
-      ctx.font = `500 ${m.font * 0.5}px Cormorant, Georgia, serif`
-      ctx.fillText(`Ключ к письму ${script.title.toLowerCase()}: русский текст записан по звукам — ${transliterate(opts.text).slice(0, 80)}…`, m.left, m.bottom + m.step * 0.3)
-      ctx.globalAlpha = 1
-    }
+    ctx.textAlign = 'left'
+    ctx.globalAlpha = 0.6
+    ctx.font = `500 ${m.plain * 0.55}px Cormorant, Georgia, serif`
+    ctx.fillText(`Шрифт «${font.family}» (${font.title}). Русский текст записан латиницей по звукам: ж = zh, ш = sh, я = ya.`, m.left, m.bottom + m.plain * 0.6)
+    ctx.globalAlpha = 1
   }
 
   const [mw, mh] = PAGE_MM[opts.size]
@@ -433,43 +379,29 @@ export function renderLetter(opts: LetterOptions, W: number): Rendered {
 }
 
 /** Подпись и печать в конце письма */
-function drawTail(ctx: CanvasRenderingContext2D, m: Metrics, opts: LetterOptions, script: Script | null, y: number, hand: () => number) {
-  const sign = opts.signature.trim()
-  const lineY = y + m.step * 0.5
+function drawTail(ctx: CanvasRenderingContext2D, m: Metrics, opts: LetterOptions, family: string, sign: string, y: number, hand: () => number, scale = 1) {
+  const lineY = y + m.step * 0.4
   if (sign) {
-    if (script) {
-      const placed = layoutText(script, sign, 1e6)[0]
-      const words = placed?.words ?? []
-      const scale = 1.2
-      const width = (placed?.width ?? 0) * m.u * scale
-      const x = m.right - width
-      ctx.save()
-      ctx.translate(x, lineY)
-      ctx.scale(m.u * scale, m.u * scale)
-      for (const w of words) strokeOps(ctx, script, wordOps(script, w), 1, hand)
-      ctx.restore()
-      // росчерк под подписью
-      ctx.save()
-      ctx.lineWidth = m.u * 0.7
-      ctx.beginPath()
-      ctx.moveTo(x - m.u * 4, lineY + m.u * 14.5)
-      ctx.bezierCurveTo(x + width * 0.3, lineY + m.u * 16.5, x + width * 0.7, lineY + m.u * 12.5, m.right + m.u * 3, lineY + m.u * 14)
-      ctx.stroke()
-      ctx.restore()
-    } else {
-      ctx.font = fontOf(m, 1.25)
-      ctx.textBaseline = 'top'
-      ctx.textAlign = 'right'
-      ctx.fillText(sign, m.right, lineY)
-      ctx.textAlign = 'left'
-    }
+    ctx.save()
+    ctx.font = `${m.size * 1.25 * scale}px "${family}"`
+    const width = ctx.measureText(sign).width
+    const x = m.right - width
+    handLine(ctx, sign, x, lineY, m, hand)
+    // росчерк под подписью
+    ctx.strokeStyle = opts.ink
+    ctx.lineWidth = m.size * 0.07
+    ctx.beginPath()
+    ctx.moveTo(x - m.size * 0.4, lineY + m.size * 1.45)
+    ctx.bezierCurveTo(x + width * 0.3, lineY + m.size * 1.65, x + width * 0.7, lineY + m.size * 1.25, m.right + m.size * 0.3, lineY + m.size * 1.4)
+    ctx.stroke()
+    ctx.restore()
   }
   if (opts.seal) {
     ctx.save()
     ctx.shadowColor = 'transparent'
     const r = m.W * 0.055
-    const first = (script ? transliterate(sign || opts.language) : sign || opts.language).trim().charAt(0)
-    drawSeal(ctx, m.left + r * 1.3, Math.min(lineY + r * 0.9, m.H - r * 1.6), r, script, first, hash(sign + opts.paper))
+    const first = (sign || forFont(opts.language, fontChars(FONTS[opts.font])).text).trim().charAt(0)
+    drawSeal(ctx, m.left + r * 1.3, Math.min(lineY + r * 0.9, m.H - r * 1.6), r, family, first, hash(sign + opts.paper), scale)
     ctx.restore()
   }
 }
