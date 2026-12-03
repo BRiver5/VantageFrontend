@@ -74,7 +74,7 @@ export default function SettingPage() {
         <ArrowLeft aria-hidden="true" /> ко всем мирам
       </Link>
 
-      <div className="world-hero">
+      <div className="world-hero" data-tour="world-hero">
         <span className="world-hero-bg" style={{ backgroundImage: `url("${bgUrl(art)}")` }} aria-hidden="true" />
         <div className="world-hero-inner">
           <span className="setting-kicker">Сеттинг</span>
@@ -104,11 +104,11 @@ export default function SettingPage() {
               <h2 className="section-title gold-text">Тома мира</h2>
               <p className="section-sub">Летописи и приключения, изданные для этого сеттинга</p>
             </div>
-            <div className="carousel tome-carousel">
+            <div className="carousel tome-carousel" data-tour="world-tomes">
               {lang.filtered.map((b) => {
                 const t = splitTitle(b.title)
                 return (
-                  <Link key={b.id} to={`/books/${b.id}`} className="tome-card">
+                  <Link key={b.id} to={`/books/${b.id}`} className="tome-card" data-tour="world-tome">
                     <span className="tome-card-cover">
                       <CoverImage src={b.book_cover_url} alt={b.title} />
                       <LangBadge book={b} />
@@ -122,7 +122,7 @@ export default function SettingPage() {
 
             <Divider />
 
-            <div className="loot-bar">
+            <div className="loot-bar" data-tour="world-loot">
               <Corners size={38} />
               <div className="loot-title">Нововведения мира — {ru}</div>
               <LootChips totals={totals} onSelect={(key) => scrollToTomeSection(key)} />

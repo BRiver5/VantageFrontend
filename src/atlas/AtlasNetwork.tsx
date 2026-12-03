@@ -643,7 +643,7 @@ export default function AtlasNetwork({ graph, selected, colorOf, label, onPick }
   }
 
   return (
-    <div className="atlas-net">
+    <div className="atlas-net" data-tour="graph-net">
       <canvas ref={canvasRef} className="atlas-net-canvas" aria-label="Сеть связей между статьями" />
       <div className="atlas-net-tools">
         <button

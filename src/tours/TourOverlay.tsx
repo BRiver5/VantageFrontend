@@ -11,7 +11,8 @@ import { tourById } from './content'
 import { query, revealElement, runActions, waitForElement } from './dom'
 import { canGoBack, isLastStep, type TourRun } from './engine'
 import { placeDialog, type Box } from './placement'
-import { dispatchTour, tourNavigate } from './store'
+import { dispatchTour, tourNavigate } from './store'
+
 import { formatKeys } from './keys'
 
 const PAD = 6
@@ -43,9 +44,9 @@ export function TourOverlay({ run }: { run: TourRun }) {
     let cancelled = false
     void (async () => {
       if (step.skipIf && query(step.skipIf)) return dispatchTour({ type: 'resolved', found: false })
-      if (step.before) await runActions(step.before, tourNavigate)
+      if (step.before) await runActions(step.before, tourNavigate, () => cancelled)
       if (cancelled) return
-      const el = step.selector ? await waitForElement(step.selector, WAIT_MS, () => cancelled) : null
+      const el = step.selector ? await waitForElement(step.selector, step.wait ?? WAIT_MS, () => cancelled) : null
       if (cancelled) return
       // не нашли — прежний якорь остаётся: к нему вернёмся, если назад идти некуда
       if (el || !step.selector) target.current = el

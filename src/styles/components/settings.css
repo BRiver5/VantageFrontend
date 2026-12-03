@@ -214,6 +214,13 @@ body {
 .st-close {
   margin-left: auto;
 }
+/* «?» обучения стоит перед крестиком и забирает отступ на себя */
+.st-help {
+  margin-left: auto;
+}
+.st-help + .st-close {
+  margin-left: 0;
+}
 .st-link {
   padding: 0 2px;
   border: 0;

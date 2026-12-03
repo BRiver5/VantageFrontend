@@ -38,7 +38,7 @@ export default function AtlasLore() {
 
   return (
     <div className="atlas-lore">
-      <nav className="atlas-lore-toc" aria-label="Разделы лора">
+      <nav className="atlas-lore-toc" aria-label="Разделы лора" data-tour="lore-toc">
         {topics.map(([topic, list]) => (
           <div key={topic} className="atlas-lore-topic">
             <h4>{topic}</h4>

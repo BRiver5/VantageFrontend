@@ -310,7 +310,7 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
   return (
     <div className="atlas-map-wrap">
       <MapLegend layers={layers} level={level} hidden={hidden} onToggle={toggle} />
-      <div className="atlas-map-shell">
+      <div className="atlas-map-shell" data-tour="atlas-map">
         <div ref={host} className={`atlas-map ${labelClass}${level < 0.5 ? ' is-far' : level < 1.5 ? ' is-mid' : ''}`} />
 
         <div className="atlas-map-panel">
@@ -380,6 +380,7 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
             <button
               type="button"
               className={`atlas-route-btn${routing ? ' is-on' : ''}`}
+              data-tour="atlas-route"
               onClick={() => setRouting((r) => !r)}
               title={routing ? 'Закончить маршрут' : 'Проложить маршрут и измерить расстояние'}
             >
@@ -417,7 +418,7 @@ function MapLegend({ layers, level, hidden, onToggle }: { layers: LayerInfo[]; l
   const groups = legendGroups(layers)
   const maxTier = Math.max(1, ...layers.map((l) => l.tier))
   return (
-    <div className="atlas-legend" role="group" aria-label="Слои карты">
+    <div className="atlas-legend" role="group" aria-label="Слои карты" data-tour="atlas-legend">
       {groups.map((g) => (
         <section key={g.id} className="atlas-legend-group">
           <h4>{g.name}</h4>

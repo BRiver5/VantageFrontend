@@ -61,7 +61,7 @@ export function ControlsPanel() {
   return (
     <div className="st-controls">
       <div className="st-toolbar">
-        <label className="st-search">
+        <label className="st-search" data-tour="controls-search">
           <Search aria-hidden="true" />
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Действие, раздел или клавиша" aria-label="Поиск по действиям" data-autofocus />
         </label>
@@ -76,7 +76,7 @@ export function ControlsPanel() {
             </button>
           </span>
         ) : (
-          <button type="button" className="st-btn" onClick={() => (custom ? setConfirmAll(true) : resetAll())} disabled={!custom} title={custom ? undefined : 'Все клавиши и так по умолчанию'}>
+          <button type="button" className="st-btn" data-tour="controls-reset" onClick={() => (custom ? setConfirmAll(true) : resetAll())} disabled={!custom} title={custom ? undefined : 'Все клавиши и так по умолчанию'}>
             <RotateCcw aria-hidden="true" /> Сбросить все
           </button>
         )}

@@ -51,13 +51,14 @@ export function WorldTabs({ world, worldName, overview }: { world: AtlasWorld | 
   const has = (id: WorldTab) => id === 'overview' || Boolean(world?.has[(id === 'graph' ? 'lore' : id) as keyof AtlasWorld['has']])
 
   const bar = (
-    <div className="atlas-tabs" role="tablist" aria-label="Разделы мира">
+    <div className="atlas-tabs" role="tablist" aria-label="Разделы мира" data-tour="world-tabs">
       {TABS.map(({ id, label, icon: Icon }) => (
         <button
           key={id}
           type="button"
           role="tab"
           aria-selected={tab === id}
+          data-tour={`world-tab-${id}`}
           className={`atlas-tab${tab === id ? ' is-active' : ''}${has(id) ? '' : ' is-empty'}`}
           onClick={() => set({ tab: id, place: null, section: null, year: null, era: null, q: null, cat: null, link: null, page: null, article: null, node: null })}
           title={has(id) ? label : `${label}: для этого мира пока нет данных`}
@@ -109,7 +110,7 @@ export function WorldTabs({ world, worldName, overview }: { world: AtlasWorld | 
 function LangToggle() {
   const { lang, setLang, world } = useAtlas()
   return (
-    <div className="atlas-lang" role="group" aria-label="Язык текстов">
+    <div className="atlas-lang" role="group" aria-label="Язык текстов" data-tour="atlas-lang">
       <button type="button" className={lang === 'ru' ? 'is-on' : ''} onClick={() => setLang('ru')} title="Перевод на русский">
         RU
       </button>

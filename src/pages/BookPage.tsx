@@ -66,7 +66,7 @@ export default function BookPage() {
 
   return (
     <section className="book-page">
-      <Link to={book.settings_id ? `/settings/${book.settings_id}` : '/'} className="back-link">
+      <Link to={book.settings_id ? `/settings/${book.settings_id}` : '/'} className="back-link" data-tour="book-back">
         <ArrowLeft aria-hidden="true" /> {book.settings_id ? 'к миру' : 'назад к сеттингам'}
       </Link>
 
@@ -79,7 +79,7 @@ export default function BookPage() {
           />
         )}
         <div className="world-hero-inner book-hero-inner">
-          <div className="book-hero-book">
+          <div className="book-hero-book" data-tour="book-cover">
             <Book3D
               cover={book.book_cover_url}
               title={ru}

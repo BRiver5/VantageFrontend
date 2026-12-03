@@ -30,15 +30,30 @@ export function waitForElement(selector: string, timeoutMs: number, cancelled: (
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-export async function runActions(actions: TourAction[], navigate: (to: string) => void): Promise<void> {
+/** Ждать, пока появится элемент для нажатия; появился unless — нажимать не нужно (null) */
+function waitForClickable(selector: string, unless: string | undefined, timeoutMs: number, cancelled: () => boolean): Promise<HTMLElement | null> {
+  return new Promise((resolve) => {
+    const started = Date.now()
+    const poll = () => {
+      if (cancelled() || (unless && query(unless))) return resolve(null)
+      const el = query(selector)
+      if (el || Date.now() - started >= timeoutMs) return resolve(el)
+      setTimeout(poll, 80)
+    }
+    poll()
+  })
+}
+
+export async function runActions(actions: TourAction[], navigate: (to: string) => void, cancelled: () => boolean = () => false): Promise<void> {
   for (const action of actions) {
+    if (cancelled()) return
     if ('navigate' in action) {
+      if (action.unlessPath && new RegExp(action.unlessPath).test(location.pathname)) continue
       if (location.pathname !== action.navigate) navigate(action.navigate)
       await pause(120)
       continue
     }
-    if (action.unless && query(action.unless)) continue
-    const el = query(action.click)
+    const el = action.wait ? await waitForClickable(action.click, action.unless, action.wait, cancelled) : action.unless && query(action.unless) ? null : query(action.click)
     if (!el) continue
     el.click()
     await pause(60)

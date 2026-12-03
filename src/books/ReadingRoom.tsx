@@ -92,7 +92,7 @@ export function BookReadActions({ book, reading }: { book: Book; reading: Return
     ) : null
   }
   return (
-    <div className="hero-read">
+    <div className="hero-read" data-tour="book-read">
       {progress ? (
         <div className="hero-read-progress">
           <ProgressBar share={progress.share} />

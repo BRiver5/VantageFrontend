@@ -173,7 +173,7 @@ function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => 
   ]
 
   const utils: { label: string; icon: LucideIcon; onClick: () => void; tour?: string }[] = [
-    { label: 'Настройки', icon: Settings, onClick: () => (onClose(), openSettings()) },
+    { label: 'Настройки', icon: Settings, onClick: () => (onClose(), openSettings()), tour: 'sidebar-settings' },
     { label: 'Обучение', icon: GraduationCap, onClick: () => (onClose(), openToursPanel()), tour: 'sidebar-tours' },
     { label: 'Сообщить о баге', icon: Bug, onClick: () => (onClose(), openBugReport()) },
   ]

@@ -75,7 +75,7 @@ export function SettingsCarousel({
   }
 
   return (
-    <div className="carousel-shell">
+    <div className="carousel-shell" data-tour="home-worlds">
       <button
         type="button"
         className={`car-arrow car-arrow--left${atStart ? ' is-disabled' : ''}`}
@@ -123,6 +123,8 @@ export function SettingsCarousel({
                   <Link
                     to={`/settings/${realm.id}`}
                     className="setting-open"
+                    data-tour="world-open"
+                    data-world={en?.toLowerCase()}
                     onClick={(e) => e.stopPropagation()}
                   >
                     Открыть мир ⟶

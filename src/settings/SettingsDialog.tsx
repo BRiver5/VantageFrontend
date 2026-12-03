@@ -6,10 +6,11 @@
  */
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Keyboard, Monitor, Search, Settings, UserRound, Users, X } from 'lucide-react'
+import { CircleHelp, Keyboard, Monitor, Search, Settings, UserRound, Users, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import type { CharacterVisibility } from '../types/auth'
 import { useFocusTrap } from '../ui/focusTrap'
+import { startTour } from '../tours/store'
 import { EditionToggle } from '../ui/EditionToggle'
 import { countLabel } from '../lib/plural'
 import { ControlsPanel } from './ControlsPanel'
@@ -93,18 +94,18 @@ function Choice<T extends string | number>({ value, options, onChange, label, hi
   )
 }
 
-function Section({ icon: Icon, title, scope, rows, children }: { icon: typeof Monitor; title: string; scope: string; rows: Row[]; children?: ReactNode }) {
+function Section({ icon: Icon, title, scope, rows, tour, children }: { icon: typeof Monitor; title: string; scope: string; rows: Row[]; tour: string; children?: ReactNode }) {
   const id = useId()
   if (!rows.length && !children) return null
   return (
-    <section className="st-section" aria-labelledby={id}>
+    <section className="st-section" aria-labelledby={id} data-tour={tour}>
       <header>
         <Icon aria-hidden="true" />
         <h3 id={id}>{title}</h3>
         <span className="st-scope">{scope}</span>
       </header>
       {rows.map((r) => (
-        <div key={r.key}>{r.node}</div>
+        <div key={r.key} data-tour={`setting-${r.key}`}>{r.node}</div>
       ))}
       {children}
     </section>
@@ -255,13 +256,13 @@ function SettingsPanel({ room }: { room?: ReactNode }) {
 
   return (
     <div className="st-settings">
-      <label className="st-search">
+      <label className="st-search" data-tour="settings-search">
         <Search aria-hidden="true" />
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Найти настройку" aria-label="Поиск по настройкам" data-autofocus />
       </label>
       {nothing && <p className="st-empty">Ничего не нашлось.</p>}
 
-      <Section icon={Monitor} title="Это устройство" scope="Только этот браузер" rows={deviceRows}>
+      <Section icon={Monitor} title="Это устройство" scope="Только этот браузер" rows={deviceRows} tour="settings-device">
         {deviceRows.length > 0 && !query && (
           <button type="button" className="st-btn st-reset" onClick={resetDeviceSettings}>
             Вернуть настройки устройства по умолчанию
@@ -269,12 +270,12 @@ function SettingsPanel({ room }: { room?: ReactNode }) {
         )}
       </Section>
 
-      <Section icon={UserRound} title="Мой профиль" scope={user ? 'На всех устройствах, где вы вошли' : 'Вы не вошли: пока только здесь'} rows={userRows}>
+      <Section icon={UserRound} title="Мой профиль" scope={user ? 'На всех устройствах, где вы вошли' : 'Вы не вошли: пока только здесь'} rows={userRows} tour="settings-profile">
         {userRows.length > 0 && !user && <p className="st-note">После входа эти настройки сохранятся в профиле.</p>}
       </Section>
 
       {roomFits && (
-        <Section icon={Users} title="Эта комната" scope="Для всех участников, меняет мастер" rows={[]}>
+        <Section icon={Users} title="Эта комната" scope="Для всех участников, меняет мастер" rows={[]} tour="settings-room">
           {room ?? <p className="st-note">Настройки комнаты открываются из самой комнаты (шестерёнка в шапке), их меняет мастер.</p>}
         </Section>
       )}
@@ -317,10 +318,10 @@ export function SettingsDialog({ onClose, initialTab = 'settings', room }: { onC
 
   return createPortal(
     <div className="st-layer" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} className="st-dialog" role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} tabIndex={-1} onKeyDown={onKeyDown}>
+      <div ref={box} className="st-dialog" data-tour="settings-dialog" role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} tabIndex={-1} onKeyDown={onKeyDown}>
         <header className="st-head">
           <h2 id={`${uid}-title`}>Настройки</h2>
-          <div className="st-tabs" role="tablist" aria-label="Разделы настроек">
+          <div className="st-tabs" role="tablist" aria-label="Разделы настроек" data-tour="settings-tabs">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -330,6 +331,7 @@ export function SettingsDialog({ onClose, initialTab = 'settings', room }: { onC
                 aria-selected={tab === t.id}
                 aria-controls={`${uid}-panel`}
                 tabIndex={tab === t.id ? 0 : -1}
+                data-tour={`settings-tab-${t.id}`}
                 className={`st-tab${tab === t.id ? ' is-on' : ''}`}
                 onClick={() => setTab(t.id)}
                 onKeyDown={onTabKey}
@@ -338,6 +340,12 @@ export function SettingsDialog({ onClose, initialTab = 'settings', room }: { onC
               </button>
             ))}
           </div>
+          {/* тур по настройкам — для окна сайта; окно комнаты тур увёл бы из комнаты */}
+          {!room && (
+            <button type="button" className="st-icon st-help" onClick={() => startTour('settings', true)} aria-label="Обучение: как устроены настройки" title="Обучение: как устроены настройки">
+              <CircleHelp aria-hidden="true" />
+            </button>
+          )}
           <button type="button" className="st-icon st-close" onClick={onClose} aria-label="Закрыть настройки">
             <X aria-hidden="true" />
           </button>

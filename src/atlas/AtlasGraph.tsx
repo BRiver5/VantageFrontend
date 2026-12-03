@@ -182,11 +182,11 @@ export default function AtlasGraph() {
   const quoteOf = (l?: Link) => (l?.in ? pick(l.in.quote_ru, l.in.quote ?? '') : l?.out ? pick(l.out.quote_ru, l.out.quote ?? '') : '')
 
   const viewSwitch = (
-    <div className="atlas-graph-views" role="group" aria-label="Вид связей">
-      <button type="button" className={view === 'web' ? 'is-on' : ''} onClick={() => set({ view: null })}>
+    <div className="atlas-graph-views" role="group" aria-label="Вид связей" data-tour="graph-views">
+      <button type="button" className={view === 'web' ? 'is-on' : ''} data-tour="graph-view-web" onClick={() => set({ view: null })}>
         <Share2 aria-hidden="true" /> Сеть
       </button>
-      <button type="button" className={view === 'flower' ? 'is-on' : ''} onClick={() => set({ view: 'flower' })}>
+      <button type="button" className={view === 'flower' ? 'is-on' : ''} data-tour="graph-view-flower" onClick={() => set({ view: 'flower' })}>
         <Flower2 aria-hidden="true" /> Одуванчик
       </button>
     </div>
@@ -202,7 +202,7 @@ export default function AtlasGraph() {
           </Suspense>
         </div>
       ) : (
-      <div className="atlas-graph-stage">
+      <div className="atlas-graph-stage" data-tour="graph-flower">
         {viewSwitch}
         <svg viewBox={`0 0 ${W} ${H}`} className="atlas-graph-svg" role="img" aria-label={`Связи статьи «${label(center)}»`}>
           <defs>
@@ -356,7 +356,7 @@ export default function AtlasGraph() {
       </div>
       )}
 
-      <aside className="atlas-graph-side">
+      <aside className="atlas-graph-side" data-tour="graph-side">
         <label className="atlas-graph-search">
           <Search aria-hidden="true" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Найти статью…" />

@@ -11,6 +11,38 @@ export const at = (name: string): string => `[data-tour="${name}"]`
 const openLeaf = (leaf: string, shown: string) => ({ click: at(`gm-leaf-${leaf}`), unless: at(shown) })
 const pickTool = (tool: string) => ({ click: at(`map-tool-${tool}`), unless: `${at(`map-tool-${tool}`)}[aria-pressed="true"]` })
 
+/** Открыть окно настроек через меню «Все разделы» и выбрать вкладку. Стоит у
+ *  каждого шага: тур можно продолжить с середины, когда окно уже закрыто */
+const inSettings = (tab: 'settings' | 'controls') => [
+  { click: at('sidebar-nav'), unless: `${at('settings-dialog')}, ${at('sidebar-settings')}` },
+  { click: at('sidebar-settings'), unless: at('settings-dialog') },
+  { click: at(`settings-tab-${tab}`), unless: `${at(`settings-tab-${tab}`)}[aria-selected="true"]` },
+]
+
+/* Миры. Атлас (лор, связи, карта, хронология) полнее всего у Забытых Королевств —
+   тур ведёт туда; если такого мира нет — в первый попавшийся. */
+const FAERUN = `${at('world-open')}[data-world="forgotten realms"]`
+const ON_WORLD_OR_BOOK = '^/(settings|books)/'
+/** На страницу мира: с главной — через карточку, со страницы книги — ссылкой «к миру» */
+const toWorld = [
+  { navigate: '/', unlessPath: ON_WORLD_OR_BOOK },
+  { click: at('book-back'), unless: at('world-tabs') },
+  { click: FAERUN, unless: at('world-tabs'), wait: 8000 },
+  { click: at('world-open'), unless: at('world-tabs'), wait: 1500 },
+]
+const onWorldTab = (tab: string) => [
+  ...toWorld,
+  { click: at(`world-tab-${tab}`), unless: `${at(`world-tab-${tab}`)}[aria-selected="true"]`, wait: 8000 },
+]
+/** На страницу первой книги мира (если уже на странице книги — остаёмся) */
+const toBook = [
+  { navigate: '/', unlessPath: ON_WORLD_OR_BOOK },
+  { click: FAERUN, unless: `${at('world-tabs')}, ${at('book-back')}`, wait: 8000 },
+  { click: at('world-open'), unless: `${at('world-tabs')}, ${at('book-back')}`, wait: 1500 },
+  { click: at('world-tab-overview'), unless: `${at('world-tab-overview')}[aria-selected="true"], ${at('book-back')}`, wait: 8000 },
+  { click: at('world-tome'), unless: at('book-back'), wait: 8000 },
+]
+
 export const TOURS: Tour[] = [
   {
     id: 'first-visit',
@@ -96,6 +128,281 @@ export const TOURS: Tour[] = [
       {
         title: 'После создания',
         text: 'Решения, которые остались (языки, умения черт), появятся плашкой «Требует решения» над листом. Новый уровень — кнопкой «Новый уровень».',
+      },
+    ],
+  },
+  {
+    id: 'settings',
+    title: 'Настройки',
+    summary: 'Шрифт, звук, производительность, редакция правил, доступность и горячие клавиши',
+    audience: 'all',
+    context: 'site',
+    steps: [
+      {
+        selector: at('settings-tabs'),
+        before: inSettings('settings'),
+        placement: 'bottom',
+        title: 'Центр настроек',
+        text: 'Открывается из меню «Все разделы» → «Настройки». Две вкладки: «Настройки» — вид, звук и правила, «Управление» — горячие клавиши. Всё применяется сразу, кнопки «Сохранить» нет.',
+      },
+      {
+        selector: at('settings-search'),
+        before: inSettings('settings'),
+        placement: 'bottom',
+        title: 'Поиск настройки',
+        text: 'Не помните, где что лежит, — начните вводить: «звук», «fps», «вспышки». Ищется и по подписям, и по смыслу.',
+      },
+      {
+        selector: at('settings-device'),
+        before: inSettings('settings'),
+        placement: 'right',
+        title: 'Это устройство',
+        text: 'Эти настройки живут только в этом браузере: на телефоне и на компьютере они могут быть разными. Кнопка внизу блока возвращает их по умолчанию.',
+      },
+      {
+        selector: at('setting-font'),
+        before: inSettings('settings'),
+        placement: 'right',
+        title: 'Размер шрифта',
+        text: 'Масштаб текста во всём интерфейсе — от листа героя до справочника.',
+      },
+      {
+        selector: at('setting-perf'),
+        before: inSettings('settings'),
+        placement: 'right',
+        title: 'Производительность',
+        text: 'Если карта тормозит или ноутбук греется: режим производительности рисует карту попроще, без погоды и мерцания света, а «Предел кадров» ниже снижает нагрузку ещё сильнее.',
+      },
+      {
+        selector: at('setting-music'),
+        before: inSettings('settings'),
+        placement: 'right',
+        title: 'Громкость',
+        text: 'Три ползунка: музыка и звуки, которые включает мастер, фон местности на карте и звуки интерфейса — стук кубиков. Это ваша громкость, другим игрокам она не меняется.',
+      },
+      {
+        selector: at('settings-profile'),
+        before: inSettings('settings'),
+        placement: 'right',
+        title: 'Мой профиль',
+        text: 'Эти настройки едут с вами на все устройства, где вы вошли. Без входа они хранятся только здесь.',
+      },
+      {
+        selector: at('setting-edition'),
+        before: inSettings('settings'),
+        placement: 'right',
+        title: 'Редакция правил',
+        text: '2014 или 2024 для всего сайта. У отдельного раздела можно выбрать свою редакцию — тогда здесь появится кнопка, которая вернёт все разделы к общей.',
+      },
+      {
+        selector: at('setting-motion'),
+        before: inSettings('settings'),
+        placement: 'right',
+        title: 'Доступность',
+        text: '«Меньше движения» убирает анимации и плавные переходы. «Фоточувствительность» ниже выключает вспышки и мигание: на бросках, в листе героя и на карте.',
+      },
+      {
+        selector: at('setting-visibility'),
+        before: inSettings('settings'),
+        placement: 'right',
+        title: 'Видимость персонажей',
+        text: 'Кто увидит нового героя сразу после создания: только вы, все, у кого есть ссылка, или все.',
+      },
+      {
+        selector: at('settings-room'),
+        before: inSettings('settings'),
+        placement: 'right',
+        title: 'Эта комната',
+        text: 'Название, описание, обложка и правила стола меняет мастер — из шестерёнки в шапке самой комнаты. Там же этот блок оживает.',
+      },
+      {
+        selector: at('controls-search'),
+        before: inSettings('controls'),
+        placement: 'bottom',
+        title: 'Управление',
+        text: 'Все горячие клавиши сайта и стола по разделам. Искать можно по действию, разделу или самой клавише — например, «R» или «линейка».',
+      },
+      {
+        selector: `${at('settings-dialog')} .st-action:not(.is-locked)`,
+        before: inSettings('controls'),
+        placement: 'bottom',
+        title: 'Своё сочетание',
+        text: '«изменить» — и нажмите новые клавиши, Esc отменит. «+» добавляет второе сочетание, крестик удаляет. Если клавиша уже занята, появится жёлтое предупреждение — назначить всё равно можно. Замок — клавиша закреплена.',
+      },
+      {
+        selector: at('controls-reset'),
+        before: inSettings('controls'),
+        placement: 'bottom',
+        title: 'Сбросить всё',
+        text: 'Вернёт все клавиши по умолчанию — после подтверждения. Отдельное действие сбрасывается своей стрелкой в строке.',
+      },
+      {
+        selector: `${at('settings-dialog')} .st-help`,
+        before: inSettings('settings'),
+        placement: 'bottom',
+        title: 'Вернуться к туру',
+        text: 'Кнопка «?» в шапке настроек запускает этот тур снова. Остальные туры — в меню «Все разделы» → «Обучение».',
+      },
+    ],
+  },
+  {
+    id: 'worlds',
+    title: 'Сеттинги и миры',
+    summary: 'Страница мира, книги и чтение, лор, схема связей, карта с маршрутами и хронология',
+    audience: 'all',
+    context: 'site',
+    steps: [
+      {
+        selector: at('home-worlds'),
+        before: [{ navigate: '/' }],
+        wait: 8000,
+        placement: 'bottom',
+        title: 'Миры D&D',
+        text: 'На главной — карточки сеттингов: Забытые Королевства, Эберрон, Кринн и другие. Клик по карточке показывает ниже книги этого мира, «Открыть мир ⟶» ведёт на его страницу. Откроем Забытые Королевства.',
+      },
+      {
+        selector: at('world-hero'),
+        before: toWorld,
+        wait: 8000,
+        placement: 'bottom',
+        title: 'Страница мира',
+        text: 'Описание сеттинга и сводка: сколько у него книг, мест на карте и событий в летописи.',
+      },
+      {
+        selector: at('world-tabs'),
+        before: onWorldTab('overview'),
+        wait: 8000,
+        placement: 'bottom',
+        title: 'Пять разделов',
+        text: '«Обзор» — книги и нововведения, «Лор» — статьи о мире, «Связи» — схема того, как статьи ссылаются друг на друга, «Карта» и «Хронология». Раздел, место и год попадают в адрес страницы — ссылкой можно поделиться.',
+      },
+      {
+        selector: at('world-tomes'),
+        before: onWorldTab('overview'),
+        wait: 8000,
+        placement: 'bottom',
+        title: 'Тома мира',
+        text: 'Все книги сеттинга. Нажмите обложку — откроется страница книги, а оттуда её можно читать прямо на сайте. Это покажем в конце тура.',
+      },
+      {
+        selector: at('world-loot'),
+        before: onWorldTab('overview'),
+        wait: 8000,
+        placement: 'top',
+        title: 'Нововведения мира',
+        text: 'Всё, что книги мира добавляют в игру: расы, классы, заклинания, предметы, монстры. Нажмите раздел — страница прокрутится к нему.',
+      },
+      {
+        selector: at('lore-toc'),
+        before: onWorldTab('lore'),
+        wait: 8000,
+        placement: 'right',
+        title: 'Лор',
+        text: 'Оглавление по темам: мир, боги, земли, былые державы, события, фракции. Справа — статья целиком. Золотые ссылки в тексте ведут на карту, в хронологию и к другим статьям.',
+      },
+      {
+        selector: at('atlas-lang'),
+        before: onWorldTab('lore'),
+        wait: 8000,
+        placement: 'bottom',
+        title: 'Перевод и оригинал',
+        text: 'RU — перевод, EN — английский оригинал из вики мира. Где перевода пока нет, показан оригинал.',
+      },
+      {
+        selector: at('graph-views'),
+        before: onWorldTab('graph'),
+        wait: 8000,
+        placement: 'bottom',
+        title: 'Схема связей',
+        text: 'Статьи мира ссылаются друг на друга — здесь эти ссылки видны схемой. Два вида: «Сеть» — все статьи сразу, «Одуванчик» — одна статья и её окружение.',
+      },
+      {
+        selector: at('graph-net'),
+        before: [...onWorldTab('graph'), { click: at('graph-view-web'), unless: `${at('graph-view-web')}.is-on`, wait: 8000 }],
+        wait: 8000,
+        placement: 'center',
+        title: 'Сеть',
+        text: 'Связанные статьи притягиваются друг к другу. Колесо — зум, тянуть фон — двигать, тянуть точку — переставить, клик — выбрать статью и подсветить её связи. «Скрыть мелкие» убирает статьи с парой связей, «Вся сеть» возвращает обзор, «Встряхнуть» пересобирает раскладку.',
+      },
+      {
+        selector: at('graph-flower'),
+        before: [...onWorldTab('graph'), { click: at('graph-view-flower'), unless: `${at('graph-view-flower')}.is-on`, wait: 8000 }],
+        wait: 8000,
+        placement: 'right',
+        title: 'Одуванчик',
+        text: 'Выбранная статья — в центре, вокруг — связанные: золотом те, на которые она ссылается, серебром те, где она упоминается, ярче — взаимные. Наведите на узел — появится фраза со ссылкой, клик переносит узел в центр.',
+      },
+      {
+        selector: at('graph-side'),
+        before: onWorldTab('graph'),
+        wait: 8000,
+        placement: 'left',
+        title: 'Карточка статьи',
+        text: 'Поиск любой статьи мира и карточка выбранной: «Читать», «На карте» и события в хронологии. Ниже — где статья упоминается и на что ссылается, с цитатами.',
+      },
+      {
+        selector: at('atlas-map'),
+        before: onWorldTab('map'),
+        wait: 8000,
+        placement: 'center',
+        title: 'Карта мира',
+        text: 'Колесо — приближение: мелкие метки появляются по мере зума. Поиск места — в углу. Клик по метке открывает карточку места: сводка, события и полная статья.',
+      },
+      {
+        selector: at('atlas-legend'),
+        before: onWorldTab('map'),
+        wait: 8000,
+        placement: 'bottom',
+        title: 'Слои',
+        text: 'Столицы, города, порты, храмы, крепости, руины. Нажмите слой, чтобы скрыть или показать его метки; рядом видно, с какого приближения слой появляется.',
+      },
+      {
+        selector: at('atlas-route'),
+        before: onWorldTab('map'),
+        wait: 8000,
+        placement: 'top',
+        title: 'Маршрут',
+        text: 'Проложите путь щелчками по карте или по меткам — точки липнут к меткам. Видно расстояние каждого отрезка и всего пути в милях и километрах и примерно сколько дней идти.',
+      },
+      {
+        selector: at('tl-eras'),
+        before: onWorldTab('timeline'),
+        wait: 8000,
+        placement: 'bottom',
+        title: 'Хронология: эпохи',
+        text: 'История мира разбита на эпохи. Нажмите эпоху — откроются её годы и краткое описание, «Об эпохе подробнее» разворачивает полную статью.',
+      },
+      {
+        selector: at('tl-bar'),
+        before: onWorldTab('timeline'),
+        wait: 8000,
+        placement: 'bottom',
+        title: 'Поиск по истории',
+        text: 'Поиск по всем событиям всех эпох, переход «К году» и «Рубрики»: политика, войны, магия, рождения и смерти. Выбранные фильтры видны чипами, их легко снять.',
+      },
+      {
+        selector: at('tl-years'),
+        before: onWorldTab('timeline'),
+        wait: 8000,
+        placement: 'top',
+        title: 'Летопись',
+        text: 'Годы по порядку, события в каждом сгруппированы по рубрикам. Золотые ссылки ведут на карту, в лор и к другим годам. Кнопка «в хронологии» в карточке места или статьи открывает только связанные с ней события.',
+      },
+      {
+        selector: at('book-cover'),
+        before: toBook,
+        wait: 8000,
+        placement: 'right',
+        title: 'Страница книги',
+        text: 'Обложка открывает книгу. Ниже — иллюстрации из неё и всё, что она добавляет в игру. «К миру» вверху вернёт на страницу сеттинга.',
+      },
+      {
+        selector: at('book-read'),
+        before: toBook,
+        wait: 8000,
+        placement: 'bottom',
+        title: 'Чтение',
+        text: '«Начать читать» открывает книгу прямо на сайте (нужен вход), страница запоминается — потом будет «Продолжить чтение». В читалке: режимы «Лента», «Страница» и «Разворот», зум (Ctrl + колесо или щипок), поиск по тексту, панель страниц и оглавления, весь экран — F. PDF можно и скачать.',
       },
     ],
   },

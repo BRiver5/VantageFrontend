@@ -165,7 +165,7 @@ function TimelineView({ data }: { data: TimelineData }) {
 
   return (
     <div className="tl">
-      <nav className="tl-eras" aria-label="Эпохи">
+      <nav className="tl-eras" aria-label="Эпохи" data-tour="tl-eras">
         <div className="tl-eras-track">
           {data.eras.map((e) => (
             <button
@@ -185,7 +185,7 @@ function TimelineView({ data }: { data: TimelineData }) {
 
       {!searching && current && <EraIntro era={current} position={`${era + 1} из ${data.eras.length}`} />}
 
-      <div className="tl-bar">
+      <div className="tl-bar" data-tour="tl-bar">
         <label className="tl-field tl-search">
           <Search aria-hidden="true" />
           <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Поиск по всей истории — ${hints.search}…`} />
@@ -265,7 +265,7 @@ function TimelineView({ data }: { data: TimelineData }) {
         )}
       </div>
 
-      <div className="tl-years">
+      <div className="tl-years" data-tour="tl-years">
         {groups.map(([y, evs]) => {
           const info = yearsByNum.get(y)
           const byCat = new Map<string, AtlasEvent[]>()
