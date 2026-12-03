@@ -29,6 +29,7 @@ import { DIE_NUM_IMAGE_URLS, DieChipIcon, hitDieType } from '../../dice/diceAsse
 import { parseClassTable, stripClassTable } from '../../classTable'
 import type { ClassTable } from '../../classTable'
 import { ClassArticle, OpenLinksInNewTab } from '../../classArticle'
+import { injectClassOptions, optionsHtml, type ClassResource } from '../../classOptions'
 import { isHtmlDescription, resolveSubclassSectionHtml, parseSubclassFeatures, parseFeatureEntries } from '../../classArticleHtml'
 import { shownEdition } from '../../editions/edition'
 import { useMulticlass, loadClass, type LoadedClass } from '../../multiclass/useMulticlass'
@@ -253,7 +254,25 @@ export function ClassDetailView({
     return () => clearTimeout(t)
   }, [returningSub])
 
+  // варианты умений (метамагия, воззвания): в статьях 2024 их нет — таблицы собираем из ресурсов класса
+  const [resources, setResources] = useState<ClassResource[]>([])
+  useEffect(() => {
+    setResources([])
+    if (!ready) return
+    let alive = true
+    getSubList<ClassResource>('classes', id, 'resources', edition)
+      .then((list) => alive && setResources(list))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [id, edition, ready])
+
   const isHtml = useMemo(() => isHtmlDescription(c?.description), [c?.description])
+  const article = useMemo(
+    () => (isHtml && c?.description ? injectClassOptions(c.description, resources) : null),
+    [isHtml, c?.description, resources],
+  )
   const proficiencies = useMemo(
     () => (isHtml && c?.description ? parseClassProficiencies(c.description) : {}),
     [isHtml, c?.description],
@@ -553,7 +572,7 @@ export function ClassDetailView({
         {isHtml ? (
           <section className="detail-section">
             <ClassArticle
-              html={c.description!}
+              html={article?.html ?? c.description!}
               subclassSectionHtml={subclassSection}
               subclassFeatures={subclassFeatures}
               isCaster={!!c.is_caster}
@@ -574,6 +593,11 @@ export function ClassDetailView({
               </DetailSection>
             )}
           </>
+        )}
+        {isHtml && article && article.rest.length > 0 && (
+          <section className="detail-section">
+            <ClassArticle html={article.rest.map(optionsHtml).join('')} cutSubclasses={false} isCaster={!!c.is_caster} backLabel={c.class_name} />
+          </section>
         )}
         {subclasses.length > 0 && (
           <div ref={subsRef}>

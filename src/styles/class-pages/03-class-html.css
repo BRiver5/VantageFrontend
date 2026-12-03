@@ -327,3 +327,22 @@
   filter: brightness(0.92) drop-shadow(0 3px 10px rgb(var(--gold-0-rgb) / 0.4));
 }
 
+
+/* Варианты умений класса (метамагия, воззвания, схемы) — таблица из ресурсов класса (classOptions.ts) */
+.class-article .ca-options { margin: 1.1em 0 1.4em; scroll-margin-top: 90px; }
+.class-article .ca-options-title { display: flex; align-items: baseline; gap: 8px; margin: 0 0 0.2em; color: var(--gold-3); font-family: var(--font-display); font-size: 1.02rem; letter-spacing: 0.04em; }
+.class-article .ca-options-count { color: var(--text-dim); font: 500 0.78rem var(--font-body); }
+.class-article .ca-options-table td.ca-opt-name { min-width: 150px; color: var(--parchment); font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; }
+.class-article .ca-options-table td.ca-opt-meta { min-width: 110px; color: var(--gold-2); white-space: normal; }
+.class-article .ca-options-table td.ca-opt-level { white-space: nowrap; color: var(--text-dim); }
+.class-article .ca-options-table td.ca-opt-body { min-width: 260px; line-height: 1.5; }
+.class-article .ca-options.ca-flash { animation: none; outline: 1px solid rgb(var(--gold-2-rgb) / 0.6); outline-offset: 4px; }
+@media (max-width: 720px) {
+  /* на узком экране строки — карточки: название, стоимость, описание друг под другом */
+  .class-article .ca-options .table-wrapper { overflow: visible; }
+  .class-article .ca-options-table tr.table_header { display: none; }
+  .class-article .ca-options-table, .class-article .ca-options-table tbody, .class-article .ca-options-table tr, .class-article .ca-options-table td { display: block; width: 100%; min-width: 0; }
+  .class-article .ca-options-table tr { padding: 8px 4px; border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.14); }
+  .class-article .ca-options-table td { padding: 2px 8px; border: 0; text-align: left; }
+  .class-article .ca-options-table td[data-label]::before { content: attr(data-label) ': '; color: var(--text-dim); font-size: 0.78rem; }
+}
