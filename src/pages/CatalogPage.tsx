@@ -51,6 +51,7 @@ import { backgroundFilters, creatureFilters, equipmentFilters, featFilters, item
 import { creatureSorts, equipmentSorts, itemSorts, spellSorts } from './catalog/sorts'
 import { CardLink } from './catalog/shared'
 import { CatalogToolbar } from './catalog/CatalogToolbar'
+import { CatalogTable, ViewToggle, creatureColumns, spellColumns, type CatalogView } from './catalog/tables'
 import { ItemSplitView } from './catalog/ItemSplitView'
 import { OtherEditionNote, SectionEditionToggle } from '../editions/EditionControls'
 import { otherEditionOf, preferredEditionFirst, withRecordEdition } from '../editions/edition'
@@ -130,6 +131,16 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
     cfg.mobileDefaultSort && window.matchMedia(APP_SHELL_QUERY).matches ? cfg.mobileDefaultSort : 'none',
   )
   const [sortKey, setSortKey] = useState(() => searchParams.get('sort') ?? defaultSort)
+  // вид списка: карточки или таблица — запоминаем по разделу
+  const viewKey = `catalog-view:${cfg.resource}`
+  const [view, setViewState] = useState<CatalogView>(() =>
+    cfg.table && localStorage.getItem(viewKey) === 'table' ? 'table' : 'cards',
+  )
+  const setView = (v: CatalogView) => {
+    setViewState(v)
+    localStorage.setItem(viewKey, v)
+  }
+  const asTable = !!cfg.table && view === 'table'
   // редакция раздела: своя или общая; смена — перезапрос с первого листа
   const { edition } = useEdition(cfg.resource)
   const prevEditionRef = useRef(edition)
@@ -549,17 +560,29 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
           sorts={cfg.sorts}
           sortKey={sortKey}
           onSort={setSortKey}
+          extra={cfg.table ? <ViewToggle value={view} onChange={setView} /> : undefined}
         />
 
         {error && <p className="status-line is-error">Архив недоступен: {error}</p>}
 
-        {!error && !bookGroups && !trailing && (
+        {!error && asTable && (
+          <div data-loading={loading || undefined}>
+            <CatalogTable
+              items={items}
+              columns={cfg.table!}
+              bookMap={bookMap}
+              href={(item) => withRecordEdition(`${cfg.base}/${item.id}${listQuery}`, item)}
+            />
+          </div>
+        )}
+
+        {!error && !asTable && !bookGroups && !trailing && (
           <div className="card-grid" data-loading={loading || undefined}>
             {items.map(renderCard)}
           </div>
         )}
 
-        {!error && !bookGroups && trailing && (
+        {!error && !asTable && !bookGroups && trailing && (
           <div className="catalog-groups" data-loading={loading || undefined}>
             {trailing.main.length > 0 && <div className="card-grid">{trailing.main.map(renderCard)}</div>}
             {trailing.rest.length > 0 && (
@@ -578,7 +601,7 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
           </div>
         )}
 
-        {!error && bookGroups && (
+        {!error && !asTable && bookGroups && (
           <div className="catalog-groups" data-loading={loading || undefined}>
             {bookGroups.map((group) => {
               const { ru, en } = group.book ? splitTitle(group.book.title) : { ru: 'Прочие источники', en: null }
@@ -749,6 +772,7 @@ export const SpellsPage = () => (
       title: 'Заклинания',
       emptyIcon: Sparkles,
       card: spellCard,
+      table: spellColumns,
       sorts: spellSorts,
       mobileDefaultSort: 'level',
       filters: spellFilters,
@@ -764,6 +788,7 @@ export const BestiaryPage = () => (
       title: 'Бестиарий',
       emptyIcon: Skull,
       card: creatureCard,
+      table: creatureColumns,
       sorts: creatureSorts,
       filters: creatureFilters,
       heroNav: true,

@@ -1,0 +1,381 @@
+/* ============================================================
+   Освежение интерфейса (декабрь 2026)
+   Подключён последним в слое legacy: перекрывает старые правила при равной
+   специфичности, а более точные (мобильные) продолжают работать. Разделы:
+     1. Типографика: золотой градиент только на крупных заголовках
+     2. Меньше золота: рамки и подписи — серебро/пергамент
+     3. Карточки каталога: названия строчными, метки — строкой
+     4. Статьи: без большого разделителя под шапкой
+     5. Страница заклинания
+     6. Таблица в каталоге
+     7. Главная и плавающие элементы
+   ============================================================ */
+
+/* ---------- 1. Типографика ---------- */
+
+/* .gold-text и --gold-text-grad поправлены на месте: base.css и tokens.css */
+
+/* ---------- 2. Меньше золота ---------- */
+
+/* иконки внутри меток — приглушённое серебро; золото остаётся у источника и активного */
+.chip svg { color: rgb(var(--silver-2-rgb) / 0.75); }
+.source-chip svg { color: var(--gold-3); }
+.card-foot svg { color: rgb(var(--silver-2-rgb) / 0.55); }
+
+/* термины в тексте: спокойный цвет и пунктир, золото — только при наведении */
+a.term-link {
+  color: var(--parchment);
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgb(var(--gold-2-rgb) / 0.7);
+  text-underline-offset: 0.24em;
+}
+a.term-link:hover {
+  color: var(--gold-3);
+  text-decoration-style: solid;
+  text-decoration-color: var(--gold-3);
+}
+.term-link--plain { color: var(--parchment); }
+
+/* плитки главной: иконка серебром, золото — на наведении */
+.home-tile-ico { border-color: rgb(var(--silver-2-rgb) / 0.2); color: rgb(var(--silver-3-rgb) / 0.85); }
+a.home-tile:hover .home-tile-ico,
+a.home-tile:focus-visible .home-tile-ico { color: var(--gold-3); }
+
+/* подписи-«киккеры» и разделы — пергамент, не золото */
+.setting-kicker { color: rgb(var(--parchment-rgb) / 0.7); }
+
+/* ---------- 3. Карточки каталога ---------- */
+
+/* Названия — обычным регистром (Cormorant), а не унициалом: в списках так читается быстрее */
+.card-name {
+  font-family: 'Cormorant', var(--font-display);
+  font-weight: 700;
+  font-size: 1.36rem;
+  letter-spacing: 0.005em;
+  line-height: 1.12;
+}
+.card--item .card-name { font-size: clamp(1.05rem, 10cqi, 1.36rem); }
+.card-kicker { font-size: 0.78rem; letter-spacing: 0.09em; }
+
+/* метаданные заклинания — одной строкой с точками вместо 4–5 обведённых меток */
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+.card-meta > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.card-meta svg { width: 14px; height: 14px; stroke-width: 1.6; color: rgb(var(--silver-2-rgb) / 0.7); }
+.card-meta .is-conc { color: var(--parchment); }
+.card-meta .is-conc svg { color: var(--gold-3); }
+
+/* мелкие подписи на карточках классов/рас — читаемого размера и без золота */
+.class-card-stats dt,
+.class-card-stats .ccs-dt {
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-dim);
+}
+
+/* ---------- 4. Статьи ---------- */
+
+.book-hero-gap { height: clamp(22px, 3vw, 34px); }
+
+/* ---------- 5. Страница заклинания ---------- */
+
+.spell-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 40px;
+  max-width: 1120px;
+  margin: 0 auto 36px;
+  align-items: start;
+}
+.spell-main { min-width: 0; max-width: 72ch; }
+.spell-main .rich p { font-size: 1.08rem; line-height: 1.68; }
+.spell-higher {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-left: 2px solid rgb(var(--gold-2-rgb) / 0.55);
+  background: linear-gradient(90deg, rgb(var(--gold-2-rgb) / 0.06), transparent 70%);
+}
+.spell-higher .rich p:last-child { margin-bottom: 0; }
+
+.spell-side {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgb(var(--silver-2-rgb) / 0.16);
+  background: rgb(var(--bg-1-rgb) / 0.6);
+}
+.spell-side-block { padding: 16px 18px; }
+.spell-side-block + .spell-side-block { border-top: 1px solid rgb(var(--silver-2-rgb) / 0.12); }
+.spell-side-block h3 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgb(var(--parchment-rgb) / 0.62);
+}
+
+/* печати компонентов */
+.spell-seals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.spell-seal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: help;
+}
+.spell-seal b {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgb(var(--silver-2-rgb) / 0.16);
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: rgb(var(--silver-2-rgb) / 0.3);
+}
+.spell-seal i { font-style: normal; font-size: 0.72rem; color: rgb(var(--silver-2-rgb) / 0.4); }
+.spell-seal.is-on b {
+  border-color: rgb(var(--gold-3-rgb) / 0.75);
+  background: radial-gradient(circle at 50% 35%, rgb(var(--gold-3-rgb) / 0.22), rgb(var(--gold-1-rgb) / 0.12) 70%);
+  color: var(--gold-4);
+  box-shadow: 0 0 0 3px rgb(var(--gold-2-rgb) / 0.07), 0 0 14px rgb(var(--gold-3-rgb) / 0.14);
+}
+.spell-seal.is-on i { color: var(--text); }
+
+/* карточка материала */
+.spell-material {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid rgb(var(--silver-2-rgb) / 0.14);
+  background: rgb(var(--bg-0-rgb) / 0.4);
+}
+.spell-material p { margin: 0; font-size: 0.92rem; line-height: 1.45; color: var(--text); }
+.spell-material p::first-letter { text-transform: uppercase; }
+.spell-material-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+.spell-material-tags:empty { display: none; }
+.spell-material-cost { font-size: 0.92rem; }
+.spell-material-flag {
+  padding: 2px 8px;
+  border: 1px solid rgb(224 112 112 / 0.5);
+  color: var(--danger-soft);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.spell-material-sub { font-size: 0.8rem; color: var(--text-dim); }
+.spell-material.is-consumed { border-color: rgb(224 112 112 / 0.28); }
+
+/* эффект */
+.spell-effect { display: flex; flex-direction: column; gap: 10px; margin: 0; }
+.spell-effect > div { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: baseline; }
+.spell-effect dt { font-size: 0.78rem; color: var(--text-dim); }
+.spell-effect dd { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: 0.94rem; color: var(--parchment); }
+.spell-effect dd small { font-size: 0.8rem; color: var(--text-dim); }
+.spell-effect b { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--gold-4); }
+.spell-dmg { display: inline-flex; align-items: baseline; gap: 8px; }
+.spell-dmg em { font-style: normal; font-size: 0.86rem; color: var(--text); }
+
+/* компактная область */
+.spell-area--compact { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.spell-area--compact .spell-area-iso { width: 100%; height: auto; }
+.spell-area--compact figcaption { font-size: 0.98rem; text-align: center; }
+.spell-cells { margin: 4px 0 0; font-size: 0.8rem; color: var(--text-dim); text-align: center; }
+
+/* кому доступно */
+.spell-access-list { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
+.spell-access-list li { display: inline-flex; align-items: center; gap: 6px; font-size: 0.92rem; color: var(--text); }
+.spell-access-list svg { width: 13px; height: 13px; color: rgb(var(--silver-2-rgb) / 0.55); }
+
+/* длительность с концентрацией: глаз в пунктирном кольце — «нить, которую можно порвать» */
+.chip--conc { gap: 8px; cursor: help; --hex-edge: rgb(var(--gold-3-rgb) / 0.45); }
+.chip--conc i { font-style: normal; font-size: 0.8em; letter-spacing: 0.06em; color: var(--gold-3); }
+.conc-ring {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px dashed rgb(var(--gold-3-rgb) / 0.85);
+  border-radius: 50%;
+  animation: conc-spin 14s linear infinite;
+}
+.chip--conc .conc-ring svg { width: 11px; height: 11px; color: var(--gold-3); animation: conc-spin 14s linear infinite reverse; }
+@keyframes conc-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 980px) {
+  .spell-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .spell-side { position: static; }
+  .spell-main { max-width: none; }
+}
+
+/* ---------- 6. Таблица в каталоге ---------- */
+
+.tbl-wrap { overflow-x: auto; border: 1px solid rgb(var(--silver-2-rgb) / 0.16); background: rgb(var(--bg-1-rgb) / 0.55); }
+.tbl { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
+.tbl th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 11px 14px;
+  border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.2);
+  background: rgb(var(--bg-2-rgb) / 0.97);
+  font-weight: 600;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.tbl td { padding: 0; border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.07); color: var(--text); white-space: nowrap; }
+.tbl td > a { display: block; padding: 9px 14px; color: inherit; text-decoration: none; outline: none; }
+.tbl tbody tr { transition: background 0.12s ease; }
+.tbl tbody tr:nth-child(even) { background: rgb(var(--silver-2-rgb) / 0.02); }
+.tbl tbody tr:hover,
+.tbl tbody tr:focus-within { background: rgb(var(--gold-2-rgb) / 0.07); }
+.tbl tbody tr:hover .tbl-name,
+.tbl tbody tr:focus-within .tbl-name { color: var(--gold-4); }
+.tbl .tbl-name { font-family: 'Cormorant', var(--font-display); font-weight: 700; font-size: 1.12rem; color: var(--parchment); }
+.tbl td.tbl-name { white-space: normal; min-width: 200px; }
+.tbl .tbl-num { width: 1%; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.tbl td.tbl-num:first-child { color: var(--gold-3); }
+.tbl .tbl-dim { color: var(--text-dim); }
+.tbl .tbl-flags-col { width: 1%; text-align: center; }
+.tbl-flags { display: inline-flex; gap: 5px; min-height: 22px; }
+.tbl-flag {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid rgb(var(--silver-2-rgb) / 0.25);
+  border-radius: 50%;
+  font-style: normal;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.tbl-flag.is-conc { border-style: dashed; border-color: rgb(var(--gold-3-rgb) / 0.7); color: var(--gold-3); }
+.tbl-flag.is-ritual { border-color: var(--arcane); color: var(--arcane); }
+[data-loading] > .tbl-wrap { opacity: 0.6; transition: opacity 0.2s ease; }
+
+/* переключатель вида */
+.view-toggle { display: inline-flex; flex: none; height: 52px; border: 1px solid rgb(var(--silver-2-rgb) / 0.3); background: var(--bg-1); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.view-toggle button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.view-toggle button + button { border-left: 1px solid rgb(var(--silver-2-rgb) / 0.22); }
+.view-toggle button svg { width: 18px; height: 18px; }
+.view-toggle button:hover { color: var(--parchment); }
+.view-toggle button.is-on { color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.1); }
+
+/* ---------- 7. Главная и плавающие элементы ---------- */
+
+/* переключатель редакции в боковой панели — читаемые годы */
+.rail-edition-year { font-size: 0.78rem; color: rgb(var(--parchment-rgb) / 0.5); }
+.rail-edition-year.is-on { color: var(--gold-3); }
+
+/* карточка заклинания — три строки: название; школа и параметры; классы и книга */
+.card--spell { gap: 10px; padding: 14px 16px 12px; }
+.card--spell .card-head { align-items: center; gap: 14px; }
+.card--spell .card-head-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.card--spell .card-name { font-size: 1.28rem; }
+.card--spell .card-kicker { font-size: 0.84rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text-dim); }
+.card--spell .card-meta { flex-wrap: wrap; gap: 4px 16px; font-size: 0.88rem; color: var(--text); }
+.card--spell .card-meta svg { flex: none; width: 13px; height: 13px; }
+.card-name-flags { display: inline-flex; gap: 6px; margin-left: 8px; vertical-align: 0.05em; }
+.card-name-flags svg { width: 14px; height: 14px; stroke-width: 1.7; color: var(--gold-3); }
+.card-name-flags .is-ritual svg { color: var(--arcane); }
+
+.card--spell .card-foot--spell { justify-content: space-between; gap: 12px; padding-top: 8px; border-top-color: rgb(var(--silver-2-rgb) / 0.1); font-size: 0.84rem; font-style: normal; }
+.card-foot-classes { display: inline-flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-foot-src { flex: none; font-style: normal; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; color: rgb(var(--gold-3-rgb) / 0.8); }
+.card--spell .spell-school-mark { opacity: 0.13; }
+
+@media (min-width: 901px) {
+  .card--spell .hex-badge { width: 42px; height: 48px; }
+  .card--spell .hex-badge-inner b { font-size: 1.2rem; }
+  .card--spell .hex-badge-inner i { display: none; }
+}
+
+/* плашка «Играть» в узкой ячейке: подписи без иконок, чтобы «Комнаты» не обрезались */
+.home-tile--play { container-type: inline-size; }
+@container (max-width: 270px) {
+  .home-play-opt { gap: 0; padding: 0 4px; font-size: 0.95rem; }
+  .home-play-opt svg { display: none; }
+}
+
+/* кнопка кубика — в левой панели, а не поверх карточек */
+@media (min-width: 901px) and (min-height: 521px) {
+  html:has(.sidebar-rail) .dice-dock {
+    left: calc((var(--sidebar-w) - 58px) / 2);
+    bottom: 196px;
+  }
+}
+
+/* ---------- вращаемая область ---------- */
+.spell-area-iso.is-rotatable { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.spell-area-iso.is-rotatable:active { cursor: grabbing; }
+.spell-area figcaption { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.spell-area-hint { display: block; font-family: var(--font-body); text-transform: none; font-size: 0.72rem; letter-spacing: 0; color: var(--text-dim); }
+.spell-area-hint button { padding: 0; border: none; background: none; color: var(--gold-3); font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 0.2em; }
+
+.spell-side-block h3 { display: flex; align-items: center; justify-content: space-between; }
+.spell-side-act {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: -6px -6px -6px 0;
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.spell-side-act svg { width: 15px; height: 15px; }
+.spell-side-act:hover { color: var(--gold-3); }
+
+.area-viewer { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; }
+.area-viewer-scrim { position: absolute; inset: 0; border: none; background: rgb(4 5 7 / 0.7); backdrop-filter: blur(3px); cursor: default; }
+.area-viewer-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 20px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
+  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.98), rgb(var(--bg-0-rgb) / 0.99));
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  animation: site-menu-in 0.2s ease;
+}
+.area-viewer-box header { display: flex; align-items: baseline; gap: 14px; }
+.area-viewer-box header b { font-family: 'Cormorant', var(--font-display); font-size: 1.4rem; font-weight: 700; color: var(--parchment); }
+.area-viewer-box header span { font-size: 0.86rem; color: var(--text-dim); }
+.area-viewer-x { display: grid; place-items: center; width: 32px; height: 32px; margin-left: auto; border: none; background: none; color: var(--text-dim); cursor: pointer; }
+.area-viewer-x:hover { color: var(--parchment); }
+.area-viewer-x svg { width: 20px; height: 20px; }
+.spell-area--large { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.spell-area--large figcaption { font-size: 1.1rem; }

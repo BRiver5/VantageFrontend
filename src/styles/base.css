@@ -185,11 +185,18 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
 
 /* ---------- Типографика ---------- */
 
+/* Мелкое золото — сплошным светлым тоном: градиент на тонких засечках «съедает» низ букв.
+   Градиент — только у крупных заголовков (список ниже). */
 .gold-text {
+  color: var(--gold-3);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+}
+.gold-text:where(.home-title, .book-title, .section-title, .crash-title, .dice-reveal-title, .cw-plate-name, .cw-sheet-name, .cw-title) {
   background: var(--gold-text-grad);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  text-shadow: none;
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.6));
 }
 

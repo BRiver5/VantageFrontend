@@ -173,6 +173,8 @@ export interface SpellMechanics {
   casting: { unit: 'action' | 'bonus' | 'reaction' | 'minute' | 'hour'; amount: number; reaction_trigger?: string }
   ritual: boolean
   concentration: boolean
+  /** цена (зм) и расход материального компонента — уже разобраны сервером */
+  components?: { verbal?: boolean; somatic?: boolean; material?: boolean; material_text?: string; material_cost_gp?: number; consumed?: boolean } | null
   duration: { kind: string; amount?: number; up_to: boolean }
   range: { kind: 'self' | 'touch' | 'ranged' | 'sight' | 'unlimited' | 'special'; feet?: number }
   area?: { shape: string; size_ft: number; width_ft?: number; origin: 'self' | 'point' } | null

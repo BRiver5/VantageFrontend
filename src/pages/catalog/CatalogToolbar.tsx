@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { Loader2, Search, X } from 'lucide-react'
 import type { BookMap } from '../../api'
@@ -23,6 +24,7 @@ export function CatalogToolbar<T>({
   sorts,
   sortKey,
   onSort,
+  extra,
 }: {
   q: string
   onQ: (q: string) => void
@@ -38,6 +40,8 @@ export function CatalogToolbar<T>({
   sorts?: SortOption<T>[]
   sortKey: string
   onSort: (key: string) => void
+  /** доп. кнопки справа (переключатель вида) */
+  extra?: ReactNode
 }) {
   // выбранные варианты с подписями — для чипов под панелью
   const active = useMemo(() => {
@@ -96,6 +100,7 @@ export function CatalogToolbar<T>({
         )}
 
         {sorts && sorts.length > 0 && <SortMenu sorts={sorts} value={sortKey} onChange={onSort} />}
+        {extra}
       </div>
 
       {active.length > 0 && (

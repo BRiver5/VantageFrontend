@@ -9,6 +9,7 @@
     padding: 8px 12px;
   }
   .catalog .card--spell .card-chips,
+  .catalog .card--spell .card-meta,
   .catalog .card--spell .card-foot,
   .catalog .card--spell .card-desc { display: none; }
   .catalog .card--spell .card-head { gap: 12px; }

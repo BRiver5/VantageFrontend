@@ -48,7 +48,7 @@
   /* Градиенты золота */
   --gold-grad: linear-gradient(160deg, var(--gold-0) 0%, var(--gold-2) 24%, var(--gold-4) 50%, var(--gold-2) 76%, var(--gold-0) 100%);
   --gold-grad-h: linear-gradient(90deg, var(--gold-1), var(--gold-4) 50%, var(--gold-1));
-  --gold-text-grad: linear-gradient(180deg, var(--gold-4) 8%, var(--gold-3) 40%, var(--gold-2) 72%, var(--gold-1) 100%);
+  --gold-text-grad: linear-gradient(180deg, var(--gold-4) 0%, var(--gold-3) 50%, var(--gold-2) 100%);
 
   /* Серебро — рамки всего остального контента (середина и низ страницы) */
   --silver-0: #4b4f56;

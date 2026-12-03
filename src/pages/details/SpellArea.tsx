@@ -5,7 +5,7 @@
  * полуконус, столб цилиндра…; касание — серый человечек касается золотого;
  * дальняя цель — дуга от заклинателя к цели с расстоянием.
  */
-import { useMemo, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { Spell } from '../../api'
 import { areaTitle, spellAreaSpec, spellReach, type Reach } from './spellAreaGeometry'
 import { areaHeightFt, voxelScene } from './spellAreaVoxels'
@@ -18,6 +18,15 @@ const S = 18
 const PITCH = (34 * Math.PI) / 180
 type Pt = [number, number]
 type V3 = [number, number, number]
+
+/** ракурс: поворот сцены вокруг вертикали и наклон камеры (радианы) */
+export interface View {
+  yaw: number
+  pitch: number
+}
+const DEFAULT_VIEW: View = { yaw: 0, pitch: PITCH }
+const PITCH_MIN = (14 * Math.PI) / 180
+const PITCH_MAX = (78 * Math.PI) / 180
 
 interface Bounds {
   x0: number
@@ -46,24 +55,42 @@ class Canvas {
   private n = 0
   private cam: V3
   private f: number
-  private sin = Math.sin(PITCH)
-  private cos = Math.cos(PITCH)
+  private sin: number
+  private cos: number
+  /** центр поворота и поворот сцены */
+  private rc: Pt
+  private ys: number
+  private yc: number
 
-  constructor(b: Bounds) {
+  constructor(b: Bounds, view: View = DEFAULT_VIEW) {
+    this.sin = Math.sin(view.pitch)
+    this.cos = Math.cos(view.pitch)
+    this.ys = Math.sin(view.yaw)
+    this.yc = Math.cos(view.yaw)
     const size = Math.max(b.x1 - b.x0, b.y1 - b.y0, b.z1, 3)
     // далеко — перспектива мягкая, но кубики сбоку всё же видны
     const dist = size * 2.6 + 6
     const t: V3 = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.z1 * 0.3]
+    this.rc = [t[0], t[1]]
     this.cam = [t[0], t[1] + dist * this.cos, t[2] + dist * this.sin]
     this.f = S * dist
   }
 
+  /** точка сцены после поворота вокруг вертикали */
+  private rot(x: number, y: number): Pt {
+    const dx = x - this.rc[0]
+    const dy = y - this.rc[1]
+    return [this.rc[0] + dx * this.yc - dy * this.ys, this.rc[1] + dx * this.ys + dy * this.yc]
+  }
+
   /** глубина точки вдоль взгляда камеры */
-  depth(_x: number, y: number, z: number) {
+  depth(x0: number, y0: number, z: number) {
+    const [, y] = this.rot(x0, y0)
     return -(y - this.cam[1]) * this.cos - (z - this.cam[2]) * this.sin
   }
 
-  p(x: number, y: number, z: number): Pt {
+  p(x0: number, y0: number, z: number): Pt {
+    const [x, y] = this.rot(x0, y0)
     const dx = x - this.cam[0]
     const dy = y - this.cam[1]
     const dz = z - this.cam[2]
@@ -76,8 +103,11 @@ class Canvas {
   }
 
   /** грань смотрит на камеру? */
-  facing(c: V3, nrm: V3) {
-    return (this.cam[0] - c[0]) * nrm[0] + (this.cam[1] - c[1]) * nrm[1] + (this.cam[2] - c[2]) * nrm[2] > 0
+  facing(c0: V3, n0: V3) {
+    const [cx, cy] = this.rot(c0[0], c0[1])
+    const nx = n0[0] * this.yc - n0[1] * this.ys
+    const ny = n0[0] * this.ys + n0[1] * this.yc
+    return (this.cam[0] - cx) * nx + (this.cam[1] - cy) * ny + (this.cam[2] - c0[2]) * n0[2] > 0
   }
 
   grow(x: number, y: number) {
@@ -184,7 +214,7 @@ function figure(c: Canvas, fx: number, fy: number, dir: Dir, tone: 'grey' | 'gol
 
 /* ---------- сцены ---------- */
 
-function areaScene(spell: Pick<Spell, 'range' | 'description' | 'mechanics'>) {
+function areaScene(spell: Pick<Spell, 'range' | 'description' | 'mechanics'>, view: View) {
   const spec = spellAreaSpec(spell)
   const heightFt = areaHeightFt(spec, spell)
   const scene = voxelScene(spec, heightFt)
@@ -203,7 +233,7 @@ function areaScene(spell: Pick<Spell, 'range' | 'description' | 'mechanics'>) {
     scene.cols = scene.cols - cut + BREAK_GAP
   }
 
-  const c = new Canvas({ x0: 0, x1: scene.cols, y0: 0, y1: scene.rows, z1: maxH })
+  const c = new Canvas({ x0: 0, x1: scene.cols, y0: 0, y1: scene.rows, z1: maxH }, view)
   if (broken) {
     const gx0 = lx0 + BREAK_KEEP
     const gx1 = gx0 + BREAK_GAP
@@ -266,9 +296,9 @@ const BREAK_GAP = 2
 /** ближе — рисуем в масштабе клеток, дальше — дугой с числом */
 const NEAR_FT = 30
 
-function reachScene(reach: Reach) {
+function reachScene(reach: Reach, view: View) {
   if (reach.kind === 'touch') {
-    const c = new Canvas({ x0: 0, x1: 3, y0: 0, y1: 1, z1: 1.3 })
+    const c = new Canvas({ x0: 0, x1: 3, y0: 0, y1: 1, z1: 1.3 }, view)
     floor(c, 0, 0, 3, 1)
     figure(c, 0, 0, 'x+', 'grey', 0.62)
     figure(c, 1, 0, 'x-', 'gold')
@@ -279,7 +309,7 @@ function reachScene(reach: Reach) {
   const gap = near ? Math.max(1, Math.round(reach.feet / 5)) : 4
   const label = reach.kind === 'ranged' ? `${reach.feet.toLocaleString('ru-RU')} фт` : reach.kind === 'sight' ? 'в пределах видимости' : 'без ограничений'
   const tx = gap
-  const c = new Canvas({ x0: 0, x1: tx + 1, y0: 0, y1: 1, z1: 1.3 + gap * 0.25 })
+  const c = new Canvas({ x0: 0, x1: tx + 1, y0: 0, y1: 1, z1: 1.3 + gap * 0.25 }, view)
 
   if (near) floor(c, 0, 0, gap + 1, 1)
   else {
@@ -346,53 +376,137 @@ const MAX_ZOOM_REACH = 2.4
 /** размер подписи на экране, px */
 const LABEL_PX = 12
 
-export function SpellArea({ spell }: { spell: Pick<Spell, 'range' | 'description' | 'mechanics'> }) {
-  const drawn = useMemo(() => {
-    const spec = spellAreaSpec(spell)
-    if (spec.shape !== 'single') return { kind: 'area' as const, ...areaScene(spell) }
-    const reach = spellReach(spell)
-    return reach ? { kind: 'reach' as const, ...reachScene(reach) } : null
-  }, [spell])
-  if (!drawn) return null
+type SpellLike = Pick<Spell, 'range' | 'description' | 'mechanics'>
+
+function buildScene(spell: SpellLike, view: View) {
+  const spec = spellAreaSpec(spell)
+  if (spec.shape !== 'single') return { kind: 'area' as const, ...areaScene(spell, view) }
+  const reach = spellReach(spell)
+  return reach ? { kind: 'reach' as const, ...reachScene(reach, view) } : null
+}
+
+interface Frame {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+  zoom: number
+}
+
+/** рамка кадра с подписями: по одной сцене или по объединению нескольких ракурсов */
+function frameOf(scenes: { c: Canvas }[], cap: number, maxW: number, maxH: number): Frame {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const { c } of scenes) {
+    x0 = Math.min(x0, c.minX)
+    y0 = Math.min(y0, c.minY)
+    x1 = Math.max(x1, c.maxX)
+    y1 = Math.max(y1, c.maxY)
+  }
+  const pad = 8
+  ;[x0, y0, x1, y1] = [x0 - pad, y0 - pad, x1 + pad, y1 + pad]
+  const fit = (w: number, h: number) => Math.min(cap, maxW / w, maxH / h)
+  // подписи в экранных px: прикидываем масштаб без них, расширяем рамку и пересчитываем
+  const z0 = fit(x1 - x0, y1 - y0)
+  for (const { c } of scenes) {
+    for (const l of c.labels) {
+      const fs = LABEL_PX / z0
+      const w = (l.text.length * 0.56 + 1.2) * fs
+      const h = fs * 1.5
+      const cy = l.pill ? l.y : l.y + fs * 1.3
+      x0 = Math.min(x0, l.x - w / 2 - 2)
+      x1 = Math.max(x1, l.x + w / 2 + 2)
+      y0 = Math.min(y0, cy - h / 2 - 2)
+      y1 = Math.max(y1, cy + h / 2 + 2)
+    }
+  }
+  return { x0, y0, x1, y1, zoom: fit(x1 - x0, y1 - y0) }
+}
+
+/** ракурсы, по которым считается общий кадр вращаемой сцены — чтобы она не прыгала в размере */
+const SAMPLE_VIEWS: View[] = [PITCH_MIN, PITCH, PITCH_MAX].flatMap((pitch) =>
+  Array.from({ length: 8 }, (_, i) => ({ yaw: (i / 8) * Math.PI * 2, pitch })),
+)
+
+/**
+ * compact — для боковой колонки статьи; size — явный размер (крупный просмотр).
+ * Сцену можно вращать: тянуть мышью/пальцем — поворот и наклон, двойной клик — исходный ракурс.
+ */
+export function SpellArea({ spell, compact, size }: { spell: SpellLike; compact?: boolean; size?: [number, number] }) {
+  const [view, setView] = useState<View>(DEFAULT_VIEW)
+  const drag = useRef<{ x: number; y: number; v: View } | null>(null)
+  const [maxW, maxH] = size ?? (compact ? [252, 190] : [MAX_W, MAX_H])
+
+  const frame = useMemo(() => {
+    const scenes = SAMPLE_VIEWS.map((v) => buildScene(spell, v)).filter((x): x is NonNullable<typeof x> => !!x)
+    if (!scenes.length) return null
+    return frameOf(scenes, scenes[0].kind === 'reach' ? MAX_ZOOM_REACH : MAX_ZOOM, maxW, maxH)
+  }, [spell, maxW, maxH])
+  const drawn = useMemo(() => buildScene(spell, view), [spell, view])
+  if (!drawn || !frame) return null
 
   const { c, caption } = drawn
   const nodes = c.nodes()
-  const pad = 8
-  const vx = c.minX - pad
-  const vy = c.minY - pad
-  const vw = c.maxX - c.minX + pad * 2
-  const vh = c.maxY - c.minY + pad * 2
-  const fit = (w: number, h: number) => Math.min(drawn.kind === 'reach' ? MAX_ZOOM_REACH : MAX_ZOOM, MAX_W / w, MAX_H / h)
-  // подписи в экранных px: прикидываем масштаб без них, расширяем рамку и пересчитываем
-  const z0 = fit(vw, vh)
-  const boxes = c.labels.map((l) => {
-    const fs = LABEL_PX / z0
-    const w = (l.text.length * 0.56 + 1.2) * fs
-    const h = fs * 1.5
-    const cy = l.pill ? l.y : l.y + fs * 1.3
-    return { l, fs, w, h, cx: l.x, cy }
-  })
-  let [bx0, by0, bx1, by1] = [vx, vy, vx + vw, vy + vh]
-  for (const b of boxes) {
-    bx0 = Math.min(bx0, b.cx - b.w / 2 - 2)
-    bx1 = Math.max(bx1, b.cx + b.w / 2 + 2)
-    by0 = Math.min(by0, b.cy - b.h / 2 - 2)
-    by1 = Math.max(by1, b.cy + b.h / 2 + 2)
+  const { x0, y0, x1, y1, zoom } = frame
+  const fs = LABEL_PX / zoom
+
+  const onDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    // без этого перетаскивание выделяет текст страницы
+    e.preventDefault()
+    window.getSelection()?.removeAllRanges()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = { x: e.clientX, y: e.clientY, v: view }
   }
-  const zoom = fit(bx1 - bx0, by1 - by0)
+  const onMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const d = drag.current
+    if (!d) return
+    // тянем вправо — передний край сцены уходит вправо
+    const yaw = d.v.yaw - (e.clientX - d.x) * 0.012
+    const pitch = Math.min(PITCH_MAX, Math.max(PITCH_MIN, d.v.pitch + (e.clientY - d.y) * 0.008))
+    setView({ yaw, pitch })
+  }
+  const onUp = () => {
+    drag.current = null
+  }
+  const turned = view.yaw !== 0 || view.pitch !== PITCH
 
   return (
-    <figure className="spell-area">
-      <svg className="spell-area-iso" viewBox={`${bx0} ${by0} ${bx1 - bx0} ${by1 - by0}`} width={Math.round((bx1 - bx0) * zoom)} height={Math.round((by1 - by0) * zoom)} role="img" aria-label={caption}>
+    <figure className={`spell-area${compact ? ' spell-area--compact' : ''}${size ? ' spell-area--large' : ''}`}>
+      <svg
+        className="spell-area-iso is-rotatable"
+        viewBox={`${x0} ${y0} ${x1 - x0} ${y1 - y0}`}
+        width={Math.round((x1 - x0) * zoom)}
+        height={Math.round((y1 - y0) * zoom)}
+        role="img"
+        aria-label={`${caption}. Потяните, чтобы повернуть`}
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={onUp}
+        onPointerCancel={onUp}
+        onDoubleClick={() => setView(DEFAULT_VIEW)}
+      >
         {nodes}
-        {boxes.map((b, i) => (
-          <g key={`lbl${i}`} className={b.l.pill ? 'iso-label' : 'iso-dim'}>
-            {b.l.pill && <rect x={b.cx - b.w / 2} y={b.cy - b.h / 2} width={b.w} height={b.h} rx={b.h / 2} />}
-            <text x={b.cx} y={b.cy} fontSize={b.fs} dominantBaseline="central">{b.l.text}</text>
-          </g>
-        ))}
+        {c.labels.map((l, i) => {
+          const w = (l.text.length * 0.56 + 1.2) * fs
+          const h = fs * 1.5
+          const cy = l.pill ? l.y : l.y + fs * 1.3
+          return (
+            <g key={`lbl${i}`} className={l.pill ? 'iso-label' : 'iso-dim'}>
+              {l.pill && <rect x={l.x - w / 2} y={cy - h / 2} width={w} height={h} rx={h / 2} />}
+              <text x={l.x} y={cy} fontSize={fs} dominantBaseline="central">{l.text}</text>
+            </g>
+          )
+        })}
       </svg>
-      <figcaption>{caption}</figcaption>
+      <figcaption>
+        {caption}
+        <small className="spell-area-hint">
+          {turned ? (
+            <button type="button" onClick={() => setView(DEFAULT_VIEW)}>вернуть ракурс</button>
+          ) : (
+            'потяните, чтобы повернуть'
+          )}
+        </small>
+      </figcaption>
     </figure>
   )
 }

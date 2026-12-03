@@ -158,31 +158,46 @@ export function backgroundCard(bg: Background, bookMap: BookMap) {
   )
 }
 
+/** «1 бонусное действие» → «бонусное действие»; длинная реакция с условием → «1 реакция» */
+const shortCasting = (t: string) => (t.length > 26 ? '1 реакция' : t.replace(/^1 бонусное/i, 'бонусное'))
+/** «120 футов» → «120 фт» */
+const shortRange = (r: string) => r.replace(/\s*(футов|фута|фут)(?![а-яё])/gi, ' фт')
+
 export function spellCard(s: Spell, bookMap: BookMap) {
   return (
     <article className="card card--compact card--spell">
       <SpellSchoolMark school={s.school} />
       <div className="card-head">
         <HexBadge value={s.spell_level === 0 ? '◈' : String(s.spell_level)} label={s.spell_level === 0 ? 'заговор' : 'круг'} />
-        <div>
-          <h3 className="card-name">{s.spell_name}</h3>
+        <div className="card-head-text">
+          <h3 className="card-name">
+            {s.spell_name}
+            {(s.concentration || s.ritual) && (
+              <span className="card-name-flags">
+                {s.concentration && <span className="is-conc" title="Концентрация"><Eye aria-label="концентрация" /></span>}
+                {s.ritual && <span className="is-ritual" title="Ритуал"><Star aria-label="ритуал" /></span>}
+              </span>
+            )}
+          </h3>
           {s.school && <span className="card-kicker">{s.school}</span>}
           <RatingMark rating={(s as { rating?: ShortRating }).rating} />
         </div>
       </div>
-      <div className="card-chips">
-        <SourceBadge book={s.spell_source ? bookMap[s.spell_source] : undefined} />
-        {s.casting_time && <Chip icon={Hourglass}>{s.casting_time.length > 26 ? '1 реакция' : s.casting_time}</Chip>}
-        {s.range && <Chip icon={Target}>{s.range}</Chip>}
-        {s.concentration && <Chip icon={Eye}>концентрация</Chip>}
-        {s.ritual && <Chip icon={Star}>ритуал</Chip>}
-      </div>
+      <p className="card-meta">
+        {s.casting_time && <span><Hourglass aria-hidden="true" />{shortCasting(s.casting_time)}</span>}
+        {s.range && <span><Target aria-hidden="true" />{shortRange(s.range)}</span>}
+      </p>
       <TermDesc text={s.description} />
-      {s.available_classes && s.available_classes.length > 0 && (
-        <span className="card-foot">
-          <Swords aria-hidden="true" /> {s.available_classes.join(', ')}
-        </span>
-      )}
+      <span className="card-foot card-foot--spell">
+        {s.available_classes && s.available_classes.length > 0 && (
+          <span className="card-foot-classes">
+            <Swords aria-hidden="true" /> {s.available_classes.join(', ')}
+          </span>
+        )}
+        {s.spell_source && bookMap[s.spell_source]?.book_code && (
+          <b className="card-foot-src" title={bookMap[s.spell_source]?.title}>{bookMap[s.spell_source]!.book_code}</b>
+        )}
+      </span>
     </article>
   )
 }

@@ -10,7 +10,7 @@ import type { LucideIcon } from 'lucide-react'
 import type {
   CreatureTrait,
 } from '../../api'
-import { Corners, Divider } from '../../ornaments'
+import { Corners } from '../../ornaments'
 import { RichText, highlightTerms, useTermIndex } from '../../terms/terms'
 import { useAppShell } from '../../shell'
 import { Img } from '../../media'
@@ -170,7 +170,7 @@ export function DetailShell({
           <div className="card-chips" style={{ marginTop: 14 }}>{chips}</div>
         </div>
       </div>
-      <Divider />
+      <div className="book-hero-gap" aria-hidden="true" />
       {children}
       {reviews && <ReviewsPanel entity={reviews.entity} id={reviews.id} />}
     </section>

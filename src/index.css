@@ -113,6 +113,8 @@
 @import './styles/profile.css' layer(legacy);
 @import './styles/bugs.css' layer(legacy);
 @import './styles/search.css' layer(legacy);
+/* освежение интерфейса — последним в legacy, чтобы перекрывать старое при равной специфичности */
+@import './styles/refresh.css' layer(legacy);
 
 @import './styles/components/pause-pings.css' layer(components);
 @import './styles/components/ruler.css' layer(components);

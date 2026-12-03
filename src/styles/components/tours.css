@@ -316,6 +316,12 @@
 .tour-toast-body span { color: var(--text-dim); }
 .tour-toast-acts { display: flex; gap: 6px; margin-top: 6px; }
 .tour-notice { padding-right: 14px; }
+/* предложение тура — узкой полосой в одну строку, чтобы не закрывать контент */
+.tour-toast:has(.tour-toast-acts) { align-items: center; width: auto; max-width: calc(100vw - 32px); padding: 8px 8px 8px 14px; }
+.tour-toast:has(.tour-toast-acts) .tour-toast-ico { width: 18px; height: 18px; }
+.tour-toast:has(.tour-toast-acts) .tour-toast-body { display: flex; align-items: center; gap: 14px; }
+.tour-toast:has(.tour-toast-acts) .tour-toast-body span { display: none; }
+.tour-toast:has(.tour-toast-acts) .tour-toast-acts { margin: 0; }
 
 /* в комнате снизу хотбар и ширма — поднимаем предложение повыше */
 :root[data-room] .tour-toast { bottom: 96px; }
