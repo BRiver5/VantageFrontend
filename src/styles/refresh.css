@@ -323,7 +323,7 @@ a.home-tile:focus-visible .home-tile-ico { color: var(--gold-3); }
 /* плашка «Играть» в узкой ячейке: подписи без иконок, чтобы «Комнаты» не обрезались */
 .home-tile--play { container-type: inline-size; }
 @container (max-width: 270px) {
-  .home-play-opt { gap: 0; padding: 0 4px; font-size: 0.95rem; }
+  .home-play-opt { gap: 0; padding: 0 4px; }
   .home-play-opt svg { display: none; }
 }
 

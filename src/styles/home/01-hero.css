@@ -174,24 +174,29 @@ a.home-tile:hover .home-tile-ico { border-color: var(--gold-3); background: rgb(
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
 .home-play-head .die-play-icon { width: 26px; height: 26px; }
-.home-play-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+/* шрифт и иконки тянутся за шириной плашки (cqi), а колонки могут сжиматься —
+   при любом масштабе кнопки остаются внутри рамки */
+.home-play-head { font-size: min(1.4rem, 8cqi); }
+.home-play-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .home-play-opt {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: min(8px, 1.6cqi);
+  min-width: 0;
   min-height: 34px;
-  padding: 0 8px;
+  padding: 0 min(8px, 1.6cqi);
   border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
   background: rgb(var(--bg-0-rgb) / 0.55);
   color: var(--parchment);
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: min(1rem, 4.6cqi);
   font-weight: 600;
   text-decoration: none;
   transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
 }
-.home-play-opt svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--gold-3); stroke-width: 1.7; }
+.home-play-opt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-play-opt svg { width: 1.15em; height: 1.15em; flex-shrink: 0; color: var(--gold-3); stroke-width: 1.7; }
 .home-play-opt:hover,
 .home-play-opt:focus-visible {
   border-color: var(--gold-3);

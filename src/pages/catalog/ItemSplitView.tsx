@@ -195,13 +195,13 @@ export function ItemSplitView({
         </div>
 
         {selected.description?.trim() ? (
-          <ParchmentScroll key={selected.id} className="item-tube-scroll" title="Манускрипт · описание">
+          <ParchmentScroll key={`scroll-${selected.id}`} className="item-tube-scroll" title="Манускрипт · описание">
             <RichText text={selected.description} />
           </ParchmentScroll>
         ) : null}
 
         {/* оценки и обсуждение предмета */}
-        <ReviewsPanel key={selected.id} entity="items" id={selected.id} />
+        <ReviewsPanel key={`reviews-${selected.id}`} entity="items" id={selected.id} />
       </div>
 
       {/* длинная лента рекомендаций справа + поиск и фильтры */}
