@@ -127,14 +127,21 @@ function Spine({
       onMouseLeave={onLeave}
       onBlur={onLeave}
     >
-      <span className="lib-spine">
-        {book.epub_size != null && <span className="lib-ribbon" aria-hidden="true" />}
-        <span className="lib-spine-band lib-spine-band--top" aria-hidden="true" />
-        <span className="lib-spine-title">{book.title_ru}</span>
-        <span className="lib-spine-band lib-spine-band--bottom" aria-hidden="true" />
-        <span className="lib-spine-num" aria-hidden="true">
-          {book.order}
+      {/* объёмная книга: корешок к нам, справа обложка, сверху обрез; при наведении поворачивается обложкой */}
+      <span className="lib-b3">
+        <span className="lib-spine">
+          {book.epub_size != null && <span className="lib-ribbon" aria-hidden="true" />}
+          <span className="lib-spine-band lib-spine-band--top" aria-hidden="true" />
+          <span className="lib-spine-title">{book.title_ru}</span>
+          <span className="lib-spine-band lib-spine-band--bottom" aria-hidden="true" />
+          <span className="lib-spine-num" aria-hidden="true">
+            {book.order}
+          </span>
         </span>
+        <span className="lib-b3-cover" aria-hidden="true">
+          {book.cover ? <img src={book.cover} alt="" loading="lazy" draggable={false} /> : <span className="lib-b3-blank">{book.title_ru}</span>}
+        </span>
+        <span className="lib-b3-top" aria-hidden="true" />
       </span>
     </Link>
   )

@@ -5,14 +5,13 @@
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpenText, Library as LibraryIcon, LayoutList, Search, X } from 'lucide-react'
+import { BookOpenText, ChevronDown, Library as LibraryIcon, Search, X } from 'lucide-react'
 import { getLibrary, getLibraryWorlds, RU_STATUS_LABEL } from '../api/library'
 import type { Library, LibrarySaga, Novel } from '../api/library'
 import { countLabel } from '../lib/plural'
-import { novelPath, Shelf, useSpineHover } from './Shelf'
+import { novelPath, Shelf, spineLook, useSpineHover } from './Shelf'
 
 type Filter = 'all' | 'official' | 'russian' | 'epub'
-type View = 'shelves' | 'list'
 
 const FILTERS: { id: Filter; label: string; test: (b: Novel) => boolean }[] = [
   { id: 'all', label: 'Все книги', test: () => true },
@@ -21,7 +20,6 @@ const FILTERS: { id: Filter; label: string; test: (b: Novel) => boolean }[] = [
   { id: 'epub', label: 'Можно читать здесь', test: (b) => b.epub_size != null },
 ]
 
-const VIEW_KEY = 'vantage.library.view'
 
 /** Библиотека мира по английскому названию сеттинга; null — у мира её нет, undefined — грузится. */
 export function useWorldLibrary(settingEn: string | null | undefined) {
@@ -57,35 +55,23 @@ export default function WorldLibrary({ settingEn, worldName }: { settingEn: stri
   const { lib, error } = useWorldLibrary(settingEn)
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
-  const [view, setView] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'shelves'))
+  const [open, setOpen] = useState<Set<string>>(() => new Set())
   const hover = useSpineHover()
-  const shelvesRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(VIEW_KEY, view)
-    } catch {
-      /* не страшно */
-    }
-  }, [view])
+  const gridRef = useRef<HTMLDivElement>(null)
 
   const words = useMemo(() => norm(q).split(/\s+/).filter(Boolean), [q])
   const match = useMemo(() => {
     if (!words.length) return undefined
-    return (b: Novel) => {
-      const hay = norm(`${b.title_ru} ${b.title_en} ${b.author}`)
-      return words.every((w) => hay.includes(w))
-    }
+    return (b: Novel) => words.every((w) => norm(`${b.title_ru} ${b.title_en} ${b.author}`).includes(w))
   }, [words])
 
-  const shelves = useMemo(() => {
+  const sagas = useMemo(() => {
     if (!lib) return []
     const test = FILTERS.find((f) => f.id === filter)!.test
     return lib.sagas
       .map((saga) => {
         const books = lib.books.filter((b) => b.saga === saga.id && test(b)).sort((a, b) => a.order - b.order)
-        const hits = match ? books.filter(match).length : books.length
-        return { saga, books, hits }
+        return { saga, books, hits: match ? books.filter(match).length : books.length }
       })
       .filter((s) => s.books.length && s.hits)
   }, [lib, filter, match])
@@ -103,11 +89,17 @@ export default function WorldLibrary({ settingEn, worldName }: { settingEn: stri
 
   const official = lib.books.filter((b) => b.ru_status === 'official').length
   const readable = lib.books.filter((b) => b.epub_size != null).length
-  const shown = shelves.reduce((n, s) => n + s.hits, 0)
-  const jump = (id: string) => {
-    const el = shelvesRef.current?.querySelector<HTMLElement>(`[data-saga="${id}"]`)
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
+  const shown = sagas.reduce((n, s) => n + s.hits, 0)
+  const toggle = (id: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else {
+        next.add(id)
+        requestAnimationFrame(() => gridRef.current?.querySelector(`[data-saga="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))
+      }
+      return next
+    })
 
   return (
     <section className="lib" aria-label={lib.title_ru}>
@@ -115,17 +107,9 @@ export default function WorldLibrary({ settingEn, worldName }: { settingEn: stri
         <div>
           <h2 className="section-title gold-text">{lib.title_ru}</h2>
           <p className="section-sub">
-            {countLabel(lib.books.length, ['книга', 'книги', 'книг'])} · {countLabel(lib.sagas.length, ['полка', 'полки', 'полок'])} ·{' '}
-            {official} изданы на русском{readable ? ` · ${readable} можно читать здесь` : ''}
+            {countLabel(lib.books.length, ['книга', 'книги', 'книг'])} · {countLabel(lib.sagas.length, ['сага', 'саги', 'саг'])} · {official} изданы на русском
+            {readable ? ` · ${readable} можно читать здесь` : ''}
           </p>
-        </div>
-        <div className="lib-view" role="radiogroup" aria-label="Вид">
-          <button type="button" role="radio" aria-checked={view === 'shelves'} className={view === 'shelves' ? 'is-on' : ''} onClick={() => setView('shelves')}>
-            <LibraryIcon aria-hidden="true" /> Полки
-          </button>
-          <button type="button" role="radio" aria-checked={view === 'list'} className={view === 'list' ? 'is-on' : ''} onClick={() => setView('list')}>
-            <LayoutList aria-hidden="true" /> Список
-          </button>
         </div>
       </header>
 
@@ -149,28 +133,31 @@ export default function WorldLibrary({ settingEn, worldName }: { settingEn: stri
         {(q || filter !== 'all') && <span className="lib-found">{shown ? `Нашлось: ${shown}` : 'Ничего не нашлось'}</span>}
       </div>
 
-      {view === 'shelves' && (
-        <nav className="lib-index" aria-label="Саги">
-          {shelves.map(({ saga, hits }) => (
-            <button key={saga.id} type="button" style={{ '--spine-hue': saga.hue } as CSSProperties} onClick={() => jump(saga.id)}>
-              {saga.title_ru}
-              <small>{hits}</small>
-            </button>
-          ))}
-        </nav>
-      )}
-
-      <div ref={shelvesRef} className={view === 'shelves' ? 'lib-shelves' : 'lib-list'}>
-        {shelves.map(({ saga, books, hits }) =>
-          view === 'shelves' ? (
-            <section key={saga.id} className="lib-shelf" data-saga={saga.id}>
-              <ShelfHead saga={saga} count={books.length} hits={match ? hits : null} />
-              <Shelf world={lib.world} saga={saga} books={books} match={match} hover={hover} />
+      <div ref={gridRef} className="lib-grid">
+        {sagas.map(({ saga, books, hits }) => {
+          const isOpen = open.has(saga.id) || Boolean(match)
+          const shownBooks = match ? books.filter(match) : books
+          return (
+            <section key={saga.id} data-saga={saga.id} className={`lib-card${isOpen ? ' is-open' : ''}`} style={{ '--spine-hue': saga.hue } as CSSProperties}>
+              <button type="button" className="lib-card-head" onClick={() => toggle(saga.id)} aria-expanded={isOpen}>
+                <span className="lib-card-title">
+                  <strong>{saga.title_ru}</strong>
+                  <small>{saga.title_en}</small>
+                </span>
+                <span className="lib-card-count">{match ? `${hits} из ${books.length}` : books.length}</span>
+                <ChevronDown className="lib-card-chev" aria-hidden="true" />
+              </button>
+              {!isOpen && <SagaSummary books={books} hue={saga.hue} />}
+              {isOpen && (
+                <div className="lib-card-body">
+                  {saga.about && <p className="lib-card-about">{saga.about}</p>}
+                  <Shelf world={lib.world} saga={saga} books={books} match={match} hover={hover} />
+                  <BookRows world={lib.world} saga={saga} books={shownBooks} />
+                </div>
+              )}
             </section>
-          ) : (
-            <ListGroup key={saga.id} world={lib.world} saga={saga} books={match ? books.filter(match) : books} />
-          ),
-        )}
+          )
+        })}
       </div>
       {hover.tip}
 
@@ -194,48 +181,71 @@ export default function WorldLibrary({ settingEn, worldName }: { settingEn: stri
               {s.name}
             </a>
           ))}
+          , обложки — Open Library
         </span>
       </footer>
     </section>
   )
 }
 
-function ShelfHead({ saga, count, hits }: { saga: LibrarySaga; count: number; hits: number | null }) {
+/** Свёрнутая сага: тонкие корешки цвета саги и сводка. */
+function SagaSummary({ books, hue }: { books: Novel[]; hue: number }) {
+  const authors = [...new Set(books.map((b) => b.author.split(',')[0].replace(/\(.*\)/, '').trim()))]
+  const years = books.map((b) => b.year)
+  const ru = books.filter((b) => b.ru_status === 'official').length
+  const epub = books.filter((b) => b.epub_size != null).length
   return (
-    <header className="lib-shelf-head" style={{ '--spine-hue': saga.hue } as CSSProperties}>
-      <h3>{saga.title_ru}</h3>
-      <span className="lib-shelf-en">{saga.title_en}</span>
-      <span className="lib-shelf-count">{hits != null ? `${hits} из ${count}` : countLabel(count, ['книга', 'книги', 'книг'])}</span>
-      {saga.about && <p>{saga.about}</p>}
-    </header>
+    <div className="lib-card-sum">
+      <div className="lib-mini" aria-hidden="true">
+        {books.map((b) => (
+          <i key={b.id} className={`lib-mini-b lib-mini-b--${b.ru_status}`} style={spineLook(b, hue)} />
+        ))}
+      </div>
+      <span className="lib-card-meta">
+        {authors.slice(0, 2).join(', ')}
+        {authors.length > 2 ? ' и др.' : ''} · {Math.min(...years)}
+        {Math.max(...years) !== Math.min(...years) ? `–${Math.max(...years)}` : ''}
+      </span>
+      <span className="lib-card-meta">
+        {ru ? `${ru} изданы на русском` : 'на русском не издавалась'}
+        {epub ? ` · ${epub} EPUB` : ''}
+      </span>
+    </div>
   )
 }
 
-function ListGroup({ world, saga, books }: { world: string; saga: LibrarySaga; books: Novel[] }) {
-  if (!books.length) return null
+/** Раскрытая сага: подробный список под полкой, циклы — подзаголовками. */
+function BookRows({ world, saga, books }: { world: string; saga: LibrarySaga; books: Novel[] }) {
+  let last = -1
   return (
-    <section className="lib-group" data-saga={saga.id} style={{ '--spine-hue': saga.hue } as CSSProperties}>
-      <h3>
-        {saga.title_ru} <small>{saga.title_en}</small>
-      </h3>
-      <ol>
-        {books.map((b) => (
+    <ol className="lib-rows">
+      {books.map((b) => {
+        const cycle = saga.cycles.length > 1 && b.cycle !== last ? saga.cycles[b.cycle]?.title_ru : null
+        last = b.cycle
+        return (
           <li key={b.id}>
-            <Link to={novelPath(world, b)} className="lib-item">
-              <span className="lib-item-num">{b.order}</span>
-              <span className="lib-item-title">
-                {b.title_ru}
-                {b.title_ru_guess && <sup title="Русского издания нет — перевод названия">*</sup>}
-                <small>{b.title_en}</small>
+            {cycle && <h4 className="lib-rows-cycle">{cycle}</h4>}
+            <Link to={novelPath(world, b)} className="lib-row-item">
+              <span className="lib-row-cover" style={spineLook(b, saga.hue)}>
+                {b.cover ? <img src={b.cover} alt="" loading="lazy" /> : <span>{b.order}</span>}
               </span>
-              <span className="lib-item-author">{b.author}</span>
-              <span className="lib-item-year">{b.year}</span>
+              <span className="lib-row-main">
+                <span className="lib-row-title">
+                  {b.order}. {b.title_ru}
+                  {b.title_ru_guess && <sup title="Русского издания нет — перевод названия">*</sup>}
+                  <small>{b.title_en}</small>
+                </span>
+                <span className="lib-row-meta">
+                  {b.author} · {b.year}
+                </span>
+                {b.summary && <span className="lib-row-sum">{b.summary}</span>}
+              </span>
               <span className={`lib-status lib-status--${b.ru_status}`}>{RU_STATUS_LABEL[b.ru_status]}</span>
               <span className="lib-item-epub">{b.epub_size != null && <BookOpenText aria-label="Можно читать на сайте" />}</span>
             </Link>
           </li>
-        ))}
-      </ol>
-    </section>
+        )
+      })}
+    </ol>
   )
 }
