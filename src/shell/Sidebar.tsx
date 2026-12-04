@@ -19,6 +19,7 @@ import {
   GraduationCap,
   Home,
   Landmark,
+  ListOrdered,
   LogIn,
   Menu,
   PlusCircle,
@@ -166,6 +167,7 @@ function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => 
       title: 'Мастерская',
       items: [
         { to: '/bestiary', label: 'Бестиарий', hint: 'Монстры и статблоки', icon: Skull },
+        { to: '/initiative', label: 'Инициатива', hint: 'Очередь ходов и хиты', icon: ListOrdered },
         { to: '/terms', label: 'Термины', hint: 'Правила и глоссарий', icon: BookMarked },
         { to: '/languages', label: 'Языки', hint: 'Речь, алфавиты, письма', icon: Languages },
       ],

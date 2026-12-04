@@ -36,6 +36,7 @@ import { RaceDetailPage, SubraceDetailPage } from './pages/details/RaceDetail'
 import { CreatureDetailPage } from './pages/details/CreatureDetail'
 import { SpellDetailPage } from './pages/details/SpellDetail'
 import DiceRoller from './dice/DiceRoller'
+import InitiativePage from './initiative/InitiativePage'
 import RouteReadyGate from './RouteReadyGate'
 import { useAppShell } from './shell'
 import { SearchProvider } from './search/GlobalSearch'
@@ -83,6 +84,7 @@ export default function App() {
             <Route path="/items/:id" element={<ItemDetailPage />} />
             <Route path="/bestiary" element={<BestiaryPage />} />
             <Route path="/bestiary/:id" element={<CreatureDetailPage />} />
+            <Route path="/initiative" element={<InitiativePage />} />
             <Route path="/terms" element={<TermsIndexPage />} />
             <Route path="/terms/:slug" element={<TermDetailPage />} />
             <Route path="/languages" element={<LanguagesIndexPage />} />
