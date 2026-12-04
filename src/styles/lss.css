@@ -1,6 +1,6 @@
 /* Импорт из Long Story Short: кнопка в лобби и окно сопоставления */
 
-.lobby-import { display: flex; justify-content: center; margin-top: 14px; }
+.lobby-import { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 14px; }
 .lobby-import-btn { display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; color: var(--text-dim); font-size: 0.9rem; letter-spacing: 0.04em; cursor: pointer; transition: color 0.15s; }
 .lobby-import-btn:hover { color: var(--gold-3); }
 .lobby-import-btn svg { width: 16px; height: 16px; }

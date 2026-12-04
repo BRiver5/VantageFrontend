@@ -51,7 +51,7 @@ export function EquipmentDetailPage() {
 
   return (
     <section className="book-page item-page">
-      <DetailTopline edition={<ElementEditionToggle resource="equipment" id={eq.id} record={eq} />}>
+      <DetailTopline edition={<ElementEditionToggle resource="equipment" id={eq.id} record={eq} />} favorite={{ kind: 'equipment', id: eq.id, title: eq.equipment_name }}>
         <Link to={backTo} className="back-link">
           <ArrowLeft aria-hidden="true" /> {backLabel}
         </Link>

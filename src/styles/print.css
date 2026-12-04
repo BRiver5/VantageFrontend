@@ -1,0 +1,11 @@
+/* Печать (и «Сохранить как PDF»): только содержимое страницы, без меню, кубика и кнопок.
+   Цвета листа сохраняем как на экране — иначе светлый текст пропадёт на белой бумаге. */
+@media print {
+  @page { margin: 10mm; }
+  html, body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .app-shell > :not(main) { display: none !important; }
+  .app-shell, .page { display: block !important; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
+  .cw-live-nav, .cw-live-actions, .cw-vis, .eng-banner, .eng-warnings, .fav-star { display: none !important; }
+  .cw-live { padding-top: 0 !important; }
+  button { box-shadow: none !important; }
+}

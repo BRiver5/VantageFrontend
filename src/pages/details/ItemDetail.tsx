@@ -55,7 +55,7 @@ export function ItemDetailPage() {
 
   return (
     <section className="book-page item-page">
-      <DetailTopline edition={<ElementEditionToggle resource="items" id={it.id} record={it} />}>
+      <DetailTopline edition={<ElementEditionToggle resource="items" id={it.id} record={it} />} favorite={{ kind: 'items', id: it.id, title: it.item_name, subtitle: [it.item_type, it.rarity].filter(Boolean).join(' · '), image: it.item_image_gallery?.[0] ?? null }}>
         <ListBackLink base="/items">
           <ArrowLeft aria-hidden="true" /> к сокровищнице
         </ListBackLink>

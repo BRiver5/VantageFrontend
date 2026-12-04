@@ -135,6 +135,11 @@
 @import './styles/components/edition-toggle.css' layer(components);
 @import './styles/components/catalog-toolbar.css' layer(components);
 @import './styles/components/initiative.css' layer(components);
+@import './styles/components/tools.css' layer(components);
+@import './styles/components/homebrew.css' layer(components);
+@import './styles/components/tools-encounter.css' layer(components);
+@import './styles/components/tools-generators.css' layer(components);
+@import './styles/print.css' layer(utilities);
 /* атлас — без слоя: стили Leaflet (leaflet.css из JS) тоже без слоя и иначе перебили бы любой слой */
 @import './styles/details/08-atlas.css';
 /* без слоя: правила читалки должны перебивать pdf_viewer.css из PDF.js (он тоже без слоя) */

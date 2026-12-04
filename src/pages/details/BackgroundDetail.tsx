@@ -128,7 +128,7 @@ export function BackgroundDetailPage() {
 
   return (
     <section className="book-page bg-detail-page">
-      <DetailTopline edition={<ElementEditionToggle resource="backgrounds" id={bg.id} record={bg} />}>
+      <DetailTopline edition={<ElementEditionToggle resource="backgrounds" id={bg.id} record={bg} />} favorite={{ kind: 'backgrounds', id: bg.id, title: bg.background_name }}>
         <ListBackLink base="/backgrounds">
           <ArrowLeft aria-hidden="true" /> к предысториям
         </ListBackLink>

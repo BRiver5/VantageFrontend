@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Check, FilePlus2, Heart, Plus, Search, Shield } from 'lucide-react'
+import { BookUser, Check, FilePlus2, Heart, Plus, Search, Shield } from 'lucide-react'
 import { fetchPage, realImage, type Creature } from '../../../api'
 import { useRoom } from '../../RoomProvider'
 import { addCreatures } from '../../roomsApi'
 import { errText, Hex } from '../parts'
 import { HomebrewCreature } from './HomebrewCreature'
+import { LibraryCreatures } from './LibraryCreatures'
+
+type Mode = 'bestiary' | 'library' | 'own'
+const TITLE: Record<Mode, string> = { bestiary: 'Бестиарий', library: 'Мои монстры', own: 'Своё существо' }
 
 export function AddCreature({ onClose }: { onClose: () => void }) {
   const { roomId } = useRoom()
@@ -15,8 +19,13 @@ export function AddCreature({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState<string | null>(null)
   const [added, setAdded] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [own, setOwn] = useState(false)
+  const [mode, setMode] = useState<Mode>('bestiary')
+  const own = mode === 'own'
+  const lib = mode === 'library'
+  const bestiary = mode === 'bestiary'
+  const toggle = (m: Mode) => setMode((cur) => (cur === m ? 'bestiary' : m))
   useEffect(() => {
+    if (!bestiary) return
     let alive = true
     const t = setTimeout(() => {
       setLoading(true)
@@ -29,19 +38,22 @@ export function AddCreature({ onClose }: { onClose: () => void }) {
       alive = false
       clearTimeout(t)
     }
-  }, [q])
+  }, [q, bestiary])
   return (
     <div className="sc-add">
       <header className="sc-add-head">
-        <h3 className="sc-subtitle">{own ? 'Своё существо' : 'Бестиарий'}</h3>
+        <h3 className="sc-subtitle">{TITLE[mode]}</h3>
         {!own && (
           <label className="sc-search">
             <Search aria-hidden="true" />
-            <input type="search" value={q} placeholder="Имя существа…" onChange={(e) => setQ(e.target.value)} autoFocus />
+            <input type="search" value={q} placeholder={lib ? 'Имя своего монстра…' : 'Имя существа…'} onChange={(e) => setQ(e.target.value)} autoFocus />
           </label>
         )}
-        <button type="button" className={`tb-linkbtn sc-own${own ? ' is-on' : ''}`} onClick={() => setOwn((v) => !v)} aria-pressed={own}>
-          <FilePlus2 aria-hidden="true" /> {own ? 'из бестиария' : 'своё'}
+        <button type="button" className={`tb-linkbtn sc-own${lib ? ' is-on' : ''}`} onClick={() => toggle('library')} aria-pressed={lib}>
+          <BookUser aria-hidden="true" /> мои монстры
+        </button>
+        <button type="button" className={`tb-linkbtn sc-own${own ? ' is-on' : ''}`} onClick={() => toggle('own')} aria-pressed={own}>
+          <FilePlus2 aria-hidden="true" /> своё
         </button>
         <span className="sc-count" aria-label="Сколько добавить">
           <button type="button" onClick={() => setCount((n) => Math.max(1, n - 1))} aria-label="Меньше">
@@ -57,10 +69,11 @@ export function AddCreature({ onClose }: { onClose: () => void }) {
         </button>
       </header>
       {error && <p className="tb-err">{error}</p>}
-      {own && <HomebrewCreature count={count} onDone={() => setOwn(false)} />}
-      {!own && loading && found.length === 0 && <p className="tb-hint">Листаем бестиарий…</p>}
-      {!own && !loading && found.length === 0 && <p className="tb-hint">Никого не нашли.</p>}
-      <ul className="sc-beasts" hidden={own}>
+      {own && <HomebrewCreature count={count} onDone={() => setMode('bestiary')} />}
+      {lib && <LibraryCreatures q={q} count={count} />}
+      {bestiary && loading && found.length === 0 && <p className="tb-hint">Листаем бестиарий…</p>}
+      {bestiary && !loading && found.length === 0 && <p className="tb-hint">Никого не нашли.</p>}
+      <ul className="sc-beasts" hidden={!bestiary}>
         {found.map((c) => (
           <li key={c.id}>
             <button

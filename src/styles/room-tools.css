@@ -285,3 +285,9 @@ button.ck-mark:hover .ck-cap, .ck-mark.is-open .ck-cap { opacity: 1; }
 .sp-form li button { width: 100%; padding: 5px 9px; border: 0; border-radius: 7px; background: rgba(255, 255, 255, 0.05); color: inherit; font: inherit; font-size: 0.84rem; text-align: left; cursor: pointer; }
 .sp-form li button:hover { background: rgb(var(--gold-2-rgb) / 0.2); }
 .sp-form li i { font-style: normal; opacity: 0.6; }
+
+/* мои монстры: ссылка на создание своего */
+.sc-lib-note { margin: 0; }
+.sc-lib-new { display: inline-flex; align-items: center; gap: 4px; color: var(--gold-3); text-decoration: none; }
+.sc-lib-new:hover { color: var(--gold-4); text-decoration: underline; }
+.sc-lib-new svg { width: 1em; height: 1em; }

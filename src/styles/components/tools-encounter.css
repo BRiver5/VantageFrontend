@@ -1,0 +1,151 @@
+/* ============================================================
+   Сложность боя (/tools/encounter). Основа — классы трекера
+   инициативы (it-*), здесь только своё: партия, список, шкала.
+   ============================================================ */
+
+/* цвета сложности: 0 — пустяк … 4 — смертельно */
+.en-tone-0 { --tone: var(--silver-1); }
+.en-tone-1 { --tone: var(--success); }
+.en-tone-2 { --tone: #e3b341; }
+.en-tone-3 { --tone: #e8853a; }
+.en-tone-4 { --tone: var(--danger); }
+
+/* ---------- левая колонка ---------- */
+
+.en-side { position: static; max-height: none; overflow: visible; }
+.en-side .it-pane { overflow: visible; }
+.en-side > .it-pane:last-child .it-results { max-height: 50vh; overflow-y: auto; }
+
+.en-side-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: var(--space-3) var(--space-4) 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.en-side-title svg { width: 15px; height: 15px; color: var(--accent); }
+.en-side-title small { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.en-party .en-side-title { padding: 0; }
+.en-party { border-bottom: 1px solid var(--border); }
+
+.en-party-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.en-party-row { display: flex; align-items: center; gap: 6px; }
+.en-party-word { font-size: 0.88rem; color: var(--text); white-space: nowrap; }
+.en-party-row .it-stepper button { width: 26px; height: 28px; }
+.en-party-row .it-stepper b { min-width: 26px; }
+.en-party-row .it-remove { margin-left: auto; }
+.en-party-add { align-self: flex-start; }
+.en-page .it-stepper button:disabled { opacity: 0.35; cursor: default; }
+
+/* ---------- панель действий ---------- */
+
+.en-bar { position: static; backdrop-filter: none; }
+.en-page .it-added a { color: var(--gold-3); text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- шкала ---------- */
+
+.en-meter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--tone);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.en-verdict { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px var(--space-3); }
+.en-verdict-label { font-family: var(--font-display); font-size: clamp(1.6rem, 5vw, 2.2rem); font-weight: 700; line-height: 1.1; color: var(--tone); }
+.en-verdict-xp { color: var(--text-muted); font-size: 0.95rem; }
+.en-verdict-xp b { color: var(--gold-4); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
+.en-scale {
+  position: relative;
+  height: 18px;
+  margin: 6px 0;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--bg-0-rgb) / 0.6);
+  overflow: visible;
+}
+.en-track { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.en-seg { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--tone) 55%, transparent); }
+.en-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--parchment); opacity: 0.75; }
+.en-marker {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: var(--x);
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--gold-4);
+  box-shadow: 0 0 0 2px var(--bg-0), 0 0 10px rgb(var(--gold-3-rgb) / 0.7);
+  transition: left 0.25s ease;
+}
+.en-marker::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  border: 6px solid transparent;
+  border-top-color: var(--gold-4);
+  transform: translateX(-50%);
+}
+
+.en-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.85rem; color: var(--text-muted); }
+.en-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.en-legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--tone); opacity: 0.5; }
+.en-legend b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.en-legend li.is-reached { color: var(--text); }
+.en-legend li.is-reached i { opacity: 1; box-shadow: 0 0 6px var(--tone); }
+
+.en-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-2) var(--space-4); margin: 0; }
+.en-stats div { min-width: 0; }
+.en-stats dt { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.en-stats dd { margin: 2px 0 0; font-size: 1.05rem; color: var(--gold-4); font-variant-numeric: tabular-nums; }
+.en-stats small { font-size: 0.78rem; color: var(--text-muted); }
+
+/* ---------- противники ---------- */
+
+.en-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.en-mon {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--side-enemy);
+  border-radius: var(--radius-md);
+  background: rgb(var(--bg-2-rgb) / 0.7);
+}
+.en-mon-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.en-mon-who > b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.en-mon-xp { min-width: 64px; text-align: right; color: var(--gold-4); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.en-hint { font-size: 0.82rem; line-height: 1.5; }
+
+/* ---------- узкие экраны ---------- */
+
+@media (max-width: 640px) {
+  .en-bar .it-bar-gap { display: none; }
+  .en-bar .it-btn { padding: 6px 11px; }
+  .en-mon {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'ava who remove'
+      'step step xp';
+    row-gap: 6px;
+  }
+  .en-mon > .it-avatar { grid-area: ava; }
+  .en-mon-who { grid-area: who; }
+  .en-mon > .it-stepper { grid-area: step; justify-self: start; }
+  .en-mon-xp { grid-area: xp; }
+  .en-mon > .it-remove { grid-area: remove; }
+}

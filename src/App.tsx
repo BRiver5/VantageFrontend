@@ -37,6 +37,14 @@ import { CreatureDetailPage } from './pages/details/CreatureDetail'
 import { SpellDetailPage } from './pages/details/SpellDetail'
 import DiceRoller from './dice/DiceRoller'
 import InitiativePage from './initiative/InitiativePage'
+import ToolsPage from './tools/ToolsPage'
+import EncounterPage from './tools/EncounterPage'
+import GeneratorsPage from './tools/GeneratorsPage'
+import FavoritesPage from './favorites/FavoritesPage'
+import { FavoritesSync } from './favorites/FavoriteStar'
+import HomebrewPage from './homebrew/HomebrewPage'
+import HomebrewEditPage from './homebrew/HomebrewEditPage'
+import HomebrewViewPage from './homebrew/HomebrewViewPage'
 import RouteReadyGate from './RouteReadyGate'
 import { useAppShell } from './shell'
 import { SearchProvider } from './search/GlobalSearch'
@@ -60,6 +68,7 @@ export default function App() {
       <ScrollToTop />
       <Sidebar />
       <TermTipHost />
+      <FavoritesSync />
       <main className="page">
         <RouteReadyGate>
           <Routes>
@@ -84,7 +93,16 @@ export default function App() {
             <Route path="/items/:id" element={<ItemDetailPage />} />
             <Route path="/bestiary" element={<BestiaryPage />} />
             <Route path="/bestiary/:id" element={<CreatureDetailPage />} />
-            <Route path="/initiative" element={<InitiativePage />} />
+            <Route path="/initiative" element={<Navigate to="/tools/initiative" replace />} />
+            <Route path="/tools" element={<ToolsPage />} />
+            <Route path="/tools/initiative" element={<InitiativePage />} />
+            <Route path="/tools/encounter" element={<EncounterPage />} />
+            <Route path="/tools/generators" element={<GeneratorsPage />} />
+            <Route path="/favorites" element={<FavoritesPage />} />
+            <Route path="/homebrew" element={<HomebrewPage />} />
+            <Route path="/homebrew/new/:kind" element={<HomebrewEditPage />} />
+            <Route path="/homebrew/:id/edit" element={<HomebrewEditPage />} />
+            <Route path="/homebrew/:id" element={<HomebrewViewPage />} />
             <Route path="/terms" element={<TermsIndexPage />} />
             <Route path="/terms/:slug" element={<TermDetailPage />} />
             <Route path="/languages" element={<LanguagesIndexPage />} />
@@ -118,11 +136,7 @@ export default function App() {
             />
             <Route
               path="/characters/:id"
-              element={
-                <RequireAuth>
-                  <CharacterEditorPage />
-                </RequireAuth>
-              }
+              element={<CharacterEditorPage />}
             />
             <Route
               path="/rooms"

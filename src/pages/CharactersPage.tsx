@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, ArrowUpDown, ChevronLeft, Hexagon, Swords, VenetianMask, ChevronRight, Eye, FileUp, Globe, GripVertical, Lock, Plus, Search, Trash2, UserRound, X } from 'lucide-react'
+import { parseCharacterBackup } from '../characters/backup'
+import { ArrowLeft, ArrowRight, ArrowUpDown, ChevronLeft, Hexagon, Swords, VenetianMask, ChevronRight, Eye, FileUp, Globe, Upload, GripVertical, Lock, Plus, Search, Trash2, UserRound, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import {
   createCharacter,
@@ -564,6 +565,26 @@ export default function CharactersPage() {
                 setLss(heroes)
               } catch (err) {
                 alert(`Не похоже на экспорт Long Story Short: ${err instanceof Error ? err.message : 'файл не читается'}`)
+              }
+            }}
+          />
+        </label>
+        <label className="lobby-import-btn" title="Файл, скачанный кнопкой «копия» на листе героя">
+          <Upload aria-hidden="true" /> Восстановить из копии
+          <input
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={async (e) => {
+              const f = e.target.files?.[0]
+              e.target.value = ''
+              if (!f) return
+              try {
+                const created = await createCharacter(parseCharacterBackup(await f.text()))
+                if (created.id) navigate(`/characters/${created.id}`)
+                else await reload()
+              } catch (err) {
+                alert(`Не удалось восстановить: ${err instanceof Error ? err.message : 'файл не читается'}`)
               }
             }}
           />

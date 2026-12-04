@@ -33,7 +33,7 @@ export function FeatDetailPage() {
 
   return (
     <section className="book-page bg-detail-page">
-      <DetailTopline edition={<ElementEditionToggle resource="feats" id={f.id} record={f} />}>
+      <DetailTopline edition={<ElementEditionToggle resource="feats" id={f.id} record={f} />} favorite={{ kind: 'feats', id: f.id, title: f.feat_name }}>
         <ListBackLink base="/feats">
           <ArrowLeft aria-hidden="true" /> к чертам
         </ListBackLink>

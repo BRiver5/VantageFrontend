@@ -427,7 +427,7 @@ export function ClassDetailView({
     <OpenLinksInNewTab.Provider value={embedded}>
       <section className="book-page class-detail-page">
         {embedded ? null : (
-          <DetailTopline edition={<ElementEditionToggle resource="classes" id={c.id} record={c} dropParams={CLASS_EDITION_DROP} />}>
+          <DetailTopline edition={<ElementEditionToggle resource="classes" id={c.id} record={c} dropParams={CLASS_EDITION_DROP} />} favorite={{ kind: 'classes', id: c.id, title: c.class_name }}>
             {onBack ? (
               <button type="button" className="back-link back-link--btn" onClick={onBack}>
                 <ArrowLeft aria-hidden="true" /> к классам

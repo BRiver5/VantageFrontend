@@ -15,7 +15,6 @@ import {
   Loader2,
   Minus,
   Plus,
-  Search,
   Shield,
   ShieldPlus,
   Skull,
@@ -24,13 +23,14 @@ import {
   UserRound,
   X,
 } from 'lucide-react'
-import { fetchPage, formatCR, getSheet, imageVariant, listMyCharacters, realImage, splitTitle, type Character, type Creature } from '../api'
+import { formatCR, getSheet, imageVariant, listMyCharacters, type Character, type Creature } from '../api'
+import { CreaturePicker } from '../tools/CreaturePicker'
+import { creatureToCombatant, statblockHref } from '../tools/trackerBridge'
 import { useAuth } from '../auth/AuthContext'
 import { valuesOf } from '../characters/sheetView'
 import { parsePortrait } from '../characters/portrait'
 import { Img } from '../media'
 import {
-  abilityMod,
   addCombatants,
   applyHp,
   d20,
@@ -42,7 +42,6 @@ import {
   prevTurn,
   removeCombatant,
   removeDefeated,
-  rollFormula,
   rollInitiative,
   saveEncounter,
   setTemp,
@@ -241,7 +240,7 @@ function Row({ c, active, update }: { c: Combatant; active: boolean; update: Upd
           </span>
           {c.cr != null && <span className="it-cr">ПО {formatCR(c.cr)}</span>}
           {c.creatureId && (
-            <Link to={`/bestiary/${c.creatureId}`} target="_blank" rel="noopener" className="it-link" title="Статблок в новой вкладке">
+            <Link to={statblockHref(c.creatureId)} target="_blank" rel="noopener" className="it-link" title="Статблок в новой вкладке">
               статблок <ExternalLink aria-hidden="true" />
             </Link>
           )}
@@ -329,34 +328,8 @@ function AddPanel({ enc, update }: { enc: Encounter; update: Update }) {
 }
 
 function BestiaryPicker({ update, started }: { update: Update; started: boolean }) {
-  const [q, setQ] = useState('')
-  const [items, setItems] = useState<Creature[] | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [count, setCount] = useState(1)
   const [rollHp, setRollHp] = useState(false)
   const [added, setAdded] = useState<string | null>(null)
-
-  useEffect(() => {
-    const query = q.trim()
-    if (query.length < 2) {
-      setItems(null)
-      setError(null)
-      return
-    }
-    let alive = true
-    setLoading(true)
-    const t = window.setTimeout(() => {
-      fetchPage<Creature>('creatures', { q: query, limit: 15, view: 'card' })
-        .then((page) => alive && (setItems(page.items), setError(null)))
-        .catch(() => alive && setError('Не удалось загрузить бестиарий'))
-        .finally(() => alive && setLoading(false))
-    }, 250)
-    return () => {
-      alive = false
-      window.clearTimeout(t)
-    }
-  }, [q])
 
   useEffect(() => {
     if (!added) return
@@ -364,49 +337,16 @@ function BestiaryPicker({ update, started }: { update: Update; started: boolean 
     return () => window.clearTimeout(t)
   }, [added])
 
-  const add = (c: Creature) => {
-    const name = splitTitle(c.name).ru
-    const bonus = abilityMod(c.dexterity)
-    const image = realImage(c.image_gallery) ?? realImage(c.image_url)
-    const items = Array.from({ length: count }, () => {
-      const hp = (rollHp ? rollFormula(c.hp_formula) : null) ?? c.hp ?? 1
-      return {
-        name,
-        side: 'monster' as const,
-        // монстрам бросаем сразу — мастер обычно не вводит их вручную
-        init: d20() + bonus,
-        bonus,
-        hp,
-        maxHp: hp,
-        temp: 0,
-        ac: c.ac ?? null,
-        creatureId: c.id,
-        image,
-        cr: c.challenge_rating,
-      }
-    })
+  const add = (c: Creature, count: number) => {
+    const items = Array.from({ length: count }, () => creatureToCombatant(c, { rollHp }))
     update((e) => addCombatants(e, items))
-    setAdded(`${name}${count > 1 ? ` ×${count}` : ''}`)
+    setAdded(`${items[0].name}${count > 1 ? ` ×${count}` : ''}`)
   }
 
   return (
-    <div className="it-pane">
-      <label className="it-search">
-        <Search aria-hidden="true" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Гоблин, дракон, нежить…" aria-label="Поиск в бестиарии" autoFocus />
-        {loading && <Loader2 className="it-spin" aria-hidden="true" />}
-      </label>
-
-      <div className="it-opts">
-        <span className="it-stepper" aria-label="Сколько добавить">
-          <button type="button" onClick={() => setCount((n) => Math.max(1, n - 1))} aria-label="Меньше">
-            <Minus aria-hidden="true" />
-          </button>
-          <b>×{count}</b>
-          <button type="button" onClick={() => setCount((n) => Math.min(20, n + 1))} aria-label="Больше">
-            <Plus aria-hidden="true" />
-          </button>
-        </span>
+    <CreaturePicker
+      onPick={add}
+      options={
         <span className="it-seg" role="radiogroup" aria-label="Хиты монстров">
           <button type="button" role="radio" aria-checked={!rollHp} className={!rollHp ? 'is-on' : ''} onClick={() => setRollHp(false)} title="Средние хиты из статблока">
             Средние хиты
@@ -415,44 +355,16 @@ function BestiaryPicker({ update, started }: { update: Update; started: boolean 
             Бросок
           </button>
         </span>
-      </div>
-
-      {added && (
-        <p className="it-added" role="status">
-          Добавлено: {added}
-          {started && ' — уже в очереди'}
-        </p>
-      )}
-      {error && <p className="it-note is-error">{error}</p>}
-      {items === null && !error && <p className="it-note">Введите хотя бы две буквы названия.</p>}
-      {items?.length === 0 && <p className="it-note">Ничего не нашлось.</p>}
-
-      {!!items?.length && (
-        <ul className="it-results">
-          {items.map((c) => {
-            const img = realImage(c.image_gallery) ?? realImage(c.image_url)
-            const { ru, en } = splitTitle(c.name)
-            return (
-              <li key={c.id}>
-                <button type="button" className="it-result" onClick={() => add(c)} title={`Добавить ${ru}${count > 1 ? ` ×${count}` : ''}`}>
-                  <span className="it-avatar" aria-hidden="true">
-                    {img ? <Img src={imageVariant(img, 'low')} alt="" loading="lazy" /> : <Skull />}
-                  </span>
-                  <span className="it-result-text">
-                    <b>{ru}</b>
-                    <small>
-                      ПО {formatCR(c.challenge_rating)} · КД {c.ac ?? '—'} · {c.hp} хитов{c.hp_formula ? ` (${c.hp_formula})` : ''}
-                      {en && <i> · {en}</i>}
-                    </small>
-                  </span>
-                  <Plus className="it-result-add" aria-hidden="true" />
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </div>
+      }
+      status={
+        added && (
+          <p className="it-added" role="status">
+            Добавлено: {added}
+            {started && ' — уже в очереди'}
+          </p>
+        )
+      }
+    />
   )
 }
 

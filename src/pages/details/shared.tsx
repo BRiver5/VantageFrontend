@@ -15,6 +15,7 @@ import { RichText, highlightTerms, useTermIndex } from '../../terms/terms'
 import { useAppShell } from '../../shell'
 import { Img } from '../../media'
 import { useListHref } from './hooks'
+import { FavoriteStar, type FavoriteTarget } from '../../favorites/FavoriteStar'
 
 /** Лёгкая разметка описаний: абзацы + **жирный** / ***жирный*** + ссылки на термины */
 export function Rich({ text }: { text: string | null | undefined }) {
@@ -65,6 +66,7 @@ export function DetailShell({
   heroNames,
   reviews,
   edition,
+  favorite,
   children,
 }: {
   backTo: string
@@ -101,12 +103,14 @@ export function DetailShell({
   reviews?: { entity: ReviewEntity; id: string }
   /** переключатель редакции записи — справа от «назад» */
   edition?: ReactNode
+  /** звёздочка «в избранное» — справа от «назад» */
+  favorite?: FavoriteTarget
   children: ReactNode
 }) {
   const [broken, setBroken] = useState(false)
   return (
     <section className="book-page">
-      <DetailTopline edition={edition}>
+      <DetailTopline edition={edition} favorite={favorite}>
         <Link to={backTo} className="back-link" onClick={onBackClick}>
           <ArrowLeft aria-hidden="true" /> {backLabel}
         </Link>
@@ -177,13 +181,16 @@ export function DetailShell({
   )
 }
 
-/** Строка над героем: «назад» слева, переключатель редакции справа */
-export function DetailTopline({ edition, children }: { edition?: ReactNode; children: ReactNode }) {
-  if (!edition) return <>{children}</>
+/** Строка над героем: «назад» слева, звёздочка избранного и переключатель редакции справа */
+export function DetailTopline({ edition, favorite, children }: { edition?: ReactNode; favorite?: FavoriteTarget; children: ReactNode }) {
+  if (!edition && !favorite) return <>{children}</>
   return (
     <div className="detail-topline">
       {children}
-      {edition}
+      <span className="detail-topline-end">
+        {favorite && <FavoriteStar target={favorite} />}
+        {edition}
+      </span>
     </div>
   )
 }

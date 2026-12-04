@@ -1,0 +1,55 @@
+/* ============================================================
+   Хаб «Инструменты мастера» (/tools) — src/tools/ToolsPage.tsx
+   ============================================================ */
+.tools-page { padding-top: clamp(20px, 3vw, 40px); padding-bottom: var(--space-7); }
+.tools-grid {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  max-width: 980px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-4);
+}
+.tools-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color var(--dur-base), transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base);
+}
+.tools-card:hover, .tools-card:focus-visible {
+  outline: none;
+  border-color: rgb(var(--gold-2-rgb) / 0.6);
+  box-shadow: var(--glow-gold);
+  transform: translateY(-2px);
+}
+.tools-card b { font-size: 1.05rem; color: var(--gold-4); }
+.tools-card > span:last-child { color: var(--text-muted); font-size: 0.9rem; line-height: 1.4; }
+.tools-card-ico {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+  border-radius: var(--radius-md);
+  background: rgb(var(--gold-2-rgb) / 0.15);
+  color: var(--gold-3);
+}
+.tools-card-ico svg { width: 24px; height: 24px; }
+.it-own {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: rgb(var(--arcane-rgb, 183 156 240) / 0.18);
+  color: var(--arcane);
+  font-size: 0.7rem;
+  font-style: normal;
+  font-weight: 500;
+}

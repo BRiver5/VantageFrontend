@@ -17,13 +17,16 @@ import {
   CloudOff,
   Coffee,
   Copy,
+  Download,
   Eye,
   Globe,
   GraduationCap,
   Loader2,
+  Link2,
   Lock,
   Moon,
   PencilLine,
+  Printer,
   RefreshCw,
   ScrollText,
   TriangleAlert,
@@ -43,6 +46,7 @@ import { parsePortrait } from '../characters/portrait'
 import { SheetEditor } from '../characters/SheetEditor'
 import { sheetPlayFromServer } from '../characters/sheetPlay'
 import { buildSheetView, valuesOf } from '../characters/sheetView'
+import { downloadCharacterBackup } from '../characters/backup'
 import { useCharacterEngine } from '../characters/useCharacterEngine'
 import { useRoomOptional } from '../rooms/RoomProvider'
 import { syncRoomInventory } from '../rooms/inventorySync'
@@ -118,6 +122,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
   const [restOpen, setRestOpen] = useState(false)
   const [copying, setCopying] = useState(false)
   const [copyError, setCopyError] = useState<string | null>(null)
+  const [linkCopied, setLinkCopied] = useState(false)
   const navigate = useNavigate()
   const { app: hudMode } = useAppShell()
 
@@ -247,10 +252,18 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
   if (eng.loadError) {
     return (
       <section className="cw cw-live">
-        <p className="auth-error">{eng.loadError}</p>
-        <Link to={room?.backTo.to ?? '/characters'} className="cs-btn">
-          {room ? room.backTo.label : 'К списку'}
-        </Link>
+        <p className="auth-error">
+          {/not found/i.test(eng.loadError) ? 'Лист не найден или закрыт владельцем' : eng.loadError}
+        </p>
+        {!room && ready && !user ? (
+          <Link to={`/login?next=${encodeURIComponent(`/characters/${characterRef}`)}`} className="cs-btn">
+            Войти
+          </Link>
+        ) : (
+          <Link to={room?.backTo.to ?? '/characters'} className="cs-btn">
+            {room ? room.backTo.label : 'К списку'}
+          </Link>
+        )}
       </section>
     )
   }
@@ -382,6 +395,35 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
     }
   }
 
+  /** Ссылка на лист: открывается и без входа, пока лист не «Только вы» */
+  const shared = character.visibility !== 'private'
+  const copyLink = async () => {
+    const url = `${location.origin}/characters/${character.id}`
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      prompt('Ссылка на лист', url)
+    }
+    setLinkCopied(true)
+    setTimeout(() => setLinkCopied(false), 1800)
+  }
+  const shareItems = owner && !room && (
+    <>
+      {shared && (
+        <button type="button" className="hud-menu-item" onClick={() => void copyLink()}>
+          {linkCopied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
+          {linkCopied ? 'Ссылка скопирована' : 'Скопировать ссылку'}
+        </button>
+      )}
+      <button type="button" className="hud-menu-item" onClick={() => downloadCharacterBackup(character)}>
+        <Download aria-hidden="true" /> Скачать копию (файл)
+      </button>
+      <button type="button" className="hud-menu-item" onClick={() => window.print()}>
+        <Printer aria-hidden="true" /> Печать листа
+      </button>
+    </>
+  )
+
   const statusNode = status && StatusIcon && (
     <span className={`cw-save cw-save--${owner ? save : 'view'}`} role="status">
       <StatusIcon aria-hidden="true" />
@@ -465,6 +507,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
             <PencilLine aria-hidden="true" /> Правка листа
           </button>
         )}
+        {shareItems}
         {owner && !room && (
           <>
             <div className="hud-menu-vis" role="group" aria-label="Кто видит лист">
@@ -569,6 +612,21 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
                 <button type="button" className="cs-btn" onClick={() => setEditOpen(true)}>
                   <PencilLine aria-hidden="true" /> Правка листа
                 </button>
+              )}
+              {!room && (
+                <span className="cw-live-group" role="group" aria-label="Поделиться и сохранить">
+                  {shared && (
+                    <button type="button" className="cw-mini-btn" onClick={() => void copyLink()} title="Ссылка открывается и без входа">
+                      {linkCopied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />} {linkCopied ? 'скопировано' : 'ссылка'}
+                    </button>
+                  )}
+                  <button type="button" className="cw-mini-btn" onClick={() => downloadCharacterBackup(character)} title="Файл-копия: восстановить можно на странице «Мои персонажи»">
+                    <Download aria-hidden="true" /> копия
+                  </button>
+                  <button type="button" className="cw-mini-btn" onClick={() => window.print()} title="Печать или сохранение в PDF">
+                    <Printer aria-hidden="true" /> печать
+                  </button>
+                </span>
               )}
             </>
           )}

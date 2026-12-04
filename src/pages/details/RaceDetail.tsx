@@ -267,7 +267,7 @@ export function RaceDetailPage() {
   return (
     <section className={`book-page race-detail-page${world ? ' has-world' : ''}`}>
       {world && <WorldBackdrop art={world.art} />}
-      <DetailTopline edition={<ElementEditionToggle resource="races" id={r.id} record={r} />}>
+      <DetailTopline edition={<ElementEditionToggle resource="races" id={r.id} record={r} />} favorite={{ kind: 'races', id: r.id, title: r.race_name }}>
         <ListBackLink base="/races">
           <ArrowLeft aria-hidden="true" /> к расам
         </ListBackLink>

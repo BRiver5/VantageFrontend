@@ -4,6 +4,7 @@
  * при наведении на ссылку — карточка с кратким описанием.
  */
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { FavoriteStar } from '../favorites/FavoriteStar'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, BookMarked, Search } from 'lucide-react'
 import { request } from '../api'
@@ -260,9 +261,16 @@ function TermDetail({ slug }: { slug: string }) {
 
   return (
     <section className="book-page tm-page">
-      <Link to="/terms" className="back-link">
-        <ArrowLeft aria-hidden="true" /> ко всем терминам
-      </Link>
+      <div className="detail-topline">
+        <Link to="/terms" className="back-link">
+          <ArrowLeft aria-hidden="true" /> ко всем терминам
+        </Link>
+        {t && (
+          <span className="detail-topline-end">
+            <FavoriteStar target={{ kind: 'terms', id: slug, title: t.title }} />
+          </span>
+        )}
+      </div>
       {err && <p className="status-line is-error">{err}</p>}
       {!t && !err && <p className="status-line">Открываем…</p>}
       {t && (

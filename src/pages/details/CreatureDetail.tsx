@@ -51,7 +51,7 @@ export function CreatureDetailPage() {
   return (
     <section className={`book-page beast-page${world ? ' has-world' : ''}`}>
       {world && <WorldBackdrop art={world.art} />}
-      <DetailTopline edition={<ElementEditionToggle resource="creatures" id={c.id} record={c} />}>
+      <DetailTopline edition={<ElementEditionToggle resource="creatures" id={c.id} record={c} />} favorite={{ kind: 'creatures', id: c.id, title: c.name, subtitle: kind, image }}>
         <ListBackLink base="/bestiary">
           <ArrowLeft aria-hidden="true" /> к бестиарию
         </ListBackLink>

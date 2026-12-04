@@ -19,7 +19,9 @@ import {
   GraduationCap,
   Home,
   Landmark,
-  ListOrdered,
+  FlaskConical,
+  Star,
+  Wrench,
   LogIn,
   Menu,
   PlusCircle,
@@ -144,6 +146,7 @@ function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => 
         { to: '/rooms', label: 'Комнаты', hint: 'Игровые столы', icon: DoorOpen },
         { to: '/characters', label: 'Персонажи', hint: 'Ваши листы героев', icon: ScrollText },
         { to: '/characters/new', label: 'Новый герой', hint: 'Пошаговое создание', icon: PlusCircle },
+        { to: '/favorites', label: 'Избранное', hint: 'Всё со звёздочкой', icon: Star },
       ],
     },
     {
@@ -167,7 +170,8 @@ function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => 
       title: 'Мастерская',
       items: [
         { to: '/bestiary', label: 'Бестиарий', hint: 'Монстры и статблоки', icon: Skull },
-        { to: '/initiative', label: 'Инициатива', hint: 'Очередь ходов и хиты', icon: ListOrdered },
+        { to: '/tools', label: 'Инструменты мастера', hint: 'Инициатива, сложность боя, генераторы', icon: Wrench },
+        { to: '/homebrew', label: 'Свой контент', hint: 'Свои монстры, заклинания, предметы', icon: FlaskConical },
         { to: '/terms', label: 'Термины', hint: 'Правила и глоссарий', icon: BookMarked },
         { to: '/languages', label: 'Языки', hint: 'Речь, алфавиты, письма', icon: Languages },
       ],

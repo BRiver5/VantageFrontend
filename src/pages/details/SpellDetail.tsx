@@ -244,6 +244,7 @@ export function SpellDetailPage() {
     <DetailShell
       reviews={{ entity: 'spells', id: s.id }}
       edition={<ElementEditionToggle resource="spells" id={s.id} record={s} />}
+      favorite={{ kind: 'spells', id: s.id, title: s.spell_name, subtitle: s.spell_level === 0 ? `заговор${s.school ? ` · ${s.school}` : ''}` : `${s.spell_level} круг${s.school ? ` · ${s.school}` : ''}` }}
       backTo={backTo}
       backLabel={backLabel}
       kicker={s.school ? `школа: ${s.school}` : 'заклинание'}

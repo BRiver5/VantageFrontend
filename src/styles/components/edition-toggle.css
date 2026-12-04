@@ -328,3 +328,4 @@
 /* в сетке каталога — строкой под карточкой, карточка забирает остальную высоту */
 .card-slot--other-edition { flex-direction: column; gap: 4px; }
 .card-slot--other-edition > .edition-note { flex: none; padding-inline: 4px; }
+.detail-topline-end { display: inline-flex; align-items: center; gap: var(--space-3); margin-left: auto; }
