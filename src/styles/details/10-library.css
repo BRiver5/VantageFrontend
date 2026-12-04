@@ -441,3 +441,5 @@
   transform: translateZ(calc(var(--b-d) * 1.1)) translateY(-10px) rotateY(-50deg);
 }
 .lib-row { padding-left: 40px; }
+/* у текущей книги старое правило v1 сдвигало корешок без translateZ — он «уезжал» внутрь коробки */
+.lib-book.is-current .lib-spine { transform: translateZ(calc(var(--b-d) / 2)); }
