@@ -10,12 +10,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  Feather,
-  Languages,
-  Library as LibraryIcon,
   Loader2,
   LogIn,
-  ScrollText,
   Trash2,
   Upload,
 } from 'lucide-react'
@@ -118,37 +114,16 @@ export default function NovelPage() {
             />
           </div>
           <div className="book-meta">
-            <span className="setting-kicker">
-              {saga.title_ru}
-              {cycle ? ` · ${cycle}` : ''} · книга {book.order} из {shelf.length}
-            </span>
+            <span className="novel-kicker">{saga.title_ru}{cycle ? ` · ${cycle}` : ''} · {book.order} из {shelf.length}</span>
             <h1 className="book-title gold-text">{book.title_ru}</h1>
             <span className="setting-name-en">{book.title_en}</span>
-            <div className="card-chips" style={{ marginTop: 14 }}>
-              <span className="chip">
-                <Feather aria-hidden="true" />
-                {book.author}
-              </span>
-              <span className="chip">
-                <ScrollText aria-hidden="true" />
-                {book.year}
-              </span>
-              <span className={`chip lib-status lib-status--${book.ru_status}`}>
-                <Languages aria-hidden="true" />
-                {RU_STATUS_LABEL[book.ru_status]}
-              </span>
-            </div>
+            <p className="novel-byline">
+              {book.author} · {book.year} · <span className={`novel-ru novel-ru--${book.ru_status}`}>{RU_STATUS_LABEL[book.ru_status]}</span>
+            </p>
             {book.summary && <p className="novel-summary">{book.summary}</p>}
             {book.ru_status === 'official' && book.ru_edition && (
               <p className="novel-edition">
                 <b>Русские издания:</b> {book.ru_edition}
-              </p>
-            )}
-            {book.title_ru_guess && (
-              <p className="novel-edition novel-edition--muted">
-                {book.ru_status === 'fan'
-                  ? 'Официального русского издания нет; название — по любительскому переводу.'
-                  : 'На русском книга не издавалась — название переведено дословно.'}
               </p>
             )}
             <NovelReadActions world={world} data={data} readPath={readPath} onChanged={() => setReload((n) => n + 1)} />
@@ -161,8 +136,8 @@ export default function NovelPage() {
       <section className="novel-shelf" aria-label={`Полка: ${saga.title_ru}`}>
         <div className="novel-shelf-head">
           <div>
-            <h2 className="section-title gold-text">{saga.title_ru}</h2>
-            <p className="section-sub">{saga.about}</p>
+            <h2 className="novel-shelf-title">{saga.title_ru}</h2>
+            <p className="novel-shelf-about">{saga.about}</p>
           </div>
           <div className="novel-steps">
             {prev && (
@@ -253,12 +228,10 @@ function NovelReadActions({ world, data, readPath, onChanged }: { world: string;
   )
 
   if (!has) {
+    if (!admin) return null
     return (
       <div className="hero-read">
-        <span className="hero-read-meta">
-          <LibraryIcon aria-hidden="true" /> Текста книги на сайте пока нет
-        </span>
-        {admin && <div className="hero-read-actions">{admin}</div>}
+                {admin && <div className="hero-read-actions">{admin}</div>}
         {err && <span className="reading-error">{err}</span>}
       </div>
     )

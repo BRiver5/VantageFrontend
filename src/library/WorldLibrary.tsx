@@ -88,7 +88,6 @@ export default function WorldLibrary({ settingEn, worldName }: { settingEn: stri
   }
 
   const official = lib.books.filter((b) => b.ru_status === 'official').length
-  const readable = lib.books.filter((b) => b.epub_size != null).length
   const shown = sagas.reduce((n, s) => n + s.hits, 0)
   const toggle = (id: string) =>
     setOpen((prev) => {
@@ -105,10 +104,9 @@ export default function WorldLibrary({ settingEn, worldName }: { settingEn: stri
     <section className="lib" aria-label={lib.title_ru}>
       <header className="lib-head">
         <div>
-          <h2 className="section-title gold-text">{lib.title_ru}</h2>
-          <p className="section-sub">
+          <h2 className="lib-title">{lib.title_ru}</h2>
+          <p className="lib-sub">
             {countLabel(lib.books.length, ['книга', 'книги', 'книг'])} · {countLabel(lib.sagas.length, ['сага', 'саги', 'саг'])} · {official} изданы на русском
-            {readable ? ` · ${readable} можно читать здесь` : ''}
           </p>
         </div>
       </header>
@@ -125,7 +123,7 @@ export default function WorldLibrary({ settingEn, worldName }: { settingEn: stri
         </label>
         <div className="lib-filters" role="radiogroup" aria-label="Фильтр">
           {FILTERS.map((f) => (
-            <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} className={`chip${filter === f.id ? ' is-on' : ''}`} onClick={() => setFilter(f.id)}>
+            <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} className={`lib-filter${filter === f.id ? ' is-on' : ''}`} onClick={() => setFilter(f.id)}>
               {f.label}
             </button>
           ))}
@@ -161,29 +159,9 @@ export default function WorldLibrary({ settingEn, worldName }: { settingEn: stri
       </div>
       {hover.tip}
 
-      <footer className="lib-legend">
-        <span>
-          <i className="lib-legend-band lib-legend-band--official" /> {RU_STATUS_LABEL.official}
-        </span>
-        <span>
-          <i className="lib-legend-band lib-legend-band--fan" /> {RU_STATUS_LABEL.fan}
-        </span>
-        <span>
-          <i className="lib-legend-band lib-legend-band--none" /> {RU_STATUS_LABEL.none}: название переведено дословно
-        </span>
-        <span>
-          <i className="lib-legend-ribbon" /> закладка: книгу можно читать на сайте
-        </span>
-        <span className="lib-legend-src">
-          Русские издания — по{' '}
-          {lib.sources.map((s) => (
-            <a key={s.url} href={s.url} target="_blank" rel="noreferrer noopener">
-              {s.name}
-            </a>
-          ))}
-          , обложки — Open Library
-        </span>
-      </footer>
+      <p className="lib-credit">
+        Русские издания — по <a href="https://fantlab.ru/work37555" target="_blank" rel="noreferrer noopener">Фантлабу</a>, обложки — Open Library
+      </p>
     </section>
   )
 }
