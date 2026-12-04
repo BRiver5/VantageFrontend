@@ -203,7 +203,11 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
     reading.sort((a, b) => b.at - a.at)
     const authorCount = new Map<string, number>()
     for (const s of sagas) for (const b of s.books) for (const a of authorsOf(b.author)) authorCount.set(a, (authorCount.get(a) ?? 0) + 1)
-    const authors = [...authorCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14)
+    const photos = Object.assign({}, ...libs.map((l) => l.authors ?? {})) as NonNullable<Library['authors']>
+    const authors = [...authorCount.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 18)
+      .map(([name, n]) => ({ name, n, photo: photos[name] }))
     return { sagas, rules, reading: reading.slice(0, 12), authors, total: sagas.reduce((n, s) => n + s.books.length, 0) }
   }, [data, settingEn])
 
@@ -311,21 +315,69 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
       {!searching && view.authors.length > 0 && (
         <aside className="lh-side" aria-label="Авторы">
           <h3>Авторы</h3>
-          <ol>
-            {view.authors.map(([name, n]) => (
-              <li key={name}>
-                <button type="button" onClick={() => setQ(name)}>
-                  <span>{name}</span>
-                  <small>{n}</small>
-                </button>
-              </li>
-            ))}
-          </ol>
+          <AuthorHive authors={view.authors} active={q} onPick={setQ} />
           <p className="lh-credit">
-            Русские издания — по <a href="https://fantlab.ru/work37555" target="_blank" rel="noreferrer noopener">Фантлабу</a>, обложки романов — Open Library.
+            Русские издания — по <a href="https://fantlab.ru/work37555" target="_blank" rel="noreferrer noopener">Фантлабу</a>, обложки и портреты — Open Library и Wikimedia Commons.
           </p>
         </aside>
       )}
     </div>
   )
 }
+
+type HiveAuthor = { name: string; n: number; photo?: { photo: string; pos?: string; zoom?: number } }
+
+/** Авторы сотами: ряды по 3 и 2 портрета внахлёст, имя — в подписи под ульем. */
+function AuthorHive({ authors, active, onPick }: { authors: HiveAuthor[]; active: string; onPick: (name: string) => void }) {
+  const [hover, setHover] = useState<HiveAuthor | null>(null)
+  const rows: HiveAuthor[][] = []
+  for (let i = 0, wide = true; i < authors.length; wide = !wide) {
+    rows.push(authors.slice(i, i + (wide ? 3 : 2)))
+    i += wide ? 3 : 2
+  }
+  const shown = hover ?? authors.find((a) => a.name === active) ?? null
+  return (
+    <div className="lh-hive" onMouseLeave={() => setHover(null)}>
+      {rows.map((row, ri) => (
+        <div className="lh-hive-row" key={ri}>
+          {row.map((a) => (
+            <button
+              key={a.name}
+              type="button"
+              className={`lh-hex${a.name === active ? ' is-on' : ''}`}
+              onClick={() => onPick(a.name === active ? '' : a.name)}
+              onMouseEnter={() => setHover(a)}
+              onFocus={() => setHover(a)}
+              onBlur={() => setHover(null)}
+              aria-label={`${a.name}: ${countLabel(a.n, ['книга', 'книги', 'книг'])}`}
+            >
+              <span className="lh-hex-in">
+                {a.photo ? (
+                  <img src={a.photo.photo} alt="" loading="lazy" style={{ objectPosition: a.photo.pos ?? '50% 30%', transformOrigin: a.photo.pos ?? '50% 30%', '--z': a.photo.zoom ?? 1 } as CSSProperties} />
+                ) : (
+                  <span className="lh-hex-initials">{initials(a.name)}</span>
+                )}
+              </span>
+            </button>
+          ))}
+        </div>
+      ))}
+      <p className="lh-hive-caption" aria-hidden="true">
+        {shown && (
+          <>
+            <span>{shown.name}</span>
+            <small>{countLabel(shown.n, ['книга', 'книги', 'книг'])}</small>
+          </>
+        )}
+      </p>
+    </div>
+  )
+}
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter((w) => /^[A-ZА-Я]/.test(w) && !w.endsWith('.'))
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join('') || name[0]

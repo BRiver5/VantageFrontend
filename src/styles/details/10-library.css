@@ -90,21 +90,43 @@
 /* авторы справа */
 .lh-side { position: sticky; top: 90px; align-self: start; display: flex; flex-direction: column; gap: 10px; }
 .lh-side h3 { margin: 0; font-family: var(--font-display); font-size: 1.2rem; color: var(--text); }
-.lh-side ol { margin: 0; padding: 0; list-style: none; }
-.lh-side button {
-  display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 6px 0;
-  border: 0; background: none; color: var(--text-dim, #a9a39a); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer;
+
+/* авторы сотами: гексы остриём вверх, ряды 3/2 внахлёст на четверть высоты */
+.lh-hive { --w: 74px; --g: 5px; --h: calc(var(--w) * 1.1547); display: flex; flex-direction: column; align-items: center; }
+.lh-hive-row { display: flex; gap: var(--g); }
+.lh-hive-row + .lh-hive-row { margin-top: calc(var(--h) * -0.25 + var(--g) * 0.87); }
+.lh-hex {
+  --hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  position: relative; width: var(--w); height: var(--h); padding: 0; border: 0; cursor: pointer;
+  background: rgb(255 255 255 / 0.08); clip-path: var(--hex);
+  transition: background 0.2s, transform 0.2s;
 }
-.lh-side button:hover { color: var(--gold-3); }
-.lh-side small { color: rgb(255 255 255 / 0.35); }
+.lh-hex-in { position: absolute; inset: 2px; display: grid; place-items: center; clip-path: var(--hex); background: #1d1f24; }
+.lh-hex img {
+  width: 100%; height: 100%; object-fit: cover;
+  transform: scale(var(--z, 1)); filter: grayscale(0.55) brightness(0.85); transition: filter 0.25s, transform 0.35s;
+}
+.lh-hex-initials {
+  width: 100%; height: 100%; display: grid; place-items: center;
+  font-family: var(--font-display); font-size: 1.35rem; font-weight: 700; color: rgb(var(--gold-3-rgb) / 0.75);
+  background: linear-gradient(165deg, #2a2620, #16171a);
+}
+.lh-hex:hover, .lh-hex:focus-visible { background: rgb(var(--gold-3-rgb) / 0.55); outline: none; }
+.lh-hex:hover img, .lh-hex:focus-visible img { filter: none; transform: scale(calc(var(--z, 1) * 1.06)); }
+.lh-hex.is-on { background: var(--gold-3); }
+.lh-hex.is-on img { filter: none; }
+.lh-hive-caption {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 2.7em; margin: 12px 0 0;
+  text-align: center; font-size: 0.95rem; color: var(--text);
+}
+.lh-hive-caption small { font-size: 0.8rem; color: var(--text-dim, #a9a39a); }
 .lh-credit { margin: 14px 0 0; font-size: 0.75rem; line-height: 1.5; color: rgb(255 255 255 / 0.35); }
 .lh-credit a { color: inherit; }
 
 @media (max-width: 1100px) {
   .lh { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .lh-side { position: static; }
-  .lh-side ol { display: flex; flex-wrap: wrap; gap: 4px 18px; }
-  .lh-side button { width: auto; }
+  .lh-side { align-items: flex-start; }
 }
 @media (max-width: 600px) {
   .lh-cover { --w: 104px; }

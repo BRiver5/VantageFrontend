@@ -63,6 +63,8 @@ export interface Library {
   sources: { name: string; url: string }[]
   sagas: LibrarySaga[]
   books: Novel[]
+  /** портреты авторов: фото и точка кадрирования */
+  authors?: Record<string, { photo: string; pos?: string; zoom?: number; source?: string }>
 }
 
 export interface NovelFull {
