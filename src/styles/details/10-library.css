@@ -1,0 +1,344 @@
+/* ==========================================================================
+   Библиотека мира: полки с корешками (src/library/Shelf.tsx, WorldLibrary.tsx),
+   страница книги (NovelPage.tsx) и EPUB-читалка (EpubReader.tsx).
+   Цвет саги приходит в --spine-hue (HSL hue), у корешка — ещё насыщенность и светлота.
+   ========================================================================== */
+
+.lib { --row-h: 206px; --plank: 14px; display: flex; flex-direction: column; gap: 18px; margin-top: 10px; }
+
+.lib-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.lib-head .section-title { margin: 0; }
+.lib-head .section-sub { margin: 4px 0 0; }
+
+.lib-view { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: rgb(var(--bg-0-rgb) / 0.6); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.2); }
+.lib-view button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--text-dim, #a9a39a); font: inherit; font-size: 0.9rem; cursor: pointer;
+}
+.lib-view button svg { width: 16px; height: 16px; }
+.lib-view button.is-on { background: rgb(var(--gold-2-rgb) / 0.18); color: var(--gold-3); }
+
+.lib-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.lib-search {
+  display: flex; align-items: center; gap: 8px; flex: 1 1 280px; max-width: 420px; padding: 8px 12px;
+  border-radius: 10px; background: rgb(var(--bg-0-rgb) / 0.7); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.22);
+}
+.lib-search:focus-within { box-shadow: inset 0 0 0 1px rgb(var(--gold-3-rgb) / 0.6); }
+.lib-search svg { width: 17px; height: 17px; color: var(--gold-2); flex-shrink: 0; }
+.lib-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
+.lib-search button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text-dim, #a9a39a); cursor: pointer; }
+.lib-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.lib-filters .chip { cursor: pointer; border: 0; font: inherit; font-size: 0.86rem; }
+.lib-filters .chip.is-on { --hex-in: linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.35), rgb(var(--gold-1-rgb) / 0.25)); --hex-edge: rgb(var(--gold-3-rgb) / 0.7); color: var(--gold-4); }
+.lib-found { font-size: 0.88rem; color: var(--gold-3); }
+
+/* быстрый переход к саге */
+.lib-index {
+  display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px;
+  scrollbar-width: thin; scrollbar-color: rgb(var(--gold-2-rgb) / 0.4) transparent;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+}
+.lib-index button { flex-shrink: 0; white-space: nowrap; }
+.lib-index button {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border: 0; border-radius: 6px; cursor: pointer;
+  font: inherit; font-size: 0.82rem; color: hsl(var(--spine-hue) 45% 82%);
+  background: linear-gradient(90deg, hsl(var(--spine-hue) 45% 30%) 0 4px, hsl(var(--spine-hue) 25% 16% / 0.7) 4px);
+}
+.lib-index button:hover { background: linear-gradient(90deg, hsl(var(--spine-hue) 55% 45%) 0 4px, hsl(var(--spine-hue) 30% 22% / 0.9) 4px); }
+.lib-index small { opacity: 0.6; }
+
+/* ---------- полка ---------- */
+.lib-shelves { display: flex; flex-direction: column; gap: 34px; }
+.lib-shelf { scroll-margin-top: 90px; }
+.lib-shelf-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 10px; }
+.lib-shelf-head h3 {
+  margin: 0; font-family: var(--font-display); font-size: 1.45rem; font-weight: 700;
+  color: hsl(var(--spine-hue) 50% 78%); text-shadow: 0 1px 0 rgb(0 0 0 / 0.6);
+}
+.lib-shelf-en { font-size: 0.85rem; font-style: italic; color: var(--text-dim, #a9a39a); }
+.lib-shelf-count { margin-left: auto; font-size: 0.82rem; color: var(--gold-2); }
+.lib-shelf-head p { flex-basis: 100%; margin: 2px 0 0; max-width: 80ch; font-size: 0.9rem; color: var(--text-dim, #a9a39a); }
+
+/* шкаф: тёмная задняя стенка, доска под каждым рядом (ряды одной высоты, поэтому доски
+   рисуются повторяющимся фоном и совпадают с переносами строк) */
+.lib-case {
+  position: relative;
+  padding: 18px 18px 0;
+  border-radius: 6px;
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.15) 30%, rgb(0 0 0 / 0.45)),
+    repeating-linear-gradient(90deg, #2a1c10 0 3px, #24180d 3px 7px, #2c1e12 7px 13px),
+    #24180d;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.6), inset 0 0 40px rgb(0 0 0 / 0.7), 0 0 0 3px #3b2814, 0 0 0 4px rgb(var(--gold-1-rgb) / 0.4), 0 18px 30px rgb(0 0 0 / 0.45);
+}
+.lib-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  row-gap: var(--plank);
+  padding-bottom: var(--plank);
+  background: repeating-linear-gradient(
+    180deg,
+    transparent 0 var(--row-h),
+    #6b4724 var(--row-h),
+    #8a5e33 calc(var(--row-h) + 2px),
+    #5a3b1d calc(var(--row-h) + var(--plank) - 3px),
+    #2b1c0e calc(var(--row-h) + var(--plank))
+  );
+  margin: 0 -18px;
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+/* книга = ссылка на всю высоту ряда, корешок стоит на доске */
+.lib-book {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: var(--row-h);
+  margin-right: 1px;
+  text-decoration: none;
+  outline: none;
+}
+.lib-spine {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--spine-w);
+  height: var(--spine-h);
+  padding: 6px 0;
+  border-radius: 3px 3px 1px 1px;
+  color: hsl(var(--spine-hue) 40% 88%);
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.45) 0%, rgb(255 255 255 / 0.1) 18%, rgb(255 255 255 / 0.04) 40%, rgb(0 0 0 / 0.1) 70%, rgb(0 0 0 / 0.5) 100%),
+    hsl(var(--spine-hue) var(--spine-sat) var(--spine-lit));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 1px 0 2px rgb(0 0 0 / 0.5);
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.2s, opacity 0.2s;
+  transform-origin: bottom center;
+}
+.lib-book:hover .lib-spine,
+.lib-book:focus-visible .lib-spine { transform: translateY(-12px); filter: brightness(1.18); }
+.lib-book:focus-visible .lib-spine { box-shadow: var(--focus-ring); }
+.lib-book.is-dim .lib-spine { opacity: 0.22; filter: grayscale(0.7); }
+.lib-book.is-current .lib-spine { transform: translateY(-16px); box-shadow: 0 0 0 2px var(--gold-3), 0 0 18px rgb(var(--gold-3-rgb) / 0.55); }
+
+/* тиснение: золото — издано на русском, серебро — любительский перевод, слепое — перевода нет */
+.lib-spine-band { width: 100%; height: 7px; flex-shrink: 0; }
+.lib-spine-band--top { margin-top: 6px; }
+.lib-spine-band--bottom { margin-bottom: 14px; }
+.lib-book--official .lib-spine-band { background: linear-gradient(180deg, transparent 0 1px, #b98d3c 1px 2px, transparent 2px 5px, #e0bd69 5px 6px, transparent 6px); }
+.lib-book--fan .lib-spine-band { background: linear-gradient(180deg, transparent 0 1px, #9aa3ad 1px 2px, transparent 2px 5px, #c9d0d8 5px 6px, transparent 6px); }
+.lib-book--none .lib-spine-band { background: linear-gradient(180deg, transparent 0 1px, rgb(0 0 0 / 0.35) 1px 2px, transparent 2px 5px, rgb(0 0 0 / 0.35) 5px 6px, transparent 6px); }
+
+.lib-spine-title {
+  flex: 1;
+  min-height: 0;
+  margin: 6px 0;
+  overflow: hidden;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.7);
+}
+.lib-book--official .lib-spine-title { color: #ecd08a; }
+.lib-spine-num {
+  position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%);
+  font-size: 0.6rem; font-weight: 600; opacity: 0.6;
+}
+/* закладка-ленточка: EPUB есть, можно читать на сайте */
+.lib-ribbon {
+  position: absolute; top: -10px; right: 22%; width: 6px; height: 26px;
+  background: linear-gradient(180deg, #b3262a, #7d1418);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+/* табличка цикла */
+.lib-bookend {
+  display: flex;
+  align-items: flex-end;
+  height: var(--row-h);
+  margin: 0 6px 0 10px;
+}
+.lib-bookend > span {
+  display: block;
+  max-height: 168px;
+  padding: 10px 4px;
+  overflow: hidden;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  border-radius: 2px;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--gold-3);
+  background: linear-gradient(90deg, #3a2a16, #4d371c 50%, #3a2a16);
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.45), 0 2px 4px rgb(0 0 0 / 0.5);
+}
+.lib-row > .lib-bookend:first-child { margin-left: 0; }
+
+/* подсказка над корешком */
+.lib-tip {
+  position: fixed;
+  z-index: 1500; /* над содержимым страницы (main — свой слой), под читалкой и диалогами нет: подсказка живёт только на полках */
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: max-content;
+  max-width: 300px;
+  padding: 10px 14px 11px;
+  border-radius: 8px;
+  pointer-events: none;
+  background: linear-gradient(180deg, #221a12, #17120c);
+  box-shadow: 0 0 0 1px hsl(var(--spine-hue) 40% 45% / 0.7), 0 12px 30px rgb(0 0 0 / 0.6);
+  animation: lib-tip-in 0.14s ease-out;
+}
+@keyframes lib-tip-in { from { opacity: 0; transform: translateY(4px); } }
+.lib-tip-kicker { font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: hsl(var(--spine-hue) 45% 70%); }
+.lib-tip-title { font-family: var(--font-display); font-size: 1.12rem; line-height: 1.15; color: var(--gold-4); }
+.lib-tip-title sup { color: var(--text-dim, #a9a39a); }
+.lib-tip-en { font-size: 0.82rem; font-style: italic; color: var(--text-dim, #a9a39a); }
+.lib-tip-meta { font-size: 0.84rem; color: var(--text); }
+.lib-tip .lib-status { align-self: flex-start; margin-top: 4px; }
+.lib-tip-epub { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; color: #e48a8c; }
+.lib-tip-epub svg { width: 14px; height: 14px; }
+
+.lib-status { font-size: 0.74rem; padding: 1px 7px; border-radius: 4px; white-space: nowrap; }
+.lib-status--official { color: #f1d78f; background: rgb(var(--gold-2-rgb) / 0.18); }
+.lib-status--fan { color: #d6dde5; background: rgb(200 210 220 / 0.12); }
+.lib-status--none { color: var(--text-dim, #a9a39a); background: rgb(255 255 255 / 0.05); }
+.chip.lib-status { font-size: 0.92rem; padding: 5px 18px; border-radius: 0; }
+
+.lib-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding-top: 8px;
+  font-size: 0.82rem; color: var(--text-dim, #a9a39a);
+}
+.lib-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.lib-legend-band { display: inline-block; width: 18px; height: 7px; border-radius: 1px; background: #3a2a1a; }
+.lib-legend-band--official { background: linear-gradient(180deg, #3a2a1a 0 1px, #b98d3c 1px 2px, #3a2a1a 2px 5px, #e0bd69 5px 6px, #3a2a1a 6px); }
+.lib-legend-band--fan { background: linear-gradient(180deg, #3a2a1a 0 1px, #9aa3ad 1px 2px, #3a2a1a 2px 5px, #c9d0d8 5px 6px, #3a2a1a 6px); }
+.lib-legend-band--none { background: linear-gradient(180deg, #3a2a1a 0 1px, #1b130b 1px 2px, #3a2a1a 2px 5px, #1b130b 5px 6px, #3a2a1a 6px); }
+.lib-legend-ribbon { display: inline-block; width: 6px; height: 14px; background: #a3232a; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
+.lib-legend-src { margin-left: auto; }
+.lib-legend-src a { color: var(--gold-3); }
+
+/* ---------- список ---------- */
+.lib-list { display: flex; flex-direction: column; gap: 22px; }
+.lib-group h3 {
+  margin: 0 0 6px; padding-left: 10px; border-left: 4px solid hsl(var(--spine-hue) 45% 40%);
+  font-family: var(--font-display); font-size: 1.25rem; color: hsl(var(--spine-hue) 50% 80%);
+}
+.lib-group h3 small { font-family: var(--font-body); font-size: 0.8rem; font-style: italic; color: var(--text-dim, #a9a39a); }
+.lib-group ol { margin: 0; padding: 0; list-style: none; }
+.lib-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(0, 200px) 44px 170px 20px;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+}
+.lib-item:hover { background: hsl(var(--spine-hue) 30% 20% / 0.45); }
+.lib-item-num { font-size: 0.8rem; color: var(--text-dim, #a9a39a); text-align: right; }
+.lib-item-title { display: flex; flex-direction: column; min-width: 0; }
+.lib-item-title small { font-size: 0.8rem; font-style: italic; color: var(--text-dim, #a9a39a); }
+.lib-item-author { font-size: 0.86rem; color: var(--text-dim, #a9a39a); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-item-year { font-size: 0.86rem; color: var(--gold-2); }
+.lib-item .lib-status { justify-self: start; }
+.lib-item-epub svg { width: 17px; height: 17px; color: #e48a8c; }
+
+@media (max-width: 760px) {
+  .lib { --row-h: 176px; }
+  .lib-book .lib-spine { width: calc(var(--spine-w) * 0.85); height: calc(var(--spine-h) * 0.85); }
+  .lib-case { padding: 12px 10px 0; }
+  .lib-row { margin: 0 -10px; padding-left: 10px; padding-right: 10px; }
+  .lib-item { grid-template-columns: 22px minmax(0, 1fr) 40px; }
+  .lib-item-author, .lib-item .lib-status, .lib-item-epub { display: none; }
+  .lib-legend-src { margin-left: 0; }
+}
+
+/* ---------- страница книги ---------- */
+.novel-face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 16% 12%;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 35%, hsl(var(--spine-hue) 40% 34%), transparent 70%),
+    linear-gradient(160deg, hsl(var(--spine-hue) 38% 26%), hsl(var(--spine-hue) 40% 12%));
+}
+.novel-face-frame {
+  position: absolute; inset: 7%;
+  border: 1px solid rgb(var(--gold-3-rgb) / 0.55);
+  box-shadow: inset 0 0 0 4px transparent, inset 0 0 0 5px rgb(var(--gold-2-rgb) / 0.35);
+  border-radius: 2px;
+}
+.novel-face-saga { font-size: 0.62em; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(var(--gold-3-rgb) / 0.85); }
+.novel-face-title {
+  font-family: var(--font-display); font-weight: 700; font-size: 1.32em; line-height: 1.08;
+  background: var(--gold-text-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6));
+}
+.novel-face-rule { width: 40%; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-2), transparent); }
+.novel-face-author { font-size: 0.68em; font-style: italic; color: hsl(var(--spine-hue) 30% 82%); }
+.book-hero-book .book3d { font-size: clamp(12px, 1.4vw, 17px); }
+
+.novel-edition { margin: 12px 0 0; max-width: 64ch; font-size: 0.9rem; line-height: 1.5; color: var(--text); }
+.novel-edition b { color: var(--gold-3); font-weight: 600; }
+.novel-edition--muted { color: var(--text-dim, #a9a39a); font-style: italic; }
+.hero-read-meta svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+
+.novel-shelf { display: flex; flex-direction: column; gap: 14px; --row-h: 206px; --plank: 14px; }
+.novel-shelf-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.novel-shelf-head .section-title { margin: 0; }
+.novel-shelf-head .section-sub { margin: 4px 0 0; max-width: 70ch; }
+.novel-steps { display: flex; gap: 10px; }
+@media (max-width: 760px) { .novel-shelf { --row-h: 176px; } }
+
+/* ---------- EPUB-читалка ---------- */
+.novel-reader .reader-stage { background: var(--novel-bg); transition: background 0.25s; }
+.novel-page {
+  position: absolute;
+  inset: 18px 70px 18px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.novel-reader.is-scrolled .novel-page { inset: 0 0 0; max-width: 860px; }
+.novel-reader--night .reader-flip { color: var(--gold-3); }
+.novel-reader:not(.novel-reader--night) .reader-flip { background: rgb(60 40 20 / 0.12); color: #6b4a1f; }
+.novel-reader:not(.novel-reader--night) .reader-flip:hover { background: rgb(60 40 20 / 0.22); }
+.novel-reader:not(.novel-reader--night) .reader-status { color: #6b4a1f; }
+.novel-chapter {
+  max-width: 260px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 0.85rem; color: var(--text-dim, #a9a39a);
+}
+.novel-themes { display: inline-flex; gap: 4px; }
+.novel-themes button {
+  width: 30px; height: 30px; border: 0; border-radius: 50%; cursor: pointer;
+  font-family: var(--font-display); font-size: 0.8rem; font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+}
+.novel-themes button.is-on { box-shadow: 0 0 0 2px var(--gold-3); }
+@media (max-width: 900px) {
+  .novel-page { inset: 10px 14px; }
+  .novel-chapter { display: none; }
+  .novel-reader .reader-seg span { display: none; }
+}
+
+.novel-summary { margin: 14px 0 0; max-width: 64ch; font-size: 1rem; line-height: 1.6; color: var(--text); }

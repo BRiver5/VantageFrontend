@@ -138,3 +138,4 @@
 @import './styles/details/08-atlas.css';
 /* без слоя: правила читалки должны перебивать pdf_viewer.css из PDF.js (он тоже без слоя) */
 @import './styles/details/09-reading.css';
+@import './styles/details/10-library.css';

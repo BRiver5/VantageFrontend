@@ -87,7 +87,7 @@ export default function AtlasReader({ page, article }: { page: string | null; ar
   const untranslated = lang === 'ru' && doc && !doc.body_ru
   const hero = marker?.image ?? doc?.infobox?.image ?? doc?.images[0]?.src ?? null
   const gallery = (doc?.images ?? []).filter((i) => i.src && i.src !== hero && i.src !== doc?.infobox?.image).slice(0, 9)
-  const from = { map: 'к карте', lore: 'к лору', graph: 'к связям', timeline: 'к хронологии', overview: 'назад' }[tab]
+  const from = { map: 'к карте', lore: 'к лору', graph: 'к связям', timeline: 'к хронологии', overview: 'назад', library: 'к библиотеке' }[tab]
 
   return (
     <div className="atlas-reader">
