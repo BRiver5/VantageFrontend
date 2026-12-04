@@ -47,6 +47,8 @@ import { SheetEditor } from '../characters/SheetEditor'
 import { sheetPlayFromServer } from '../characters/sheetPlay'
 import { buildSheetView, valuesOf } from '../characters/sheetView'
 import { downloadCharacterBackup } from '../characters/backup'
+import { readyToSave } from '../characters/companions'
+import { CompanionsTab } from '../characters/sheet/tabs/CompanionsTab'
 import { useCharacterEngine } from '../characters/useCharacterEngine'
 import { useRoomOptional } from '../rooms/RoomProvider'
 import { syncRoomInventory } from '../rooms/inventorySync'
@@ -395,6 +397,8 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
     }
   }
 
+  const companionList = character.companions ?? []
+
   /** Ссылка на лист: открывается и без входа, пока лист не «Только вы» */
   const shared = character.visibility !== 'private'
   const copyLink = async () => {
@@ -674,6 +678,14 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
         serverLog={eng.outcome}
         onToggleAbility={owner ? (g, on) => void eng.toggle(g, on) : undefined}
         hud={hudControls}
+        companions={
+          owner || companionList.length > 0
+            ? {
+                count: companionList.length,
+                node: <CompanionsTab list={companionList} onChange={owner ? (list) => patchDoc(() => ({ companions: readyToSave(list) })) : undefined} />,
+              }
+            : undefined
+        }
       />
 
       {flow && (flow.prompt || flow.message) && <ActionDialog flow={flow} onAnswer={eng.answer} onClose={eng.closeFlow} />}

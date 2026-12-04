@@ -313,6 +313,34 @@ export type CustomModifier = {
 }
 
 /** Своя предыстория вместо каталожной */
+export type CompanionKind = 'familiar' | 'beast' | 'mount' | 'summon' | 'other'
+
+/** Строка статблока спутника */
+export type CompanionEntry = { name: string; description: string }
+
+/** Спутник героя: мини-статблок с хитами (снимок из бестиария или свой) */
+export type Companion = {
+  id: string
+  kind: CompanionKind
+  name: string
+  /** id существа бестиария или «hb:<id>» своего монстра */
+  source_ref: string | null
+  image: string | null
+  size: string
+  creature_type: string
+  ac: number
+  hp_max: number
+  hp: number
+  temp_hp: number
+  speed: string
+  senses: string
+  /** str, dex, con, int, wis, cha */
+  scores: Partial<Record<'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha', number>>
+  features: CompanionEntry[]
+  actions: CompanionEntry[]
+  notes: string
+}
+
 export type CustomBackground = {
   name: string
   description: string
@@ -369,6 +397,8 @@ export type Character = {
   /** свои формулировки особых правил и величин: ключ без префикса → текст */
   rule_labels?: Record<string, string>
 
+  /** фамильяр, зверь, ездовое, призванные */
+  companions?: Companion[]
   inventory: CharacterInventory
   attacks: AttackEntry[]
   spells: SpellKnown[]

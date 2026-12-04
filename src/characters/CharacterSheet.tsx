@@ -19,6 +19,7 @@ import {
   Backpack,
   BookOpen,
   ShieldCheck,
+  PawPrint,
   Sparkles,
   Swords,
   UserRound,
@@ -61,7 +62,7 @@ import { ActionsTab } from './sheet/tabs/ActionsTab'
 import { HudFeaturesTab } from './sheet/tabs/HudFeaturesTab'
 
 /** Страницы листа: на телефоне — бой / сумка / герой, на столе — те же четыре */
-export type SheetTab = 'main' | 'magic' | 'features' | 'story' | 'bag' | 'hero' | 'skills' | 'actions'
+export type SheetTab = 'main' | 'magic' | 'features' | 'story' | 'bag' | 'hero' | 'skills' | 'actions' | 'companions'
 
 export interface CharacterSheetProps {
   sheet: SheetView
@@ -97,6 +98,8 @@ export interface CharacterSheetProps {
    * Лист играется в комнате: кости бросает сервер (запрос + событие у всех),
    * а у игрока инвентарь и кошелёк закрыты от правки — выдаёт и забирает мастер.
    */
+  /** страница «Спутники» (живой лист); count — для значка на вкладке */
+  companions?: { node: ReactNode; count: number }
   roomMode?: {
     isDm: boolean
     /** передать предмет другому герою партии */
@@ -126,6 +129,7 @@ export default function CharacterSheet({
   serverLog = null,
   onToggleAbility,
   hud,
+  companions,
   roomMode,
 }: CharacterSheetProps) {
   const [ownTab, setOwnTab] = useState<SheetTab>('main')
@@ -259,6 +263,7 @@ export default function CharacterSheet({
     ...(hasMagic ? [{ id: 'magic' as const, label: 'Магия', icon: Sparkles, badge: spell.spells_known.length }] : []),
     { id: 'features', label: 'Умения', icon: BookOpen, badge: featureRows.length, alert: engine?.sheet.pending_decisions.length },
     { id: 'story', label: 'Характер', icon: UserRound },
+    ...(companions ? [{ id: 'companions' as const, label: 'Спутники', icon: PawPrint, badge: companions.count }] : []),
   ]
   const rawTab = tab === 'hero' ? 'story' : tab
   const current = deskTabs.some((t) => t.id === rawTab) ? rawTab : 'main'
@@ -349,7 +354,14 @@ export default function CharacterSheet({
               bag: invCard,
               magic: spellBook || undefined,
               features: hudFeatures,
-              hero: storyPage,
+              hero: companions ? (
+                <>
+                  {storyPage}
+                  <Card title="Спутники" icon={PawPrint}>{companions.node}</Card>
+                </>
+              ) : (
+                storyPage
+              ),
             }}
           />
         )
@@ -372,6 +384,7 @@ export default function CharacterSheet({
             {current === 'magic' && spellBook}
             {current === 'features' && featuresPage}
             {current === 'story' && storyPage}
+            {current === 'companions' && companions?.node}
           </div>
         </>
       ) : shell.app ? (

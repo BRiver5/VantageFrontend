@@ -46,6 +46,7 @@ export type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error'
 
 /** Поля документа, от которых лист не зависит: после них лист не перезапрашиваем */
 const TEXT_FIELDS = new Set<keyof Character>([
+  'companions',
   'personality',
   'backstory',
   'notes',
