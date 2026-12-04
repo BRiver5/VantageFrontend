@@ -385,7 +385,7 @@
 /* ---- 3D-книги на полке ---- */
 .lib-case { perspective: 1500px; perspective-origin: 50% -10%; }
 .lib-row { transform-style: preserve-3d; }
-.lib-book { --b-d: 118px; transform-style: preserve-3d; perspective: inherit; }
+.lib-book { --b-d: 118px; transform-style: preserve-3d; }
 .lib-b3 {
   position: relative; display: block; width: var(--spine-w); height: var(--spine-h);
   transform-style: preserve-3d; transform-origin: 50% 100% calc(var(--b-d) / -2);
@@ -432,3 +432,12 @@
   .lib-row-item .lib-status { display: none; }
   .lib-book { --b-d: 90px; }
 }
+/* обложка видна только у выдвинутой книги — в ряду бока книг одноцветные и не спорят с корешками */
+.lib-b3-cover > * { opacity: 0; transition: opacity 0.25s; }
+.lib-book:hover .lib-b3-cover > *, .lib-book:focus-visible .lib-b3-cover > *, .lib-book.is-current .lib-b3-cover > * { opacity: 1; }
+.lib-card:not(.is-open) { cursor: pointer; }
+/* книгу сначала вынимаем из ряда целиком, потом поворачиваем — она не залезает в соседей */
+.lib-book:hover .lib-b3, .lib-book:focus-visible .lib-b3, .lib-book.is-current .lib-b3 {
+  transform: translateZ(calc(var(--b-d) * 1.1)) translateY(-10px) rotateY(-50deg);
+}
+.lib-row { padding-left: 40px; }

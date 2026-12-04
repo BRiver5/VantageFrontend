@@ -138,8 +138,8 @@ export default function WorldLibrary({ settingEn, worldName }: { settingEn: stri
           const isOpen = open.has(saga.id) || Boolean(match)
           const shownBooks = match ? books.filter(match) : books
           return (
-            <section key={saga.id} data-saga={saga.id} className={`lib-card${isOpen ? ' is-open' : ''}`} style={{ '--spine-hue': saga.hue } as CSSProperties}>
-              <button type="button" className="lib-card-head" onClick={() => toggle(saga.id)} aria-expanded={isOpen}>
+            <section key={saga.id} data-saga={saga.id} className={`lib-card${isOpen ? ' is-open' : ''}`} onClick={isOpen ? undefined : () => toggle(saga.id)} style={{ '--spine-hue': saga.hue } as CSSProperties}>
+              <button type="button" className="lib-card-head" onClick={(e) => { e.stopPropagation(); toggle(saga.id) }} aria-expanded={isOpen}>
                 <span className="lib-card-title">
                   <strong>{saga.title_ru}</strong>
                   <small>{saga.title_en}</small>
