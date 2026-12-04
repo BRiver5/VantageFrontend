@@ -3,7 +3,7 @@
  * Сверху — что читаешь сейчас, ниже — сорсбуки и саги рядами обложек, справа — авторы.
  * Во вкладке «Библиотека» мира та же страница, но только с книгами этого мира (settingEn).
  */
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpenText, Search, X } from 'lucide-react'
 import { getBookPdfs, getBooks, getSettings, splitTitle } from '../api'
@@ -159,6 +159,7 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
   const [error, setError] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [kind, setKind] = useState<Kind>('all')
+  const [pick, setPick] = useState('') // мир на общей странице: setting_en в нижнем регистре, '' — все
 
   useEffect(() => {
     let alive = true
@@ -172,7 +173,14 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
 
   const view = useMemo(() => {
     if (!data) return null
-    const en = settingEn?.toLowerCase()
+    const en = settingEn?.toLowerCase() || pick
+    // миры по числу книг; русское имя — из названия сеттинга «Кринн [Krynn]»
+    const worlds = [...data.libs]
+      .sort((a, b) => b.books.length - a.books.length)
+      .map((l) => {
+        const s = data.settings.find((x) => splitTitle(x.settings_title).en?.toLowerCase() === l.setting_en.toLowerCase())
+        return { lib: l, key: l.setting_en.toLowerCase(), name: (s && splitTitle(s.settings_title).ru) || l.title_ru }
+      })
     const libs = en ? data.libs.filter((l) => l.setting_en.toLowerCase() === en) : data.libs
     const settingIds = en ? new Set(data.settings.filter((s) => splitTitle(s.settings_title).en?.toLowerCase() === en).map((s) => s.id)) : null
     const books = data.books.filter((b) => !settingIds || (b.settings_id && settingIds.has(b.settings_id)))
@@ -180,7 +188,8 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
       .map((b) => bookItem(b, data.pdfs))
       .sort((a, b) => Number(b.readable) - Number(a.readable) || (b.year ?? 0) - (a.year ?? 0))
     const sagas: { lib: Library; saga: LibrarySaga; books: Novel[]; items: Item[] }[] = []
-    for (const lib of libs) {
+    for (const { lib } of worlds) {
+      if (!libs.includes(lib)) continue
       for (const saga of lib.sagas) {
         const list = lib.books.filter((b) => b.saga === saga.id).sort((a, b) => a.order - b.order)
         if (list.length) sagas.push({ lib, saga, books: list, items: list.map((b) => novelItem(lib.world, b, saga.hue)) })
@@ -208,8 +217,8 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 18)
       .map(([name, n]) => ({ name, n, photo: photos[name] }))
-    return { sagas, rules, reading: reading.slice(0, 12), authors, total: sagas.reduce((n, s) => n + s.books.length, 0) }
-  }, [data, settingEn])
+    return { sagas, rules, worlds, reading: reading.slice(0, 12), authors, total: sagas.reduce((n, s) => n + s.books.length, 0) }
+  }, [data, settingEn, pick])
 
   if (error) return <p className="status-line is-error">Библиотека не загрузилась: {error}</p>
   if (!view) return <p className="status-line">Открываем библиотеку…</p>
@@ -254,6 +263,19 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
           </nav>
         </div>
 
+        {!settingEn && view.worlds.length > 1 && (
+          <nav className="lh-worlds" aria-label="Миры">
+            <button type="button" className={pick === '' ? 'is-on' : ''} onClick={() => setPick('')}>
+              Все миры
+            </button>
+            {view.worlds.map((w) => (
+              <button key={w.key} type="button" className={pick === w.key ? 'is-on' : ''} onClick={() => setPick(pick === w.key ? '' : w.key)}>
+                {w.name} <small>{w.lib.books.length}</small>
+              </button>
+            ))}
+          </nav>
+        )}
+
         {searching ? (
           <section className="lh-section">
             <header className="lh-section-head">
@@ -282,14 +304,22 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
               </Row>
             )}
             {showNovels &&
-              view.sagas.map(({ lib, saga, books, items }) => {
+              view.sagas.map(({ lib, saga, books, items }, si) => {
                 const shown = items.filter((it) => kind !== 'readable' || it.readable)
                 if (!shown.length) return null
                 const cycles = saga.cycles.length > 1
                 let last = -1
+                // на общей странице без выбранного мира саги идут блоками по мирам
+                const world = !settingEn && !pick && view.sagas[si - 1]?.lib !== lib ? view.worlds.find((w) => w.lib === lib) : null
                 return (
+                  <Fragment key={`${lib.world}:${saga.id}`}>
+                    {world && (
+                      <header className="lh-world-head">
+                        <h2>{world.name}</h2>
+                        <span>{countLabel(lib.books.length, ['роман', 'романа', 'романов'])}</span>
+                      </header>
+                    )}
                   <Row
-                    key={`${lib.world}:${saga.id}`}
                     title={
                       <>
                         <i className="lh-hue" style={{ '--hue': saga.hue } as CSSProperties} />
@@ -306,6 +336,7 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
                       return <Cover key={it.key} item={it} kicker={kicker} />
                     })}
                   </Row>
+                  </Fragment>
                 )
               })}
           </>
@@ -317,7 +348,7 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
           <h3>Авторы</h3>
           <AuthorHive authors={view.authors} active={q} onPick={setQ} />
           <p className="lh-credit">
-            Русские издания — по <a href="https://fantlab.ru/work37555" target="_blank" rel="noreferrer noopener">Фантлабу</a>, обложки и портреты — Open Library и Wikimedia Commons.
+            Русские издания — по <a href="https://fantlab.ru" target="_blank" rel="noreferrer noopener">Фантлабу</a>, обложки и портреты — Open Library и Wikimedia Commons.
           </p>
         </aside>
       )}
@@ -374,10 +405,7 @@ function AuthorHive({ authors, active, onPick }: { authors: HiveAuthor[]; active
   )
 }
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter((w) => /^[A-ZА-Я]/.test(w) && !w.endsWith('.'))
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join('') || name[0]
+const initials = (name: string) => {
+  const words = name.split(/\s+/).filter(Boolean)
+  return words.length > 1 ? words[0][0] + words[words.length - 1][0] : name.slice(0, 2)
+}

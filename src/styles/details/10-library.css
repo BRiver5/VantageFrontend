@@ -32,6 +32,15 @@
 .lh-kinds button:hover { color: var(--text); }
 .lh-kinds button.is-on { color: var(--gold-3); border-bottom-color: var(--gold-2); }
 
+.lh-worlds { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: -18px; }
+.lh-worlds button { padding: 2px 0; border: 0; background: none; color: var(--text-dim, #a9a39a); font: inherit; font-size: 0.92rem; cursor: pointer; }
+.lh-worlds button:hover { color: var(--text); }
+.lh-worlds button.is-on { color: var(--gold-3); }
+.lh-worlds small { margin-left: 3px; font-size: 0.75rem; color: rgb(255 255 255 / 0.35); }
+.lh-world-head { display: flex; align-items: baseline; gap: 14px; margin-top: 18px; padding-top: 26px; border-top: 1px solid rgb(255 255 255 / 0.08); }
+.lh-world-head h2 { margin: 0; font-family: var(--font-display); font-size: 2rem; font-weight: 700; color: var(--gold-3); }
+.lh-world-head span { font-size: 0.9rem; color: var(--text-dim, #a9a39a); }
+
 .lh-section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .lh-section-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
 .lh-section-head h3 {
