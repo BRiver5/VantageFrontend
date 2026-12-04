@@ -1,20 +1,21 @@
 /**
  * Трекер инициативы: герои и монстры в одной очереди ходов, хиты, раунды.
  * Живёт целиком в браузере (localStorage) — без комнаты и без сервера; бестиарий
- * и «Мои персонажи» только подставляют числа.
+ * и «Мои персонажи» только подставляют числа. Инициативу бросают общие 3D-кости.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Dices,
   ExternalLink,
   Heart,
   Loader2,
   Minus,
   Plus,
+  RefreshCw,
   Shield,
   ShieldPlus,
   Skull,
@@ -25,14 +26,17 @@ import {
 } from 'lucide-react'
 import { formatCR, getSheet, imageVariant, listMyCharacters, type Character, type Creature } from '../api'
 import { CreaturePicker } from '../tools/CreaturePicker'
-import { creatureToCombatant, statblockHref } from '../tools/trackerBridge'
+import { creatureToCombatant, heroToCombatant, statblockHref } from '../tools/trackerBridge'
 import { useAuth } from '../auth/AuthContext'
-import { valuesOf } from '../characters/sheetView'
 import { parsePortrait } from '../characters/portrait'
 import { Img } from '../media'
+import { Corners } from '../ornaments'
+import { DiceShapeIcon } from '../dice/DiceShapeIcons'
+import { rollDice } from '../dice/diceControl'
 import {
   addCombatants,
   applyHp,
+  applyRolls,
   d20,
   endCombat,
   isDown,
@@ -42,9 +46,9 @@ import {
   prevTurn,
   removeCombatant,
   removeDefeated,
-  rollInitiative,
   saveEncounter,
   setTemp,
+  toggleSlot,
   turnOrder,
   updateCombatant,
   type Combatant,
@@ -53,17 +57,34 @@ import {
 
 type Update = (fn: (e: Encounter) => Encounter) => void
 
+/** Сколько к20 катим на экране за раз; остальным — тихий бросок */
+const MAX_3D = 12
+
+/** n к20 общими 3D-костями; без сцены костей (или она занята) — обычный случайный бросок */
+async function rollD20s(n: number): Promise<number[]> {
+  if (n <= 0) return []
+  const shown = Math.min(n, MAX_3D)
+  let values: number[] = []
+  try {
+    values = (await rollDice(`${shown}d20`)).slice(0, shown)
+  } catch {
+    values = []
+  }
+  while (values.length < n) values.push(d20())
+  return values
+}
+
 export default function InitiativePage() {
   const [enc, setEnc] = useState<Encounter>(loadEncounter)
   const update: Update = useCallback((fn) => setEnc((prev) => fn(prev)), [])
+  const [rolling, setRolling] = useState(false)
 
   useEffect(() => saveEncounter(enc), [enc])
 
   const order = useMemo(() => turnOrder(enc.list), [enc.list])
   const started = enc.round > 0
-  const heroes = enc.list.filter((c) => c.side === 'hero').length
-  const monsters = enc.list.length - heroes
-  const fallen = enc.list.some((c) => c.side === 'monster' && isDown(c))
+  const monsters = enc.list.filter((c) => c.side === 'monster')
+  const fallen = monsters.some(isDown)
 
   // N / → — следующий ход, когда фокус не в поле ввода
   useEffect(() => {
@@ -78,7 +99,23 @@ export default function InitiativePage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [started, update])
 
-  const start = () => update((e) => nextTurn(rollInitiative(e, 'missing')))
+  /** Бросок на экране для этих участников, потом — что сделать с боем */
+  const roll = useCallback(
+    async (who: Combatant[], then: (e: Encounter) => Encounter = (e) => e) => {
+      if (rolling) return
+      setRolling(true)
+      try {
+        const values = await rollD20s(who.length)
+        const ids = who.map((c) => c.id)
+        update((e) => then(applyRolls(e, ids, values)))
+      } finally {
+        setRolling(false)
+      }
+    },
+    [rolling, update],
+  )
+
+  const start = () => void roll(enc.list.filter((c) => c.init === null), nextTurn)
   const clearAll = () => {
     if (enc.list.length && !window.confirm('Убрать всех участников и закончить бой?')) return
     update(() => ({ list: [], round: 0, turn: null }))
@@ -95,11 +132,12 @@ export default function InitiativePage() {
         <AddPanel enc={enc} update={update} />
 
         <div className="it-main">
-          <div className="it-bar" role="toolbar" aria-label="Управление боем">
+          <div className="it-bar vt-panel" role="toolbar" aria-label="Управление боем">
             {started ? (
               <>
                 <span className="it-round" aria-live="polite">
-                  Раунд <b>{enc.round}</b>
+                  <small>раунд</small>
+                  <b>{enc.round}</b>
                 </span>
                 <button type="button" className="it-btn" onClick={() => update(prevTurn)} title="Предыдущий ход (←)">
                   <ChevronLeft aria-hidden="true" /> Назад
@@ -112,38 +150,33 @@ export default function InitiativePage() {
                 </button>
               </>
             ) : (
-              <button type="button" className="it-btn is-main" onClick={start} disabled={!enc.list.length} title="Кто ещё без инициативы — бросит автоматически">
-                <Swords aria-hidden="true" /> Начать бой
+              <button type="button" className="it-btn is-main" onClick={start} disabled={!enc.list.length || rolling} title="Кто ещё без инициативы — бросит кости">
+                {rolling ? <Loader2 className="it-spin" aria-hidden="true" /> : <Swords aria-hidden="true" />} Начать бой
               </button>
             )}
             <span className="it-bar-gap" />
-            <button type="button" className="it-btn" onClick={() => update((e) => rollInitiative(e, 'monsters'))} disabled={!monsters} title="Перебросить инициативу всем монстрам">
-              <Dices aria-hidden="true" /> Монстрам
+            <button type="button" className="it-btn" onClick={() => void roll(monsters)} disabled={!monsters.length || rolling} title="Перебросить инициативу всем монстрам">
+              <DiceShapeIcon type={20} size={18} /> Монстрам
             </button>
             {fallen && (
               <button type="button" className="it-btn" onClick={() => update(removeDefeated)} title="Убрать монстров с 0 хитов">
-                <Skull aria-hidden="true" /> Убрать павших
+                <Skull aria-hidden="true" /> Павших
               </button>
             )}
-            <button type="button" className="it-btn is-danger" onClick={clearAll} disabled={!enc.list.length}>
-              <Trash2 aria-hidden="true" /> Очистить
+            <button type="button" className="it-btn is-danger" onClick={clearAll} disabled={!enc.list.length} title="Убрать всех">
+              <Trash2 aria-hidden="true" />
             </button>
           </div>
 
           {enc.list.length ? (
-            <>
-              <p className="it-count">
-                Героев: {heroes} · Монстров: {monsters}
-                {!started && ' · у кого нет инициативы, бросит при начале боя'}
-              </p>
-              <ol className="it-list">
-                {order.map((c) => (
-                  <Row key={c.id} c={c} active={c.id === enc.turn} update={update} />
-                ))}
-              </ol>
-            </>
+            <ol className="it-list">
+              {order.map((c) => (
+                <Row key={c.id} c={c} active={c.id === enc.turn} update={update} rolling={rolling} onRoll={() => void roll([c])} />
+              ))}
+            </ol>
           ) : (
-            <div className="it-empty">
+            <div className="it-empty vt-panel">
+              <Corners size={16} gold />
               <Swords aria-hidden="true" />
               <p>Добавьте монстров из бестиария и героев слева — они встанут в очередь по инициативе.</p>
             </div>
@@ -156,7 +189,7 @@ export default function InitiativePage() {
 
 /* ---------- строка участника ---------- */
 
-function Row({ c, active, update }: { c: Combatant; active: boolean; update: Update }) {
+function Row({ c, active, update, rolling, onRoll }: { c: Combatant; active: boolean; update: Update; rolling: boolean; onRoll: () => void }) {
   const [hpText, setHpText] = useState('')
   const [initText, setInitText] = useState(c.init === null ? '' : String(c.init))
   const rowRef = useRef<HTMLLIElement>(null)
@@ -192,59 +225,78 @@ function Row({ c, active, update }: { c: Combatant; active: boolean; update: Upd
   const ratio = c.maxHp > 0 ? Math.max(0, Math.min(1, c.hp / c.maxHp)) : 0
   const tone = down ? 'down' : ratio > 0.5 ? 'ok' : ratio > 0.25 ? 'hurt' : 'bad'
   const cls = ['it-row', `is-${c.side}`, active && 'is-active', down && 'is-down'].filter(Boolean).join(' ')
+  const h = c.hero
 
   return (
     <li className={cls} ref={rowRef} aria-current={active ? 'true' : undefined}>
       <div className="it-init">
-        <input
-          className="it-init-input"
-          inputMode="numeric"
-          value={initText}
-          placeholder="—"
-          aria-label={`Инициатива: ${c.name}`}
-          onChange={(e) => setInitText(e.target.value)}
-          onBlur={commitInit}
-          onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
-        />
-        <button type="button" className="it-icon-btn" onClick={() => set({ init: d20() + c.bonus })} title={`Бросить к20 ${c.bonus >= 0 ? '+' : '−'} ${Math.abs(c.bonus)}`} aria-label="Бросить инициативу">
-          <Dices aria-hidden="true" />
+        <span className="it-init-hex">
+          <input
+            className="it-init-input"
+            inputMode="numeric"
+            value={initText}
+            aria-label={`Инициатива: ${c.name}`}
+            onChange={(e) => setInitText(e.target.value)}
+            onBlur={commitInit}
+            onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+          />
+        </span>
+        <button
+          type="button"
+          className="it-roll"
+          onClick={onRoll}
+          disabled={rolling}
+          title={`Бросить к20 ${c.bonus >= 0 ? '+' : '−'} ${Math.abs(c.bonus)}`}
+          aria-label={`Бросить инициативу: ${c.name}`}
+        >
+          <DiceShapeIcon type={20} size={28} />
         </button>
       </div>
 
-      <span className="it-avatar" aria-hidden="true">
+      <span className={`it-avatar is-${c.side}`} aria-hidden="true">
         {c.image ? <Img src={imageVariant(c.image, 'low')} alt="" loading="lazy" /> : c.side === 'hero' ? <UserRound /> : <Skull />}
       </span>
 
       <div className="it-who">
-        <input className="it-name" value={c.name} aria-label="Имя" onChange={(e) => set({ name: e.target.value })} />
-        <span className="it-meta">
-          <span className={`it-side is-${c.side}`}>{c.side === 'hero' ? 'Герой' : 'Монстр'}</span>
-          <label className="it-ac" title="Класс доспеха">
-            <Shield aria-hidden="true" />
-            <input
-              inputMode="numeric"
-              value={c.ac ?? ''}
-              placeholder="—"
-              aria-label="Класс доспеха"
-              onChange={(e) => set({ ac: parseInit(e.target.value) })}
-            />
-          </label>
-          <span className="it-mod" title="Модификатор инициативы">
-            иниц.{' '}
-            <input
-              inputMode="numeric"
-              value={c.bonus}
-              aria-label="Модификатор инициативы"
-              onChange={(e) => set({ bonus: parseInit(e.target.value) ?? 0 })}
-            />
-          </span>
-          {c.cr != null && <span className="it-cr">ПО {formatCR(c.cr)}</span>}
+        <span className="it-name-line">
+          <input className="it-name" value={c.name} aria-label="Имя" onChange={(e) => set({ name: e.target.value })} />
           {c.creatureId && (
-            <Link to={statblockHref(c.creatureId)} target="_blank" rel="noopener" className="it-link" title="Статблок в новой вкладке">
-              статблок <ExternalLink aria-hidden="true" />
+            <Link to={statblockHref(c.creatureId)} target="_blank" rel="noopener" className="it-link" title="Статблок в новой вкладке" aria-label="Статблок">
+              <ExternalLink aria-hidden="true" />
             </Link>
           )}
         </span>
+        <span className="it-meta">
+          <label className="it-ac" title="Класс доспеха">
+            <Shield aria-hidden="true" />
+            <input inputMode="numeric" value={c.ac ?? ''} aria-label="Класс доспеха" onChange={(e) => set({ ac: parseInit(e.target.value) })} />
+          </label>
+          <label className="it-mod" title="Модификатор инициативы">
+            иниц.
+            <input inputMode="numeric" value={c.bonus} aria-label="Модификатор инициативы" onChange={(e) => set({ bonus: parseInit(e.target.value) ?? 0 })} />
+          </label>
+          {c.cr != null && <span title="Показатель опасности">ПО {formatCR(c.cr)}</span>}
+          {h?.passive != null && <span title="Пассивная Внимательность">ПВ {h.passive}</span>}
+          {h?.dc != null && <span title="СЛ спасброска от заклинаний">СЛ {h.dc}</span>}
+        </span>
+        {!!h?.slots?.length && (
+          <span className="it-slots" aria-label="Ячейки заклинаний">
+            {h.slots.map((s, pool) => (
+              <span key={`${s.pact ? 'p' : 's'}${s.level}`} className={`it-slot${s.pact ? ' is-pact' : ''}`} title={`${s.pact ? 'Ячейки договора' : 'Ячейки'} ${s.level} круга: свободно ${s.max - s.used} из ${s.max}`}>
+                <small>{roman(s.level)}</small>
+                {Array.from({ length: s.max }, (_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={i < s.used ? 'is-used' : ''}
+                    aria-label={`${s.level} круг, ячейка ${i + 1}: ${i < s.used ? 'потрачена' : 'свободна'}`}
+                    onClick={() => set((x) => toggleSlot(x, pool, i))}
+                  />
+                ))}
+              </span>
+            ))}
+          </span>
+        )}
       </div>
 
       <div className={`it-hp is-${tone}`}>
@@ -276,7 +328,6 @@ function Row({ c, active, update }: { c: Combatant; active: boolean; update: Upd
           className="it-hp-input"
           inputMode="numeric"
           value={hpText}
-          placeholder="±"
           aria-label={`Хиты: ${c.name}. Число и Enter — урон, «+число» — лечение`}
           title="Число и Enter — урон, «+5» и Enter — лечение"
           onChange={(e) => setHpText(e.target.value)}
@@ -300,6 +351,9 @@ function Row({ c, active, update }: { c: Combatant; active: boolean; update: Upd
   )
 }
 
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']
+const roman = (n: number) => ROMAN[n] ?? String(n)
+
 /* ---------- добавление ---------- */
 
 type Tab = 'bestiary' | 'hero' | 'custom'
@@ -309,20 +363,25 @@ function AddPanel({ enc, update }: { enc: Encounter; update: Update }) {
   const tabs: { key: Tab; label: string }[] = [
     { key: 'bestiary', label: 'Бестиарий' },
     { key: 'hero', label: 'Герои' },
-    { key: 'custom', label: 'Своё' },
+    { key: 'custom', label: 'Вручную' },
   ]
   return (
-    <aside className="it-add" aria-label="Добавить участников">
-      <div className="it-tabs" role="tablist">
+    <aside className="it-add vt-panel" aria-label="Добавить участников">
+      <Corners size={16} gold />
+      <div className="cw-tabs it-tabs" role="tablist">
         {tabs.map((t) => (
-          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`it-tab${tab === t.key ? ' is-on' : ''}`} onClick={() => setTab(t.key)}>
+          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`cw-tab${tab === t.key ? ' is-on' : ''}`} onClick={() => setTab(t.key)}>
             {t.label}
           </button>
         ))}
       </div>
       {tab === 'bestiary' && <BestiaryPicker update={update} started={enc.round > 0} />}
       {tab === 'hero' && <HeroPicker enc={enc} update={update} />}
-      {tab === 'custom' && <ManualForm update={update} />}
+      {tab === 'custom' && (
+        <div className="it-pane">
+          <ManualForm update={update} />
+        </div>
+      )}
     </aside>
   )
 }
@@ -373,6 +432,7 @@ function HeroPicker({ enc, update }: { enc: Encounter; update: Update }) {
   const [chars, setChars] = useState<Character[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [manual, setManual] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -385,30 +445,17 @@ function HeroPicker({ enc, update }: { enc: Encounter; update: Update }) {
     }
   }, [user])
 
-  const inFight = new Set(enc.list.map((c) => c.characterId).filter(Boolean))
+  const inFight = new Map(enc.list.filter((c) => c.characterId).map((c) => [c.characterId as string, c.id]))
 
+  /** Новый герой — в бой; уже в бою — обновить числа из листа (хиты, КД, ячейки), бросок оставить */
   const add = async (ch: Character) => {
     setBusy(ch.id)
     setError(null)
     try {
-      const { num } = valuesOf(await getSheet(ch.id))
-      const maxHp = num('char.hp.max', 1)
-      update((e) =>
-        addCombatants(e, [
-          {
-            name: ch.character_name || 'Герой',
-            side: 'hero',
-            init: null,
-            bonus: num('char.init'),
-            hp: Math.min(maxHp, num('char.hp.current', maxHp)),
-            maxHp,
-            temp: num('char.hp.temp'),
-            ac: num('char.ac', 10),
-            characterId: ch.id,
-            image: parsePortrait(ch.avatar_url).src,
-          },
-        ]),
-      )
+      const fresh = heroToCombatant(ch, await getSheet(ch.id))
+      const existing = inFight.get(ch.id)
+      if (existing) update((e) => updateCombatant(e, existing, (x) => ({ ...x, ...fresh, init: x.init, name: x.name })))
+      else update((e) => addCombatants(e, [fresh]))
     } catch {
       setError('Не удалось прочитать лист персонажа')
     } finally {
@@ -418,11 +465,9 @@ function HeroPicker({ enc, update }: { enc: Encounter; update: Update }) {
 
   return (
     <div className="it-pane">
-      <ManualForm update={update} side="hero" />
-      <h3 className="it-pane-title">Мои персонажи</h3>
       {!ready ? null : !user ? (
         <p className="it-note">
-          <Link to="/login">Войдите</Link>, чтобы добавлять своих персонажей с их хитами и КД.
+          <Link to="/login">Войдите</Link>, чтобы брать в бой своих персонажей: хиты, КД, инициатива и ячейки подтянутся из листа.
         </p>
       ) : error ? (
         <p className="it-note is-error">{error}</p>
@@ -437,23 +482,35 @@ function HeroPicker({ enc, update }: { enc: Encounter; update: Update }) {
           {chars.map((ch) => {
             const img = parsePortrait(ch.avatar_url).src
             const here = inFight.has(ch.id)
+            const level = ch.classes.reduce((n, cl) => n + (cl.level ?? 0), 0)
             return (
               <li key={ch.id}>
-                <button type="button" className="it-result" onClick={() => add(ch)} disabled={here || busy === ch.id}>
-                  <span className="it-avatar" aria-hidden="true">
+                <button type="button" className={`it-result${here ? ' is-here' : ''}`} onClick={() => void add(ch)} disabled={busy === ch.id} title={here ? 'Обновить хиты, КД и ячейки из листа' : 'В бой'}>
+                  <span className="it-avatar is-hero" aria-hidden="true">
                     {img ? <Img src={imageVariant(img, 'low')} alt="" loading="lazy" /> : <UserRound />}
                   </span>
                   <span className="it-result-text">
                     <b>{ch.character_name || 'Без имени'}</b>
-                    <small>{here ? 'уже в бою' : 'хиты, КД и инициатива — из листа'}</small>
+                    <small>{here ? 'в бою — обновить из листа' : level ? `${level} уровень` : 'герой'}</small>
                   </span>
-                  {busy === ch.id ? <Loader2 className="it-spin" aria-hidden="true" /> : !here && <Plus className="it-result-add" aria-hidden="true" />}
+                  {busy === ch.id ? (
+                    <Loader2 className="it-spin" aria-hidden="true" />
+                  ) : here ? (
+                    <RefreshCw className="it-result-add" aria-hidden="true" />
+                  ) : (
+                    <Plus className="it-result-add" aria-hidden="true" />
+                  )}
                 </button>
               </li>
             )
           })}
         </ul>
       )}
+
+      <button type="button" className={`it-more${manual ? ' is-open' : ''}`} onClick={() => setManual((v) => !v)} aria-expanded={manual}>
+        Герой без листа <ChevronDown aria-hidden="true" />
+      </button>
+      {manual && <ManualForm update={update} side="hero" />}
     </div>
   )
 }
@@ -504,23 +561,23 @@ function ManualForm({ update, side: fixedSide }: { update: Update; side?: Combat
       )}
       <label className="it-field is-wide">
         <span>Имя</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={fixedSide === 'hero' || side === 'hero' ? 'Арагорн' : 'Бандит'} />
+        <input value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <label className="it-field">
         <span>Инициатива</span>
-        <input inputMode="numeric" value={init} onChange={(e) => setInit(e.target.value)} placeholder="к20" />
+        <input inputMode="numeric" value={init} onChange={(e) => setInit(e.target.value)} />
       </label>
       <label className="it-field">
         <span>Мод.</span>
-        <input inputMode="numeric" value={bonus} onChange={(e) => setBonus(e.target.value)} placeholder="+0" />
+        <input inputMode="numeric" value={bonus} onChange={(e) => setBonus(e.target.value)} />
       </label>
       <label className="it-field">
         <span>Хиты</span>
-        <input inputMode="numeric" value={hp} onChange={(e) => setHp(e.target.value)} placeholder="10" />
+        <input inputMode="numeric" value={hp} onChange={(e) => setHp(e.target.value)} />
       </label>
       <label className="it-field">
         <span>КД</span>
-        <input inputMode="numeric" value={ac} onChange={(e) => setAc(e.target.value)} placeholder="—" />
+        <input inputMode="numeric" value={ac} onChange={(e) => setAc(e.target.value)} />
       </label>
       <button type="submit" className="it-btn is-main it-form-submit">
         <Plus aria-hidden="true" /> Добавить

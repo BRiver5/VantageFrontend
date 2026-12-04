@@ -88,7 +88,7 @@ export function CreaturePicker({ onPick, options, status }: { onPick: (c: Creatu
     <div className="it-pane">
       <label className="it-search">
         <Search aria-hidden="true" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Гоблин, дракон, нежить…" aria-label="Поиск существ" autoFocus />
+        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Поиск существ" autoFocus />
         {loading && <Loader2 className="it-spin" aria-hidden="true" />}
       </label>
 

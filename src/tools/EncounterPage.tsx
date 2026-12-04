@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom'
 import { ExternalLink, Minus, Plus, Scale, Skull, Swords, Trash2, UsersRound, X } from 'lucide-react'
 import { formatCR, imageVariant, realImage, splitTitle, type Creature } from '../api'
 import { Img } from '../media'
+import { Corners } from '../ornaments'
 import { useGlobalEdition } from '../editions/useEdition'
 import type { Edition } from '../editions/edition'
 import { formatXp, xpForCr } from '../rooms/gm/encounter'
@@ -137,7 +138,8 @@ export default function EncounterPage() {
       </header>
 
       <div className="it-layout">
-        <aside className="it-add en-side" aria-label="Партия и противники">
+        <aside className="it-add en-side vt-panel" aria-label="Партия и противники">
+          <Corners size={16} gold />
           <PartyPanel party={party} setParty={setParty} heroes={levels.length} />
           <h2 className="en-side-title">
             <Skull aria-hidden="true" /> Противники
@@ -155,7 +157,7 @@ export default function EncounterPage() {
         </aside>
 
         <div className="it-main">
-          <div className="it-bar en-bar" role="toolbar" aria-label="Правила и действия">
+          <div className="it-bar en-bar vt-panel" role="toolbar" aria-label="Правила и действия">
             <span className="it-seg" role="radiogroup" aria-label="Редакция правил">
               {editions.map((e) => (
                 <button key={e} type="button" role="radio" aria-checked={edition === e} className={edition === e ? 'is-on' : ''} onClick={() => setOverride(e === globalEdition ? null : e)}>
@@ -167,8 +169,8 @@ export default function EncounterPage() {
             <button type="button" className="it-btn is-main" onClick={toTracker} disabled={!monsters.length} title="Добавить всех противников в трекер инициативы">
               <Swords aria-hidden="true" /> В трекер инициативы
             </button>
-            <button type="button" className="it-btn is-danger" onClick={clearAll} disabled={!monsters.length && party.length === 1 && party[0].count === 4 && party[0].level === 3}>
-              <Trash2 aria-hidden="true" /> Очистить
+            <button type="button" className="it-btn is-danger" onClick={clearAll} title="Очистить" aria-label="Очистить" disabled={!monsters.length && party.length === 1 && party[0].count === 4 && party[0].level === 3}>
+              <Trash2 aria-hidden="true" />
             </button>
           </div>
 
@@ -187,7 +189,8 @@ export default function EncounterPage() {
               ))}
             </ul>
           ) : (
-            <div className="it-empty">
+            <div className="it-empty vt-panel">
+              <Corners size={16} gold />
               <Scale aria-hidden="true" />
               <p>Найдите противников в бестиарии слева — сложность пересчитается сразу.</p>
             </div>
@@ -278,10 +281,11 @@ function MonsterRow({ entry, setCount }: { entry: MonsterEntry; setCount: (n: nu
       <div className="en-mon-who">
         <b title={en || undefined}>{ru}</b>
         <span className="it-meta">
-          <span className="it-cr">ПО {formatCR(c.challenge_rating)}</span>
+          <span>ПО {formatCR(c.challenge_rating)}</span>
           <span>{formatXp(xp)} опыта</span>
-          <Link to={statblockHref(c.id)} target="_blank" rel="noopener" className="it-link" title="Статблок в новой вкладке">
-            {own ? 'своё' : 'статблок'} <ExternalLink aria-hidden="true" />
+          {own && <i className="it-own">своё</i>}
+          <Link to={statblockHref(c.id)} target="_blank" rel="noopener" className="it-link" title="Статблок в новой вкладке" aria-label="Статблок">
+            <ExternalLink aria-hidden="true" />
           </Link>
         </span>
       </div>
@@ -308,7 +312,8 @@ function Meter({ meter: m }: { meter: EncounterMeter }) {
   const max = m.scaleMax
   const pctShare = m.dayShare != null ? Math.round(m.dayShare * 100) : null
   return (
-    <section className={`en-meter en-tone-${m.tone}`} aria-label="Сложность боя">
+    <section className={`en-meter vt-panel en-tone-${m.tone}`} aria-label="Сложность боя">
+      <Corners size={18} gold />
       <div className="en-verdict">
         <span className="en-verdict-label" aria-live="polite">
           {m.partySize ? m.label : 'Нет героев'}

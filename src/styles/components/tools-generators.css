@@ -7,40 +7,8 @@
 
 /* ---------- вкладки ---------- */
 
-.gen-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  margin-bottom: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--panel);
-}
-.gen-tab {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 9px 10px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 0.95rem;
-  cursor: pointer;
-  transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast);
-}
-.gen-tab svg { width: 17px; height: 17px; }
-.gen-tab:hover { color: var(--text); }
-.gen-tab.is-on {
-  border-color: rgb(var(--gold-2-rgb) / 0.6);
-  background: linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.28), rgb(var(--gold-0-rgb) / 0.35));
-  color: var(--gold-4);
-  font-weight: 600;
-}
-.gen-tab.is-on svg { color: var(--gold-4); }
+.gen-tabs { margin: 0 auto var(--space-4); }
+.gen-tab svg { width: 16px; height: 16px; }
 
 /* ---------- карточка ---------- */
 
@@ -48,10 +16,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--panel);
+  --cut: 16px;
+  padding: var(--space-6);
 }
 
 .gen-opts { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -59,18 +25,24 @@
 
 .gen-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .gen-chip {
-  padding: 5px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: rgb(var(--bg-2-rgb) / 0.8);
+  --hex-edge: rgb(var(--silver-2-rgb) / 0.26);
+  --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
+  position: relative;
+  isolation: isolate;
+  padding: 6px 18px;
+  border: 0;
+  background: none;
   color: var(--text-muted);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   cursor: pointer;
-  transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast);
 }
-.gen-chip:hover { color: var(--text); border-color: rgb(var(--gold-2-rgb) / 0.45); }
-.gen-chip.is-on { border-color: rgb(var(--gold-2-rgb) / 0.6); background: rgb(var(--gold-2-rgb) / 0.25); color: var(--gold-4); }
+.gen-chip::before,
+.gen-chip::after { content: ''; position: absolute; clip-path: var(--hex-chip); pointer-events: none; }
+.gen-chip::before { inset: 0; z-index: -2; background: var(--hex-edge); }
+.gen-chip::after { inset: 1px; z-index: -1; background: var(--hex-in), var(--bg-1); }
+.gen-chip:hover { --hex-edge: rgb(var(--gold-3-rgb) / 0.55); color: var(--gold-4); }
+.gen-chip.is-on { --hex-edge: var(--gold-1); --hex-in: linear-gradient(180deg, rgb(var(--gold-3-rgb) / 0.9), var(--gold-2)); color: var(--bg-0); font-weight: 600; }
 
 .gen-check { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 0.88rem; cursor: pointer; }
 .gen-page .gen-check input { width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--accent); cursor: pointer; }
@@ -80,7 +52,6 @@
 .gen-status { margin: calc(-1 * var(--space-2)) 0 0; min-height: 1.6em; }
 .gen-status .it-added { display: inline-block; }
 
-.gen-tab:focus-visible,
 .gen-chip:focus-visible,
 .gen-name:focus-visible,
 .gen-history-item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -103,9 +74,10 @@
   width: 100%;
   padding: 8px 34px 8px 12px;
   position: relative;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: rgb(var(--bg-1-rgb) / 0.85);
+  border: 1px solid rgb(var(--silver-2-rgb) / 0.22);
+  border-radius: 0;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.9), rgb(var(--bg-1-rgb) / 0.9));
   color: var(--text);
   font: inherit;
   text-align: left;

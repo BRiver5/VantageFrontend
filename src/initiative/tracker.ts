@@ -24,6 +24,25 @@ export interface Combatant {
   characterId?: string
   image?: string | null
   cr?: number | null
+  /** герой из листа: то, что мастеру нужно видеть в бою */
+  hero?: HeroInfo
+}
+
+/** Ячейка заклинаний героя: pact — ячейки договора колдуна */
+export interface SlotPool {
+  level: number
+  pact: boolean
+  max: number
+  used: number
+}
+
+export interface HeroInfo {
+  /** пассивная Внимательность */
+  passive?: number
+  /** СЛ спасброска от заклинаний */
+  dc?: number | null
+  speed?: number
+  slots?: SlotPool[]
 }
 
 export interface Encounter {
@@ -125,6 +144,26 @@ export function removeCombatant(e: Encounter, id: string): Encounter {
 export function rollInitiative(e: Encounter, who: 'monsters' | 'missing' | 'all', rng: Rng = Math.random): Encounter {
   const pick = (c: Combatant) => (who === 'all' ? true : who === 'monsters' ? c.side === 'monster' : c.init === null)
   return { ...e, list: e.list.map((c) => (pick(c) ? { ...c, init: d20(rng) + c.bonus } : c)) }
+}
+
+/** Результаты броска (3D-кости) — участникам по порядку: к20 + модификатор */
+export function applyRolls(e: Encounter, ids: string[], values: number[]): Encounter {
+  const by = new Map(ids.map((id, i) => [id, values[i]]))
+  return {
+    ...e,
+    list: e.list.map((c) => {
+      const v = by.get(c.id)
+      return v == null || !Number.isFinite(v) ? c : { ...c, init: v + c.bonus }
+    }),
+  }
+}
+
+/** Нажатие на кружок ячейки: на занятый — освободить его и правее, на свободный — занять до него */
+export function toggleSlot(c: Combatant, pool: number, pip: number): Combatant {
+  const slots = c.hero?.slots
+  if (!slots?.[pool]) return c
+  const next = slots.map((s, i) => (i === pool ? { ...s, used: pip < s.used ? pip : Math.min(s.max, pip + 1) } : s))
+  return { ...c, hero: { ...c.hero, slots: next } }
 }
 
 /** Следующий ход; после последнего — новый раунд. Не начатый бой начинается с первого. */

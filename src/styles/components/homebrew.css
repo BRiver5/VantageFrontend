@@ -617,5 +617,5 @@
   .hb-tabs button { padding: 6px 9px; }
   .hb-actions { justify-content: stretch; }
   .hb-actions .it-btn { flex: 1; justify-content: center; }
-  .hb-toolbar .it-btn { padding: 6px 11px; }
+  .hb-toolbar .it-btn { padding: 6px 16px; }
 }

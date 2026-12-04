@@ -2,6 +2,7 @@
 import { Link } from 'react-router-dom'
 import { Dices, FlaskConical, Gauge, ListOrdered } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { Corners } from '../ornaments'
 
 const TOOLS: { to: string; title: string; text: string; icon: LucideIcon }[] = [
   { to: '/tools/initiative', title: 'Трекер инициативы', text: 'Очередь ходов, хиты и раунды для героев и монстров', icon: ListOrdered },
@@ -20,12 +21,13 @@ export default function ToolsPage() {
       <ul className="tools-grid">
         {TOOLS.map(({ to, title, text, icon: Icon }) => (
           <li key={to}>
-            <Link to={to} className="tools-card">
+            <Link to={to} className="tools-card vt-panel">
+              <Corners size={18} gold />
               <span className="tools-card-ico" aria-hidden="true">
                 <Icon />
               </span>
               <b>{title}</b>
-              <span>{text}</span>
+              <span className="tools-card-text">{text}</span>
             </Link>
           </li>
         ))}

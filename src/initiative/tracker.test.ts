@@ -148,3 +148,27 @@ describe('rolls', () => {
     expect(parseInit('abc')).toBeNull()
   })
 })
+
+describe('3D-кости и ячейки', () => {
+  it('applyRolls ставит к20 + модификатор только названным', async () => {
+    const { applyRolls } = await import('./tracker')
+    const e = {
+      round: 0,
+      turn: null,
+      list: [
+        { id: 'a', name: 'А', side: 'hero' as const, init: null, bonus: 2, hp: 5, maxHp: 5, temp: 0, ac: 12 },
+        { id: 'b', name: 'Б', side: 'monster' as const, init: 7, bonus: -1, hp: 5, maxHp: 5, temp: 0, ac: 12 },
+      ],
+    }
+    const r = applyRolls(e, ['a'], [15])
+    expect(r.list.map((c) => c.init)).toEqual([17, 7])
+  })
+
+  it('toggleSlot: свободный — занять до него, занятый — освободить', async () => {
+    const { toggleSlot } = await import('./tracker')
+    const c = { id: 'h', name: 'Г', side: 'hero' as const, init: null, bonus: 0, hp: 5, maxHp: 5, temp: 0, ac: 12, hero: { slots: [{ level: 1, pact: false, max: 4, used: 1 }] } }
+    expect(toggleSlot(c, 0, 2).hero?.slots?.[0].used).toBe(3)
+    expect(toggleSlot(c, 0, 0).hero?.slots?.[0].used).toBe(0)
+    expect(toggleSlot(c, 5, 0)).toBe(c)
+  })
+})

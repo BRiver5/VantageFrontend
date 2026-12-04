@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Beer, Check, Copy, Dices, History, ScrollText, UserRound } from 'lucide-react'
+import { Corners } from '../ornaments'
 import {
   NPC_FIELDS,
   PEOPLE_KEYS,
@@ -51,7 +52,7 @@ export default function GeneratorsPage() {
         <p className="it-sub">Имена, персонажи и таверны — когда игроки свернули не туда</p>
       </header>
 
-      <div className="gen-tabs" role="tablist" aria-label="Генератор">
+      <div className="cw-tabs gen-tabs" role="tablist" aria-label="Генератор">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -60,7 +61,7 @@ export default function GeneratorsPage() {
             id={`gen-tab-${t.key}`}
             aria-controls={`gen-panel-${t.key}`}
             aria-selected={tab === t.key}
-            className={`gen-tab${tab === t.key ? ' is-on' : ''}`}
+            className={`cw-tab gen-tab${tab === t.key ? ' is-on' : ''}`}
             onClick={() => setTab(t.key)}
           >
             {t.icon}
@@ -198,7 +199,8 @@ function NamesGen() {
   }
 
   return (
-    <div className="gen-card">
+    <div className="gen-card vt-panel">
+      <Corners size={16} gold />
       <div className="gen-opts">
         <PeopleChips
           value={people}
@@ -286,7 +288,8 @@ function NpcGen() {
   const reroll = (f: NpcField) => setNpc((n) => rerollNpcField(n, f))
 
   return (
-    <div className="gen-card">
+    <div className="gen-card vt-panel">
+      <Corners size={16} gold />
       <div className="gen-opts">
         <PeopleChips
           withAny
@@ -355,7 +358,8 @@ function TavernGen() {
   const reroll = (f: TavernField) => setTavern((t) => rerollTavernField(t, f))
 
   return (
-    <div className="gen-card">
+    <div className="gen-card vt-panel">
+      <Corners size={16} gold />
       <div className="gen-tavern-head">
         <h2 className="gen-tavern-name">{tavern.name}</h2>
         <RerollBtn what="название" onClick={() => reroll('name')} />
