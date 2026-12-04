@@ -3,9 +3,9 @@
  * Сверху — что читаешь сейчас, ниже — сорсбуки и саги рядами обложек, справа — авторы.
  * Во вкладке «Библиотека» мира та же страница, но только с книгами этого мира (settingEn).
  */
-import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpenText, Search, X } from 'lucide-react'
+import { BookOpenText, ChevronDown, Search, X } from 'lucide-react'
 import { getBookPdfs, getBooks, getSettings, splitTitle } from '../api'
 import type { Book, BookPdfInfo, Setting } from '../api'
 import { getLibrary, getLibraryWorlds, RU_STATUS_LABEL } from '../api/library'
@@ -154,11 +154,43 @@ function sagaMeta(books: Novel[]): string {
     .join(' · ')
 }
 
+/** Сборные полки (рассказы, отдельные романы, книги для юных) — не главные саги мира, в топ не попадают. */
+const COLLECTIONS = new Set(['anthologies', 'anthology', 'tales', 'young', 'standalone'])
+
+type SagaView = { lib: Library; saga: LibrarySaga; books: Novel[]; items: Item[] }
+
+function SagaRow({ s: { saga, books, items }, kind }: { s: SagaView; kind: Kind }) {
+  const shown = items.filter((it) => kind !== 'readable' || it.readable)
+  if (!shown.length) return null
+  const cycles = saga.cycles.length > 1
+  let last = -1
+  return (
+    <Row
+      title={
+        <>
+          <i className="lh-hue" style={{ '--hue': saga.hue } as CSSProperties} />
+          {saga.title_ru}
+        </>
+      }
+      meta={sagaMeta(books)}
+      about={saga.about}
+    >
+      {shown.map((it) => {
+        const b = books[items.indexOf(it)]
+        const kicker = cycles ? (b.cycle !== last ? saga.cycles[b.cycle]?.title_ru : null) : undefined
+        last = b.cycle
+        return <Cover key={it.key} item={it} kicker={kicker} />
+      })}
+    </Row>
+  )
+}
+
 export default function LibraryHub({ settingEn }: { settingEn?: string }) {
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [kind, setKind] = useState<Kind>('all')
+  const [opened, setOpened] = useState<Set<string>>(() => new Set()) // миры, где развернуты все саги
   const [pick, setPick] = useState('') // мир на общей странице: setting_en в нижнем регистре, '' — все
 
   useEffect(() => {
@@ -179,7 +211,12 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
       .sort((a, b) => b.books.length - a.books.length)
       .map((l) => {
         const s = data.settings.find((x) => splitTitle(x.settings_title).en?.toLowerCase() === l.setting_en.toLowerCase())
-        return { lib: l, key: l.setting_en.toLowerCase(), name: (s && splitTitle(s.settings_title).ru) || l.title_ru }
+        return {
+          lib: l,
+          key: l.setting_en.toLowerCase(),
+          name: (s && splitTitle(s.settings_title).ru) || l.title_ru,
+          picture: s?.settings_picture_urls?.[0] ?? null,
+        }
       })
     const libs = en ? data.libs.filter((l) => l.setting_en.toLowerCase() === en) : data.libs
     const settingIds = en ? new Set(data.settings.filter((s) => splitTitle(s.settings_title).en?.toLowerCase() === en).map((s) => s.id)) : null
@@ -187,7 +224,7 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
     const rules = books
       .map((b) => bookItem(b, data.pdfs))
       .sort((a, b) => Number(b.readable) - Number(a.readable) || (b.year ?? 0) - (a.year ?? 0))
-    const sagas: { lib: Library; saga: LibrarySaga; books: Novel[]; items: Item[] }[] = []
+    const sagas: SagaView[] = []
     for (const { lib } of worlds) {
       if (!libs.includes(lib)) continue
       for (const saga of lib.sagas) {
@@ -304,41 +341,58 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
               </Row>
             )}
             {showNovels &&
-              view.sagas.map(({ lib, saga, books, items }, si) => {
-                const shown = items.filter((it) => kind !== 'readable' || it.readable)
-                if (!shown.length) return null
-                const cycles = saga.cycles.length > 1
-                let last = -1
-                // на общей странице без выбранного мира саги идут блоками по мирам
-                const world = !settingEn && !pick && view.sagas[si - 1]?.lib !== lib ? view.worlds.find((w) => w.lib === lib) : null
-                return (
-                  <Fragment key={`${lib.world}:${saga.id}`}>
-                    {world && (
-                      <header className="lh-world-head">
-                        <h2>{world.name}</h2>
-                        <span>{countLabel(lib.books.length, ['роман', 'романа', 'романов'])}</span>
-                      </header>
-                    )}
-                  <Row
-                    title={
-                      <>
-                        <i className="lh-hue" style={{ '--hue': saga.hue } as CSSProperties} />
-                        {saga.title_ru}
-                      </>
-                    }
-                    meta={sagaMeta(books)}
-                    about={saga.about}
-                  >
-                    {shown.map((it) => {
-                      const b = books[items.indexOf(it)]
-                      const kicker = cycles ? (b.cycle !== last ? saga.cycles[b.cycle]?.title_ru : null) : undefined
-                      last = b.cycle
-                      return <Cover key={it.key} item={it} kicker={kicker} />
-                    })}
-                  </Row>
-                  </Fragment>
-                )
-              })}
+              (settingEn || pick
+                ? view.sagas.map((s) => <SagaRow key={`${s.lib.world}:${s.saga.id}`} s={s} kind={kind} />)
+                : view.worlds.map((w) => {
+                    const sagas = view.sagas.filter((s) => s.lib === w.lib && s.items.some((it) => kind !== 'readable' || it.readable))
+                    if (!sagas.length) return null
+                    // сначала две самые большие саги мира, остальные — по разворот
+                    const top = [...sagas]
+                      .sort((a, b) => Number(COLLECTIONS.has(a.saga.id)) - Number(COLLECTIONS.has(b.saga.id)) || b.books.length - a.books.length)
+                      .slice(0, 2)
+                    // своей картинки у сеттинга нет — размытая обложка первой книги главной саги
+                    const art = w.picture ?? top[0].items.find((it) => it.cover)?.cover ?? null
+                    const rest = sagas.filter((s) => !top.includes(s))
+                    const open = opened.has(w.key)
+                    return (
+                      <section key={w.key} className="lh-world">
+                        <button type="button" className="lh-world-head" onClick={() => { setPick(w.key); window.scrollTo({ top: 0, behavior: 'smooth' }) }} title="Только этот мир">
+                          {art && <Img src={art} alt="" sizeHint={1200} loading="lazy" className={w.picture ? undefined : 'is-blurred'} />}
+                          <h2>{w.name}</h2>
+                          <span>
+                            {countLabel(w.lib.books.length, ['роман', 'романа', 'романов'])} · {countLabel(sagas.length, ['сага', 'саги', 'саг'])}
+                          </span>
+                        </button>
+                        {top.map((s) => (
+                          <SagaRow key={s.saga.id} s={s} kind={kind} />
+                        ))}
+                        {rest.length > 0 && (
+                          <>
+                            {open ? (
+                              rest.map((s) => <SagaRow key={s.saga.id} s={s} kind={kind} />)
+                            ) : (
+                              <div className="lh-fade" aria-hidden="true">
+                                <SagaRow s={rest[0]} kind={kind} />
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              className={`lh-more${open ? ' is-open' : ''}`}
+                              onClick={() => setOpened((o) => {
+                                const n = new Set(o)
+                                if (open) n.delete(w.key)
+                                else n.add(w.key)
+                                return n
+                              })}
+                            >
+                              {open ? 'Свернуть' : `Ещё ${countLabel(rest.length, ['сага', 'саги', 'саг'])}`}
+                              <ChevronDown aria-hidden="true" />
+                            </button>
+                          </>
+                        )}
+                      </section>
+                    )
+                  }))}
           </>
         )}
       </div>
