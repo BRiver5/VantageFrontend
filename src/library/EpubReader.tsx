@@ -27,7 +27,7 @@ import {
   type NovelReaderPrefs,
   type ReaderTheme,
 } from './novelProgress'
-import { novelPath } from './Shelf'
+import { novelPath } from './LibraryHub'
 
 type Flow = 'paginated' | 'scrolled-doc'
 type TocRow = { id: string; href: string; label: string; depth: number }
@@ -428,7 +428,7 @@ export default function EpubReader() {
           ) : (
             !loaded && <p className="status-line reader-status">Раскрываем книгу… {loadShare > 0 && loadShare < 1 ? `${Math.round(loadShare * 100)}%` : ''}</p>
           )}
-          <div ref={stageRef} className="novel-page" />
+          <div ref={stageRef} className="novel-pages" />
           {loaded && flow === 'paginated' && (
             <>
               <button type="button" className="reader-flip reader-flip--prev" onClick={prev} disabled={where?.atStart} aria-label="Назад">

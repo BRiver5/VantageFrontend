@@ -17,6 +17,7 @@ import SettingPage from './pages/SettingPage'
 // PDF.js тяжёлый — грузится, только когда открывают книгу
 const BookReaderPage = lazy(() => import('./reader/ReaderPage'))
 const NovelPage = lazy(() => import('./library/NovelPage'))
+const LibraryHubPage = lazy(() => import('./library/LibraryHub'))
 const NovelReaderPage = lazy(() => import('./library/EpubReader'))
 import CharacterEditorPage from './pages/CharacterEditorPage'
 import CharactersPage from './pages/CharactersPage'
@@ -177,6 +178,14 @@ export default function App() {
               }
             />
             <Route path="/settings/:id" element={<SettingPage />} />
+            <Route
+              path="/library"
+              element={
+                <Suspense fallback={<p className="status-line">Открываем библиотеку…</p>}>
+                  <LibraryHubPage />
+                </Suspense>
+              }
+            />
             <Route
               path="/library/:world/:id"
               element={

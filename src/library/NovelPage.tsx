@@ -24,7 +24,7 @@ import { Book3D } from '../books/Book3D'
 import { Divider } from '../ornaments'
 import { bgUrl } from '../media'
 import { loadNovelPosition } from './novelProgress'
-import { novelPath, Shelf, useSpineHover } from './Shelf'
+import { novelPath } from './LibraryHub'
 
 let settingsPromise: Promise<Setting[]> | null = null
 const loadSettings = () => (settingsPromise ??= getSettings().catch((e: unknown) => ((settingsPromise = null), Promise.reject(e))))
@@ -63,7 +63,6 @@ export default function NovelPage() {
   const [data, setData] = useState<NovelFull | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
-  const hover = useSpineHover()
   const setting = useSettingByEn(data?.setting_en)
 
   useEffect(() => {
@@ -85,14 +84,14 @@ export default function NovelPage() {
   const idx = shelf.findIndex((b) => b.id === book.id)
   const prev = shelf[idx - 1]
   const next = shelf[idx + 1]
-  const back = setting ? `/settings/${setting.id}?tab=library` : '/'
+  const back = '/library'
   const art = setting ? settingPictureUrl(setting, 1600, 720) : null
   const readPath = `${novelPath(world, book)}/read`
 
   return (
     <section className="book-page novel-page">
       <Link to={back} className="back-link">
-        <ArrowLeft aria-hidden="true" /> {setting ? 'в библиотеку мира' : 'назад'}
+        <ArrowLeft aria-hidden="true" /> в библиотеку
       </Link>
 
       <div className={`world-hero${art ? '' : ' world-hero--plain'}`}>
@@ -152,8 +151,19 @@ export default function NovelPage() {
             )}
           </div>
         </div>
-        <Shelf world={world} saga={saga} books={shelf} currentId={book.id} hover={hover} />
-        {hover.tip}
+        <div className="lh-row">
+          {shelf.map((b) => (
+            <Link key={b.id} to={novelPath(world, b)} className={`lh-cover${b.id === book.id ? ' is-current' : ''}`} title={b.title_ru}>
+              <span className="lh-cover-img">
+                {b.cover ? <img src={b.cover} alt="" loading="lazy" draggable={false} /> : <span className="lh-cover-blank">{b.title_ru}</span>}
+              </span>
+              <span className="lh-cover-title">
+                {b.order}. {b.title_ru}
+              </span>
+              <span className="lh-cover-meta">{b.year}</span>
+            </Link>
+          ))}
+        </div>
       </section>
     </section>
   )

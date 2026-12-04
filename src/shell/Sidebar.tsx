@@ -15,6 +15,7 @@ import {
   BookMarked,
   Bug,
   DoorOpen,
+  LibraryBig,
   Gem,
   GraduationCap,
   Home,
@@ -140,6 +141,7 @@ function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => 
       title: 'Игра',
       items: [
         { to: '/', end: true, label: 'Главная', hint: 'Стартовый экран', icon: Home },
+        { to: '/library', label: 'Библиотека', hint: 'Сорсбуки и романы', icon: LibraryBig },
         { to: '/rooms', label: 'Комнаты', hint: 'Игровые столы', icon: DoorOpen },
         { to: '/characters', label: 'Персонажи', hint: 'Ваши листы героев', icon: ScrollText },
         { to: '/characters/new', label: 'Новый герой', hint: 'Пошаговое создание', icon: PlusCircle },

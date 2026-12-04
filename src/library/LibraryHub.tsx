@@ -1,0 +1,331 @@
+/**
+ * Библиотека: все книги сайта на одной странице — сорсбуки (PDF) и романы миров (EPUB).
+ * Сверху — что читаешь сейчас, ниже — сорсбуки и саги рядами обложек, справа — авторы.
+ * Во вкладке «Библиотека» мира та же страница, но только с книгами этого мира (settingEn).
+ */
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { BookOpenText, Search, X } from 'lucide-react'
+import { getBookPdfs, getBooks, getSettings, splitTitle } from '../api'
+import type { Book, BookPdfInfo, Setting } from '../api'
+import { getLibrary, getLibraryWorlds, RU_STATUS_LABEL } from '../api/library'
+import type { Library, LibrarySaga, Novel } from '../api/library'
+import { loadPosition } from '../reader/readerPrefs'
+import { countLabel } from '../lib/plural'
+import { Img } from '../media'
+import { loadNovelPosition } from './novelProgress'
+
+export const novelPath = (world: string, book: Pick<Novel, 'id'>) => `/library/${world}/${book.id}`
+
+type Kind = 'all' | 'novels' | 'rules' | 'readable'
+const KINDS: { id: Kind; label: string }[] = [
+  { id: 'all', label: 'Всё' },
+  { id: 'novels', label: 'Романы' },
+  { id: 'rules', label: 'Сорсбуки' },
+  { id: 'readable', label: 'Читать на сайте' },
+]
+
+interface Data {
+  libs: Library[]
+  books: Book[]
+  pdfs: Map<string, BookPdfInfo>
+  settings: Setting[]
+}
+
+/** Одна книга в общем виде: роман или сорсбук. */
+interface Item {
+  key: string
+  to: string
+  title: string
+  sub: string
+  year: number | null
+  cover: string | null
+  hue: number
+  readable: boolean
+  status?: Novel['ru_status']
+  hay: string
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/ё/g, 'е')
+const authorsOf = (author: string) =>
+  author
+    .replace(/\(.*?\)/g, '')
+    .replace(/^ed\.\s*/i, '')
+    .split(/,| и |&/)
+    .map((a) => a.trim())
+    .filter((a) => a && !/разные|антолог|ред\./i.test(a))
+
+function novelItem(world: string, b: Novel, hue: number): Item {
+  return {
+    key: `n:${world}:${b.id}`,
+    to: novelPath(world, b),
+    title: b.title_ru,
+    sub: '',
+    year: b.year,
+    cover: b.cover ?? null,
+    hue,
+    readable: b.epub_size != null,
+    status: b.ru_status,
+    hay: norm(`${b.title_ru} ${b.title_en} ${b.author}`),
+  }
+}
+
+function bookItem(b: Book, pdfs: Map<string, BookPdfInfo>): Item {
+  const t = splitTitle(b.title)
+  return {
+    key: `b:${b.id}`,
+    to: `/books/${b.id}`,
+    title: t.ru,
+    sub: b.book_code,
+    year: b.published_date ? new Date(b.published_date).getFullYear() : null,
+    cover: b.book_cover_url,
+    hue: 40,
+    readable: pdfs.has(b.id),
+    hay: norm(`${b.title} ${b.book_code} ${b.author}`),
+  }
+}
+
+let cache: Promise<Data> | null = null
+function loadData(): Promise<Data> {
+  return (cache ??= Promise.all([
+    getLibraryWorlds().then((ws) => Promise.all(ws.map((w) => getLibrary(w.world)))),
+    getBooks(),
+    getBookPdfs().catch(() => [] as BookPdfInfo[]),
+    getSettings(),
+  ])
+    .then(([libs, books, pdfs, settings]) => ({ libs, books, pdfs: new Map(pdfs.map((p) => [p.book_id, p])), settings }))
+    .catch((e: unknown) => {
+      cache = null
+      throw e
+    }))
+}
+
+export function Cover({ item, progress, kicker }: { item: Item; progress?: number; kicker?: string | null }) {
+  return (
+    <Link to={item.to} className="lh-cover" style={{ '--hue': item.hue } as CSSProperties} title={item.title}>
+      {kicker !== undefined && <span className="lh-cover-kicker">{kicker ?? ' '}</span>}
+      <span className="lh-cover-img">
+        {item.cover ? <Img src={item.cover} alt="" sizeHint={160} loading="lazy" draggable={false} /> : <span className="lh-cover-blank">{item.title}</span>}
+        {progress != null && (
+          <span className="lh-progress" aria-label={`Прочитано ${Math.round(progress * 100)}%`}>
+            <span style={{ width: `${Math.max(3, progress * 100)}%` }} />
+          </span>
+        )}
+      </span>
+      <span className="lh-cover-title">{item.title}</span>
+      <span className="lh-cover-meta">
+        {item.status && item.status !== 'none' && <i className={`lh-dot lh-dot--${item.status}`} title={RU_STATUS_LABEL[item.status]} />}
+        {[item.year, item.sub].filter(Boolean).join(' · ')}
+        {item.readable && <BookOpenText className="lh-readable" aria-label="Можно читать на сайте" />}
+      </span>
+    </Link>
+  )
+}
+
+function Row({ title, meta, about, children }: { title: ReactNode; meta?: ReactNode; about?: string; children: ReactNode }) {
+  const [more, setMore] = useState(false)
+  return (
+    <section className="lh-section">
+      <header className="lh-section-head">
+        <h3>{title}</h3>
+        {meta && <span className="lh-section-meta">{meta}</span>}
+      </header>
+      {about && (
+        <p className={`lh-about${more ? ' is-open' : ''}`} onClick={() => setMore((m) => !m)}>
+          {about}
+        </p>
+      )}
+      <div className="lh-row">{children}</div>
+    </section>
+  )
+}
+
+function sagaMeta(books: Novel[]): string {
+  const authors = [...new Set(books.flatMap((b) => authorsOf(b.author)))]
+  const ys = books.map((b) => b.year)
+  const lo = Math.min(...ys)
+  const hi = Math.max(...ys)
+  return [
+    authors.length > 2 ? `${authors.slice(0, 2).join(', ')} и др.` : authors.join(', '),
+    lo === hi ? String(lo) : `${lo}–${hi}`,
+    countLabel(books.length, ['книга', 'книги', 'книг']),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+export default function LibraryHub({ settingEn }: { settingEn?: string }) {
+  const [data, setData] = useState<Data | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [q, setQ] = useState('')
+  const [kind, setKind] = useState<Kind>('all')
+
+  useEffect(() => {
+    let alive = true
+    loadData()
+      .then((d) => alive && setData(d))
+      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const view = useMemo(() => {
+    if (!data) return null
+    const en = settingEn?.toLowerCase()
+    const libs = en ? data.libs.filter((l) => l.setting_en.toLowerCase() === en) : data.libs
+    const settingIds = en ? new Set(data.settings.filter((s) => splitTitle(s.settings_title).en?.toLowerCase() === en).map((s) => s.id)) : null
+    const books = data.books.filter((b) => !settingIds || (b.settings_id && settingIds.has(b.settings_id)))
+    const rules = books
+      .map((b) => bookItem(b, data.pdfs))
+      .sort((a, b) => Number(b.readable) - Number(a.readable) || (b.year ?? 0) - (a.year ?? 0))
+    const sagas: { lib: Library; saga: LibrarySaga; books: Novel[]; items: Item[] }[] = []
+    for (const lib of libs) {
+      for (const saga of lib.sagas) {
+        const list = lib.books.filter((b) => b.saga === saga.id).sort((a, b) => a.order - b.order)
+        if (list.length) sagas.push({ lib, saga, books: list, items: list.map((b) => novelItem(lib.world, b, saga.hue)) })
+      }
+    }
+    // что читаешь сейчас: позиции обеих читалок из этого браузера
+    const reading: { item: Item; share: number; at: number }[] = []
+    for (const s of sagas) {
+      s.books.forEach((b, i) => {
+        if (b.epub_size == null) return
+        const pos = loadNovelPosition(s.lib.world, b.id)
+        if (pos) reading.push({ item: s.items[i], share: pos.share ?? 0, at: pos.at })
+      })
+    }
+    for (const it of rules) {
+      if (!it.readable) continue
+      const pos = loadPosition(it.key.slice(2))
+      if (pos && pos.page > 1) reading.push({ item: it, share: pos.pages ? pos.page / pos.pages : 0, at: pos.at })
+    }
+    reading.sort((a, b) => b.at - a.at)
+    const authorCount = new Map<string, number>()
+    for (const s of sagas) for (const b of s.books) for (const a of authorsOf(b.author)) authorCount.set(a, (authorCount.get(a) ?? 0) + 1)
+    const authors = [...authorCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 14)
+    return { sagas, rules, reading: reading.slice(0, 12), authors, total: sagas.reduce((n, s) => n + s.books.length, 0) }
+  }, [data, settingEn])
+
+  if (error) return <p className="status-line is-error">Библиотека не загрузилась: {error}</p>
+  if (!view) return <p className="status-line">Открываем библиотеку…</p>
+
+  const words = norm(q).split(/\s+/).filter(Boolean)
+  const searching = words.length > 0
+  const pass = (it: Item) => (kind !== 'readable' || it.readable) && words.every((w) => it.hay.includes(w))
+  const showNovels = kind !== 'rules'
+  const showRules = kind !== 'novels'
+  const hits = searching
+    ? [...(showNovels ? view.sagas.flatMap((s) => s.items) : []), ...(showRules ? view.rules : [])].filter(pass)
+    : []
+
+  return (
+    <div className={`lh${settingEn ? ' lh--embedded' : ''}`}>
+      <div className="lh-main">
+        {!settingEn && (
+          <header className="lh-head">
+            <h1>Библиотека</h1>
+            <p>
+              {countLabel(view.total, ['роман', 'романа', 'романов'])} и {countLabel(view.rules.length, ['сорсбук', 'сорсбука', 'сорсбуков'])}
+            </p>
+          </header>
+        )}
+
+        <div className="lh-tools">
+          <label className="lh-search">
+            <Search aria-hidden="true" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Книга, оригинал или автор" aria-label="Поиск по библиотеке" />
+            {q && (
+              <button type="button" onClick={() => setQ('')} aria-label="Очистить">
+                <X />
+              </button>
+            )}
+          </label>
+          <nav className="lh-kinds" aria-label="Что показывать">
+            {KINDS.map((k) => (
+              <button key={k.id} type="button" className={kind === k.id ? 'is-on' : ''} onClick={() => setKind(k.id)}>
+                {k.label}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        {searching ? (
+          <section className="lh-section">
+            <header className="lh-section-head">
+              <h3>{hits.length ? `Нашлось: ${hits.length}` : 'Ничего не нашлось'}</h3>
+            </header>
+            <div className="lh-grid">
+              {hits.map((it) => (
+                <Cover key={it.key} item={it} />
+              ))}
+            </div>
+          </section>
+        ) : (
+          <>
+            {view.reading.length > 0 && kind !== 'rules' && (
+              <Row title="Продолжить чтение">
+                {view.reading.map((r) => (
+                  <Cover key={r.item.key} item={r.item} progress={r.share} />
+                ))}
+              </Row>
+            )}
+            {showRules && view.rules.some((r) => kind !== 'readable' || r.readable) && (
+              <Row title="Сорсбуки" meta="правила, миры и приключения">
+                {view.rules.filter((r) => kind !== 'readable' || r.readable).map((it) => (
+                  <Cover key={it.key} item={it} />
+                ))}
+              </Row>
+            )}
+            {showNovels &&
+              view.sagas.map(({ lib, saga, books, items }) => {
+                const shown = items.filter((it) => kind !== 'readable' || it.readable)
+                if (!shown.length) return null
+                const cycles = saga.cycles.length > 1
+                let last = -1
+                return (
+                  <Row
+                    key={`${lib.world}:${saga.id}`}
+                    title={
+                      <>
+                        <i className="lh-hue" style={{ '--hue': saga.hue } as CSSProperties} />
+                        {saga.title_ru}
+                      </>
+                    }
+                    meta={sagaMeta(books)}
+                    about={saga.about}
+                  >
+                    {shown.map((it) => {
+                      const b = books[items.indexOf(it)]
+                      const kicker = cycles ? (b.cycle !== last ? saga.cycles[b.cycle]?.title_ru : null) : undefined
+                      last = b.cycle
+                      return <Cover key={it.key} item={it} kicker={kicker} />
+                    })}
+                  </Row>
+                )
+              })}
+          </>
+        )}
+      </div>
+
+      {!searching && view.authors.length > 0 && (
+        <aside className="lh-side" aria-label="Авторы">
+          <h3>Авторы</h3>
+          <ol>
+            {view.authors.map(([name, n]) => (
+              <li key={name}>
+                <button type="button" onClick={() => setQ(name)}>
+                  <span>{name}</span>
+                  <small>{n}</small>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <p className="lh-credit">
+            Русские издания — по <a href="https://fantlab.ru/work37555" target="_blank" rel="noreferrer noopener">Фантлабу</a>, обложки романов — Open Library.
+          </p>
+        </aside>
+      )}
+    </div>
+  )
+}
