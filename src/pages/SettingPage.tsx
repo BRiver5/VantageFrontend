@@ -95,6 +95,7 @@ export default function SettingPage() {
       <WorldTabs
         world={atlas}
         worldName={ru}
+        settingEn={en || undefined}
         overview={
           <>
             <Divider />

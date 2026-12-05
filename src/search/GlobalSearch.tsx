@@ -29,6 +29,8 @@ import {
   X,
   Zap,
   BookMarked,
+  Feather,
+  LibraryBig,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { searchCatalog, searchEdition, type SearchHit, type SearchResult } from '../api'
@@ -40,7 +42,7 @@ import { rankByQuery } from './fuzzy'
 import { notifyPaletteOpen, usePaletteCommands, type PaletteCommand } from './paletteCommands'
 
 /** Раздел → страница и значок. Без страницы (способности классов) результат раскрывается на месте */
-const ENTITY: Record<string, { path: string | null; icon: LucideIcon; label: string }> = {
+const ENTITY: Record<string, { path: string | null; icon: LucideIcon; label: string; to?: (id: string) => string }> = {
   classes: { path: '/classes', icon: Swords, label: 'Классы' },
   subclasses: { path: '/subclasses', icon: Shield, label: 'Подклассы' },
   races: { path: '/races', icon: VenetianMask, label: 'Расы' },
@@ -57,6 +59,9 @@ const ENTITY: Record<string, { path: string | null; icon: LucideIcon; label: str
   termins: { path: '/termins', icon: ScrollText, label: 'Термины' },
   books: { path: '/books', icon: BookOpen, label: 'Книги' },
   settings: { path: '/settings', icon: Globe2, label: 'Миры' },
+  // id романа — «мир/книга»; автор открывает библиотеку с поиском по имени
+  novels: { path: '/library', icon: LibraryBig, label: 'Романы' },
+  'novel-authors': { path: '/library', icon: Feather, label: 'Авторы романов', to: (id) => `/library?q=${encodeURIComponent(id)}` },
 }
 const metaOf = (entity: string, title?: string) => ENTITY[entity] ?? { path: null, icon: Search, label: title ?? entity }
 
@@ -205,7 +210,7 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
     }
     onClose()
     // запись другой редакции открывается в своей: ?ed= — её переключатель покажет ту же редакцию
-    navigate(withRecordEdition(`${meta.path}/${hit.id}`, hit))
+    navigate(withRecordEdition(meta.to ? meta.to(hit.id) : `${meta.path}/${hit.id}`, hit))
   }
 
   useEffect(() => {

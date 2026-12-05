@@ -3,7 +3,7 @@
  * Атлас есть не у каждого мира — тогда вкладка честно говорит, что данных нет.
  */
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
-import { BookOpen, Flower2, Hourglass, Map as MapIcon, ScrollText } from 'lucide-react'
+import { BookOpen, Flower2, Hourglass, Library, Map as MapIcon, ScrollText } from 'lucide-react'
 import { getAtlasWorlds } from '../api/atlas'
 import type { AtlasWorld } from '../api/atlas'
 import { AtlasProvider, useAtlas, useWorldParams, type WorldTab } from './AtlasContext'
@@ -13,6 +13,7 @@ const AtlasTimeline = lazy(() => import('./AtlasTimeline'))
 const AtlasLore = lazy(() => import('./AtlasLore'))
 const AtlasGraph = lazy(() => import('./AtlasGraph'))
 const AtlasReader = lazy(() => import('./AtlasReader'))
+const WorldLibrary = lazy(() => import('../library/WorldLibrary'))
 
 let worldsPromise: Promise<AtlasWorld[]> | null = null
 const loadWorlds = () =>
@@ -39,16 +40,28 @@ export function useAtlasWorld(settingEn: string | null | undefined): AtlasWorld 
 
 const TABS: { id: WorldTab; label: string; icon: typeof MapIcon }[] = [
   { id: 'overview', label: 'Обзор', icon: BookOpen },
+  { id: 'library', label: 'Библиотека', icon: Library },
   { id: 'lore', label: 'Лор', icon: ScrollText },
   { id: 'graph', label: 'Связи', icon: Flower2 },
   { id: 'map', label: 'Карта', icon: MapIcon },
   { id: 'timeline', label: 'Хронология', icon: Hourglass },
 ]
 
-export function WorldTabs({ world, worldName, overview }: { world: AtlasWorld | null | undefined; worldName: string; overview: ReactNode }) {
+export function WorldTabs({
+  world,
+  worldName,
+  settingEn,
+  overview,
+}: {
+  world: AtlasWorld | null | undefined
+  worldName: string
+  /** английское название сеттинга: по нему находится библиотека мира */
+  settingEn?: string
+  overview: ReactNode
+}) {
   const { tab, set } = useWorldParams()
   // связи строятся из лора и статей меток — есть лор, есть и граф
-  const has = (id: WorldTab) => id === 'overview' || Boolean(world?.has[(id === 'graph' ? 'lore' : id) as keyof AtlasWorld['has']])
+  const has = (id: WorldTab) => id === 'overview' || id === 'library' || Boolean(world?.has[(id === 'graph' ? 'lore' : id) as keyof AtlasWorld['has']])
 
   const bar = (
     <div className="atlas-tabs" role="tablist" aria-label="Разделы мира" data-tour="world-tabs">
@@ -77,6 +90,16 @@ export function WorldTabs({ world, worldName, overview }: { world: AtlasWorld | 
       <>
         {bar}
         {overview}
+      </>
+    )
+  }
+  if (tab === 'library') {
+    return (
+      <>
+        {bar}
+        <Suspense fallback={<p className="status-line">Снимаем книги с полок…</p>}>
+          <WorldLibrary settingEn={settingEn ?? ''} worldName={worldName} />
+        </Suspense>
       </>
     )
   }
@@ -151,7 +174,7 @@ function AtlasBody({ tab }: { tab: WorldTab }) {
   )
 }
 
-const EMPTY: Record<Exclude<WorldTab, 'overview'>, { icon: typeof MapIcon; what: string }> = {
+const EMPTY: Record<Exclude<WorldTab, 'overview' | 'library'>, { icon: typeof MapIcon; what: string }> = {
   lore: { icon: ScrollText, what: 'летописей и статей о мире' },
   graph: { icon: Flower2, what: 'связей между статьями' },
   map: { icon: MapIcon, what: 'интерактивной карты' },
@@ -159,7 +182,7 @@ const EMPTY: Record<Exclude<WorldTab, 'overview'>, { icon: typeof MapIcon; what:
 }
 
 function EmptyAtlas({ tab, worldName }: { tab: WorldTab; worldName: string }) {
-  if (tab === 'overview') return null
+  if (tab === 'overview' || tab === 'library') return null
   const { icon: Icon, what } = EMPTY[tab]
   return (
     <div className="atlas-empty">
