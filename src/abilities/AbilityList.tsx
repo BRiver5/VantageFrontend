@@ -26,7 +26,7 @@ function AbilityRow({ ab, level, defaultOpen }: { ab: AbilityDef; level?: number
 }
 
 /**
- * refs — ссылки источника (`abilities` у расы, черты…); abilities — уже
+ * refs — ссылки источника (`abilities` у расы, черты…); abilities - уже
  * загруженные определения (страница класса тянет их одним запросом по тегу).
  */
 export function AbilityList({
