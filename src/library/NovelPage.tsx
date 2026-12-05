@@ -227,7 +227,7 @@ function NovelReadActions({ world, data, readPath, onChanged }: { world: string;
 
   const admin = isAdmin && (
     <>
-      <input ref={fileRef} type="file" accept=".epub,.fb2,.pdf,.zip,application/epub+zip,application/pdf,application/zip" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
+      <input ref={fileRef} type="file" accept=".epub,.fb2,.docx,.pdf,.zip,application/epub+zip,application/pdf,application/zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
       <button type="button" className="read-link" onClick={() => fileRef.current?.click()} disabled={busy != null}>
         {busy != null ? <Loader2 className="spin" aria-hidden="true" /> : <Upload aria-hidden="true" />}
         {busy != null ? `Загрузка ${Math.round(busy * 100)}%` : has ? 'Заменить EPUB' : 'Загрузить EPUB'}
