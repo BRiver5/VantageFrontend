@@ -4,7 +4,7 @@
  * Во вкладке «Библиотека» мира та же страница, но только с книгами этого мира (settingEn).
  */
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { BookOpenText, ChevronDown, Search, X } from 'lucide-react'
 import { getBookPdfs, getBooks, getSettings, splitTitle } from '../api'
 import type { Book, BookPdfInfo, Setting } from '../api'
@@ -122,7 +122,7 @@ export function Cover({ item, progress, kicker }: { item: Item; progress?: numbe
   )
 }
 
-function Row({ title, meta, about, children }: { title: ReactNode; meta?: ReactNode; about?: string; children: ReactNode }) {
+function Row({ title, meta, about, grid, children }: { title: ReactNode; meta?: ReactNode; about?: string; grid?: boolean; children: ReactNode }) {
   const [more, setMore] = useState(false)
   return (
     <section className="lh-section">
@@ -135,7 +135,7 @@ function Row({ title, meta, about, children }: { title: ReactNode; meta?: ReactN
           {about}
         </p>
       )}
-      <div className="lh-row">{children}</div>
+      <div className={grid ? 'lh-grid' : 'lh-row'}>{children}</div>
     </section>
   )
 }
@@ -188,7 +188,15 @@ function SagaRow({ s: { saga, books, items }, kind }: { s: SagaView; kind: Kind 
 export default function LibraryHub({ settingEn }: { settingEn?: string }) {
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [q, setQ] = useState('')
+  // ?q= — поиск по библиотеке снаружи (общий поиск открывает автора так)
+  const [params] = useSearchParams()
+  const asked = params.get('q') ?? ''
+  const [q, setQ] = useState(asked)
+  const [seenAsked, setSeenAsked] = useState(asked)
+  if (asked !== seenAsked) {
+    setSeenAsked(asked)
+    setQ(asked)
+  }
   const [kind, setKind] = useState<Kind>('all')
   const [opened, setOpened] = useState<Set<string>>(() => new Set()) // миры, где развернуты все саги
   const [pick, setPick] = useState('') // мир на общей странице: setting_en в нижнем регистре, '' — все
@@ -334,7 +342,8 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
               </Row>
             )}
             {showRules && view.rules.some((r) => kind !== 'readable' || r.readable) && (
-              <Row title="Сорсбуки" meta="правила, миры и приключения">
+              // на странице сеттинга сорсбуков немного — сеткой в несколько рядов, а не лентой
+              <Row title="Сорсбуки" meta="правила, миры и приключения" grid={!!settingEn}>
                 {view.rules.filter((r) => kind !== 'readable' || r.readable).map((it) => (
                   <Cover key={it.key} item={it} />
                 ))}
