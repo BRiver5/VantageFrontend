@@ -147,9 +147,15 @@ const BLOCKLIST = [
   'пидо', 'пидр', 'педик', 'пися', 'писю', 'блев', 'дебил', 'идиот', 'чмо', 'дура', 'какаш',
 ]
 
-export function isBlocked(text: string): boolean {
+/**
+ * Брань в тексте. Готовые фразы проверяются по началу слов («хлеба», «корабля» — можно),
+ * выдуманные имена (anywhere) — по любому месту слова: там брань может спрятаться внутри.
+ */
+export function isBlocked(text: string, anywhere = false): boolean {
   const s = text.toLowerCase().replace(/ё/g, 'е')
-  return BLOCKLIST.some((b) => s.includes(b))
+  if (anywhere) return BLOCKLIST.some((b) => s.includes(b))
+  const words = s.split(/[^а-яa-z]+/).filter(Boolean)
+  return words.some((w) => BLOCKLIST.some((b) => w.startsWith(b)))
 }
 
 const VOWELS = 'аеёиоуыэюяaeiouy'
@@ -183,7 +189,7 @@ export function pronounceable(word: string, len: [number, number] = [3, 13]): bo
       if (c >= 4) return false
     }
   }
-  return !isBlocked(s)
+  return !isBlocked(s, true)
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

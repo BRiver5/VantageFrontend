@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agree, fillTemplate, parseWord, pronounceable, runRecipe, seededRng, type Ctx } from './engine'
+import { agree, fillTemplate, isBlocked, parseWord, pronounceable, runRecipe, seededRng, type Ctx } from './engine'
 
 const ctx = (seed = 1, sex: 'm' | 'f' = 'm'): Ctx => ({ rng: seededRng(seed), sex, call: (id) => `<${id}>` })
 
@@ -71,6 +71,12 @@ describe('слоги и Марков', () => {
     for (let s = 1; s <= 60; s++) out.add(runRecipe({ kind: 'markov', m: seeds }, ctx(s)))
     expect(out.size).toBeGreaterThan(25)
     for (const n of out) expect(seeds.map((x) => x.toLowerCase())).not.toContain(n.toLowerCase())
+  })
+  it('фильтр брани не режет обычные слова, но ловит брань в выдуманных именах', () => {
+    expect(isBlocked('Свежего хлеба с корабля')).toBe(false)
+    expect(isBlocked('Целебный отвар')).toBe(false)
+    expect(isBlocked('Король дураков')).toBe(true)
+    expect(isBlocked('Ааблядин', true)).toBe(true)
   })
   it('женская цепь не выдаёт имён с чисто мужским окончанием', () => {
     const m = ['Берг', 'Торд', 'Сигурд', 'Ингвар', 'Гуннар', 'Рагнар']
