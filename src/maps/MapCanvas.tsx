@@ -25,6 +25,7 @@ import { drawCarriedItems, drawFloorItems } from './render/items'
 import { drawLightMarkers } from './render/lights'
 import { drawAim, drawDraft, drawGhosts, drawPath, drawReach } from './render/overlays'
 import { drawSelection } from './render/selection'
+import { drawSceneEdit } from './render/sceneEdit'
 import { drawPingEdges, drawPingMarkers } from './render/pings'
 import { pingLife } from './pings'
 import { isPingCalm, prefersReducedMotion } from './pingSettings'
@@ -39,7 +40,7 @@ import { drawTurnRing } from './render/turn'
 import { drawWalls } from './render/walls'
 import { drawZones } from './render/zones'
 import { WeatherLayer } from './render/weather'
-import { SceneRenderer } from '../scene/SceneRenderer'
+import type { SceneRenderer } from '../scene/SceneRenderer'
 import { loadBiome, type BiomeSet } from '../scene/biome'
 import { drawDrawingDraft, drawDrawings } from './render/drawings'
 import { drawNotes, drawSoundMarkers } from './render/notes'
@@ -83,16 +84,27 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
   const hasScene = !!map.scene
   useEffect(() => {
     if (!hasScene) return
-    const r = new SceneRenderer()
-    r.onChange = () => {
-      r.invalidate()
-      dirty.current = true
-    }
-    scene.current = r
-    void r.init().then(() => (dirty.current = true), () => (scene.current = null))
+    // PixiJS грузится только для карт со сценой
+    let r: SceneRenderer | null = null
+    let live = true
+    void import('../scene/SceneRenderer').then(({ SceneRenderer }) => {
+      if (!live) return
+      const sr = new SceneRenderer()
+      r = sr
+      sr.onChange = () => {
+        sr.invalidate()
+        dirty.current = true
+      }
+      scene.current = sr
+      void sr.init().then(
+        () => (dirty.current = true),
+        () => (scene.current = null),
+      )
+    })
     return () => {
+      live = false
       scene.current = null
-      r.destroy()
+      r?.destroy()
     }
   }, [hasScene])
   useEffect(() => {
@@ -367,6 +379,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       if (ov.draft && ov.draft.length) drawDraft(ctx, ov.draft, ov.closeDraft, v)
       // p2/editor: выбор нескольких и рамка
       if (ov.editor && (ov.multi?.length || ov.selectBox)) drawSelection(ctx, m, ov.multi ?? [], ov.selectBox, v)
+      if (ov.sceneEdit) drawSceneEdit(ctx, ov.sceneEdit, v)
 
       // жетоны
       const pos = new Map<string, Pt>()

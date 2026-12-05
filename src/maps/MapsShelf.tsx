@@ -12,10 +12,18 @@ import { useRoom } from '../rooms/RoomProvider'
 import { DirectoryList } from '../ui/directory/DirectoryList'
 import { useDirectory } from '../ui/directory/useDirectory'
 import { activateMap, createMap, deleteMap, deleteScene, importUvtt, listMaps, listScenes, loadScene, patchMap, saveAsScene, type ScenePresetSummary } from './api'
-import { MapEditor } from './MapEditor'
+import { SceneEditor } from '../scene-editor/SceneEditor'
+import { defaultBiome, listBiomes } from '../scene/biome'
+import { DEFAULT_WORLD, emptyScene } from '../scene/types'
 import type { BattleMap } from './types'
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
+
+/** Пустая карта — сразу живая сцена с биомом по умолчанию (лето); нет паков биомов — сцена без набора. */
+export async function blankSceneMap(name: string): Promise<Partial<BattleMap>> {
+  const info = defaultBiome(await listBiomes())
+  return { ...blankMap(name), scene: { ...emptyScene(info?.id ?? 'summer'), world: { ...DEFAULT_WORLD, ...(info?.world ?? {}) } } }
+}
 
 export function blankMap(name: string, image?: { url: string; w: number; h: number }): Partial<BattleMap> {
   const cell = 70
@@ -136,7 +144,7 @@ export function MapsShelf() {
             disabled={busy}
             onClick={() =>
               void act(async () => {
-                const m = await createMap(roomId, blankMap('Пустая карта'))
+                const m = await createMap(roomId, await blankSceneMap('Пустая карта'))
                 setEditing(m.id)
               })
             }
@@ -197,7 +205,7 @@ export function MapsShelf() {
               <button type="button" className="tb-goldbtn" disabled={busy} onClick={() => void act(() => patchMap(roomId, m.id, { revealed: false, revision: m.revision } as Partial<BattleMap>))}>
                 <Square aria-hidden="true" /> Убрать
               </button>
-              <button type="button" className="sc-iconbtn" aria-label="Конструктор" title="Конструктор" data-tour="map-edit" onClick={() => setEditing(m.id)}>
+              <button type="button" className="sc-iconbtn" aria-label="Редактор карты" title="Редактор карты" data-tour="map-edit" onClick={() => setEditing(m.id)}>
                 <PenLine aria-hidden="true" />
               </button>
             </>
@@ -206,7 +214,7 @@ export function MapsShelf() {
               <button type="button" className="tb-goldbtn" data-tour="map-to-table" disabled={busy} onClick={() => void act(() => activateMap(roomId, m.id))}>
                 <Play aria-hidden="true" /> На стол
               </button>
-              <button type="button" className="sc-iconbtn" aria-label="Конструктор" title="Конструктор" data-tour="map-edit" onClick={() => setEditing(m.id)}>
+              <button type="button" className="sc-iconbtn" aria-label="Редактор карты" title="Редактор карты" data-tour="map-edit" onClick={() => setEditing(m.id)}>
                 <PenLine aria-hidden="true" />
               </button>
             </>
@@ -218,7 +226,7 @@ export function MapsShelf() {
             m.id === active
               ? { id: 'off', label: 'Убрать со стола', icon: <Square />, disabled: busy, run: () => void act(() => patchMap(roomId, m.id, { revealed: false, revision: m.revision } as Partial<BattleMap>)) }
               : { id: 'on', label: 'На стол', icon: <Play />, disabled: busy, run: () => void act(() => activateMap(roomId, m.id)) },
-            { id: 'edit', label: 'Конструктор', icon: <PenLine />, run: () => setEditing(m.id) },
+            { id: 'edit', label: 'Редактор', icon: <PenLine />, run: () => setEditing(m.id) },
             { id: 'scene', label: 'Сохранить как сцену', icon: <BookMarked />, disabled: busy, run: () => saveScene(m) },
           ],
           rename: ({ m }, name) => act(() => patchMap(roomId, m.id, { name, revision: m.revision } as Partial<BattleMap>)),
@@ -244,7 +252,7 @@ export function MapsShelf() {
       )}
       {editing &&
         createPortal(
-          <MapEditor
+          <SceneEditor
             mapId={editing}
             onClose={() => {
               setEditing(null)

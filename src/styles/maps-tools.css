@@ -1,12 +1,6 @@
 /* Карты, слой 2: конструктор (библиотека, кисть, сценарий), мои существа, сцены, звук */
 
 /* конструктор: библиотека снизу, кисть, вкладки, списки */
-.me-shell { grid-template-columns: 64px 1fr 300px; }
-.me-shell.has-lib { grid-template: 'head head head' auto 'tools canvas props' 1fr 'tools lib props' 230px / 64px 1fr 300px; }
-.me-tools { overflow-y: auto; }
-.me-brush { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(14, 10, 6, 0.86); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.25); }
-.me-brush button { padding: 5px 12px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; opacity: 0.7; }
-.me-brush button.is-on { background: #f5d06a; color: #1a1208; opacity: 1; }
 
 .me-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 10px 0 8px; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
 .me-tabs.is-top { margin-top: 0; }
@@ -33,21 +27,6 @@
 .me-props input.is-expr { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 
 /* библиотека ассетов */
-.me-lib { grid-area: lib; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.18); background: #0e0b08; }
-.me-lib-kinds { display: flex; align-items: center; gap: 4px; padding: 6px 10px; }
-.me-lib-kinds > button { padding: 4px 11px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; opacity: 0.7; }
-.me-lib-kinds > button.is-on { background: rgba(245, 208, 106, 0.16); color: #f5d06a; opacity: 1; }
-.me-lib-q { display: flex; align-items: center; gap: 6px; flex: 1; max-width: 300px; margin-left: 8px; padding: 4px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); }
-.me-lib-q svg { width: 14px; height: 14px; opacity: 0.6; }
-.me-lib-q input { flex: 1; border: 0; background: none; color: inherit; font: inherit; font-size: 12.5px; outline: none; }
-.me-lib-kinds select { max-width: 220px; padding: 4px 8px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-size: 12px; }
-.me-lib-count { margin-left: auto; font-size: 11.5px; opacity: 0.5; }
-.me-lib-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); align-content: start; gap: 4px; margin: 0; padding: 4px 10px 10px; overflow-y: auto; list-style: none; }
-.me-lib-grid button { display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 4px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.04); cursor: grab; }
-.me-lib-grid button:hover { background: rgba(255, 255, 255, 0.09); }
-.me-lib-grid button.is-on { background: rgba(120, 200, 255, 0.2); box-shadow: inset 0 0 0 2px #78c8ff; }
-.me-lib-grid img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
-.me-lib-empty { grid-column: 1 / -1; padding: 16px; font-size: 13px; opacity: 0.5; text-align: center; }
 
 /* редактор блоков сценария */
 .bk-list { display: flex; flex-direction: column; gap: 5px; }

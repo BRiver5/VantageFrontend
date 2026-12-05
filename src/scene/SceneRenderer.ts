@@ -28,6 +28,7 @@ export class SceneRenderer {
   private ready: Promise<void> | null = null
   private root = new Container()
   private ground = new Container()
+  private images = new Container()
   private paths = new Container()
   private shadows = new Container()
   private objects = new Container()
@@ -38,7 +39,7 @@ export class SceneRenderer {
   private loading = new Map<string, Promise<Texture | null>>()
   private refs = new Map<string, Promise<Resolved | null>>()
   private resolved = new Map<string, Resolved | null>()
-  private key: { scene?: MapScene; objects?: MapObject[]; biome?: BiomeSet | null; size?: string; isDm?: boolean } = {}
+  private key: { scene?: MapScene; objects?: MapObject[]; layers?: BattleMap['layers']; biome?: BiomeSet | null; size?: string; isDm?: boolean } = {}
   private gen = 0
   private wind = 0
   /** вызывается, когда догрузилась текстура: надо перерисовать кадр */
@@ -57,7 +58,7 @@ export class SceneRenderer {
       const app = new Application()
       await app.init({ width: 4, height: 4, backgroundAlpha: 0, antialias: true, preserveDrawingBuffer: true, autoStart: false, preference: 'webgl' })
       app.ticker.stop()
-      this.root.addChild(this.ground, this.paths, this.shadows, this.objects, this.walls)
+      this.root.addChild(this.ground, this.images, this.paths, this.shadows, this.objects, this.walls)
       this.root.filters = [this.light]
       app.stage.addChild(this.root)
       this.app = app
@@ -111,13 +112,14 @@ export class SceneRenderer {
     if (!this.app || !map.scene) return
     const size = `${map.grid.cols}x${map.grid.rows}x${map.grid.cell_px}`
     const k = this.key
-    if (!force && k.scene === map.scene && k.objects === map.objects && k.biome === biome && k.size === size && k.isDm === isDm) return
-    this.key = { scene: map.scene, objects: map.objects, biome, size, isDm }
+    if (!force && k.scene === map.scene && k.objects === map.objects && k.layers === map.layers && k.biome === biome && k.size === size && k.isDm === isDm) return
+    this.key = { scene: map.scene, objects: map.objects, layers: map.layers, biome, size, isDm }
     this.gen++
     const sc = map.scene
-    for (const c of [this.ground, this.paths, this.shadows, this.objects, this.walls]) for (const ch of c.removeChildren()) ch.destroy()
+    for (const c of [this.ground, this.images, this.paths, this.shadows, this.objects, this.walls]) for (const ch of c.removeChildren()) ch.destroy()
     this.swaying = []
     this.buildGround(map, sc, biome)
+    this.buildImages(map)
     for (const p of [...sc.paths].sort((a, b) => a.z - b.z)) this.buildPath(p, biome, map.grid.cell_px)
     this.buildObjects(map, sc, isDm)
     for (const w of [...sc.walls_art].sort((a, b) => a.z - b.z)) this.buildWall(w, biome)
@@ -145,6 +147,22 @@ export class SceneRenderer {
     t.tileScale.set(tile / tex.width)
     if (sc.ground.tint) t.tint = hex(sc.ground.tint)
     this.ground.addChild(t)
+  }
+
+  /** Картинки-слои старой карты (фон, пол) — над землёй, под путями и объектами. */
+  private buildImages(map: BattleMap) {
+    for (const l of [...map.layers].filter((x) => x.kind === 'background' || x.kind === 'floor').sort((a, b) => a.z - b.z)) {
+      const tex = l.image_url ? this.texture(l.image_url) : null
+      if (!tex) continue
+      const s = new Sprite(tex)
+      s.anchor.set(0.5)
+      s.width = l.w
+      s.height = l.h
+      s.position.set(l.x + l.w / 2, l.y + l.h / 2)
+      s.rotation = (l.rotation * Math.PI) / 180
+      s.alpha = l.opacity
+      this.images.addChild(s)
+    }
   }
 
   /** Меш-полоса вдоль ломаной: u — по длине (повтор), v — поперёк. */

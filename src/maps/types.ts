@@ -84,6 +84,8 @@ export interface MapObject {
   tint?: string | null
   /** ключ биома («objects/trees_14d»): при смене биома картинка подбирается заново */
   biome_key?: string | null
+  /** группа объектов: выбираются и двигаются вместе */
+  group?: string | null
   /** качается на ветру */
   sway?: boolean
   shadow?: 'auto' | 'none'
