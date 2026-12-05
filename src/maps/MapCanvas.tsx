@@ -39,6 +39,8 @@ import { drawTurnRing } from './render/turn'
 import { drawWalls } from './render/walls'
 import { drawZones } from './render/zones'
 import { WeatherLayer } from './render/weather'
+import { SceneRenderer } from '../scene/SceneRenderer'
+import { loadBiome, type BiomeSet } from '../scene/biome'
 import { drawDrawingDraft, drawDrawings } from './render/drawings'
 import { drawNotes, drawSoundMarkers } from './render/notes'
 import type { FloatText, MapCanvasHandle, MapOverlays, MapViewer, Ping } from './render/types'
@@ -74,6 +76,38 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
   const weather = useRef<WeatherLayer | null>(null)
   weather.current ??= new WeatherLayer()
   const floats = useRef<FloatText[]>([])
+  // живая сцена (map.scene): WebGL-рендер, его кадр рисуется сюда под сеткой и жетонами
+  const scene = useRef<SceneRenderer | null>(null)
+  const biome = useRef<BiomeSet | null>(null)
+  const biomeId = map.scene?.biome ?? null
+  const hasScene = !!map.scene
+  useEffect(() => {
+    if (!hasScene) return
+    const r = new SceneRenderer()
+    r.onChange = () => {
+      r.invalidate()
+      dirty.current = true
+    }
+    scene.current = r
+    void r.init().then(() => (dirty.current = true), () => (scene.current = null))
+    return () => {
+      scene.current = null
+      r.destroy()
+    }
+  }, [hasScene])
+  useEffect(() => {
+    biome.current = null
+    if (!biomeId) return
+    let live = true
+    void loadBiome(biomeId).then((b) => {
+      if (!live) return
+      biome.current = b
+      dirty.current = true
+    })
+    return () => {
+      live = false
+    }
+  }, [biomeId])
   const props = useRef({ map, viewer, overlays, artOf })
   props.current = { map, viewer, overlays, artOf }
   const drag = useRef<{ x: number; y: number; cx: number; cy: number; moved: boolean; pan: boolean } | null>(null)
@@ -237,7 +271,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       // кольцо хода бежит по кругу, пока движение не отключено
       const turning = !!props.current.overlays?.turn && !prefersReducedMotion()
       // погода и живые состояния на жетонах (пульс, огонь, рябь) — каждый кадр; в режиме производительности погоды нет
-      const living = (!perf && WeatherLayer.active(props.current.map)) || (!!props.current.overlays?.looksLive && !isPingCalm())
+      const living = (!perf && WeatherLayer.active(props.current.map)) || (!!props.current.overlays?.looksLive && !isPingCalm()) || (!perf && !lightsStill() && !!scene.current?.animating)
       if (!dirty.current && !busy && !flick && !turning && !living) return
       dirty.current = false
       const { map: m, viewer: vw, overlays: ov = {}, artOf: art } = props.current
@@ -283,15 +317,23 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       fx.current.ppf = pxPerFt(g)
       fx.current.update(dt)
       const sh = fx.current.shake()
+      // живая сцена: кадр WebGL в экранных координатах, камера та же (с тряской)
+      const sr = m.scene ? scene.current : null
+      if (sr) {
+        sr.sync(m, biome.current, vw.isDm)
+        const frame = sr.render({ x: v.x + sh.x, y: v.y + sh.y, k: v.k }, W, H, dpr, now, perf || lightsStill())
+        if (frame) ctx.drawImage(frame, 0, 0, W, H)
+      }
       ctx.save()
       ctx.translate(v.x + sh.x, v.y + sh.y)
       ctx.scale(v.k, v.k)
 
       // слои
       const tokens = m.tokens.filter((t) => vw.isDm || !t.hidden)
-      drawLayers(ctx, m, tokens, img)
+      // у сцены земля и объекты — в WebGL; картинки-слои остаются только поверх (навесы, крыши)
+      drawLayers(ctx, sr ? { ...m, layers: m.layers.filter((l) => l.kind === 'overlay' || l.kind === 'roof') } : m, tokens, img)
       // объекты
-      drawObjects(ctx, m, vw.isDm, ov, v, img)
+      drawObjects(ctx, m, vw.isDm, ov, v, img, !!sr)
       // сложная местность и вода — штриховка
       drawTerrain(ctx, m, ov, v)
       // сетка
