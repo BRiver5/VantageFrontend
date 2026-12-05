@@ -300,3 +300,14 @@
 @media (max-width: 560px) {
   .gen-names { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- ожидание ответа сервера ---------- */
+.gen-spin { animation: gen-spin 0.9s linear infinite; }
+@keyframes gen-spin { to { transform: rotate(360deg); } }
+.gen-pending svg { color: var(--gold-2); }
+.gen-names.is-busy,
+.gen-sheet.is-busy,
+.gen-card.is-busy .gen-sheet { opacity: 0.55; transition: opacity 0.15s; }
+@media (prefers-reduced-motion: reduce) {
+  .gen-spin { animation: none; }
+}

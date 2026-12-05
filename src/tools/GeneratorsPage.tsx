@@ -1,43 +1,31 @@
 /**
- * Генераторы для мастера: каталог из сотен генераторов (src/tools/namegen) — имена народов,
- * существ, мест, предметов и всего прочего; плюс готовые наборы «НИП» и «Таверна».
+ * Генераторы для мастера: каталог из сотен генераторов имён и названий, плюс готовые наборы
+ * «НИП» и «Таверна». Всё генерирует сервер (/api/namegen) — здесь только показ.
  * Избранное и недавние — в localStorage.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Beer, Check, ChevronRight, Copy, Dices, History, Search, Sparkles, Star, UserRound, X } from 'lucide-react'
+import { ArrowLeft, Beer, Check, ChevronRight, Copy, Dices, History, Loader2, RotateCcw, Search, Sparkles, Star, UserRound, X } from 'lucide-react'
 import { Corners } from '../ornaments'
 import {
-  NPC_FIELDS,
-  PEOPLE_KEYS,
+  generateNames,
   generateNpc,
   generateTavern,
-  npcFieldText,
-  npcToText,
-  peopleLabel,
-  rerollNpcField,
-  rerollTavernField,
-  tavernToText,
+  getNamegenCatalog,
+  rerollNpc,
+  rerollTavern,
+  searchGenerators,
   type GenderChoice,
+  type Generated,
+  type GeneratorMeta,
+  type NamegenCatalog,
   type Npc,
   type NpcField,
-  type People,
+  type PeopleOption,
   type Tavern,
   type TavernField,
-} from './generators'
-import {
-  ALL_GENERATORS,
-  CATEGORIES,
-  GENERATOR_BY_ID,
-  categoryLabel,
-  generate,
-  isGendered,
-  searchGenerators,
-  type CategoryId,
-  type GeneratorDef,
-  type Generated,
-} from './namegen'
+} from '../api/namegen'
 
 const HISTORY_SIZE = 6
 
@@ -87,29 +75,87 @@ function useFavorites() {
 
 const rememberRecent = (id: string) => writeIds(RECENT_KEY, [id, ...readIds(RECENT_KEY).filter((x) => x !== id)].slice(0, 8))
 
+/* ---------- загрузка ---------- */
+
+type Load<T> = { state: 'loading' } | { state: 'error'; retry: () => void } | { state: 'ok'; data: T }
+
+function useCatalog(): Load<NamegenCatalog> {
+  const [tick, setTick] = useState(0)
+  const [load, setLoad] = useState<Load<NamegenCatalog>>({ state: 'loading' })
+  useEffect(() => {
+    let alive = true
+    getNamegenCatalog().then(
+      (data) => alive && setLoad({ state: 'ok', data }),
+      () => alive && setLoad({ state: 'error', retry: () => (setLoad({ state: 'loading' }), setTick((t) => t + 1)) }),
+    )
+    return () => {
+      alive = false
+    }
+  }, [tick])
+  return load
+}
+
+function Pending({ text = 'Загружаем…' }: { text?: string }) {
+  return (
+    <div className="it-empty vt-panel gen-pending" role="status">
+      <Corners size={16} gold />
+      <Loader2 className="gen-spin" aria-hidden="true" />
+      <p>{text}</p>
+    </div>
+  )
+}
+
+function Failed({ retry, text = 'Не удалось связаться с сервером.' }: { retry: () => void; text?: string }) {
+  return (
+    <div className="it-empty vt-panel" role="alert">
+      <Corners size={16} gold />
+      <p>{text}</p>
+      <button type="button" className="it-btn" onClick={retry}>
+        <RotateCcw aria-hidden="true" /> Повторить
+      </button>
+    </div>
+  )
+}
+
+/** Последний запрос побеждает: ответы на устаревшие запросы отбрасываются */
+function useLatest() {
+  const n = useRef(0)
+  return () => {
+    const my = ++n.current
+    return () => my === n.current
+  }
+}
+
 /* ---------- страница ---------- */
 
 export default function GeneratorsPage() {
   const { genId } = useParams()
   const fav = useFavorites()
-  const def = genId ? GENERATOR_BY_ID.get(genId) : undefined
+  const catalog = useCatalog()
 
   useEffect(() => {
     if (genId) rememberRecent(genId)
     window.scrollTo({ top: 0 })
   }, [genId])
 
+  const isPreset = genId === 'npc' || genId === 'tavern'
+  const def = catalog.state === 'ok' && genId ? catalog.data.generators.find((g) => g.id === genId) : undefined
+
   return (
     <section className="it-page gen-page">
-      {!genId ? (
-        <Hub fav={fav} />
-      ) : genId === 'npc' || genId === 'tavern' ? (
+      {isPreset ? (
         <>
           <ViewHead title={genId === 'npc' ? 'НИП целиком' : 'Таверна целиком'} kicker="Готовый набор" id={genId} fav={fav} />
-          {genId === 'npc' ? <NpcGen /> : <TavernGen />}
+          {genId === 'npc' ? <NpcGen peoples={catalog.state === 'ok' ? catalog.data.peoples : []} /> : <TavernGen />}
         </>
+      ) : catalog.state === 'loading' ? (
+        <Pending text="Загружаем генераторы…" />
+      ) : catalog.state === 'error' ? (
+        <Failed retry={catalog.retry} text="Не удалось загрузить генераторы." />
+      ) : !genId ? (
+        <Hub fav={fav} catalog={catalog.data} />
       ) : def ? (
-        <GeneratorView def={def} fav={fav} />
+        <GeneratorView def={def} fav={fav} catalog={catalog.data} />
       ) : (
         <div className="it-empty vt-panel">
           <Corners size={16} gold />
@@ -146,44 +192,76 @@ function ViewHead({ title, kicker, id, fav, description }: { title: string; kick
 
 /* ---------- каталог ---------- */
 
-/** Сколько генераторов в категории — для подписи */
-const COUNTS = new Map<CategoryId, number>(CATEGORIES.map((c) => [c.id, ALL_GENERATORS.filter((g) => g.category === c.id).length]))
+/** Поиск на сервере с задержкой ввода; пустой запрос — все генераторы */
+function useSearch(query: string): { ids: Set<string> | null; busy: boolean } {
+  const [ids, setIds] = useState<Set<string> | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    const q = query.trim()
+    if (!q) {
+      setIds(null)
+      setBusy(false)
+      return
+    }
+    setBusy(true)
+    const ctl = new AbortController()
+    const t = window.setTimeout(() => {
+      searchGenerators(q, ctl.signal).then(
+        (found) => {
+          setIds(new Set(found))
+          setBusy(false)
+        },
+        () => !ctl.signal.aborted && setBusy(false),
+      )
+    }, 220)
+    return () => {
+      window.clearTimeout(t)
+      ctl.abort()
+    }
+  }, [query])
+  return { ids, busy }
+}
 
-function Hub({ fav }: { fav: Fav }) {
+function Hub({ fav, catalog }: { fav: Fav; catalog: NamegenCatalog }) {
   const [query, setQuery] = useState('')
-  const [cat, setCat] = useState<CategoryId | 'all' | 'favs'>('all')
+  const [cat, setCat] = useState<string>('all')
   const recent = useMemo(() => readIds(RECENT_KEY), [])
+  const { ids: found, busy } = useSearch(query)
+  const CATEGORIES = catalog.categories
+  const total = catalog.generators.length
 
   const list = useMemo(() => {
-    const found = searchGenerators(query)
-    if (cat === 'favs') return found.filter((g) => fav.favs.includes(g.id))
-    return cat === 'all' ? found : found.filter((g) => g.category === cat)
-  }, [query, cat, fav.favs])
+    const all = found ? catalog.generators.filter((g) => found.has(g.id)) : catalog.generators
+    if (cat === 'favs') return all.filter((g) => fav.favs.includes(g.id))
+    return cat === 'all' ? all : all.filter((g) => g.category === cat)
+  }, [found, cat, fav.favs, catalog.generators])
 
   // группировка: категория → подгруппа
   const groups = useMemo(() => {
-    const out: { key: string; title: string; items: GeneratorDef[] }[] = []
+    const out: { key: string; title: string; items: GeneratorMeta[] }[] = []
     for (const c of CATEGORIES) {
       const inCat = list.filter((g) => g.category === c.id)
       if (!inCat.length) continue
-      const sub = new Map<string, GeneratorDef[]>()
+      const sub = new Map<string, GeneratorMeta[]>()
       for (const g of inCat) {
-        const k = g.group ?? ''
+        const k = g.group
         sub.set(k, [...(sub.get(k) ?? []), g])
       }
       for (const [k, items] of sub) out.push({ key: `${c.id}:${k}`, title: k ? (cat === c.id ? k : `${c.label} · ${k}`) : c.label, items })
     }
     return out
-  }, [list, cat])
+  }, [list, cat, CATEGORIES])
 
-  const recentDefs = recent.map((id) => GENERATOR_BY_ID.get(id) ?? PRESETS.find((p) => p.id === id)).filter(Boolean) as (GeneratorDef | (typeof PRESETS)[number])[]
+  const recentDefs = recent
+    .map((id) => catalog.generators.find((g) => g.id === id) ?? PRESETS.find((p) => p.id === id))
+    .filter(Boolean) as (GeneratorMeta | (typeof PRESETS)[number])[]
 
   return (
     <>
       <header className="it-head">
         <h1 className="section-title gold-text">Генераторы</h1>
         <p className="it-sub">
-          {ALL_GENERATORS.length.toLocaleString('ru-RU')} генераторов имён и названий: народы, существа, мифы, места, предметы, магия и всё
+          {total.toLocaleString('ru-RU')} генераторов имён и названий: народы, существа, мифы, места, предметы, магия и всё
           остальное, что нужно мастеру посреди партии
         </p>
       </header>
@@ -201,11 +279,11 @@ function Hub({ fav }: { fav: Fav }) {
             )}
           </label>
           <nav className="gen-cats">
-            <CatButton on={cat === 'all'} onClick={() => setCat('all')} label="Все" count={ALL_GENERATORS.length} />
+            <CatButton on={cat === 'all'} onClick={() => setCat('all')} label="Все" count={total} />
             <CatButton on={cat === 'favs'} onClick={() => setCat('favs')} label="Избранное" count={fav.favs.length} icon={<Star aria-hidden="true" />} />
             <span className="gen-cats-sep" aria-hidden="true" />
-            {CATEGORIES.filter((c) => COUNTS.get(c.id)).map((c) => (
-              <CatButton key={c.id} on={cat === c.id} onClick={() => setCat(c.id)} label={c.label} count={COUNTS.get(c.id) ?? 0} title={c.hint} />
+            {CATEGORIES.filter((c) => c.count).map((c) => (
+              <CatButton key={c.id} on={cat === c.id} onClick={() => setCat(c.id)} label={c.label} count={c.count} title={c.hint} />
             ))}
           </nav>
         </aside>
@@ -240,7 +318,9 @@ function Hub({ fav }: { fav: Fav }) {
             </>
           )}
 
-          {groups.length ? (
+          {busy && !found ? (
+            <Pending text="Ищем…" />
+          ) : groups.length ? (
             groups.map((g) => (
               <section key={g.key} className="gen-shelf">
                 <h2 className="gen-shelf-title">
@@ -306,35 +386,56 @@ interface Batch {
   items: Generated[]
 }
 
-function GeneratorView({ def, fav }: { def: GeneratorDef; fav: Fav }) {
-  const gendered = isGendered(def)
+function GeneratorView({ def, fav, catalog }: { def: GeneratorMeta; fav: Fav; catalog: NamegenCatalog }) {
+  const gendered = def.gendered
   const [gender, setGender] = useState<GenderChoice>('any')
   const [family, setFamily] = useState(true)
   const [count, setCount] = useState<'10' | '20' | '50'>('20')
-  const run = (g = gender, f = family, c = count): Batch => ({ items: generate(def, { count: Number(c), gender: g, family: f }) })
-  const [batch, setBatch] = useState<Batch>(() => run())
+  const [batch, setBatch] = useState<Batch | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [history, setHistory] = useState<Batch[]>([])
   const { copied, copy } = useCopy()
   const navigate = useNavigate()
+  const latest = useLatest()
+
+  const run = (g = gender, f = family, c = count, keep: Batch | null = batch) => {
+    const isLatest = latest()
+    setBusy(true)
+    setFailed(false)
+    generateNames(def.id, { count: Number(c), gender: g, family: f }).then(
+      (items) => {
+        if (!isLatest()) return
+        if (keep) setHistory((h) => pushHistory(h, keep))
+        setBatch({ items })
+        setBusy(false)
+      },
+      () => {
+        if (!isLatest()) return
+        setFailed(true)
+        setBusy(false)
+      },
+    )
+  }
 
   // другой генератор — новый список с нуля
   useEffect(() => {
-    setBatch(run())
+    setBatch(null)
     setHistory([])
+    run(gender, family, count, null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [def.id])
 
-  const roll = (g = gender, f = family, c = count) => {
-    setHistory((h) => pushHistory(h, batch))
-    setBatch(run(g, f, c))
-  }
+  const roll = (g = gender, f = family, c = count) => run(g, f, c)
 
-  const similar = ALL_GENERATORS.filter((g) => g.id !== def.id && g.category === def.category && (g.group ?? '') === (def.group ?? '')).slice(0, 12)
-  const long = batch.items.some((x) => x.text.length > 34)
+  const similar = catalog.generators.filter((g) => g.id !== def.id && g.category === def.category && g.group === def.group).slice(0, 12)
+  const items = batch?.items ?? []
+  const long = items.some((x) => x.text.length > 34)
+  const categoryLabel = catalog.categories.find((c) => c.id === def.category)?.label ?? def.category
 
   return (
     <>
-      <ViewHead title={def.title} kicker={`${categoryLabel(def.category)}${def.group ? ` · ${def.group}` : ''}`} id={def.id} fav={fav} description={def.description} />
+      <ViewHead title={def.title} kicker={`${categoryLabel}${def.group ? ` · ${def.group}` : ''}`} id={def.id} fav={fav} description={def.description} />
 
       <div className="gen-card vt-panel">
         <Corners size={16} gold />
@@ -350,7 +451,7 @@ function GeneratorView({ def, fav }: { def: GeneratorDef; fav: Fav }) {
               }}
             />
           )}
-          {def.family && (
+          {def.family_label && (
             <label className="gen-check">
               <input
                 type="checkbox"
@@ -360,7 +461,7 @@ function GeneratorView({ def, fav }: { def: GeneratorDef; fav: Fav }) {
                   roll(gender, e.target.checked)
                 }}
               />
-              {def.family.label}
+              {def.family_label}
             </label>
           )}
           <span className="gen-opts-gap" />
@@ -375,8 +476,13 @@ function GeneratorView({ def, fav }: { def: GeneratorDef; fav: Fav }) {
           />
         </div>
 
-        <ul className={`gen-names${long ? ' is-long' : ''}`}>
-          {batch.items.map((n, i) => (
+        {failed && !batch ? (
+          <Failed retry={() => roll()} />
+        ) : !batch ? (
+          <Pending text="Придумываем…" />
+        ) : (
+        <ul className={`gen-names${long ? ' is-long' : ''}${busy ? ' is-busy' : ''}`} aria-busy={busy}>
+          {items.map((n, i) => (
             <li key={`${n.text}-${i}`}>
               <button type="button" className="gen-name" onClick={() => copy(n.text, `Скопировано: ${n.text}`)} title="Скопировать">
                 <span className="gen-name-given">{n.text}</span>
@@ -390,16 +496,17 @@ function GeneratorView({ def, fav }: { def: GeneratorDef; fav: Fav }) {
             </li>
           ))}
         </ul>
+        )}
 
         <div className="gen-actions">
-          <button type="button" className="it-btn is-main" onClick={() => roll()}>
-            <Dices aria-hidden="true" /> Ещё
+          <button type="button" className="it-btn is-main" onClick={() => roll()} disabled={busy}>
+            {busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Ещё
           </button>
-          <button type="button" className="it-btn" onClick={() => copy(batch.items.map((n) => n.text).join('\n'), 'Все скопированы')}>
+          <button type="button" className="it-btn" disabled={!items.length} onClick={() => copy(items.map((n) => n.text).join('\n'), 'Все скопированы')}>
             {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />} Копировать все
           </button>
         </div>
-        <CopiedNote text={copied} />
+        <CopiedNote text={failed && batch ? 'Не удалось связаться с сервером — попробуйте ещё раз' : copied} />
         <p className="it-note">Нажмите на результат, чтобы скопировать его.</p>
 
         <HistoryList
@@ -409,7 +516,7 @@ function GeneratorView({ def, fav }: { def: GeneratorDef; fav: Fav }) {
             .map((n) => n.text)
             .join(', ')}…`}
           onPick={(b) => {
-            setHistory((h) => pushHistory(h.filter((x) => x !== b), batch))
+            setHistory((h) => (batch ? pushHistory(h.filter((x) => x !== b), batch) : h.filter((x) => x !== b)))
             setBatch(b)
           }}
         />
@@ -509,52 +616,111 @@ function Seg<T extends string>({ value, options, onChange, label }: { value: T; 
   )
 }
 
-function PeopleChips({ value, onChange, withAny }: { value: People | 'any'; onChange: (p: People | 'any') => void; withAny?: boolean }) {
-  const keys: (People | 'any')[] = withAny ? ['any', ...PEOPLE_KEYS] : PEOPLE_KEYS
+function PeopleChips({ value, onChange, peoples }: { value: string; onChange: (p: string) => void; peoples: PeopleOption[] }) {
+  const keys: PeopleOption[] = [{ key: 'any', label: 'Любой' }, ...peoples]
   return (
     <div className="gen-chips" role="radiogroup" aria-label="Народ">
       {keys.map((k) => (
-        <button key={k} type="button" role="radio" aria-checked={value === k} className={`gen-chip${value === k ? ' is-on' : ''}`} onClick={() => onChange(k)}>
-          {k === 'any' ? 'Любой' : peopleLabel(k)}
+        <button key={k.key} type="button" role="radio" aria-checked={value === k.key} className={`gen-chip${value === k.key ? ' is-on' : ''}`} onClick={() => onChange(k.key)}>
+          {k.label}
         </button>
       ))}
     </div>
   )
 }
 
-function RerollBtn({ onClick, what }: { onClick: () => void; what: string }) {
+function RerollBtn({ onClick, what, busy }: { onClick: () => void; what: string; busy?: boolean }) {
   return (
-    <button type="button" className="it-icon-btn gen-reroll" onClick={onClick} title={`Перебросить: ${what}`} aria-label={`Перебросить: ${what}`}>
-      <Dices aria-hidden="true" />
+    <button type="button" className="it-icon-btn gen-reroll" onClick={onClick} disabled={busy} title={`Перебросить: ${what}`} aria-label={`Перебросить: ${what}`}>
+      {busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />}
     </button>
   )
 }
 
 /* ---------- НИП ---------- */
 
-function NpcGen() {
-  const [people, setPeople] = useState<People | 'any'>('any')
+const NPC_FIELDS: { key: NpcField; label: string }[] = [
+  { key: 'name', label: 'Имя' },
+  { key: 'people', label: 'Народ' },
+  { key: 'occupation', label: 'Занятие' },
+  { key: 'appearance', label: 'Внешность' },
+  { key: 'trait', label: 'Характер' },
+  { key: 'mannerism', label: 'Манера' },
+  { key: 'want', label: 'Хочет' },
+  { key: 'secret', label: 'Тайна' },
+  { key: 'voice', label: 'Голос и речь' },
+]
+
+function npcFieldText(npc: Npc, field: NpcField): string {
+  if (field === 'people') return `${npc.people_label}, ${npc.sex === 'm' ? 'мужчина' : 'женщина'}`
+  return npc[field]
+}
+
+const npcToText = (npc: Npc) => NPC_FIELDS.map((f) => `${f.label}: ${npcFieldText(npc, f.key)}`).join('\n')
+
+/**
+ * Набор с сервера: первый бросок, «Ещё», переброс одного поля и история.
+ * Пока идёт запрос, кнопки не дают отправить второй.
+ */
+function usePreset<T, F>(make: () => Promise<T>, reroll: (cur: T, f: F) => Promise<T>) {
+  const [cur, setCur] = useState<T | null>(null)
+  const [busy, setBusy] = useState<F | 'all' | null>('all')
+  const [failed, setFailed] = useState(false)
+  const [history, setHistory] = useState<T[]>([])
+  const latest = useLatest()
+  const curRef = useRef<T | null>(null)
+  curRef.current = cur
+
+  const go = (p: Promise<T>, what: F | 'all', remember: boolean) => {
+    const isLatest = latest()
+    setBusy(what)
+    setFailed(false)
+    p.then(
+      (next) => {
+        if (!isLatest()) return
+        const old = curRef.current
+        if (remember && old) setHistory((h) => pushHistory(h, old))
+        setCur(next)
+        setBusy(null)
+      },
+      () => {
+        if (!isLatest()) return
+        setFailed(true)
+        setBusy(null)
+      },
+    )
+  }
+  const roll = (fn = make) => go(fn(), 'all', true)
+  const rerollField = (f: F) => cur && go(reroll(cur, f), f, false)
+  const pickHistory = (x: T) => {
+    setHistory((h) => (cur ? pushHistory(h.filter((y) => y !== x), cur) : h.filter((y) => y !== x)))
+    setCur(x)
+  }
+  return { cur, busy, failed, history, roll, rerollField, pickHistory }
+}
+
+function NpcGen({ peoples }: { peoples: PeopleOption[] }) {
+  const [people, setPeople] = useState('any')
   const [gender, setGender] = useState<GenderChoice>('any')
-  const [npc, setNpc] = useState<Npc>(() => generateNpc())
-  const [history, setHistory] = useState<Npc[]>([])
+  const p = usePreset<Npc, NpcField>(() => generateNpc(people, gender), rerollNpc)
   const { copied, copy } = useCopy()
 
-  const roll = (p = people, g = gender) => {
-    setHistory((h) => pushHistory(h, npc))
-    setNpc(generateNpc({ people: p, gender: g }))
-  }
-  const reroll = (f: NpcField) => setNpc((n) => rerollNpcField(n, f))
+  useEffect(() => {
+    p.roll()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
+  const npc = p.cur
   return (
     <div className="gen-card vt-panel">
       <Corners size={16} gold />
       <div className="gen-opts">
         <PeopleChips
-          withAny
+          peoples={peoples}
           value={people}
-          onChange={(p) => {
-            setPeople(p)
-            roll(p)
+          onChange={(v) => {
+            setPeople(v)
+            p.roll(() => generateNpc(v, gender))
           }}
         />
         <div className="gen-opts-row">
@@ -564,77 +730,88 @@ function NpcGen() {
             label="Пол"
             onChange={(g) => {
               setGender(g)
-              roll(people, g)
+              p.roll(() => generateNpc(people, g))
             }}
           />
         </div>
       </div>
 
-      <dl className="gen-sheet">
-        {NPC_FIELDS.map((f) => (
-          <div key={f.key} className={`gen-line${f.key === 'name' ? ' is-title' : ''}`}>
-            <dt>{f.label}</dt>
-            <dd>{npcFieldText(npc, f.key)}</dd>
-            <RerollBtn what={f.label.toLowerCase()} onClick={() => reroll(f.key)} />
-          </div>
-        ))}
-      </dl>
+      {!npc ? (
+        p.failed ? <Failed retry={() => p.roll()} /> : <Pending text="Придумываем…" />
+      ) : (
+        <dl className={`gen-sheet${p.busy === 'all' ? ' is-busy' : ''}`} aria-busy={!!p.busy}>
+          {NPC_FIELDS.map((f) => (
+            <div key={f.key} className={`gen-line${f.key === 'name' ? ' is-title' : ''}`}>
+              <dt>{f.label}</dt>
+              <dd>{npcFieldText(npc, f.key)}</dd>
+              <RerollBtn what={f.label.toLowerCase()} busy={p.busy === f.key} onClick={() => p.rerollField(f.key)} />
+            </div>
+          ))}
+        </dl>
+      )}
 
       <div className="gen-actions">
-        <button type="button" className="it-btn is-main" onClick={() => roll()}>
-          <Dices aria-hidden="true" /> Ещё
+        <button type="button" className="it-btn is-main" onClick={() => p.roll()} disabled={!!p.busy}>
+          {p.busy === 'all' ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Ещё
         </button>
-        <button type="button" className="it-btn" onClick={() => copy(npcToText(npc))}>
+        <button type="button" className="it-btn" disabled={!npc} onClick={() => npc && copy(npcToText(npc))}>
           {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />} Копировать
         </button>
       </div>
-      <CopiedNote text={copied} />
+      <CopiedNote text={p.failed && npc ? 'Не удалось связаться с сервером — попробуйте ещё раз' : copied} />
 
-      <HistoryList
-        items={history}
-        label={(n) => `${n.name} — ${n.occupation}`}
-        onPick={(n) => {
-          setHistory((h) => pushHistory(h.filter((x) => x !== n), npc))
-          setNpc(n)
-        }}
-      />
+      <HistoryList items={p.history} label={(n) => `${n.name} — ${n.occupation}`} onPick={p.pickHistory} />
     </div>
   )
 }
 
 /* ---------- таверна ---------- */
 
+const ownerText = (o: Tavern['owner']) => `${o.sex === 'm' ? 'Хозяин' : 'Хозяйка'}: ${o.name} (${o.people_label.toLowerCase()})`
+
+const tavernToText = (t: Tavern) =>
+  [`Таверна ${t.name}`, ownerText(t.owner), `Особенность: ${t.feature}`, 'Меню:', ...t.menu.map((m) => `  ${m.name} — ${m.price}`), `Слух: ${t.rumor}`].join('\n')
+
 function TavernGen() {
-  const [tavern, setTavern] = useState<Tavern>(() => generateTavern())
-  const [history, setHistory] = useState<Tavern[]>([])
+  const p = usePreset<Tavern, TavernField>(generateTavern, rerollTavern)
   const { copied, copy } = useCopy()
 
-  const roll = () => {
-    setHistory((h) => pushHistory(h, tavern))
-    setTavern(generateTavern())
+  useEffect(() => {
+    p.roll()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const tavern = p.cur
+  if (!tavern) {
+    return (
+      <div className="gen-card vt-panel">
+        <Corners size={16} gold />
+        {p.failed ? <Failed retry={() => p.roll()} /> : <Pending text="Придумываем…" />}
+      </div>
+    )
   }
-  const reroll = (f: TavernField) => setTavern((t) => rerollTavernField(t, f))
+  const rb = (f: TavernField, what: string) => <RerollBtn what={what} busy={p.busy === f} onClick={() => p.rerollField(f)} />
 
   return (
-    <div className="gen-card vt-panel">
+    <div className={`gen-card vt-panel${p.busy === 'all' ? ' is-busy' : ''}`} aria-busy={!!p.busy}>
       <Corners size={16} gold />
       <div className="gen-tavern-head">
         <h2 className="gen-tavern-name">{tavern.name}</h2>
-        <RerollBtn what="название" onClick={() => reroll('name')} />
+        {rb('name', 'название')}
       </div>
 
       <dl className="gen-sheet">
         <div className="gen-line">
           <dt>{tavern.owner.sex === 'm' ? 'Хозяин' : 'Хозяйка'}</dt>
           <dd>
-            {tavern.owner.name} <span className="gen-muted">({peopleLabel(tavern.owner.people).toLowerCase()})</span>
+            {tavern.owner.name} <span className="gen-muted">({tavern.owner.people_label.toLowerCase()})</span>
           </dd>
-          <RerollBtn what="владельца" onClick={() => reroll('owner')} />
+          {rb('owner', 'владельца')}
         </div>
         <div className="gen-line">
           <dt>Особенность</dt>
           <dd>{tavern.feature}</dd>
-          <RerollBtn what="особенность" onClick={() => reroll('feature')} />
+          {rb('feature', 'особенность')}
         </div>
         <div className="gen-line">
           <dt>Меню</dt>
@@ -649,34 +826,27 @@ function TavernGen() {
               ))}
             </ul>
           </dd>
-          <RerollBtn what="меню" onClick={() => reroll('menu')} />
+          {rb('menu', 'меню')}
         </div>
         <div className="gen-line">
           <dt>Слух</dt>
           <dd className="gen-rumor">{tavern.rumor}</dd>
-          <RerollBtn what="слух" onClick={() => reroll('rumor')} />
+          {rb('rumor', 'слух')}
         </div>
       </dl>
 
       <div className="gen-actions">
-        <button type="button" className="it-btn is-main" onClick={roll}>
-          <Dices aria-hidden="true" /> Ещё
+        <button type="button" className="it-btn is-main" onClick={() => p.roll()} disabled={!!p.busy}>
+          {p.busy === 'all' ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Ещё
         </button>
         <button type="button" className="it-btn" onClick={() => copy(tavernToText(tavern))}>
           {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />} Копировать
         </button>
       </div>
-      <CopiedNote text={copied} />
+      <CopiedNote text={p.failed ? 'Не удалось связаться с сервером — попробуйте ещё раз' : copied} />
       <p className="it-note">Цены: зм — золотые, см — серебряные, мм — медные монеты.</p>
 
-      <HistoryList
-        items={history}
-        label={(t) => t.name}
-        onPick={(t) => {
-          setHistory((h) => pushHistory(h.filter((x) => x !== t), tavern))
-          setTavern(t)
-        }}
-      />
+      <HistoryList items={p.history} label={(t) => t.name} onPick={p.pickHistory} />
     </div>
   )
 }
