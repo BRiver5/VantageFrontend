@@ -260,11 +260,34 @@ function chainFor(seeds: readonly string[], order: number): Chain {
   return chain
 }
 
+const endingSets = new WeakMap<readonly string[], Set<string>>()
+
+/** окончания образцов (последние 3 буквы, а для коротких — всё слово) */
+function endingsOf(seeds: readonly string[]): Set<string> {
+  let set = endingSets.get(seeds)
+  if (!set) {
+    set = new Set(seeds.map((x) => x.trim().toLowerCase().slice(-3)).filter(Boolean))
+    endingSets.set(seeds, set)
+  }
+  return set
+}
+
+/**
+ * Окончание звучит как у другого пола: «Берг», «Торд» из женской цепи (Ингеборг, Асгерд).
+ * Отбрасываем, если такое окончание есть только у образцов противоположного пола.
+ */
+function soundsLikeOtherSex(word: string, own: readonly string[], other: readonly string[] | undefined): boolean {
+  if (!other) return false
+  const end = word.toLowerCase().slice(-3)
+  return endingsOf(other).has(end) && !endingsOf(own).has(end)
+}
+
 /** доля шагов, где цепь 3 порядка «забывает» одну букву истории — больше разнообразия, тот же стиль */
 const BACKOFF = 0.3
 
 function fromMarkov(r: Extract<Recipe, { kind: 'markov' }>, sex: Sex, rng: Rng): string {
   const seeds = (sex === 'f' && r.f) || r.m
+  const other = r.f ? (seeds === r.f ? r.m : r.f) : undefined
   const len = r.len ?? [3, 14]
   const hi = r.order ?? 3
   const c3 = chainFor(seeds, hi)
@@ -288,6 +311,7 @@ function fromMarkov(r: Extract<Recipe, { kind: 'markov' }>, sex: Sex, rng: Rng):
       .split(/([-' ])/)
       .map((p) => cap(p))
       .join('')
+    if (attempt < 60 && soundsLikeOtherSex(word, seeds, other)) continue
     if (pronounceable(word.replace(/ /g, ''), len)) return word
   }
   return cap(fallback || pick(seeds, rng))

@@ -47,6 +47,8 @@ describe('каталог генераторов', () => {
           for (const { text } of out) {
             expect(text, g.id).not.toMatch(/[{}|@]|\?\w+\?|undefined|null/)
             expect(text, `${g.id}: латиница в «${text}»`).not.toMatch(/[a-zA-Z]/)
+            // UTF-8, прочитанный как cp1251: «Р“РёР»СЊРґ»
+            expect(text, `${g.id}: битая кодировка в «${text}»`).not.toMatch(/Р[°µёѕ°ІЅЂ“”]|С[‚ЊЏ]|вЂ/)
             expect(text.length, `${g.id}: слишком длинно «${text}»`).toBeLessThanOrEqual(140)
             expect(text, g.id).toBe(text.trim())
           }

@@ -72,4 +72,14 @@ describe('слоги и Марков', () => {
     expect(out.size).toBeGreaterThan(25)
     for (const n of out) expect(seeds.map((x) => x.toLowerCase())).not.toContain(n.toLowerCase())
   })
+  it('женская цепь не выдаёт имён с чисто мужским окончанием', () => {
+    const m = ['Берг', 'Торд', 'Сигурд', 'Ингвар', 'Гуннар', 'Рагнар']
+    const f = ['Ингеборг', 'Асгерд', 'Сигрид', 'Астрид', 'Хельга', 'Гудрун', 'Тордис', 'Сольвейг', 'Вигдис', 'Ингрид', 'Аудгерд', 'Ранвейг']
+    const mEnds = new Set(m.map((x) => x.toLowerCase().slice(-3)))
+    const fEnds = new Set(f.map((x) => x.toLowerCase().slice(-3)))
+    for (let s = 1; s <= 80; s++) {
+      const end = runRecipe({ kind: 'markov', m, f, allowSeeds: true }, ctx(s, 'f')).toLowerCase().slice(-3)
+      expect(mEnds.has(end) && !fEnds.has(end), end).toBe(false)
+    }
+  })
 })
