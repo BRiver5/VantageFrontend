@@ -214,7 +214,7 @@
 /* ---------- EPUB-читалка ---------- */
 .novel-reader .reader-stage { background: var(--novel-bg); transition: background 0.25s; }
 .novel-pages { position: absolute; inset: 18px 70px; max-width: 1280px; margin: 0 auto; }
-.novel-reader.is-scrolled .novel-pages { inset: 0; max-width: 860px; }
+.novel-reader.is-scrolled .novel-pages { inset: 0; max-width: none; }
 .novel-reader--night .reader-flip { color: var(--gold-3); }
 .novel-reader:not(.novel-reader--night) .reader-flip { background: rgb(60 40 20 / 0.12); color: #6b4a1f; }
 .novel-reader:not(.novel-reader--night) .reader-flip:hover { background: rgb(60 40 20 / 0.22); }

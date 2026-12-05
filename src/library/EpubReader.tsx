@@ -30,6 +30,13 @@ import {
 import { novelPath } from './LibraryHub'
 
 type Flow = 'paginated' | 'scrolled-doc'
+
+/**
+ * В «Ленте» прокрутка на всю ширину окна (полоса у края экрана), а строка — колонкой
+ * ~760px посередине: широкие поля вместо узкого контейнера. vw внутри книги — ширина её окна.
+ * Через стили книги с !important: свои отступы epub.js пишет в style и перетёр бы override.
+ */
+const COLUMN_PAD = 'max(24px, calc((100vw - 760px) / 2)) !important'
 type TocRow = { id: string; href: string; label: string; depth: number }
 
 const THEMES: { id: ReaderTheme; label: string; bg: string; fg: string; link: string }[] = [
@@ -152,6 +159,9 @@ export default function EpubReader() {
             'p, div, span, li': { color: 'inherit !important', 'font-family': 'inherit !important' },
             a: { color: `${t.link} !important` },
             img: { 'max-width': '100% !important', height: 'auto !important' },
+            // в «Ленте» окно книги растёт по содержимому: высота в vh у картинок схлопывается в ноль
+            'html.v-scrolled img': { 'max-height': 'none !important' },
+            'html.v-scrolled body': { 'padding-left': COLUMN_PAD, 'padding-right': COLUMN_PAD },
           })
         }
         const p = loadReaderPrefs()
@@ -161,6 +171,7 @@ export default function EpubReader() {
         // листание с клавиатуры, когда фокус внутри страницы книги, и свайпы
         rendition.on('keydown', (e: KeyboardEvent) => onKey(e))
         rendition.hooks.content.register((contents: { document: Document }) => {
+          contents.document.documentElement.classList.toggle('v-scrolled', rendition.settings.flow === 'scrolled-doc')
           let x0 = 0
           let y0 = 0
           contents.document.addEventListener('touchstart', (e) => {
@@ -308,6 +319,8 @@ export default function EpubReader() {
     if (!r) return
     const cfi = where?.cfi
     r.flow(f)
+    // уже показанные страницы хук content не пройдут ещё раз — переключаем класс сами
+    for (const c of r.getContents() as unknown as { document: Document }[]) c.document.documentElement.classList.toggle('v-scrolled', f === 'scrolled-doc')
     if (cfi) void r.display(cfi)
   }
 
