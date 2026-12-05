@@ -54,6 +54,8 @@ export interface Novel {
   cover?: string | null
   /** размер EPUB в байтах; null — файла нет */
   epub_size: number | null
+  /** id для оценок и комментариев (есть в ответе на одну книгу) */
+  review_id?: string
 }
 
 export interface Library {
@@ -122,7 +124,7 @@ export async function uploadEpub(world: string, id: string, file: File, onProgre
     xhr.onerror = () => reject(new Error('Загрузка оборвалась'))
     xhr.send(file)
   })
-  await request(`/library/${world}/books/${id}/epub`, { method: 'PUT', auth: true, body: { key: target.key } })
+  await request(`/library/${world}/books/${id}/epub`, { method: 'PUT', auth: true, body: { key: target.key, filename: file.name } })
 }
 
 export const deleteEpub = (world: string, id: string) =>

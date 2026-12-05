@@ -100,12 +100,39 @@ function loadData(): Promise<Data> {
     }))
 }
 
-export function Cover({ item, progress, kicker }: { item: Item; progress?: number; kicker?: string | null }) {
+// убранное из «Продолжить чтение»: ключ → когда убрали. Позиция чтения остаётся;
+// книга вернётся в ряд, если её снова открыть (позиция станет свежее).
+const DISMISSED_KEY = 'vantage.library.dismissedReading'
+
+function loadDismissed(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? '{}') as Record<string, number>
+  } catch {
+    return {}
+  }
+}
+
+export function Cover({ item, progress, kicker, onRemove }: { item: Item; progress?: number; kicker?: string | null; onRemove?: () => void }) {
   return (
     <Link to={item.to} className="lh-cover" style={{ '--hue': item.hue } as CSSProperties} title={item.title}>
       {kicker !== undefined && <span className="lh-cover-kicker">{kicker ?? ' '}</span>}
       <span className="lh-cover-img">
         {item.cover ? <Img src={item.cover} alt="" sizeHint={160} loading="lazy" draggable={false} /> : <span className="lh-cover-blank">{item.title}</span>}
+        {onRemove && (
+          <button
+            type="button"
+            className="lh-cover-remove"
+            title="Убрать из «Продолжить чтение»"
+            aria-label="Убрать из «Продолжить чтение»"
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              onRemove()
+            }}
+          >
+            <X />
+          </button>
+        )}
         {progress != null && (
           <span className="lh-progress" aria-label={`Прочитано ${Math.round(progress * 100)}%`}>
             <span style={{ width: `${Math.max(3, progress * 100)}%` }} />
@@ -199,6 +226,16 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
   }
   const [kind, setKind] = useState<Kind>('all')
   const [opened, setOpened] = useState<Set<string>>(() => new Set()) // миры, где развернуты все саги
+  const [dismissed, setDismissed] = useState(loadDismissed)
+  const dismiss = (key: string) => {
+    const next = { ...dismissed, [key]: Date.now() }
+    setDismissed(next)
+    try {
+      localStorage.setItem(DISMISSED_KEY, JSON.stringify(next))
+    } catch {
+      /* приватный режим: уберём до перезагрузки */
+    }
+  }
   const [pick, setPick] = useState('') // мир на общей странице: setting_en в нижнем регистре, '' — все
 
   useEffect(() => {
@@ -262,12 +299,13 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 18)
       .map(([name, n]) => ({ name, n, photo: photos[name] }))
-    return { sagas, rules, worlds, reading: reading.slice(0, 12), authors, total: sagas.reduce((n, s) => n + s.books.length, 0) }
+    return { sagas, rules, worlds, reading, authors, total: sagas.reduce((n, s) => n + s.books.length, 0) }
   }, [data, settingEn, pick])
 
   if (error) return <p className="status-line is-error">Библиотека не загрузилась: {error}</p>
   if (!view) return <p className="status-line">Открываем библиотеку…</p>
 
+  const reading = view.reading.filter((r) => !(dismissed[r.item.key] >= r.at)).slice(0, 12)
   const words = norm(q).split(/\s+/).filter(Boolean)
   const searching = words.length > 0
   const pass = (it: Item) => (kind !== 'readable' || it.readable) && words.every((w) => it.hay.includes(w))
@@ -334,10 +372,10 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
           </section>
         ) : (
           <>
-            {view.reading.length > 0 && kind !== 'rules' && (
+            {reading.length > 0 && kind !== 'rules' && (
               <Row title="Продолжить чтение">
-                {view.reading.map((r) => (
-                  <Cover key={r.item.key} item={r.item} progress={r.share} />
+                {reading.map((r) => (
+                  <Cover key={r.item.key} item={r.item} progress={r.share} onRemove={() => dismiss(r.item.key)} />
                 ))}
               </Row>
             )}

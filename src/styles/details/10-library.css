@@ -123,6 +123,16 @@
 .lh-dot--official { background: var(--gold-3); }
 .lh-dot--fan { background: #b9c1ca; }
 .lh-readable { width: 13px; height: 13px; flex-shrink: 0; color: var(--gold-3); }
+.lh-cover-remove {
+  position: absolute; top: 4px; right: 4px; z-index: 1;
+  display: grid; place-items: center; width: 22px; height: 22px; padding: 0;
+  border: 0; border-radius: 50%; background: rgb(0 0 0 / 0.65); color: #fff; cursor: pointer;
+  opacity: 0; transition: opacity 0.15s;
+}
+.lh-cover-remove svg { width: 13px; height: 13px; }
+.lh-cover:hover .lh-cover-remove, .lh-cover-remove:focus-visible { opacity: 1; }
+.lh-cover-remove:hover { background: rgb(0 0 0 / 0.85); }
+@media (hover: none) { .lh-cover-remove { opacity: 0.85; } }
 .lh-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(0 0 0 / 0.55); }
 .lh-progress > span { display: block; height: 100%; background: var(--gold-3); }
 

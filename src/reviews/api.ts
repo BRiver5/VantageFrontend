@@ -5,7 +5,7 @@
  */
 import { request } from '../api'
 
-export type ReviewEntity = 'items' | 'equipment' | 'spells' | 'creatures' | 'feats' | 'backgrounds' | 'races' | 'subraces' | 'classes' | 'subclasses'
+export type ReviewEntity = 'items' | 'equipment' | 'spells' | 'creatures' | 'feats' | 'backgrounds' | 'races' | 'subraces' | 'classes' | 'subclasses' | 'novels'
 
 export interface RatingSummary {
   average: number | null

@@ -25,6 +25,7 @@ import { Divider } from '../ornaments'
 import { bgUrl } from '../media'
 import { loadNovelPosition } from './novelProgress'
 import { novelPath } from './LibraryHub'
+import { ReviewsPanel } from '../reviews/Reviews'
 
 let settingsPromise: Promise<Setting[]> | null = null
 const loadSettings = () => (settingsPromise ??= getSettings().catch((e: unknown) => ((settingsPromise = null), Promise.reject(e))))
@@ -165,6 +166,8 @@ export default function NovelPage() {
           ))}
         </div>
       </section>
+
+      {book.review_id && <ReviewsPanel key={book.review_id} entity="novels" id={book.review_id} />}
     </section>
   )
 }
@@ -224,7 +227,7 @@ function NovelReadActions({ world, data, readPath, onChanged }: { world: string;
 
   const admin = isAdmin && (
     <>
-      <input ref={fileRef} type="file" accept=".epub,application/epub+zip" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
+      <input ref={fileRef} type="file" accept=".epub,.fb2,.pdf,.zip,application/epub+zip,application/pdf,application/zip" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
       <button type="button" className="read-link" onClick={() => fileRef.current?.click()} disabled={busy != null}>
         {busy != null ? <Loader2 className="spin" aria-hidden="true" /> : <Upload aria-hidden="true" />}
         {busy != null ? `Загрузка ${Math.round(busy * 100)}%` : has ? 'Заменить EPUB' : 'Загрузить EPUB'}
