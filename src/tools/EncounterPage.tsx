@@ -2,11 +2,15 @@
  * Сложность боя: партия героев против выбранных монстров по правилам
  * Руководства мастера 2014 или 2024. Всё живёт в браузере (localStorage).
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { ExternalLink, Minus, Plus, Scale, Skull, Swords, Trash2, UsersRound, X } from 'lucide-react'
-import { formatCR, imageVariant, realImage, splitTitle, type Creature } from '../api'
+import { ChevronDown, CircleHelp, Dices, ExternalLink, Loader2, Minus, Plus, RefreshCw, Scale, Skull, Swords, Trash2, UserRound, UsersRound, X } from 'lucide-react'
+import { formatCR, getOne, getSheet, imageVariant, listMyCharacters, realImage, splitTitle, type Character, type Creature } from '../api'
+import type { EngineWeaponAttack } from '../types/character'
+import { useAuth } from '../auth/AuthContext'
+import { parsePortrait } from '../characters/portrait'
+import { mergeWeaponAttacks } from '../characters/sheetView'
 import { Img } from '../media'
 import { Corners } from '../ornaments'
 import { useGlobalEdition } from '../editions/useEdition'
@@ -15,6 +19,19 @@ import { formatXp, xpForCr } from '../rooms/gm/encounter'
 import { CreaturePicker } from './CreaturePicker'
 import { addToTracker, statblockHref } from './trackerBridge'
 import { rateMeter, type EncounterMeter } from './encounterRules'
+import {
+  attackAvg,
+  heroSnapshot,
+  heroUnit,
+  monsterUnit,
+  seededRng,
+  simulate,
+  typicalHero,
+  verdict,
+  type HeroSnapshot,
+  type SimResult,
+  type Spend,
+} from './combatSim'
 
 const STORAGE_KEY = 'vantage.encounter.v1'
 const MAX_COUNT = 99
@@ -32,7 +49,11 @@ interface MonsterEntry {
 
 interface Saved {
   party: PartyRow[]
+  /** герои из листов персонажей */
+  heroes?: HeroSnapshot[]
   monsters: MonsterEntry[]
+  /** прогноз: тратить ресурсы экономно или всё на этот бой */
+  spend?: Spend
 }
 
 const newId = () => Math.random().toString(36).slice(2, 10)
@@ -42,7 +63,7 @@ const defaultParty = (): PartyRow[] => [{ id: newId(), count: 4, level: 3 }]
 function load(): Saved {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<Saved> | null
-    if (!raw || typeof raw !== 'object') return { party: defaultParty(), monsters: [] }
+    if (!raw || typeof raw !== 'object') return { party: defaultParty(), heroes: [], monsters: [] }
     const party = Array.isArray(raw.party)
       ? raw.party
           .filter((r) => r && typeof r === 'object')
@@ -53,9 +74,12 @@ function load(): Saved {
           .filter((m) => m && typeof m === 'object' && m.creature && typeof m.creature.id === 'string')
           .map((m) => ({ creature: m.creature, count: clamp(m.count, 1, MAX_COUNT) }))
       : []
-    return { party, monsters }
+    const heroes = Array.isArray(raw.heroes)
+      ? raw.heroes.filter((h) => h && typeof h === 'object' && typeof h.characterId === 'string' && typeof h.hp === 'number' && Array.isArray(h.weapons))
+      : []
+    return { party, heroes, monsters, spend: raw.spend === 'all' ? 'all' : 'half' }
   } catch {
-    return { party: defaultParty(), monsters: [] }
+    return { party: defaultParty(), heroes: [], monsters: [] }
   }
 }
 
@@ -76,17 +100,19 @@ export default function EncounterPage() {
 
   const [initial] = useState(load)
   const [party, setParty] = useState<PartyRow[]>(initial.party)
+  const [heroes, setHeroes] = useState<HeroSnapshot[]>(initial.heroes ?? [])
+  const [spend, setSpend] = useState<Spend>(initial.spend ?? 'half')
   const [monsters, setMonsters] = useState<MonsterEntry[]>(initial.monsters)
   const [added, setAdded] = useState<string | null>(null)
   const [sent, setSent] = useState<number | null>(null)
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ party, monsters } satisfies Saved))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ party, heroes, monsters, spend } satisfies Saved))
     } catch {
       // переполненное или запрещённое хранилище — просто без сохранения
     }
-  }, [party, monsters])
+  }, [party, heroes, monsters, spend])
 
   useEffect(() => {
     if (!added) return
@@ -94,9 +120,27 @@ export default function EncounterPage() {
     return () => window.clearTimeout(t)
   }, [added])
 
-  const levels = useMemo(() => party.flatMap((r) => Array<number>(r.count).fill(r.level)), [party])
+  const levels = useMemo(() => [...heroes.map((h) => h.level), ...party.flatMap((r) => Array<number>(r.count).fill(r.level))], [party, heroes])
   const crs = useMemo(() => monsters.flatMap((m) => Array<number | null>(m.count).fill(m.creature.challenge_rating)), [monsters])
   const meter = useMemo(() => rateMeter(edition, levels, crs), [edition, levels, crs])
+
+  // поиск отдаёт урезанные записи — для прогноза нужны действия: дочитываем полный статблок
+  const [full, setFull] = useState<Record<string, Creature>>({})
+  const asked = useRef(new Set<string>())
+  useEffect(() => {
+    for (const m of monsters) {
+      const id = m.creature.id
+      if (id.startsWith('hb:') || m.creature.actions?.length || asked.current.has(id)) continue
+      asked.current.add(id)
+      getOne<Creature>('creatures', id)
+        .then((c) => setFull((map) => ({ ...map, [id]: c })))
+        .catch(() => {
+          // без сети — прогноз по средним для ПО
+        })
+    }
+  }, [monsters])
+
+  const forecast = useMemo(() => buildForecast(heroes, party, monsters, full, spend), [heroes, party, monsters, full, spend])
 
   const editMonsters = (fn: (list: MonsterEntry[]) => MonsterEntry[]) => {
     setMonsters(fn)
@@ -126,6 +170,7 @@ export default function EncounterPage() {
     if (monsters.length && !window.confirm('Убрать всех противников и вернуть партию по умолчанию?')) return
     editMonsters(() => [])
     setParty(defaultParty())
+    setHeroes([])
   }
 
   const editions: Edition[] = ['2014', '2024']
@@ -140,7 +185,7 @@ export default function EncounterPage() {
       <div className="it-layout">
         <aside className="it-add en-side vt-panel" aria-label="Партия и противники">
           <Corners size={16} gold />
-          <PartyPanel party={party} setParty={setParty} heroes={levels.length} />
+          <PartyPanel party={party} setParty={setParty} heroes={heroes} setHeroes={setHeroes} total={levels.length} />
           <h2 className="en-side-title">
             <Skull aria-hidden="true" /> Противники
           </h2>
@@ -166,10 +211,13 @@ export default function EncounterPage() {
               ))}
             </span>
             <span className="it-bar-gap" />
+            <Link to="/tools/encounter/how" className="it-btn" title="Статья: как считаются сложность и прогноз боя">
+              <CircleHelp aria-hidden="true" /> Как это считается
+            </Link>
             <button type="button" className="it-btn is-main" onClick={toTracker} disabled={!monsters.length} title="Добавить всех противников в трекер инициативы">
               <Swords aria-hidden="true" /> В трекер инициативы
             </button>
-            <button type="button" className="it-btn is-danger" onClick={clearAll} title="Очистить" aria-label="Очистить" disabled={!monsters.length && party.length === 1 && party[0].count === 4 && party[0].level === 3}>
+            <button type="button" className="it-btn is-danger" onClick={clearAll} title="Очистить" aria-label="Очистить" disabled={!monsters.length && !heroes.length && party.length === 1 && party[0].count === 4 && party[0].level === 3}>
               <Trash2 aria-hidden="true" />
             </button>
           </div>
@@ -181,6 +229,8 @@ export default function EncounterPage() {
           )}
 
           <Meter meter={meter} />
+
+          {forecast && <Forecast f={forecast} spend={spend} setSpend={setSpend} />}
 
           {monsters.length ? (
             <ul className="en-list">
@@ -217,37 +267,175 @@ export default function EncounterPage() {
 
 /* ---------- партия ---------- */
 
-function PartyPanel({ party, setParty, heroes }: { party: PartyRow[]; setParty: (fn: (p: PartyRow[]) => PartyRow[]) => void; heroes: number }) {
+function PartyPanel({
+  party,
+  setParty,
+  heroes,
+  setHeroes,
+  total,
+}: {
+  party: PartyRow[]
+  setParty: (fn: (p: PartyRow[]) => PartyRow[]) => void
+  heroes: HeroSnapshot[]
+  setHeroes: (fn: (h: HeroSnapshot[]) => HeroSnapshot[]) => void
+  total: number
+}) {
+  const [picking, setPicking] = useState(false)
   const patch = (id: string, p: Partial<PartyRow>) => setParty((list) => list.map((r) => (r.id === id ? { ...r, ...p } : r)))
+  // последняя группа нужна, только пока нет героев из листов
+  const lockLast = party.length === 1 && !heroes.length
   return (
     <div className="it-pane en-party">
       <h2 className="en-side-title">
-        <UsersRound aria-hidden="true" /> Партия <small>героев: {heroes}</small>
+        <UsersRound aria-hidden="true" /> Партия <small>героев: {total}</small>
       </h2>
-      {party.length ? (
-        <ul className="en-party-list">
-          {party.map((r) => (
-            <li key={r.id} className="en-party-row">
-              <Stepper value={r.count} min={1} max={20} label="Число героев" onChange={(count) => patch(r.id, { count })} />
-              <span className="en-party-word">{heroesWord(r.count)} уровня</span>
-              <Stepper value={r.level} min={1} max={20} label="Уровень" onChange={(level) => patch(r.id, { level })} />
-              <button type="button" className="it-icon-btn it-remove" onClick={() => setParty((list) => list.filter((x) => x.id !== r.id))} title="Убрать группу" aria-label="Убрать группу">
+
+      {heroes.length > 0 && (
+        <ul className="en-heroes">
+          {heroes.map((h) => (
+            <li key={h.characterId} className="en-hero">
+              <span className="it-avatar is-hero" aria-hidden="true">
+                {h.image ? <Img src={imageVariant(h.image, 'low')} alt="" loading="lazy" /> : <UserRound />}
+              </span>
+              <span className="en-hero-who">
+                <b>{h.name}</b>
+                <span className="it-meta">
+                  <span>{h.level} ур.</span>
+                  <span>КД {h.ac}</span>
+                  <span>{h.hp} хитов</span>
+                  {!h.classes && <span className="en-stale">обновите из листа</span>}
+                </span>
+              </span>
+              <button type="button" className="it-icon-btn it-remove" onClick={() => setHeroes((list) => list.filter((x) => x.characterId !== h.characterId))} title="Убрать из партии" aria-label={`Убрать ${h.name}`}>
                 <X aria-hidden="true" />
               </button>
             </li>
           ))}
         </ul>
-      ) : (
-        <p className="it-note">Партия пуста — добавьте героев.</p>
       )}
-      <button
-        type="button"
-        className="it-btn en-party-add"
-        onClick={() => setParty((list) => [...list, { id: newId(), count: 1, level: list.length ? list[list.length - 1].level : 3 }])}
-      >
-        <Plus aria-hidden="true" /> Добавить героев другого уровня
-      </button>
+
+      {party.length > 0 && (
+        <ul className="en-party-list">
+          {party.map((r) => (
+            <li key={r.id} className="en-party-row">
+              <span className="en-party-field">
+                <small>{heroesWord(r.count)}</small>
+                <Stepper value={r.count} min={1} max={20} label="Число героев" onChange={(count) => patch(r.id, { count })} />
+              </span>
+              <span className="en-party-field">
+                <small>уровень</small>
+                <Stepper value={r.level} min={1} max={20} label="Уровень" onChange={(level) => patch(r.id, { level })} />
+              </span>
+              <button type="button" className="it-icon-btn it-remove" onClick={() => setParty((list) => list.filter((x) => x.id !== r.id))} title="Убрать группу" aria-label="Убрать группу" disabled={lockLast}>
+                <X aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="en-party-actions">
+        <button type="button" className={`it-btn${picking ? ' is-main' : ''}`} onClick={() => setPicking((v) => !v)} aria-expanded={picking} title="Взять героев из своих листов персонажей">
+          <UserRound aria-hidden="true" /> Мои герои <ChevronDown aria-hidden="true" className={picking ? 'is-flipped' : ''} />
+        </button>
+        <button
+          type="button"
+          className="it-btn"
+          title="Добавить безымянных героев другого уровня"
+          onClick={() => setParty((list) => [...list, { id: newId(), count: 1, level: list.length ? list[list.length - 1].level : (heroes[0]?.level ?? 3) }])}
+        >
+          <Plus aria-hidden="true" /> Группа
+        </button>
+      </div>
+      {picking && <SheetHeroPicker heroes={heroes} setHeroes={setHeroes} />}
     </div>
+  )
+}
+
+/** Свои персонажи: щелчок — в партию, повторный — обновить числа из листа */
+function SheetHeroPicker({ heroes, setHeroes }: { heroes: HeroSnapshot[]; setHeroes: (fn: (h: HeroSnapshot[]) => HeroSnapshot[]) => void }) {
+  const { user, ready } = useAuth()
+  const [chars, setChars] = useState<Character[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!user) return
+    let alive = true
+    listMyCharacters()
+      .then((list) => alive && setChars(list))
+      .catch(() => alive && setError('Не удалось загрузить персонажей'))
+    return () => {
+      alive = false
+    }
+  }, [user])
+
+  const add = async (ch: Character) => {
+    setBusy(ch.id)
+    setError(null)
+    try {
+      const sheet = await getSheet(ch.id)
+      const snap = heroSnapshot({
+        characterId: ch.id,
+        name: ch.character_name,
+        image: parsePortrait(ch.avatar_url).src,
+        level: ch.classes.reduce((n, cl) => n + (cl.level ?? 0), 0),
+        values: sheet.values,
+        attacks: mergeWeaponAttacks(ch.attacks ?? [], sheet.values['char.attacks.weapons'] as EngineWeaponAttack[] | undefined),
+        slots: sheet.slots,
+      })
+      setHeroes((list) => (list.some((h) => h.characterId === ch.id) ? list.map((h) => (h.characterId === ch.id ? snap : h)) : [...list, snap]))
+    } catch {
+      setError('Не удалось прочитать лист персонажа')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  if (!ready) return null
+  if (!user)
+    return (
+      <p className="it-note">
+        <Link to="/login">Войдите</Link>, чтобы взять своих персонажей: уровень, хиты, КД и атаки подтянутся из листа.
+      </p>
+    )
+  if (error) return <p className="it-note is-error">{error}</p>
+  if (!chars) return <p className="it-note">Загружаем…</p>
+  if (!chars.length)
+    return (
+      <p className="it-note">
+        Персонажей пока нет — <Link to="/characters/new">создать героя</Link>.
+      </p>
+    )
+  const inParty = new Set(heroes.map((h) => h.characterId))
+  return (
+    <ul className="it-results en-hero-pick">
+      {chars.map((ch) => {
+        const img = parsePortrait(ch.avatar_url).src
+        const here = inParty.has(ch.id)
+        const level = ch.classes.reduce((n, cl) => n + (cl.level ?? 0), 0)
+        return (
+          <li key={ch.id}>
+            <button type="button" className={`it-result${here ? ' is-here' : ''}`} onClick={() => void add(ch)} disabled={busy === ch.id} title={here ? 'Обновить из листа' : 'В партию'}>
+              <span className="it-avatar is-hero" aria-hidden="true">
+                {img ? <Img src={imageVariant(img, 'low')} alt="" loading="lazy" /> : <UserRound />}
+              </span>
+              <span className="it-result-text">
+                <b>{ch.character_name || 'Без имени'}</b>
+                <small>{here ? 'в партии — обновить из листа' : level ? `${level} уровень` : 'герой'}</small>
+              </span>
+              {busy === ch.id ? (
+                <Loader2 className="it-spin" aria-hidden="true" />
+              ) : here ? (
+                <RefreshCw className="it-result-add" aria-hidden="true" />
+              ) : (
+                <Plus className="it-result-add" aria-hidden="true" />
+              )}
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -380,5 +568,237 @@ function Meter({ meter: m }: { meter: EncounterMeter }) {
         )}
       </dl>
     </section>
+  )
+}
+
+/* ---------- прогноз боя ---------- */
+
+interface HeroLine {
+  key: string
+  name: string
+  sub: string
+  fromSheet: boolean
+  /** учтённые способности */
+  features: string[]
+  dpr: number
+  /** раундов, чтобы в одиночку свалить среднего противника */
+  toKill: number | null
+  down: number
+  hpLeft: number
+}
+
+interface ForecastData {
+  result: SimResult
+  verdict: ReturnType<typeof verdict>
+  heroes: HeroLine[]
+  enemyAc: number
+  enemyHp: number
+  estimated: number
+  monsters: number
+}
+
+const avgOf = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
+
+function buildForecast(heroes: HeroSnapshot[], party: PartyRow[], monsters: MonsterEntry[], full: Record<string, Creature>, spend: Spend): ForecastData | null {
+  const mUnits = monsters.flatMap((m) => {
+    const c = full[m.creature.id] ?? m.creature
+    return Array.from({ length: m.count }, (_, i) => monsterUnit(c, `${c.id}#${i}`, splitTitle(c.name).ru))
+  })
+  const generic = party.flatMap((r) => Array.from({ length: r.count }, (_, i) => ({ r, unit: typicalHero(r.level, `g:${r.id}#${i}`, `Герой ${r.level} ур.`) })))
+  if (!mUnits.length || (!heroes.length && !generic.length)) return null
+  const enemyAc = avgOf(mUnits.map((u) => u.ac))
+  const enemyHp = avgOf(mUnits.map((u) => u.hp))
+  const sheetUnits = heroes.map((h) => heroUnit(h, `c:${h.characterId}`, enemyAc, spend))
+  const hUnits = [...sheetUnits, ...generic.map((g) => g.unit)]
+  // больше бойцов — меньше прогонов, чтобы не подвешивать страницу
+  const n = hUnits.length + mUnits.length
+  const runs = Math.max(200, Math.min(2000, Math.floor(120000 / (n * n))))
+  const result = simulate(hUnits, mUnits, runs, seededRng(n * 7919 + Math.round(enemyHp)))
+  const byKey = new Map(result.heroes.map((h) => [h.key, h]))
+  const toKill = (dpr: number) => (dpr > 0 ? Math.ceil(enemyHp / dpr) : null)
+
+  const lines: HeroLine[] = heroes.map((h, i) => {
+    const u = sheetUnits[i]
+    const o = byKey.get(u.key)
+    const dpr = o?.dpr ?? 0
+    const atk = u.attacks[0]
+    const how = atk ? `${u.attacks.length > 1 ? `${u.attacks.length}×` : ''}${atk.bonus >= 0 ? '+' : ''}${atk.bonus}, ~${Math.round(attackAvg(atk))} урона` : ''
+    return {
+      key: u.key,
+      name: h.name,
+      sub: `${h.level} ур. · КД ${h.ac} · ${h.hp} хитов${how ? ` · ${how}` : ''}`,
+      fromSheet: true,
+      features: u.features,
+      dpr,
+      toKill: toKill(dpr),
+      down: o?.down ?? 0,
+      hpLeft: o?.hpLeft ?? 1,
+    }
+  })
+  for (const r of party) {
+    const group = generic.filter((g) => g.r.id === r.id)
+    if (!group.length) continue
+    const outs = group.map((g) => byKey.get(g.unit.key))
+    const u = group[0].unit
+    const dpr = avgOf(outs.map((o) => o?.dpr ?? 0))
+    lines.push({
+      key: `g:${r.id}`,
+      name: r.count > 1 ? `${r.count} ${heroesWord(r.count)} ${r.level} ур.` : `Герой ${r.level} ур.`,
+      sub: `типичный: КД ${u.ac} · ${u.hp} хитов`,
+      fromSheet: false,
+      features: [],
+      dpr,
+      toKill: toKill(dpr),
+      down: avgOf(outs.map((o) => o?.down ?? 0)),
+      hpLeft: avgOf(outs.map((o) => o?.hpLeft ?? 1)),
+    })
+  }
+  return { result, verdict: verdict(result), heroes: lines, enemyAc, enemyHp, estimated: mUnits.filter((u) => !u.parsed).length, monsters: mUnits.length }
+}
+
+const percent = (x: number) => `${Math.round(x * 100)}%`
+/** для подписи: крайние значения не округляем до «0%» и «100%» — так не бывает */
+const chance = (x: number) => (x <= 0 ? '0%' : x < 0.01 ? '<1%' : x >= 1 ? '100%' : x > 0.99 ? '>99%' : percent(x))
+const one = (x: number) => x.toLocaleString('ru-RU', { maximumFractionDigits: 1 })
+
+/** Риск для одного героя словами */
+function riskLabel(down: number): { label: string; tone: 1 | 2 | 3 | 4 } {
+  if (down < 0.1) return { label: 'в безопасности', tone: 1 }
+  if (down < 0.35) return { label: 'может упасть', tone: 2 }
+  if (down < 0.65) return { label: 'в опасности', tone: 3 }
+  return { label: 'скорее всего упадёт', tone: 4 }
+}
+
+function Forecast({ f, spend, setSpend }: { f: ForecastData; spend: Spend; setSpend: (s: Spend) => void }) {
+  const r = f.result
+  return (
+    <section className={`en-forecast vt-panel en-tone-${f.verdict.tone}`} aria-label="Прогноз боя">
+      <Corners size={18} gold />
+      <header className="en-fc-head">
+        <h2 className="en-side-title">
+          <Dices aria-hidden="true" /> Прогноз боя
+        </h2>
+        <span className="it-seg" role="radiogroup" aria-label="Ресурсы героев">
+          <button type="button" role="radio" aria-checked={spend === 'half'} className={spend === 'half' ? 'is-on' : ''} onClick={() => setSpend('half')} title="Половина ячеек, кары и ци — бой не последний за день">
+            Экономно
+          </button>
+          <button type="button" role="radio" aria-checked={spend === 'all'} className={spend === 'all' ? 'is-on' : ''} onClick={() => setSpend('all')} title="Все ячейки, кара и ци — на этот бой">
+            Всё на бой
+          </button>
+        </span>
+        <span className="en-verdict-label" aria-live="polite">
+          {f.verdict.label}
+        </span>
+      </header>
+
+      <FcOdds r={r} />
+
+      <dl className="en-stats">
+        <div>
+          <dt>Урон партии</dt>
+          <dd>
+            {one(r.partyDpr)} <small>за раунд по КД {one(f.enemyAc)}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Урон противников</dt>
+          <dd>
+            {one(r.enemyDpr)} <small>за раунд</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Длится</dt>
+          <dd>
+            ~{one(r.rounds)} <small>раунда</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Падает героев</dt>
+          <dd>
+            {one(r.downs)} <small>в среднем</small>
+          </dd>
+        </div>
+      </dl>
+
+      <ul className="en-fc-heroes">
+        {f.heroes.map((h) => {
+          const risk = riskLabel(h.down)
+          return (
+            <li key={h.key} className={`en-fc-hero en-tone-${risk.tone}`}>
+              <span className="en-fc-who">
+                <b>
+                  {h.name}
+                  {!h.fromSheet && <i className="it-own">без листа</i>}
+                </b>
+                <small>{h.sub}</small>
+                {h.features.length > 0 && (
+                  <span className="en-fc-feats">
+                    {h.features.map((x) => (
+                      <i key={x}>{x}</i>
+                    ))}
+                  </span>
+                )}
+              </span>
+              <span className="en-fc-num" title="Средний урон за ход в разыгранных боях: оружие, способности и заклинания">
+                <small>урон/раунд</small>
+                <b>{one(h.dpr)}</b>
+              </span>
+              <span className="en-fc-num" title="Сколько раундов нужно в одиночку на среднего противника">
+                <small>на врага</small>
+                <b>{h.toKill ? `${h.toKill} р.` : '—'}</b>
+              </span>
+              <span className="en-fc-risk" title={`${risk.label[0].toUpperCase()}${risk.label.slice(1)}: падает до 0 хитов в ${percent(h.down)} боёв`}>
+                <small>шанс упасть</small>
+                <span className="en-fc-meter" role="img" aria-label={`Шанс упасть ${chance(h.down)}`}>
+                  <i style={{ width: percent(h.down) }} />
+                </span>
+                <b>{chance(h.down)}</b>
+                <em>{risk.label} · в среднем остаётся {percent(h.hpLeft)} хитов</em>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+
+      <p className="it-note">
+        Разыграно боёв: {r.runs.toLocaleString('ru-RU')}. Броски к20 против КД, криты, герои добивают раненых, противники бьют случайного героя. У героев
+        из листа — основные способности классов и урон заклинаниями из ячеек (по площади задевают до трёх врагов). Не учтены
+        лечение, контроль, особые способности монстров, тактика и местность — это ориентир, а не приговор.{' '}
+        <Link to="/tools/encounter/how" className="en-help-link">
+          Подробнее, как это считается
+        </Link>
+        {f.estimated > 0 && ` Атаки ${f.estimated} из ${f.monsters} противников не прочитались из статблока — взяты средние для их ПО.`}
+      </p>
+    </section>
+  )
+}
+
+/** Исходы одной шкалой: победа без потерь, победа с упавшими, затяжной бой, гибель партии */
+function FcOdds({ r }: { r: SimResult }) {
+  const parts = [
+    { key: 'clean', label: 'Без потерь', value: r.clean },
+    { key: 'win', label: 'С упавшими', value: r.win - r.clean },
+    { key: 'stall', label: 'Затяжной', value: Math.max(0, 1 - r.win - r.wipe) },
+    { key: 'wipe', label: 'Гибель партии', value: r.wipe },
+  ]
+  return (
+    <div className="en-fc-odds">
+      <div className="en-fc-win">
+        Победа <b>{chance(r.win)}</b>
+      </div>
+      <span className="en-fc-bar" role="img" aria-label={parts.map((p) => `${p.label} ${chance(p.value)}`).join(', ')}>
+        {parts.map((p) => (p.value > 0 ? <i key={p.key} className={`is-${p.key}`} style={{ flexGrow: p.value }} title={`${p.label}: ${chance(p.value)}`} /> : null))}
+      </span>
+      <ul className="en-fc-legend">
+        {parts
+          .filter((p) => p.key !== 'stall' || p.value >= 0.005)
+          .map((p) => (
+            <li key={p.key} className={`is-${p.key}`}>
+              <i aria-hidden="true" />
+              {p.label} <b>{chance(p.value)}</b>
+            </li>
+          ))}
+      </ul>
+    </div>
   )
 }

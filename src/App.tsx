@@ -39,6 +39,7 @@ import DiceRoller from './dice/DiceRoller'
 import InitiativePage from './initiative/InitiativePage'
 import ToolsPage from './tools/ToolsPage'
 import EncounterPage from './tools/EncounterPage'
+import EncounterGuidePage from './tools/EncounterGuidePage'
 import GeneratorsPage from './tools/GeneratorsPage'
 import FavoritesPage from './favorites/FavoritesPage'
 import { FavoritesSync } from './favorites/FavoriteStar'
@@ -97,7 +98,9 @@ export default function App() {
             <Route path="/tools" element={<ToolsPage />} />
             <Route path="/tools/initiative" element={<InitiativePage />} />
             <Route path="/tools/encounter" element={<EncounterPage />} />
+            <Route path="/tools/encounter/how" element={<EncounterGuidePage />} />
             <Route path="/tools/generators" element={<GeneratorsPage />} />
+            <Route path="/tools/generators/:genId" element={<GeneratorsPage />} />
             <Route path="/favorites" element={<FavoritesPage />} />
             <Route path="/homebrew" element={<HomebrewPage />} />
             <Route path="/homebrew/new/:kind" element={<HomebrewEditPage />} />

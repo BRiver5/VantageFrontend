@@ -3,6 +3,7 @@ import {
   EMPTY_ENCOUNTER,
   addCombatants,
   applyHp,
+  concentrationDc,
   endCombat,
   nextTurn,
   parseInit,
@@ -170,5 +171,23 @@ describe('3D-кости и ячейки', () => {
     expect(toggleSlot(c, 0, 2).hero?.slots?.[0].used).toBe(3)
     expect(toggleSlot(c, 0, 0).hero?.slots?.[0].used).toBe(0)
     expect(toggleSlot(c, 5, 0)).toBe(c)
+  })
+})
+
+describe('концентрация', () => {
+  const base = { id: 'a', name: 'Маг', side: 'monster' as const, init: 10, bonus: 0, hp: 20, maxHp: 20, temp: 0, ac: 12, concentration: true }
+  it('СЛ: 10 или половина урона, не больше 30', () => {
+    expect(concentrationDc(7)).toBe(10)
+    expect(concentrationDc(22)).toBe(11)
+    expect(concentrationDc(23)).toBe(11)
+    expect(concentrationDc(90)).toBe(30)
+  })
+  it('урон не снимает концентрацию, пока хиты больше нуля', () => {
+    expect(applyHp(base, -5).concentration).toBe(true)
+  })
+  it('на 0 хитов концентрация обрывается', () => {
+    const c = applyHp(base, -25)
+    expect(c.hp).toBe(0)
+    expect(c.concentration).toBe(false)
   })
 })

@@ -93,6 +93,7 @@ export function CreaturePicker({ onPick, options, status }: { onPick: (c: Creatu
       </label>
 
       <div className="it-opts">
+        <span className="it-opts-label">Сколько</span>
         <span className="it-stepper" aria-label="Сколько добавить">
           <button type="button" onClick={() => setCount((n) => Math.max(1, n - 1))} aria-label="Меньше">
             <Minus aria-hidden="true" />

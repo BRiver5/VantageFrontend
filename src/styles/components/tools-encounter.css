@@ -12,7 +12,7 @@
 
 /* ---------- левая колонка ---------- */
 
-.en-side { position: static; max-height: none; overflow: visible; }
+.en-side { position: relative; top: auto; max-height: none; overflow: visible; }
 .en-side .it-pane { overflow: visible; }
 .en-side > .it-pane:last-child .it-results { max-height: 50vh; overflow-y: auto; }
 
@@ -34,17 +34,58 @@
 .en-side { padding-top: var(--space-2); }
 
 .en-party-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.en-party-row { display: flex; align-items: center; gap: 6px; }
-.en-party-word { font-size: 0.88rem; color: var(--text); white-space: nowrap; }
-.en-party-row .it-stepper button { width: 26px; height: 28px; }
+/* группа героев: «героев» и «уровень» подписаны над счётчиками, всё в одной рамке */
+.en-party-row {
+  --cut: 8px;
+  --row-shape: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: var(--space-2);
+  padding: 8px 8px 8px 12px;
+  clip-path: var(--row-shape);
+  background: rgb(var(--silver-2-rgb) / 0.22);
+}
+.en-party-row::before { content: ''; position: absolute; inset: 1px; z-index: -1; clip-path: var(--row-shape); background: linear-gradient(180deg, var(--bg-2), var(--bg-1)); }
+.en-party-field { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.en-party-field small { color: var(--text-muted); font: 600 0.68rem var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; }
+.en-party-row .it-stepper { padding: 0 4px; }
+.en-party-row .it-stepper button { width: 24px; height: 30px; }
 .en-party-row .it-stepper b { min-width: 26px; }
-.en-party-row .it-remove { margin-left: auto; }
-.en-party-add { align-self: flex-start; }
+.en-party-row .it-remove { grid-area: auto; align-self: center; }
+.en-party-row .it-remove:disabled { opacity: 0.3; cursor: default; }
+.en-party-row .it-remove, .en-hero .it-remove { grid-area: auto; }
+
+/* герои из листов: портрет, имя, уровень/КД/хиты */
+.en-heroes { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.en-hero {
+  --cut: 8px;
+  --row-shape: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 8px;
+  clip-path: var(--row-shape);
+  background: linear-gradient(160deg, rgb(var(--gold-2-rgb) / 0.55), rgb(var(--gold-2-rgb) / 0.12) 50%, rgb(var(--gold-2-rgb) / 0.4));
+}
+.en-hero::before { content: ''; position: absolute; inset: 1px; z-index: -1; clip-path: var(--row-shape); background: linear-gradient(180deg, var(--bg-2), var(--bg-1)); }
+.en-hero .it-avatar { width: 34px; height: 34px; }
+.en-hero-who { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.en-hero-who > b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.en-party-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.en-party-actions .it-btn { flex: 1 1 auto; justify-content: center; }
+.en-party-actions .is-flipped { transform: rotate(180deg); }
+.en-hero-pick { margin-top: 6px; max-height: 280px; overflow-y: auto; }
 .en-page .it-stepper button:disabled { opacity: 0.35; cursor: default; }
 
 /* ---------- панель действий ---------- */
 
-.en-bar { position: static; backdrop-filter: none; }
+.en-bar { position: relative; top: auto; }
 .en-page .it-added a { color: var(--gold-3); text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---------- шкала ---------- */
@@ -66,11 +107,10 @@
   position: relative;
   height: 16px;
   margin: 10px 0 6px;
-  background: rgb(var(--bg-0-rgb) / 0.8);
-  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.2);
   overflow: visible;
 }
-.en-track { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); }
+/* фон — в форме самой шкалы (стрелки на концах), без прямоугольной рамки поверх */
+.en-track { position: absolute; inset: 0; overflow: hidden; background: rgb(var(--bg-0-rgb) / 0.8); clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); }
 .en-seg { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--tone) 55%, transparent); }
 .en-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--parchment); opacity: 0.75; }
 .en-marker {
@@ -106,6 +146,88 @@
 .en-stats dt { color: var(--text-muted); font: 600 0.72rem var(--font-display); text-transform: uppercase; letter-spacing: 0.1em; }
 .en-stats dd { margin: 2px 0 0; color: var(--gold-3); font: 700 1.2rem var(--font-display); font-variant-numeric: tabular-nums; }
 .en-stats small { color: var(--text-muted); font: 400 0.8rem var(--font-body); letter-spacing: 0; text-transform: none; }
+
+/* ---------- прогноз боя ---------- */
+
+.en-forecast { --cut: 16px; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-5) var(--space-6); }
+.en-fc-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px var(--space-3); }
+.en-fc-head .en-side-title { padding: 0; margin: 0; }
+.en-fc-head .en-verdict-label { font-size: clamp(1.3rem, 4vw, 1.7rem); }
+
+.en-fc-odds { display: flex; flex-direction: column; gap: 8px; }
+.en-fc-win { color: var(--text-muted); font: 600 0.78rem var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; }
+.en-fc-win b { margin-left: 6px; color: var(--tone); font: 700 1.6rem var(--font-display); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.en-fc-bar {
+  display: flex;
+  height: 16px;
+  overflow: hidden;
+  background: rgb(var(--bg-0-rgb) / 0.8);
+  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.2);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+}
+/* доли без округления: части делят всю шкалу (flex-grow = вероятность), без пустого хвоста */
+.en-fc-bar i { display: block; flex: 0 0 0; height: 100%; transition: flex-grow 0.3s ease; }
+/* цвета исходов: зелёный — без потерь, жёлтый — с упавшими, серый — затяжной, красный — гибель */
+.en-fc-odds .is-clean { --c: var(--success); }
+.en-fc-odds .is-win { --c: #e3b341; }
+.en-fc-odds .is-stall { --c: var(--silver-2); }
+.en-fc-odds .is-wipe { --c: var(--danger); }
+.en-fc-bar i { background: linear-gradient(180deg, color-mix(in srgb, var(--c) 85%, white), var(--c)); }
+.en-fc-bar i + i { box-shadow: inset 1px 0 0 rgb(var(--bg-0-rgb) / 0.8); }
+.en-fc-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px var(--space-4); color: var(--text-muted); font-size: 0.85rem; }
+.en-fc-legend li { display: flex; align-items: center; gap: 6px; }
+.en-fc-legend i { width: 9px; height: 9px; background: var(--c); transform: rotate(45deg); }
+.en-fc-legend b { color: var(--gold-3); font: 700 1rem var(--font-display); font-variant-numeric: tabular-nums; }
+
+.en-fc-heroes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.en-fc-hero {
+  --cut: 10px;
+  --row-shape: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto minmax(150px, 190px);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  clip-path: var(--row-shape);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 55%, transparent), rgb(var(--silver-1-rgb) / 0.12) 50%, rgb(var(--silver-1-rgb) / 0.35));
+}
+.en-fc-hero::before { content: ''; position: absolute; inset: 1px; z-index: -1; clip-path: var(--row-shape); background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.97), rgb(var(--bg-1-rgb) / 0.97)); }
+.en-fc-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.en-fc-who > b { display: flex; align-items: center; gap: 6px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.en-fc-who > small { color: var(--text-muted); font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.en-fc-hero { align-items: start; }
+.en-fc-num, .en-fc-risk { align-self: center; }
+.en-fc-num, .en-fc-risk { display: flex; flex-direction: column; gap: 2px; }
+.en-fc-num { align-items: center; min-width: 64px; }
+.en-fc-num small, .en-fc-risk small { color: var(--text-muted); font: 600 0.66rem var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.en-fc-num b { color: var(--gold-3); font: 700 1.05rem var(--font-display); font-variant-numeric: tabular-nums; }
+.en-fc-risk { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; row-gap: 2px; }
+.en-fc-risk small { grid-column: 1 / -1; }
+.en-fc-risk b { color: var(--tone); font: 700 1.05rem var(--font-display); font-variant-numeric: tabular-nums; min-width: 3.5ch; text-align: right; }
+.en-fc-risk em { grid-column: 1 / -1; color: var(--tone); font-size: 0.72rem; font-style: normal; line-height: 1.3; }
+/* шкала риска: заполнение — шанс упасть, цвет — оценка */
+.en-fc-meter { height: 6px; background: rgb(var(--bg-0-rgb) / 0.8); box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.2); clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); }
+.en-fc-meter i { display: block; height: 100%; min-width: 2px; background: var(--tone); }
+.en-fc-feats { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.en-fc-feats i {
+  padding: 1px 8px;
+  font: 600 0.68rem var(--font-display);
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: var(--gold-3);
+  background: rgb(var(--gold-2-rgb) / 0.12);
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+.en-fc-head { align-items: center; }
+.en-fc-head .it-seg { margin-right: auto; }
+.en-stale { color: #e8853a; }
+.en-forecast > .it-note { font-size: 0.8rem; line-height: 1.5; margin: 0; }
+
+/* ссылка на статью «Как это считается» */
+.en-help-link { color: var(--gold-3); text-decoration: underline; text-underline-offset: 2px; }
+.en-help-link:hover { color: var(--gold-4); }
 
 /* ---------- противники ---------- */
 
@@ -154,4 +276,7 @@
   .en-mon > .it-stepper { grid-area: step; justify-self: start; }
   .en-mon-xp { grid-area: xp; }
   .en-mon > .it-remove { grid-area: remove; }
+  .en-forecast { padding: var(--space-4); }
+  .en-fc-hero { grid-template-columns: 1fr 1fr; row-gap: 6px; }
+  .en-fc-who, .en-fc-risk { grid-column: 1 / -1; }
 }

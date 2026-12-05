@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -37,6 +38,7 @@ import {
   addCombatants,
   applyHp,
   applyRolls,
+  concentrationDc,
   d20,
   endCombat,
   isDown,
@@ -191,6 +193,8 @@ export default function InitiativePage() {
 
 function Row({ c, active, update, rolling, onRoll }: { c: Combatant; active: boolean; update: Update; rolling: boolean; onRoll: () => void }) {
   const [hpText, setHpText] = useState('')
+  /** СЛ спасброска концентрации после последнего урона; null — проверки нет */
+  const [concCheck, setConcCheck] = useState<number | null>(null)
   const [initText, setInitText] = useState(c.init === null ? '' : String(c.init))
   const rowRef = useRef<HTMLLIElement>(null)
 
@@ -207,6 +211,8 @@ function Row({ c, active, update, rolling, onRoll }: { c: Combatant; active: boo
     const n = amount()
     if (!n) return
     set((x) => (kind === 'temp' ? setTemp(x, n) : applyHp(x, kind === 'damage' ? -n : n)))
+    // урон по концентрирующемуся — напомнить спасбросок; на 0 хитов концентрация и так оборвётся
+    if (kind === 'damage' && c.concentration) setConcCheck(applyHp(c, -n).hp > 0 ? concentrationDc(n) : null)
     setHpText('')
   }
   const onHpKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
@@ -278,7 +284,42 @@ function Row({ c, active, update, rolling, onRoll }: { c: Combatant; active: boo
           {c.cr != null && <span title="Показатель опасности">ПО {formatCR(c.cr)}</span>}
           {h?.passive != null && <span title="Пассивная Внимательность">ПВ {h.passive}</span>}
           {h?.dc != null && <span title="СЛ спасброска от заклинаний">СЛ {h.dc}</span>}
+          <button
+            type="button"
+            className={`it-conc${c.concentration ? ' is-on' : ''}`}
+            aria-pressed={!!c.concentration}
+            onClick={() => {
+              set({ concentration: !c.concentration })
+              setConcCheck(null)
+            }}
+            title={c.concentration ? 'Поддерживает концентрацию — нажмите, чтобы снять' : 'Отметить концентрацию на заклинании'}
+          >
+            <span className="it-conc-box" aria-hidden="true">
+              {c.concentration && <Check />}
+            </span>
+            Концентрация
+          </button>
         </span>
+        {concCheck != null && c.concentration && (
+          <span className="it-conc-check" role="status">
+            <span title={`Чтобы удержать концентрацию — спасбросок Телосложения со СЛ ${concCheck}: 10 или половина урона, если больше`}>
+              Спасбросок <b>Тел</b> СЛ <b>{concCheck}</b>
+            </span>
+            <button type="button" onClick={() => setConcCheck(null)}>
+              Удержал
+            </button>
+            <button
+              type="button"
+              className="is-lost"
+              onClick={() => {
+                set({ concentration: false })
+                setConcCheck(null)
+              }}
+            >
+              Сбита
+            </button>
+          </span>
+        )}
         {!!h?.slots?.length && (
           <span className="it-slots" aria-label="Ячейки заклинаний">
             {h.slots.map((s, pool) => (

@@ -183,6 +183,7 @@
 .it-search input { width: 100%; padding: 10px 34px; font-size: 0.95rem; }
 
 .it-opts { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.it-opts-label { color: var(--text-muted); font: 600 0.7rem var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; }
 
 /* счётчик «×N»: шестигранник с кнопками по краям */
 .it-stepper {
@@ -457,6 +458,43 @@
   font-size: 0.85rem;
 }
 .it-page .it-meta input:hover { border-color: rgb(var(--silver-2-rgb) / 0.22); }
+
+/* концентрация: галочка в шестиугольнике; включена — золотом */
+.it-conc { display: inline-flex; align-items: center; gap: 5px; padding: 1px 2px; border: 0; background: none; color: var(--text-muted); font: inherit; cursor: pointer; }
+.it-conc:hover { color: var(--text); }
+.it-conc-box {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 18px;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: rgb(var(--silver-2-rgb) / 0.35);
+  position: relative;
+}
+.it-conc-box::before { content: ''; position: absolute; inset: 1.5px; clip-path: inherit; background: var(--bg-1); }
+.it-conc-box svg { position: relative; width: 11px; height: 11px; stroke-width: 3.5; color: var(--bg-0); }
+.it-conc.is-on { color: var(--gold-3); font-weight: 600; }
+.it-conc.is-on .it-conc-box { background: linear-gradient(180deg, var(--gold-4), var(--gold-2)); }
+.it-conc.is-on .it-conc-box::before { display: none; }
+.it-conc:focus-visible { outline: 1px solid var(--gold-3); outline-offset: 2px; }
+
+/* напоминание о спасброске концентрации после урона */
+.it-conc-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-left: 2px solid var(--gold-2);
+  background: linear-gradient(90deg, rgb(var(--gold-2-rgb) / 0.16), transparent);
+  color: var(--text);
+  font-size: 0.8rem;
+}
+.it-conc-check b { color: var(--gold-3); }
+.it-conc-check button { padding: 1px 8px; border: 1px solid rgb(var(--gold-2-rgb) / 0.45); background: rgb(var(--bg-0-rgb) / 0.5); color: var(--gold-3); font: 600 0.75rem var(--font-body); cursor: pointer; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.it-conc-check button:hover { background: rgb(var(--gold-2-rgb) / 0.2); }
+.it-conc-check button.is-lost { border-color: rgb(224 112 112 / 0.5); color: var(--danger); }
 .it-link { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; color: var(--text-muted); }
 .it-link:hover, .it-link:focus-visible { outline: none; color: var(--gold-4); }
 .it-link svg { width: 13px; height: 13px; }
@@ -535,7 +573,7 @@
 
 @media (max-width: 980px) {
   .it-layout { grid-template-columns: minmax(0, 1fr); }
-  .it-add { position: static; max-height: none; }
+  .it-add { position: relative; top: auto; max-height: none; }
   .it-add .it-pane { max-height: 50vh; }
 }
 

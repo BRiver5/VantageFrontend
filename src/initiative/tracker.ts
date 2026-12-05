@@ -26,6 +26,8 @@ export interface Combatant {
   cr?: number | null
   /** герой из листа: то, что мастеру нужно видеть в бою */
   hero?: HeroInfo
+  /** поддерживает концентрацию на заклинании */
+  concentration?: boolean
 }
 
 /** Ячейка заклинаний героя: pact — ячейки договора колдуна */
@@ -110,8 +112,16 @@ export function applyHp(c: Combatant, amount: number): Combatant {
   if (amount > 0) return { ...c, hp: Math.min(c.maxHp, Math.max(0, c.hp) + amount) }
   const dmg = -amount
   const fromTemp = Math.min(c.temp, dmg)
-  return { ...c, temp: c.temp - fromTemp, hp: Math.max(0, c.hp - (dmg - fromTemp)) }
+  const hp = Math.max(0, c.hp - (dmg - fromTemp))
+  // на 0 хитов существо недееспособно — концентрация обрывается
+  return { ...c, temp: c.temp - fromTemp, hp, ...(hp === 0 && c.concentration ? { concentration: false } : {}) }
 }
+
+/**
+ * СЛ спасброска Телосложения, чтобы удержать концентрацию после урона: 10 или половина урона,
+ * если она больше (по правилам 2024 — не больше 30). Урон, поглощённый временными хитами, тоже считается.
+ */
+export const concentrationDc = (damage: number) => Math.min(30, Math.max(10, Math.floor(Math.max(0, damage) / 2)))
 
 /** Временные хиты не складываются: остаётся большее */
 export const setTemp = (c: Combatant, temp: number): Combatant => ({ ...c, temp: Math.max(c.temp, Math.max(0, Math.floor(temp))) })
