@@ -173,15 +173,16 @@ export function demoSceneMap(set: BiomeSet | null, base: Partial<BattleMap>): Pa
   const bushes = find(set, ['objects/'], /bush|fern|plant|grass|flower/i)
   const rocks = find(set, ['objects/'], /rock|stone|boulder/i)
   const objects: MapObject[] = []
+  // рощи у краёв, но внутри карты: крона в 3–5 клеток не должна торчать за край
   const edges: Pt[] = [
-    { x: W * 0.06, y: H * 0.1 },
-    { x: W * 0.5, y: H * 0.06 },
-    { x: W * 0.8, y: H * 0.1 },
-    { x: W * 0.95, y: H * 0.6 },
-    { x: W * 0.62, y: H * 0.92 },
-    { x: W * 0.05, y: H * 0.55 },
+    { x: W * 0.1, y: H * 0.15 },
+    { x: W * 0.5, y: H * 0.12 },
+    { x: W * 0.84, y: H * 0.14 },
+    { x: W * 0.9, y: H * 0.62 },
+    { x: W * 0.62, y: H * 0.86 },
+    { x: W * 0.08, y: H * 0.55 },
   ]
-  for (const c of edges) objects.push(...scatter(c, CELL * 2.4, 6, trees, CELL, rnd))
+  for (const c of edges) objects.push(...scatter(c, CELL * 1.8, 5, trees, CELL, rnd))
   for (let i = 0; i < 6; i++) objects.push(...scatter({ x: W * (0.15 + rnd() * 0.7), y: H * (0.15 + rnd() * 0.7) }, CELL * 1.2, 3, bushes, CELL, rnd))
   // валун закрывает обзор и свет; ящик низкий — поверх видно
   const boulderAt = { x: W * 0.36, y: H * 0.55 }
