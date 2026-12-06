@@ -125,10 +125,12 @@ async function setFromPack(slug: string): Promise<BiomeSet | null> {
 
 /** Биом по умолчанию: «Summer» первого семейства, иначе первый. */
 export function defaultBiome(items: BiomeInfo[]): BiomeInfo | null {
-  return items.find((b) => b.family === 'biomes' && b.label.toLowerCase() === 'summer') ?? items[0] ?? null
+  // новые паки биомов полнее: в них есть полосы троп (path_1…3)
+  const summer = (fam: string) => items.find((b) => b.family === fam && /^summer( new)?$/i.test(b.label))
+  return summer('biomes2') ?? summer('biomes') ?? items[0] ?? null
 }
 
-type AssetRef = { id: string; urls: { original: string; medium?: string | null }; data?: BiomeAsset['data']; width_px?: number | null; height_px?: number | null }
+type AssetRef = { id: string; kind?: string; urls: { original: string; medium?: string | null }; data?: BiomeAsset['data']; width_px?: number | null; height_px?: number | null }
 const byId = new Map<string, Promise<AssetRef | null>>()
 function assetById(id: string): Promise<AssetRef | null> {
   let p = byId.get(id)
@@ -143,10 +145,33 @@ export interface Resolved {
   url: string
   /** размер тайла (тайлящиеся текстуры) */
   tile_px?: number
+  /** сколько клеток карты задумано на одну плитку (по ppc исходника) */
+  cells?: number
   /** высота полосы пути */
   strip_h?: number
   w?: number | null
   h?: number | null
+  /** полоса вдоль пути (ассет-лента); иначе тайлящаяся земля — путь рисуется процедурным краем */
+  strip?: boolean
+}
+
+/** клеток на плитку по данным импорта: исходные пиксели / пикселей на клетку */
+export function cellsPerTile(data: BiomeAsset['data']): number | undefined {
+  const src = Array.isArray(data?.src_px) ? Number((data.src_px as unknown[])[0]) : NaN
+  const ppc = Number(data?.ppc)
+  return src > 0 && ppc > 0 ? src / ppc : undefined
+}
+
+const STRIP = (key: string | null, data: BiomeAsset['data']) => !!(key?.startsWith('paths/') || data?.mode === 'path' || data?.strip_h)
+
+/** Края обрывов и уступов среди полос путей (SEASON_dirt_*, SEASON_rock_*): для террас и скал, не для троп. */
+export const isCliffStrip = (key: string): boolean => !/trail/i.test(key) && /(^|\/)SEASON_|cliff|ledge/i.test(key)
+
+/** Грунт путей без выбранной текстуры: dirt_base биома, если есть. */
+export function defaultDirt(set: BiomeSet | null): string | null {
+  const keys = Object.keys(set?.assets ?? {})
+  const pref = ['terrain/dirt_base', 'patterns/normal/dirt_base', 'terrain/dirt_texture', 'terrain/ch_dirty', 'patterns/normal/sand_base', 'terrain/sand_texture']
+  return pref.find((k) => keys.includes(k)) ?? keys.filter((k) => /^(terrain|patterns)\//.test(k) && /dirt|sand|mud/.test(k)).sort()[0] ?? null
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -155,10 +180,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export async function resolveRef(ref: string | null | undefined, biome: BiomeSet | null): Promise<Resolved | null> {
   if (!ref) return null
   const b = biome?.assets[ref]
-  if (b) return { url: b.urls.original, tile_px: b.data?.tile_px, strip_h: b.data?.strip_h, w: b.w, h: b.h }
+  if (b) return { url: b.urls.original, tile_px: b.data?.tile_px, cells: cellsPerTile(b.data), strip_h: b.data?.strip_h, w: b.w, h: b.h, strip: STRIP(ref, b.data) }
   if (!UUID.test(ref)) return null
   const a = await assetById(ref)
-  return a ? { url: a.urls.original, tile_px: a.data?.tile_px, strip_h: a.data?.strip_h, w: a.width_px, h: a.height_px } : null
+  return a ? { url: a.urls.original, tile_px: a.data?.tile_px, cells: cellsPerTile(a.data), strip_h: a.data?.strip_h, w: a.width_px, h: a.height_px, strip: a.kind === 'wall_texture' || STRIP(null, a.data) } : null
 }
 
 /** Ключ биома ассета по его data.source («textures/objects/x.png» → «objects/x»). */

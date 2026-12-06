@@ -4,19 +4,56 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { assetThumb, assetTitle, searchAssets, type Asset } from '../maps/assets'
-import type { BiomeSet } from '../scene/biome'
+import { isCliffStrip, type BiomeSet } from '../scene/biome'
 
-export type TextureUse = 'path' | 'wall' | 'ground' | 'decor'
+/** path — земля тропы или полоса; span — полоса моста/лестницы */
+export type TextureUse = 'path' | 'span' | 'wall' | 'ground' | 'decor'
 
 const BIOME_PREFIX: Record<TextureUse, string[]> = {
-  path: ['paths/'],
+  path: ['terrain/', 'patterns/', 'paths/'],
+  span: ['paths/'],
   wall: ['walls/', 'paths/'],
   ground: ['terrain/', 'patterns/', 'materials/'],
   decor: ['objects/'],
 }
-const LIB_KIND: Record<TextureUse, string> = { path: 'wall_texture', wall: 'wall_texture', ground: 'terrain', decor: 'decor' }
+const LIB_KINDS: Record<TextureUse, string[]> = { path: ['terrain', 'wall_texture'], span: ['wall_texture'], wall: ['wall_texture'], ground: ['terrain', 'material'], decor: ['decor'] }
 
-type Option = { value: string; title: string; thumb: string }
+/** у пути выбрана текстура земли (не полоса): рисуется кистью в земле, есть «Ширина края» */
+export const groundTexture = (key: string | null | undefined): boolean => !!key && /^(terrain|patterns|materials)\//.test(key)
+
+export type TextureOption = { value: string; title: string; thumb: string }
+type Option = TextureOption
+
+/** Варианты текстур: из набора биома и из библиотеки (подгружается, пока active, с поиском q). */
+export function useTextureOptions(use: TextureUse, biome: BiomeSet | null, active: boolean, q: string) {
+  const [lib, setLib] = useState<Asset[]>([])
+  const fromBiome = useMemo<Option[]>(
+    () =>
+      Object.entries(biome?.assets ?? {})
+        .filter(([k]) => BIOME_PREFIX[use].some((p) => k.startsWith(p)))
+        .filter(([k, a]) => use !== 'span' || a.data?.mode === 'path' || k.startsWith('paths/'))
+        // края обрывов — не тропы: им место у террас
+        .filter(([k]) => (use !== 'path' && use !== 'span') || !isCliffStrip(k))
+        // полосы троп — первыми
+        .sort(([a], [b]) => Number(!a.startsWith('paths/')) - Number(!b.startsWith('paths/')))
+        .map(([k, a]) => ({ value: k, title: a.title.ru || a.title.en || k, thumb: a.urls.medium || a.urls.original })),
+    [biome, use],
+  )
+  useEffect(() => {
+    if (!active) return
+    let live = true
+    const t = setTimeout(() => {
+      const kinds = LIB_KINDS[use]
+      void Promise.all(kinds.map((kind) => searchAssets({ kind, q, limit: 60 }))).then((rs) => live && setLib(rs.flatMap((r) => r.items)))
+    }, 250)
+    return () => {
+      live = false
+      clearTimeout(t)
+    }
+  }, [active, q, use])
+  const libOpts = useMemo<Option[]>(() => lib.map((a) => ({ value: a.id, title: assetTitle(a), thumb: assetThumb(a) })), [lib])
+  return { fromBiome, libOpts }
+}
 
 type Props = {
   use: TextureUse
@@ -30,31 +67,8 @@ type Props = {
 export function TexturePicker({ use, value, biome, onChange, label, allowNone = true }: Props) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
-  const [lib, setLib] = useState<Asset[]>([])
+  const { fromBiome, libOpts } = useTextureOptions(use, biome, open, q)
 
-  const fromBiome = useMemo<Option[]>(
-    () =>
-      Object.entries(biome?.assets ?? {})
-        .filter(([k]) => BIOME_PREFIX[use].some((p) => k.startsWith(p)))
-        .filter(([k, a]) => use !== 'path' || a.data?.mode === 'path' || k.startsWith('paths/'))
-        .map(([k, a]) => ({ value: k, title: a.title.ru || a.title.en || k, thumb: a.urls.medium || a.urls.original })),
-    [biome, use],
-  )
-
-  useEffect(() => {
-    if (!open) return
-    let live = true
-    const t = setTimeout(() => {
-      const kinds = use === 'ground' ? ['terrain', 'material'] : [LIB_KIND[use]]
-      void Promise.all(kinds.map((kind) => searchAssets({ kind, q, limit: 60 }))).then((rs) => live && setLib(rs.flatMap((r) => r.items)))
-    }, 250)
-    return () => {
-      live = false
-      clearTimeout(t)
-    }
-  }, [open, q, use])
-
-  const libOpts: Option[] = lib.map((a) => ({ value: a.id, title: assetTitle(a), thumb: assetThumb(a) }))
   const all = [...fromBiome, ...libOpts]
   const cur = all.find((o) => o.value === value)
   const match = (o: Option) => !q || o.title.toLowerCase().includes(q.toLowerCase()) || o.value.includes(q)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BattleMap, MapObject } from '../maps/types'
 import type { BiomeAsset, BiomeSet } from '../scene/biome'
 import { emptyScene } from '../scene/types'
-import { deletePoint, dragPoint, expandGroups, hitPoint, hitSpline, insertPoint, moveSelection, newPath, newWall, PATH_DEFAULTS, removeSplines, scatter, shapePoints, swapBiome, toggleGroup, WALL_DEFAULTS } from './sceneOps'
+import { deletePoint, dragPoint, expandGroups, hitPoint, hitSpline, insertPoint, moveSelection, newPath, newWall, PATH_DEFAULTS, removeSplines, roomAt, scatter, shapePoints, swapBiome, toggleGroup, WALL_DEFAULTS } from './sceneOps'
 
 const asset = (id: string, extra: Partial<BiomeAsset> = {}): BiomeAsset => ({ id, kind: 'decor', category: 'Растения / Деревья', title: { ru: id }, footprint: { w_cells: 2, h_cells: 2 }, urls: { original: `https://x/${id}.webp` }, ...extra })
 
@@ -67,5 +67,18 @@ describe('sceneOps', () => {
     expect(out).toHaveLength(2)
     for (const o of out) expect(Math.hypot(o.x - 100, o.y - 100)).toBeLessThanOrEqual(51)
     expect(out[0]).toMatchObject({ biome_key: 'objects/tree_1', sway: true, w: 140 })
+  })
+
+  it('помещение под точкой: только с флагом, вложенное — меньшее', () => {
+    const sq = (a: number, b: number) => shapePoints('rect', [{ x: a, y: a }, { x: b, y: b }]).points
+    const big = { ...newWall(WALL_DEFAULTS, 'rect', sq(0, 100), true, null), room: true }
+    const small = { ...newWall(WALL_DEFAULTS, 'rect', sq(20, 40), true, null), room: true }
+    const plain = newWall(WALL_DEFAULTS, 'rect', sq(60, 90), true, null)
+    const s = { ...emptyScene(), walls_art: [big, small, plain] }
+    expect(roomAt(s, { x: 30, y: 30 })?.id).toBe(small.id)
+    expect(roomAt(s, { x: 10, y: 80 })?.id).toBe(big.id)
+    expect(roomAt(s, { x: 70, y: 70 })?.id).toBe(big.id)
+    expect(roomAt(s, { x: 150, y: 150 })).toBeNull()
+    expect(newWall({ ...WALL_DEFAULTS, room: true }, 'line', sq(0, 10), false, null).room).toBe(false)
   })
 })

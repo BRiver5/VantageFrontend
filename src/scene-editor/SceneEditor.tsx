@@ -7,14 +7,20 @@
  * Правки копятся локально со стеком отмены и раз в пару секунд уходят на сервер (useMapDoc): пакет /edit,
  * рельеф и сцена — PATCH. Игровые стены из стен-сплайнов собирает сервер.
  *
- * Внизу: настройки инструмента (слева), инструменты (по центру), ассеты (справа, у «Объектов»).
- * Справа — свойства выбранного, без выбора — этажи и настройки карты.
+ * Раскладка в духе BG2/NWN: холст на весь экран, слева колонка инструментов (игровое — в меню «Игровое»),
+ * снизу одна полоса по смыслу — настройки активного инструмента (у «Объектов» — и лента ассетов) или
+ * действия над выбранным. Свойства выбранного (двойной клик, Enter), настройки карты и мир — в плавающих
+ * окнах поверх холста. Рамкой выбирается протяжкой по пустому месту; панорама — средней кнопкой или пробелом.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent as RDragEvent } from 'react'
-import { List, Redo2, Save, Sparkles, Undo2, X } from 'lucide-react'
+import { List, Redo2, Save, ScrollText, Sparkles, Undo2, X } from 'lucide-react'
 import { parsePortrait } from '../characters/portrait'
 import { addCreatures } from '../rooms/roomsApi'
 import { useRoom } from '../rooms/RoomProvider'
+import { clockOf, useCalendar } from '../rooms/gm/useCalendar'
+import { mapAtTime } from '../scene/sun'
+import { useHoldPreview } from '../maps/radial/useHoldPreview'
+import { RadialMenu } from '../maps/radial/RadialMenu'
 import { creatureArt, creatureName } from '../rooms/table/parts'
 import { cellOf, dist, snapToCorner } from '../maps/geometry'
 import { LevelSwitcher } from '../maps/LevelSwitcher'
@@ -27,15 +33,28 @@ import { NewSoundProps, SoundProps } from '../maps/sounds/SoundProps'
 import type { BattleMap, MapItem, MapLight, MapObject, MapToken, MapWall, MapZone, Pt } from '../maps/types'
 import { defaultBiome, listBiomes, loadBiome, type BiomeSet } from '../scene/biome'
 import { flatten } from '../scene/spline'
-import { DEFAULT_WORLD, emptyScene, type MapScene, type ScenePath, type SceneWall } from '../scene/types'
+import { rotateHandleOf, rotationAt } from './rotateHandle'
+import { applyPieces, pieceAt, plusAt, plusOf, resolveCuts, wallCuts, withTwins, type WallPiece } from '../scene/wallCuts'
+import { DEFAULT_WORLD, emptyScene, type MapScene, type ReliefStroke, type ScenePath, type SceneWall } from '../scene/types'
 import { AssetBrowser } from './AssetBrowser'
+import { WallDock } from './WallDock'
+import { PathDock, RulesDock, TokenDock } from './ToolDocks'
+import { SeWindow } from './SeWindow'
+import { SelectionBar } from './SelectionBar'
+import { allIds, duplicateMany, selKindOf, SEL_KINDS } from './selection'
+import { WorldPanel } from './WorldPanel'
+import { FloorPicker } from './FloorPicker'
+import { RELIEF_BRUSH, ReliefDock, type ReliefBrush } from './ReliefDock'
+import { ObjectDock } from './ObjectDock'
+import { mapBounds, PRESETS, presetLayersIn, scatterPreset } from './scatterPresets'
 import { SCENE_ASSET_MIME, type Pick } from './pick'
 import { errText, uid } from './batch'
-import { assetPlacement, duplicateNear, hitAt, nextStampNumber, paintTerrain, snapCell, toolTip } from './edit'
+import { assetPlacement, hitAt, nextStampNumber, paintTerrain, snapCell, toolTip } from './edit'
 import { SIZE_CELLS, wallOf } from './geometry'
 import { ItemProps } from './ItemProps'
 import { LevelField } from './LevelField'
 import { LevelsPanel } from './LevelsPanel'
+import { dragRing, ringAt, type LightRing } from './lightRings'
 import { LightProps } from './LightProps'
 import { ObjectArtFields } from './ObjectArtFields'
 import { ObjectProps } from './ObjectProps'
@@ -54,6 +73,7 @@ import {
   objectFromBiome,
   PATH_DEFAULTS,
   removeSplines,
+  roomAt,
   scatter,
   sceneOf,
   shapePoints,
@@ -78,8 +98,7 @@ import { TokenProps } from './TokenProps'
 import { Toolbar } from './Toolbar'
 import { TOOLS } from './tools'
 import { matches, type ActionId } from '../input/keybindings'
-import { ToolPanel, type ObjectSettings } from './ToolPanel'
-import type { Brush, SaveState, Stamp, Tool, WallMode } from './types'
+import type { Brush, ObjectSettings, SaveState, Stamp, Tool, WallMode } from './types'
 import { useMapDoc } from './useMapDoc'
 import { WallProps } from './WallProps'
 import { ZoneProps } from './ZoneProps'
@@ -91,6 +110,25 @@ type Drag =
   | { kind: 'shape'; raw: Pt[] }
   | { kind: 'path'; raw: Pt[]; down: Pt; free: boolean }
   | { kind: 'paint'; painted: Set<string>; add: boolean }
+  /** кольцо выбранного света: внутреннее — яркий радиус, внешнее — край тусклого */
+  | { kind: 'ring'; id: string; ring: LightRing; moved: boolean }
+  /** ручка поворота выбранного объекта */
+  | { kind: 'rotate'; id: string; moved: boolean }
+  /** нажали на кусок стены у пересечения: отпустили на месте — убрать/вернуть, потянули — двигать стену */
+  | { kind: 'cut'; pieces: WallPiece[]; restore: boolean; wallId: string; from: Pt }
+  /** мазок кисти высот: точки центра кисти; erase — Shift, до 0 футов */
+  | { kind: 'relief'; raw: Pt[]; erase: boolean }
+
+/** вырезы стен — правила «кусок на/внутри другой стены»: после любой правки пересчитываем, чтобы шли за стенами */
+function fixCuts(m: BattleMap): BattleMap {
+  const s = m.scene
+  if (!s?.walls_art?.length) return m
+  const w = resolveCuts(s.walls_art)
+  return w.every((x, i) => x === s.walls_art[i]) ? m : withScene(m, (sc) => ({ ...sc, walls_art: w }))
+}
+
+/** инструменты, которые рисуют живую сцену: без неё (карта из картинки) им нечего делать */
+const ART_ONLY = new Set<Tool>(['object', 'wall', 'path', 'relief', 'world'])
 
 const STATE_RU: Record<SaveState, string> = { saved: 'сохранено', dirty: 'есть правки', saving: 'сохраняем…', error: 'ошибка' }
 
@@ -99,34 +137,55 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
   const doc = useMapDoc(roomId, mapId)
   const { map, setMap, undo, redo, state, setState, error, setError, change: changeAll, save, patchProps } = doc
   const [level, setLevel] = useState<string | null>(null)
-  const change = useCallback((fn: (m: BattleMap) => BattleMap) => changeAll((m) => stampLevel(m, fn(m), level)), [changeAll, level])
+  const change = useCallback((fn: (m: BattleMap) => BattleMap) => changeAll((m) => stampLevel(m, fixCuts(fn(m)), level)), [changeAll, level])
   /** правка во время протяжки: первая — со стеком отмены, дальше — без */
   const live = useCallback(
     (fn: (m: BattleMap) => BattleMap, first: boolean) => {
       if (first) return change(fn)
-      setMap((m) => (m ? fn(m) : m))
+      setMap((m) => (m ? fixCuts(fn(m)) : m))
       setState('dirty')
     },
     [change, setMap, setState],
   )
-  const view = useMemo(() => (map ? mapOnLevel(map, level) : null), [map, level])
+  // время суток комнаты: солнце, тени, темнота; preview — пока тянут ручку в круговом меню
+  const { cal, setMinute } = useCalendar()
+  const [dayPreview, setDayPreview] = useState<number | null>(null)
+  const [radial, setRadial] = useState<{ x: number; y: number } | null>(null)
+  /** ПКМ внутри помещения: выбор пола этой стены */
+  const [floorPop, setFloorPop] = useState<{ x: number; y: number; id: string } | null>(null)
+  const tileDrag = useRef(true)
+  const [weatherPreview, setWeatherPreview] = useState<BattleMap['weather'] | null>(null)
+  useHoldPreview(dayPreview, setDayPreview, cal, map?.ambient)
+  const view = useMemo(() => {
+    if (!map) return null
+    const timed = mapAtTime(mapOnLevel(map, level), clockOf(cal, dayPreview), dayPreview != null)
+    return weatherPreview ? { ...timed, weather: weatherPreview } : timed
+  }, [map, level, cal, dayPreview, weatherPreview])
 
   const [tool, setToolRaw] = useState<Tool>('select')
   const [picked, setPicked] = useState<string[]>([])
   const sel = picked.length === 1 ? picked[0] : null
   const setSel = useCallback((id: string | null) => setPicked(id ? [id] : []), [])
-  const [box, setBox] = useState<{ a: Pt; b: Pt } | null>(null)
+  /** рамка выбора: set — заменить выбор, add — Shift, sub — Alt */
+  const [box, setBox] = useState<{ a: Pt; b: Pt; mode: 'set' | 'add' | 'sub' } | null>(null)
+  /** пробел зажат — ЛКМ двигает карту */
+  const space = useRef(false)
+  const lastPick = useRef<{ id: string; t: number } | null>(null)
   const [draft, setDraft] = useState<Pt[]>([])
   const [hover, setHover] = useState<Pt | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const [showList, setShowList] = useState(false)
-  const [side, setSide] = useState<'map' | 'script'>('map')
+  /** окно свойств выбранного; окно настроек карты */
+  const [inspect, setInspect] = useState(false)
+  const [mapWin, setMapWin] = useState(false)
+  const [side, setSide] = useState<'map' | 'levels' | 'script'>('map')
   const [eyes, setEyes] = useState<string | null>(null)
   // настройки инструментов
   const [wallMode, setWallMode] = useState<WallMode>('line')
   const [wallDef, setWallDef] = useState<WallDefaults>(WALL_DEFAULTS)
   const [pathDef, setPathDef] = useState<PathDefaults>(PATH_DEFAULTS)
-  const [obj, setObj] = useState<ObjectSettings>({ snap: false, scatter: false, radius: 160, count: 6 })
+  const [reliefBrush, setReliefBrush] = useState<ReliefBrush>(RELIEF_BRUSH)
+  const [obj, setObj] = useState<ObjectSettings>({ snap: false, scatter: false, radius: 220, count: 6, preset: 'grove', density: 1 })
   const [brush, setBrush] = useState<Brush>('difficult')
   const [pick, setPick] = useState<Pick | null>(null)
   const [scatterSet, setScatterSet] = useState<Pick[]>([])
@@ -186,6 +245,7 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
       change((m) => ({ ...m, zones: [...m.zones, z] }))
       setSel(z.id)
       setTool('select')
+      setInspect(true)
     } else if (tool === 'wall' && wallMode === 'game' && draft.length >= 2) {
       const segs = draft.slice(1).map((b, i) => wallOf('wall', draft[i], b))
       change((m) => ({ ...m, walls: [...m.walls, ...segs] }))
@@ -210,6 +270,15 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
     [change],
   )
 
+  /** копии выбранного рядом; выбор переходит на копии */
+  const duplicate = useCallback(() => {
+    if (!map || !picked.length) return
+    const { map: next, ids } = duplicateMany(map, picked, map.grid.cell_px)
+    if (!ids.length) return
+    change(() => next)
+    setPicked(ids)
+  }, [map, picked, change])
+
   // клавиши — из реестра (Настройки → Управление → «Редактор карт»)
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
@@ -230,22 +299,16 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
       }
       if (matches(e, 'map.duplicate') && picked.length) {
         e.preventDefault()
-        const shift = map?.grid.cell_px ?? 70
-        change((m) => {
-          let out = m
-          for (const id of picked) {
-            const kind = splineKindOf(m.scene, id)
-            if (!kind) {
-              out = duplicateNear(out, id)
-              continue
-            }
-            const x = splineOf(sceneOf(m), { kind, id })!
-            const copy = { ...structuredClone(x), id: uid(kind === 'path' ? 'sp' : 'sw'), points: x.points.map((q) => ({ ...q, x: q.x + shift, y: q.y + shift })) }
-            out = withScene(out, (s) => (kind === 'path' ? { ...s, paths: [...s.paths, copy as ScenePath] } : { ...s, walls_art: [...s.walls_art, copy as SceneWall] }))
-          }
-          return out
-        })
-        return
+        return duplicate()
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.code === 'KeyA' && view) {
+        e.preventDefault()
+        setTool('select')
+        return setPicked(allIds(view))
+      }
+      if (e.code === 'Space' && !e.repeat) {
+        space.current = true
+        e.preventDefault()
       }
       if (matches(e, 'map.group') && picked.length) {
         e.preventDefault()
@@ -253,7 +316,8 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
         flash('Группа: клик по любому из них выбирает всех')
         return
       }
-      if (matches(e, 'map.cancel')) return draft.length ? setDraft([]) : setSel(null)
+      if (matches(e, 'map.cancel')) return draft.length ? setDraft([]) : inspect ? setInspect(false) : setSel(null)
+      if (matches(e, 'map.finish') && tool === 'select' && picked.length === 1) return setInspect(true)
       if (matches(e, 'map.finish')) return finishDraft()
       if (matches(e, 'map.delete') && picked.length) return removeMany(picked)
       if (tool === 'select' && picked.length) {
@@ -262,12 +326,21 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
         const grow = matches(e, 'map.scale.up') ? 1.1 : matches(e, 'map.scale.down') ? 1 / 1.1 : 0
         if (grow) return change((m) => transformObjects(m, picked, 0, grow))
       }
+      if (tool === 'relief' && (e.key === '[' || e.key === ']')) {
+        const k = e.key === ']' ? 1.15 : 1 / 1.15
+        return setReliefBrush((b) => ({ ...b, radius: Math.round(Math.max(20, Math.min(600, b.radius * k))) }))
+      }
       const t = TOOLS.find((x) => matches(e, `map.tool.${x.id}` as ActionId))
       if (t) setTool(t.id)
     }
+    const off = (e: KeyboardEvent) => e.code === 'Space' && (space.current = false)
     window.addEventListener('keydown', on)
-    return () => window.removeEventListener('keydown', on)
-  }, [map, draft, picked, tool, finishDraft, removeMany, setSel, change, undo, redo, setMap, setState, flash, setTool])
+    window.addEventListener('keyup', off)
+    return () => {
+      window.removeEventListener('keydown', on)
+      window.removeEventListener('keyup', off)
+    }
+  }, [map, view, draft, picked, tool, inspect, finishDraft, removeMany, duplicate, setSel, change, undo, redo, setMap, setState, flash, setTool])
 
   const artOf = useCallback(
     (t: MapToken): string | null => {
@@ -289,6 +362,14 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
     [data?.creatures],
   )
 
+  // пересечения стен: ромбики, кусок под курсором (красный — убрать), вырезанные (пунктир и плюс — вернуть)
+  const cutsOn = !eyes && (tool === 'select' || tool === 'wall')
+  const cuts = useMemo(() => (view?.scene && cutsOn ? wallCuts(view.scene.walls_art) : null), [view?.scene, cutsOn])
+  const zoomK = canvas.current?.zoom() ?? 1
+  const plusR = 11 / zoomK
+  const hotPlus = cuts && tool === 'select' && hover ? plusAt(cuts, hover, plusR) : null
+  const hotPiece = cuts && tool === 'select' && hover && !hotPlus && !drag.current ? pieceAt(cuts, hover, 4 / zoomK) : null
+
   // наложение редактора: выбранные сплайны с точками, рамки объектов, черновик, кисть
   const sceneEdit = useMemo<SceneEditOverlay | null>(() => {
     if (!view || eyes) return null
@@ -309,7 +390,7 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
         continue
       }
       const o = view.objects.find((x) => x.id === id)
-      if (o) out.frames.push({ x: o.x, y: o.y, w: o.w * (o.scale ?? 1), h: o.h * (o.scale ?? 1), rotation: o.rotation })
+      if (o) out.frames.push({ x: o.x, y: o.y, w: o.w * (o.scale ?? 1), h: o.h * (o.scale ?? 1), rotation: o.rotation, rotate: picked.length === 1 ? rotateHandleOf(o, 24 / zoomK) : undefined })
     }
     const d = drag.current
     if (tool === 'wall' && wallMode !== 'game' && d?.kind === 'shape' && d.raw.length > 1) {
@@ -322,9 +403,18 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
       out.lines.push({ poly: tool === 'path' && pts.length > 2 ? flatten(shapePoints('free', pts, 0).points, false) : pts, width: tool === 'path' ? pathDef.width : wallDef.width })
     }
     if (tool === 'object' && obj.scatter && hover) out.cursor = { p: hover, r: obj.radius }
+    if (tool === 'relief') {
+      if (hover) out.cursor = { p: hover, r: reliefBrush.radius }
+      if (d?.kind === 'relief' && d.raw.length) out.lines.push({ poly: d.raw.length > 1 ? d.raw : [d.raw[0], { x: d.raw[0].x + 0.1, y: d.raw[0].y }], width: reliefBrush.radius * 2 })
+    }
+    if (cuts) {
+      out.crossings = cuts.points
+      out.cuts = cuts.pieces.filter((pc) => pc.cutId).map((pc) => ({ polys: pc.polys, plus: plusOf(pc), hot: pc === hotPlus }))
+      if (hotPiece && cuts) out.danger = { polys: withTwins(cuts, hotPiece, false).flatMap((x) => x.polys), width: hotPiece.width }
+    }
     return out
     // drag.current меняется вместе с map (протяжка правит карту) или hover
-  }, [view, eyes, picked, tool, wallMode, wallDef.width, pathDef.width, draft, hover, obj.scatter, obj.radius])
+  }, [view, eyes, picked, tool, wallMode, wallDef.width, pathDef.width, draft, hover, obj.scatter, obj.radius, cuts, hotPiece, hotPlus, zoomK, reliefBrush.radius])
 
   const viewer = useMemo(() => ({ isDm: !eyes, eyes: eyes ? [eyes] : [], asPlayer: !!eyes }), [eyes])
   const gameDraft = (tool === 'wall' && wallMode === 'game') || tool === 'door' || tool === 'window' || tool === 'zone'
@@ -374,12 +464,20 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
   }
 
   const scatterAt = (p: Pt, first: boolean) => {
+    const preset = obj.preset ? PRESETS.find((x) => x.id === obj.preset) : null
+    if (preset) {
+      const avoid = (view?.scene?.paths ?? []).map((x) => ({ poly: flatten(x.points, x.closed), half: x.width / 2 }))
+      const made = scatterPreset(p, obj.radius, preset, biome, view?.objects ?? [], g.cell_px, obj.density, Math.random, avoid, mapBounds(g))
+      if (made.length) live((m) => ({ ...m, objects: [...m.objects, ...made.map((o) => ({ ...o, level_id: level }))] }), first)
+      else if (first && !presetLayersIn(preset, biome).length) flash('В этом биоме нет ассетов для пресета')
+      return
+    }
     const pool = (scatterSet.length ? scatterSet : pick ? [pick] : []).filter((x): x is Extract<Pick, { from: 'biome' }> => x.from === 'biome')
     if (!pool.length) {
       if (first) flash('Россыпь: выберите ассеты биома (Ctrl+клик)')
       return
     }
-    const made = scatter(p, obj.radius, obj.count, pool.map((x) => [x.key, x.asset]), g.cell_px)
+    const made = scatter(p, obj.radius, obj.count, pool.map((x) => [x.key, x.asset]), g.cell_px, Math.random, mapBounds(g))
     live((m) => ({ ...m, objects: [...m.objects, ...made] }), first)
   }
 
@@ -393,7 +491,7 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
   }
 
   const placeToken = (p: Pt) => {
-    if (!stamp) return flash('Выберите слева, кого ставить')
+    if (!stamp) return flash('Выберите в панели снизу, кого ставить')
     const cr = stamp.creature_id ? data?.creatures.find((x) => x.id === stamp.creature_id) : null
     const size = cr && 'snapshot' in cr ? (SIZE_CELLS[String((cr.snapshot as { size?: string })?.size ?? 'medium').toLowerCase()] ?? 1) : 1
     const at = snapCell(g, p, size, size)
@@ -437,6 +535,16 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
       if (layered && kind === 'down') setSel(null)
       return layered
     }
+    if (kind === 'down' && e.button === 2) {
+      const room = roomAt(view.scene, p, level)
+      if (room) {
+        tileDrag.current = true
+        setFloorPop({ x: e.clientX, y: e.clientY, id: room.id })
+      } else setRadial({ x: e.clientX, y: e.clientY })
+      return true
+    }
+    // пробел или средняя кнопка — двигать карту
+    if (kind === 'down' && (space.current || e.button === 1)) return false
     const d = drag.current
     if (kind === 'move') setHover(gameDraft || (tool === 'wall' && wallMode === 'line') ? snap(p, free) : tool === 'path' ? { x: Math.round(p.x), y: Math.round(p.y) } : p)
 
@@ -482,6 +590,32 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
       setSel(w.id)
       return
     }
+    // кисть высот: мазок протяжкой, на отпускании — в рельеф сцены
+    if (tool === 'relief') {
+      if (kind === 'down') {
+        if (e.button !== 0) return false
+        drag.current = { kind: 'relief', raw: [p], erase: e.shiftKey }
+        setHover(p)
+        return true
+      }
+      if (d?.kind !== 'relief') return
+      if (kind === 'move') {
+        if (dist(d.raw[d.raw.length - 1], p) >= Math.max(2, reliefBrush.radius * 0.25)) d.raw.push({ x: Math.round(p.x), y: Math.round(p.y) })
+        return
+      }
+      drag.current = null
+      const b = reliefBrush
+      const stroke: ReliefStroke = {
+        id: uid('rl'),
+        points: d.raw.map((q) => ({ x: Math.round(q.x), y: Math.round(q.y) })),
+        radius: b.radius,
+        height_ft: d.erase ? 0 : b.height_ft,
+        mode: d.erase ? 'set' : b.mode,
+        level_id: level,
+      }
+      onScene((s) => ({ ...s, relief: { ...(s.relief ?? {}), strokes: [...(s.relief?.strokes ?? []), stroke] } }))
+      return
+    }
     // путь: клики (сглаживается) или протяжка от руки
     if (tool === 'path') {
       if (kind === 'down') {
@@ -521,14 +655,14 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
           return true
         }
         if (!pick) {
-          flash('Выберите ассет снизу')
+          flash('Выберите ассет в панели снизу')
           return true
         }
         placePick(pick, p, obj.snap !== free)
         return true
       }
       if (d?.kind === 'scatter') {
-        if (kind === 'move' && dist(d.last, p) >= obj.radius) {
+        if (kind === 'move' && dist(d.last, p) >= obj.radius * (obj.preset ? 0.5 : 1)) {
           d.last = p
           scatterAt(p, false)
         }
@@ -564,22 +698,33 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
         setSel(it.id)
       }
       setTool('select')
+      setInspect(true)
       return
     }
     if (tool !== 'select') return
 
     // ---- выбор
     if (box) {
-      if (kind === 'move') setBox({ a: box.a, b: p })
+      if (kind === 'move') setBox({ ...box, b: p })
       if (kind === 'up') {
-        const ids = [...idsInBox(view, box.a, p), ...splinesInBox(view.scene, box.a, p)]
-        setPicked((cur) => expandGroups(map, [...new Set([...cur, ...ids])]))
+        // стены, собранные сервером из стен-сплайнов, выбираются через свой сплайн
+        const ids = expandGroups(map, [...idsInBox({ ...view, walls: view.walls.filter((w) => !w.source_id) }, box.a, p), ...splinesInBox(view.scene, box.a, p)])
+        // щелчок без протяжки по пустому — просто снять выбор
+        const tiny = dist(box.a, p) * k < 4
+        setPicked((cur) => (tiny ? (box.mode === 'set' ? [] : cur) : box.mode === 'set' ? ids : box.mode === 'add' ? [...new Set([...cur, ...ids])] : cur.filter((x) => !ids.includes(x))))
         setBox(null)
       }
       return
     }
     if (kind === 'down') {
       if (e.button !== 0) return false
+      // кольца выбранного света: тянуть яркий и тусклый радиус
+      const lit = sel ? view.lights.find((l) => l.id === sel) : undefined
+      const ring = lit ? ringAt(lit, p, map.grid.cell_px / map.grid.feet_per_cell, tol * 1.5) : null
+      if (lit && ring) {
+        drag.current = { kind: 'ring', id: lit.id, ring, moved: false }
+        return true
+      }
       // точки выбранного сплайна
       if (selSpline) {
         const x = splineOf(scene, selSpline)
@@ -599,17 +744,32 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
           return true
         }
       }
+      // ручка поворота выбранного объекта
+      const ob = sel ? view.objects.find((o) => o.id === sel) : undefined
+      if (ob && dist(rotateHandleOf(ob, 24 / zoomK).handle, p) <= 10 / zoomK) {
+        drag.current = { kind: 'rotate', id: ob.id, moved: false }
+        return true
+      }
+      // пересечения стен: плюс — вернуть вырезанный кусок, красный кусок — убрать
+      const piece: WallPiece | null = cuts ? (plusAt(cuts, p, plusR) ?? pieceAt(cuts, p, 4 / zoomK)) : null
+      if (cuts && piece) {
+        const restore = !!piece.cutId
+        // наложенные стены на одной линии — вместе
+        drag.current = { kind: 'cut', pieces: withTwins(cuts, piece, restore), restore, wallId: piece.wallId, from: p }
+        return true
+      }
       // стены из сплайнов выбираются через свою стену-сплайн; зоны — последними, после путей и стен
       const things = { ...view, walls: view.walls.filter((w) => !w.source_id), zones: [] }
       const id = hitAt(things, p) ?? hitSpline(view.scene, p, tol, level)?.id ?? hitAt({ ...view, walls: [], objects: [], lights: [], tokens: [], items: [] }, p)
-      if (e.shiftKey && !id) {
-        setBox({ a: p, b: p })
+      // пусто под курсором — рамка выбора: Shift добавляет, Alt убирает
+      if (!id) {
+        setBox({ a: p, b: p, mode: e.shiftKey ? 'add' : e.altKey ? 'sub' : 'set' })
         return true
       }
-      if (!id) {
-        setPicked([])
-        return false
-      }
+      // двойной клик по выбранному — окно свойств
+      const now = performance.now()
+      if (lastPick.current?.id === id && now - lastPick.current.t < 350) setInspect(true)
+      lastPick.current = { id, t: now }
       toggle.current = e.shiftKey ? { id, from: p } : null
       const already = picked.includes(id)
       const next = e.shiftKey || already ? picked : expandGroups(map, [id])
@@ -617,6 +777,32 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
       const moving = (e.shiftKey ? [...new Set([...next, id])] : next).filter((x) => !map.walls.some((w) => w.id === x) && !map.zones.some((z) => z.id === x))
       drag.current = moving.length ? { kind: 'move', ids: moving, last: p, from: p, moved: false } : null
       return true
+    }
+    if (kind === 'move' && d?.kind === 'ring') {
+      const first = !d.moved
+      d.moved = true
+      const ppf = map.grid.cell_px / map.grid.feet_per_cell
+      live((m) => ({ ...m, lights: m.lights.map((l) => (l.id === d.id ? { ...l, ...dragRing(l, d.ring, dist(l, p) / ppf, !free) } : l)) }), first)
+      return
+    }
+    if (kind === 'move' && d?.kind === 'cut') {
+      // потянули кусок — это не вырезание, а перенос стены
+      if (d.restore || dist(d.from, p) * k < 3) return
+      const ids = expandGroups(map, [d.wallId])
+      setPicked(ids)
+      drag.current = { kind: 'move', ids, last: d.from, from: d.from, moved: false }
+      return
+    }
+    if (kind === 'up' && d?.kind === 'cut') {
+      drag.current = null
+      if (dist(d.from, p) * k < 3) change((m) => withScene(m, (s) => ({ ...s, walls_art: applyPieces(s.walls_art, d.pieces, d.restore) })))
+      return
+    }
+    if (kind === 'move' && d?.kind === 'rotate') {
+      const first = !d.moved
+      d.moved = true
+      live((m) => ({ ...m, objects: m.objects.map((o) => (o.id === d.id ? { ...o, rotation: rotationAt(o, p, free ? 0 : 15) } : o)) }), first)
+      return
     }
     if (kind === 'move' && d?.kind === 'point') {
       const first = !d.moved
@@ -672,46 +858,149 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
   const setToken = (patch: Partial<MapToken>) => change((m) => ({ ...m, tokens: m.tokens.map((t) => (t.id === sel ? { ...t, ...patch } : t)) }))
   const setObject = (id: string, patch: Partial<MapObject>) => change((m) => ({ ...m, objects: m.objects.map((o) => (o.id === id ? { ...o, ...patch } : o)) }))
   const onScene = (fn: (s: MapScene) => MapScene) => change((m) => withScene(m, fn))
-  const tip = toolTip(tool, wallMode) ?? (tool === 'select' && picked.length > 1 ? `Выбрано: ${picked.length}. Тяните — сдвинуть, Delete — удалить, Ctrl+G — группа` : null)
-  const nothing = !picked.length && !lay.selected
+  const tip = toolTip(tool, wallMode) ?? (tool === 'select' && !picked.length ? 'Клик — выбрать, протяжка по пустому — рамкой (Shift — добавить, Alt — убрать), Ctrl+A — всё, пробел — двигать карту' : null)
+  const ringHot = !!(selLight && hover && ringAt(selLight, hover, g.cell_px / g.feet_per_cell, tol * 1.5))
+  const one = picked.length === 1
+  /** окно свойств: по запросу для выбранного; метки и звуки — сразу */
+  const layerProps = !!(lay.note || lay.sound || lay.pendingSound)
+  const propsWin = (inspect && one) || layerProps
+  const selName = one && sel ? (selObj?.name || selToken?.label || selItem?.name || selZone?.name || null) : null
+  const selKind = one && sel ? selKindOf(map, sel) : null
+  const kindTitle = selKind ? SEL_KINDS.find((x) => x.id === selKind)!.label : 'Свойства'
+  const editing = !eyes
+  const bottom =
+    !editing ? null : tool === 'select' ? (
+      picked.length > 0 && (
+        <SelectionBar
+          map={map}
+          picked={picked}
+          setPicked={setPicked}
+          change={change}
+          onProps={() => setInspect((v) => !v)}
+          propsOpen={propsWin}
+          onDuplicate={duplicate}
+          onRemove={() => removeMany(picked)}
+          name={selName ? `${kindTitle.replace(/ы$|и$/, '')}: ${selName}` : selKind ? (selKind === 'walls' ? 'Стена' : selKind === 'paths' ? 'Путь' : selKind === 'lights' ? 'Свет' : selKind === 'zones' ? 'Зона' : kindTitle) : null}
+        />
+      )
+    ) : tool === 'object' ? (
+      <ObjectDock obj={obj} setObj={setObj} biome={biome} ownCount={scatterSet.length} assets={<AssetBrowser biome={biome} picked={pick} onPick={setPick} scatterSet={scatterSet} onScatter={setScatterSet} />} />
+    ) : tool === 'wall' ? (
+      <WallDock mode={wallMode} setMode={setWallMode} wall={wallDef} setWall={setWallDef} biome={biome} />
+    ) : tool === 'path' ? (
+      <PathDock path={pathDef} setPath={setPathDef} biome={biome} />
+    ) : tool === 'relief' ? (
+      <ReliefDock
+        brush={reliefBrush}
+        setBrush={setReliefBrush}
+        cliff={scene.relief?.cliff}
+        setCliff={(v) => onScene((s) => ({ ...s, relief: { strokes: [], ...(s.relief ?? {}), cliff: v } }))}
+        face={scene.relief?.face}
+        setFace={(v) => onScene((s) => ({ ...s, relief: { strokes: [], ...(s.relief ?? {}), face: v } }))}
+        biome={biome}
+        bridge={scene.relief?.bridge}
+        setBridge={(v) => onScene((s) => ({ ...s, relief: { strokes: [], ...(s.relief ?? {}), bridge: v } }))}
+        stairs={scene.relief?.stairs}
+        setStairs={(v) => onScene((s) => ({ ...s, relief: { strokes: [], ...(s.relief ?? {}), stairs: v } }))}
+      />
+    ) : tool === 'rules' ? (
+      <RulesDock brush={brush} setBrush={setBrush} />
+    ) : tool === 'token' ? (
+      <TokenDock>
+        <StampPanel data={data} stamp={stamp} setStamp={setStamp} stampHidden={stampHidden} setStampHidden={setStampHidden} flash={flash} />
+      </TokenDock>
+    ) : null
 
   return (
-    <div className={`se-shell${tool === 'object' ? ' has-assets' : ''}`} data-tour="map-editor" role="dialog" aria-label={`Редактор карты: ${map.name}`}>
+    <div className="se-shell" data-tour="map-editor" role="dialog" aria-label={`Редактор карты: ${map.name}`}>
       <header className="se-head">
         <input key={map.name} className="se-name" defaultValue={map.name} aria-label="Название карты" onBlur={(e) => e.target.value.trim() && e.target.value !== map.name && void patchProps({ name: e.target.value.trim() })} />
         <span className={`se-state is-${state}`}>{STATE_RU[state]}</span>
         {!map.scene && (
-          <button type="button" className="se-btn is-accent" onClick={() => void enableScene()} title="Земля биома, пути, стены-сплайны, свет; картинка карты останется слоем">
+          <button type="button" className="se-bbtn is-accent" onClick={() => void enableScene()} title="Земля биома, пути, стены-сплайны, свет; картинка карты останется слоем">
             <Sparkles aria-hidden="true" /> Живая сцена
           </button>
         )}
         <span className="se-head-gap" />
-        <button type="button" className={`se-icon${showList ? ' is-on' : ''}`} aria-pressed={showList} onClick={() => setShowList((v) => !v)} title="Список объектов" data-tour="map-editor-list">
-          <List aria-hidden="true" />
-        </button>
-        <button type="button" className="se-icon" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }))} aria-label="Отменить" title="Отменить (Ctrl+Z)">
-          <Undo2 aria-hidden="true" />
-        </button>
-        <button type="button" className="se-icon" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey: true }))} aria-label="Повторить" title="Повторить (Ctrl+Shift+Z)">
-          <Redo2 aria-hidden="true" />
-        </button>
-        <button type="button" className="se-icon" disabled={state === 'saved' || state === 'saving'} onClick={() => void save()} aria-label="Сохранить" title="Сохранить сейчас">
-          <Save aria-hidden="true" />
-        </button>
+        <div className="se-head-group">
+          <button type="button" className="se-bbtn is-icon" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }))} aria-label="Отменить" title="Отменить (Ctrl+Z)">
+            <Undo2 aria-hidden="true" />
+          </button>
+          <button type="button" className="se-bbtn is-icon" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey: true }))} aria-label="Повторить" title="Повторить (Ctrl+Shift+Z)">
+            <Redo2 aria-hidden="true" />
+          </button>
+          <button type="button" className="se-bbtn is-icon" disabled={state === 'saved' || state === 'saving'} onClick={() => void save()} aria-label="Сохранить" title="Сохранить сейчас">
+            <Save aria-hidden="true" />
+          </button>
+        </div>
+        <div className="se-head-group">
+          <button type="button" className={`se-bbtn is-icon${showList ? ' is-on' : ''}`} aria-pressed={showList} onClick={() => setShowList((v) => !v)} aria-label="Список объектов" title="Список объектов" data-tour="map-editor-list">
+            <List aria-hidden="true" />
+          </button>
+          <button type="button" className={`se-bbtn${mapWin ? ' is-on' : ''}`} aria-pressed={mapWin} onClick={() => setMapWin((v) => !v)} title="Фон, сетка, свет и туман, погода, правила, этажи, сценарий">
+            <ScrollText aria-hidden="true" /> Карта
+          </button>
+        </div>
         <button
           type="button"
-          className="se-icon"
+          className="se-bbtn is-icon"
           onClick={async () => {
             await save()
             onClose()
           }}
           aria-label="Закрыть редактор"
+          title="Сохранить и закрыть"
         >
           <X aria-hidden="true" />
         </button>
       </header>
 
+      <Toolbar tool={tool} setTool={setTool} />
+
       <div className="se-canvas" onDragOver={(e) => (e.dataTransfer.types.includes(SCENE_ASSET_MIME) ? e.preventDefault() : lay.dragOver(e))} onDrop={onDrop}>
+        {radial && (
+          <RadialMenu
+            at={radial}
+            minute={dayPreview ?? cal?.minute ?? null}
+            period={dayPreview == null ? cal?.period : undefined}
+            onMinute={setDayPreview}
+            onCommit={(m) =>
+              void setMinute(m).catch((err) => {
+                setDayPreview(null)
+                setError(err instanceof Error ? err.message : 'Не удалось поменять время')
+              })
+            }
+            weather={weatherPreview ?? map.weather}
+            onWeather={(w, commit) => {
+              setWeatherPreview(w)
+              if (commit) void patchProps({ weather: w }).finally(() => setWeatherPreview(null))
+            }}
+            onClose={() => setRadial(null)}
+          />
+        )}
+        {floorPop &&
+          (() => {
+            const w = scene.walls_art.find((x) => x.id === floorPop.id)
+            if (!w) return null
+            const set = (patch: Partial<SceneWall>, first: boolean) => live((m) => updateSpline(m, { kind: 'wall', id: w.id }, (x) => ({ ...x, ...patch }) as SceneWall), first)
+            return (
+              <FloorPicker
+                at={floorPop}
+                value={w.floor}
+                tile={w.floor_tile_px ?? 256}
+                onPick={(v) => set({ floor: v }, true)}
+                onTile={(v) => {
+                  set({ floor_tile_px: v }, tileDrag.current)
+                  tileDrag.current = false
+                }}
+                onClose={() => setFloorPop(null)}
+                onRadial={() => {
+                  setRadial({ x: floorPop.x, y: floorPop.y })
+                  setFloorPop(null)
+                }}
+              />
+            )
+          })()}
         {(map.levels?.length ?? 0) > 0 && <LevelSwitcher levels={map.levels ?? []} level={level} onLevel={setLevel} />}
         <MapCanvas
           ref={canvas}
@@ -720,7 +1009,7 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
           artOf={artOf}
           overlays={eyes ? { ...overlays, notes: lay.overlays.notes, drawings: lay.overlays.drawings } : { ...overlays, ...lay.overlays }}
           onPointer={onPointer}
-          className={tool === 'select' || tool === 'world' ? '' : 'is-drawing'}
+          className={tool === 'select' || tool === 'world' ? (ringHot ? 'is-ring' : '') : 'is-drawing'}
         />
         {(error || note) && (
           <p className="se-note" role="alert">
@@ -728,103 +1017,101 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
           </p>
         )}
         {tip && <p className="se-tip">{tip}</p>}
+        {!map.scene && ART_ONLY.has(tool) && <p className="se-tip is-warn">Карта из картинки — включите «Живую сцену» в шапке, чтобы рисовать землю, пути и стены.</p>}
+        {bottom}
+
         {showList && (
-          <PlaceablesPanel
-            map={map}
-            picked={picked}
-            setPicked={setPicked}
-            change={change}
-            onCenter={(p) => canvas.current?.panTo(p)}
-            onOpen={(id) => {
-              setPicked([id])
-              setTool('select')
-            }}
-            onClose={() => setShowList(false)}
-          />
+          <SeWindow title="Объекты сцены" side="left" width={320} onClose={() => setShowList(false)}>
+            <PlaceablesPanel
+              map={map}
+              picked={picked}
+              setPicked={setPicked}
+              change={change}
+              onCenter={(p) => canvas.current?.panTo(p)}
+              onOpen={(id) => {
+                setPicked([id])
+                setTool('select')
+                setInspect(true)
+              }}
+              onClose={() => setShowList(false)}
+            />
+          </SeWindow>
         )}
-        <Toolbar tool={tool} setTool={setTool} />
-      </div>
 
-      <aside className="se-side me-props" aria-label="Свойства">
-        {selArt && <WallArtProps key={selArt.id} wall={selArt} biome={biome} levels={map.levels ?? []} onRemove={() => remove(selArt.id)} onChange={(patch) => change((m) => updateSpline(m, { kind: 'wall', id: selArt.id }, (x) => ({ ...x, ...patch }) as SceneWall))} />}
-        {selPath && <PathProps key={selPath.id} path={selPath} biome={biome} levels={map.levels ?? []} onRemove={() => remove(selPath.id)} onChange={(patch) => change((m) => updateSpline(m, { kind: 'path', id: selPath.id }, (x) => ({ ...x, ...patch }) as ScenePath))} />}
-        {selWall && <WallProps wall={selWall} setWall={setWall} remove={remove} />}
-        {selWall?.source_id && <p className="se-hint">Эта стена собрана из стены-сплайна: её форма и правила меняются там.</p>}
-        {selLight && <LightProps light={selLight} setLight={setLight} remove={remove} tokens={map.tokens} />}
-        {selToken && <TokenProps token={selToken} setToken={setToken} remove={remove} />}
-        {selObj && <ObjectArtFields obj={selObj} onChange={(patch) => setObject(selObj.id, patch)} />}
-        {selObj && <ObjectProps key={selObj.id} obj={selObj} map={map} onChange={(patch) => setObject(selObj.id, patch)} onRemove={() => remove(selObj.id)} />}
-        {selItem && <ItemProps item={selItem} map={map} onChange={(patch) => change((m) => ({ ...m, items: m.items.map((i) => (i.id === selItem.id ? { ...i, ...patch } : i)) }))} onRemove={() => remove(selItem.id)} />}
-        {(selWall || selLight || selObj || selItem || selZone) && (
-          <LevelField
-            levels={map.levels ?? []}
-            value={(selWall ?? selLight ?? selObj ?? selItem ?? selZone)?.level_id}
-            onChange={(id) => change((m) => setLevelOf(m, sel, id))}
-            stairs={selZone?.stairs_to}
-            onStairs={selZone ? (id) => change((m) => ({ ...m, zones: m.zones.map((z) => (z.id === selZone.id ? { ...z, stairs_to: id } : z)) })) : undefined}
-          />
-        )}
-        {selZone && <ZoneProps key={selZone.id} zone={selZone} map={map} onChange={(patch) => change((m) => ({ ...m, zones: m.zones.map((z) => (z.id === selZone.id ? { ...z, ...patch } : z)) }))} onRemove={() => remove(selZone.id)} />}
-        {picked.length > 1 && (
-          <section className="se-props">
-            <h3>Выбрано: {picked.length}</h3>
-            <div className="se-row">
-              <button type="button" className="se-btn" onClick={() => change((m) => toggleGroup(m, picked))}>
-                Группа (Ctrl+G)
-              </button>
-              <button type="button" className="se-btn" onClick={() => removeMany(picked)}>
-                Удалить
-              </button>
+        {propsWin && (
+          <SeWindow title={selName ?? (layerProps ? (lay.note ? 'Метка' : 'Звук') : selKind === 'walls' ? 'Стена' : selKind === 'paths' ? 'Путь' : selKind === 'lights' ? 'Свет' : selKind === 'zones' ? 'Зона' : kindTitle)} onClose={() => (lay.pendingSound ? lay.cancelSound() : layerProps ? lay.clear() : setInspect(false))}>
+            <div className="me-props se-inspect">
+              {selArt && <WallArtProps key={selArt.id} wall={selArt} biome={biome} levels={map.levels ?? []} onRemove={() => remove(selArt.id)} onChange={(patch) => change((m) => updateSpline(m, { kind: 'wall', id: selArt.id }, (x) => ({ ...x, ...patch }) as SceneWall))} />}
+              {selPath && <PathProps key={selPath.id} path={selPath} biome={biome} levels={map.levels ?? []} onRemove={() => remove(selPath.id)} onChange={(patch) => change((m) => updateSpline(m, { kind: 'path', id: selPath.id }, (x) => ({ ...x, ...patch }) as ScenePath))} />}
+              {selWall && <WallProps wall={selWall} setWall={setWall} remove={remove} />}
+              {selWall?.source_id && <p className="se-hint">Эта стена собрана из стены-сплайна: её форма и правила меняются там.</p>}
+              {selLight && <LightProps light={selLight} setLight={setLight} remove={remove} tokens={map.tokens} />}
+              {selToken && <TokenProps token={selToken} setToken={setToken} remove={remove} />}
+              {selObj && <ObjectArtFields obj={selObj} onChange={(patch) => setObject(selObj.id, patch)} />}
+              {selObj && <ObjectProps key={selObj.id} obj={selObj} map={map} onChange={(patch) => setObject(selObj.id, patch)} onRemove={() => remove(selObj.id)} />}
+              {selItem && <ItemProps item={selItem} map={map} onChange={(patch) => change((m) => ({ ...m, items: m.items.map((i) => (i.id === selItem.id ? { ...i, ...patch } : i)) }))} onRemove={() => remove(selItem.id)} />}
+              {(selWall || selLight || selObj || selItem || selZone) && (
+                <LevelField
+                  levels={map.levels ?? []}
+                  value={(selWall ?? selLight ?? selObj ?? selItem ?? selZone)?.level_id}
+                  onChange={(id) => change((m) => setLevelOf(m, sel, id))}
+                  stairs={selZone?.stairs_to}
+                  onStairs={selZone ? (id) => change((m) => ({ ...m, zones: m.zones.map((z) => (z.id === selZone.id ? { ...z, stairs_to: id } : z)) })) : undefined}
+                />
+              )}
+              {selZone && <ZoneProps key={selZone.id} zone={selZone} map={map} onChange={(patch) => change((m) => ({ ...m, zones: m.zones.map((z) => (z.id === selZone.id ? { ...z, ...patch } : z)) }))} onRemove={() => remove(selZone.id)} />}
+              {lay.note && <LevelField levels={map.levels ?? []} value={lay.note.level_id} onChange={(id) => lay.note && lay.setNote(lay.note, { level_id: id })} />}
+              {lay.sound && <LevelField levels={map.levels ?? []} value={lay.sound.level_id} onChange={(id) => lay.sound && lay.setSound(lay.sound, { level_id: id })} />}
+              {lay.note && <NoteProps key={lay.note.id} roomId={roomId} note={lay.note} onChange={(patch) => lay.note && lay.setNote(lay.note, patch)} onRemove={() => lay.note && lay.removeNote(lay.note)} />}
+              {lay.sound && <SoundProps key={lay.sound.id} sound={lay.sound} onChange={(patch) => lay.sound && lay.setSound(lay.sound, patch)} onRemove={() => lay.sound && lay.removeSound(lay.sound)} />}
+              {lay.pendingSound && <NewSoundProps onPick={(body) => void lay.addSound(body)} onCancel={lay.cancelSound} />}
             </div>
-          </section>
+          </SeWindow>
         )}
-        {lay.note && <LevelField levels={map.levels ?? []} value={lay.note.level_id} onChange={(id) => lay.note && lay.setNote(lay.note, { level_id: id })} />}
-        {lay.sound && <LevelField levels={map.levels ?? []} value={lay.sound.level_id} onChange={(id) => lay.sound && lay.setSound(lay.sound, { level_id: id })} />}
-        {lay.note && <NoteProps key={lay.note.id} roomId={roomId} note={lay.note} onChange={(patch) => lay.note && lay.setNote(lay.note, patch)} onRemove={() => lay.note && lay.removeNote(lay.note)} />}
-        {lay.sound && <SoundProps key={lay.sound.id} sound={lay.sound} onChange={(patch) => lay.sound && lay.setSound(lay.sound, patch)} onRemove={() => lay.sound && lay.removeSound(lay.sound)} />}
-        {lay.pendingSound && <NewSoundProps onPick={(body) => void lay.addSound(body)} onCancel={lay.cancelSound} />}
-        {nothing && (
-          <LevelsPanel
-            map={map}
-            current={level}
-            onCurrent={setLevel}
-            flash={flash}
-            onLevels={(levels, removed) => {
-              void patchProps({ levels }).then(() => {
-                if (removed) change((m) => pruneLevels(m))
-              })
-            }}
-          />
-        )}
-        {nothing && <SidePanel map={map} roomId={roomId} mapId={mapId} side={side} setSide={setSide} eyes={eyes} setEyes={setEyes} creatureRefs={creatureRefs} change={change} save={save} patchProps={patchProps} flash={flash} setError={setError} />}
-      </aside>
 
-      <footer className="se-dock">
-        <ToolPanel
-          tool={tool}
-          biome={biome}
-          scene={scene}
-          wallMode={wallMode}
-          setWallMode={setWallMode}
-          wall={wallDef}
-          setWall={setWallDef}
-          path={pathDef}
-          setPath={setPathDef}
-          obj={obj}
-          setObj={setObj}
-          brush={brush}
-          setBrush={setBrush}
-          onScene={onScene}
-          onBiome={(set, keepWorld) => change((m) => swapBiome(m, set, keepWorld))}
-          flash={flash}
-          stampPanel={<StampPanel data={data} stamp={stamp} setStamp={setStamp} stampHidden={stampHidden} setStampHidden={setStampHidden} flash={flash} />}
-        />
-        {tool === 'object' ? (
-          <AssetBrowser biome={biome} picked={pick} onPick={setPick} scatterSet={scatterSet} onScatter={setScatterSet} />
-        ) : (
-          <p className="se-dock-hint">{map.scene ? (biome ? `Биом: ${biome.label}` : 'Биом загружается…') : 'Карта из картинки — включите «Живую сцену» сверху, чтобы рисовать землю, пути и стены.'}</p>
+        {tool === 'world' && editing && (
+          <SeWindow title="Мир и биом" onClose={() => setTool('select')} width={360}>
+            <div className="me-props se-inspect">
+              <WorldPanel scene={scene} biome={biome} onScene={onScene} onBiome={(set, keepWorld) => change((m) => swapBiome(m, set, keepWorld))} flash={flash} />
+            </div>
+          </SeWindow>
         )}
-      </footer>
+
+        {mapWin && (
+          <SeWindow title="Настройки карты" onClose={() => setMapWin(false)} width={380} side={propsWin || tool === 'world' ? 'left' : 'right'}>
+            <div className="me-props se-inspect">
+              <nav className="me-tabs is-top">
+                {(
+                  [
+                    ['map', 'Карта'],
+                    ['levels', `Этажи${map.levels?.length ? ` · ${map.levels.length}` : ''}`],
+                    ['script', `Сценарий${(map.triggers?.length ?? 0) + (map.spawns?.length ?? 0) ? ` · ${(map.triggers?.length ?? 0) + (map.spawns?.length ?? 0)}` : ''}`],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button key={id} type="button" className={side === id ? 'is-on' : ''} aria-pressed={side === id} onClick={() => setSide(id)}>
+                    {label}
+                  </button>
+                ))}
+              </nav>
+              {side === 'levels' ? (
+                <LevelsPanel
+                  map={map}
+                  current={level}
+                  onCurrent={setLevel}
+                  flash={flash}
+                  onLevels={(levels, removed) => {
+                    void patchProps({ levels }).then(() => {
+                      if (removed) change((m) => pruneLevels(m))
+                    })
+                  }}
+                />
+              ) : (
+                <SidePanel tabs={false} map={map} roomId={roomId} mapId={mapId} side={side} setSide={setSide} eyes={eyes} setEyes={setEyes} creatureRefs={creatureRefs} change={change} save={save} patchProps={patchProps} flash={flash} setError={setError} />
+              )}
+            </div>
+          </SeWindow>
+        )}
+      </div>
     </div>
   )
 }

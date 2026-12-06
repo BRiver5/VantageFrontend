@@ -40,7 +40,7 @@ import { drawHealth } from './render/health'
 import { drawTurnRing } from './render/turn'
 import { drawWalls } from './render/walls'
 import { drawZones } from './render/zones'
-import { WeatherLayer } from './render/weather'
+import { WeatherGL } from './render/weatherGL'
 import type { SceneRenderer } from '../scene/SceneRenderer'
 import { loadBiome, type BiomeSet } from '../scene/biome'
 import { drawDrawingDraft, drawDrawings } from './render/drawings'
@@ -75,8 +75,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
   const fx = useRef<VfxEngine>(null as unknown as VfxEngine)
   fx.current ??= new VfxEngine()
   useEffect(() => () => fx.current.dispose(), [])
-  const weather = useRef<WeatherLayer | null>(null)
-  weather.current ??= new WeatherLayer()
+  const weather = useRef<WeatherGL | null>(null)
+  weather.current ??= new WeatherGL()
   const floats = useRef<FloatText[]>([])
   // живая сцена (map.scene): WebGL-рендер, его кадр рисуется сюда под сеткой и жетонами
   const scene = useRef<SceneRenderer | null>(null)
@@ -284,7 +284,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       // кольцо хода бежит по кругу, пока движение не отключено
       const turning = !!props.current.overlays?.turn && !prefersReducedMotion()
       // погода и живые состояния на жетонах (пульс, огонь, рябь) — каждый кадр; в режиме производительности погоды нет
-      const living = (!perf && WeatherLayer.active(props.current.map)) || (!!props.current.overlays?.looksLive && !isPingCalm()) || (!perf && !lightsStill() && !!scene.current?.animating)
+      const living = (!perf && WeatherGL.active(props.current.map)) || (!!props.current.overlays?.looksLive && !isPingCalm()) || (!perf && !lightsStill() && !!scene.current?.animating)
       if (!dirty.current && !busy && !flick && !turning && !living) return
       dirty.current = false
       const { map: m, viewer: vw, overlays: ov = {}, artOf: art } = props.current
@@ -401,7 +401,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       if (!perf) weather.current!.draw(ctx, m, v, W, H, dt, isPingCalm())
 
       // свет и обзор: карта освещённости умножается на кадр (переоткрывает ctx.save камеры — с той же тряской)
-      drawLighting(ctx, c, dark, m, vw, { x: v.x + sh.x, y: v.y + sh.y, k: v.k }, dpr, pos, now, sights)
+      drawLighting(ctx, c, dark, m, vw, { x: v.x + sh.x, y: v.y + sh.y, k: v.k }, dpr, pos, now, sights, img)
 
       // p2/layers: «видна всегда» — поверх тумана
       if (ov.notes?.length) drawNotes(ctx, ov.notes, v, { aboveFog: true, selected: ov.layerSelected, isDm: vw.isDm })

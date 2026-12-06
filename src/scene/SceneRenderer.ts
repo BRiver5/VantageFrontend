@@ -6,10 +6,13 @@
  * sync() пересобирает дерево, когда сцена, объекты или биом поменялись (по ссылкам);
  * render() ставит камеру и рисует кадр. Ветер (sway) двигает объекты каждый кадр.
  */
-import { Application, Assets, Container, Graphics, Mesh, MeshGeometry, Sprite, Texture, TilingSprite } from 'pixi.js'
+import { AlphaFilter, Application, Assets, Container, Graphics, Matrix, Mesh, MeshGeometry, RenderTexture, Sprite, Texture, TilingSprite, type Shader } from 'pixi.js'
 import type { BattleMap, MapObject, Pt } from '../maps/types'
 import { gridSize } from '../maps/hex'
-import { resolveRef, type BiomeSet, type Resolved } from './biome'
+import { cellsPerTile, defaultDirt, resolveRef, type BiomeSet, type Resolved } from './biome'
+import { fieldCanvases, groundMesh, heightCanvas, type FieldStroke } from './ground'
+import { DEFAULT_CLIFF, DEFAULT_FACE, fieldCanvas, heightAt, reliefField, reliefMesh, type ReliefField } from './relief'
+import { chordOf, crossings, DEFAULT_BRIDGE, DEFAULT_STAIRS, stairSteps, type Chord } from './crossings'
 import { cumulative, flatten, sampleAt, slice, strip } from './spline'
 import type { MapScene, ScenePath, SceneWall } from './types'
 
@@ -31,10 +34,151 @@ export function textureUrl(url: string, dev = import.meta.env.DEV, origin = type
   }
 }
 
+/** Средний цвет по видимым пикселям (вес — альфа). Пустая/прозрачная картинка → null. */
+export function meanColor(rgba: ArrayLike<number>): number | null {
+  let r = 0, g = 0, b = 0, n = 0
+  for (let i = 0; i + 3 < rgba.length; i += 4) {
+    const a = rgba[i + 3] / 255
+    r += rgba[i] * a
+    g += rgba[i + 1] * a
+    b += rgba[i + 2] * a
+    n += a
+  }
+  if (n < 1e-3) return null
+  return (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n)
+}
+
+/**
+ * Доля высоты полосы, где она плотная (средняя альфа строки ≥ 45 % от максимума). У троп из паков
+ * плотная середина — 25–40 % высоты, остальное — прозрачная рваная кромка.
+ */
+export function denseBand(rowAlpha: number[]): number {
+  const max = Math.max(0, ...rowAlpha)
+  if (max <= 0) return 1
+  return Math.max(0.15, rowAlpha.filter((a) => a >= max * 0.45).length / rowAlpha.length)
+}
+
+function textureBand(t: Texture): number {
+  const src = t.source.resource as CanvasImageSource | undefined
+  if (!src || typeof document === 'undefined') return 1
+  try {
+    const c = document.createElement('canvas')
+    c.width = 64
+    c.height = 128
+    const ctx = c.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return 1
+    ctx.drawImage(src, 0, 0, 64, 128)
+    const d = ctx.getImageData(0, 0, 64, 128).data
+    const rows: number[] = []
+    for (let y = 0; y < 128; y++) {
+      let sum = 0
+      for (let x = 0; x < 64; x++) sum += d[(y * 64 + x) * 4 + 3]
+      rows.push(sum / 64)
+    }
+    return denseBand(rows)
+  } catch {
+    return 1
+  }
+}
+
+/** Средний цвет картинки текстуры: уменьшаем до 32×32 и усредняем. */
+function textureMean(t: Texture): number | null {
+  const src = t.source.resource as CanvasImageSource | undefined
+  if (!src || typeof document === 'undefined') return null
+  try {
+    const c = document.createElement('canvas')
+    c.width = c.height = 32
+    const ctx = c.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return null
+    ctx.drawImage(src, 0, 0, 32, 32)
+    return meanColor(ctx.getImageData(0, 0, 32, 32).data)
+  } catch {
+    return null
+  }
+}
+
+/** tile_px по умолчанию у сцены (сервер не даёт 0): им же помечено «как задумано в паке» */
+export const DEFAULT_TILE = 512
+
+/** Размер плитки в пикселях карты: заданный вручную или по паку (клеток на плитку × клетка). */
+export function tileOf(tilePx: number | null | undefined, res: Pick<Resolved, 'cells' | 'tile_px'>, cellPx: number, fallback: number): number {
+  if (tilePx && tilePx !== DEFAULT_TILE) return tilePx
+  if (res.cells) return res.cells * cellPx
+  return tilePx || res.tile_px || fallback
+}
+
 const hex = (c: string | null | undefined, fallback = 0xffffff): number => {
   if (!c) return fallback
   const m = /^#?([0-9a-f]{6})$/i.exec(c.trim())
   return m ? parseInt(m[1], 16) : fallback
+}
+
+/** Куски стены без проёмов (дверь, пролом); окно — полупрозрачный кусок. Доли длины 0..1. */
+export function wallPieces(wall: Pick<SceneWall, 'doors'>): { from: number; to: number; alpha: number }[] {
+  const cuts = [...wall.doors].map((d) => ({ a: Math.min(d.from_t, d.to_t), b: Math.max(d.from_t, d.to_t), kind: d.kind })).sort((x, y) => x.a - y.a)
+  const pieces: { from: number; to: number; alpha: number }[] = []
+  let pos = 0
+  for (const c of cuts) {
+    if (c.a > pos) pieces.push({ from: pos, to: c.a, alpha: 1 })
+    if (c.kind === 'window') pieces.push({ from: Math.max(pos, c.a), to: c.b, alpha: 0.55 })
+    pos = Math.max(pos, c.b)
+  }
+  if (pos < 1) pieces.push({ from: pos, to: 1, alpha: 1 })
+  return pieces
+}
+
+/** Выпуклая оболочка (монотонная цепь), против часовой. */
+function hull(pts: Pt[]): Pt[] {
+  const p = [...pts].sort((a, b) => a.x - b.x || a.y - b.y)
+  if (p.length < 3) return p
+  const cross = (o: Pt, a: Pt, b: Pt) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+  const lo: Pt[] = []
+  for (const q of p) {
+    while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop()
+    lo.push(q)
+  }
+  const up: Pt[] = []
+  for (const q of [...p].reverse()) {
+    while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop()
+    up.push(q)
+  }
+  return [...lo.slice(0, -1), ...up.slice(0, -1)]
+}
+
+/**
+ * Тень стены: каждый отрезок толщиной width, протянутый по вектору d (от солнца), —
+ * выпуклая оболочка отрезка и его сдвинутой копии. Многоугольники — по одному на отрезок.
+ */
+export function wallShadow(part: Pt[], width: number, d: Pt): Pt[][] {
+  const out: Pt[][] = []
+  const h = width / 2
+  for (let i = 0; i + 1 < part.length; i++) {
+    const a = part[i]
+    const b = part[i + 1]
+    const len = Math.hypot(b.x - a.x, b.y - a.y)
+    if (len < 1e-6) continue
+    const nx = (-(b.y - a.y) / len) * h
+    const ny = ((b.x - a.x) / len) * h
+    const ex = ((b.x - a.x) / len) * h
+    const ey = ((b.y - a.y) / len) * h
+    // квадратные концы: стыки ломаной без щелей
+    const box = [
+      { x: a.x + nx - ex, y: a.y + ny - ey },
+      { x: a.x - nx - ex, y: a.y - ny - ey },
+      { x: b.x + nx + ex, y: b.y + ny + ey },
+      { x: b.x - nx + ex, y: b.y - ny + ey },
+    ]
+    out.push(hull([...box, ...box.map((q) => ({ x: q.x + d.x, y: q.y + d.y }))]))
+  }
+  return out
+}
+
+/** Сцены отличаются только мировым светом (те же земля, пути, стены). */
+export function onlyWorldChanged(a: MapScene, b: MapScene): boolean {
+  if (a.world === b.world) return false
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof MapScene)[])
+  for (const key of keys) if (key !== 'world' && a[key] !== b[key]) return false
+  return true
 }
 
 export class SceneRenderer {
@@ -44,12 +188,29 @@ export class SceneRenderer {
   private ground = new Container()
   private images = new Container()
   private paths = new Container()
+  /** полы помещений: внутри замкнутых стен с флагом room — над путями и рельефом (дом на холме), под тенями и стенами */
+  private floors = new Container()
+  private relief = new Container()
+  /** мосты и лестницы там, где пути пересекают рельеф — над стенками утёсов */
+  private crossings = new Container()
+  /** поле высот: пересчёт только при смене мазков или размера карты */
+  private reliefMemo: { strokes: unknown; size: string; field: ReliefField; tex: Texture } | null = null
+  private reliefRt: RenderTexture | null = null
   private shadows = new Container()
   private objects = new Container()
   private walls = new Container()
   private swaying: Swaying[] = []
   private textures = new Map<string, Texture>()
+  /** средний цвет текстуры — подложка под полупрозрачную землю (как цвет фона в Dungeondraft) */
+  private means = new Map<string, number | null>()
+  /** доля плотной середины у полос (троп): ширина пути — видимая ширина */
+  private bands = new Map<string, number>()
+  /** «высота» травинок по текстуре травы (для смешивания с грунтом путей) */
+  private heights = new Map<string, Texture | null>()
+  /** поля кисти путей текущей сборки — уничтожаются при следующей */
+  private fields: Texture[] = []
   private loading = new Map<string, Promise<Texture | null>>()
+  private failed = new Set<string>()
   private refs = new Map<string, Promise<Resolved | null>>()
   private resolved = new Map<string, Resolved | null>()
   private key: { scene?: MapScene; objects?: MapObject[]; layers?: BattleMap['layers']; biome?: BiomeSet | null; size?: string; isDm?: boolean } = {}
@@ -71,7 +232,7 @@ export class SceneRenderer {
       const app = new Application()
       await app.init({ width: 4, height: 4, backgroundAlpha: 0, antialias: true, preserveDrawingBuffer: true, autoStart: false, preference: 'webgl' })
       app.ticker.stop()
-      this.root.addChild(this.ground, this.images, this.paths, this.shadows, this.objects, this.walls)
+      this.root.addChild(this.ground, this.images, this.paths, this.relief, this.crossings, this.floors, this.shadows, this.objects, this.walls)
       app.stage.addChild(this.root)
       this.app = app
     })()
@@ -91,11 +252,17 @@ export class SceneRenderer {
         .then((t) => {
           t.source.addressMode = 'repeat'
           t.source.style.update()
+          this.means.set(url, textureMean(t))
+          this.bands.set(url, textureBand(t))
           this.textures.set(url, t)
           this.onChange()
           return t
         })
-        .catch(() => null)
+        .catch(() => {
+          this.failed.add(url)
+          this.onChange()
+          return null
+        })
       this.loading.set(url, p)
     }
     return null
@@ -104,7 +271,7 @@ export class SceneRenderer {
   private ref(ref: string | null | undefined, biome: BiomeSet | null): Resolved | null {
     if (!ref) return null
     const b = biome?.assets[ref]
-    if (b) return { url: b.urls.original, tile_px: b.data?.tile_px, strip_h: b.data?.strip_h, w: b.w, h: b.h }
+    if (b) return { url: b.urls.original, tile_px: b.data?.tile_px, cells: cellsPerTile(b.data), strip_h: b.data?.strip_h, w: b.w, h: b.h, strip: !!(ref.startsWith('paths/') || b.data?.mode === 'path' || b.data?.strip_h) }
     const k = `${biome?.id ?? ''}|${ref}`
     if (this.resolved.has(k)) return this.resolved.get(k) ?? null
     if (!this.refs.has(k)) {
@@ -125,15 +292,31 @@ export class SceneRenderer {
     if (!this.app || !map.scene) return
     const size = `${map.grid.cols}x${map.grid.rows}x${map.grid.cell_px}`
     const k = this.key
-    if (!force && k.scene === map.scene && k.objects === map.objects && k.layers === map.layers && k.biome === biome && k.size === size && k.isDm === isDm) return
+    const rest = k.objects === map.objects && k.layers === map.layers && k.biome === biome && k.size === size && k.isDm === isDm
+    if (!force && k.scene === map.scene && rest) return
+    const sc = map.scene
+    // поменялся только мировой свет (время суток): земля и пути те же — пересобрать объекты с тенями
+    if (!force && rest && k.scene && onlyWorldChanged(k.scene, sc)) {
+      this.key = { ...k, scene: sc }
+      this.gen++
+      for (const c of [this.relief, this.crossings, this.shadows, this.objects]) for (const ch of c.removeChildren()) ch.destroy()
+      this.swaying = []
+      this.buildRelief(map, sc, biome)
+      this.buildCrossings(map, sc, biome)
+      this.buildObjects(map, sc, isDm)
+      return
+    }
     this.key = { scene: map.scene, objects: map.objects, layers: map.layers, biome, size, isDm }
     this.gen++
-    const sc = map.scene
-    for (const c of [this.ground, this.images, this.paths, this.shadows, this.objects, this.walls]) for (const ch of c.removeChildren()) ch.destroy()
+    for (const c of [this.ground, this.images, this.paths, this.relief, this.crossings, this.floors, this.shadows, this.objects, this.walls]) for (const ch of c.removeChildren()) ch.destroy()
     this.swaying = []
-    this.buildGround(map, sc, biome)
+    const paths = [...sc.paths].sort((a, b) => a.z - b.z)
+    this.buildGround(map, sc, biome, paths.filter((p) => this.isSplat(p, biome)))
     this.buildImages(map)
-    for (const p of [...sc.paths].sort((a, b) => a.z - b.z)) this.buildPath(p, biome, map.grid.cell_px)
+    for (const p of paths) this.buildPath(p, biome, map.grid.cell_px)
+    this.buildRelief(map, sc, biome)
+    this.buildCrossings(map, sc, biome)
+    this.buildFloors(sc, biome)
     this.buildObjects(map, sc, isDm)
     for (const w of [...sc.walls_art].sort((a, b) => a.z - b.z)) this.buildWall(w, biome)
   }
@@ -143,22 +326,280 @@ export class SceneRenderer {
     this.key = {}
   }
 
-  private buildGround(map: BattleMap, sc: MapScene, biome: BiomeSet | null) {
+  /** Путь рисуется грунтом в земле (кистью), а не полосой: без текстуры или с текстурой земли. */
+  private isSplat(p: ScenePath, biome: BiomeSet | null): boolean {
+    if (!p.texture) return true
+    const r = this.ref(p.texture, biome)
+    return !!r && !r.strip
+  }
+
+  private heightOf(url: string, tex: Texture): Texture | null {
+    if (this.heights.has(url)) return this.heights.get(url) ?? null
+    const src = tex.source.resource as CanvasImageSource | undefined
+    const c = src ? heightCanvas(src, tex.source.pixelWidth, tex.source.pixelHeight) : null
+    const t = c ? Texture.from(c) : null
+    if (t) {
+      t.source.addressMode = 'repeat'
+      t.source.style.update()
+    }
+    this.heights.set(url, t)
+    return t
+  }
+
+  /**
+   * Земля: трава биома, вдали — пятна тёмной травы, грунт путей-кистей со смешиванием по травинкам
+   * (шейдер ground.ts). Не вышло (нет текстуры, шейдер) — плиткой, как раньше.
+   */
+  private buildGround(map: BattleMap, sc: MapScene, biome: BiomeSet | null, splat: ScenePath[]) {
     const size = gridSize(map.grid)
     const w = size.w + map.grid.offset_x
     const h = size.h + map.grid.offset_y
-    const base = this.ref(sc.ground.base ?? biome?.ground, biome)
+    for (const f of this.fields.splice(0)) f.destroy(true)
+    const baseKey = sc.ground.base ?? biome?.ground ?? null
+    const base = this.ref(baseKey, biome)
     const tex = base ? this.texture(base.url) : null
-    if (!tex) {
+    if (!tex || !base) {
       const g = new Graphics().rect(0, 0, w, h).fill({ color: hex(sc.ground.tint, 0x5f7f3f) })
       this.ground.addChild(g)
       return
     }
+    const tile = tileOf(sc.ground.tile_px, base, map.grid.cell_px, tex.width)
+    const mesh = this.groundShader(sc, biome, splat, { w, h, baseKey: baseKey!, base, tex, tile, cell: map.grid.cell_px })
+    if (mesh) {
+      this.ground.addChild(mesh)
+      return
+    }
+    // запасной путь: плитка поверх среднего цвета (полупрозрачная земля из паков)
+    const under = new Graphics().rect(0, 0, w, h).fill({ color: this.means.get(base.url) ?? 0x5f7f3f })
     const t = new TilingSprite({ texture: tex, width: w, height: h })
-    const tile = sc.ground.tile_px || base?.tile_px || tex.width
     t.tileScale.set(tile / tex.width)
-    if (sc.ground.tint) t.tint = hex(sc.ground.tint)
-    this.ground.addChild(t)
+    if (sc.ground.tint) under.tint = t.tint = hex(sc.ground.tint)
+    this.ground.addChild(under, t)
+  }
+
+  private groundShader(
+    sc: MapScene,
+    biome: BiomeSet | null,
+    splat: ScenePath[],
+    g: { w: number; h: number; baseKey: string; base: Resolved; tex: Texture; tile: number; cell: number },
+  ): Mesh<MeshGeometry, Shader> | null {
+    const cell = g.cell
+    const height = this.heightOf(g.base.url, g.tex)
+    if (!height) return null
+    // тёмная трава: пара к базе («…_base» → «…_detail») в том же биоме
+    const detailKey = g.baseKey.includes('_base') ? g.baseKey.replace('_base', '_detail') : null
+    const detailRes = detailKey && biome?.assets[detailKey] ? this.ref(detailKey, biome) : null
+    const detail = detailRes ? this.texture(detailRes.url) : null
+    // грунт путей: текстура первого пути с текстурой земли, иначе грунт биома
+    const dirtKey = splat.find((p) => p.texture)?.texture ?? defaultDirt(biome)
+    const dirtRes = splat.length ? this.ref(dirtKey, biome) : null
+    const dirt = dirtRes ? this.texture(dirtRes.url) : null
+    if (splat.length && dirtKey && !dirt && dirtRes) return null // грунт ещё грузится
+    const strokes: FieldStroke[] = splat.map((p) => ({
+      poly: flatten(p.points, p.closed),
+      closed: p.closed,
+      width: p.width,
+      // «ширина края»: доля ширины пути, на которой грунт рвётся травинками
+      soft: Math.max(4, p.width * (0.12 + 0.5 * Math.min(1, Math.max(0, p.edge_soft)))),
+    }))
+    const fc = fieldCanvases(strokes, g.w, g.h)
+    if (!fc) return null
+    const field = Texture.from(fc.field)
+    const near = Texture.from(fc.near)
+    this.fields.push(field, near)
+    try {
+      return groundMesh(
+        { grass: g.tex, detail, dirt: splat.length ? dirt : null, height, field, near },
+        {
+          mapW: g.w,
+          mapH: g.h,
+          tileGrass: g.tile,
+          tileDetail: detailRes ? tileOf(sc.ground.tile_px, detailRes, cell, g.tile) : g.tile,
+          tileDirt: dirtRes ? tileOf(DEFAULT_TILE, dirtRes, cell, g.tile) : g.tile,
+          grassUnder: this.means.get(g.base.url) ?? 0x5f7f3f,
+          dirtUnder: (dirtRes && this.means.get(dirtRes.url)) || 0xb08a55,
+          tint: hex(sc.ground.tint, 0xffffff),
+          fieldOrigin: { x: 0, y: 0 },
+          fieldSize: { x: fc.field.width / fc.scale, y: fc.field.height / fc.scale },
+        },
+      )
+    } catch {
+      return null
+    }
+  }
+
+  /**
+   * Рельеф: утёсы из мазков кисти высот. Шейдер дорогой (лучи по полю), поэтому
+   * считается один раз в текстуру размером с карту; кадр рисует готовую картинку.
+   */
+  private buildRelief(map: BattleMap, sc: MapScene, biome: BiomeSet | null) {
+    const strokes = sc.relief?.strokes ?? []
+    if (!strokes.length || !this.app) {
+      this.dropRelief()
+      return
+    }
+    const memo = this.fieldOf(map, sc)!
+    const { w, h } = this.mapSize(map)
+    // стенка утёса: ждём текстуру (догрузится — onChange пересоберёт); не нашлась — камень шумом
+    const cliffKey = sc.relief?.cliff ?? DEFAULT_CLIFF
+    const res = this.ref(cliffKey, biome)
+    const cliff = res ? this.texture(res.url) : null
+    if (res && !cliff && !this.failed.has(res.url)) return
+    if (!res && !this.resolved.has(`${biome?.id ?? ''}|${cliffKey}`) && !biome?.assets[cliffKey]) return
+    const world = sc.world
+    const ppf = map.grid.cell_px / Math.max(1, map.grid.feet_per_cell || 5)
+    const ang = (world.shadow_angle * Math.PI) / 180
+    const mesh = reliefMesh(memo.tex, {
+      mapW: w,
+      mapH: h,
+      field: memo.field,
+      ppf,
+      face: sc.relief?.face ?? DEFAULT_FACE,
+      cliff,
+      sun: { x: Math.cos(ang), y: Math.sin(ang) },
+      shadowK: world.shadow_length > 0 ? ppf * world.shadow_length * 0.5 : 0,
+      shadowA: 0.32 * Math.min(1, world.light_intensity),
+    })
+    const res2 = Math.min(1, 4096 / Math.max(w, h))
+    if (!this.reliefRt || this.reliefRt.width !== w || this.reliefRt.height !== h || this.reliefRt.source.resolution !== res2) {
+      this.reliefRt?.destroy(true)
+      this.reliefRt = RenderTexture.create({ width: w, height: h, resolution: res2 })
+    }
+    this.app.renderer.render({ container: mesh, target: this.reliefRt, clear: true })
+    mesh.destroy()
+    this.relief.addChild(new Sprite(this.reliefRt))
+  }
+
+  private mapSize(map: BattleMap) {
+    const size = gridSize(map.grid)
+    return { w: size.w + map.grid.offset_x, h: size.h + map.grid.offset_y }
+  }
+
+  /** Поле высот сцены (кэш по ссылке на мазки и размеру карты); мазков нет — null */
+  private fieldOf(map: BattleMap, sc: MapScene) {
+    const strokes = sc.relief?.strokes ?? []
+    if (!strokes.length) return null
+    const { w, h } = this.mapSize(map)
+    const sizeKey = `${w}x${h}`
+    let memo = this.reliefMemo
+    if (!memo || memo.strokes !== strokes || memo.size !== sizeKey) {
+      memo?.tex.destroy(true)
+      const field = reliefField(strokes, w, h)
+      const tex = Texture.from(fieldCanvas(field))
+      tex.source.scaleMode = 'nearest'
+      memo = this.reliefMemo = { strokes, size: sizeKey, field, tex }
+    }
+    return memo
+  }
+
+  /**
+   * Мосты и лестницы на путях через рельеф (scene/crossings): на лету из поля высот, по прямой хорде
+   * от входа до выхода — мост не гнётся за дорогой. Рисуются ассетами (стиль — scene.relief.bridge/stairs):
+   * полоса — тянется вдоль пролёта, цельная картинка — растягивается на пролёт. Под мостом — тень силуэта
+   * по солнцу: длина по высоте настила над низиной. Рисованные доски — только пока ассет не загрузился.
+   */
+  private buildCrossings(map: BattleMap, sc: MapScene, biome: BiomeSet | null) {
+    const memo = this.fieldOf(map, sc)
+    if (!memo || !sc.paths.length) return
+    const cell = map.grid.cell_px
+    const ppf = cell / Math.max(1, map.grid.feet_per_cell || 5)
+    const facePx = (sc.relief?.face ?? DEFAULT_FACE) * ppf
+    const world = sc.world
+    const ang = (world.shadow_angle * Math.PI) / 180
+    const shade = new Container()
+    const top = new Container()
+    const bridgeStyle = this.ref(sc.relief?.bridge || DEFAULT_BRIDGE, biome)
+    const stairStyle = this.ref(sc.relief?.stairs || DEFAULT_STAIRS, biome)
+    const bridgeTex = bridgeStyle ? this.texture(bridgeStyle.url) : null
+    const stairTex = stairStyle ? this.texture(stairStyle.url) : null
+    for (const p of [...sc.paths].sort((a, b) => a.z - b.z)) {
+      const poly = flatten(p.points, p.closed)
+      if (poly.length < 2) continue
+      const acc = cumulative(poly)
+      const total = acc[acc.length - 1]
+      // ручные мосты и лестницы пути важнее: там свои не ставим
+      const manual = p.segments.map((x) => [Math.min(x.from_t, x.to_t) * total, Math.max(x.from_t, x.to_t) * total])
+      for (const c of crossings(poly, memo.field, { cell, ppf, facePx })) {
+        if (manual.some(([a, b]) => c.d0 < b && c.d1 > a)) continue
+        const ch = chordOf(poly, c.d0, c.d1)
+        if (ch.len < 2) continue
+        if (c.kind === 'bridge') {
+          const width = p.width * 1.35
+          const deck = bridgeTex ? this.bridgeOf(ch, width, bridgeTex) : this.planks([ch.a, ch.b], width, cell)
+          top.addChild(deck)
+          if (bridgeTex && world.shadow_length > 0) {
+            const len = (c.deck - c.ground) * ppf * world.shadow_length * 0.5
+            const sil = this.bridgeOf(ch, width, bridgeTex)
+            sil.tint = 0x000000
+            sil.position.set(sil.position.x + Math.cos(ang) * len, sil.position.y + Math.sin(ang) * len)
+            shade.addChild(sil)
+          }
+        } else {
+          const width = p.width * 1.1
+          // сверху вниз: ступени темнеют к низу
+          const down = heightAt(memo.field, ch.a) >= heightAt(memo.field, ch.b)
+          const [hi, lo] = down ? [ch.a, ch.b] : [ch.b, ch.a]
+          top.addChild(stairTex && stairStyle ? this.stairsOf(hi, lo, width, stairTex, stairStyle.url) : this.steps([hi, lo], width, cell))
+        }
+      }
+    }
+    if (shade.children.length) {
+      shade.alpha = 0.32 * Math.min(1, world.light_intensity)
+      this.crossings.addChild(shade)
+    } else shade.destroy()
+    if (top.children.length) this.crossings.addChild(top)
+    else top.destroy()
+  }
+
+  /**
+   * Мост-ассет на хорде. Полоса (шире, чем выше) — длина вдоль пролёта, повтор по длине с её пропорциями;
+   * цельная картинка (выше, чем шире: мост «стоит» в ассете) — одна, растянута на пролёт.
+   */
+  private bridgeOf(ch: Chord, width: number, tex: Texture): Container {
+    const box = new Container()
+    if (tex.height > tex.width) {
+      const s = new Sprite(tex)
+      s.anchor.set(0.5)
+      s.width = width
+      s.height = ch.len
+      s.rotation = ch.angle + Math.PI / 2
+      box.addChild(s)
+    } else {
+      const mesh = this.ribbon([ch.a, ch.b], width, tex, false, (tex.width / tex.height) * width)
+      if (mesh) box.addChild(mesh)
+    }
+    // у спрайта центр в нуле — ставим контейнер в середину пролёта, у меша координаты уже мировые
+    if (tex.height > tex.width) box.position.set((ch.a.x + ch.b.x) / 2, (ch.a.y + ch.b.y) / 2)
+    return box
+  }
+
+  /** Лестница-ассет: ступень — полоса поперёк спуска на всю ширину, глубина — по пропорциям полосы. */
+  private stairsOf(hi: Pt, lo: Pt, width: number, tex: Texture, url: string): Container {
+    const box = new Container()
+    // у полосы ступени плотная только середина (band), края прозрачные: ступени смыкаются плотной частью
+    const band = Math.max(0.15, Math.min(1, this.bands.get(url) ?? 1))
+    const depth = Math.max(6, ((tex.height * band) / tex.width) * width)
+    const list = stairSteps(hi, lo, depth)
+    list.forEach((st, i) => {
+      const s = new Sprite(tex)
+      s.anchor.set(0.5)
+      s.width = width
+      s.height = (st.depth / band) * 1.06
+      s.rotation = st.angle + Math.PI / 2
+      s.position.set(st.p.x, st.p.y)
+      const k = 1 - 0.28 * (list.length > 1 ? i / (list.length - 1) : 0)
+      const v = Math.round(255 * k)
+      s.tint = (v << 16) | (v << 8) | v
+      box.addChild(s)
+    })
+    return box
+  }
+
+  private dropRelief() {
+    this.reliefMemo?.tex.destroy(true)
+    this.reliefMemo = null
+    this.reliefRt?.destroy(true)
+    this.reliefRt = null
   }
 
   /** Картинки-слои старой карты (фон, пол) — над землёй, под путями и объектами. */
@@ -199,6 +640,21 @@ export class SceneRenderer {
     return new Mesh({ geometry, texture: tex })
   }
 
+  /** Пол помещения: контур замкнутой стены залит тайлящейся текстурой, плитка — floor_tile_px. */
+  private buildFloors(sc: MapScene, biome: BiomeSet | null) {
+    for (const w of [...sc.walls_art].sort((a, b) => a.z - b.z)) {
+      if (!w.room || !w.floor || !w.closed) continue
+      const res = this.ref(w.floor, biome)
+      const tex = res ? this.texture(res.url) : null
+      const poly = flatten(w.points, true)
+      if (!tex || poly.length < 3) continue
+      const tile = w.floor_tile_px ?? 256
+      const g = new Graphics()
+      g.poly(poly.flatMap((q) => [q.x, q.y]), true).fill({ texture: tex, color: 0xffffff, matrix: new Matrix().scale(tile / tex.width, tile / tex.height), textureSpace: 'global' })
+      this.floors.addChild(g)
+    }
+  }
+
   private buildPath(p: ScenePath, biome: BiomeSet | null, cell: number) {
     const poly = flatten(p.points, p.closed)
     if (poly.length < 2) return
@@ -206,10 +662,13 @@ export class SceneRenderer {
     const tex = res ? this.texture(res.url) : null
     const box = new Container()
     box.alpha = p.opacity
-    if (tex) {
-      // полоса пути: высота текстуры — ширина пути, длина повтора сохраняет пропорции
-      const repeat = (tex.width / tex.height) * p.width
-      const mesh = this.ribbon(poly, p.width, tex, p.closed, repeat)
+    if (this.isSplat(p, biome)) {
+      // грунт пути — в земле (кисть и смешивание по травинкам), здесь только мосты и лестницы
+    } else if (res?.strip && tex) {
+      // полоса пути: плотная середина текстуры — ширина пути, кромка — сверх неё; длина повтора хранит пропорции
+      const full = p.width / (this.bands.get(res.url) ?? 1)
+      const repeat = (tex.width / tex.height) * full
+      const mesh = this.ribbon(poly, full, tex, p.closed, repeat)
       if (mesh) box.addChild(mesh)
     } else {
       const g = new Graphics()
@@ -225,40 +684,41 @@ export class SceneRenderer {
       const d0 = Math.min(s.from_t, s.to_t) * total
       const d1 = Math.max(s.from_t, s.to_t) * total
       if (d1 - d0 < 2) continue
-      const part = slice(poly, acc, d0, d1)
-      const style = this.ref(s.style_key, biome)
+      // по прямой, как и автоматические: стиль сегмента, иначе — по умолчанию
+      const ch = chordOf(poly, d0, d1)
+      const style = this.ref(s.style_key || (s.kind === 'bridge' ? DEFAULT_BRIDGE : DEFAULT_STAIRS), biome)
       const stex = style ? this.texture(style.url) : null
       const width = p.width * (s.kind === 'bridge' ? 1.35 : 1.1)
-      if (stex) {
-        const mesh = this.ribbon(part, width, stex, false, (stex.width / stex.height) * width)
-        if (mesh) box.addChild(mesh)
-        continue
-      }
-      box.addChild(s.kind === 'bridge' ? this.planks(part, width, cell) : this.steps(part, width, cell))
+      if (s.kind === 'bridge') box.addChild(stex ? this.bridgeOf(ch, width, stex) : this.planks([ch.a, ch.b], width, cell))
+      else box.addChild(stex && style ? this.stairsOf(ch.a, ch.b, width, stex, style.url) : this.steps([ch.a, ch.b], width, cell))
     }
     this.paths.addChild(box)
   }
 
   /** Мост без ассета: настил из досок поперёк и перила по краям. */
-  private planks(part: Pt[], width: number, cell: number): Graphics {
+  private planks(raw: Pt[], width: number, cell: number): Graphics {
     const g = new Graphics()
+    const part = raw
     const acc = cumulative(part)
     const len = acc[acc.length - 1]
     const step = Math.max(8, cell * 0.22)
-    const { left, right } = strip(part, width, false)
-    g.poly([...left, ...[...right].reverse()].flatMap((q) => [q.x, q.y])).fill({ color: 0x6b4a2b })
+    const rail = Math.max(3, cell * 0.08)
+    const line = (w: number, color: number) => {
+      g.moveTo(part[0].x, part[0].y)
+      for (const q of part.slice(1)) g.lineTo(q.x, q.y)
+      g.stroke({ width: w, color, join: 'round', cap: 'butt' })
+    }
+    // перила — тёмная обводка под настилом; всё линиями с круглыми стыками: на изломе пути не выворачивается
+    line(width + rail, 0x4a311b)
+    line(width - rail, 0x6b4a2b)
     for (let d = step / 2; d < len; d += step) {
       const { p, angle } = sampleAt(part, acc, d)
-      const nx = -Math.sin(angle) * (width / 2)
-      const ny = Math.cos(angle) * (width / 2)
+      const half = width / 2 - rail
+      const nx = -Math.sin(angle) * half
+      const ny = Math.cos(angle) * half
       g.moveTo(p.x + nx, p.y + ny).lineTo(p.x - nx, p.y - ny)
     }
     g.stroke({ width: step * 0.78, color: 0xa87a48 })
-    for (const edge of [left, right]) {
-      g.moveTo(edge[0].x, edge[0].y)
-      for (const q of edge.slice(1)) g.lineTo(q.x, q.y)
-      g.stroke({ width: Math.max(3, cell * 0.08), color: 0x4a311b })
-    }
     return g
   }
 
@@ -279,8 +739,52 @@ export class SceneRenderer {
     return g
   }
 
+  /**
+   * Тени — один слой: всё рисуется непрозрачным чёрным, прозрачность общая (фильтр),
+   * поэтому перекрытые тени стены и дерева не темнеют вдвое.
+   */
+  private shadowAlpha(w: MapScene['world']) {
+    const alpha = 0.32 * Math.min(1, w.light_intensity)
+    const f = this.shadows.filters
+    const have = Array.isArray(f) ? (f[0] as AlphaFilter | undefined) : undefined
+    if (have) have.alpha = alpha
+    else this.shadows.filters = [new AlphaFilter({ alpha })]
+  }
+
+  /** Тени стен-сплайнов от солнца: длина — по высоте стены. */
+  private buildWallShadows(sc: MapScene, ppf: number) {
+    const w = sc.world
+    if (w.shadow_length <= 0) return
+    const ang = (w.shadow_angle * Math.PI) / 180
+    const g = new Graphics()
+    let any = false
+    for (const wall of sc.walls_art) {
+      const hft = wall.height_ft ?? 10
+      if (hft <= 0) continue
+      const poly = flatten(wall.points, wall.closed)
+      if (poly.length < 2) continue
+      const acc = cumulative(poly)
+      const total = acc[acc.length - 1]
+      if (total <= 0) continue
+      const len = hft * ppf * w.shadow_length * 0.5
+      const d = { x: Math.cos(ang) * len, y: Math.sin(ang) * len }
+      for (const pc of wallPieces(wall)) {
+        if (pc.alpha < 1) continue
+        const part = pc.from === 0 && pc.to === 1 ? (wall.closed ? [...poly, poly[0]] : poly) : slice(poly, acc, pc.from * total, pc.to * total)
+        for (const q of wallShadow(part, wall.width, d)) {
+          g.poly(q.flatMap((v) => [v.x, v.y])).fill({ color: 0x000000 })
+          any = true
+        }
+      }
+    }
+    if (any) this.shadows.addChild(g)
+    else g.destroy()
+  }
+
   private buildObjects(map: BattleMap, sc: MapScene, isDm: boolean) {
     const w = sc.world
+    this.shadowAlpha(w)
+    this.buildWallShadows(sc, map.grid.cell_px / Math.max(1, map.grid.feet_per_cell || 5))
     const ang = (w.shadow_angle * Math.PI) / 180
     const objs = map.objects.filter((o) => isDm || !o.hidden).sort((a, b) => a.z - b.z || a.y - b.y)
     for (const o of objs) {
@@ -309,7 +813,6 @@ export class SceneRenderer {
         const off = Math.min(sw, sh) * 0.12 * w.shadow_length
         s.position.set(o.x + Math.cos(ang) * off, o.y + Math.sin(ang) * off)
         s.tint = 0x000000
-        s.alpha = 0.32 * Math.min(1, w.light_intensity)
         this.shadows.addChild(s)
       }
       const s = make()
@@ -329,15 +832,8 @@ export class SceneRenderer {
     const total = acc[acc.length - 1]
     if (total <= 0) return
     // куски без проёмов door/gap; окно рисуем полупрозрачным
-    const cuts = [...wall.doors].map((d) => ({ a: Math.min(d.from_t, d.to_t), b: Math.max(d.from_t, d.to_t), kind: d.kind })).sort((x, y) => x.a - y.a)
-    const pieces: { from: number; to: number; alpha: number }[] = []
-    let pos = 0
-    for (const c of cuts) {
-      if (c.a > pos) pieces.push({ from: pos, to: c.a, alpha: 1 })
-      if (c.kind === 'window') pieces.push({ from: Math.max(pos, c.a), to: c.b, alpha: 0.55 })
-      pos = Math.max(pos, c.b)
-    }
-    if (pos < 1) pieces.push({ from: pos, to: 1, alpha: 1 })
+    const cuts = [...wall.doors].map((d) => ({ a: Math.min(d.from_t, d.to_t), b: Math.max(d.from_t, d.to_t), kind: d.kind }))
+    const pieces = wallPieces(wall)
     const res = this.ref(wall.texture, biome)
     const tex = res ? this.texture(res.url) : null
     const box = new Container()

@@ -189,6 +189,11 @@ export function useLayerEditor(opts: {
     sound,
     pendingSound,
     cancelSound: () => setPendingSound(null),
+    /** снять выбор метки или звука */
+    clear: () => {
+      setSel(null)
+      setPendingSound(null)
+    },
     addSound,
     setNote,
     removeNote,

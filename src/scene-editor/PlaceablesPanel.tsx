@@ -64,17 +64,16 @@ export function PlaceablesPanel({ map, picked, setPicked, change, onCenter, onOp
         {tri('hidden', 'Скрытые', 'только', 'без них')}
         {tri('locked', 'Закреплённые', 'только', 'без них')}
       </div>
-      {pickedRows.length > 0 && (
-        <div className="me-outliner-bulk">
-          <span>Выбрано: {pickedRows.length}</span>
-          <button type="button" className="me-ghost" onClick={() => change((m) => setLocked(m, picked, true))}>
-            <Lock aria-hidden="true" /> Закрепить
-          </button>
-          <button type="button" className="me-ghost" onClick={() => change((m) => setLocked(m, picked, false))}>
-            <LockOpen aria-hidden="true" /> Открепить
-          </button>
-        </div>
-      )}
+      {/* строка всегда на месте: иначе при выборе список съезжает и второй клик двойного попадает в «Закрепить» */}
+      <div className="me-outliner-bulk">
+        <span>Выбрано: {pickedRows.length}</span>
+        <button type="button" className="me-ghost" disabled={!pickedRows.length} onClick={() => change((m) => setLocked(m, picked, true))}>
+          <Lock aria-hidden="true" /> Закрепить
+        </button>
+        <button type="button" className="me-ghost" disabled={!pickedRows.length} onClick={() => change((m) => setLocked(m, picked, false))}>
+          <LockOpen aria-hidden="true" /> Открепить
+        </button>
+      </div>
       <ul className="me-outliner-list">
         {list.slice(0, LIMIT).map((x) => (
           <li key={x.id} className={sel.has(x.id) ? 'is-on' : ''}>
