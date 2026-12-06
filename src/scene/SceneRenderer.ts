@@ -78,6 +78,7 @@ export class SceneRenderer {
       const p = Assets.load<Texture>({ src: url, parser: 'loadTextures', data: { crossOrigin: 'anonymous' } })
         .then((t) => {
           t.source.addressMode = 'repeat'
+          t.source.style.update()
           this.textures.set(url, t)
           this.onChange()
           return t

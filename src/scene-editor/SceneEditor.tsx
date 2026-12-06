@@ -599,7 +599,9 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
           return true
         }
       }
-      const id = hitAt(view, p) ?? hitSpline(view.scene, p, tol, level)?.id ?? null
+      // стены из сплайнов выбираются через свою стену-сплайн; зоны — последними, после путей и стен
+      const things = { ...view, walls: view.walls.filter((w) => !w.source_id), zones: [] }
+      const id = hitAt(things, p) ?? hitSpline(view.scene, p, tol, level)?.id ?? hitAt({ ...view, walls: [], objects: [], lights: [], tokens: [], items: [] }, p)
       if (e.shiftKey && !id) {
         setBox({ a: p, b: p })
         return true

@@ -34,7 +34,7 @@ export function drawObjects(ctx: CanvasRenderingContext2D, m: BattleMap, isDm: b
     ctx.save()
     ctx.translate(o.x, o.y)
     ctx.rotate(((o.rotation ?? 0) * Math.PI) / 180)
-    if (artless) ctx.scale(o.scale ?? 1, o.scale ?? 1)
+    ctx.scale((o.scale ?? 1) * (o.flip_x && !artless ? -1 : 1), o.scale ?? 1)
     ctx.globalAlpha = o.hidden ? 0.5 : 1
     if (artless) {
       /* картинка — в сцене */
