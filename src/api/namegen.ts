@@ -31,50 +31,45 @@ export interface PeopleOption {
   label: string
 }
 
+/** Настройка набора (народ, пол) — сервер описывает, клиент рисует */
+export interface SetOption {
+  key: string
+  label: string
+  default: string
+  choices: { key: string; label: string }[]
+}
+
+/** Готовый набор (НИП, таверна, лавка, поселение, банда, зацепка, корабль) — карточка для каталога */
+export interface SetMeta {
+  id: string
+  title: string
+  description: string
+  /** пояснение под набором (например, про монеты) */
+  note: string
+  /** темы, которые подходят набору */
+  themes: string[]
+  options: SetOption[]
+}
+
+/** Тема набора: край, под который подбираются строки и народы */
+export interface ThemeMeta {
+  id: string
+  label: string
+  description: string
+}
+
 export interface NamegenCatalog {
   categories: NamegenCategory[]
   generators: GeneratorMeta[]
   peoples: PeopleOption[]
+  sets: SetMeta[]
+  themes: ThemeMeta[]
 }
 
 export interface Generated {
   text: string
   sex?: Sex
 }
-
-export interface Npc {
-  people: string
-  people_label: string
-  sex: Sex
-  name: string
-  occupation: string
-  appearance: string
-  trait: string
-  mannerism: string
-  want: string
-  secret: string
-  voice: string
-}
-export type NpcField = 'name' | 'people' | 'occupation' | 'appearance' | 'trait' | 'mannerism' | 'want' | 'secret' | 'voice'
-
-export interface TavernOwner {
-  name: string
-  people: string
-  people_label: string
-  sex: Sex
-}
-export interface MenuItem {
-  name: string
-  price: string
-}
-export interface Tavern {
-  name: string
-  owner: TavernOwner
-  feature: string
-  menu: MenuItem[]
-  rumor: string
-}
-export type TavernField = keyof Tavern
 
 let catalogCache: Promise<NamegenCatalog> | null = null
 
@@ -89,13 +84,124 @@ export function getNamegenCatalog(): Promise<NamegenCatalog> {
 export const searchGenerators = (q: string, signal?: AbortSignal) =>
   request<{ ids: string[] }>(`/namegen/search?q=${encodeURIComponent(q)}`, { signal }).then((r) => r.ids)
 
-export const generateNames = (id: string, opts: { count: number; gender: GenderChoice; family: boolean }) =>
-  request<{ items: Generated[] }>('/namegen/generate', { method: 'POST', body: { id, ...opts } }).then((r) => r.items)
+export type LengthChoice = 'any' | 'short' | 'medium' | 'long'
 
-export const generateNpc = (people: string, gender: GenderChoice) => request<Npc>('/namegen/npc', { method: 'POST', body: { people, gender } })
+export interface GenerateOpts {
+  count: number
+  gender: GenderChoice
+  family: boolean
+  /** фильтр по длине главного слова */
+  length?: LengthChoice
+  /** первая буква главного слова */
+  starts?: string
+  /** подобрать похожие на это имя */
+  like?: string
+  /** тексты, которых не должно быть в ответе (закреплённые) */
+  exclude?: string[]
+  /** зерно: с ним тот же запрос даёт те же результаты */
+  seed?: number
+}
 
-export const rerollNpc = (npc: Npc, field: NpcField) => request<Npc>('/namegen/npc/reroll', { method: 'POST', body: { npc, field } })
+export interface GenerateResult {
+  items: Generated[]
+  seed: number
+}
 
-export const generateTavern = () => request<Tavern>('/namegen/tavern', { method: 'POST', body: {} })
+export const generateNames = (id: string, opts: GenerateOpts) =>
+  request<GenerateResult>('/namegen/generate', { method: 'POST', body: { id, ...opts } })
 
-export const rerollTavern = (tavern: Tavern, field: TavernField) => request<Tavern>('/namegen/tavern/reroll', { method: 'POST', body: { tavern, field } })
+/* ---------- наборы в общем формате ---------- */
+
+export type SetValue = string | string[]
+
+export interface SetField {
+  key: string
+  label: string
+  value: SetValue
+  /** у товаров (лавка, меню таверны): предмет на каждую строку value; null — строка не предмет (ночлег) */
+  items?: (SetItem | null)[]
+  /** люди в строках поля — для «Открыть как НИП» */
+  persons?: SetPerson[]
+}
+
+export interface SetPerson {
+  /** номер строки списка; null — поле-строка */
+  line: number | null
+  name: string
+  /** народ, как его подписывает набор: «дварф», «северянин» */
+  people: string
+  sex: 'm' | 'f'
+  /** кем приходится набору: «держит трактир «…»», «знаменосец» */
+  role: string
+}
+
+/** Товар набора как предмет: его можно сохранить в «Своё» и выдать игроку */
+export interface SetItem {
+  name: string
+  /** «7 мм» */
+  price: string
+  cost_copper: number | null
+  /** настоящий предмет каталога: «equipment:<slug>» или «item:<имя>»; null — свой */
+  ref: string | null
+  /** штук предмета каталога в одном товаре («Бумага, двадцать листов» — 20) */
+  qty: number
+  description: string
+  /** редкость своего магического товара; null — обычная вещь */
+  rarity: string | null
+  attunement: boolean
+  type: string
+}
+
+export interface ItemRef {
+  kind: 'equipment' | 'magic_item'
+  id: string
+  name: string
+  cost_copper: number | null
+}
+
+/** Ссылки товаров → предметы каталога (null — в каталоге не нашлось) */
+export const resolveItemRefs = (refs: string[]) =>
+  request<{ refs: Record<string, ItemRef | null> }>('/namegen/items/resolve', { method: 'POST', body: { refs } }).then((r) => r.refs)
+
+export interface GeneratedSet {
+  kind: string
+  title: string
+  /** поле, которое показывается крупным заголовком */
+  title_field: string
+  /** зерно: с ним (и той же темой и настройками) набор повторяется; null — после переброса поля */
+  seed: number | null
+  /** тема, в которой собран набор; null — без темы */
+  theme: string | null
+  theme_label: string
+  options: Record<string, string>
+  /** служебное состояние сервера — вернуть как есть при перебросе */
+  state: Record<string, string>
+  fields: SetField[]
+}
+
+/** «random» — тема наугад, «none» — без темы, иначе id темы */
+export type ThemeChoice = string
+
+export const generateSet = (
+  kind: string,
+  /** fixed — готовые значения полей, state — начальное состояние («Открыть как НИП»: имя, народ, пол) */
+  opts: { seed?: number; theme?: ThemeChoice; options?: Record<string, string>; fixed?: Record<string, string>; state?: Record<string, string> } = {},
+) =>
+  request<GeneratedSet>(`/namegen/set/${encodeURIComponent(kind)}`, { method: 'POST', body: opts })
+
+export const rerollSet = (set: GeneratedSet, field: string) =>
+  request<GeneratedSet>(`/namegen/set/${encodeURIComponent(set.kind)}/reroll`, {
+    method: 'POST',
+    body: { values: Object.fromEntries(set.fields.map((f) => [f.key, f.value])), field, theme: set.theme ?? 'none', options: set.options, state: set.state },
+  })
+
+/** Фон раздела генераторов (ставит админ): картинка, какая её часть видна и насколько она заметна */
+export interface GeneratorArt {
+  image: string
+  /** CSS object-position: «50% 30%» */
+  position: string
+  /** 10–100: насколько фон проступает */
+  strength: number
+}
+
+export const getGeneratorArt = () => request<{ art: Record<string, GeneratorArt> }>('/namegen/art').then((r) => r.art)

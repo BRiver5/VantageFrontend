@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Backpack, Coins, Crown, Gem, ImagePlus, Package, Plus, Search, Trash2, UserRound } from 'lucide-react'
+import { Backpack, Coins, Crown, FlaskConical, Gem, ImagePlus, Package, Plus, Search, Trash2, UserRound } from 'lucide-react'
 import { realImage, uploadMedia, type Equipment, type Item } from '../../../api'
 import { useCatalogList } from '../../../create/useCatalog'
 import type { RoomItem, ScreenItemTemplate } from '../../../types/rooms'
 import { useRoom } from '../../RoomProvider'
-import { claimItem, createTemplate, deleteTemplate, issueItem, issueTemplate, listTemplates, patchTemplate } from '../../roomsApi'
+import { claimItem, createTemplate, deleteTemplate, issueHomebrewItem, issueItem, issueTemplate, listTemplates, patchTemplate } from '../../roomsApi'
+import { listHomebrew, type HomebrewOf } from '../../../api/userContent'
 import { DirectoryList } from '../../../ui/directory/DirectoryList'
 import { useDirectory } from '../../../ui/directory/useDirectory'
 import { errText, Hex, itemArt, itemName } from '../parts'
@@ -23,6 +24,7 @@ function GiveBar({ pick, onDone }: { pick: Pick; onDone: (msg: string) => void }
     setError(null)
     try {
       if (pick.source === 'template') await issueTemplate(roomId, pick.id, { quantity: qty, target })
+      else if (pick.source === 'homebrew') await issueHomebrewItem(roomId, { homebrew_id: pick.id, quantity: qty, target })
       else await issueItem(roomId, { kind: pick.kind, catalog_ref: pick.id, quantity: qty, target })
       onDone(`${pick.name}${qty > 1 ? ` ×${qty}` : ''}: ${where}`)
     } catch (e) {
@@ -131,9 +133,21 @@ function NewTemplate({ onSaved, onClose }: { onSaved: (t: ScreenItemTemplate) =>
   )
 }
 
+/** предметы из «Своего» мастера — общие для всех комнат (туда же падают товары, сохранённые в генераторе) */
+const loadHomebrewItems = () => listHomebrew({ kind: 'item' }) as Promise<HomebrewOf<'item'>[]>
+
+const homebrewPick = (h: HomebrewOf<'item'>): Pick => ({
+  source: 'homebrew',
+  kind: h.data.base_kind ?? (h.data.rarity === 'обычный' && !h.data.attunement_required ? 'equipment' : 'magic_item'),
+  id: h.id,
+  name: h.name,
+  sub: [h.data.base_name ? `основа: ${h.data.base_name}` : h.data.item_type, h.data.description.slice(0, 60)].filter(Boolean).join(' — '),
+  art: h.data.image ?? null,
+})
+
 export function LeafLoot() {
   const { data, roomId } = useRoom()
-  const [tab, setTab] = useState<'equipment' | 'magic' | 'own'>('equipment')
+  const [tab, setTab] = useState<'equipment' | 'magic' | 'own' | 'homebrew'>('equipment')
   const [q, setQ] = useState('')
   const [pick, setPick] = useState<Pick | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -146,6 +160,7 @@ export function LeafLoot() {
   const { items: equipment } = useCatalogList<Equipment>('equipment')
   const { items: magic } = useCatalogList<Item>('items')
   const tpl = useList<ScreenItemTemplate>(listTemplates)
+  const hb = useList<HomebrewOf<'item'>>(loadHomebrewItems)
   // шаблон, который удаляем: второй щелчок не шлёт запрос ещё раз
   const [deleting, setDeleting] = useState<string | null>(null)
 
@@ -154,11 +169,13 @@ export function LeafLoot() {
     const src: Pick[] =
       tab === 'equipment'
         ? equipment.map((e) => ({ source: 'catalog' as const, kind: 'equipment' as const, id: e.id, name: e.equipment_name, sub: e.subcategory ?? e.category ?? '', art: realImage(e.equipment_image_gallery) }))
-        : tab === 'magic'
+        : tab === 'homebrew'
+          ? (hb.items ?? []).map(homebrewPick)
+          : tab === 'magic'
           ? magic.map((m) => ({ source: 'catalog' as const, kind: 'magic_item' as const, id: m.id, name: m.item_name, sub: m.rarity ?? m.item_type ?? '', art: realImage(m.item_image_gallery) }))
           : (tpl.items ?? []).map((t) => ({ source: 'template' as const, kind: t.base_kind, id: t.id, name: t.name, sub: t.description.slice(0, 40), art: t.image_url }))
     return src.filter((p) => !needle || p.name.toLocaleLowerCase('ru').includes(needle)).sort((a, b) => a.name.localeCompare(b.name, 'ru')).slice(0, 60)
-  }, [tab, q, equipment, magic, tpl.items])
+  }, [tab, q, equipment, magic, tpl.items, hb.items])
 
   const screen = useMemo(() => data?.items.filter((i) => i.holder === 'screen') ?? [], [data?.items])
   // у своих заготовок и у вещей за ширмой — свои папки (виды item_templates и items)
@@ -192,10 +209,15 @@ export function LeafLoot() {
             [
               ['equipment', 'Снаряжение', Backpack],
               ['magic', 'Магия', Gem],
-              ['own', 'Свои', Crown],
+              ['own', 'Заготовки', Crown],
+              ['homebrew', 'Своё', FlaskConical],
             ] as const
           ).map(([k, label, Icon]) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k)}>
+            <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'is-on' : ''} onClick={() => {
+              setTab(k)
+              // в «Своё» могли только что сохранить предмет из генератора — список свежий при каждом открытии
+              if (k === 'homebrew') void hb.reload()
+            }}>
               <Icon aria-hidden="true" /> {label}
             </button>
           ))}
@@ -302,6 +324,12 @@ export function LeafLoot() {
             )}
           </li>
         ))}
+        {tab === 'homebrew' && hb.items?.length === 0 && (
+          <li className="tb-hint">
+            Здесь — предметы из раздела «Своё». Сохраняйте их там или прямо из генератора лавок и таверн — и выдавайте отсюда.
+          </li>
+        )}
+        {tab === 'homebrew' && hb.error && <li className="tb-err">{hb.error}</li>}
       </ul>
       )}
       </div>

@@ -54,7 +54,8 @@ export const newId = () => (typeof crypto !== 'undefined' && crypto.randomUUID ?
 /* ---------- добыча ---------- */
 
 export interface Pick {
-  source: 'catalog' | 'template'
+  /** homebrew — предмет из «Своего» (библиотека мастера, общая для всех комнат) */
+  source: 'catalog' | 'template' | 'homebrew'
   kind: ItemKind
   id: string
   name: string

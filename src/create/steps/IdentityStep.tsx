@@ -20,6 +20,7 @@ import { AlignmentChart, alignmentAbbr } from './AlignmentChart'
 import { AppearanceSection } from './AppearanceSection'
 import { ChoicePortrait, StepHeader, StepPanel } from './ui'
 import { Img } from '../../media'
+import { NamePickerButton } from '../../tools/generators/NamePicker'
 
 const VISIBILITY: { id: CharacterVisibility; label: string; hint: string; icon: LucideIcon }[] = [
   { id: 'private', label: 'Только я', hint: 'Лист видите только вы', icon: Lock },
@@ -235,21 +236,28 @@ export default function IdentityStep({ draft, update }: StepProps) {
                   aria-required="true"
                 />
               </label>
-              {nameGroups.length > 0 && (
-                <div className="cw-name-tools">
-                  <button type="button" className="cw-mini-btn" onClick={randomName} title="Случайное имя расы">
-                    <Dices aria-hidden="true" /> случайное
-                  </button>
-                  <button
-                    type="button"
-                    className={`cw-mini-btn${namesOpen ? ' is-on' : ''}`}
-                    onClick={() => setNamesOpen((v) => !v)}
-                    aria-expanded={namesOpen}
-                  >
-                    имена расы <ChevronDown aria-hidden="true" />
-                  </button>
-                </div>
-              )}
+              <div className="cw-name-tools">
+                <NamePickerButton
+                  hints={[draft.subrace?.subrace_name, race?.race_name].filter((h): h is string => !!h)}
+                  title="Имя героя"
+                  onPick={(name) => update({ name })}
+                />
+                {nameGroups.length > 0 && (
+                  <>
+                    <button type="button" className="cw-mini-btn" onClick={randomName} title="Случайное имя расы">
+                      <Dices aria-hidden="true" /> случайное
+                    </button>
+                    <button
+                      type="button"
+                      className={`cw-mini-btn${namesOpen ? ' is-on' : ''}`}
+                      onClick={() => setNamesOpen((v) => !v)}
+                      aria-expanded={namesOpen}
+                    >
+                      имена расы <ChevronDown aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
 
             {namesOpen && (

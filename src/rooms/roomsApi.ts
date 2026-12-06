@@ -123,6 +123,9 @@ export async function listRoomCharacters(id: string): Promise<CharacterCard[]> {
 /* ---------- предметы ---------- */
 
 export const issueItem = (id: string, body: ItemIssueBody) => post<RoomItem>(r(id, '/items'), body)
+/** Предмет из «Своего» мастера: с основой из каталога игрок получает настоящий предмет */
+export const issueHomebrewItem = (id: string, body: { homebrew_id: string; quantity?: number; target?: string }) =>
+  post<RoomItem>(r(id, '/items/homebrew'), body)
 export async function listRoomItems(id: string): Promise<RoomItem[]> {
   return (await get<{ items: RoomItem[] }>(r(id, '/items')))?.items ?? []
 }

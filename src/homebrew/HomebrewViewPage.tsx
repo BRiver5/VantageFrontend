@@ -322,11 +322,27 @@ function SpellBlock({ d }: { d: HomebrewSpellData }) {
   )
 }
 
+/** 7 → «7 мм», 250 → «2 зм 5 см», 0 → «бесплатно» */
+function coins(cp: number): string {
+  if (cp <= 0) return 'бесплатно'
+  const gp = Math.floor(cp / 100)
+  const sp = Math.floor((cp % 100) / 10)
+  const mm = cp % 10
+  return [gp && `${gp.toLocaleString('ru-RU')} зм`, sp && `${sp} см`, mm && `${mm} мм`].filter(Boolean).join(' ')
+}
+
 function ItemBlock({ d }: { d: HomebrewItemData }) {
-  const cost = d.cost_copper != null ? `${(d.cost_copper / 100).toLocaleString('ru-RU')} зм` : null
+  const cost = d.cost_copper != null ? coins(d.cost_copper) : null
+  const base = d.base_kind && d.base_ref ? `/${d.base_kind === 'equipment' ? 'equipment' : 'items'}/${d.base_ref}` : null
   return (
     <article className="hb-statblock">
       <div className="hb-lines">
+        {base && (
+          <Line label="Основа">
+            <Link to={base}>{d.base_name || 'предмет справочника'}</Link>
+            {(d.base_qty ?? 1) > 1 ? ` ×${d.base_qty}` : ''} — игрок получит его с правилами из справочника
+          </Line>
+        )}
         <Line label="Редкость">{d.rarity}</Line>
         <Line label="Настройка">{d.attunement_required ? `требуется${d.attunement_by ? ` (${d.attunement_by})` : ''}` : 'не требуется'}</Line>
         <Line label="Вес">{d.weight != null ? `${d.weight} фнт.` : null}</Line>
@@ -335,6 +351,7 @@ function ItemBlock({ d }: { d: HomebrewItemData }) {
       <section className="hb-section">
         <Para text={d.description} />
       </section>
+      <p className="hb-note">Выдать игроку: в комнате, «Добыча» → вкладка «Своё».</p>
     </article>
   )
 }

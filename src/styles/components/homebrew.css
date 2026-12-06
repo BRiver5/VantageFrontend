@@ -619,3 +619,4 @@
   .hb-actions .it-btn { flex: 1; justify-content: center; }
   .hb-toolbar .it-btn { padding: 6px 16px; }
 }
+.hb-note { margin: var(--space-3) 0 0; color: var(--text-dim); font-size: 0.85rem; }

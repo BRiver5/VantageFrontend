@@ -1,16 +1,47 @@
 /* ============================================================
    Генераторы (/tools/generators)
-   Компоненты: src/tools/GeneratorsPage.tsx; кнопки it-btn / it-icon-btn / it-seg — из initiative.css
+   Компоненты: src/tools/GeneratorsPage.tsx; кнопки it-btn / it-icon-btn / it-seg — из initiative.css,
+   здесь перекрыты под оформление страницы.
+   Оформление «Линии»: без плашек — тонкие линейки, вкладки на одной черте, золотая полоса у выбранного,
+   прямые тонкие рамки у кнопок.
    ============================================================ */
 
-.gen-page { max-width: 1280px; margin-inline: auto; }
-/* страница одного генератора и готовых наборов — узкая колонка */
-.gen-page:has(.gen-view-head) { max-width: 900px; }
+.gen-page {
+  --gen-rule: rgb(var(--silver-2-rgb) / 0.12);
+  --gen-rule-strong: rgb(var(--silver-2-rgb) / 0.24);
+  --gen-hover: linear-gradient(90deg, rgb(var(--gold-2-rgb) / 0.08), transparent 75%);
+  --gen-num: #6d6750;
+  max-width: 1280px;
+  margin-inline: auto;
+}
 
-/* ---------- вкладки ---------- */
+/* ---------- кнопки, переключатели и значки: прямые тонкие рамки вместо шестигранников ---------- */
 
-.gen-tabs { margin: 0 auto var(--space-4); }
-.gen-tab svg { width: 16px; height: 16px; }
+.gen-page .it-btn::before,
+.gen-page .it-btn::after,
+.gen-page .it-seg button::before,
+.gen-page .it-seg button::after,
+.gen-page .it-icon-btn::before,
+.gen-page .it-icon-btn::after { display: none; }
+
+.gen-page .it-btn { padding: 8px 18px; border: 1px solid var(--gen-rule-strong); color: var(--text-muted); font: 600 0.86rem var(--font-body); letter-spacing: 0; text-transform: none; transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast); }
+.gen-page .it-btn svg { color: currentColor; }
+.gen-page .it-btn:hover:not(:disabled) { border-color: rgb(var(--gold-2-rgb) / 0.6); background: rgb(var(--gold-2-rgb) / 0.06); color: var(--gold-4); }
+.gen-page .it-btn.is-main { border-color: var(--gold-2); color: var(--gold-3); }
+.gen-page .it-btn.is-main svg { color: var(--gold-3); }
+.gen-page .it-btn.is-main:hover:not(:disabled) { background: rgb(var(--gold-2-rgb) / 0.12); color: var(--gold-4); filter: none; }
+.gen-page .it-btn:focus-visible { filter: none; box-shadow: var(--focus-ring); }
+
+.gen-page .it-seg { gap: 0; border: 1px solid var(--gen-rule-strong); }
+.gen-page .it-seg button { padding: 5px 14px; font-size: 0.85rem; }
+.gen-page .it-seg button + button { border-left: 1px solid var(--gen-rule-strong); }
+.gen-page .it-seg button:hover { color: var(--text); background: rgb(var(--gold-2-rgb) / 0.06); }
+.gen-page .it-seg button.is-on { background: var(--gold-2); color: var(--bg-0); }
+.gen-page .it-seg button:focus-visible { filter: none; box-shadow: var(--focus-ring); }
+
+.gen-page .it-icon-btn { width: 30px; height: 30px; color: var(--text-dim); }
+.gen-page .it-icon-btn:hover { color: var(--gold-3); }
+.gen-page .it-icon-btn:focus-visible { filter: none; box-shadow: var(--focus-ring); }
 
 /* ---------- карточка ---------- */
 
@@ -18,8 +49,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  --cut: 16px;
-  padding: var(--space-6);
 }
 
 .gen-opts { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -27,24 +56,17 @@
 
 .gen-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .gen-chip {
-  --hex-edge: rgb(var(--silver-2-rgb) / 0.26);
-  --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-  position: relative;
-  isolation: isolate;
-  padding: 6px 18px;
-  border: 0;
+  padding: 5px 12px;
+  border: 1px solid var(--gen-rule-strong);
   background: none;
   color: var(--text-muted);
   font: inherit;
   font-size: 0.86rem;
   cursor: pointer;
+  transition: color var(--dur-fast), border-color var(--dur-fast);
 }
-.gen-chip::before,
-.gen-chip::after { content: ''; position: absolute; clip-path: var(--hex-chip); pointer-events: none; }
-.gen-chip::before { inset: 0; z-index: -2; background: var(--hex-edge); }
-.gen-chip::after { inset: 1px; z-index: -1; background: var(--hex-in), var(--bg-1); }
-.gen-chip:hover { --hex-edge: rgb(var(--gold-3-rgb) / 0.55); color: var(--gold-4); }
-.gen-chip.is-on { --hex-edge: var(--gold-1); --hex-in: linear-gradient(180deg, rgb(var(--gold-3-rgb) / 0.9), var(--gold-2)); color: var(--bg-0); font-weight: 600; }
+.gen-chip:hover { border-color: rgb(var(--gold-2-rgb) / 0.6); color: var(--gold-4); }
+.gen-chip.is-on { border-color: var(--gold-2); background: var(--gold-2); color: var(--bg-0); font-weight: 600; }
 
 .gen-check { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 0.88rem; cursor: pointer; }
 .gen-page .gen-check input { width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--accent); cursor: pointer; }
@@ -66,44 +88,93 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  column-gap: var(--space-6);
+  counter-reset: gen-n;
 }
+.gen-names li { position: relative; display: flex; align-items: stretch; border-bottom: 1px solid var(--gen-rule); counter-increment: gen-n; transition: background var(--dur-fast); }
+.gen-names li:hover, .gen-names li:focus-within { background: var(--gen-hover); }
+/* закреплённая строка: золотая черта слева и значок булавки виден всегда */
+.gen-names li.is-pinned { box-shadow: inset 2px 0 0 var(--gold-2); background: linear-gradient(90deg, rgb(var(--gold-2-rgb) / 0.1), transparent 70%); }
+/* строка результата: номер, имя, пол справа — на тонкой линейке */
 .gen-name {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 2px 8px;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  padding: 8px 34px 8px 12px;
+  min-height: 50px;
+  min-width: 0;
+  padding: 9px 8px 9px 6px;
   position: relative;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.22);
-  border-radius: 0;
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
-  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.9), rgb(var(--bg-1-rgb) / 0.9));
+  border: 0;
+  background: none;
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--dur-fast), background var(--dur-fast);
+  transition: background var(--dur-fast);
 }
-.gen-name:hover { border-color: rgb(var(--gold-2-rgb) / 0.5); background: rgb(var(--bg-3-rgb) / 0.6); }
-.gen-name-given { font-family: var(--font-display); font-size: 1.08rem; font-weight: 600; color: var(--gold-4); }
-.gen-name-family { color: var(--text-muted); font-size: 0.88rem; }
-.gen-name-sex { color: var(--text-dim); font-size: 0.8rem; }
-.gen-name-copy {
-  position: absolute;
-  top: 50%;
-  right: 10px;
-  width: 15px;
-  height: 15px;
-  translate: 0 -50%;
-  color: var(--text-muted);
-  opacity: 0;
-  transition: opacity var(--dur-fast);
-}
-.gen-name:hover .gen-name-copy,
-.gen-name:focus-visible .gen-name-copy { opacity: 1; color: var(--accent); }
+.gen-name::before { content: counter(gen-n, decimal-leading-zero); flex: none; width: 20px; color: var(--gen-num); font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+.gen-name-given { flex: 0 1 auto; min-width: 0; font: 500 1.05rem/1.35 var(--font-body); letter-spacing: 0.01em; color: var(--parchment); }
+.gen-names li:hover .gen-name-given { color: var(--gold-4); }
+.gen-names li.is-pinned .gen-name-given { color: var(--gold-3); }
 
+/* действия строки: закрепить, похожие, в мой список — проявляются при наведении */
+.gen-name-acts { flex: none; display: flex; align-items: center; gap: 0; padding-right: 2px; }
+.gen-act {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--dur-fast), color var(--dur-fast);
+}
+.gen-act svg { width: 15px; height: 15px; }
+.gen-names li:hover .gen-act, .gen-names li:focus-within .gen-act, .gen-act.is-on { opacity: 1; }
+.gen-act:hover { color: var(--gold-4); }
+.gen-act.is-on { color: var(--gold-3); }
+.gen-act.is-on svg { fill: rgb(var(--gold-3-rgb) / 0.35); }
+.gen-act:focus-visible { outline: none; opacity: 1; box-shadow: var(--focus-ring); }
+@media (hover: none) { .gen-act { opacity: 0.7; } }
+
+/* «похожие на …» над списком */
+.gen-like { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-muted); font-size: 0.9rem; }
+.gen-like svg { width: 15px; height: 15px; color: var(--gold-2); }
+.gen-like b { color: var(--gold-3); font-weight: 600; }
+.gen-like-off { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid var(--gen-rule-strong); background: none; color: var(--text-muted); cursor: pointer; }
+.gen-like-off:hover { color: var(--gold-4); border-color: rgb(var(--gold-2-rgb) / 0.6); }
+.gen-like-off svg { width: 13px; height: 13px; color: currentColor; }
+
+/* первая буква */
+.gen-letter { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 0.85rem; }
+.it-page .gen-letter input,
+.gen-letter input {
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--gen-rule-strong);
+  clip-path: none;
+  background: none;
+  color: var(--gold-3);
+  font: 600 0.95rem var(--font-body);
+  text-align: center;
+  text-transform: uppercase;
+}
+.it-page .gen-letter input:focus, .gen-letter input:focus { outline: none; border-color: var(--gold-2); background: none; }
+.gen-letter-off { display: grid; place-items: center; width: 22px; height: 22px; margin-left: -4px; padding: 0; border: 0; background: none; color: var(--text-dim); cursor: pointer; }
+.gen-letter-off:hover { color: var(--gold-4); }
+.gen-letter-off svg { width: 13px; height: 13px; }
+
+.gen-short { margin: 0; }
+.gen-pinned-count { margin-left: 4px; color: var(--text-muted); font-size: 0.74rem; font-weight: 500; }
+.gen-keys { margin-left: auto; font-size: 0.8rem; color: var(--text-dim); }
+.gen-keys kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--gen-rule-strong); border-bottom-width: 2px; color: var(--text-muted); font: 500 0.74rem var(--font-body); text-align: center; }
+.gen-name-family { color: var(--text-muted); font-size: 0.88rem; }
+.gen-name-sex { flex: none; margin-left: auto; color: var(--gen-num); font-size: 0.9rem; }
 /* ---------- лист НИП / таверны ---------- */
 
 .gen-sheet { margin: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -163,9 +234,9 @@
 .gen-history ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .gen-history-item {
   width: 100%;
-  padding: 5px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  padding: 6px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--gen-rule);
   background: none;
   color: var(--text-muted);
   font: inherit;
@@ -176,14 +247,13 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.gen-history-item:hover { color: var(--gold-4); border-color: rgb(var(--gold-2-rgb) / 0.35); background: rgb(var(--bg-3-rgb) / 0.5); }
+.gen-history-item:hover { color: var(--gold-4); background: var(--gen-hover); }
 
 /* ---------- узкие экраны ---------- */
 
 @media (max-width: 640px) {
-  .gen-card { padding: var(--space-4); }
   .gen-names { grid-template-columns: minmax(0, 1fr); }
-  .gen-name-copy { opacity: 0.6; }
+  .gen-keys { display: none; }
   .gen-line { grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-2); }
   .gen-line dt { grid-column: 1; }
   .gen-line .gen-reroll { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
@@ -193,76 +263,125 @@
 }
 
 /* ============================================================
-   Каталог генераторов
+   Каталог генераторов: верхнее меню из 8 разделов с выпадающими списками
    ============================================================ */
 
-.gen-hub { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--space-5); align-items: start; }
-.gen-side { --cut: 14px; position: sticky; top: calc(var(--header-h, 64px) + 12px); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); max-height: calc(100vh - var(--header-h, 64px) - 24px); overflow-y: auto; }
+/* ---------- верхнее меню ---------- */
+
+.gen-nav {
+  position: relative;
+  z-index: 30;
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--gen-rule-strong);
+}
+.gen-nav-top { display: flex; align-items: center; gap: var(--space-3); padding: 4px 0 10px; border-bottom: 1px solid var(--gen-rule); }
+.gen-nav-home { display: inline-flex; align-items: baseline; gap: 10px; flex: none; text-decoration: none; }
+.gen-nav-home svg { width: 18px; height: 18px; color: var(--gold-2); align-self: center; }
+.gen-nav-home span { font: 700 1.3rem var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
+.gen-nav-home small { color: var(--text-dim); font-size: 0.82rem; }
+.gen-nav-home:hover svg { color: var(--gold-4); }
+.gen-nav-home:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.gen-nav-fav { margin-left: auto; }
+.gen-nav .gen-search { flex: 0 1 360px; min-width: 160px; }
+.gen-nav .gen-search input { height: 34px; }
+.gen-nav-items { display: flex; align-items: stretch; margin-bottom: -1px; }
+.gen-nav-items .gen-nav-btn { flex: 1 1 auto; justify-content: center; }
+.gen-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  padding: 10px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font: 600 0.88rem var(--font-body);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--dur-fast), background var(--dur-fast);
+}
+.gen-nav-btn svg { width: 16px; height: 16px; color: var(--gold-2); flex: none; }
+.gen-nav-btn .gen-nav-chev { width: 13px; height: 13px; color: var(--text-dim); transition: rotate var(--dur-fast); }
+.gen-nav-btn:hover,
+.gen-nav-btn.is-open { color: var(--text); background: linear-gradient(0deg, rgb(var(--gold-2-rgb) / 0.08), transparent); }
+.gen-nav-btn.is-open .gen-nav-chev { rotate: 180deg; color: var(--gold-3); }
+.gen-nav-btn.is-on { color: var(--gold-3); border-bottom-color: var(--gold-2); }
+.gen-nav-btn small { color: var(--gold-2); font-size: 0.78rem; }
+.gen-nav-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* выпадающий список раздела: колонки категорий, в каждой — подгруппы */
+.gen-menu-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  max-height: min(70vh, 620px);
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
+  animation: gen-menu-in 0.14s ease-out;
+}
+@keyframes gen-menu-in { from { opacity: 0; translate: 0 -4px; } }
+.gen-menu-col { --cols: 1; flex: var(--cols) 1 calc(var(--cols) * 200px); min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.gen-menu-cat { display: flex; align-items: center; gap: 8px; color: var(--parchment); font: 700 1rem var(--font-display); letter-spacing: 0.03em; text-decoration: none; }
+.gen-menu-cat svg { width: 17px; height: 17px; color: var(--gold-2); }
+.gen-menu-cat small { color: var(--text-dim); font: 0.8rem var(--font-body); }
+.gen-menu-cat:hover b { color: var(--gold-4); }
+.gen-menu-hint { margin: 0 0 4px; color: var(--text-dim); font-size: 0.78rem; line-height: 1.35; }
+.gen-menu-groups { list-style: none; margin: 0; padding: 4px 0 0; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.18); columns: var(--cols); column-gap: var(--space-4); }
+.gen-menu-groups li { break-inside: avoid; }
+.gen-menu-groups a { display: flex; align-items: baseline; gap: 8px; padding: 4px 6px; color: var(--text-muted); font-size: 0.86rem; text-decoration: none; }
+.gen-menu-groups a span { flex: 1; }
+.gen-menu-groups a small { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.gen-menu-groups a:hover { color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.08); }
+.gen-menu-cat:focus-visible,
+.gen-menu-groups a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 .gen-search {
-  --cut: 8px;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 0 10px;
-  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
-  background: rgb(var(--bg-0-rgb) / 0.7);
-  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.25);
+  border: 1px solid var(--gen-rule-strong);
+  transition: border-color var(--dur-fast);
 }
-.gen-search:focus-within { box-shadow: inset 0 0 0 1px rgb(var(--gold-3-rgb) / 0.6); }
+.gen-search:focus-within { border-color: rgb(var(--gold-3-rgb) / 0.6); }
 .gen-search svg { width: 16px; height: 16px; color: var(--gold-2); flex: none; }
 .gen-search input { flex: 1; min-width: 0; height: 38px; border: 0; background: none; color: var(--text); font: inherit; outline: none; }
 .gen-search input::-webkit-search-cancel-button { display: none; }
+/* поле внутри рамки поиска: без общего стиля полей .it-page (тёмная плашка и рамка при фокусе) — подсвечивается сама рамка */
+.it-page .gen-search input,
+.it-page .gen-search input:focus { padding: 0; border: 0; clip-path: none; background: none; box-shadow: none; outline: none; }
 .gen-search button { display: grid; place-items: center; padding: 2px; border: 0; background: none; color: var(--text-muted); cursor: pointer; }
 
-.gen-cats { display: flex; flex-direction: column; gap: 2px; }
-.gen-cats-sep { height: 1px; margin: 6px 0; background: rgb(var(--gold-2-rgb) / 0.2); }
-.gen-cat {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 7px 10px;
-  border: 0;
-  border-left: 2px solid transparent;
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 0.9rem;
-  text-align: left;
-  cursor: pointer;
-}
-.gen-cat svg { width: 14px; height: 14px; color: var(--gold-2); }
-.gen-cat span { flex: 1; }
-.gen-cat small { color: var(--text-dim); font-variant-numeric: tabular-nums; }
-.gen-cat:hover { color: var(--text); background: rgb(var(--gold-2-rgb) / 0.06); }
-.gen-cat.is-on { color: var(--gold-3); border-left-color: var(--gold-2); background: linear-gradient(90deg, rgb(var(--gold-2-rgb) / 0.16), transparent); font-weight: 600; }
-.gen-cat.is-on small { color: var(--gold-2); }
+/* ---------- содержимое ---------- */
 
-.gen-main { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.gen-body { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .gen-shelf { display: flex; flex-direction: column; gap: var(--space-3); }
 .gen-shelf-title { display: flex; align-items: center; gap: 8px; margin: 0; padding-bottom: 6px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.18); color: var(--parchment); font: 700 1rem var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
 .gen-shelf-title svg { width: 16px; height: 16px; color: var(--gold-2); }
 .gen-shelf-title small { margin-left: auto; color: var(--text-dim); font: 0.8rem var(--font-body); letter-spacing: 0; text-transform: none; }
 
-.gen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
-.gen-tile {
-  --cut: 10px;
-  --shape: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
-  position: relative;
-  isolation: isolate;
-  clip-path: var(--shape);
-  background: linear-gradient(160deg, rgb(var(--silver-1-rgb) / 0.5), rgb(var(--silver-1-rgb) / 0.1) 50%, rgb(var(--silver-1-rgb) / 0.35));
-  transition: background 0.15s ease;
-}
-.gen-tile::before { content: ''; position: absolute; inset: 1px; z-index: -1; clip-path: var(--shape); background: linear-gradient(180deg, var(--bg-2), var(--bg-1)); }
-.gen-tile:hover { background: linear-gradient(160deg, var(--gold-3), rgb(var(--gold-2-rgb) / 0.3) 50%, var(--gold-2)); }
-.gen-tile-link { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 12px 38px 12px 14px; color: var(--text); text-decoration: none; }
-.gen-tile-link b { display: flex; align-items: center; gap: 7px; color: var(--parchment); font: 700 0.98rem var(--font-display); letter-spacing: 0.02em; }
+.gen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: var(--space-6); }
+/* генератор в списке: строка на тонкой линейке, без рамки */
+.gen-tile { position: relative; border-bottom: 1px solid var(--gen-rule); transition: background var(--dur-fast); }
+.gen-tile:hover { background: var(--gen-hover); }
+.gen-tile-link { display: flex; flex-direction: column; gap: 3px; height: 100%; padding: 12px 36px 12px 4px; color: var(--text); text-decoration: none; }
+.gen-tile-link b { display: flex; align-items: center; gap: 7px; color: var(--parchment); font: 700 1rem var(--font-display); letter-spacing: 0.03em; }
 .gen-tile-link b svg { width: 16px; height: 16px; color: var(--gold-2); }
-.gen-tile-link span { color: var(--text-muted); font-size: 0.8rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.gen-tile:hover .gen-tile-link b { color: var(--gold-4); }
-.gen-tile-fav { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; background: none; color: var(--text-dim); cursor: pointer; opacity: 0.5; }
+.gen-tile-link span { color: var(--text-muted); font-size: 0.82rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.gen-tile:hover .gen-tile-link b { color: var(--gold-3); }
+.gen-tile-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.gen-tile-kicker { color: var(--gold-2); font-size: 0.72rem; letter-spacing: 0.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gen-body.is-busy .gen-grid { opacity: 0.6; transition: opacity 0.15s; }
+.gen-tile-fav { position: absolute; top: 50%; right: 2px; translate: 0 -50%; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; background: none; color: var(--text-dim); cursor: pointer; opacity: 0.5; }
 .gen-tile:hover .gen-tile-fav, .gen-tile-fav.is-on, .gen-tile-fav:focus-visible { opacity: 1; }
 .gen-tile-fav svg { width: 16px; height: 16px; }
 .gen-tile-fav:hover { color: var(--gold-3); }
@@ -273,10 +392,99 @@
 .gen-recent .gen-chip { display: inline-flex; align-items: center; gap: 4px; color: var(--text); text-decoration: none; }
 .gen-recent .gen-chip svg { width: 14px; height: 14px; }
 
+/* итог поиска */
+.gen-scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); color: var(--text-muted); font-size: 0.9rem; }
+.gen-scope-wide { padding: 0; border: 0; background: none; color: var(--gold-3); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gen-scope-wide:hover { color: var(--gold-4); }
+
+/* категория: шапка, вкладки подгрупп, генераторы выбранной подгруппы */
+.gen-cat-head { display: flex; flex-direction: column; gap: 4px; }
+.gen-cat-head-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
+.gen-cat-title { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--parchment); font: 700 1.4rem var(--font-display); letter-spacing: 0.04em; }
+.gen-cat-title svg { width: 22px; height: 22px; color: var(--gold-2); }
+.gen-cat-title small { color: var(--text-dim); font: 0.9rem var(--font-body); }
+.gen-cat-hint { margin: 0; color: var(--text-muted); font-size: 0.9rem; }
+.gen-siblings { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: auto; font-size: 0.86rem; }
+.gen-sibling { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); text-decoration: none; }
+.gen-sibling svg { width: 14px; height: 14px; color: var(--gold-2); }
+.gen-sibling:hover { color: var(--gold-4); }
+.gen-tabs-groups {
+  display: grid;
+  /* те же колонки, что у списка генераторов ниже (.gen-grid), — обе сетки совпадают */
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: var(--space-6);
+  margin-bottom: var(--space-2);
+}
+/* подгруппа: ячейка на тонкой черте — название слева, число справа, у выбранной золотая полоса */
+.gen-group-tab {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 4px 8px;
+  border-bottom: 1px solid var(--gen-rule-strong);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition: color var(--dur-fast), background var(--dur-fast);
+}
+.gen-group-tab span { flex: 1; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.gen-group-tab small { flex: none; color: var(--gen-num); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.gen-group-tab:hover { color: var(--text); background: linear-gradient(0deg, rgb(var(--gold-2-rgb) / 0.07), transparent); }
+.gen-group-tab.is-on { color: var(--gold-3); font-weight: 600; border-bottom: 2px solid var(--gold-2); padding-bottom: 7px; }
+.gen-group-tab.is-on small { color: var(--gold-2); }
+.gen-group-tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* обзор */
+.gen-overview-head { text-align: center; }
+.gen-overview-head h1 { margin: 0; }
+.gen-overview-head p { margin: 4px 0 0; }
+.gen-overview-top { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 10px var(--space-5); }
+/* готовые наборы: короткий список в две колонки, описание — в подсказке */
+.gen-presets { display: flex; flex-direction: column; gap: 6px; padding: 10px 4px; border-bottom: 1px solid var(--gen-rule); min-width: 0; }
+.gen-presets ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); }
+.gen-presets a { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-bottom: 1px solid var(--gen-rule); color: var(--parchment); font: 700 0.95rem var(--font-display); letter-spacing: 0.03em; text-decoration: none; }
+.gen-presets li:nth-last-child(-n + 1) a { border-bottom: 0; }
+.gen-presets a svg { width: 16px; height: 16px; flex: none; color: var(--gold-2); }
+.gen-presets a:hover { color: var(--gold-3); background: var(--gen-hover); }
+.gen-presets a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.gen-quick { display: flex; flex-direction: column; gap: 8px; padding: 10px 4px; border-bottom: 1px solid var(--gen-rule); min-width: 0; }
+.gen-quick-title { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text-muted); font: 600 0.76rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; }
+.gen-quick-title svg { width: 14px; height: 14px; color: var(--gold-2); }
+.gen-quick ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 0.85rem; }
+.gen-quick a { color: var(--text); text-decoration: none; }
+.gen-quick a:hover { color: var(--gold-4); text-decoration: underline; text-underline-offset: 3px; }
+.gen-quick-more { display: inline-flex; align-items: center; color: var(--gold-3) !important; }
+.gen-quick-more svg { width: 13px; height: 13px; }
+.gen-quick p { margin: 0; color: var(--text-dim); font-size: 0.82rem; }
+
+.gen-sec-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5) var(--space-6); }
+/* раздел обзора: заголовок на золотой черте и категории строками */
+.gen-sec-tile { display: flex; flex-direction: column; min-width: 0; }
+.gen-sec-title { display: flex; align-items: center; gap: 10px; margin: 0; padding: 0 4px 8px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.45); color: var(--parchment); font: 700 1.05rem var(--font-display); letter-spacing: 0.03em; }
+.gen-sec-title small { margin-left: auto; color: var(--gen-num); font: 0.8rem var(--font-body); }
+.gen-sec-icon { display: grid; place-items: center; flex: none; color: var(--gold-2); }
+.gen-sec-icon svg { width: 18px; height: 18px; }
+.gen-sec-cats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.gen-sec-cats a { display: flex; align-items: baseline; gap: 8px; padding: 8px 4px; border-bottom: 1px solid var(--gen-rule); color: var(--text); font-size: 0.9rem; text-decoration: none; }
+.gen-sec-cats a span { flex: 1; }
+.gen-sec-cats a small { color: var(--gen-num); font-variant-numeric: tabular-nums; }
+.gen-sec-cats a:hover { color: var(--gold-4); background: var(--gen-hover); }
+.gen-sec-cats a:focus-visible,
+.gen-quick a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* узкая колонка страницы генератора и готовых наборов */
+.gen-view { max-width: 900px; margin-inline: auto; }
+
 /* ---------- страница генератора ---------- */
 
 .gen-view-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--space-4); text-align: center; align-items: center; }
-.gen-back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; color: var(--text-muted); font-size: 0.88rem; text-decoration: none; }
+.gen-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; align-self: flex-start; font-size: 0.88rem; }
+.gen-crumb { display: inline-flex; align-items: center; gap: 6px; }
+.gen-crumb svg { width: 14px; height: 14px; color: var(--text-dim); }
+.gen-crumb a { color: var(--text-muted); text-decoration: none; }
+.gen-crumb a:hover { color: var(--gold-3); }
+.gen-back { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.88rem; text-decoration: none; }
 .gen-back:hover { color: var(--gold-3); }
 .gen-back svg { width: 16px; height: 16px; }
 .gen-kicker { margin: 0; color: var(--gold-2); font: 600 0.78rem var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
@@ -287,15 +495,51 @@
 .gen-fav.is-on svg { fill: currentColor; }
 .gen-view-desc { max-width: 62ch; margin: 0; }
 .gen-opts-gap { flex: 1; }
-.gen-names.is-long { grid-template-columns: minmax(0, 1fr); }
-.gen-similar { margin-top: var(--space-5); }
+/* широкая страница генератора: результаты слева, история и похожие — справа */
+.gen-view.is-wide { max-width: none; }
+.gen-view-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
+.gen-view-layout .gen-card { gap: var(--space-3); }
+.gen-view-side { display: flex; flex-direction: column; gap: var(--space-4); }
+.gen-view-side .gen-history { padding-top: 0; border-top: 0; }
+.gen-actions { align-items: center; }
+.gen-actions-note { margin: 0 0 0 auto; }
+.gen-similar ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.gen-similar a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px; border-bottom: 1px solid var(--gen-rule); color: var(--text-muted); font-size: 0.9rem; text-decoration: none; }
+.gen-similar a svg { width: 14px; height: 14px; flex: none; opacity: 0.6; }
+.gen-similar a:hover { color: var(--gold-4); background: var(--gen-hover); }
+.gen-similar a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+/* шапка генератора компактнее: путь, название и описание */
+.gen-view.is-wide .gen-view-head { margin-bottom: var(--space-3); gap: 4px; }
+.gen-view.is-wide .gen-view-title h1 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
+.gen-view.is-wide .gen-view-desc { max-width: 110ch; }
+@media (max-width: 1440px) {
+  .gen-view-layout { grid-template-columns: minmax(0, 1fr) 240px; }
+}
+/* невысокий экран ноутбука: плотнее, чтобы десять вариантов влезли без прокрутки */
+@media (max-height: 820px) and (min-width: 1001px) {
+  .gen-name { min-height: 42px; padding-block: 7px; }
+  .gen-name-given { font-size: 1rem; line-height: 1.3; }
+  .gen-view.is-wide .gen-view-head { margin-bottom: var(--space-2); }
+}
+@media (max-width: 1000px) {
+  .gen-view-layout { grid-template-columns: minmax(0, 1fr); }
+}
 
-@media (max-width: 900px) {
-  .gen-hub { grid-template-columns: minmax(0, 1fr); }
-  .gen-side { position: static; max-height: none; }
-  .gen-cats { flex-direction: row; flex-wrap: wrap; gap: 4px; }
-  .gen-cat { width: auto; padding: 5px 10px; border-left: 0; border: 1px solid rgb(var(--gold-2-rgb) / 0.2); font-size: 0.82rem; }
-  .gen-cats-sep { display: none; }
+@media (max-width: 1180px) {
+  .gen-sec-grid, .gen-overview-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gen-presets { grid-column: 1 / -1; }
+  .gen-nav-items { overflow-x: auto; scrollbar-width: none; }
+}
+@media (max-width: 640px) {
+  .gen-tabs-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gen-nav-top { flex-wrap: wrap; }
+  .gen-nav .gen-search { flex: 1 1 100%; }
+  .gen-nav-btn { padding: 9px 9px; }
+  .gen-sec-grid, .gen-overview-top { grid-template-columns: minmax(0, 1fr); }
+  .gen-menu-panel { max-height: 65vh; padding: var(--space-3); }
+  .gen-menu-col { flex-basis: 100%; }
+  .gen-menu-groups { columns: 1; }
+  .gen-siblings { margin-left: 0; }
 }
 @media (max-width: 560px) {
   .gen-names { grid-template-columns: minmax(0, 1fr); }
@@ -311,3 +555,225 @@
 @media (prefers-reduced-motion: reduce) {
   .gen-spin { animation: none; }
 }
+
+/* ---------- мой список имён ---------- */
+.gen-saved-side ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.gen-saved-all { display: inline-flex; align-items: center; margin-left: auto; color: var(--gold-3); font-size: 0.72rem; letter-spacing: 0.04em; text-transform: none; text-decoration: none; }
+.gen-saved-all:hover { color: var(--gold-4); }
+.gen-saved-all svg { width: 12px; height: 12px; }
+.gen-saved-copied { display: inline-block; margin-top: 4px; font-size: 0.8rem; }
+.gen-saved { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: var(--space-6); }
+.gen-saved li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--gen-rule); }
+.gen-saved li:hover { background: var(--gen-hover); }
+.gen-saved .gen-name { flex: 1; min-height: 44px; }
+.gen-saved .gen-name::before { content: none; }
+.gen-saved li:hover .gen-name-given { color: var(--gold-4); }
+.gen-saved-from { flex: none; max-width: 45%; overflow: hidden; color: var(--text-dim); font-size: 0.78rem; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+.gen-saved-from:hover { color: var(--gold-3); }
+.gen-saved .gen-act { opacity: 0.6; }
+.gen-saved li:hover .gen-act { opacity: 1; }
+
+/* ---------- наборы в общем формате ---------- */
+.gen-set-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.gen-set-list li { padding-left: 14px; position: relative; }
+.gen-set-list li::before { content: ''; position: absolute; left: 2px; top: 0.68em; width: 5px; height: 5px; background: var(--gold-2); rotate: 45deg; }
+.gen-tavern-name.is-long { font-size: clamp(1.15rem, 3vw, 1.4rem); line-height: 1.3; }
+
+/* ---------- окно «Генератор имён» (создание героя и другие поля имени) ---------- */
+.gen-picker-layer { position: fixed; inset: 0; z-index: 1150; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.6); backdrop-filter: blur(2px); }
+.it-page.gen-picker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(880px, 100%);
+  max-height: min(860px, calc(100dvh - 32px));
+  margin: 0;
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  overflow-y: auto;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
+  background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
+  text-align: left;
+}
+.gen-picker:focus { outline: none; }
+.gen-picker-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.gen-picker-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font: 700 1.35rem var(--font-display); letter-spacing: 0.04em; }
+.gen-picker-head h2 svg { width: 18px; height: 18px; color: var(--gold-2); }
+.gen-picker-gens { display: flex; flex-direction: column; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--gen-rule); }
+.gen-picker-find { position: relative; max-width: 420px; }
+.gen-picker-find .gen-search input { height: 34px; }
+.gen-picker-found {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--gen-rule-strong);
+  background: var(--bg-1);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.5);
+}
+.gen-picker-found button { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; padding: 7px 8px; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+.gen-picker-found button:hover, .gen-picker-found button:focus-visible { outline: none; background: var(--gen-hover); color: var(--gold-4); }
+.gen-picker-found small { color: var(--text-dim); font-size: 0.75rem; white-space: nowrap; }
+.gen-picker-none { padding: 7px 8px; color: var(--text-dim); font-size: 0.88rem; }
+.gen-picker-wait { display: flex; align-items: center; gap: 8px; min-height: 120px; justify-content: center; }
+.gen-picker-wait svg { width: 18px; height: 18px; color: var(--gold-2); }
+.gen-picker .gen-status { min-height: 1.2em; }
+@media (max-width: 640px) {
+  .gen-picker-layer { padding: 0; place-items: stretch; }
+  .it-page.gen-picker { max-height: 100dvh; padding: var(--space-3); }
+}
+
+/* «Избранное» и «Мой список» — рядом, справа */
+.gen-nav-fav + .gen-nav-fav { margin-left: 0; }
+
+/* страницы готовых наборов: плотнее, чтобы лист помещался на экран */
+.gen-view .gen-view-head { margin-bottom: var(--space-3); gap: 4px; }
+.gen-view .gen-view-title h1 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
+.gen-view .gen-card:has(.gen-sheet) { gap: var(--space-3); }
+@media (min-width: 641px) {
+  .gen-sheet .gen-line { padding-block: 6px; }
+  .gen-sheet .gen-line.is-title dd { font-size: 1.15rem; }
+}
+@media (max-height: 820px) and (min-width: 641px) {
+  .gen-sheet .gen-line { padding-block: 4px; }
+  .gen-sheet .gen-line dd { line-height: 1.35; }
+}
+/* широкий экран: лист набора в две колонки — короче по высоте */
+@media (min-width: 1100px) {
+  .gen-view:has(.gen-sheet) { max-width: 1120px; }
+  .gen-view .gen-sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-6); }
+  .gen-view .gen-sheet .gen-line { grid-template-columns: 110px minmax(0, 1fr) auto; }
+  .gen-view .gen-sheet .gen-line:last-child { border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.14); }
+}
+@media (min-width: 1100px) {
+  .gen-view .gen-sheet .gen-line { grid-template-columns: 128px minmax(0, 1fr) auto; }
+  .gen-view .gen-sheet .gen-line dt { letter-spacing: 0.05em; }
+}
+@media (max-height: 820px) and (min-width: 1001px) {
+  .gen-view .gen-view-head { margin-bottom: var(--space-2); gap: 2px; }
+  .gen-view .gen-kicker { display: none; }
+  .gen-view .gen-tavern-name { font-size: 1.4rem; }
+  .gen-view .gen-card:has(.gen-sheet) { gap: var(--space-2); }
+  /* строки наборов длинные: шире лист и чуть мельче текст — меньше переносов по высоте */
+  .gen-view .gen-sheet .gen-line:not(.is-title) dd { font-size: 0.92rem; }
+}
+@media (max-height: 820px) and (min-width: 1300px) {
+  .gen-view:has(.gen-sheet) { max-width: 1260px; }
+}
+
+/* действия строки — поверх её правого края, а не рядом: имени остаётся вся ширина и оно реже
+   переносится (переносы двигали бы кнопку «Ещё»). На сенсорных экранах — в потоке, видны всегда. */
+@media (hover: hover) {
+  .gen-names .gen-name-acts {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    padding-left: 28px;
+    background: linear-gradient(90deg, transparent, var(--bg-1) 26px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-fast);
+  }
+  .gen-names li:hover .gen-name-acts,
+  .gen-names li:focus-within .gen-name-acts { opacity: 1; pointer-events: auto; }
+  .gen-names .gen-act { opacity: 1; }
+}
+/* невысокий экран: боковая колонка не длиннее списка — меньше истории и похожих */
+@media (max-height: 820px) and (min-width: 1001px) {
+  .gen-view-side .gen-history li:nth-child(n + 5),
+  .gen-similar li:nth-child(n + 5) { display: none; }
+  .gen-view-side { gap: var(--space-3); }
+}
+/* строки одной высоты с местом под две строки текста: длинное имя переносится внутри своей
+   строки, и список с кнопками под ним не меняет высоту от броска к броску */
+@media (min-width: 641px) {
+  .gen-names li { height: 52px; }
+  .gen-names .gen-name { min-height: 0; height: 100%; padding-block: 4px; }
+  .gen-names .gen-name-given { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2; }
+}
+@media (min-width: 641px) and (max-height: 820px) {
+  .gen-names li { height: 44px; }
+  .gen-names .gen-name { padding-block: 2px; }
+  .gen-names .gen-name-given { font-size: 0.95rem; line-height: 1.15; }
+}
+
+/* темы набора: компактные чипы; выпавшая при «Случайной» — пунктирная золотая рамка, нажать — оставить её */
+.gen-themes { gap: 4px; }
+.gen-themes .gen-chip { padding: 3px 10px; font-size: 0.8rem; }
+.gen-chip.is-rolled { border-style: dashed; border-color: var(--gold-2); color: var(--gold-3); }
+.gen-view .gen-opts { gap: var(--space-2); }
+.gen-view .gen-opts .gen-chips:not(.gen-themes) .gen-chip { padding: 3px 10px; font-size: 0.8rem; }
+/* невысокий экран: у наборов прячем путь (ссылка «Генераторы» есть в верхней панели) и сжимаем строку статуса */
+@media (max-height: 820px) and (min-width: 1001px) {
+  .gen-view:not(.is-wide) .gen-crumbs { display: none; }
+  .gen-view:not(.is-wide) .gen-status { min-height: 0; margin: 0; }
+  .gen-view .gen-tavern-head { margin-block: -4px; }
+}
+
+/* товары набора: «В Своё» и ссылка на справочник. Действия — поверх правого края строки при наведении,
+   чтобы не отнимать ширину у текста (лишний перенос растянул бы лист); на сенсорных экранах — в потоке */
+.gen-goods .gen-good { display: flex; align-items: flex-start; gap: 4px; position: relative; }
+.gen-good-text { flex: 1; min-width: 0; }
+.gen-good-real, .gen-good-magic { color: var(--gold-3); font-size: 0.85em; white-space: nowrap; }
+.gen-good-acts { flex: none; display: flex; margin-top: -4px; }
+.gen-good .gen-act { opacity: 1; width: 26px; height: 26px; }
+.gen-good .gen-act:disabled { cursor: default; opacity: 0.45; }
+.gen-good-err { margin: 4px 0 0; color: var(--danger, #e07a6a); font-size: 0.85rem; }
+@media (hover: hover) {
+  .gen-good-acts {
+    position: absolute;
+    top: -2px;
+    right: 0;
+    padding-left: 24px;
+    background: linear-gradient(90deg, transparent, var(--bg-1) 22px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-fast);
+  }
+  .gen-good:hover .gen-good-acts,
+  .gen-good:focus-within .gen-good-acts { opacity: 1; pointer-events: auto; }
+  .gen-good:hover { color: var(--gold-4); }
+}
+
+/* фон раздела (ставит админ): картинка во всю ширину окна под содержимым; к низу и по краям уходит
+   в цвет страницы, чтобы текст поверх читался. Заметность задаёт админ (opacity картинки). */
+.gen-page { position: relative; isolation: isolate; }
+.gen-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+.gen-backdrop img { width: 100%; height: 100%; object-fit: cover; animation: gen-backdrop-in 0.6s ease-out; }
+.gen-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(var(--bg-0-rgb) / 0.35) 0%, rgb(var(--bg-0-rgb) / 0.7) 45%, rgb(var(--bg-0-rgb) / 0.92) 100%),
+    radial-gradient(ellipse at 50% 30%, transparent 40%, rgb(var(--bg-0-rgb) / 0.6) 100%);
+}
+@keyframes gen-backdrop-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gen-backdrop img { animation: none; } }
+
+/* «Открыть как НИП» — значок после имени человека в строке набора */
+.gen-person {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 6px;
+  vertical-align: -4px;
+  color: var(--gold-3);
+  opacity: 0.6;
+  transition: opacity var(--dur-fast), color var(--dur-fast);
+}
+.gen-person svg { width: 15px; height: 15px; }
+.gen-person:hover, .gen-person:focus-visible { opacity: 1; color: var(--gold-4); }

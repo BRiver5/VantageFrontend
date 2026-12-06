@@ -1,4 +1,4 @@
-import { Award, Backpack, BookMarked, FlaskConical, Gem, Landmark, Skull, Sparkles, Swords, VenetianMask } from 'lucide-react'
+import { Award, Backpack, BookMarked, Dices, FlaskConical, Gem, Landmark, Skull, Sparkles, Swords, VenetianMask } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 /** Разделы, которые можно отмечать звёздочкой: подпись группы и адрес записи */
@@ -13,6 +13,7 @@ export const FAVORITE_KINDS: { kind: string; label: string; icon: LucideIcon; hr
   { kind: 'classes', label: 'Классы', icon: Swords, href: (id) => `/classes/${id}` },
   { kind: 'terms', label: 'Термины', icon: BookMarked, href: (id) => `/terms/${id}` },
   { kind: 'homebrew', label: 'Своё', icon: FlaskConical, href: (id) => `/homebrew/${id}` },
+  { kind: 'generators', label: 'Генераторы', icon: Dices, href: (id) => `/tools/generators/${id}` },
 ]
 
 export const favoriteKind = (kind: string) => FAVORITE_KINDS.find((k) => k.kind === kind)

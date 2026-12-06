@@ -2,6 +2,7 @@
  * Избранное и свой контент (homebrew): маршруты /me/favorites и /homebrew сервера.
  */
 import { request } from './http'
+import type { SetItem } from './namegen'
 
 /* ---------- избранное ---------- */
 
@@ -109,6 +110,12 @@ export interface HomebrewItemData {
   cost_copper?: number | null
   description: string
   image?: string | null
+  /** основа из каталога: при выдаче игрок получает настоящий предмет под этим именем */
+  base_kind?: 'equipment' | 'magic_item' | null
+  base_ref?: string | null
+  base_name?: string | null
+  /** штук основы в одном предмете */
+  base_qty?: number
 }
 
 export interface HomebrewDataByKind {
@@ -150,3 +157,11 @@ export const updateHomebrew = (id: string, patch: { data?: unknown; visibility?:
 export const deleteHomebrew = (id: string) => request<void>(`/homebrew/${encodeURIComponent(id)}`, { method: 'DELETE', auth: true })
 
 export const copyHomebrew = (id: string) => request<Homebrew>(`/homebrew/${encodeURIComponent(id)}/copy`, { method: 'POST', auth: true })
+
+/** Товар из генератора (лавка, таверна) → предмет в «Своём»; тот же товар второй раз не дублируется */
+export const saveGeneratedItem = (item: SetItem, source?: string) =>
+  request<HomebrewOf<'item'>>('/homebrew/from-generator', {
+    method: 'POST',
+    body: { name: item.name, cost_copper: item.cost_copper, ref: item.ref, qty: item.qty, description: item.description, rarity: item.rarity, attunement: item.attunement, type: item.type, source },
+    auth: true,
+  })
