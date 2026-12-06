@@ -17,7 +17,8 @@ import type { BattleMap, MapToken, Pt } from './types'
 
 import { ELEMENT } from './render/constants'
 import { drawGrid, drawLayers, drawObjects, drawTerrain } from './render/background'
-import { drawDarkness, eyeSights, inSight } from './render/fog'
+import { eyeSights, inSight } from '../scene/light/engine'
+import { drawLighting } from '../scene/light/lightmap'
 import { darknessAt, darknessMoving, lightsAnimating, serverNow } from './render/lighting'
 import { drawFloats } from './render/floats'
 import { doorAt, tokenAt } from './render/hit'
@@ -399,8 +400,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       // погода: над сценой, под темнотой; под крышами и в зонах «без погоды» её нет
       if (!perf) weather.current!.draw(ctx, m, v, W, H, dt, isPingCalm())
 
-      // свет и обзор: темнота отдельным слоем (переоткрывает ctx.save камеры — с той же тряской)
-      drawDarkness(ctx, c, dark, m, vw, { x: v.x + sh.x, y: v.y + sh.y, k: v.k }, dpr, pos, now, sights)
+      // свет и обзор: карта освещённости умножается на кадр (переоткрывает ctx.save камеры — с той же тряской)
+      drawLighting(ctx, c, dark, m, vw, { x: v.x + sh.x, y: v.y + sh.y, k: v.k }, dpr, pos, now, sights)
 
       // p2/layers: «видна всегда» — поверх тумана
       if (ov.notes?.length) drawNotes(ctx, ov.notes, v, { aboveFog: true, selected: ov.layerSelected, isDm: vw.isDm })

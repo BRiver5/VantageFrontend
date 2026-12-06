@@ -6,7 +6,7 @@
  * sync() пересобирает дерево, когда сцена, объекты или биом поменялись (по ссылкам);
  * render() ставит камеру и рисует кадр. Ветер (sway) двигает объекты каждый кадр.
  */
-import { Application, Assets, ColorMatrixFilter, Container, Graphics, Mesh, MeshGeometry, Sprite, Texture, TilingSprite } from 'pixi.js'
+import { Application, Assets, Container, Graphics, Mesh, MeshGeometry, Sprite, Texture, TilingSprite } from 'pixi.js'
 import type { BattleMap, MapObject, Pt } from '../maps/types'
 import { gridSize } from '../maps/hex'
 import { resolveRef, type BiomeSet, type Resolved } from './biome'
@@ -33,7 +33,6 @@ export class SceneRenderer {
   private shadows = new Container()
   private objects = new Container()
   private walls = new Container()
-  private light = new ColorMatrixFilter()
   private swaying: Swaying[] = []
   private textures = new Map<string, Texture>()
   private loading = new Map<string, Promise<Texture | null>>()
@@ -59,7 +58,6 @@ export class SceneRenderer {
       await app.init({ width: 4, height: 4, backgroundAlpha: 0, antialias: true, preserveDrawingBuffer: true, autoStart: false, preference: 'webgl' })
       app.ticker.stop()
       this.root.addChild(this.ground, this.images, this.paths, this.shadows, this.objects, this.walls)
-      this.root.filters = [this.light]
       app.stage.addChild(this.root)
       this.app = app
     })()
@@ -124,7 +122,6 @@ export class SceneRenderer {
     for (const p of [...sc.paths].sort((a, b) => a.z - b.z)) this.buildPath(p, biome, map.grid.cell_px)
     this.buildObjects(map, sc, isDm)
     for (const w of [...sc.walls_art].sort((a, b) => a.z - b.z)) this.buildWall(w, biome)
-    this.buildLight(sc)
   }
 
   /** Перезапросить сборку после загрузки (текстуры, ссылки). */
@@ -367,18 +364,6 @@ export class SceneRenderer {
       }
     }
     this.walls.addChild(box)
-  }
-
-  private buildLight(sc: MapScene) {
-    const w = sc.world
-    const c = hex(w.light_color)
-    const r = ((c >> 16) & 255) / 255
-    const g = ((c >> 8) & 255) / 255
-    const b = (c & 255) / 255
-    const k = w.light_intensity * (0.75 + 0.25 * w.sky_intensity)
-    const lift = Math.max(0, w.indirect - 0.5) * 0.12
-    // [R G B A offset] на строку; offset в долях 0..1
-    this.light.matrix = [r * k, 0, 0, 0, lift, 0, g * k, 0, 0, lift, 0, 0, b * k, 0, lift, 0, 0, 0, 1, 0]
   }
 
   /** Нарисовать кадр с камерой view в холст W×H (CSS-пиксели) с плотностью dpr. */
