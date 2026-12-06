@@ -18,7 +18,8 @@ export function drawLayers(ctx: CanvasRenderingContext2D, m: BattleMap, tokens: 
     ctx.drawImage(im, -l.w / 2, -l.h / 2, l.w, l.h)
     ctx.restore()
   }
-  if (m.layers.length === 0) {
+  // пустая карта — заглушка цветом; у сцены землю рисует WebGL под этим холстом
+  if (m.layers.length === 0 && !m.scene) {
     const size = gridSize(g)
     ctx.fillStyle = '#2a2017'
     ctx.fillRect(g.offset_x, g.offset_y, size.w, size.h)
