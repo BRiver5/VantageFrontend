@@ -19,6 +19,7 @@ const BookReaderPage = lazy(() => import('./reader/ReaderPage'))
 const NovelPage = lazy(() => import('./library/NovelPage'))
 const LibraryHubPage = lazy(() => import('./library/LibraryHub'))
 const NovelReaderPage = lazy(() => import('./library/EpubReader'))
+const DemoScenePage = lazy(() => import('./scene/DemoScenePage'))
 import CharacterEditorPage from './pages/CharacterEditorPage'
 import CharactersPage from './pages/CharactersPage'
 import RoomsPage from './pages/RoomsPage'
@@ -66,6 +67,7 @@ export default function App() {
         <RouteReadyGate>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/demo/scene" element={<Suspense fallback={<p className="status-line">Готовим сцену…</p>}><DemoScenePage /></Suspense>} />
             <Route path="/classes" element={<ClassesPage />}>
               <Route index element={null} />
               <Route path=":id" element={null} />
