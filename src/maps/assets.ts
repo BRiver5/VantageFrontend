@@ -36,7 +36,7 @@ export const assetThumb = (a: Asset) => a.urls.medium || a.urls.original
 export async function searchAssets(q: { kind?: string; q?: string; category?: string; tags?: string; offset?: number; limit?: number }): Promise<{ total: number; items: Asset[] }> {
   const p = new URLSearchParams()
   for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== '') p.set(k, String(v))
-  const r = await request<{ total: number; items: Asset[] }>(`/assets?${p}`)
+  const r = await request<{ total: number; items: Asset[] }>(`/assets?${p}`, { auth: 'optional' })
   return { total: r?.total ?? 0, items: r?.items ?? [] }
 }
 
@@ -50,7 +50,7 @@ const cats = new Map<string, Promise<AssetCategory[]>>()
 export function assetCategories(kind: string): Promise<AssetCategory[]> {
   let p = cats.get(kind)
   if (!p) {
-    p = request<{ items: AssetCategory[] }>(`/assets/categories?kind=${kind}`).then(
+    p = request<{ items: AssetCategory[] }>(`/assets/categories?kind=${kind}`, { auth: 'optional' }).then(
       (r) => (r?.items ?? []).filter((c) => c.kind === kind),
       () => (cats.delete(kind), []),
     )

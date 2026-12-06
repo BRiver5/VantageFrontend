@@ -59,6 +59,18 @@ export interface MapOverlays {
   layerSelected?: string | null
   /** откуда слушает мастер («слушать отсюда») */
   listener?: Pt | null
+  /** редактор сцены: выбранные сплайны, их точки и касательные, рамки объектов */
+  sceneEdit?: SceneEditOverlay | null
+}
+
+export interface SceneEditOverlay {
+  lines: { poly: Pt[]; width: number; closed?: boolean; hot?: boolean }[]
+  points: { p: Pt; hot?: boolean }[]
+  handles: { from: Pt; to: Pt }[]
+  /** рамки выбранных объектов (повёрнутые): центр, размер, угол в градусах */
+  frames: { x: number; y: number; w: number; h: number; rotation: number }[]
+  /** куда встанет кисть / объект под курсором */
+  cursor?: { p: Pt; r: number } | null
 }
 
 export interface MapViewer {

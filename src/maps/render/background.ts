@@ -18,7 +18,8 @@ export function drawLayers(ctx: CanvasRenderingContext2D, m: BattleMap, tokens: 
     ctx.drawImage(im, -l.w / 2, -l.h / 2, l.w, l.h)
     ctx.restore()
   }
-  if (m.layers.length === 0) {
+  // пустая карта — заглушка цветом; у сцены землю рисует WebGL под этим холстом
+  if (m.layers.length === 0 && !m.scene) {
     const size = gridSize(g)
     ctx.fillStyle = '#2a2017'
     ctx.fillRect(g.offset_x, g.offset_y, size.w, size.h)
@@ -26,15 +27,19 @@ export function drawLayers(ctx: CanvasRenderingContext2D, m: BattleMap, tokens: 
 }
 
 /** объекты */
-export function drawObjects(ctx: CanvasRenderingContext2D, m: BattleMap, isDm: boolean, ov: MapOverlays, v: View, img: ImgFn) {
+/** artless — картинки рисует сцена (WebGL), здесь только рамка выбора и высоты */
+export function drawObjects(ctx: CanvasRenderingContext2D, m: BattleMap, isDm: boolean, ov: MapOverlays, v: View, img: ImgFn, artless = false) {
   const g = m.grid
   for (const o of [...m.objects].filter((o) => isDm || !o.hidden).sort((a, b) => a.z - b.z)) {
-    const im = img(o.image_url)
+    const im = artless ? null : img(o.image_url)
     ctx.save()
     ctx.translate(o.x, o.y)
     ctx.rotate(((o.rotation ?? 0) * Math.PI) / 180)
+    ctx.scale((o.scale ?? 1) * (o.flip_x && !artless ? -1 : 1), o.scale ?? 1)
     ctx.globalAlpha = o.hidden ? 0.5 : 1
-    if (im) {
+    if (artless) {
+      /* картинка — в сцене */
+    } else if (im) {
       ctx.imageSmoothingEnabled = im.naturalWidth > 64
       ctx.drawImage(im, -o.w / 2, -o.h / 2, o.w, o.h)
     } else {

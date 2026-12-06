@@ -17,7 +17,8 @@ import type { BattleMap, MapToken, Pt } from './types'
 
 import { ELEMENT } from './render/constants'
 import { drawGrid, drawLayers, drawObjects, drawTerrain } from './render/background'
-import { drawDarkness, eyeSights, inSight } from './render/fog'
+import { eyeSights, inSight } from '../scene/light/engine'
+import { drawLighting } from '../scene/light/lightmap'
 import { darknessAt, darknessMoving, lightsAnimating, serverNow } from './render/lighting'
 import { drawFloats } from './render/floats'
 import { doorAt, tokenAt } from './render/hit'
@@ -25,6 +26,7 @@ import { drawCarriedItems, drawFloorItems } from './render/items'
 import { drawLightMarkers } from './render/lights'
 import { drawAim, drawDraft, drawGhosts, drawPath, drawReach } from './render/overlays'
 import { drawSelection } from './render/selection'
+import { drawSceneEdit } from './render/sceneEdit'
 import { drawPingEdges, drawPingMarkers } from './render/pings'
 import { pingLife } from './pings'
 import { isPingCalm, prefersReducedMotion } from './pingSettings'
@@ -39,6 +41,8 @@ import { drawTurnRing } from './render/turn'
 import { drawWalls } from './render/walls'
 import { drawZones } from './render/zones'
 import { WeatherLayer } from './render/weather'
+import type { SceneRenderer } from '../scene/SceneRenderer'
+import { loadBiome, type BiomeSet } from '../scene/biome'
 import { drawDrawingDraft, drawDrawings } from './render/drawings'
 import { drawNotes, drawSoundMarkers } from './render/notes'
 import type { FloatText, MapCanvasHandle, MapOverlays, MapViewer, Ping } from './render/types'
@@ -74,6 +78,49 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
   const weather = useRef<WeatherLayer | null>(null)
   weather.current ??= new WeatherLayer()
   const floats = useRef<FloatText[]>([])
+  // живая сцена (map.scene): WebGL-рендер, его кадр рисуется сюда под сеткой и жетонами
+  const scene = useRef<SceneRenderer | null>(null)
+  const biome = useRef<BiomeSet | null>(null)
+  const biomeId = map.scene?.biome ?? null
+  const hasScene = !!map.scene
+  useEffect(() => {
+    if (!hasScene) return
+    // PixiJS грузится только для карт со сценой
+    let r: SceneRenderer | null = null
+    let live = true
+    void import('../scene/SceneRenderer').then(({ SceneRenderer }) => {
+      if (!live) return
+      const sr = new SceneRenderer()
+      r = sr
+      sr.onChange = () => {
+        sr.invalidate()
+        dirty.current = true
+      }
+      scene.current = sr
+      void sr.init().then(
+        () => (dirty.current = true),
+        () => (scene.current = null),
+      )
+    })
+    return () => {
+      live = false
+      scene.current = null
+      r?.destroy()
+    }
+  }, [hasScene])
+  useEffect(() => {
+    biome.current = null
+    if (!biomeId) return
+    let live = true
+    void loadBiome(biomeId).then((b) => {
+      if (!live) return
+      biome.current = b
+      dirty.current = true
+    })
+    return () => {
+      live = false
+    }
+  }, [biomeId])
   const props = useRef({ map, viewer, overlays, artOf })
   props.current = { map, viewer, overlays, artOf }
   const drag = useRef<{ x: number; y: number; cx: number; cy: number; moved: boolean; pan: boolean } | null>(null)
@@ -237,7 +284,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       // кольцо хода бежит по кругу, пока движение не отключено
       const turning = !!props.current.overlays?.turn && !prefersReducedMotion()
       // погода и живые состояния на жетонах (пульс, огонь, рябь) — каждый кадр; в режиме производительности погоды нет
-      const living = (!perf && WeatherLayer.active(props.current.map)) || (!!props.current.overlays?.looksLive && !isPingCalm())
+      const living = (!perf && WeatherLayer.active(props.current.map)) || (!!props.current.overlays?.looksLive && !isPingCalm()) || (!perf && !lightsStill() && !!scene.current?.animating)
       if (!dirty.current && !busy && !flick && !turning && !living) return
       dirty.current = false
       const { map: m, viewer: vw, overlays: ov = {}, artOf: art } = props.current
@@ -283,15 +330,23 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       fx.current.ppf = pxPerFt(g)
       fx.current.update(dt)
       const sh = fx.current.shake()
+      // живая сцена: кадр WebGL в экранных координатах, камера та же (с тряской)
+      const sr = m.scene ? scene.current : null
+      if (sr) {
+        sr.sync(m, biome.current, vw.isDm)
+        const frame = sr.render({ x: v.x + sh.x, y: v.y + sh.y, k: v.k }, W, H, dpr, now, perf || lightsStill())
+        if (frame) ctx.drawImage(frame, 0, 0, W, H)
+      }
       ctx.save()
       ctx.translate(v.x + sh.x, v.y + sh.y)
       ctx.scale(v.k, v.k)
 
       // слои
       const tokens = m.tokens.filter((t) => vw.isDm || !t.hidden)
-      drawLayers(ctx, m, tokens, img)
+      // у сцены земля и объекты — в WebGL; картинки-слои остаются только поверх (навесы, крыши)
+      drawLayers(ctx, sr ? { ...m, layers: m.layers.filter((l) => l.kind === 'overlay' || l.kind === 'roof') } : m, tokens, img)
       // объекты
-      drawObjects(ctx, m, vw.isDm, ov, v, img)
+      drawObjects(ctx, m, vw.isDm, ov, v, img, !!sr)
       // сложная местность и вода — штриховка
       drawTerrain(ctx, m, ov, v)
       // сетка
@@ -325,6 +380,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       if (ov.draft && ov.draft.length) drawDraft(ctx, ov.draft, ov.closeDraft, v)
       // p2/editor: выбор нескольких и рамка
       if (ov.editor && (ov.multi?.length || ov.selectBox)) drawSelection(ctx, m, ov.multi ?? [], ov.selectBox, v)
+      if (ov.sceneEdit) drawSceneEdit(ctx, ov.sceneEdit, v)
 
       // жетоны
       const pos = new Map<string, Pt>()
@@ -344,8 +400,8 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       // погода: над сценой, под темнотой; под крышами и в зонах «без погоды» её нет
       if (!perf) weather.current!.draw(ctx, m, v, W, H, dt, isPingCalm())
 
-      // свет и обзор: темнота отдельным слоем (переоткрывает ctx.save камеры — с той же тряской)
-      drawDarkness(ctx, c, dark, m, vw, { x: v.x + sh.x, y: v.y + sh.y, k: v.k }, dpr, pos, now, sights)
+      // свет и обзор: карта освещённости умножается на кадр (переоткрывает ctx.save камеры — с той же тряской)
+      drawLighting(ctx, c, dark, m, vw, { x: v.x + sh.x, y: v.y + sh.y, k: v.k }, dpr, pos, now, sights)
 
       // p2/layers: «видна всегда» — поверх тумана
       if (ov.notes?.length) drawNotes(ctx, ov.notes, v, { aboveFog: true, selected: ov.layerSelected, isDm: vw.isDm })

@@ -5,39 +5,18 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { BookMarked, FileInput, Library, Map as MapIcon, PenLine, Play, Square, Trash2, Upload, X } from 'lucide-react'
+import { BookMarked, FileInput, Sparkles, Library, Map as MapIcon, PenLine, Play, Square, Trash2, Upload, X } from 'lucide-react'
 import { ApiError, uploadMedia } from '../api'
 import { Img } from '../media'
 import { useRoom } from '../rooms/RoomProvider'
 import { DirectoryList } from '../ui/directory/DirectoryList'
 import { useDirectory } from '../ui/directory/useDirectory'
 import { activateMap, createMap, deleteMap, deleteScene, importUvtt, listMaps, listScenes, loadScene, patchMap, saveAsScene, type ScenePresetSummary } from './api'
-import { MapEditor } from './MapEditor'
+import { SceneEditor } from '../scene-editor/SceneEditor'
+import { blankMap, blankSceneMap, demoMap } from './newMaps'
 import type { BattleMap } from './types'
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
-
-export function blankMap(name: string, image?: { url: string; w: number; h: number }): Partial<BattleMap> {
-  const cell = 70
-  const w = image?.w ?? cell * 24
-  const h = image?.h ?? cell * 16
-  return {
-    name,
-    description: '',
-    revealed: false,
-    grid: { kind: 'square', cell_px: cell, feet_per_cell: 5, cols: Math.ceil(w / cell), rows: Math.ceil(h / cell), offset_x: 0, offset_y: 0, area_rule: 'touch', diagonal: '5' },
-    layers: image ? [{ id: 'bg', image_url: image.url, x: 0, y: 0, w, h, rotation: 0, z: 0, kind: 'background', opacity: 1 }] : [],
-    terrain: { elevation: {}, difficult: [], water: [], climbable: [] },
-    objects: [],
-    walls: [],
-    lights: [],
-    ambient: { level: 'bright', color: null },
-    tokens: [],
-    items: [],
-    zones: [],
-    fog: { mode: 'off', honest: false, shared_party_vision: true },
-  }
-}
 
 const sizeOf = (f: File) =>
   new Promise<{ w: number; h: number }>((ok, fail) => {
@@ -136,13 +115,30 @@ export function MapsShelf() {
             disabled={busy}
             onClick={() =>
               void act(async () => {
-                const m = await createMap(roomId, blankMap('Пустая карта'))
+                const m = await createMap(roomId, await blankSceneMap('Пустая карта'))
                 setEditing(m.id)
               })
             }
           >
             <MapIcon aria-hidden="true" />
             <b>Пустая</b>
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            className="sc-map is-add"
+            disabled={busy}
+            title="Тестовая карта: дорога с мостом, форт, дом, лес, сумерки — свет, стены, высоты и туман"
+            onClick={() =>
+              void act(async () => {
+                const m = await createMap(roomId, await demoMap())
+                setEditing(m.id)
+              })
+            }
+          >
+            <Sparkles aria-hidden="true" />
+            <b>Демо</b>
           </button>
         </li>
         <li>
@@ -197,7 +193,7 @@ export function MapsShelf() {
               <button type="button" className="tb-goldbtn" disabled={busy} onClick={() => void act(() => patchMap(roomId, m.id, { revealed: false, revision: m.revision } as Partial<BattleMap>))}>
                 <Square aria-hidden="true" /> Убрать
               </button>
-              <button type="button" className="sc-iconbtn" aria-label="Конструктор" title="Конструктор" data-tour="map-edit" onClick={() => setEditing(m.id)}>
+              <button type="button" className="sc-iconbtn" aria-label="Редактор карты" title="Редактор карты" data-tour="map-edit" onClick={() => setEditing(m.id)}>
                 <PenLine aria-hidden="true" />
               </button>
             </>
@@ -206,7 +202,7 @@ export function MapsShelf() {
               <button type="button" className="tb-goldbtn" data-tour="map-to-table" disabled={busy} onClick={() => void act(() => activateMap(roomId, m.id))}>
                 <Play aria-hidden="true" /> На стол
               </button>
-              <button type="button" className="sc-iconbtn" aria-label="Конструктор" title="Конструктор" data-tour="map-edit" onClick={() => setEditing(m.id)}>
+              <button type="button" className="sc-iconbtn" aria-label="Редактор карты" title="Редактор карты" data-tour="map-edit" onClick={() => setEditing(m.id)}>
                 <PenLine aria-hidden="true" />
               </button>
             </>
@@ -218,7 +214,7 @@ export function MapsShelf() {
             m.id === active
               ? { id: 'off', label: 'Убрать со стола', icon: <Square />, disabled: busy, run: () => void act(() => patchMap(roomId, m.id, { revealed: false, revision: m.revision } as Partial<BattleMap>)) }
               : { id: 'on', label: 'На стол', icon: <Play />, disabled: busy, run: () => void act(() => activateMap(roomId, m.id)) },
-            { id: 'edit', label: 'Конструктор', icon: <PenLine />, run: () => setEditing(m.id) },
+            { id: 'edit', label: 'Редактор', icon: <PenLine />, run: () => setEditing(m.id) },
             { id: 'scene', label: 'Сохранить как сцену', icon: <BookMarked />, disabled: busy, run: () => saveScene(m) },
           ],
           rename: ({ m }, name) => act(() => patchMap(roomId, m.id, { name, revision: m.revision } as Partial<BattleMap>)),
@@ -244,7 +240,7 @@ export function MapsShelf() {
       )}
       {editing &&
         createPortal(
-          <MapEditor
+          <SceneEditor
             mapId={editing}
             onClose={() => {
               setEditing(null)

@@ -1,0 +1,114 @@
+/* Редактор сцены (src/scene-editor): шапка, холст, справа свойства, снизу — настройки инструмента и ассеты, инструменты над холстом */
+.se-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  grid-template: 'head head' auto 'canvas side' 1fr 'dock side' 216px / 1fr 320px;
+  background: #0b0906;
+  color: var(--parchment, #f1e4c8);
+  font-family: var(--font-body, inherit);
+}
+
+.se-head { grid-area: head; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.2); }
+.se-name { flex: 1; max-width: 420px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: 600 17px/1.2 var(--font-display, inherit); }
+.se-name:focus { outline: none; background: rgb(255 255 255 / 0.05); }
+.se-state { font-size: 12px; opacity: 0.6; }
+.se-state.is-dirty, .se-state.is-saving { color: #f5d06a; opacity: 0.9; }
+.se-state.is-error { color: #ff8a80; opacity: 1; }
+.se-head-gap { flex: 1; }
+
+.se-icon { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: inherit; opacity: 0.75; cursor: pointer; }
+.se-icon:hover:not(:disabled) { background: rgb(255 255 255 / 0.07); opacity: 1; }
+.se-icon.is-on { background: rgb(245 208 106 / 0.16); color: #f5d06a; opacity: 1; }
+.se-icon:disabled { opacity: 0.3; cursor: default; }
+.se-icon svg { width: 18px; height: 18px; }
+
+.se-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 0; border-radius: 8px; background: rgb(255 255 255 / 0.07); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+.se-btn:hover { background: rgb(255 255 255 / 0.12); }
+.se-btn.is-accent { background: #f5d06a; color: #1a1208; font-weight: 600; }
+.se-btn svg { width: 15px; height: 15px; }
+
+.se-canvas { grid-area: canvas; position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.se-tip, .se-note { position: absolute; left: 50%; top: 10px; translate: -50% 0; margin: 0; padding: 4px 12px; border-radius: 999px; background: rgb(14 10 6 / 0.82); font-size: 12px; pointer-events: none; }
+.se-tip { opacity: 0.8; }
+.se-note { top: 42px; color: #ffd7a0; }
+
+/* инструменты — плашкой внизу холста */
+.se-toolbar { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; z-index: 2; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 14px; background: rgb(20 15 10 / 0.92); box-shadow: 0 6px 24px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.22); }
+.se-tool-wrap { display: contents; }
+.se-tool { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; opacity: 0.7; cursor: pointer; transition: background 0.15s, opacity 0.15s; }
+.se-tool:hover { opacity: 1; background: rgb(255 255 255 / 0.07); }
+.se-tool.is-on { background: rgb(245 208 106 / 0.18); color: #f5d06a; opacity: 1; }
+.se-tool svg { width: 19px; height: 19px; }
+.se-tool-sep { width: 1px; height: 22px; margin: 0 4px; background: rgb(var(--gold-2-rgb) / 0.25); }
+
+/* справа: свойства (формы из .me-props) */
+.se-shell .se-side { grid-area: side; overflow-y: auto; }
+.se-props-head { display: flex; align-items: center; justify-content: space-between; }
+.se-props-head h3 { margin: 0; }
+
+/* снизу: настройки инструмента и ассеты */
+.se-dock { grid-area: dock; display: grid; grid-template-columns: 340px 1fr; min-height: 0; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.18); background: #0e0b08; }
+.se-dock-hint { align-self: center; margin: 0; padding: 0 20px; font-size: 13px; opacity: 0.55; }
+.se-panel { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 8px 12px 12px; border-right: 1px solid rgb(var(--gold-2-rgb) / 0.15); }
+.se-panel-title { margin: 0 0 6px; color: #f5d06a; font: 600 11.5px/1.2 var(--font-body, inherit); letter-spacing: 0.12em; text-transform: uppercase; }
+.se-panel-body { display: flex; flex-direction: column; gap: 4px; }
+.se-h { margin: 10px 0 2px; font: 600 11px/1.2 var(--font-body, inherit); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.6; }
+.se-hint { margin: 6px 0 0; font-size: 12px; line-height: 1.4; opacity: 0.55; }
+.se-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.se-label { flex: 0 0 auto; min-width: 92px; font-size: 12.5px; opacity: 0.8; }
+
+.se-tabs { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 4px; }
+.se-tabs > button { padding: 4px 10px; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.05); color: inherit; font: inherit; font-size: 12px; opacity: 0.75; cursor: pointer; }
+.se-tabs > button.is-on { background: rgb(245 208 106 / 0.18); color: #f5d06a; opacity: 1; }
+
+/* поля: в шапке панелей и справа (там поверх правил .me-props) */
+.se-range, .se-color, .se-select { display: flex; align-items: center; gap: 8px; margin: 2px 0; font-size: 12.5px; }
+.se-range input[type='range'] { flex: 1; min-width: 60px; accent-color: #f5d06a; }
+.se-shell .se-range input.se-num { width: 58px; padding: 3px 6px; border: 0; border-radius: 6px; background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; text-align: right; }
+.se-unit { font-size: 11.5px; opacity: 0.55; }
+.se-color input[type='color'] { width: 34px; height: 24px; padding: 0; border: 0; background: none; }
+.se-shell .se-color input.se-hex { width: 80px; padding: 3px 6px; border: 0; border-radius: 6px; background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.se-select select { flex: 1; padding: 5px 8px; border: 0; border-radius: 7px; background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; }
+.se-select option, .se-select optgroup { background: #1a140e; }
+.se-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.se-x { padding: 0 6px; border: 0; background: none; color: inherit; font-size: 16px; opacity: 0.6; cursor: pointer; }
+.se-x:hover { opacity: 1; }
+.se-span { position: relative; margin: 4px 0; padding: 6px 26px 6px 8px; border-radius: 8px; background: rgb(255 255 255 / 0.04); }
+.se-span > .se-x { position: absolute; top: 4px; right: 2px; }
+
+/* выбор текстуры */
+.se-tex { position: relative; display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+.se-tex-cur { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding: 3px 8px 3px 3px; border: 0; border-radius: 8px; background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.se-tex-cur img, .se-tex-cur .se-tex-none { width: 30px; height: 22px; border-radius: 5px; object-fit: cover; }
+.se-tex-cur span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.se-tex-none { display: block; background: repeating-linear-gradient(45deg, rgb(255 255 255 / 0.08) 0 4px, transparent 4px 8px); }
+.se-tex-pop { position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 5; padding: 8px; border-radius: 10px; background: #18120c; box-shadow: 0 10px 30px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.25); }
+.se-side .se-tex-pop { top: calc(100% + 4px); bottom: auto; }
+.se-tex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 4px; max-height: 240px; margin-top: 6px; overflow-y: auto; }
+
+/* ассеты */
+.se-assets { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.se-assets-head { display: flex; align-items: center; gap: 10px; padding: 6px 10px 2px; }
+.se-assets-head .se-tabs { margin: 0; }
+.se-shell .se-search { width: 200px; padding: 4px 10px; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.06); color: inherit; font: inherit; font-size: 12.5px; }
+.se-tex-pop .se-search { width: 100%; box-sizing: border-box; }
+.se-chips { display: flex; gap: 4px; padding: 4px 10px; overflow-x: auto; scrollbar-width: thin; }
+.se-chip { flex: 0 0 auto; padding: 3px 10px; border: 0; border-radius: 999px; background: rgb(255 255 255 / 0.05); color: inherit; font: inherit; font-size: 12px; opacity: 0.75; cursor: pointer; }
+.se-chip small { opacity: 0.55; }
+.se-chip.is-on { background: rgb(245 208 106 / 0.18); color: #f5d06a; opacity: 1; }
+.se-asset-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); align-content: start; gap: 4px; min-height: 0; padding: 4px 10px 10px; overflow-y: auto; }
+.se-asset { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 4px; border: 0; border-radius: 8px; background: rgb(255 255 255 / 0.04); cursor: pointer; }
+.se-asset:hover { background: rgb(255 255 255 / 0.09); }
+.se-asset img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.se-asset .se-tex-none { width: 100%; height: 100%; border-radius: 6px; }
+.se-asset.is-on { background: rgb(120 200 255 / 0.2); box-shadow: inset 0 0 0 2px #78c8ff; }
+.se-asset.is-scatter::after { content: ''; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #9be37a; box-shadow: 0 0 0 2px #0e0b08; }
+
+.mp-canvas.is-drawing { cursor: crosshair; }
+
+@media (max-width: 1100px) {
+  .se-shell { grid-template-columns: 1fr 280px; }
+  .se-dock { grid-template-columns: 280px 1fr; }
+}

@@ -12,14 +12,14 @@
  * обработчики, написанные до реестра (Escape закрывал окно и с зажатым Shift).
  */
 
-export type KeyCategory = 'general' | 'text' | 'create' | 'kb' | 'map-editor' | 'map-ruler' | 'map-tokens' | 'hotbar'
+export type KeyCategory = 'general' | 'text' | 'create' | 'kb' | 'scene-editor' | 'map-ruler' | 'map-tokens' | 'hotbar'
 
 export const CATEGORY_LABELS: Record<KeyCategory, string> = {
   general: 'Общее',
   text: 'Ввод текста',
   create: 'Создание персонажа',
   kb: 'База знаний',
-  'map-editor': 'Редактор карт',
+  'scene-editor': 'Редактор карт',
   'map-ruler': 'Линейка и ход по карте',
   // p1/hud: жетоны на карте стола
   'map-tokens': 'Карта: жетоны и цели',
@@ -53,22 +53,31 @@ export const ACTIONS = [
   { id: 'kb.italic', label: 'Курсив', category: 'kb', defaults: ['Ctrl+I'], loose: true },
   { id: 'kb.link', label: 'Ссылка на страницу', category: 'kb', defaults: ['Ctrl+K'], loose: true },
 
-  { id: 'map.undo', label: 'Отменить', category: 'map-editor', defaults: ['Ctrl+Z'] },
-  { id: 'map.redo', label: 'Повторить', category: 'map-editor', defaults: ['Ctrl+Shift+Z'] },
-  { id: 'map.duplicate', label: 'Копия выбранного', category: 'map-editor', defaults: ['Ctrl+D'] },
-  { id: 'map.cancel', label: 'Сбросить черновик или выбор', category: 'map-editor', defaults: ['Escape'] },
-  { id: 'map.finish', label: 'Завершить фигуру', category: 'map-editor', defaults: ['Enter'] },
-  { id: 'map.delete', label: 'Удалить выбранное', category: 'map-editor', defaults: ['Delete', 'Backspace'] },
-  { id: 'map.tool.select', label: 'Инструмент: выбор', category: 'map-editor', defaults: ['V'] },
-  { id: 'map.tool.wall', label: 'Инструмент: стена', category: 'map-editor', defaults: ['W'] },
-  { id: 'map.tool.door', label: 'Инструмент: дверь', category: 'map-editor', defaults: ['D'] },
-  { id: 'map.tool.window', label: 'Инструмент: окно', category: 'map-editor', defaults: ['N'] },
-  { id: 'map.tool.light', label: 'Инструмент: свет', category: 'map-editor', defaults: ['L'] },
-  { id: 'map.tool.token', label: 'Инструмент: фишка', category: 'map-editor', defaults: ['T'] },
-  { id: 'map.tool.asset', label: 'Инструмент: объект', category: 'map-editor', defaults: ['O'] },
-  { id: 'map.tool.terrain', label: 'Инструмент: рельеф', category: 'map-editor', defaults: ['H'] },
-  { id: 'map.tool.zone', label: 'Инструмент: зона', category: 'map-editor', defaults: ['Z'] },
-  { id: 'map.tool.item', label: 'Инструмент: предмет', category: 'map-editor', defaults: ['I'] },
+  { id: 'map.undo', label: 'Отменить', category: 'scene-editor', defaults: ['Ctrl+Z'] },
+  { id: 'map.redo', label: 'Повторить', category: 'scene-editor', defaults: ['Ctrl+Shift+Z'] },
+  { id: 'map.duplicate', label: 'Копия выбранного', category: 'scene-editor', defaults: ['Ctrl+D'] },
+  { id: 'map.group', label: 'Сгруппировать или разгруппировать', category: 'scene-editor', defaults: ['Ctrl+G'] },
+  { id: 'map.cancel', label: 'Сбросить черновик или выбор', category: 'scene-editor', defaults: ['Escape'] },
+  { id: 'map.finish', label: 'Завершить фигуру', category: 'scene-editor', defaults: ['Enter'] },
+  { id: 'map.delete', label: 'Удалить выбранное', category: 'scene-editor', defaults: ['Delete', 'Backspace'] },
+  { id: 'map.rotate.left', label: 'Повернуть выбранное влево', category: 'scene-editor', defaults: ['Q'] },
+  { id: 'map.rotate.right', label: 'Повернуть выбранное вправо', category: 'scene-editor', defaults: ['E'] },
+  { id: 'map.scale.up', label: 'Увеличить выбранное', category: 'scene-editor', defaults: ['='] },
+  { id: 'map.scale.down', label: 'Уменьшить выбранное', category: 'scene-editor', defaults: ['-'] },
+  { id: 'map.tool.select', label: 'Инструмент: выбор', category: 'scene-editor', defaults: ['V'] },
+  { id: 'map.tool.object', label: 'Инструмент: объекты и россыпь', category: 'scene-editor', defaults: ['O'] },
+  { id: 'map.tool.wall', label: 'Инструмент: стена', category: 'scene-editor', defaults: ['W'] },
+  { id: 'map.tool.path', label: 'Инструмент: путь, мост, лестница', category: 'scene-editor', defaults: ['P'] },
+  { id: 'map.tool.world', label: 'Инструмент: мир и биом', category: 'scene-editor', defaults: ['B'] },
+  { id: 'map.tool.door', label: 'Инструмент: дверь', category: 'scene-editor', defaults: ['D'] },
+  { id: 'map.tool.window', label: 'Инструмент: окно', category: 'scene-editor', defaults: ['N'] },
+  { id: 'map.tool.light', label: 'Инструмент: свет', category: 'scene-editor', defaults: ['L'] },
+  { id: 'map.tool.token', label: 'Инструмент: фишка', category: 'scene-editor', defaults: ['T'] },
+  { id: 'map.tool.zone', label: 'Инструмент: зона', category: 'scene-editor', defaults: ['Z'] },
+  { id: 'map.tool.item', label: 'Инструмент: предмет', category: 'scene-editor', defaults: ['I'] },
+  { id: 'map.tool.note', label: 'Инструмент: метка', category: 'scene-editor', defaults: ['M'] },
+  { id: 'map.tool.sound', label: 'Инструмент: звук', category: 'scene-editor', defaults: ['A'] },
+  { id: 'map.tool.rules', label: 'Инструмент: правила местности (рельеф)', category: 'scene-editor', defaults: ['H'] },
 
   // игровой стол: пауза (только мастер, не в поле ввода)
   { id: 'room.pause', label: 'Пауза игры (мастер)', category: 'general', defaults: ['Space'] },

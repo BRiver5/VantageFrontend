@@ -5,6 +5,8 @@
  * считает сервер — клиент рисует.
  */
 
+import type { MapScene } from '../scene/types'
+
 export type Pt = { x: number; y: number }
 
 /** Вид сетки: квадрат или шестиугольники рядами (rows) / столбцами (cols) со сдвигом нечётных (odd) или чётных (even) — см. hex.ts */
@@ -76,6 +78,17 @@ export interface MapObject {
   locked?: boolean
   /** этаж (BattleMap.levels); нет — на всех этажах */
   level_id?: string | null
+  /** редактор сцены: множитель размера, отражение, оттенок */
+  scale?: number
+  flip_x?: boolean
+  tint?: string | null
+  /** ключ биома («objects/trees_14d»): при смене биома картинка подбирается заново */
+  biome_key?: string | null
+  /** группа объектов: выбираются и двигаются вместе */
+  group?: string | null
+  /** качается на ветру */
+  sway?: boolean
+  shadow?: 'auto' | 'none'
 }
 
 /** Действие на объекте: «Открыть», «Обыскать», «Потянуть рычаг». Игроку — без check и сценария */
@@ -105,6 +118,8 @@ export interface MapWall {
   locked?: boolean
   /** этаж (BattleMap.levels); нет — на всех этажах */
   level_id?: string | null
+  /** выведена из художественной стены сцены (scene.walls_art[].id) — её пересобирает сервер */
+  source_id?: string | null
 }
 
 export interface MapLight {
@@ -327,6 +342,8 @@ export interface BattleMap {
   weather?: MapWeather
   /** игроку: фигуры спрятанных зон «без погоды» */
   weather_masks?: MapZone['shape'][]
+  /** живая сцена редактора (земля биома, пути, стены-сплайны, мировой свет); нет — карта из картинок */
+  scene?: MapScene | null
 }
 
 export type WeatherKind = 'none' | 'rain' | 'snow' | 'fog' | 'ash' | 'embers' | 'leaves'
