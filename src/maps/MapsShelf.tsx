@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { BookMarked, FileInput, Library, Map as MapIcon, PenLine, Play, Square, Trash2, Upload, X } from 'lucide-react'
+import { BookMarked, FileInput, Sparkles, Library, Map as MapIcon, PenLine, Play, Square, Trash2, Upload, X } from 'lucide-react'
 import { ApiError, uploadMedia } from '../api'
 import { Img } from '../media'
 import { useRoom } from '../rooms/RoomProvider'
@@ -13,39 +13,10 @@ import { DirectoryList } from '../ui/directory/DirectoryList'
 import { useDirectory } from '../ui/directory/useDirectory'
 import { activateMap, createMap, deleteMap, deleteScene, importUvtt, listMaps, listScenes, loadScene, patchMap, saveAsScene, type ScenePresetSummary } from './api'
 import { SceneEditor } from '../scene-editor/SceneEditor'
-import { defaultBiome, listBiomes } from '../scene/biome'
-import { DEFAULT_WORLD, emptyScene } from '../scene/types'
+import { blankMap, blankSceneMap, demoMap } from './newMaps'
 import type { BattleMap } from './types'
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
-
-/** Пустая карта — сразу живая сцена с биомом по умолчанию (лето); нет паков биомов — сцена без набора. */
-export async function blankSceneMap(name: string): Promise<Partial<BattleMap>> {
-  const info = defaultBiome(await listBiomes())
-  return { ...blankMap(name), scene: { ...emptyScene(info?.id ?? 'summer'), world: { ...DEFAULT_WORLD, ...(info?.world ?? {}) } } }
-}
-
-export function blankMap(name: string, image?: { url: string; w: number; h: number }): Partial<BattleMap> {
-  const cell = 70
-  const w = image?.w ?? cell * 24
-  const h = image?.h ?? cell * 16
-  return {
-    name,
-    description: '',
-    revealed: false,
-    grid: { kind: 'square', cell_px: cell, feet_per_cell: 5, cols: Math.ceil(w / cell), rows: Math.ceil(h / cell), offset_x: 0, offset_y: 0, area_rule: 'touch', diagonal: '5' },
-    layers: image ? [{ id: 'bg', image_url: image.url, x: 0, y: 0, w, h, rotation: 0, z: 0, kind: 'background', opacity: 1 }] : [],
-    terrain: { elevation: {}, difficult: [], water: [], climbable: [] },
-    objects: [],
-    walls: [],
-    lights: [],
-    ambient: { level: 'bright', color: null },
-    tokens: [],
-    items: [],
-    zones: [],
-    fog: { mode: 'off', honest: false, shared_party_vision: true },
-  }
-}
 
 const sizeOf = (f: File) =>
   new Promise<{ w: number; h: number }>((ok, fail) => {
@@ -151,6 +122,23 @@ export function MapsShelf() {
           >
             <MapIcon aria-hidden="true" />
             <b>Пустая</b>
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            className="sc-map is-add"
+            disabled={busy}
+            title="Тестовая карта: дорога с мостом, форт, дом, лес, сумерки — свет, стены, высоты и туман"
+            onClick={() =>
+              void act(async () => {
+                const m = await createMap(roomId, await demoMap())
+                setEditing(m.id)
+              })
+            }
+          >
+            <Sparkles aria-hidden="true" />
+            <b>Демо</b>
           </button>
         </li>
         <li>
