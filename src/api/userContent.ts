@@ -162,6 +162,6 @@ export const copyHomebrew = (id: string) => request<Homebrew>(`/homebrew/${encod
 export const saveGeneratedItem = (item: SetItem, source?: string) =>
   request<HomebrewOf<'item'>>('/homebrew/from-generator', {
     method: 'POST',
-    body: { name: item.name, cost_copper: item.cost_copper, ref: item.ref, qty: item.qty, description: item.description, rarity: item.rarity, attunement: item.attunement, type: item.type, source },
+    body: { name: item.name, cost_copper: item.cost_copper, ref: item.ref, look: item.look, qty: item.qty, description: item.description, rarity: item.rarity, attunement: item.attunement, type: item.type, source },
     auth: true,
   })

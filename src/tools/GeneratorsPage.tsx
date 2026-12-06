@@ -231,7 +231,7 @@ export default function GeneratorsPage() {
   return (
     <section className="it-page gen-page">
       <GenBackdrop keys={[genId, cat, 'hub']} />
-      {catalog.state === 'ok' && <GenNav catalog={catalog.data} cat={cat} favCount={fav.favs.length} query={query} onQuery={onQuery} />}
+      {catalog.state === 'ok' && <GenNav catalog={catalog.data} cat={cat} favs={fav.favs} query={query} onQuery={onQuery} />}
       {preset ? (
         <div className="gen-view">
           <ViewHead title={preset.title} kicker="Готовый набор" id={preset.id} fav={fav} />
@@ -379,8 +379,115 @@ function useTree(catalog: NamegenCatalog): TreeSection[] {
 /* ---------- верхнее меню ---------- */
 
 /** Полоса разделов с выпадающими списками «категория → подгруппы» и поиском */
-function GenNav({ catalog, cat, favCount, query, onQuery }: { catalog: NamegenCatalog; cat: string | null; favCount: number; query: string; onQuery: (q: string) => void }) {
-  const savedCount = useSavedNames().length
+/** Кнопка шапки («Избранное», «Мой список»): щелчок — на страницу, наведение мышью — первые пункты и «все» */
+function NavPeek({ to, on, icon, label, count, items, empty }: { to: string; on: boolean; icon: ReactNode; label: string; count: number; items: { key: string; label: string; to: string }[]; empty: string }) {
+  const [open, setOpen] = useState(false)
+  const t = useRef(0)
+  const location = useLocation()
+  useEffect(() => setOpen(false), [location.key])
+  useEffect(() => () => window.clearTimeout(t.current), [])
+  const show = (e: ReactPointerEvent) => {
+    if (e.pointerType !== 'mouse') return
+    window.clearTimeout(t.current)
+    t.current = window.setTimeout(() => setOpen(true), 180)
+  }
+  const hide = (e: ReactPointerEvent) => {
+    if (e.pointerType !== 'mouse') return
+    window.clearTimeout(t.current)
+    t.current = window.setTimeout(() => setOpen(false), 200)
+  }
+  const shown = items.slice(0, 7)
+  return (
+    <div className="gen-peek" onPointerEnter={show} onPointerLeave={hide}>
+      <Link to={to} className={`gen-nav-btn gen-nav-fav${on ? ' is-on' : ''}`}>
+        {icon}
+        <span>{label}</span>
+        {count > 0 && <small>{count}</small>}
+      </Link>
+      {open && (
+        <div className="gen-peek-panel" role="region" aria-label={label}>
+          {shown.length ? (
+            <ul>
+              {shown.map((d) => (
+                <li key={d.key}>
+                  <Link to={d.to}>{d.label}</Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>{empty}</p>
+          )}
+          {count > 0 && (
+            <Link to={to} className="gen-peek-all">
+              {count > shown.length ? `Все ${count}` : 'Открыть'} <ChevronRight aria-hidden="true" />
+            </Link>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Поиск генератора; в пустом поле под ним — недавние генераторы (на странице они места не занимают) */
+function SearchBox({ query, onQuery, recent }: { query: string; onQuery: (q: string) => void; recent: (ids: string[]) => { id: string; title: string }[] }) {
+  const [focus, setFocus] = useState(false)
+  const [list, setList] = useState<{ id: string; title: string }[]>([])
+  const navigate = useNavigate()
+  const boxRef = useRef<HTMLDivElement>(null)
+  const open = focus && !query.trim() && list.length > 0
+  return (
+    <div
+      ref={boxRef}
+      className="gen-search-wrap"
+      onFocus={() => {
+        setList(recent(readIds(RECENT_KEY)).slice(0, 6))
+        setFocus(true)
+      }}
+      onBlur={(e) => !boxRef.current?.contains(e.relatedTarget as Node) && setFocus(false)}
+      onKeyDown={(e) => e.key === 'Escape' && setFocus(false)}
+    >
+      <label className="gen-search">
+        <Search aria-hidden="true" />
+        <input value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Найти генератор: дракон, таверна, эльф…" aria-label="Поиск генератора" type="search" />
+        {query && (
+          <button type="button" onClick={() => onQuery('')} aria-label="Очистить поиск">
+            <X aria-hidden="true" />
+          </button>
+        )}
+      </label>
+      {open && (
+        <div className="gen-recent" role="region" aria-label="Недавние генераторы">
+          <span className="gen-recent-title">
+            <History aria-hidden="true" /> Недавние
+          </span>
+          <ul>
+            {list.map((d) => (
+              <li key={d.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFocus(false)
+                    navigate(`${HUB}/${d.id}`)
+                  }}
+                >
+                  {d.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function GenNav({ catalog, cat, favs, query, onQuery }: { catalog: NamegenCatalog; cat: string | null; favs: string[]; query: string; onQuery: (q: string) => void }) {
+  const saved = useSavedNames()
+  const favCount = favs.length
+  const presets = presetsOf(catalog)
+  type Titled = { id: string; title: string }
+  const titleOf = (id: string): Titled | undefined => catalog.generators.find((g) => g.id === id) ?? presets.find((p) => p.id === id)
+  const known = (x: Titled | undefined): x is Titled => !!x
   const tree = useTree(catalog)
   const [open, setOpen] = useState<string | null>(null)
   const navRef = useRef<HTMLElement>(null)
@@ -432,25 +539,25 @@ function GenNav({ catalog, cat, favCount, query, onQuery }: { catalog: NamegenCa
           <span className="gold-text">Генераторы</span>
           <small>{catalog.generators.length.toLocaleString('ru-RU')}</small>
         </Link>
-        <Link to={hubUrl('favs')} className={`gen-nav-btn gen-nav-fav${cat === 'favs' ? ' is-on' : ''}`}>
-          <Star aria-hidden="true" />
-          <span>Избранное</span>
-          {favCount > 0 && <small>{favCount}</small>}
-        </Link>
-        <Link to={hubUrl('saved')} className={`gen-nav-btn gen-nav-fav${cat === 'saved' ? ' is-on' : ''}`} title="Имена, которые вы отложили">
-          <Bookmark aria-hidden="true" />
-          <span>Мой список</span>
-          {savedCount > 0 && <small>{savedCount}</small>}
-        </Link>
-        <label className="gen-search">
-          <Search aria-hidden="true" />
-          <input value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Найти генератор: дракон, таверна, эльф…" aria-label="Поиск генератора" type="search" />
-          {query && (
-            <button type="button" onClick={() => onQuery('')} aria-label="Очистить поиск">
-              <X aria-hidden="true" />
-            </button>
-          )}
-        </label>
+        <NavPeek
+          to={hubUrl('favs')}
+          on={cat === 'favs'}
+          icon={<Star aria-hidden="true" />}
+          label="Избранное"
+          count={favCount}
+          items={favs.map(titleOf).filter(known).map((d) => ({ key: d.id, label: d.title, to: `${HUB}/${d.id}` }))}
+          empty="Отмечайте генераторы звёздочкой — они соберутся здесь"
+        />
+        <NavPeek
+          to={hubUrl('saved')}
+          on={cat === 'saved'}
+          icon={<Bookmark aria-hidden="true" />}
+          label="Мой список"
+          count={saved.length}
+          items={saved.map((n) => ({ key: n.text, label: n.text, to: hubUrl('saved') }))}
+          empty="Откладывайте понравившиеся имена значком закладки"
+        />
+        <SearchBox query={query} onQuery={onQuery} recent={(ids) => ids.map(titleOf).filter(known)} />
       </div>
       <div className="gen-nav-items">
         {tree.map((s) => {
@@ -597,7 +704,7 @@ function Hub({ fav, catalog, query, onQuery }: { fav: Fav; catalog: NamegenCatal
     )
   }
   if (current) return <CategoryView cat={current} catalog={catalog} group={params.get('g')} fav={fav} section={tree.find((s) => s.cats.includes(current))} />
-  return <Overview tree={tree} catalog={catalog} fav={fav} />
+  return <Overview tree={tree} catalog={catalog} />
 }
 
 /** Полки «категория · подгруппа» — для поиска и избранного */
@@ -684,97 +791,71 @@ function CategoryView({ cat, catalog, group, fav, section }: { cat: TreeCat; cat
   )
 }
 
-/** Обзор: готовые наборы, недавние и избранное, плитки восьми разделов */
-function Overview({ tree, catalog, fav }: { tree: TreeSection[]; catalog: NamegenCatalog; fav: Fav }) {
-  const recent = useMemo(() => readIds(RECENT_KEY), [])
+/** Обзор: строка готовых наборов и плитки разделов. Личное (недавние, избранное, мой список) — в шапке и в поиске,
+ *  поэтому страница не растёт, сколько бы пользователь ни сохранил */
+function Overview({ tree, catalog }: { tree: TreeSection[]; catalog: NamegenCatalog }) {
   const presets = presetsOf(catalog)
-  const savedNames = useSavedNames()
-  const byId = (id: string) => catalog.generators.find((g) => g.id === id) ?? presets.find((p) => p.id === id)
-  const toItem = (d: { id: string; title: string } | undefined) => d && { key: d.id, label: d.title, to: `${HUB}/${d.id}` }
-  const recentItems = recent.map((id) => toItem(byId(id))).filter((x) => !!x).slice(0, 6)
-  const favItems = fav.favs.map((id) => toItem(byId(id))).filter((x) => !!x).slice(0, 6)
-  const savedItems = savedNames.slice(0, 8).map((n) => ({ key: n.text, label: n.text, to: hubUrl('saved') }))
   return (
     <div className="gen-body">
-      <div className="gen-overview-top">
-        <section className="gen-presets" aria-label="Готовые наборы">
-          <h2 className="gen-quick-title">
-            <Sparkles aria-hidden="true" /> Готовые наборы
-          </h2>
-          <ul>
-            {presets.map((p) => {
-              const Icon = p.icon
-              return (
-                <li key={p.id}>
-                  <Link to={`${HUB}/${p.id}`} title={p.description}>
-                    <Icon aria-hidden="true" />
-                    {p.title}
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-        <QuickList title="Недавние" icon={<History aria-hidden="true" />} items={recentItems} empty="Здесь появятся открытые генераторы" />
-        <QuickList title="Избранное" icon={<Star aria-hidden="true" />} items={favItems} empty="Отмечайте генераторы звёздочкой" more={fav.favs.length > 6 ? hubUrl('favs') : undefined} />
-        <QuickList title="Мой список" icon={<Bookmark aria-hidden="true" />} items={savedItems} empty="Откладывайте понравившиеся имена значком закладки" more={savedNames.length > 8 ? hubUrl('saved') : undefined} />
-      </div>
+      <nav className="gen-preset-strip" aria-label="Готовые наборы">
+        <span className="gen-preset-strip-title">
+          <Sparkles aria-hidden="true" /> Готовые наборы
+        </span>
+        {presets.map((p) => {
+          const Icon = p.icon
+          return (
+            <Link key={p.id} to={`${HUB}/${p.id}`} className="gen-preset-pill" title={p.description}>
+              <Icon aria-hidden="true" />
+              {p.title.replace(/ целиком$/, '')}
+            </Link>
+          )
+        })}
+      </nav>
 
       <div className="gen-sec-grid">
         {tree.map((s) => {
           const Icon = s.icon
+          // раздел из одной категории («Существа» → «Существа»): без второго уровня, плитка сама ведёт в категорию
+          const only = s.cats.length === 1 ? s.cats[0] : null
+          const title = (
+            <>
+              <span className="gen-sec-icon">
+                <Icon aria-hidden="true" />
+              </span>
+              {s.label}
+              <small>{s.count}</small>
+            </>
+          )
           return (
-            <article key={s.id} className="gen-sec-tile">
-              <h2 className="gen-sec-title">
-                <span className="gen-sec-icon">
-                  <Icon aria-hidden="true" />
-                </span>
-                {s.label}
-                <small>{s.count}</small>
-              </h2>
-              <ul className="gen-sec-cats">
-                {s.cats.map((c) => (
-                  <li key={c.id}>
-                    <Link to={hubUrl(c.id)}>
-                      <span>{c.label}</span>
-                      <small>{c.count}</small>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+            <article key={s.id} className={`gen-sec-tile${only ? ' is-single' : ''}`}>
+              {only ? (
+                <Link to={hubUrl(only.id)} className="gen-sec-title gen-sec-link">
+                  {title}
+                </Link>
+              ) : (
+                <h2 className="gen-sec-title">{title}</h2>
+              )}
+              {only ? (
+                <Link to={hubUrl(only.id)} className="gen-sec-hint">
+                  {only.hint}
+                </Link>
+              ) : (
+                <ul className="gen-sec-cats">
+                  {s.cats.map((c) => (
+                    <li key={c.id}>
+                      <Link to={hubUrl(c.id)} title={c.hint}>
+                        <span>{c.label}</span>
+                        <small>{c.count}</small>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </article>
           )
         })}
       </div>
     </div>
-  )
-}
-
-function QuickList({ title, icon, items, empty, more }: { title: string; icon: ReactNode; items: { key: string; label: string; to: string }[]; empty: string; more?: string }) {
-  return (
-    <section className="gen-quick">
-      <h2 className="gen-quick-title">
-        {icon} {title}
-      </h2>
-      {items.length ? (
-        <ul>
-          {items.map((d) => (
-            <li key={d.key}>
-              <Link to={d.to}>{d.label}</Link>
-            </li>
-          ))}
-          {more && (
-            <li>
-              <Link to={more} className="gen-quick-more">
-                все <ChevronRight aria-hidden="true" />
-              </Link>
-            </li>
-          )}
-        </ul>
-      ) : (
-        <p>{empty}</p>
-      )}
-    </section>
   )
 }
 

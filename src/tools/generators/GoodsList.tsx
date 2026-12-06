@@ -2,12 +2,14 @@
  * Товары набора (лавка, меню таверны) как предметы: у строки — «В Своё» (сохранить предмет в библиотеку,
  * оттуда мастер выдаёт его игроку в комнате) и, у настоящих предметов, ссылка на справочник.
  */
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen, BookmarkCheck, BookmarkPlus, Loader2 } from 'lucide-react'
 import { resolveItemRefs, type ItemRef, type SetItem } from '../../api/namegen'
 import { saveGeneratedItem } from '../../api/userContent'
+import { Img } from '../../media'
 import { useAuth } from '../../auth/AuthContext'
+import { formatWeight } from '../../equipment'
 
 /* сохранённые в этой вкладке: имя товара → id в «Своём» (кнопка помнит сохранение после переброса) */
 const saved = new Map<string, string>()
@@ -49,22 +51,62 @@ function useItemRefs(refs: string[]): Record<string, ItemRef | null> {
 
 const catalogPath = (r: ItemRef) => `/${r.kind === 'equipment' ? 'equipment' : 'items'}/${r.id}`
 
-function hint(item: SetItem, real: ItemRef | null): string {
-  const parts = [item.description]
-  if (item.ref) {
-    const name = real?.name ?? item.ref.slice(item.ref.indexOf(':') + 1)
-    parts.push(`Настоящий предмет из справочника${real ? `: «${name}»` : ''}${item.qty > 1 ? ` ×${item.qty}` : ''} — игрок получит его с правилами.`)
-  }
-  else if (item.rarity && item.rarity !== 'обычный') parts.push(`Магический, ${item.rarity}${item.attunement ? ', требует настройки' : ''}.`)
-  return parts.filter(Boolean).join('\n\n')
+/** Карточка товара при наведении: картинка, тип, редкость, цена, вес, описание и откуда картинка */
+function GoodCard({ item, real, look, anchor }: { item: SetItem; real: ItemRef | null; look: ItemRef | null; anchor: DOMRect }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const w = el.offsetWidth
+    const h = el.offsetHeight
+    const gap = 12
+    // слева от строки, если влезает, иначе справа; по высоте — не за край окна
+    const left = anchor.left - w - gap >= 8 ? anchor.left - w - gap : Math.min(anchor.right + gap, window.innerWidth - w - 8)
+    const top = Math.max(8, Math.min(anchor.top + anchor.height / 2 - h / 2, window.innerHeight - h - 8))
+    setPos({ left, top })
+  }, [anchor])
+  const rarity = item.rarity ?? real?.rarity ?? null
+  const attune = item.ref ? !!real?.attunement : item.attunement
+  const weight = item.ref ? formatWeight(real?.weight ?? null) : null
+  const description = item.description || real?.description || ''
+  const type = item.ref ? (real?.category ?? item.type) : item.type
+  return (
+    <div ref={ref} className="gen-itemcard" role="tooltip" style={pos ? { left: pos.left, top: pos.top } : { visibility: 'hidden' }}>
+      <div className={`gen-itemcard-art${look?.image ? '' : ' is-empty'}`}>
+        {look?.image && <Img src={look.image} alt="" draggable={false} sizeHint={160} />}
+      </div>
+      <div className="gen-itemcard-body">
+        <strong className="gen-itemcard-name">{item.name}</strong>
+        <span className="gen-itemcard-type">
+          {type}
+          {rarity && rarity !== 'обычный' && <>, {rarity}</>}
+          {attune && <> (требует настройки)</>}
+        </span>
+        <dl className="gen-itemcard-stats">
+          <div><dt>Цена</dt><dd>{item.price}</dd></div>
+          {weight && <div><dt>Вес</dt><dd>{weight}</dd></div>}
+          {item.ref && item.qty > 1 && <div><dt>В товаре</dt><dd>×{item.qty}</dd></div>}
+        </dl>
+        {description && <p className="gen-itemcard-desc">{description}</p>}
+        <p className="gen-itemcard-foot">
+          {item.ref
+            ? <>Из справочника{real ? <>: «{real.name}»</> : null} — игрок получит его с правилами</>
+            : look ? <>Свой предмет · картинка: похоже на «{look.name}»</> : <>Свой предмет</>}
+        </p>
+      </div>
+    </div>
+  )
 }
 
 export function GoodsList({ values, items, source }: { values: string[]; items: (SetItem | null)[]; source?: string }) {
   const { user } = useAuth()
   useSyncExternalStore(subscribe, () => version)
-  const refs = useItemRefs(items.flatMap((i) => (i?.ref ? [i.ref] : [])))
+  // и настоящие предметы, и «похожие на вид» — у всех берём картинку
+  const refs = useItemRefs(items.flatMap((i) => [i?.ref, i?.look].filter((r): r is string => !!r)))
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [hover, setHover] = useState<{ i: number; rect: DOMRect } | null>(null)
 
   const save = async (item: SetItem) => {
     setBusy(item.name)
@@ -86,9 +128,18 @@ export function GoodsList({ values, items, source }: { values: string[]; items: 
           const item = items[i]
           if (!item) return <li key={i}>{line}</li>
           const real = item.ref ? refs[item.ref] : null
+          const look = item.look ? refs[item.look] : null
           const savedId = saved.get(item.name)
           return (
-            <li key={i} className="gen-good" title={hint(item, real)}>
+            <li
+              key={i}
+              className="gen-good"
+              onMouseEnter={(e) => setHover({ i, rect: e.currentTarget.getBoundingClientRect() })}
+              onMouseLeave={() => setHover((h) => (h?.i === i ? null : h))}
+            >
+              <span className={`gen-good-thumb${look?.image ? '' : ' is-empty'}`} aria-hidden="true">
+                {look?.image && <Img src={look.image} alt="" loading="lazy" draggable={false} sizeHint={32} />}
+              </span>
               <span className="gen-good-text">
                 {line}
                 {item.ref && <span className="gen-good-real"> · из справочника</span>}
@@ -117,6 +168,7 @@ export function GoodsList({ values, items, source }: { values: string[]; items: 
                   </button>
                 )}
               </span>
+              {hover?.i === i && <GoodCard item={item} real={real} look={look} anchor={hover.rect} />}
             </li>
           )
         })}

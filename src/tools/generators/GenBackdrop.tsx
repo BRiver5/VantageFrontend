@@ -2,7 +2,7 @@
  * Фон страницы генераторов — картинка раздела, которую поставил админ (/namegen/art).
  * Ключи по порядку: сам генератор или набор, его категория, главная («hub»); первый, у которого есть фон.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { getGeneratorArt, type GeneratorArt } from '../../api/namegen'
 import { Img } from '../../media'
 
@@ -31,8 +31,8 @@ export function GenBackdrop({ keys }: { keys: (string | null | undefined)[] }) {
   const found = keys.map((k) => (k ? art[k] : undefined)).find(Boolean)
   if (!found) return null
   return (
-    <div className="gen-backdrop" aria-hidden="true">
-      <Img key={found.image} src={found.image} alt="" draggable={false} style={{ objectPosition: found.position, opacity: found.strength / 100 }} />
+    <div className="gen-backdrop" aria-hidden="true" style={{ '--gen-dim': 1 - found.strength / 100 } as CSSProperties}>
+      <Img key={found.image} src={found.image} alt="" draggable={false} style={{ objectPosition: found.position }} />
     </div>
   )
 }

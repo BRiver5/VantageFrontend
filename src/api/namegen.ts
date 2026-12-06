@@ -143,6 +143,8 @@ export interface SetItem {
   cost_copper: number | null
   /** настоящий предмет каталога: «equipment:<slug>» или «item:<имя>»; null — свой */
   ref: string | null
+  /** чья картинка у товара: сам предмет каталога или похожий на вид (у своего) */
+  look: string | null
   /** штук предмета каталога в одном товаре («Бумага, двадцать листов» — 20) */
   qty: number
   description: string
@@ -157,6 +159,16 @@ export interface ItemRef {
   id: string
   name: string
   cost_copper: number | null
+  /** картинка предмета каталога */
+  image: string | null
+  /** фунты */
+  weight?: number | null
+  /** «Снаряжение», «Чудесный предмет»… */
+  category?: string | null
+  rarity?: string | null
+  attunement?: boolean
+  /** начало описания из справочника */
+  description?: string
 }
 
 /** Ссылки товаров → предметы каталога (null — в каталоге не нашлось) */

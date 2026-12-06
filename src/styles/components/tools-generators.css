@@ -281,8 +281,8 @@
 .gen-nav-home small { color: var(--text-dim); font-size: 0.82rem; }
 .gen-nav-home:hover svg { color: var(--gold-4); }
 .gen-nav-home:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.gen-nav-fav { margin-left: auto; }
-.gen-nav .gen-search { flex: 0 1 360px; min-width: 160px; }
+.gen-nav-top .gen-peek:first-of-type { margin-left: auto; }
+.gen-nav .gen-search-wrap { flex: 0 1 360px; min-width: 160px; }
 .gen-nav .gen-search input { height: 34px; }
 .gen-nav-items { display: flex; align-items: stretch; margin-bottom: -1px; }
 .gen-nav-items .gen-nav-btn { flex: 1 1 auto; justify-content: center; }
@@ -439,24 +439,7 @@
 .gen-overview-head { text-align: center; }
 .gen-overview-head h1 { margin: 0; }
 .gen-overview-head p { margin: 4px 0 0; }
-.gen-overview-top { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 10px var(--space-5); }
 /* готовые наборы: короткий список в две колонки, описание — в подсказке */
-.gen-presets { display: flex; flex-direction: column; gap: 6px; padding: 10px 4px; border-bottom: 1px solid var(--gen-rule); min-width: 0; }
-.gen-presets ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-4); }
-.gen-presets a { display: flex; align-items: center; gap: 8px; padding: 5px 4px; border-bottom: 1px solid var(--gen-rule); color: var(--parchment); font: 700 0.95rem var(--font-display); letter-spacing: 0.03em; text-decoration: none; }
-.gen-presets li:nth-last-child(-n + 1) a { border-bottom: 0; }
-.gen-presets a svg { width: 16px; height: 16px; flex: none; color: var(--gold-2); }
-.gen-presets a:hover { color: var(--gold-3); background: var(--gen-hover); }
-.gen-presets a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.gen-quick { display: flex; flex-direction: column; gap: 8px; padding: 10px 4px; border-bottom: 1px solid var(--gen-rule); min-width: 0; }
-.gen-quick-title { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text-muted); font: 600 0.76rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; }
-.gen-quick-title svg { width: 14px; height: 14px; color: var(--gold-2); }
-.gen-quick ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 0.85rem; }
-.gen-quick a { color: var(--text); text-decoration: none; }
-.gen-quick a:hover { color: var(--gold-4); text-decoration: underline; text-underline-offset: 3px; }
-.gen-quick-more { display: inline-flex; align-items: center; color: var(--gold-3) !important; }
-.gen-quick-more svg { width: 13px; height: 13px; }
-.gen-quick p { margin: 0; color: var(--text-dim); font-size: 0.82rem; }
 
 .gen-sec-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5) var(--space-6); }
 /* раздел обзора: заголовок на золотой черте и категории строками */
@@ -471,7 +454,6 @@
 .gen-sec-cats a small { color: var(--gen-num); font-variant-numeric: tabular-nums; }
 .gen-sec-cats a:hover { color: var(--gold-4); background: var(--gen-hover); }
 .gen-sec-cats a:focus-visible,
-.gen-quick a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* узкая колонка страницы генератора и готовых наборов */
 .gen-view { max-width: 900px; margin-inline: auto; }
@@ -526,16 +508,15 @@
 }
 
 @media (max-width: 1180px) {
-  .gen-sec-grid, .gen-overview-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .gen-presets { grid-column: 1 / -1; }
+  .gen-sec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gen-nav-items { overflow-x: auto; scrollbar-width: none; }
 }
 @media (max-width: 640px) {
   .gen-tabs-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gen-nav-top { flex-wrap: wrap; }
-  .gen-nav .gen-search { flex: 1 1 100%; }
+  .gen-nav .gen-search-wrap { flex: 1 1 100%; }
   .gen-nav-btn { padding: 9px 9px; }
-  .gen-sec-grid, .gen-overview-top { grid-template-columns: minmax(0, 1fr); }
+  .gen-sec-grid { grid-template-columns: minmax(0, 1fr); }
   .gen-menu-panel { max-height: 65vh; padding: var(--space-3); }
   .gen-menu-col { flex-basis: 100%; }
   .gen-menu-groups { columns: 1; }
@@ -728,8 +709,10 @@
 @media (hover: hover) {
   .gen-good-acts {
     position: absolute;
-    top: -2px;
-    right: 0;
+    top: 50%;
+    right: 4px;
+    translate: 0 -50%;
+    margin-top: 0;
     padding-left: 24px;
     background: linear-gradient(90deg, transparent, var(--bg-1) 22px);
     opacity: 0;
@@ -745,20 +728,42 @@
    в цвет страницы, чтобы текст поверх читался. Заметность задаёт админ (opacity картинки). */
 .gen-page { position: relative; isolation: isolate; }
 .gen-backdrop {
-  position: fixed;
-  inset: 0;
+  /* как обои мира на странице сеттинга: картинка в шапке страницы во всю ширину,
+     сверху почти без затемнения, книзу плавно растворяется в фоне. Уезжает вместе со страницей */
+  position: absolute;
+  top: 0;
+  /* колонка страницы по центру — растягиваемся на всю область контента (окно минус сайдбар) */
+  left: calc(50% - 0.5 * (100vw - var(--sidebar-w)));
+  width: calc(100vw - var(--sidebar-w));
+  height: clamp(380px, 46vw, 680px);
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
+  /* сила из админки: чем меньше, тем сильнее притемнена шапка (0..1) */
+  --gen-dim: 0.3;
+  /* растворяется в прозрачность, а не в цвет: под шапкой у страницы свой фон */
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, rgb(0 0 0 / 0.5) 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 45%, rgb(0 0 0 / 0.5) 72%, transparent 100%);
 }
-.gen-backdrop img { width: 100%; height: 100%; object-fit: cover; animation: gen-backdrop-in 0.6s ease-out; }
+.gen-backdrop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: gen-backdrop-in 0.6s ease-out;
+}
 .gen-backdrop::after {
   content: '';
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgb(var(--bg-0-rgb) / 0.35) 0%, rgb(var(--bg-0-rgb) / 0.7) 45%, rgb(var(--bg-0-rgb) / 0.92) 100%),
-    radial-gradient(ellipse at 50% 30%, transparent 40%, rgb(var(--bg-0-rgb) / 0.6) 100%);
+    linear-gradient(
+      180deg,
+      rgb(var(--bg-0-rgb) / calc(var(--gen-dim) * 0.6)) 0%,
+      rgb(var(--bg-0-rgb) / calc(0.2 + var(--gen-dim) * 0.6)) 55%,
+      rgb(var(--bg-0-rgb) / 0.75) 100%
+    ),
+    linear-gradient(90deg, rgb(var(--bg-0-rgb) / 0.5) 0%, transparent 30%, transparent 70%, rgb(var(--bg-0-rgb) / 0.5) 100%);
 }
 @keyframes gen-backdrop-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gen-backdrop img { animation: none; } }
@@ -777,3 +782,148 @@
 }
 .gen-person svg { width: 15px; height: 15px; }
 .gen-person:hover, .gen-person:focus-visible { opacity: 1; color: var(--gold-4); }
+
+/* ---------- обзор: строка готовых наборов ---------- */
+.gen-preset-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--space-5); padding: 4px 0 var(--space-4); border-bottom: 1px solid var(--gen-rule); }
+.gen-preset-strip-title { display: inline-flex; align-items: center; gap: 6px; margin-right: 6px; color: var(--text-muted); font: 600 0.76rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; }
+.gen-preset-strip-title svg { width: 14px; height: 14px; color: var(--gold-2); }
+.gen-preset-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
+  background: rgb(var(--gold-2-rgb) / 0.05);
+  color: var(--parchment);
+  font: 600 0.92rem var(--font-body);
+  text-decoration: none;
+  transition: color var(--dur-fast), border-color var(--dur-fast), background var(--dur-fast);
+}
+.gen-preset-pill svg { width: 16px; height: 16px; color: var(--gold-2); }
+.gen-preset-pill:hover { color: var(--gold-4); border-color: rgb(var(--gold-3-rgb) / 0.6); background: rgb(var(--gold-2-rgb) / 0.1); }
+.gen-preset-pill:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* раздел из одной категории: заголовок сам ссылка, под ним — что внутри */
+.gen-sec-link { text-decoration: none; }
+.gen-sec-link:hover { color: var(--gold-4); }
+.gen-sec-link:focus-visible, .gen-sec-hint:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.gen-sec-hint { display: block; padding: 8px 4px; color: var(--text-muted); font-size: 0.88rem; line-height: 1.4; text-decoration: none; }
+.gen-sec-hint:hover { color: var(--text); background: var(--gen-hover); }
+
+/* ---------- шапка: «Избранное» и «Мой список» с выпадающим списком ---------- */
+.gen-peek { position: relative; display: flex; }
+.gen-peek-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 260px;
+  padding: 10px 12px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
+  animation: gen-menu-in 0.14s ease-out;
+}
+.gen-peek-panel ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.gen-peek-panel li a { display: block; padding: 6px 4px; border-bottom: 1px solid var(--gen-rule); color: var(--text); font-size: 0.9rem; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gen-peek-panel li a:hover { color: var(--gold-4); background: var(--gen-hover); }
+.gen-peek-panel p { margin: 0; color: var(--text-muted); font-size: 0.86rem; line-height: 1.4; }
+.gen-peek-all { display: inline-flex; align-items: center; gap: 2px; align-self: flex-end; color: var(--gold-3); font-size: 0.85rem; text-decoration: none; }
+.gen-peek-all svg { width: 14px; height: 14px; }
+.gen-peek-all:hover { color: var(--gold-4); }
+.gen-peek-panel a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* ---------- поиск: недавние под пустым полем ---------- */
+.gen-search-wrap { position: relative; }
+.gen-search-wrap .gen-search { width: 100%; }
+.gen-recent {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 8px 10px 10px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
+  animation: gen-menu-in 0.14s ease-out;
+}
+.gen-recent-title { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; color: var(--text-muted); font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; }
+.gen-recent-title svg { width: 13px; height: 13px; color: var(--gold-2); }
+.gen-recent ul { list-style: none; margin: 0; padding: 0; }
+.gen-recent button { display: block; width: 100%; padding: 6px 4px; border: 0; border-bottom: 1px solid var(--gen-rule); background: none; color: var(--text); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
+.gen-recent li:last-child button { border-bottom: 0; }
+.gen-recent button:hover, .gen-recent button:focus-visible { color: var(--gold-4); background: var(--gen-hover); outline: none; }
+
+/* картинка товара: своя у настоящего предмета, у своего — похожего на вид. Вместо ромбика списка;
+   при наведении — крупнее, с подписью «похоже на …» */
+.gen-goods .gen-good { padding-left: 0; gap: 8px; }
+.gen-goods .gen-good::before { content: none; }
+/* строки товаров — отдельными полосами: тонкий разделитель, через одну чуть светлее, под мышью — подсветка */
+.gen-goods { gap: 0; }
+.gen-goods > li { padding: 4px 6px; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.14); }
+.gen-goods > li:first-child { border-top: 0; }
+.gen-goods > li:nth-child(even) { background: rgb(var(--gold-2-rgb) / 0.04); }
+.gen-goods > .gen-good { align-items: center; transition: background var(--dur-fast); }
+.gen-goods > .gen-good:hover { background: rgb(var(--gold-2-rgb) / 0.1); }
+.gen-goods > li:not(.gen-good) { padding-left: 42px; color: var(--text-muted); }
+.gen-goods > li:not(.gen-good)::before { left: 18px; top: calc(4px + 0.68em); }
+.gen-good-thumb {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
+  background: rgb(var(--bg-0-rgb) / 0.6);
+}
+.gen-good-thumb > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.gen-good-thumb.is-empty::after { content: ''; position: absolute; inset: 9px; background: var(--gold-2); rotate: 45deg; opacity: 0.6; }
+/* карточка товара при наведении на строку: картинка слева, сведения справа */
+.gen-itemcard {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  gap: 14px;
+  width: min(440px, calc(100vw - 16px));
+  padding: 12px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.45);
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(var(--bg-0-rgb) / 0.6);
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.gen-itemcard-art {
+  position: relative;
+  flex: none;
+  width: 132px;
+  height: 132px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
+  background: radial-gradient(circle at 50% 40%, rgb(var(--gold-2-rgb) / 0.12), transparent 70%), rgb(var(--bg-0-rgb) / 0.7);
+}
+.gen-itemcard-art img { display: block; width: 100%; height: 100%; object-fit: contain; padding: 6px; }
+.gen-itemcard-art.is-empty::after { content: ''; position: absolute; inset: 52px; background: var(--gold-2); rotate: 45deg; opacity: 0.5; }
+.gen-itemcard-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.gen-itemcard-name { color: var(--gold-4); font-family: var(--font-display, inherit); font-size: 1.05rem; line-height: 1.25; }
+.gen-itemcard-type { margin-top: -4px; color: var(--text-muted); font-size: 0.82rem; font-style: italic; }
+.gen-itemcard-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
+.gen-itemcard-stats div { display: flex; gap: 5px; align-items: baseline; }
+.gen-itemcard-stats dt { color: var(--text-muted); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.gen-itemcard-stats dd { margin: 0; color: var(--gold-3); font-weight: 600; }
+.gen-itemcard-desc {
+  margin: 0;
+  padding-top: 6px;
+  border-top: 1px solid rgb(var(--gold-2-rgb) / 0.2);
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.gen-itemcard-foot { margin: auto 0 0; color: var(--text-muted); font-size: 0.75rem; }
