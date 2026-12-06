@@ -12,7 +12,7 @@
 import { uid } from '../scene-editor/batch'
 import { objectFromBiome, scatter } from '../scene-editor/sceneOps'
 import type { BattleMap, MapLight, MapObject, MapToken, Pt } from '../maps/types'
-import type { BiomeAsset, BiomeSet } from './biome'
+import { isCliffStrip, type BiomeAsset, type BiomeSet } from './biome'
 import { circlePoints, rectPoints, smoothHandles } from './spline'
 import { DEFAULT_WORLD, type MapScene, type SceneWall } from './types'
 
@@ -37,7 +37,7 @@ type Entry = [string, BiomeAsset]
 /** ассеты биома с префиксом, у которых в ключе есть слово из re */
 function find(set: BiomeSet | null, prefixes: string[], re: RegExp | null): Entry[] {
   return Object.entries(set?.assets ?? {})
-    .filter(([k]) => prefixes.some((p) => k.startsWith(p)) && (!re || re.test(k)))
+    .filter(([k]) => prefixes.some((p) => k.startsWith(p)) && (!re || re.test(k)) && !isCliffStrip(k))
     .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
 }
 const first = (set: BiomeSet | null, prefixes: string[], ...res: RegExp[]): string | null => {
@@ -97,7 +97,6 @@ export function demoSceneMap(set: BiomeSet | null, base: Partial<BattleMap>): Pa
   const rnd = seeded(7)
   const W = COLS * CELL
   const H = ROWS * CELL
-  const pathTex = first(set, ['paths/'], /road|path|dirt|trail|gravel/i)
   const streamTex = first(set, ['paths/', 'terrain/', 'materials/'], /water|river|stream|mud/i)
   const wallTex = first(set, ['walls/'], /stone|brick|castle|rock/i)
   const fenceTex = first(set, ['walls/'], /wood|fence|plank|palisade/i) ?? wallTex
@@ -136,8 +135,9 @@ export function demoSceneMap(set: BiomeSet | null, base: Partial<BattleMap>): Pa
         points: road,
         closed: false,
         width: 110,
-        texture: pathTex,
-        edge_soft: 0.35,
+        // без текстуры — полоса тропы биома
+        texture: null,
+        edge_soft: 0.8,
         opacity: 1,
         z: 0,
         segments: [

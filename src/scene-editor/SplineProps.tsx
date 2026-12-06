@@ -10,7 +10,7 @@ import { uid } from './batch'
 import { Check, Color, Range } from './fields'
 import { LevelField } from './LevelField'
 import { addSegment } from './sceneOps'
-import { TexturePicker } from './TexturePicker'
+import { groundTexture, TexturePicker } from './TexturePicker'
 
 type Common = { biome: BiomeSet | null; levels: MapLevel[]; onRemove: () => void }
 
@@ -49,7 +49,17 @@ export function WallArtProps({ wall, onChange, biome, levels, onRemove }: Common
       <TexturePicker use="wall" label="Текстура" value={wall.texture} biome={biome} onChange={(v) => onChange({ texture: v })} />
       <Range label="Толщина" value={wall.width} min={2} max={400} unit="px" onChange={(v) => onChange({ width: v })} />
       <Color label="Оттенок" value={wall.tint} onChange={(v) => onChange({ tint: v })} fallback="#8a8478" />
-      <Check label="Замкнута" checked={wall.closed} onChange={(v) => onChange({ closed: v })} />
+      <div className="se-row">
+        <Check label="Замкнута" checked={wall.closed} onChange={(v) => onChange(v ? { closed: true } : { closed: false, room: false })} />
+        {wall.closed && <Check label="Помещение" checked={!!wall.room} onChange={(v) => onChange({ room: v })} title="Внутри можно положить пол: ПКМ по помещению" />}
+      </div>
+      {wall.closed && wall.room && (
+        <>
+          <TexturePicker use="ground" label="Пол" value={wall.floor} biome={biome} onChange={(v) => onChange({ floor: v })} />
+          {wall.floor && <Range label="Плитка пола" value={wall.floor_tile_px ?? 256} min={32} max={1024} step={8} unit="px" onChange={(v) => onChange({ floor_tile_px: v })} />}
+          <p className="se-hint">Быстрее — ПКМ внутри помещения на карте.</p>
+        </>
+      )}
 
       <h4 className="se-h">Декор вдоль стены</h4>
       {wall.decor.map((d, i) => (
@@ -115,6 +125,7 @@ export function PathProps({ path, onChange, biome, levels, onRemove }: Common & 
       </header>
       <TexturePicker use="path" label="Текстура" value={path.texture} biome={biome} onChange={(v) => onChange({ texture: v })} />
       <Range label="Ширина" value={path.width} min={4} max={1000} unit="px" onChange={(v) => onChange({ width: v })} />
+      {(!path.texture || groundTexture(path.texture)) && <Range label="Ширина края" value={Math.round(path.edge_soft * 100)} min={0} max={100} unit="%" onChange={(v) => onChange({ edge_soft: v / 100 })} />}
       <Range label="Прозрачность" value={Math.round(path.opacity * 100)} min={0} max={100} unit="%" onChange={(v) => onChange({ opacity: v / 100 })} />
       <Check label="Замкнут" checked={path.closed} onChange={(v) => onChange({ closed: v })} />
 
@@ -128,7 +139,7 @@ export function PathProps({ path, onChange, biome, levels, onRemove }: Common & 
               <option value="bridge">Мост</option>
               <option value="stairs">Лестница</option>
             </select>
-            <TexturePicker use="path" label="Стиль" value={s.style_key} biome={biome} onChange={(v) => set({ style_key: v })} />
+            <TexturePicker use="span" label="Стиль" value={s.style_key} biome={biome} onChange={(v) => set({ style_key: v })} />
           </>
         )}
       />

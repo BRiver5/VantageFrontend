@@ -1,0 +1,43 @@
+/* Круговое меню мастера (ПКМ по карте): время суток в середине, погода и действия по кругу */
+.rm-backdrop { position: fixed; inset: 0; z-index: 59; }
+.rm-root { position: fixed; z-index: 60; user-select: none; filter: drop-shadow(0 10px 24px rgb(0 0 0 / 0.55)); animation: rm-in 0.14s ease-out; }
+@keyframes rm-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+.rm-root svg { display: block; overflow: visible; }
+
+.rm-sector { cursor: pointer; color: #3a2c1e; }
+.rm-sector > path { fill: #efe4cc; stroke: rgb(var(--gold-2-rgb) / 0.35); stroke-width: 1; transition: fill 0.12s; }
+.rm-sector:hover > path { fill: #fff5df; }
+.rm-sector.is-on > path { fill: #7fd3cb; }
+.rm-sector.is-on { color: #10302c; }
+.rm-dot { fill: #c9902a; pointer-events: none; }
+.rm-sector svg { pointer-events: none; }
+
+.rm-dial { cursor: grab; }
+.rm-dial.is-drag { cursor: grabbing; }
+.rm-sky { fill: #6fb7c8; }
+.rm-night { fill: #1f3c4c; }
+.rm-horizon { stroke: #f4ead4; stroke-width: 2; opacity: 0.9; pointer-events: none; }
+.rm-track { fill: none; stroke: #f4ead4; stroke-width: 3; pointer-events: none; }
+.rm-glyph { color: #f4ead4; opacity: 0.85; pointer-events: none; }
+.rm-time { fill: #fffaf0; font: 600 22px var(--font-display, serif); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: rgb(0 0 0 / 0.25); stroke-width: 3px; pointer-events: none; }
+.rm-label { fill: #fffaf0; font-size: 11.5px; opacity: 0.9; pointer-events: none; }
+.rm-hit { fill: transparent; }
+.rm-knob { fill: #fffaf0; stroke: #2a1d10; stroke-width: 2; pointer-events: none; }
+.rm-dial.is-drag .rm-knob { fill: #f5d06a; }
+
+/* погода и ветер */
+.rm-face { fill: #1f3c4c; pointer-events: none; }
+.rm-ring { fill: none; stroke: #f4ead4; stroke-width: 2.5; pointer-events: none; }
+.rm-ring.is-faint { stroke-width: 1; opacity: 0.35; stroke-dasharray: 3 4; }
+.rm-arrow { stroke: #f5d06a; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
+.rm-gauge { fill: none; stroke: rgb(244 234 212 / 0.3); stroke-width: 8; stroke-linecap: round; pointer-events: none; }
+.rm-gauge.is-fill { stroke: #7fd3cb; }
+.rm-toggle { cursor: pointer; }
+.rm-toggle circle { fill: #efe4cc; transition: fill 0.12s; }
+.rm-toggle:hover circle { fill: #fff5df; }
+.rm-toggle.is-on circle { fill: #7fd3cb; }
+.rm-toggle text { pointer-events: none; }
+.rm-toggle .rm-time { fill: #2a1d10; stroke: none; }
+.rm-time.is-small { font-size: 17px; }
+.rm-label.is-dark { fill: #2a1d10; opacity: 0.75; font-size: 10.5px; }
+.rm-hit.is-ring { cursor: grab; }

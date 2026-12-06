@@ -63,6 +63,11 @@ export interface SceneWall {
   doors: DoorSlot[]
   z: number
   level_id?: string | null
+  /** замкнутая стена — помещение: внутри можно положить пол */
+  room?: boolean
+  /** пол помещения: тайлящаяся текстура (id ассета или ключ биома); пусто — без пола */
+  floor?: string | null
+  floor_tile_px?: number
 }
 
 export interface SceneWorld {
@@ -90,6 +95,32 @@ export interface MapScene {
   world: SceneWorld
   height_map_url?: string | null
   water?: Record<string, unknown> | null
+  /** рельеф: мазки кисти высот, утёсы и склоны */
+  relief?: SceneRelief | null
+}
+
+/**
+ * Мазок кисти высот: круглая кисть радиуса radius вдоль точек.
+ * set — пол становится height_ft; raise — не ниже; lower — не выше; add — плюс height_ft к тому, что под кистью (новый ярус).
+ */
+export interface ReliefStroke {
+  id: string
+  points: ScenePoint[]
+  radius: number
+  height_ft: number
+  mode: 'set' | 'raise' | 'lower' | 'add'
+  level_id?: string | null
+}
+
+export interface SceneRelief {
+  strokes: ReliefStroke[]
+  /** стенка утёса: полоса (wall_texture, mode=path) — id ассета или ключ биома */
+  cliff?: string | null
+  /** длина стенки на фут высоты, доля px на фут: 1 — как в жизни сверху под углом 45° */
+  face?: number
+  /** стиль мостов и лестниц через рельеф: id ассета (полоса или цельная картинка); пусто — по умолчанию */
+  bridge?: string | null
+  stairs?: string | null
 }
 
 export const DEFAULT_WORLD: SceneWorld = {

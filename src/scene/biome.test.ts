@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { biomeInfoOf, defaultGround } from './biome'
+import { biomeInfoOf, defaultGround, isCliffStrip } from './biome'
 
 describe('biomeInfoOf (как biome_info на сервере)', () => {
   it('паки биомов по названию', () => {
@@ -14,5 +14,14 @@ describe('biomeInfoOf (как biome_info на сервере)', () => {
     expect(defaultGround(['terrain/x', 'terrain/ch_grass_base'])).toBe('terrain/ch_grass_base')
     expect(defaultGround(['objects/a', 'patterns/b'])).toBe('patterns/b')
     expect(defaultGround(['objects/a'])).toBeNull()
+  })
+})
+
+describe('тропы биома', () => {
+  it('края обрывов — не тропы, тонкая тропинка — тропа', () => {
+    expect(isCliffStrip('paths/SEASON_dirt_1')).toBe(true)
+    expect(isCliffStrip('paths/SEASON_rock_4')).toBe(true)
+    expect(isCliffStrip('paths/SEASON_dirt_trail')).toBe(false)
+    expect(isCliffStrip('paths/path_2')).toBe(false)
   })
 })

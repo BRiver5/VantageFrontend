@@ -35,6 +35,11 @@ import { MapSoundsPlayer } from './sounds/MapSoundsPlayer'
 import { NotePopup } from './notes/NotePopup'
 import { mapOnLevel, tokenLevel, viewLevel } from './levels'
 import { LevelSwitcher } from './LevelSwitcher'
+import { clockOf, useCalendar } from '../rooms/gm/useCalendar'
+import { mapAtTime } from '../scene/sun'
+import { RadialMenu } from './radial/RadialMenu'
+import { useHoldPreview } from './radial/useHoldPreview'
+import { MapPin } from 'lucide-react'
 
 /** Что сейчас наводится */
 export interface AimSpec {
@@ -166,7 +171,24 @@ export function MapField({
   // игроку — имена существ, которые ему открыты; здоровье под жетонами; кольцо хода
   const characters = data?.characters
   const creatures = data?.creatures
-  const shownMap = useMemo(() => (map ? maskTokenLabels(map, creatures ?? [], isDm) : null), [map, creatures, isDm])
+  // время суток комнаты: солнце и тени у всех; мастер тянет время в круговом меню (ПКМ)
+  const { cal, setMinute } = useCalendar()
+  const [dayPreview, setDayPreview] = useState<number | null>(null)
+  const [radial, setRadial] = useState<{ x: number; y: number; p: Pt } | null>(null)
+  const [weatherPreview, setWeatherPreview] = useState<BattleMap['weather'] | null>(null)
+  // предпросмотр погоды держится, пока сервер не прислал такую же
+  useEffect(() => {
+    if (weatherPreview && JSON.stringify(map?.weather ?? null) === JSON.stringify(weatherPreview)) setWeatherPreview(null)
+  }, [map?.weather, weatherPreview])
+  useHoldPreview(dayPreview, setDayPreview, cal, map?.ambient)
+  const shownMap = useMemo(
+    () => {
+      if (!map) return null
+      const timed = mapAtTime(maskTokenLabels(map, creatures ?? [], isDm), clockOf(cal, dayPreview), dayPreview != null)
+      return weatherPreview ? { ...timed, weather: weatherPreview } : timed
+    },
+    [map, creatures, isDm, cal, dayPreview, weatherPreview],
+  )
   const health = useMemo(() => (map ? tokenHealth(map, { characters: characters ?? [], creatures: creatures ?? [], combat: combat ?? null }, isDm) : {}), [map, characters, creatures, combat, isDm])
   const turnToken = map ? turnTokenId(map, combat ?? null) : null
   // состояния на жетонах (невидим, горит, отравлен…) и анимация атак без map.vfx
@@ -405,7 +427,9 @@ export function MapField({
         return true
       }
       if (e.button === 2) {
-        sendPing(p)
+        // мастеру — круговое меню (время, погода, пинг); игроку — пинг
+        if (isDm) setRadial({ x: e.clientX, y: e.clientY, p })
+        else sendPing(p)
         return true
       }
       const t = tokenAt(p)
@@ -517,6 +541,44 @@ export function MapField({
 
   return (
     <div ref={fieldRef} data-tour="map-field" className={`mp-field${aim ? ' is-aiming' : ''}${locked ? ' is-locked' : ''}${ruler.active ? ' is-measuring' : ''}`} onPointerLeave={hud.leave} onDragOver={lay.dragOver} onDrop={lay.drop}>
+      {radial && isDm && (
+        <RadialMenu
+          at={radial}
+          minute={dayPreview ?? cal?.minute ?? null}
+          period={dayPreview == null ? cal?.period : undefined}
+          onMinute={setDayPreview}
+          onCommit={(m) =>
+            void setMinute(m).catch(() => {
+              setDayPreview(null)
+              setNote('Не удалось поменять время')
+            })
+          }
+          weather={weatherPreview ?? map.weather}
+          onWeather={(w, commit) => {
+            setWeatherPreview(w)
+            if (!commit) return
+            void patchMap(roomId, map.id, { weather: w, revision: map.revision } as Partial<BattleMap>).then(
+              () => setTimeout(() => setWeatherPreview((p) => (p === w ? null : p)), 3000),
+              () => {
+                setWeatherPreview(null)
+                setNote('Не удалось поменять погоду')
+              },
+            )
+          }}
+          extra={[
+            {
+              id: 'ping',
+              label: 'Отметить здесь',
+              icon: MapPin,
+              run: () => {
+                sendPing(radial.p)
+                setRadial(null)
+              },
+            },
+          ]}
+          onClose={() => setRadial(null)}
+        />
+      )}
       <MapCanvas
         ref={canvas}
         map={shownMap ?? map}

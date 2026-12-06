@@ -7,6 +7,7 @@ import type { BiomeAsset, BiomeSet } from '../scene/biome'
 import { circlePoints, flatten, nearest, rectPoints, simplify, smoothHandles } from '../scene/spline'
 import { emptyScene, type MapScene, type PathSegment, type ScenePath, type ScenePoint, type SceneWall, type WallShape } from '../scene/types'
 import { uid } from './batch'
+import { pointInPolygon, polygonArea } from '../maps/drawings/geometry'
 
 export type SplineKind = 'path' | 'wall'
 export type SplineRef = { kind: SplineKind; id: string }
@@ -133,14 +134,32 @@ export function shapePoints(shape: WallShape, raw: Pt[], eps = 6): { points: Sce
   return { points: raw.map((q) => ({ x: q.x, y: q.y })), closed: false }
 }
 
-export type WallDefaults = Pick<SceneWall, 'texture' | 'width' | 'tint' | 'decor' | 'blocks' | 'height_ft'>
+export type WallDefaults = Pick<SceneWall, 'texture' | 'width' | 'tint' | 'decor' | 'blocks' | 'height_ft' | 'room'>
 export type PathDefaults = Pick<ScenePath, 'texture' | 'width' | 'edge_soft' | 'opacity'>
 
-export const WALL_DEFAULTS: WallDefaults = { texture: null, width: 24, tint: null, decor: [], blocks: { move: true, sight: true, light: true, sound: true }, height_ft: 10 }
-export const PATH_DEFAULTS: PathDefaults = { texture: null, width: 64, edge_soft: 0.35, opacity: 1 }
+export const WALL_DEFAULTS: WallDefaults = { texture: null, width: 24, tint: null, decor: [], blocks: { move: true, sight: true, light: true, sound: true }, height_ft: 10, room: false }
+export const PATH_DEFAULTS: PathDefaults = { texture: null, width: 100, edge_soft: 0.8, opacity: 1 }
 
 export function newWall(d: WallDefaults, shape: WallShape, points: ScenePoint[], closed: boolean, level: string | null): SceneWall {
-  return { id: uid('sw'), shape, points, closed, ...structuredClone(d), doors: [], z: 0, level_id: level }
+  // помещение — только у замкнутой стены
+  return { id: uid('sw'), shape, points, closed, ...structuredClone(d), room: closed && !!d.room, doors: [], z: 0, level_id: level }
+}
+
+/** Помещение под точкой: замкнутая стена с флагом room, внутри которой p; из вложенных — самое маленькое. */
+export function roomAt(s: MapScene | null | undefined, p: Pt, level: string | null = null): SceneWall | null {
+  let best: SceneWall | null = null
+  let bestArea = Infinity
+  for (const w of s?.walls_art ?? []) {
+    if (!w.room || !w.closed || (level && w.level_id && w.level_id !== level)) continue
+    const poly = flatten(w.points, true)
+    if (poly.length < 3 || !pointInPolygon(p, poly)) continue
+    const area = Math.abs(polygonArea(poly))
+    if (area < bestArea) {
+      best = w
+      bestArea = area
+    }
+  }
+  return best
 }
 
 export function newPath(d: PathDefaults, points: ScenePoint[], level: string | null): ScenePath {
@@ -205,14 +224,26 @@ export function objectFromBiome(key: string, a: BiomeAsset, p: Pt, cell: number,
 }
 
 /** Россыпь: count объектов из picks в круге радиуса r, случайный поворот и размер. rnd — для тестов. */
-export function scatter(center: Pt, r: number, count: number, picks: [string, BiomeAsset][], cell: number, rnd: () => number = Math.random): MapObject[] {
+export function scatter(
+  center: Pt,
+  r: number,
+  count: number,
+  picks: [string, BiomeAsset][],
+  cell: number,
+  rnd: () => number = Math.random,
+  bounds: { x0: number; y0: number; x1: number; y1: number } | null = null,
+): MapObject[] {
   if (!picks.length) return []
   const out: MapObject[] = []
   for (let i = 0; i < count; i++) {
     const ang = rnd() * Math.PI * 2
     const d = Math.sqrt(rnd()) * r
     const [key, a] = picks[Math.floor(rnd() * picks.length)]
-    out.push(objectFromBiome(key, a, { x: center.x + Math.cos(ang) * d, y: center.y + Math.sin(ang) * d }, cell, { rotation: Math.round(rnd() * 360), scale: Math.round((0.85 + rnd() * 0.3) * 100) / 100 }))
+    const o = objectFromBiome(key, a, { x: center.x + Math.cos(ang) * d, y: center.y + Math.sin(ang) * d }, cell, { rotation: Math.round(rnd() * 360), scale: Math.round((0.85 + rnd() * 0.3) * 100) / 100 })
+    // за край карты не ставим: центр внутри, крона свешивается не больше чем наполовину
+    const half = (Math.min(o.w, o.h) * (o.scale ?? 1)) / 4
+    if (bounds && (o.x < bounds.x0 + half || o.x > bounds.x1 - half || o.y < bounds.y0 + half || o.y > bounds.y1 - half)) continue
+    out.push(o)
   }
   return out
 }

@@ -25,6 +25,7 @@ import { animationOf, darknessAt, exploredRects, hueShift, noteServerTime, scene
 import type { MapViewer, View } from '../../maps/render/types'
 import { DEFAULT_WORLD, type SceneWorld } from '../types'
 import { litSources, type Lit, type Sight } from './engine'
+import { shadowMask, type ImageOf } from './objectShadows'
 
 /** сколько темноты остаётся над исследованным, но не видимым сейчас */
 export const EXPLORED_SHADE = 0.72
@@ -104,6 +105,43 @@ function spot(x: CanvasRenderingContext2D, s: Lit, rgb: RGB, a: number) {
   x.restore()
 }
 
+const scratch: { c: HTMLCanvasElement | null } = { c: null }
+
+/**
+ * Пятно с тенями объектов: рисуем свет в отдельный холст размером с его круг
+ * на экране, вычитаем маску теней, складываем в карту (lighter). Тень убирает
+ * свет только этого источника — соседний её подсвечивает.
+ */
+function shadedSpot(x: CanvasRenderingContext2D, lm: HTMLCanvasElement, s: Lit, rgb: RGB, mask: NonNullable<ReturnType<typeof shadowMask>>, v: View, dpr: number) {
+  const R = Math.max(s.R, mask.size / 2)
+  const k = v.k * dpr
+  const x0 = Math.max(0, Math.floor((s.at.x - R) * k + v.x * dpr))
+  const y0 = Math.max(0, Math.floor((s.at.y - R) * k + v.y * dpr))
+  const x1 = Math.min(lm.width, Math.ceil((s.at.x + R) * k + v.x * dpr))
+  const y1 = Math.min(lm.height, Math.ceil((s.at.y + R) * k + v.y * dpr))
+  if (x1 <= x0 || y1 <= y0) return
+  const t = (scratch.c ??= document.createElement('canvas'))
+  if (t.width < x1 - x0 || t.height < y1 - y0) {
+    t.width = Math.max(t.width, x1 - x0)
+    t.height = Math.max(t.height, y1 - y0)
+  }
+  const y = t.getContext('2d')!
+  y.setTransform(1, 0, 0, 1, 0, 0)
+  y.globalCompositeOperation = 'source-over'
+  y.clearRect(0, 0, x1 - x0, y1 - y0)
+  y.setTransform(k, 0, 0, k, v.x * dpr - x0, v.y * dpr - y0)
+  spot(y, s, rgb, s.fr.alpha)
+  y.globalCompositeOperation = 'destination-out'
+  y.imageSmoothingEnabled = true
+  y.imageSmoothingQuality = 'high'
+  y.drawImage(mask.canvas, mask.x, mask.y, mask.size, mask.size)
+  x.save()
+  x.setTransform(1, 0, 0, 1, 0, 0)
+  x.globalCompositeOperation = 'lighter'
+  x.drawImage(t, 0, 0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0)
+  x.restore()
+}
+
 /* ---------- подсветка цветом и узоры анимаций ---------- */
 
 function drawGlows(ctx: CanvasRenderingContext2D, list: Lit[]) {
@@ -157,7 +195,7 @@ function drawGlows(ctx: CanvasRenderingContext2D, list: Lit[]) {
 
 const BIG = 1e6
 
-export function drawLighting(ctx: CanvasRenderingContext2D, c: HTMLCanvasElement, buf: { current: HTMLCanvasElement | null }, m: BattleMap, vw: MapViewer, v: View, dpr: number, pos: Map<string, Pt>, now: number, sights: Sight[] | null = null) {
+export function drawLighting(ctx: CanvasRenderingContext2D, c: HTMLCanvasElement, buf: { current: HTMLCanvasElement | null }, m: BattleMap, vw: MapViewer, v: View, dpr: number, pos: Map<string, Pt>, now: number, sights: Sight[] | null = null, img?: ImageOf) {
   noteServerTime(m, m.server_time)
   const d = darknessAt(m.ambient, serverNow())
   const dmFree = vw.isDm && !vw.asPlayer
@@ -192,7 +230,11 @@ export function drawLighting(ctx: CanvasRenderingContext2D, c: HTMLCanvasElement
     if (white) return
     x.save()
     x.globalCompositeOperation = 'lighter'
-    for (const s of lights) spot(x, s, lightColor(s.l), s.fr.alpha)
+    for (const s of lights) {
+      const mask = img ? shadowMask(m, s, img) : null
+      if (mask) shadedSpot(x, lm, s, lightColor(s.l), mask, v, dpr)
+      else spot(x, s, lightColor(s.l), s.fr.alpha)
+    }
     x.restore()
   }
 

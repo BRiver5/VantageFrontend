@@ -58,7 +58,9 @@ export function useMapDoc(roomId: string, mapId: string) {
     setState('saving')
     try {
       let next = base
-      if (batch) next = await editMap(roomId, mapId, { ...batch, revision: base.revision })
+      // сцену /edit не меняет: её берём свою, а не из ответа — иначе поля, которых сервер не знает
+      // (рельеф до деплоя схемы), пропадают после первой же правки объектов
+      if (batch) next = { ...(await editMap(roomId, mapId, { ...batch, revision: base.revision })), scene: base.scene }
       if (terrainChanged) {
         const r = await patchMap(roomId, mapId, { terrain: cur.terrain, revision: next.revision } as Partial<BattleMap>)
         next = { ...next, terrain: cur.terrain, revision: r.revision }
@@ -66,6 +68,8 @@ export function useMapDoc(roomId: string, mapId: string) {
       if (sceneChanged) {
         const r = await patchMap(roomId, mapId, { scene: cur.scene, revision: next.revision } as Partial<BattleMap>)
         next = { ...next, scene: cur.scene, walls: r.walls, revision: r.revision }
+        // сервер вернул сцену без рельефа — он его не хранит (старая схема): предупредить, а не молча потерять
+        if (cur.scene?.relief?.strokes.length && r.scene && !r.scene.relief) setError('Сервер не сохраняет рельеф: нужна новая версия сервера. До неё рельеф живёт только в этой вкладке')
       }
       saved.current = next
       // пока сохраняли, могли ещё править: их оставим, revision — свежий

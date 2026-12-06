@@ -68,9 +68,15 @@ export interface SceneEditOverlay {
   points: { p: Pt; hot?: boolean }[]
   handles: { from: Pt; to: Pt }[]
   /** рамки выбранных объектов (повёрнутые): центр, размер, угол в градусах */
-  frames: { x: number; y: number; w: number; h: number; rotation: number }[]
+  frames: { x: number; y: number; w: number; h: number; rotation: number; rotate?: { handle: Pt; base: Pt } }[]
   /** куда встанет кисть / объект под курсором */
   cursor?: { p: Pt; r: number } | null
+  /** точки пересечения стен (ромбики) */
+  crossings?: Pt[]
+  /** кусок стены под курсором, который уберётся по клику */
+  danger?: { polys: Pt[][]; width: number } | null
+  /** вырезанные куски: пунктир и плюс «вернуть» */
+  cuts?: { polys: Pt[][]; plus: Pt; hot?: boolean }[]
 }
 
 export interface MapViewer {

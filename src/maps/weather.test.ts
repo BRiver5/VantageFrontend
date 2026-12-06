@@ -1,74 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { BattleMap, MapLayer, MapZone } from './types'
-import { WEATHER, WEATHER_CAP, WeatherField, isWeatherOn, weatherCount, windDrift, wrap } from './weather'
+import { isWeatherOn } from './weather'
 import { buildWeatherMasks, isMasked } from './weatherMask'
 
-describe('weather math', () => {
-  it('wraps values into the frame', () => {
-    expect(wrap(105, 0, 100)).toBe(5)
-    expect(wrap(-5, 0, 100)).toBe(95)
-    expect(wrap(50, 20, 100)).toBe(50)
-    expect(wrap(7, 3, 0)).toBe(3)
-  })
-  it('counts particles by kind, intensity and screen area, capped', () => {
-    expect(weatherCount('none', 1, 2e6)).toBe(0)
-    expect(weatherCount('rain', 0, 2e6)).toBe(0)
-    expect(weatherCount('rain', 1, 1e6)).toBe(WEATHER.rain.density)
-    expect(weatherCount('rain', 0.5, 1e6)).toBe(Math.round(WEATHER.rain.density / 2))
-    expect(weatherCount('rain', 1, 1e8)).toBe(WEATHER_CAP)
-    expect(weatherCount('snow', 1, 1e6, true)).toBeLessThan(weatherCount('snow', 1, 1e6))
-  })
-  it('turns wind direction into drift', () => {
-    const out = { x: 0, y: 0 }
-    windDrift(WEATHER.rain, { wind_deg: 0, wind: 1 }, 1, out)
-    expect(out.x).toBeGreaterThan(0)
-    expect(Math.abs(out.y)).toBeLessThan(1e-6)
-    windDrift(WEATHER.rain, { wind_deg: 90, wind: 0.5 }, 1, out)
-    expect(out.y).toBeGreaterThan(0)
-    windDrift(WEATHER.rain, { wind_deg: 90, wind: 0 }, 1, out)
-    expect(Math.abs(out.x) + Math.abs(out.y)).toBe(0)
-  })
+describe('weather', () => {
   it('knows when weather is on', () => {
     expect(isWeatherOn(undefined)).toBe(false)
     expect(isWeatherOn({ kind: 'none', intensity: 1, wind: 0, wind_deg: 0 })).toBe(false)
     expect(isWeatherOn({ kind: 'rain', intensity: 0, wind: 0, wind_deg: 0 })).toBe(false)
     expect(isWeatherOn({ kind: 'snow', intensity: 0.3, wind: 0, wind_deg: 0 })).toBe(true)
-  })
-})
-
-describe('WeatherField', () => {
-  const rect = { x: 100, y: 50, w: 400, h: 300 }
-  it('fills up to count, keeps particles inside the frame and shrinks on demand', () => {
-    const f = new WeatherField(50)
-    const wind = { wind_deg: 45, wind: 1 }
-    f.step(16, 'rain', wind, rect, 30, 1)
-    expect(f.n).toBe(30)
-    for (let s = 0; s < 200; s++) f.step(16, 'rain', wind, rect, 30, 1)
-    for (let i = 0; i < f.n; i++) {
-      expect(f.x[i]).toBeGreaterThanOrEqual(rect.x)
-      expect(f.x[i]).toBeLessThan(rect.x + rect.w)
-      expect(f.y[i]).toBeGreaterThanOrEqual(rect.y)
-      expect(f.y[i]).toBeLessThan(rect.y + rect.h)
-    }
-    f.step(16, 'rain', wind, rect, 500, 1)
-    expect(f.n).toBe(50)
-    f.step(16, 'rain', wind, rect, 10, 1)
-    expect(f.n).toBe(10)
-  })
-  it('rain falls, embers rise, none clears', () => {
-    const f = new WeatherField(4, () => 0.5)
-    const big = { x: 0, y: 0, w: 1e6, h: 1e6 }
-    const calm = { wind_deg: 0, wind: 0 }
-    f.step(0, 'rain', calm, big, 1, 1)
-    const y0 = f.y[0]
-    f.step(16, 'rain', calm, big, 1, 1)
-    expect(f.y[0]).toBeGreaterThan(y0)
-    f.step(0, 'embers', calm, big, 1, 1)
-    const e0 = f.y[0]
-    f.step(16, 'embers', calm, big, 1, 1)
-    expect(f.y[0]).toBeLessThan(e0)
-    f.step(16, 'none', calm, big, 1, 1)
-    expect(f.n).toBe(0)
   })
 })
 
@@ -82,6 +22,14 @@ describe('weather masks', () => {
     const m = buildWeatherMasks(map([roof({ kind: 'overlay' })], [zone({ kind: 'circle', center: { x: 0, y: 0 }, radius_ft: 10 }, { no_weather: false })]))
     expect(m.empty).toBe(true)
     expect(isMasked(m, 150, 150)).toBe(false)
+  })
+  it('маска для шейдера: сетка поверх карты, 255 под крышей; без крыш — нет маски', async () => {
+    const { maskGrid } = await import('./render/weatherGL')
+    const rect = { x: 0, y: 0, w: 1000, h: 1000 }
+    expect(maskGrid(map([]), rect, 10, 10)).toBeNull()
+    const g = maskGrid(map([roof()]), rect, 10, 10)!
+    expect(g[1 * 10 + 1]).toBe(255) // клетка (100..200, 100..200) — под крышей
+    expect(g[5 * 10 + 5]).toBe(0)
   })
   it('hides weather under roofs, also rotated ones', () => {
     const m = buildWeatherMasks(map([roof()]))

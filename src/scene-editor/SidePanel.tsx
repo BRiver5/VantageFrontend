@@ -26,15 +26,17 @@ type Props = {
   patchProps: PatchProps
   flash: (t: string) => void
   setError: (e: string | null) => void
+  /** свои вкладки «Карта / Сценарий»; false — вкладки снаружи */
+  tabs?: boolean
 }
 
-export function SidePanel({ map, roomId, mapId, side, setSide, eyes, setEyes, creatureRefs, change, save, patchProps, flash, setError }: Props) {
+export function SidePanel({ map, roomId, mapId, side, setSide, eyes, setEyes, creatureRefs, change, save, patchProps, flash, setError, tabs = true }: Props) {
   const g = map.grid
   const bg = map.layers.find((l) => l.kind === 'background')
   const heroTokens = map.tokens.filter((t) => t.character_id)
   return (
     <>
-      <nav className="me-tabs is-top">
+      {tabs && <nav className="me-tabs is-top">
         <button type="button" className={side === 'map' ? 'is-on' : ''} onClick={() => setSide('map')}>
           Карта
         </button>
@@ -42,7 +44,7 @@ export function SidePanel({ map, roomId, mapId, side, setSide, eyes, setEyes, cr
           Сценарий
           {(map.triggers?.length ?? 0) + (map.spawns?.length ?? 0) > 0 && <i>{(map.triggers?.length ?? 0) + (map.spawns?.length ?? 0)}</i>}
         </button>
-      </nav>
+      </nav>}
       {side === 'script' ? (
         <>
           <TriggersPanel
