@@ -35,8 +35,10 @@ export interface BiomeSet extends Omit<BiomeInfo, 'pack_id' | 'assets_count'> {
 
 let list: Promise<BiomeInfo[]> | null = null
 export function listBiomes(): Promise<BiomeInfo[]> {
-  list ??= request<{ items: BiomeInfo[] }>('/assets/biomes').then(
-    (r) => r?.items ?? [],
+  // паки биомов с видимостью members: без токена сервер отдаёт пустой список
+  list ??= request<{ items: BiomeInfo[] }>('/assets/biomes', { auth: 'optional' }).then(
+    // пустой ответ не кешируем: после входа список запросится заново
+    (r) => (r?.items?.length ? r.items : ((list = null), [])),
     // сервер без /assets/biomes (старая версия) — те же биомы из паков и поиска ассетов
     () => packBiomes().then((l) => l.map((b) => b.info)).catch(() => ((list = null), [])),
   )
@@ -47,7 +49,7 @@ const sets = new Map<string, Promise<BiomeSet | null>>()
 export function loadBiome(id: string): Promise<BiomeSet | null> {
   let p = sets.get(id)
   if (!p) {
-    p = request<BiomeSet>(`/assets/biomes/${encodeURIComponent(id)}`)
+    p = request<BiomeSet>(`/assets/biomes/${encodeURIComponent(id)}`, { auth: 'optional' })
       .catch(() => setFromPack(id))
       .catch(() => null)
       .then((r) => {
