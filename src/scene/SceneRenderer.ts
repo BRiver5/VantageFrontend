@@ -17,6 +17,20 @@ export type SceneView = { x: number; y: number; k: number }
 
 type Swaying = { sprite: Sprite; base: number; phase: number }
 
+/**
+ * В разработке картинки сервера (…/media/…) берём через прокси Vite с того же адреса: сервер разрешает
+ * CORS только своим доменам, а WebGL без CORS картинку не примет. В сборке — как есть.
+ */
+export function textureUrl(url: string, dev = import.meta.env.DEV, origin = typeof location === 'undefined' ? '' : location.origin): string {
+  if (!dev) return url
+  try {
+    const u = new URL(url, origin || 'http://localhost')
+    return u.origin !== origin && u.pathname.startsWith('/media/') ? `${u.pathname}${u.search}` : url
+  } catch {
+    return url
+  }
+}
+
 const hex = (c: string | null | undefined, fallback = 0xffffff): number => {
   if (!c) return fallback
   const m = /^#?([0-9a-f]{6})$/i.exec(c.trim())
@@ -73,7 +87,7 @@ export class SceneRenderer {
     const have = this.textures.get(url)
     if (have) return have
     if (!this.loading.has(url)) {
-      const p = Assets.load<Texture>({ src: url, parser: 'loadTextures', data: { crossOrigin: 'anonymous' } })
+      const p = Assets.load<Texture>({ src: textureUrl(url), parser: 'loadTextures', data: { crossOrigin: 'anonymous' } })
         .then((t) => {
           t.source.addressMode = 'repeat'
           t.source.style.update()

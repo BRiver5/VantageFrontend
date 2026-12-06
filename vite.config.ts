@@ -12,6 +12,11 @@ const proxy = {
     // WebSocket комнат (/api/rooms/{id}/ws) идёт тем же прокси
     ws: true,
   },
+  // картинки ассетов (/media/...) — тем же прокси: WebGL берёт их только с CORS, а с того же адреса CORS не нужен
+  '/media': {
+    target: API_TARGET,
+    changeOrigin: true,
+  },
 }
 
 // https://vite.dev/config/
