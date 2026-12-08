@@ -777,10 +777,16 @@
 /* кнопки поверх картинки: под ними картинка притемнена и чуть размыта (свой фон и подсветка
    при наведении остаются как есть — затемняется только то, что за кнопкой) */
 .gen-page:has(> .gen-backdrop)
-  :is(.it-btn, .it-icon-btn, .it-seg, .gen-preset-pill, .gen-chip, .gen-like-off, .gen-nav-btn, .gen-group-tab, .gen-search input, .gen-letter input) {
+  :is(.it-btn, .it-icon-btn, .it-seg, .gen-preset-pill, .gen-chip, .gen-like-off, .gen-nav-btn, .gen-group-tab, .gen-search, .gen-letter input) {
   -webkit-backdrop-filter: blur(3px) brightness(0.45);
   backdrop-filter: blur(3px) brightness(0.45);
 }
+/* наборы и поиск поверх картинки — без обводки: хватает затемнения под ними */
+.gen-page:has(> .gen-backdrop) :is(.gen-preset-pill, .gen-search) {
+  border-color: transparent;
+}
+.gen-page:has(> .gen-backdrop) .gen-preset-pill:hover { border-color: transparent; }
+.gen-page:has(> .gen-backdrop) .gen-search:focus-within { border-color: transparent; box-shadow: inset 0 -2px 0 rgb(var(--gold-3-rgb) / 0.7); }
 /* блоки с текстом поверх картинки: мягкая полупрозрачная подложка — прямые углы, без рамок */
 .gen-page:has(> .gen-backdrop)
   :is(.gen-sec-tile, .gen-cat-head, .gen-tile, .gen-view-head, .gen-card, .gen-view-side, .gen-similar,
