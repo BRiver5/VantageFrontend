@@ -15,7 +15,7 @@ const PAD_PX = 3 * MM
 function contentBottom(block: HTMLElement): number {
   let max = 0
   for (const el of Array.from(block.querySelectorAll<HTMLElement>('*'))) {
-    if (el.classList.contains('ps-box') || el.closest('.ps-slot-tools')) continue
+    if (el.classList.contains('ps-box') || el.classList.contains('ps-fill') || el.closest('.ps-slot-tools')) continue
     max = Math.max(max, el.getBoundingClientRect().bottom)
   }
   return max

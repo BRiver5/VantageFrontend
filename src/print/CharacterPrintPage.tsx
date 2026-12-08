@@ -20,6 +20,8 @@ import {
   ChevronLeft,
   EyeOff,
   GripVertical,
+  Minus,
+  Rows3,
   Loader2,
   Plus,
   Printer,
@@ -47,9 +49,12 @@ import { usePrintData, usePrintDocument, type PrintData } from './usePrintData'
 import { E } from './Editable'
 import { PrintEditContext } from './printEditContext'
 import {
+  addExtraRows,
   BLOCK_LABEL,
-  DEFAULT_LAYOUT,
+  DEFAULT_PREFS,
+  EXTRA_ROW_BLOCKS,
   hasSpill,
+  isDefaultPrefs,
   loadPrefs,
   moveBlock,
   nudgeBlock,
@@ -82,7 +87,7 @@ export default function CharacterPrintPage() {
       }),
     [id],
   )
-  const custom = Object.keys(prefs.edits).length > 0 || JSON.stringify(prefs.layout) !== JSON.stringify(DEFAULT_LAYOUT)
+  const custom = !isDefaultPrefs(prefs)
   const editCtx = useMemo(
     () => ({
       editing,
@@ -100,7 +105,7 @@ export default function CharacterPrintPage() {
         </Link>
         <span className="ps-toolbar-hint">
           {editing
-            ? 'Щёлкните по тексту, чтобы поправить. Блоки первой страницы тащите за ⋮⋮ или двигайте стрелками.'
+            ? 'Щёлкните по тексту, чтобы поправить. Блоки первой страницы тащите за ⋮⋮ или двигайте стрелками; «+ строка» добавляет пустые строки для записи.'
             : 'A4, книжная ориентация. В окне печати можно выбрать «Сохранить как PDF».'}
         </span>
         <button type="button" className={`cw-mini-btn${editing ? ' is-on' : ''}`} onClick={() => setEditing((e) => !e)} aria-pressed={editing}>
@@ -112,7 +117,7 @@ export default function CharacterPrintPage() {
             className="cw-mini-btn"
             title="Вернуть исходный текст и расстановку"
             onClick={() => {
-              if (window.confirm('Сбросить все правки текста и расстановку блоков?')) update(() => ({ layout: DEFAULT_LAYOUT, edits: {} }))
+              if (window.confirm('Сбросить все правки текста, добавленные строки и расстановку блоков?')) update(() => DEFAULT_PREFS)
             }}
           >
             <RotateCcw aria-hidden="true" /> сбросить
@@ -124,6 +129,17 @@ export default function CharacterPrintPage() {
         <button type="button" className="cs-btn" onClick={() => window.print()} disabled={!ready}>
           <Printer aria-hidden="true" /> Печать
         </button>
+        {editing && (
+          <button
+            type="button"
+            className={`cw-mini-btn${prefs.lined ? ' is-on' : ''}`}
+            aria-pressed={prefs.lined}
+            title="Расчертить свободное место внизу блоков линиями для записи"
+            onClick={() => update((p) => ({ ...p, lined: !p.lined }))}
+          >
+            <Rows3 aria-hidden="true" /> линовка {prefs.lined ? 'вкл.' : 'выкл.'}
+          </button>
+        )}
         {editing && prefs.layout.hidden.length > 0 && (
           <div className="ps-hidden-list">
             Скрыто:
@@ -184,11 +200,13 @@ function Stat({ k, label, value }: { k: string; label: string; value: string }) 
   )
 }
 
-function Box({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
+function Box({ title, children, className = '', lined }: { title: string; children: ReactNode; className?: string; lined?: boolean }) {
   return (
     <section className={`ps-box ${className}`}>
       <h3 className="ps-box-title">{title}</h3>
       {children}
+      {/* свободное место внизу растянутого блока — линии для записи от руки */}
+      {lined && <div className="ps-fill" aria-hidden="true" />}
     </section>
   )
 }
@@ -236,25 +254,35 @@ function PrintSheet({
   const caster = info.classes.find((c) => c.is_caster)
   const flags = v.extras?.flags ?? []
   const race = [info.race.name, info.subrace?.name].filter((x) => x && x !== '—').join(', ')
-  const looks = [
-    ['Пол', info.gender],
-    ['Возраст', info.age != null ? String(info.age) : ''],
-    ['Рост', info.height],
-    ['Вес', info.weight],
-    ['Глаза', info.eyes],
-    ['Кожа', info.skin],
-    ['Волосы', info.hair],
-  ].filter(([, x]) => x && String(x).trim()) as [string, string][]
+  // все поля внешности — и пустые: на бумаге это линия, чтобы вписать от руки
+  const looks = (
+    [
+      ['Пол', info.gender],
+      ['Возраст', info.age != null ? String(info.age) : ''],
+      ['Рост', info.height],
+      ['Вес', info.weight],
+      ['Глаза', info.eyes],
+      ['Кожа', info.skin],
+      ['Волосы', info.hair],
+    ] as [string, string | null | undefined][]
+  ).map(([label, x]) => [label, x && String(x).trim() !== '-' ? String(x).trim() : ''] as [string, string])
   const p = v.personality
   const hasStory = !!(v.backstory.trim() || v.notes.trim())
   const hasSpells = sc.is_spellcaster || levels.length > 0
   const layout = prefs.layout
+  const extra = (b: BlockId) => Array.from({ length: prefs.extra[b] ?? 0 }, (_, i) => i)
+  const lined = prefs.lined
 
   // строки умений: сами умения и (последней строкой) «Помнить за столом»
-  const featureRows = flags.length ? [...features.map((f) => ({ f })), { flags: true as const }] : features.map((f) => ({ f }))
+  type FeatureRow = { f: (typeof features)[number] } | { flags: true } | { extra: number }
+  const featureRows: FeatureRow[] = [
+    ...features.map((f) => ({ f })),
+    ...(flags.length ? [{ flags: true as const }] : []),
+    ...extra('features').map((n) => ({ extra: n })),
+  ]
 
   const colsRef = useRef<HTMLDivElement>(null)
-  const spill = usePageSpill(colsRef, [layout, prefs.edits, data])
+  const spill = usePageSpill(colsRef, [layout, prefs.edits, prefs.extra, prefs.lined, data])
   const measuring = spill === null
   const sp: Spill = spill ?? { keep: {}, whole: [] }
 
@@ -330,7 +358,7 @@ function PrintSheet({
       </div>
     ),
     profs: () => (
-      <Box title="Владения и языки">
+      <Box title="Владения и языки" lined={lined}>
         <dl className="ps-profs">
           {(
             [
@@ -345,6 +373,11 @@ function PrintSheet({
               <dd>
                 <E k={`prof.${key}`} text={list.length ? list.join(', ') : '—'} multiline />
               </dd>
+            </div>
+          ))}
+          {extra('profs').map((n) => (
+            <div key={`x${n}`} className="ps-extra-row">
+              <E k={`prof.x${n}`} text="" multiline />
             </div>
           ))}
         </dl>
@@ -392,7 +425,7 @@ function PrintSheet({
       </div>
     ),
     attacks: (part) => (
-      <Box title={title('Атаки и заклинания', part)}>
+      <Box title={title('Атаки и заклинания', part)} lined={lined && !part.cont}>
         <table className="ps-table">
           <thead>
             <tr>
@@ -402,30 +435,44 @@ function PrintSheet({
             </tr>
           </thead>
           <tbody>
-            {slice(attacks, part).map((a) => (
-              <tr key={a.key} data-item="">
+            {slice([...attacks.map((a) => ({ a })), ...extra('attacks').map((n) => ({ n }))], part).map((row) =>
+              'n' in row ? (
+                <tr key={`x${row.n}`} data-item="" className="ps-extra-row">
+                  <td>
+                    <E k={`atk.x${row.n}.name`} text="" />
+                  </td>
+                  <td>
+                    <E k={`atk.x${row.n}.bonus`} text="" />
+                  </td>
+                  <td>
+                    <E k={`atk.x${row.n}.dmg`} text="" />
+                  </td>
+                </tr>
+              ) : (
+              <tr key={row.a.key} data-item="">
                 <td>
-                  <E k={`atk.${a.key}.name`} text={a.name + (a.range ? ` · ${a.range}` : '')} />
+                  <E k={`atk.${row.a.key}.name`} text={row.a.name + (row.a.range ? ` · ${row.a.range}` : '')} />
                 </td>
                 <td>
-                  <E k={`atk.${a.key}.bonus`} text={signed(a.attack_bonus)} />
+                  <E k={`atk.${row.a.key}.bonus`} text={signed(row.a.attack_bonus)} />
                 </td>
                 <td>
                   <E
-                    k={`atk.${a.key}.dmg`}
-                    text={`${ruDice(a.damage)} ${a.damage_type}${a.versatile ? ` (${ruDice(a.versatile)} двумя руками)` : ''}`}
+                    k={`atk.${row.a.key}.dmg`}
+                    text={`${ruDice(row.a.damage)} ${row.a.damage_type}${row.a.versatile ? ` (${ruDice(row.a.versatile)} двумя руками)` : ''}`}
                     multiline
                   />
                 </td>
               </tr>
-            ))}
+              ),
+            )}
           </tbody>
         </table>
         {!part.cont && (v.extras?.perAction ?? 1) > 1 && <p className="ps-note">Атак за действие «Атака»: {v.extras?.perAction}</p>}
       </Box>
     ),
     equipment: (part) => (
-      <Box title={title('Снаряжение', part)}>
+      <Box title={title('Снаряжение', part)} lined={lined && !part.cont} className="ps-equipment">
         {!part.cont && (
           <div className="ps-coins">
             {COINS.map((c) => (
@@ -439,14 +486,20 @@ function PrintSheet({
           </div>
         )}
         <ul className={`ps-items${part.cont ? ' is-cont' : ''}`}>
-          {slice(
-            items.map((it, i) => ({ it, i })),
-            part,
-          ).map(({ it, i }) => (
-            <li key={i} data-item="">
-              <E k={`item.${i}`} text={`${it.name}${it.qty > 1 ? ` ×${it.qty}` : ''}${it.marks ? ` (${it.marks})` : ''}`} />
-            </li>
-          ))}
+          {slice([...items.map((it, i) => ({ it, i })), ...extra('equipment').map((n) => ({ n }))], part).map((row) =>
+            'n' in row ? (
+              <li key={`x${row.n}`} data-item="" className="ps-extra-row">
+                <E k={`item.x${row.n}`} text="" />
+              </li>
+            ) : (
+              <li key={row.i} data-item="">
+                <E
+                  k={`item.${row.i}`}
+                  text={`${row.it.name}${row.it.qty > 1 ? ` ×${row.it.qty}` : ''}${row.it.marks ? ` (${row.it.marks})` : ''}`}
+                />
+              </li>
+            ),
+          )}
         </ul>
       </Box>
     ),
@@ -469,10 +522,23 @@ function PrintSheet({
         ))}
       </Box>
     ),
+    looks: () => (
+      <Box title="Внешность" className="ps-looks-box">
+        <div className="ps-looks">
+          {looks.map(([label, val]) => (
+            <Field key={label} k={`look.${label}`} label={label} value={val} />
+          ))}
+        </div>
+      </Box>
+    ),
     features: (part) => (
-      <Box title={title('Умения и особенности', part)} className="ps-features">
+      <Box title={title('Умения и особенности', part)} className="ps-features" lined={lined && !part.cont}>
         {slice(featureRows, part).map((row) =>
-          'flags' in row ? (
+          'extra' in row ? (
+            <p key={`x${row.extra}`} data-item="" className="ps-extra-row">
+              <E k={`feat.x${row.extra}`} text="" multiline />
+            </p>
+          ) : 'flags' in row ? (
             <div key="flags" data-item="">
               <h4 className="ps-sub">Помнить за столом</h4>
               <ul className="ps-flags">
@@ -580,6 +646,18 @@ function PrintSheet({
                       <Icon aria-hidden="true" />
                     </button>
                   ))}
+                  {EXTRA_ROW_BLOCKS.includes(b) && (
+                    <>
+                      <button type="button" title="Добавить пустую строку" aria-label={`Добавить строку: ${BLOCK_LABEL[b]}`} onClick={() => update((pr) => addExtraRows(pr, b, 1))}>
+                        <Plus aria-hidden="true" />
+                      </button>
+                      {(prefs.extra[b] ?? 0) > 0 && (
+                        <button type="button" title="Убрать добавленную строку" aria-label={`Убрать строку: ${BLOCK_LABEL[b]}`} onClick={() => update((pr) => addExtraRows(pr, b, -1))}>
+                          <Minus aria-hidden="true" />
+                        </button>
+                      )}
+                    </>
+                  )}
                   <button type="button" title="Скрыть блок" aria-label={`Скрыть: ${BLOCK_LABEL[b]}`} onClick={() => update((pr) => ({ ...pr, layout: setHidden(pr.layout, b, true) }))}>
                     <EyeOff aria-hidden="true" />
                   </button>
@@ -689,16 +767,9 @@ function PrintSheet({
         </section>
       )}
 
-      {/* ---------- страница 3: внешность, предыстория, заметки ---------- */}
-      {(hasStory || looks.length > 0) && (
+      {/* ---------- страница 3: предыстория и заметки ---------- */}
+      {hasStory && (
         <section className="ps-page ps-page--break">
-          {looks.length > 0 && (
-            <div className="ps-head-grid ps-looks">
-              {looks.map(([label, val]) => (
-                <Field key={label} k={`look.${label}`} label={label} value={String(val)} />
-              ))}
-            </div>
-          )}
           {v.backstory.trim() && (
             <Box title="Предыстория персонажа">
               <div className="ps-prose">

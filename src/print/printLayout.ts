@@ -4,7 +4,7 @@
  * печать по ссылке ничего не пишет на сервер.
  */
 
-export type BlockId = 'abilities' | 'passive' | 'profs' | 'combat' | 'attacks' | 'equipment' | 'persona' | 'features'
+export type BlockId = 'abilities' | 'passive' | 'profs' | 'combat' | 'attacks' | 'equipment' | 'persona' | 'looks' | 'features'
 
 export const BLOCK_LABEL: Record<BlockId, string> = {
   abilities: 'Характеристики, спасброски, навыки',
@@ -14,6 +14,7 @@ export const BLOCK_LABEL: Record<BlockId, string> = {
   attacks: 'Атаки и заклинания',
   equipment: 'Снаряжение',
   persona: 'Личность',
+  looks: 'Внешность',
   features: 'Умения и особенности',
 }
 
@@ -29,7 +30,7 @@ export const DEFAULT_LAYOUT: PrintLayout = {
   cols: [
     ['abilities', 'passive', 'profs'],
     ['combat', 'attacks', 'equipment'],
-    ['persona', 'features'],
+    ['persona', 'looks', 'features'],
   ],
   hidden: [],
 }
@@ -48,11 +49,13 @@ export function normalizeLayout(raw: unknown): PrintLayout {
     }),
   )
   const hidden = (Array.isArray(r.hidden) ? r.hidden : []).filter((b: unknown): b is BlockId => typeof b === 'string' && seen.has(b as BlockId))
-  // блоки, которых нет в сохранённом (новые) — на их место по умолчанию
+  // блоки, которых нет в сохранённом (новые) — на их место по умолчанию: после соседа сверху
   for (const b of ALL_BLOCKS) {
     if (seen.has(b)) continue
     const ci = DEFAULT_LAYOUT.cols.findIndex((c) => c.includes(b))
-    cols[ci].push(b)
+    const def = DEFAULT_LAYOUT.cols[ci]
+    const prev = def.slice(0, def.indexOf(b)).reverse().find((x) => cols[ci].includes(x))
+    cols[ci].splice(prev ? cols[ci].indexOf(prev) + 1 : 0, 0, b)
   }
   return { cols, hidden }
 }
@@ -118,9 +121,36 @@ export function withEdit(edits: PrintEdits, key: string, original: string, text:
 
 /* ---------- хранение ---------- */
 
+/** Блоки, в которые можно добавить пустые строки для записи */
+export const EXTRA_ROW_BLOCKS: BlockId[] = ['equipment', 'attacks', 'features', 'profs']
+export const MAX_EXTRA_ROWS = 40
+
 export interface PrintPrefs {
   layout: PrintLayout
   edits: PrintEdits
+  /** добавленные пустые строки по блокам */
+  extra: Partial<Record<BlockId, number>>
+  /** линовать свободное место внизу блоков */
+  lined: boolean
+}
+
+export const DEFAULT_PREFS: PrintPrefs = { layout: DEFAULT_LAYOUT, edits: {}, extra: {}, lined: true }
+
+export function isDefaultPrefs(p: PrintPrefs): boolean {
+  return (
+    !Object.keys(p.edits).length &&
+    !Object.values(p.extra).some((n) => n) &&
+    p.lined &&
+    JSON.stringify(p.layout) === JSON.stringify(DEFAULT_LAYOUT)
+  )
+}
+
+export function addExtraRows(p: PrintPrefs, id: BlockId, delta: number): PrintPrefs {
+  const n = Math.max(0, Math.min(MAX_EXTRA_ROWS, (p.extra[id] ?? 0) + delta))
+  const extra = { ...p.extra }
+  if (n) extra[id] = n
+  else delete extra[id]
+  return { ...p, extra }
 }
 
 const storageKey = (id: string) => `vantage.print.v1.${id}`
@@ -132,16 +162,20 @@ export function loadPrefs(id: string): PrintPrefs {
     for (const [k, v] of Object.entries(raw?.edits ?? {})) {
       if (v && typeof v.from === 'string' && typeof v.to === 'string') edits[k] = v
     }
-    return { layout: normalizeLayout(raw?.layout), edits }
+    const extra: PrintPrefs['extra'] = {}
+    for (const b of EXTRA_ROW_BLOCKS) {
+      const n = Number(raw?.extra?.[b])
+      if (Number.isInteger(n) && n > 0) extra[b] = Math.min(n, MAX_EXTRA_ROWS)
+    }
+    return { layout: normalizeLayout(raw?.layout), edits, extra, lined: raw?.lined !== false }
   } catch {
-    return { layout: clone(DEFAULT_LAYOUT), edits: {} }
+    return { ...DEFAULT_PREFS, layout: clone(DEFAULT_LAYOUT) }
   }
 }
 
 export function savePrefs(id: string, prefs: PrintPrefs): void {
   try {
-    const empty = !Object.keys(prefs.edits).length && JSON.stringify(prefs.layout) === JSON.stringify(DEFAULT_LAYOUT)
-    if (empty) localStorage.removeItem(storageKey(id))
+    if (isDefaultPrefs(prefs)) localStorage.removeItem(storageKey(id))
     else localStorage.setItem(storageKey(id), JSON.stringify(prefs))
   } catch {
     /* переполненное хранилище — правки просто не запомнятся */

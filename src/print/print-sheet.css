@@ -583,8 +583,12 @@
 /* ---------- страница истории ---------- */
 
 .ps-looks {
-  grid-template-columns: repeat(7, 1fr);
-  margin-bottom: 4mm;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17mm, 1fr));
+  gap: 1.5mm 2.5mm;
+}
+.ps-looks .ps-field-value {
+  font-size: 7.5pt;
 }
 .ps-page--break > .ps-box + .ps-box {
   margin-top: 3mm;
@@ -725,6 +729,52 @@
 .ps-slot.is-last > .ps-box {
   flex: 1 0 auto;
 }
+/* растянутый блок: свободное место внизу — линии для записи от руки */
+.ps-slot.is-last > .ps-box {
+  display: flex;
+  flex-direction: column;
+}
+.ps-fill {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 0.5mm;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(4.2mm - 0.25mm),
+    var(--ps-hair) calc(4.2mm - 0.25mm),
+    var(--ps-hair) 4.2mm
+  );
+}
+/* у снаряжения две колонки — и линии делятся пополам */
+.ps-equipment > .ps-fill {
+  background:
+    linear-gradient(var(--ps-hair), var(--ps-hair)) center / 0.15mm 100% no-repeat,
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(4.2mm - 0.25mm),
+      var(--ps-hair) calc(4.2mm - 0.25mm),
+      var(--ps-hair) 4.2mm
+    );
+}
+/* добавленные пустые строки */
+.ps-extra-row {
+  min-height: 4.2mm;
+}
+p.ps-extra-row,
+.ps-profs .ps-extra-row {
+  border-bottom: 0.15mm solid var(--ps-hair);
+  margin-bottom: 0.6mm;
+}
+.ps-table tr.ps-extra-row td {
+  height: 4.6mm;
+}
+.ps-extra-row .ps-editable {
+  display: block;
+  min-height: 1.2em;
+}
+
 .ps-combat {
   display: flex;
   flex-direction: column;
