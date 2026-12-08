@@ -2,19 +2,48 @@
  * Избранное: один список на всё приложение. Гость хранит звёздочки в браузере; вошедший — в
  * аккаунте (сервер), а гостевые при входе один раз переносятся туда. Кнопка меняет список сразу,
  * ошибка сервера откатывает изменение.
+ *
+ * Подборки («Заклинания для Мерлина») — только в аккаунте и лежат поверх звёздочек: запись,
+ * положенная в подборку, сама попадает в избранное, а снятая звёздочка убирает её из всех подборок.
+ * Убрать из подборки — звёздочка остаётся.
  */
 import { useSyncExternalStore } from 'react'
-import { deleteFavorite, importFavorites, listFavorites, putFavorite, type Favorite, type FavoriteMeta } from '../api/userContent'
+import {
+  copyCollection,
+  createCollection as apiCreateCollection,
+  deleteCollection,
+  deleteCollectionItem,
+  deleteFavorite,
+  importFavorites,
+  listCollections,
+  listFavorites,
+  putCollectionItem,
+  putFavorite,
+  updateCollection,
+  type Favorite,
+  type FavoriteCollection,
+  type FavoriteMeta,
+} from '../api/userContent'
 
-export type { Favorite, FavoriteMeta }
+export type { Favorite, FavoriteCollection, FavoriteMeta }
 
-type State = { items: Favorite[]; account: boolean; loading: boolean; error: string | null }
+type State = {
+  items: Favorite[]
+  account: boolean
+  loading: boolean
+  error: string | null
+  collections: FavoriteCollection[]
+  /** подборки загружены (вошли, сервер их знает) */
+  collectionsReady: boolean
+}
 
 const LOCAL_KEY = 'vantage.favorites.v1'
 const MAX_LOCAL = 500
 
-let state: State = { items: readLocal(), account: false, loading: false, error: null }
+let state: State = { items: readLocal(), account: false, loading: false, error: null, collections: [], collectionsReady: false }
 const listeners = new Set<() => void>()
+/** чей список сейчас загружен: вход и выход — FavoritesSync */
+let syncedFor: string | null | undefined
 
 function emit(next: Partial<State>) {
   state = { ...state, ...next }
@@ -49,6 +78,39 @@ export function toggled(items: Favorite[], kind: string, refId: string, meta: Fa
   return [{ kind, ref_id: refId, title: meta.title, subtitle: meta.subtitle, image: meta.image, added_at: now.toISOString() }, ...items]
 }
 
+const newFavorite = (kind: string, refId: string, meta: FavoriteMeta, now = new Date()): Favorite => ({
+  kind,
+  ref_id: refId,
+  title: meta.title,
+  subtitle: meta.subtitle,
+  image: meta.image,
+  added_at: now.toISOString(),
+})
+
+/** Положить запись наверх подборки; уже лежащая остаётся на месте (как на сервере) */
+export function withCollectionItem(cols: FavoriteCollection[], id: string, fav: Favorite): FavoriteCollection[] {
+  const key = favKey(fav.kind, fav.ref_id)
+  return cols.map((c) => {
+    if (c.id !== id) return c
+    if (c.items.some((f) => favKey(f.kind, f.ref_id) === key)) return c
+    return { ...c, items: [fav, ...c.items] }
+  })
+}
+
+/** Убрать запись из одной подборки (id) или из всех */
+export function withoutCollectionItem(cols: FavoriteCollection[], kind: string, refId: string, id?: string): FavoriteCollection[] {
+  const key = favKey(kind, refId)
+  return cols.map((c) => ((id && c.id !== id) || !c.items.some((f) => favKey(f.kind, f.ref_id) === key) ? c : { ...c, items: c.items.filter((f) => favKey(f.kind, f.ref_id) !== key) }))
+}
+
+/** id подборок, где лежит запись */
+export function collectionsWith(cols: FavoriteCollection[], kind: string, refId: string): Set<string> {
+  const key = favKey(kind, refId)
+  return new Set(cols.filter((c) => c.items.some((f) => favKey(f.kind, f.ref_id) === key)).map((c) => c.id))
+}
+
+const errText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
+
 export function isFavorite(kind: string, refId: string | undefined | null): boolean {
   if (!refId) return false
   const key = favKey(kind, refId)
@@ -57,9 +119,11 @@ export function isFavorite(kind: string, refId: string | undefined | null): bool
 
 export async function toggleFavorite(kind: string, refId: string, meta: FavoriteMeta): Promise<void> {
   const before = state.items
+  const beforeCols = state.collections
   const adding = !isFavorite(kind, refId)
   const items = toggled(before, kind, refId, meta)
-  emit({ items, error: null })
+  // снятая звёздочка уходит и из подборок — сервер делает то же
+  emit({ items, error: null, collections: adding ? beforeCols : withoutCollectionItem(beforeCols, kind, refId) })
   if (!state.account) {
     writeLocal(items)
     return
@@ -68,20 +132,105 @@ export async function toggleFavorite(kind: string, refId: string, meta: Favorite
     if (adding) await putFavorite(kind, refId, meta)
     else await deleteFavorite(kind, refId)
   } catch (e) {
-    emit({ items: before, error: e instanceof Error ? e.message : 'Не удалось сохранить избранное' })
+    emit({ items: before, collections: beforeCols, error: errText(e, 'Не удалось сохранить избранное') })
+  }
+}
+
+/* ---------- подборки ---------- */
+
+function replaceCollection(col: FavoriteCollection) {
+  emit({ collections: state.collections.map((c) => (c.id === col.id ? col : c)) })
+}
+
+/** Звёздочка, поставленная сервером вместе с подборкой, — сразу и в списке */
+function starLocally(favs: Favorite[]) {
+  const have = new Set(state.items.map((f) => favKey(f.kind, f.ref_id)))
+  const fresh = favs.filter((f) => !have.has(favKey(f.kind, f.ref_id)))
+  if (fresh.length) emit({ items: [...fresh, ...state.items] })
+}
+
+/** Новая подборка; first — сразу положить запись (из меню звёздочки). Возвращает подборку или null */
+export async function createCollection(name: string, first?: { kind: string; refId: string; meta: FavoriteMeta }): Promise<FavoriteCollection | null> {
+  try {
+    const col = await apiCreateCollection(name, first ? [{ kind: first.kind, ref_id: first.refId, ...first.meta }] : [])
+    emit({ collections: [...state.collections, col], error: null })
+    starLocally(col.items)
+    return col
+  } catch (e) {
+    emit({ error: errText(e, 'Не удалось создать подборку') })
+    return null
+  }
+}
+
+export async function patchCollection(id: string, patch: { name?: string; description?: string; shared?: boolean }): Promise<boolean> {
+  const before = state.collections
+  emit({ collections: before.map((c) => (c.id === id ? { ...c, ...patch } : c)), error: null })
+  try {
+    replaceCollection(await updateCollection(id, patch))
+    return true
+  } catch (e) {
+    emit({ collections: before, error: errText(e, 'Не удалось изменить подборку') })
+    return false
+  }
+}
+
+export async function removeCollection(id: string): Promise<void> {
+  const before = state.collections
+  emit({ collections: before.filter((c) => c.id !== id), error: null })
+  try {
+    await deleteCollection(id)
+  } catch (e) {
+    emit({ collections: before, error: errText(e, 'Не удалось удалить подборку') })
+  }
+}
+
+/** Положить в подборку (и в избранное) или убрать из неё (звёздочка остаётся) */
+export async function toggleInCollection(id: string, kind: string, refId: string, meta: FavoriteMeta): Promise<void> {
+  const beforeCols = state.collections
+  const beforeItems = state.items
+  const adding = !collectionsWith(beforeCols, kind, refId).has(id)
+  const fav = newFavorite(kind, refId, meta)
+  emit({
+    collections: adding ? withCollectionItem(beforeCols, id, fav) : withoutCollectionItem(beforeCols, kind, refId, id),
+    items: adding && !isFavorite(kind, refId) ? [fav, ...beforeItems] : beforeItems,
+    error: null,
+  })
+  try {
+    if (adding) await putCollectionItem(id, kind, refId, meta)
+    else await deleteCollectionItem(id, kind, refId)
+  } catch (e) {
+    emit({ collections: beforeCols, items: beforeItems, error: errText(e, 'Не удалось изменить подборку') })
+  }
+}
+
+/** Копия чужой (открытой по ссылке) подборки к себе; её записи встают в избранное */
+export async function saveCollectionCopy(id: string): Promise<FavoriteCollection> {
+  const col = await copyCollection(id)
+  emit({ collections: [...state.collections, col] })
+  starLocally(col.items)
+  return col
+}
+
+async function loadCollections(userId: string) {
+  try {
+    const collections = await listCollections()
+    if (syncedFor === userId) emit({ collections, collectionsReady: true })
+  } catch {
+    // сервер без подборок (не обновлён) или сеть: просто без них
+    if (syncedFor === userId) emit({ collections: [], collectionsReady: false })
   }
 }
 
 /** Вход и выход: вызывает FavoritesSync при смене пользователя */
-let syncedFor: string | null | undefined
 export async function syncFavorites(userId: string | null): Promise<void> {
   if (syncedFor === userId) return
   syncedFor = userId
   if (!userId) {
-    emit({ items: readLocal(), account: false, loading: false, error: null })
+    emit({ items: readLocal(), account: false, loading: false, error: null, collections: [], collectionsReady: false })
     return
   }
   emit({ account: true, loading: true, error: null })
+  void loadCollections(userId)
   try {
     const local = readLocal()
     const items = local.length

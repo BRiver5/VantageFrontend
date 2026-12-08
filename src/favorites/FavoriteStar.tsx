@@ -4,6 +4,7 @@ import { Star } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { splitTitle } from '../api/text'
 import { syncFavorites, toggleFavorite, useIsFavorite, type FavoriteMeta } from './store'
+import { CollectionPicker } from './CollectionPicker'
 
 /** Что отметить: раздел, id и подпись для списка избранного */
 export type FavoriteTarget = { kind: string; id: string; title: string; subtitle?: string; image?: string | null }
@@ -15,8 +16,22 @@ function favoriteMeta(t: FavoriteTarget): FavoriteMeta {
   return { title: splitTitle(t.title).ru.slice(0, 200), subtitle: (t.subtitle ?? '').slice(0, 200), image: plainImage(t.image) }
 }
 
-/** Звёздочка «в избранное». compact — только значок (карточки, строки списков) */
+/**
+ * Звёздочка «в избранное». compact — только значок (карточки, строки списков). Полная (страница
+ * записи) — ещё и с меню «Добавить в подборку» для вошедших.
+ */
 export function FavoriteStar({ target, compact = false, className = '' }: { target: FavoriteTarget; compact?: boolean; className?: string }) {
+  const star = <StarButton target={target} compact={compact} className={className} />
+  if (compact) return star
+  return (
+    <span className="fav-star-group">
+      {star}
+      <CollectionPicker target={{ kind: target.kind, refId: target.id, meta: favoriteMeta(target) }} />
+    </span>
+  )
+}
+
+function StarButton({ target, compact, className }: { target: FavoriteTarget; compact: boolean; className: string }) {
   const on = useIsFavorite(target.kind, target.id)
   const label = on ? 'Убрать из избранного' : 'В избранное'
   const click = (e: MouseEvent) => {

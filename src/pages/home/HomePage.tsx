@@ -8,6 +8,7 @@ import type { Book, Setting } from '../../api'
 import { DieImage } from '../../dice/diceAssets'
 import { SearchBar } from '../../search/GlobalSearch'
 import { ContinueRoom } from '../../rooms/ContinueRoom'
+import { RecentStrip } from '../../recent/RecentList'
 import { LootBar } from './LootChips'
 import { BookHive } from './BookHive'
 import { LangFilter, useLangFilter } from '../../books/bookLang'
@@ -89,6 +90,7 @@ export function HomePage() {
           </div>
         </nav>
         <ContinueRoom />
+        <RecentStrip />
       </section>
 
       <section className="home-section" aria-label="Миры">

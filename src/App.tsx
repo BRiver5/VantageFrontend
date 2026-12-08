@@ -47,6 +47,7 @@ import EncounterPage from './tools/EncounterPage'
 import EncounterGuidePage from './tools/EncounterGuidePage'
 import GeneratorsPage from './tools/GeneratorsPage'
 import FavoritesPage from './favorites/FavoritesPage'
+import CollectionPage from './favorites/CollectionPage'
 import { FavoritesSync } from './favorites/FavoriteStar'
 import HomebrewPage from './homebrew/HomebrewPage'
 import HomebrewEditPage from './homebrew/HomebrewEditPage'
@@ -108,6 +109,7 @@ export default function App() {
             <Route path="/tools/generators" element={<GeneratorsPage />} />
             <Route path="/tools/generators/:genId" element={<GeneratorsPage />} />
             <Route path="/favorites" element={<FavoritesPage />} />
+            <Route path="/collections/:id" element={<CollectionPage />} />
             <Route path="/homebrew" element={<HomebrewPage />} />
             <Route path="/homebrew/new/:kind" element={<HomebrewEditPage />} />
             <Route path="/homebrew/:id/edit" element={<HomebrewEditPage />} />
