@@ -32,6 +32,7 @@ export function SubclassModal({ subDetails, draft, update, setSubDetails, closeS
             <FactChip>с {subDetails.level_available} уровня</FactChip>
           )}
           {subDetails.is_caster && <FactChip>заклинатель</FactChip>}
+          {subDetails.homebrew && <FactChip>своё</FactChip>}
         </>
       }
     >
@@ -41,6 +42,18 @@ export function SubclassModal({ subDetails, draft, update, setSubDetails, closeS
       {subDetails.description && (
         <ModalSection title="Описание">
           <RichText text={subDetails.description} />
+        </ModalSection>
+      )}
+      {!!subDetails.features_list?.length && (
+        <ModalSection title="Особенности">
+          {subDetails.features_list.map((f, i) => (
+            <p key={i} className="cw-dossier-desc">
+              <b>
+                {f.level ?? 1} ур. {f.name}.
+              </b>{' '}
+              {f.description}
+            </p>
+          ))}
         </ModalSection>
       )}
     </ChoiceModal>

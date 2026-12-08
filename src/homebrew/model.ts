@@ -3,9 +3,15 @@
  * чтобы трекер инициативы и комнаты брали его тем же путём, что и запись справочника.
  */
 import type { Creature, CreatureTrait } from '../api/types'
+import { DEFAULT_SKILLS } from '../types/character'
 import type {
+  AbilityShort,
   Homebrew,
+  HomebrewBackgroundData,
   HomebrewCreatureData,
+  HomebrewFeatData,
+  HomebrewRaceData,
+  HomebrewSubclassData,
   HomebrewDataByKind,
   HomebrewItemData,
   HomebrewKind,
@@ -17,7 +23,14 @@ export const KIND_LABEL: Record<HomebrewKind, { one: string; many: string; new: 
   creature: { one: 'Монстр', many: 'Монстры', new: 'Новый монстр' },
   spell: { one: 'Заклинание', many: 'Заклинания', new: 'Новое заклинание' },
   item: { one: 'Магический предмет', many: 'Предметы', new: 'Новый предмет' },
+  race: { one: 'Раса', many: 'Расы', new: 'Новая раса' },
+  subclass: { one: 'Подкласс', many: 'Подклассы', new: 'Новый подкласс' },
+  feat: { one: 'Черта', many: 'Черты', new: 'Новая черта' },
+  background: { one: 'Предыстория', many: 'Предыстории', new: 'Новая предыстория' },
 }
+
+/** Виды, которые можно выбрать в конструкторе героя */
+export const CHARACTER_KINDS = ['race', 'subclass', 'feat', 'background'] as const
 
 export const HOMEBREW_KINDS = Object.keys(KIND_LABEL) as HomebrewKind[]
 
@@ -33,6 +46,21 @@ export const ABILITIES = [
 ] as const
 
 export type AbilityKey = (typeof ABILITIES)[number][0]
+
+/** Характеристики героя ключами движка */
+export const HERO_ABILITIES: { key: AbilityShort; label: string; short: string }[] = [
+  { key: 'str', label: 'Сила', short: 'СИЛ' },
+  { key: 'dex', label: 'Ловкость', short: 'ЛОВ' },
+  { key: 'con', label: 'Телосложение', short: 'ТЕЛ' },
+  { key: 'int', label: 'Интеллект', short: 'ИНТ' },
+  { key: 'wis', label: 'Мудрость', short: 'МДР' },
+  { key: 'cha', label: 'Харизма', short: 'ХАР' },
+]
+export const heroAbilityLabel = (k: string) => HERO_ABILITIES.find((a) => a.key === k)?.label ?? k
+
+/** Навыки ключами движка — для владений расы и предыстории */
+export const SKILLS = DEFAULT_SKILLS.map((s) => ({ key: s.key, label: s.label }))
+export const skillLabel = (k: string) => SKILLS.find((s) => s.key === k)?.label ?? k
 
 export const SIZES = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'] as const
 export const SIZE_LABEL: Record<(typeof SIZES)[number], string> = {
@@ -132,6 +160,56 @@ export function emptyData<K extends HomebrewKind>(kind: K): HomebrewDataByKind[K
       cost_copper: null,
       image: null,
     },
+    race: {
+      name: '',
+      description: '',
+      image: null,
+      size: 'Medium',
+      speed: 30,
+      darkvision: 0,
+      ability_bonuses: {},
+      flexible_asi: false,
+      languages: ['Общий'],
+      language_choices: 0,
+      skill_proficiencies: [],
+      skill_choices: 0,
+      tool_proficiencies: [],
+      traits: [{ name: '', description: '' }],
+    },
+    subclass: {
+      name: '',
+      description: '',
+      image: null,
+      parent_class_id: '',
+      parent_class_name: '',
+      level_available: 3,
+      features: [{ level: 3, name: '', description: '' }],
+      spells: [],
+    },
+    feat: {
+      name: '',
+      description: '',
+      image: null,
+      prerequisite: '',
+      level_required: null,
+      category: 'general',
+      repeatable: false,
+      ability_options: [],
+    },
+    background: {
+      name: '',
+      description: '',
+      image: null,
+      skill_proficiencies: [],
+      tool_proficiencies: [],
+      languages: [],
+      equipment: '',
+      feature_name: '',
+      feature_description: '',
+      ability_options: [],
+      origin_feat_id: null,
+      origin_feat_name: null,
+    },
   }
   return byKind[kind]
 }
@@ -169,6 +247,46 @@ export function tidy<K extends HomebrewKind>(kind: K, data: HomebrewDataByKind[K
       description: s.description.trim(),
     } as HomebrewDataByKind[K]
   }
+  const list = (l: string[] | undefined) => (l ?? []).map((x) => x.trim()).filter(Boolean)
+  if (kind === 'race') {
+    const r = data as HomebrewRaceData
+    const bonuses = Object.fromEntries(Object.entries(r.ability_bonuses ?? {}).filter(([, v]) => v)) as HomebrewRaceData['ability_bonuses']
+    return { ...r, name: r.name.trim(), description: blank(r.description), languages: list(r.languages), tool_proficiencies: list(r.tool_proficiencies), ability_bonuses: bonuses, traits: traits(r.traits) } as HomebrewDataByKind[K]
+  }
+  if (kind === 'subclass') {
+    const sc = data as HomebrewSubclassData
+    return {
+      ...sc,
+      name: sc.name.trim(),
+      description: blank(sc.description),
+      features: sc.features
+        .map((f) => ({ level: f.level, name: f.name.trim(), description: f.description.trim() }))
+        .filter((f) => f.name || f.description)
+        .map((f) => ({ ...f, name: f.name || 'Без названия' }))
+        .sort((a, b) => a.level - b.level),
+      spells: sc.spells.map((x) => ({ level: x.level, name: x.name.trim() })).filter((x) => x.name),
+    } as HomebrewDataByKind[K]
+  }
+  if (kind === 'feat') {
+    const f = data as HomebrewFeatData
+    return { ...f, name: f.name.trim(), description: f.description.trim(), prerequisite: blank(f.prerequisite) } as HomebrewDataByKind[K]
+  }
+  if (kind === 'background') {
+    const b = data as HomebrewBackgroundData
+    return {
+      ...b,
+      name: b.name.trim(),
+      description: blank(b.description),
+      equipment: blank(b.equipment),
+      feature_name: blank(b.feature_name),
+      feature_description: blank(b.feature_description),
+      languages: list(b.languages),
+      tool_proficiencies: list(b.tool_proficiencies),
+      // повышение 2024 — ровно три характеристики, иначе без него
+      ability_options: b.ability_options.length === 3 ? b.ability_options : [],
+      origin_feat_name: b.origin_feat_id ? b.origin_feat_name : null,
+    } as HomebrewDataByKind[K]
+  }
   const it = data as HomebrewItemData
   return { ...it, name: it.name.trim(), attunement_by: it.attunement_required ? blank(it.attunement_by) : null, description: it.description.trim() } as HomebrewDataByKind[K]
 }
@@ -182,6 +300,22 @@ export function subtitleOf(h: Homebrew): string {
   if (h.kind === 'spell') {
     const d = h.data
     return [d.spell_level === 0 ? 'Заговор' : `${d.spell_level} круг`, d.school].filter(Boolean).join(' · ')
+  }
+  if (h.kind === 'race') {
+    const d = h.data
+    return [SIZE_LABEL[d.size] ?? d.size, `скорость ${d.speed} фт.`, d.darkvision ? `тёмное зрение ${d.darkvision} фт.` : null].filter(Boolean).join(' · ')
+  }
+  if (h.kind === 'subclass') {
+    const d = h.data
+    return [d.parent_class_name || 'Подкласс', `с ${d.level_available} уровня`].join(' · ')
+  }
+  if (h.kind === 'feat') {
+    const d = h.data
+    return [d.category === 'origin' ? 'Черта происхождения' : 'Черта', d.prerequisite].filter(Boolean).join(' · ')
+  }
+  if (h.kind === 'background') {
+    const d = h.data
+    return ['Предыстория', d.skill_proficiencies.map(skillLabel).join(', ')].filter(Boolean).join(' · ')
   }
   const d = h.data
   return [d.item_type, d.rarity, d.attunement_required ? 'настройка' : null].filter(Boolean).join(' · ')

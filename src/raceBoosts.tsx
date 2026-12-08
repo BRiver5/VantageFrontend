@@ -26,11 +26,19 @@ function asiSentence(text: string): string {
 }
 
 export function boostInfo(
-  race: { increase_ability_scores?: Record<string, number> | null; description?: string | null; traits?: string | null },
+  race: {
+    increase_ability_scores?: Record<string, number> | null
+    description?: string | null
+    traits?: string | null
+    /** выборы происхождения с сервера (у своей расы — единственный источник «+2/+1 на выбор») */
+    origin?: { ability_patterns?: number[][] | null } | null
+  },
   hasSubraces = false,
 ): BoostInfo {
   const list = Object.entries(race.increase_ability_scores ?? {}).filter(([, v]) => v) as [string, number][]
   if (list.length > 0) return { kind: 'fixed', list }
+  const patterns = race.origin?.ability_patterns
+  if (patterns?.length) return { kind: 'choice', variants: patterns }
 
   const raw = `${race.traits ?? ''} ${race.description ?? ''}`
   const text = asiSentence(/<[a-z!/]/i.test(raw) ? htmlToText(raw) : raw).replace(/\s+/g, ' ')

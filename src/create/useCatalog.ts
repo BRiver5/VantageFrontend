@@ -1,9 +1,28 @@
 /** Загрузка списков каталога для шагов визарда. */
 import { useEffect, useState } from 'react'
-import { fetchAll, getBookMap, getSubraces } from '../api'
-import type { BookMap, Subrace } from '../api'
+import { fetchAll, getBookMap, getSubraces, homebrewCatalog } from '../api'
+import type { BookMap, HomebrewCharacterKind, Subrace } from '../api'
 import { useEdition } from '../editions/useEdition'
 import type { Edition } from '../editions/edition'
+
+/** Ресурсы справочника, к которым добавляются свои записи («Своё») вошедшего пользователя */
+const HOMEBREW_OF: Record<string, HomebrewCharacterKind> = {
+  races: 'race',
+  subclasses: 'subclass',
+  feats: 'feat',
+  backgrounds: 'background',
+}
+
+/**
+ * Список справочника вместе со своими записями пользователя (они первыми): своя раса,
+ * подкласс, черта и предыстория выбираются в конструкторе и подписываются в листе так же,
+ * как записи справочника. Своих записей нет или не загрузились — только справочник.
+ */
+export function withHomebrew<T>(resource: string, items: Promise<T[]>): Promise<T[]> {
+  const kind = HOMEBREW_OF[resource]
+  if (!kind) return items
+  return Promise.all([homebrewCatalog<T>(kind), items]).then(([own, list]) => (own.length ? [...own, ...list] : list))
+}
 
 export interface CatalogState<T> {
   items: T[]
@@ -12,7 +31,8 @@ export interface CatalogState<T> {
 }
 
 /**
- * Весь список ресурса (расы, классы, предыстории) — он помещается в память.
+ * Весь список ресурса (расы, классы, предыстории) — он помещается в память; к расам,
+ * подклассам, чертам и предысториям добавляются свои записи (см. withHomebrew).
  * `enabled: false` откладывает запрос: списки заклинаний и черт нужны не всем.
  * `editionOverride` — редакция шага конструктора; без неё — редакция раздела.
  */
@@ -29,7 +49,7 @@ export function useCatalogList<T>(resource: string, enabled = true, editionOverr
     }
     let alive = true
     setState({ items: [], loading: true, error: null })
-    fetchAll<T>(resource, { edition })
+    withHomebrew(resource, fetchAll<T>(resource, { edition }))
       .then((items) => {
         if (alive) setState({ items, loading: false, error: null })
       })

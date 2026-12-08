@@ -726,3 +726,13 @@
 .hb-vis { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 /* автор чужой записи — ссылка на его профиль */
 .hb-author { margin-left: 0.35em; }
+/* раса, подкласс, черта, предыстория */
+.hb-form-note { margin: 0; color: var(--text-muted); font-size: 0.82rem; line-height: 1.45; }
+.hb-label { display: block; margin-top: var(--space-1); font-size: 0.76rem; color: var(--text-muted); }
+.hb-trait.has-level { grid-template-columns: 64px minmax(140px, 220px) minmax(0, 1fr) auto; }
+.hb-trait.hb-spell-row { grid-template-columns: 64px minmax(0, 1fr) auto; }
+.hb-page .hb-trait-level { width: 100%; text-align: center; font-weight: 700; color: var(--gold-4); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .hb-trait.has-level { grid-template-columns: 56px minmax(0, 1fr) auto; }
+  .hb-trait.has-level:not(.hb-spell-row) .hb-area { grid-column: 1 / -1; grid-row: 2; }
+}
