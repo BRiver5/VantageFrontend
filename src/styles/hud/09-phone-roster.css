@@ -121,6 +121,14 @@
     clip-path: none;
   }
   .lobby-hero-del svg { width: 14px; height: 14px; }
+  .lobby-hero-menu {
+    top: 5px;
+    right: 39px;
+    opacity: 1;
+    border-radius: 50%;
+    clip-path: none;
+  }
+  .lobby-hero-pick { top: 5px; right: 5px; }
   .lobby-slot-inner { gap: 4px; }
   .lobby-slot--main .lobby-slot-inner { gap: 6px; }
   .lobby-slot--main svg { width: 28px; height: 28px; }

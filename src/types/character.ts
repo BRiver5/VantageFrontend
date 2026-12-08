@@ -367,6 +367,8 @@ export type Character = {
   player_id: string | null
   player_display_name: string | null
   campaign_id: string | null
+  /** папка в «Моих персонажах» (раскладывает список героев); нет у старых — без папки */
+  folder?: string | null
 
   race_id: string | null
   subrace_id: string | null

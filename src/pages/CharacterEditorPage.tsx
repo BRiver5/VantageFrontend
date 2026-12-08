@@ -34,7 +34,7 @@ import {
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { castSpellFromSheet, createCharacter, getOne, realImage, type Creature } from '../api'
+import { castSpellFromSheet, copyCharacter, getOne, realImage, type Creature } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { ActionDialog } from '../characters/ActionDialog'
 import { EditionBadge } from '../characters/EditionBadge'
@@ -373,7 +373,8 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
   // админ может править чужой лист, но добавить его к себе ему тоже нужно
   const canCopy = ready && !mine && !room
 
-  /** Чужой лист целиком — новый персонаж текущего игрока */
+  /** Копия листа целиком (сервер: способности с выборами, решения, инвентарь) — новый персонаж
+   *  текущего игрока: чужой — «Скопировать себе», свой — «Сделать копию». Сразу на новый лист. */
   const copyToMe = async () => {
     if (!user) {
       navigate(`/login?next=${encodeURIComponent(`/characters/${character.id}`)}`)
@@ -382,12 +383,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
     setCopying(true)
     setCopyError(null)
     try {
-      const created = await createCharacter({
-        ...character,
-        visibility: 'private',
-        campaign_id: null,
-        player_display_name: user.display_name,
-      })
+      const created = await copyCharacter(character.id)
       if (!created.id) throw new Error('Сервер не вернул копию')
       navigate(`/characters/${created.id}`)
     } catch (err) {
@@ -417,6 +413,11 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
         <button type="button" className="hud-menu-item" onClick={() => void copyLink()}>
           {linkCopied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
           {linkCopied ? 'Ссылка скопирована' : 'Скопировать ссылку'}
+        </button>
+      )}
+      {mine && (
+        <button type="button" className="hud-menu-item" onClick={() => void copyToMe()} disabled={copying}>
+          {copying ? <Loader2 className="cw-spin" aria-hidden="true" /> : <Copy aria-hidden="true" />} Сделать копию
         </button>
       )}
       <button type="button" className="hud-menu-item" onClick={() => downloadCharacterBackup(character)}>
@@ -584,7 +585,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
             <>
               <button type="button" className="cs-btn" onClick={() => void copyToMe()} disabled={copying}>
                 {copying ? <Loader2 className="cw-spin" aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                Скопировать персонажа себе
+                Скопировать себе
               </button>
               {copyError && <span className="cw-save cw-save--error">{copyError}</span>}
             </>
@@ -624,8 +625,14 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
                       {linkCopied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />} {linkCopied ? 'скопировано' : 'ссылка'}
                     </button>
                   )}
+                  {mine && (
+                    <button type="button" className="cw-mini-btn" onClick={() => void copyToMe()} disabled={copying} title="Новый герой — точная копия этого листа (только для вас)">
+                      {copying ? <Loader2 className="cw-spin" aria-hidden="true" /> : <Copy aria-hidden="true" />} сделать копию
+                    </button>
+                  )}
+                  {mine && copyError && <span className="cw-save cw-save--error">{copyError}</span>}
                   <button type="button" className="cw-mini-btn" onClick={() => downloadCharacterBackup(character)} title="Файл-копия: восстановить можно на странице «Мои персонажи»">
-                    <Download aria-hidden="true" /> копия
+                    <Download aria-hidden="true" /> файл
                   </button>
                   <button type="button" className="cw-mini-btn" onClick={() => window.print()} title="Печать или сохранение в PDF">
                     <Printer aria-hidden="true" /> печать
