@@ -881,7 +881,7 @@ button.is-owned:disabled { cursor: default; }
   padding: 6px;
   background: var(--bg-1, #15141a);
   border: 1px solid rgb(var(--silver-2-rgb) / 0.18);
-  border-radius: 8px;
+  border-radius: 0;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
   animation: dice-reveal-backdrop 0.12s ease;
 }
@@ -892,7 +892,7 @@ button.is-owned:disabled { cursor: default; }
   width: 100%;
   padding: 8px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 0;
   background: none;
   color: var(--text);
   font: inherit;
