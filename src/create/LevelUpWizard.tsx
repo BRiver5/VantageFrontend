@@ -15,6 +15,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, GraduationCap, Loader2 } from 'lucide-react'
 import { ApiError, levelUp, type Background, type GameClass } from '../api'
 import { AbilityList } from '../abilities/AbilityList'
+import { multiclassProblems, type AbilityKey } from '../multiclass/rules'
 import { useCharacterEngine } from '../characters/useCharacterEngine'
 import { useNames } from '../characters/useNames'
 import { Divider } from '../ornaments'
@@ -89,6 +90,18 @@ export default function LevelUpWizard() {
     return list
   }, [draft?.cls])
 
+  // PHB: для нового класса характеристики должны подходить и ему, и уже имеющимся классам
+  const mcProblems = useMemo(() => {
+    if (!multiclassEntry || !draft?.cls || !character) return []
+    const scores: Partial<Record<AbilityKey, number>> = {}
+    for (const k of ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const) {
+      const v = sheet?.values?.[`char.abilities.${k}.score`]
+      if (typeof v === 'number') scores[k] = v
+    }
+    const own = character.classes.map((c) => names.cls(c.class_id)?.class_name ?? '').filter(Boolean)
+    return multiclassProblems(draft.cls.class_name, own, scores)
+  }, [multiclassEntry, draft?.cls, character, sheet?.values, names])
+
   const knownSpells = useMemo(() => new Set((character?.spells ?? []).map((s) => normSpellName(s.name))), [character?.spells])
   const ownSkills = useMemo(() => {
     const out = new Set<string>()
@@ -112,7 +125,7 @@ export default function LevelUpWizard() {
 
   const step = steps[Math.min(stepIdx, steps.length - 1)]
   const newLevel = draft?.levels[draft.levels.length - 1]
-  const canAdvance = step.id === 'class' ? !!draft?.cls : step.id === 'levelup' ? !!newLevel?.done : true
+  const canAdvance = step.id === 'class' ? !!draft?.cls && mcProblems.length === 0 : step.id === 'levelup' ? !!newLevel?.done : true
   const go = (i: number) => {
     setStepIdx(Math.max(0, Math.min(steps.length - 1, i)))
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -212,6 +225,13 @@ export default function LevelUpWizard() {
               класс, в котором растёт герой, — другой класс будет мультиклассом.
             </p>
             <ClassStep draft={draft} update={(p) => p.cls && pickClass(p.cls)} />
+            {mcProblems.length > 0 && (
+              <div className="auth-error cw-error lvw-mc-problems" role="alert">
+                {mcProblems.map((m) => (
+                  <p key={m}>{m}</p>
+                ))}
+              </div>
+            )}
           </>
         )}
         {step.id === 'levelup' && draft && (
@@ -268,7 +288,10 @@ export default function LevelUpWizard() {
             <button type="button" className="cs-btn cs-btn--ghost" onClick={() => go(stepIdx - 1)} disabled={stepIdx === 0 || busy}>
               <ChevronLeft aria-hidden="true" /> Назад
             </button>
-            <span className="cw-foot-hint">{!canAdvance && step.id === 'levelup' && 'Примите уровень, чтобы продолжить'}</span>
+            <span className="cw-foot-hint">
+              {!canAdvance && step.id === 'levelup' && 'Примите уровень, чтобы продолжить'}
+              {step.id === 'class' && mcProblems.length > 0 && 'Мультикласс недоступен по характеристикам'}
+            </span>
             {step.id === 'review' ? (
               <button type="button" className="auth-submit cw-create" onClick={() => void submit()} disabled={busy}>
                 {busy ? 'Повышаем…' : 'Повысить уровень'}

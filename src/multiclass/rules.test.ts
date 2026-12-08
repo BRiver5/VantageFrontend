@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { casterKind, casterLevelOf, hitDieAverage, multiclassProficiencies, multiclassSlots, proficiencyBonus } from './rules'
+import { casterKind, casterLevelOf, hitDieAverage, multiclassProblems, multiclassProficiencies, multiclassSlots, proficiencyBonus } from './rules'
 import { buildTimeline, levelSequence, pactSlots, spellSlotsFor, type BuildClass } from './progression'
 
 describe('правила мультикласса', () => {
@@ -99,5 +99,19 @@ describe('общая таблица', () => {
     expect(rows[3].slots).toEqual([2])
     expect(rows[4].slots).toEqual([3])
     expect(rows[4].profBonus).toBe(3)
+  })
+})
+
+describe('проверка мультикласса', () => {
+  it('требования нового класса', () => {
+    expect(multiclassProblems('Бард', ['Воин'], { str: 15, cha: 10 })).toEqual(['Требования для мультикласса в барда: Харизма 13 (у героя Харизма 10).'])
+  })
+  it('требования имеющегося класса тоже нужны (паладин → бард)', () => {
+    const p = multiclassProblems('Бард', ['Паладин'], { str: 10, cha: 16 })
+    expect(p).toEqual(['Требования уже имеющегося класса тоже нужны — для паладина: Сила 13 и Харизма 13 (у героя Сила 10).'])
+  })
+  it('всё подходит и «или» у воина', () => {
+    expect(multiclassProblems('Бард', ['Паладин'], { str: 13, cha: 13 })).toEqual([])
+    expect(multiclassProblems('Воин', ['Плут'], { str: 8, dex: 14 })).toEqual([])
   })
 })

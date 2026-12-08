@@ -35,6 +35,81 @@ export function multiclassPrereq(className: string): string | null {
   return PREREQS[classKey(className)] ?? null
 }
 
+/** Требования по характеристикам: any — хватит одной (воин) */
+const REQ: Record<string, { req: Partial<Record<AbilityKey, number>>; any?: boolean }> = {
+  бард: { req: { cha: 13 } },
+  варвар: { req: { str: 13 } },
+  воин: { req: { str: 13, dex: 13 }, any: true },
+  волшебник: { req: { int: 13 } },
+  друид: { req: { wis: 13 } },
+  жрец: { req: { wis: 13 } },
+  изобретатель: { req: { int: 13 } },
+  артефактор: { req: { int: 13 } },
+  колдун: { req: { cha: 13 } },
+  монах: { req: { dex: 13, wis: 13 } },
+  паладин: { req: { str: 13, cha: 13 } },
+  плут: { req: { dex: 13 } },
+  следопыт: { req: { dex: 13, wis: 13 } },
+  чародей: { req: { cha: 13 } },
+}
+
+export type AbilityKey = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha'
+const ABILITY_RU: Record<AbilityKey, string> = {
+  str: 'Сила',
+  dex: 'Ловкость',
+  con: 'Телосложение',
+  int: 'Интеллект',
+  wis: 'Мудрость',
+  cha: 'Харизма',
+}
+
+/** «Барда», «Паладина» — для «в барда», «для паладина» */
+const GENITIVE: Record<string, string> = {
+  бард: 'барда',
+  варвар: 'варвара',
+  воин: 'воина',
+  волшебник: 'волшебника',
+  друид: 'друида',
+  жрец: 'жреца',
+  изобретатель: 'изобретателя',
+  артефактор: 'артефактора',
+  колдун: 'колдуна',
+  монах: 'монаха',
+  паладин: 'паладина',
+  плут: 'плута',
+  следопыт: 'следопыта',
+  чародей: 'чародея',
+}
+
+/**
+ * Почему нельзя взять новый класс (PHB 2014 и 2024 одинаково): характеристики должны
+ * подходить и новому классу, и уже имеющимся. Пустой список — можно.
+ */
+export function multiclassProblems(newClass: string, ownClasses: string[], scores: Partial<Record<AbilityKey, number>>): string[] {
+  const out: string[] = []
+  const check = (name: string, isNew: boolean) => {
+    const rule = REQ[classKey(name)]
+    if (!rule) return
+    const entries = Object.entries(rule.req) as [AbilityKey, number][]
+    const ok = entries.map(([k, v]) => (scores[k] ?? 0) >= v)
+    if (rule.any ? ok.some(Boolean) : ok.every(Boolean)) return
+    const need = entries.map(([k, v]) => `${ABILITY_RU[k]} ${v}`).join(rule.any ? ' или ' : ' и ')
+    const have = entries
+      .filter(([k, v]) => (scores[k] ?? 0) < v)
+      .map(([k]) => `${ABILITY_RU[k]} ${scores[k] ?? 0}`)
+      .join(', ')
+    const gen = GENITIVE[classKey(name)] ?? name
+    out.push(
+      isNew
+        ? `Требования для мультикласса в ${gen}: ${need} (у героя ${have}).`
+        : `Требования уже имеющегося класса тоже нужны — для ${gen}: ${need} (у героя ${have}).`,
+    )
+  }
+  check(newClass, true)
+  for (const c of new Set(ownClasses.map(classKey))) if (c !== classKey(newClass)) check(c, false)
+  return out
+}
+
 /* ---------- Владения второго и следующих классов ---------- */
 
 export interface MulticlassProficiencies {
