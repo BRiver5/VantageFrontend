@@ -38,6 +38,7 @@ import type { LucideIcon } from 'lucide-react'
 import { castSpellFromSheet, copyCharacter, getOne, originImage, realImage, type Creature } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { ActionDialog } from '../characters/ActionDialog'
+import { SheetMenu } from '../characters/SheetMenu'
 import { EditionBadge } from '../characters/EditionBadge'
 import { UserLink } from '../users/UserLink'
 import CharacterSheet, { type SheetTab } from '../characters/CharacterSheet'
@@ -445,19 +446,6 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
       )}
     </>
   )
-  const printButtons = !room && (
-    <>
-      <button type="button" className="cw-mini-btn" onClick={() => openPrint('print')} title="Лист A4 для печати или сохранения в PDF">
-        <Printer aria-hidden="true" /> печать
-      </button>
-      {hasSpells && (
-        <button type="button" className="cw-mini-btn" onClick={() => openPrint('spell-cards')} title="Карточки заклинаний 63 × 88 мм, по 9 на лист">
-          <WalletCards aria-hidden="true" /> карточки
-        </button>
-      )}
-    </>
-  )
-
   const statusNode = status && StatusIcon && (
     <span className={`cw-save cw-save--${owner ? save : 'view'}`} role="status">
       <StatusIcon aria-hidden="true" />
@@ -622,69 +610,80 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
               )}
             </span>
           )}
-          {canCopy && (
-            <>
-              <button type="button" className="cs-btn" onClick={() => void copyToMe()} disabled={copying}>
-                {copying ? <Loader2 className="cw-spin" aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                Скопировать себе
+          {copyError && <span className="cw-save cw-save--error">{copyError}</span>}
+          {owner && (
+            <span className="cw-live-group" role="group" aria-label="Отдых">
+              <button type="button" className="cw-mini-btn" onClick={() => setRestOpen(true)} disabled={eng.busy} title="Кости хитов, ресурсы короткого отдыха">
+                <Coffee aria-hidden="true" /> короткий отдых
               </button>
-              {copyError && <span className="cw-save cw-save--error">{copyError}</span>}
-            </>
-          )}
-          {!owner && printButtons && (
-            <span className="cw-live-group" role="group" aria-label="Печать">
-              {printButtons}
+              <button type="button" className="cw-mini-btn" onClick={longRest} disabled={eng.busy} title="Хиты, ячейки, ресурсы и половина костей хитов">
+                <Moon aria-hidden="true" /> продолжительный отдых
+              </button>
             </span>
           )}
-          {owner && (
-            <>
-              <span className="cw-live-group" role="group" aria-label="Отдых и журнал">
-                <button type="button" className="cw-mini-btn" onClick={() => setRestOpen(true)} disabled={eng.busy} title="Кости хитов, ресурсы короткого отдыха">
-                  <Coffee aria-hidden="true" /> короткий отдых
-                </button>
-                <button type="button" className="cw-mini-btn" onClick={longRest} disabled={eng.busy} title="Хиты, ячейки, ресурсы и половина костей хитов">
-                  <Moon aria-hidden="true" /> продолжительный отдых
-                </button>
-                <button type="button" className="cw-mini-btn" onClick={() => setJournalOpen(true)} title="Журнал действий: всё, что делал герой">
-                  <ScrollText aria-hidden="true" /> журнал
-                </button>
-              </span>
-              {!room && (
-                <button
-                  type="button"
-                  className="cs-btn"
-                  onClick={() => navigate(`/characters/${character.id}/level-up`)}
-                  disabled={eng.busy || view.basic_info.total_level >= 20}
-                >
-                  <GraduationCap aria-hidden="true" /> Новый уровень
-                </button>
-              )}
-              {canEditSheet && (
-                <button type="button" className="cs-btn" onClick={() => setEditOpen(true)}>
-                  <PencilLine aria-hidden="true" /> Правка листа
-                </button>
-              )}
-              {!room && (
-                <span className="cw-live-group" role="group" aria-label="Поделиться и сохранить">
-                  {shared && (
-                    <button type="button" className="cw-mini-btn" onClick={() => void copyLink()} title="Ссылка открывается и без входа">
-                      {linkCopied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />} {linkCopied ? 'скопировано' : 'ссылка'}
-                    </button>
-                  )}
-                  {mine && (
-                    <button type="button" className="cw-mini-btn" onClick={() => void copyToMe()} disabled={copying} title="Новый герой — точная копия этого листа (только для вас)">
-                      {copying ? <Loader2 className="cw-spin" aria-hidden="true" /> : <Copy aria-hidden="true" />} сделать копию
-                    </button>
-                  )}
-                  {mine && copyError && <span className="cw-save cw-save--error">{copyError}</span>}
-                  <button type="button" className="cw-mini-btn" onClick={() => downloadCharacterBackup(character)} title="Файл-копия: восстановить можно на странице «Мои персонажи»">
-                    <Download aria-hidden="true" /> файл
+          <SheetMenu>
+            {(close) => (
+              <>
+                {canCopy && (
+                  <button type="button" role="menuitem" className="cw-burger-item" onClick={() => void copyToMe()} disabled={copying}>
+                    {copying ? <Loader2 className="cw-spin" aria-hidden="true" /> : <Copy aria-hidden="true" />} Скопировать себе
                   </button>
-                  {printButtons}
-                </span>
-              )}
-            </>
-          )}
+                )}
+                {owner && (
+                  <button type="button" role="menuitem" className="cw-burger-item" onClick={() => { close(); setJournalOpen(true) }}>
+                    <ScrollText aria-hidden="true" /> Журнал действий
+                  </button>
+                )}
+                {owner && !room && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="cw-burger-item"
+                    onClick={() => navigate(`/characters/${character.id}/level-up`)}
+                    disabled={eng.busy || view.basic_info.total_level >= 20}
+                  >
+                    <GraduationCap aria-hidden="true" /> Новый уровень
+                  </button>
+                )}
+                {owner && canEditSheet && (
+                  <button type="button" role="menuitem" className="cw-burger-item" onClick={() => { close(); setEditOpen(true) }}>
+                    <PencilLine aria-hidden="true" /> Правка листа
+                  </button>
+                )}
+                {owner && !room && (
+                  <>
+                    <hr className="cw-burger-sep" />
+                    {shared && (
+                      <button type="button" role="menuitem" className="cw-burger-item" onClick={() => void copyLink()} title="Ссылка открывается и без входа">
+                        {linkCopied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />} {linkCopied ? 'Ссылка скопирована' : 'Скопировать ссылку'}
+                      </button>
+                    )}
+                    {mine && (
+                      <button type="button" role="menuitem" className="cw-burger-item" onClick={() => void copyToMe()} disabled={copying} title="Новый герой — точная копия этого листа (только для вас)">
+                        {copying ? <Loader2 className="cw-spin" aria-hidden="true" /> : <Copy aria-hidden="true" />} Сделать копию
+                      </button>
+                    )}
+                    <button type="button" role="menuitem" className="cw-burger-item" onClick={() => { close(); downloadCharacterBackup(character) }} title="Файл-копия: восстановить можно на странице «Мои персонажи»">
+                      <Download aria-hidden="true" /> Скачать копию (файл)
+                    </button>
+                  </>
+                )}
+                {!room && (
+                  <>
+                    <hr className="cw-burger-sep" />
+                    <button type="button" role="menuitem" className="cw-burger-item" onClick={() => { close(); openPrint('print') }} title="Лист A4 для печати или сохранения в PDF">
+                      <Printer aria-hidden="true" /> Печать листа
+                    </button>
+                    {hasSpells && (
+                      <button type="button" role="menuitem" className="cw-burger-item" onClick={() => { close(); openPrint('spell-cards') }} title="Карточки заклинаний 63 × 88 мм, по 9 на лист">
+                        <WalletCards aria-hidden="true" /> Карточки заклинаний
+                      </button>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </SheetMenu>
         </div>
       </header>}
 
