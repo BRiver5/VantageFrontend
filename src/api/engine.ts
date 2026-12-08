@@ -127,6 +127,24 @@ export function dismissPending(id: string, decisionId: string): Promise<Sheet> {
   return request<Sheet>(ch(id, `/pending/${encodeURIComponent(decisionId)}`), { method: 'DELETE', auth: true })
 }
 
+/** Изменить сделанный (или отклонённый) выбор: тот же цикл поп-апов, ответ заменяется только при completed */
+export function changeDecision(id: string, d: { grant_id: string; choice_key: string }, inputs: RunInputs = {}): Promise<RunResult> {
+  return request<RunResult>(ch(id, '/decisions/change'), {
+    method: 'POST',
+    body: { grant_id: d.grant_id, choice_key: d.choice_key, inputs },
+    auth: true,
+  })
+}
+
+/** Сбросить сделанный выбор: решение снова появится в «Требует решения» */
+export function resetDecision(id: string, d: { grant_id: string; choice_key: string }): Promise<Sheet> {
+  return request<Sheet>(ch(id, '/decisions/reset'), {
+    method: 'POST',
+    body: { grant_id: d.grant_id, choice_key: d.choice_key },
+    auth: true,
+  })
+}
+
 export function attachAbility(
   id: string,
   slug: string,

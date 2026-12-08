@@ -1,5 +1,6 @@
 import type {
   Character,
+  CharacterCopyInput,
   CharacterInput,
 } from '../types/character'
 import { characterPayload } from '../types/character'
@@ -35,11 +36,14 @@ export function getCharacter(id: string): Promise<Character> {
   return request<Character>(ch(id), { auth: 'optional' })
 }
 
-/** Создать: только выбор игрока; способности по источникам сервер выдаст сам */
-export function createCharacter(body: CharacterInput): Promise<Character> {
+/**
+ * Создать: выбор игрока; способности по источникам сервер выдаст сам. Копия героя
+ * передаёт и свои способности — с ответами на выборы, чтобы они не спрашивались заново.
+ */
+export function createCharacter(body: CharacterCopyInput): Promise<Character> {
   return request<Character>('/characters', {
     method: 'POST',
-    body: characterPayload(body),
+    body: characterPayload(body, { keepGrants: true }),
     auth: true,
   })
 }

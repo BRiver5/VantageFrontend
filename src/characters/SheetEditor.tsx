@@ -32,8 +32,26 @@ import { PersonaSection } from './sheet/editor/PersonaSection'
 import { PurseSection } from './sheet/editor/PurseSection'
 import { RulesSection } from './sheet/editor/RulesSection'
 import { SkillsSection } from './sheet/editor/SkillsSection'
+import { DecisionsSection, type DecisionActions } from './sheet/editor/DecisionsSection'
 import { GrantsSection, type AbilityActions } from './sheet/editor/GrantsSection'
 import { ValuesSection } from './sheet/editor/ValuesSection'
+
+/**
+ * Поля, которые редактор не правит: их меняют движок и решения прямо во время правки
+ * (выборы, отклонённые решения, ревизия). Копия в окне устаревает — отправить её
+ * значило бы откатить сделанный выбор.
+ */
+const NOT_EDITED = new Set<string>([
+  'revision',
+  'abilities',
+  'store',
+  'active_effects',
+  'pending_decisions',
+  'manual_overrides',
+  'dismissed_decisions',
+  'origin_choices',
+  'updated_at',
+])
 
 export function SheetEditor({
   character,
@@ -41,6 +59,8 @@ export function SheetEditor({
   sheet,
   labels = {},
   abilityActions,
+  decisionActions,
+  busy,
   onSave,
   onClose,
 }: {
@@ -53,6 +73,10 @@ export function SheetEditor({
   labels?: Record<string, string>
   /** умения меняются сразу (не по «Применить»): добавить из базы, убрать, вкл/выкл */
   abilityActions?: AbilityActions
+  /** сделанные выборы: изменить или сбросить — сразу, через движок */
+  decisionActions?: DecisionActions
+  /** идёт игровой запрос — кнопки выборов ждут */
+  busy?: boolean
   /** изменённые поля документа и оверрайды листа (null снимает) */
   onSave: (patch: CharacterInput, overrides?: Record<string, unknown>) => void
   onClose: () => void
@@ -119,6 +143,7 @@ export function SheetEditor({
     const next: Character = { ...c, avatar_url: formatPortrait({ ...pic, face: pic.src ? face : null }) }
     const out: Record<string, unknown> = {}
     for (const key of Object.keys(next) as (keyof Character)[]) {
+      if (NOT_EDITED.has(key)) continue
       if (JSON.stringify(next[key]) !== JSON.stringify(character[key])) out[key] = next[key]
     }
     return out as CharacterInput
@@ -281,6 +306,9 @@ export function SheetEditor({
 
           {/* ---------- умения: вкл/выкл, добавить из базы, убрать ---------- */}
           {sheet && abilityActions && <GrantsSection character={character} sheet={sheet} actions={abilityActions} />}
+
+          {/* ---------- сделанные выборы: изменить, сбросить ---------- */}
+          {sheet?.made_decisions && decisionActions && <DecisionsSection decisions={sheet.made_decisions} actions={decisionActions} busy={busy} />}
 
           {/* ---------- все значения листа вручную ---------- */}
           {sheet && <ValuesSection sheet={sheet} labels={labels} overrides={character.manual_overrides ?? {}} manual={manual} setManual={setManualValue} />}

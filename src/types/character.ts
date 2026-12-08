@@ -295,11 +295,23 @@ export type AcquiredAbility = {
 
 export type PendingDecision = {
   id: string
-  kind: 'choice' | 'listener'
+  /** origin — выбор происхождения расы (grant_id = 'origin:race' | 'origin:subrace') */
+  kind: 'choice' | 'listener' | 'origin'
   grant_id: string
   label: string
   /** ключ выбора способности; поп-ап ответа приходит с ключом `choice:<choice_key>` */
   choice_key?: string | null
+}
+
+/** Сделанный (или отклонённый) выбор: в правке листа его можно изменить или сбросить */
+export type MadeDecision = {
+  kind: 'choice' | 'origin'
+  grant_id: string
+  choice_key: string
+  label: string
+  /** ответ человеческим текстом; пусто — решение отклонено */
+  summary: string
+  dismissed: boolean
 }
 
 /** Свой бонус из «Правки листа»: вклад в значение движка */
@@ -386,6 +398,8 @@ export type Character = {
   manual_overrides: Record<string, unknown>
   /** отклонённые решения «grant_id|choice_key» — сервер их больше не предлагает */
   dismissed_decisions?: string[]
+  /** ответы на выборы происхождения: { race: { abilities: { int: 2, dex: 1 }, languages: [...] } } */
+  origin_choices?: Record<string, Record<string, unknown>>
 
   /** настройка листа игроком */
   custom_modifiers?: CustomModifier[]
@@ -436,12 +450,35 @@ const ENGINE_FIELDS = [
 /** Тело POST/PATCH: всё, что выбирает и пишет игрок */
 export type CharacterInput = Partial<Omit<Character, (typeof ENGINE_FIELDS)[number]>>
 
-/** Убирает поля движка и сервера из тела запроса */
-export function characterPayload(c: CharacterInput | Partial<Character>): Record<string, unknown> {
+/**
+ * Тело создания копии героя («Скопировать себе», файл-копия): вместе с выбором игрока
+ * идут способности — в них ответы на выборы (abilities[].choices). Без них копия снова
+ * спросила бы всё, что уже решено.
+ */
+export type CharacterCopyInput = CharacterInput & { abilities?: AcquiredAbility[] }
+
+/** Поля гранта, которые нужны копии: ответы, ручные умения, отключённые */
+const GRANT_FIELDS = ['grant_id', 'ability_id', 'slug', 'source_kind', 'source_id', 'source_level', 'choices', 'params', 'enabled', 'auto'] as const
+
+/** Способности для копии: только поля гранта, без вычисленного */
+export function grantsForCopy(list: unknown): AcquiredAbility[] | undefined {
+  if (!Array.isArray(list)) return undefined
+  return list
+    .filter((a): a is Record<string, unknown> => !!a && typeof a === 'object' && typeof (a as { slug?: unknown }).slug === 'string')
+    .map((a) => Object.fromEntries(GRANT_FIELDS.filter((k) => k in a).map((k) => [k, a[k]])) as AcquiredAbility)
+}
+
+/**
+ * Убирает поля движка и сервера из тела запроса. keepGrants — для создания копии:
+ * способности с ответами на выборы остаются (сервер сверит их с источниками).
+ */
+export function characterPayload(c: CharacterInput | Partial<Character>, opts: { keepGrants?: boolean } = {}): Record<string, unknown> {
   const out: Record<string, unknown> = { ...c }
+  const grants = opts.keepGrants ? grantsForCopy(out.abilities) : undefined
   for (const k of ENGINE_FIELDS) delete out[k]
   delete out.legacy_v1
   delete out.meta
+  if (grants?.length) out.abilities = grants
   return out
 }
 
@@ -512,6 +549,8 @@ export type Sheet = {
   abilities: SheetAbility[]
   active_effects: SheetEffect[]
   pending_decisions: PendingDecision[]
+  /** сделанные выборы — только владельцу; старый сервер их не присылает */
+  made_decisions?: MadeDecision[]
   warnings: string[]
 }
 

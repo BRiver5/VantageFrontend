@@ -17,6 +17,7 @@ import {
   spendResource,
   dismissPending,
   attachAbility,
+  changeDecision as apiChangeDecision,
   detachAbility,
   getCharacter,
   getSheet,
@@ -24,6 +25,7 @@ import {
   rest as apiRest,
   runAction,
   resolvePending,
+  resetDecision as apiResetDecision,
   sendEvent,
   toggleAbility,
   undoEvent,
@@ -35,6 +37,7 @@ import type {
   Character,
   CharacterInput,
   LogEntry,
+  MadeDecision,
   PendingDecision,
   Prompt,
   RunInputs,
@@ -320,14 +323,27 @@ export function useCharacterEngine(id: string | undefined) {
 
   const cid = ref
 
+  /**
+   * Выборы живут в документе (abilities[].choices, origin_choices, dismissed_decisions):
+   * после их правки документ перечитывается, несохранённые правки остаются поверх.
+   */
+  const refreshDoc = useCallback(async () => {
+    try {
+      const c = await getCharacter(cid)
+      setCharacter({ ...c, ...pendingPatch.current } as Character)
+    } catch {
+      /* лист уже новый; документ догонит при следующей загрузке */
+    }
+  }, [cid])
+
   const action = useCallback(
     (grantId: string, key: string, title: string) => startFlow(title, (inputs) => runAction(cid, grantId, key, inputs)),
     [cid, startFlow],
   )
 
   const decide = useCallback(
-    (decisionId: string, title: string) => startFlow(title, (inputs) => resolvePending(cid, decisionId, inputs)),
-    [cid, startFlow],
+    (decisionId: string, title: string) => startFlow(title, (inputs) => resolvePending(cid, decisionId, inputs), () => void refreshDoc()),
+    [cid, startFlow, refreshDoc],
   )
 
   /** Отдых и события хода — тот же ответ, что у действия; поп-апов обычно нет, но цикл их выдержит */
@@ -388,6 +404,26 @@ export function useCharacterEngine(id: string | undefined) {
         },
       ),
     [cid, simple, applySheet],
+  )
+
+  /** Изменить сделанный (или отклонённый) выбор: поп-ап как у решения, старый ответ заменяется при «Готово» */
+  const changeDecision = useCallback(
+    (d: Pick<MadeDecision, 'grant_id' | 'choice_key' | 'label'>) =>
+      startFlow(d.label, (inputs) => apiChangeDecision(cid, d, inputs), () => void refreshDoc()),
+    [cid, startFlow, refreshDoc],
+  )
+
+  /** Сбросить сделанный выбор: решение снова появится в «Требует решения» */
+  const resetDecision = useCallback(
+    (d: Pick<MadeDecision, 'grant_id' | 'choice_key'>) =>
+      simple(
+        () => apiResetDecision(cid, d),
+        (s) => {
+          applySheet(s)
+          void refreshDoc()
+        },
+      ),
+    [cid, simple, applySheet, refreshDoc],
   )
 
   const toggle = useCallback(
@@ -473,6 +509,8 @@ export function useCharacterEngine(id: string | undefined) {
     shortRest,
     turn,
     dismiss,
+    changeDecision,
+    resetDecision,
     toggle,
     attach,
     detach,

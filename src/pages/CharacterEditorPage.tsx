@@ -448,9 +448,11 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
       </button>
     </div>
   )
+  // решения — дело владельца: открывшему по ссылке их не предлагаем (сервер их и не присылает)
+  const decisions = owner ? sheet.pending_decisions : []
   const pendingNode = (
     <PendingBanner
-      decisions={sheet.pending_decisions}
+      decisions={decisions}
       canPlay={owner}
       busy={eng.busy}
       onDecide={(d) => eng.decide(d.id, d.label)}
@@ -479,7 +481,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
     ].filter(Boolean),
     noticeKey: [banner, save === 'error' ? eng.saveError : ''].filter(Boolean).join('|'),
     decisions: pendingNode,
-    decisionCount: sheet.pending_decisions.length,
+    decisionCount: decisions.length,
     onJournal: owner ? () => setJournalOpen(true) : undefined,
     onLongRest: owner ? longRest : undefined,
     backTo: room?.backTo,
@@ -736,6 +738,8 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
           sheet={sheet}
           labels={labels}
           abilityActions={{ toggle: eng.toggle, attach: eng.attach, detach: eng.detach }}
+          decisionActions={owner ? { change: eng.changeDecision, reset: (d) => void eng.resetDecision(d) } : undefined}
+          busy={eng.busy}
           onSave={(patch, overrides) => {
             if (Object.keys(patch).length) patchDoc(() => patch)
             if (overrides && Object.keys(overrides).length) {
