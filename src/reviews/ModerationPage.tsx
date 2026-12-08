@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, Eye, EyeOff, ExternalLink, Flag, Trash2 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { deleteComment, entityHref, getReports, hideComment, type ReportsPage } from './api'
+import { UserLink } from '../users/UserLink'
 
 const SECTION: Record<string, string> = {
   items: 'Магический предмет',
@@ -74,7 +75,9 @@ export default function ModerationPage() {
         {page?.items.map(({ comment: c, count, reports }) => (
           <li key={c.id} className={`mod-item${c.hidden ? ' is-hidden' : ''}`}>
             <header>
-              <b>{c.user.display_name}</b>
+              <b>
+                <UserLink nickname={c.user.nickname}>{c.user.display_name}</UserLink>
+              </b>
               <span className="mod-where">
                 {SECTION[c.entity] ?? c.entity}
                 <Link to={entityHref(c.entity, c.entity_id)} target="_blank" title="Открыть запись">
@@ -90,7 +93,10 @@ export default function ModerationPage() {
             <ul className="mod-reasons">
               {reports.map((r, i) => (
                 <li key={i}>
-                  <b>{r.user.display_name}:</b> {r.reason}
+                  <b>
+                    <UserLink nickname={r.user.nickname}>{r.user.display_name}</UserLink>:
+                  </b>{' '}
+                  {r.reason}
                 </li>
               ))}
             </ul>

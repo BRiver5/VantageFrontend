@@ -16,6 +16,7 @@ export type {
   TokenResponse,
   UserMe,
   PublicUser,
+  PublicAuthor,
   UserPreferences,
   DicePreferences,
   CharacterVisibility,

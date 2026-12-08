@@ -52,6 +52,16 @@ export type PublicUser = {
   display_name: string
   avatar_url: string | null
   bio: string
+  /** дата регистрации — «на сайте с …» */
+  created_at?: string | null
+}
+
+/** Подпись автора рядом с его контентом: ник ведёт на /u/:nickname (null — автор удалён) */
+export type PublicAuthor = {
+  id: string
+  nickname: string | null
+  display_name: string
+  avatar_url: string | null
 }
 
 export type TokenResponse = {

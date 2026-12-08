@@ -13,6 +13,8 @@ import { RichText, useLinkedText } from '../terms/terms'
 import { deleteComment, editComment, getReviews, likeComment, postComment, rate, reportComment, unrate, type RatingSummary, type ReviewComment, type ReviewEntity, type Reviews } from './api'
 import { matches } from '../input/keybindings'
 import { countLabel } from '../lib/plural'
+import { parsePortrait } from '../characters/portrait'
+import { UserLink } from '../users/UserLink'
 
 const MAX = 2000
 const PAGE = 20
@@ -82,9 +84,11 @@ function Avatar({ user }: { user: ReviewComment['user'] }) {
     .join('')
     .slice(0, 2)
     .toUpperCase()
+  // в адресе аватара может ехать кадр (как у портрета героя): картинке нужна сама ссылка
+  const src = parsePortrait(user.avatar_url).src
   return (
     <span className="rv-avatar" aria-hidden="true">
-      {user.avatar_url && !broken ? <img src={user.avatar_url} alt="" loading="lazy" onError={() => setBroken(true)} /> : initials || <UserRound />}
+      {src && !broken ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} /> : initials || <UserRound />}
     </span>
   )
 }
@@ -370,10 +374,14 @@ function CommentItem({
 
   return (
     <li className={`rv-item${isReply ? ' is-reply' : ''}${c.deleted ? ' is-deleted' : ''}${c.hidden ? ' is-hidden' : ''}${c.is_mine ? ' is-mine' : ''}`}>
-      <Avatar user={c.user} />
+      <UserLink nickname={c.user.nickname} decorative>
+        <Avatar user={c.user} />
+      </UserLink>
       <div className="rv-body">
         <header>
-          <b className="rv-name">{c.user.display_name}</b>
+          <UserLink nickname={c.user.nickname} className="rv-name">
+            {c.user.display_name}
+          </UserLink>
           {c.rating != null && !c.deleted && <Stars value={c.rating} size="sm" label={`Оценил на ${c.rating} из 5`} />}
           <time dateTime={c.created_at} title={new Date(c.created_at).toLocaleString('ru-RU')}>
             {ago(c.created_at)}

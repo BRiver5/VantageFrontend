@@ -9,7 +9,7 @@
 import { DICE_MATERIALS, materialInfo, setDiceMaterial, useDiceMaterial, type MaterialInfo } from '../dice/diceMaterial'
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { Camera, Check, Crop, DoorOpen, Link2, Loader2, Lock, LogOut, ScrollText, Settings, Trash2, UserRound, Volume2, VolumeX, X } from 'lucide-react'
+import { Camera, Check, Crop, DoorOpen, Eye, Link2, Loader2, Lock, LogOut, ScrollText, Settings, Trash2, UserRound, Volume2, VolumeX, X } from 'lucide-react'
 import { listMyCharacters, originImage, uploadAvatar, type Character, type Race, type Subrace } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { FaceCropper, FaceImage } from '../characters/FacePortrait'
@@ -20,6 +20,7 @@ import { openSettings } from '../settings/open'
 import { useCatalogList } from '../create/useCatalog'
 import { Img } from '../media'
 import { useKeybinding } from '../input/useKeybinding'
+import { userPath } from '../users/paths'
 
 const errText = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback)
 
@@ -417,6 +418,9 @@ export default function ProfilePage() {
         <span className={`pf-autosave is-${error ? 'error' : state}`} role="status">
           {error ? error : state === 'saving' ? <><Loader2 aria-hidden="true" /> сохраняем</> : state === 'saved' ? <><Check aria-hidden="true" /> сохранено</> : null}
         </span>
+        <Link to={userPath(user.nickname)} className="pf-text-btn" title="Ваш публичный профиль: имя, «о себе», публичные герои и своё">
+          <Eye aria-hidden="true" /> Как меня видят другие
+        </Link>
         <Link to="/characters" className="pf-text-btn">
           <ScrollText aria-hidden="true" /> Мои персонажи
         </Link>

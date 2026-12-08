@@ -114,8 +114,8 @@ function EmptySlot({ main = false, to }: { main?: boolean; to: string }) {
   )
 }
 
-/** Знамя героя: портрет, плашка с именем, гекс уровня внизу */
-function HeroBanner({
+/** Знамя героя: портрет, плашка с именем, гекс уровня внизу (без onDelete — чужой герой, только посмотреть) */
+export function HeroBanner({
   c,
   classById,
   race,
@@ -129,9 +129,9 @@ function HeroBanner({
   classById: Map<string, GameClass>
   race: Race | null
   subrace: Subrace | null
-  onDelete: () => void
-  /** меню героя: копия, папка, удаление */
-  onMenu: (x: number, y: number) => void
+  onDelete?: () => void
+  /** меню героя: копия, папка, удаление (нет в чужом профиле) */
+  onMenu?: (x: number, y: number) => void
   /** режим выбора нескольких: щелчок отмечает героя вместо перехода в лист */
   pick?: { on: boolean; toggle: () => void }
   /** режим «свой порядок»: стрелки и перетаскивание вместо перехода в лист */
@@ -171,7 +171,7 @@ function HeroBanner({
       className={`lobby-hero${arrange ? ' is-arrange' : ''}${arrange?.dragging ? ' is-dragging' : ''}${pick ? ' is-picking' : ''}${pick?.on ? ' is-picked' : ''}`}
       {...dragProps}
       onContextMenu={(e) => {
-        if (arrange) return
+        if (arrange || !onMenu) return
         e.preventDefault()
         onMenu(e.clientX, e.clientY)
       }}
@@ -233,28 +233,32 @@ function HeroBanner({
           <span>{level}</span>
         </span>
       </Link>
-      <button
-        type="button"
-        className="lobby-hero-menu"
-        aria-label={`Меню «${c.character_name || 'персонажа'}»`}
-        aria-haspopup="menu"
-        title="Копия, папка и другое"
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect()
-          onMenu(r.left, r.bottom + 4)
-        }}
-      >
-        <MoreHorizontal aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        className="lobby-hero-del"
-        aria-label={`Удалить «${c.character_name || 'персонажа'}»`}
-        title="Удалить"
-        onClick={onDelete}
-      >
-        <Trash2 aria-hidden="true" />
-      </button>
+      {onMenu && (
+        <button
+          type="button"
+          className="lobby-hero-menu"
+          aria-label={`Меню «${c.character_name || 'персонажа'}»`}
+          aria-haspopup="menu"
+          title="Копия, папка и другое"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect()
+            onMenu(r.left, r.bottom + 4)
+          }}
+        >
+          <MoreHorizontal aria-hidden="true" />
+        </button>
+      )}
+      {onDelete && (
+        <button
+          type="button"
+          className="lobby-hero-del"
+          aria-label={`Удалить «${c.character_name || 'персонажа'}»`}
+          title="Удалить"
+          onClick={onDelete}
+        >
+          <Trash2 aria-hidden="true" />
+        </button>
+      )}
     </div>
   )
 }

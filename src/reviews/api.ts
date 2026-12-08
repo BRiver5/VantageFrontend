@@ -86,3 +86,30 @@ export const bayes = (r: ShortRating | null | undefined) => (5 * 3 + (r?.average
 /** Куда ведёт запись раздела (ссылка из модерации) */
 export const entityHref = (e: string, id: string) =>
   ({ items: `/items?open=${id}`, creatures: `/bestiary/${id}`, classes: `/classes/${id}` } as Record<string, string>)[e] ?? `/${e}/${id}`
+
+/* ---------- профиль автора ---------- */
+
+export interface UserComment {
+  id: string
+  entity: string
+  entity_id: string
+  is_reply: boolean
+  text: string
+  created_at: string
+  edited_at: string | null
+  likes: number
+  rating: number | null
+  /** запись, к которой написан комментарий (null — запись удалена) */
+  target: { title: string; world?: string; book_id?: string } | null
+}
+
+/** Последние видимые всем комментарии пользователя (скрытые модерацией и удалённые — нет) */
+export const getUserComments = (nickname: string, limit = 10) =>
+  request<{ total: number; items: UserComment[] }>(`/users/${encodeURIComponent(nickname.trim().toLowerCase())}/comments?limit=${limit}`, { auth: 'optional' })
+
+/** Ссылка на запись из комментария профиля: у романов адрес — мир и id книги */
+export const commentTargetHref = (c: Pick<UserComment, 'entity' | 'entity_id' | 'target'>): string | null => {
+  if (!c.target) return null
+  if (c.entity === 'novels') return c.target.world && c.target.book_id ? `/library/${c.target.world}/${c.target.book_id}` : null
+  return entityHref(c.entity, c.entity_id)
+}
