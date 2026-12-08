@@ -476,8 +476,9 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
       </button>
     </div>
   )
-  // решения — дело владельца: открывшему по ссылке их не предлагаем (сервер их и не присылает)
-  const decisions = owner ? sheet.pending_decisions : []
+  // нерешённое видно всем, кто открыл лист; решать (кнопки) — только владельцу.
+  // Решённое хранится в самом герое и сюда уже не попадает.
+  const decisions = sheet.pending_decisions
   const pendingNode = (
     <PendingBanner
       decisions={decisions}
