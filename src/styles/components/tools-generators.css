@@ -774,6 +774,13 @@
   --gen-num: #8e8768;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.85), 0 0 14px rgb(0 0 0 / 0.55);
 }
+/* кнопки поверх картинки: под ними картинка притемнена и чуть размыта (свой фон и подсветка
+   при наведении остаются как есть — затемняется только то, что за кнопкой) */
+.gen-page:has(> .gen-backdrop)
+  :is(.it-btn, .it-icon-btn, .it-seg, .gen-preset-pill, .gen-chip, .gen-like-off, .gen-nav-btn, .gen-group-tab, .gen-search input, .gen-letter input) {
+  -webkit-backdrop-filter: blur(3px) brightness(0.45);
+  backdrop-filter: blur(3px) brightness(0.45);
+}
 /* на залитых кнопках и чипах обводка не нужна */
 .gen-page:has(> .gen-backdrop) :is(.gen-chip.is-on, .it-seg button.is-on, input, textarea, select) {
   text-shadow: none;
