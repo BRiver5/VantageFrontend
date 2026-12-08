@@ -60,3 +60,28 @@ export function updateCharacter(id: string, body: CharacterInput): Promise<Chara
 export function deleteCharacter(id: string): Promise<void> {
   return request<void>(ch(id), { method: 'DELETE', auth: true })
 }
+
+/** Копия героя себе: свой — дубликат «(копия)», чужой публичный или по ссылке — «Скопировать себе».
+ *  Сервер копирует документ целиком (способности с выборами, решения, инвентарь), видимость — «Только вы». */
+export function copyCharacter(id: string): Promise<Character> {
+  return request<Character>(`/characters/${id}/copy`, { method: 'POST', auth: true })
+}
+
+/* ---------- Папки «Моих персонажей»: строка folder у героя ---------- */
+
+export type CharacterFolderResult = { folder: string | null; updated: number }
+
+/** Положить своих героев в папку; null — убрать из папки */
+export function assignCharacterFolder(ids: string[], folder: string | null): Promise<CharacterFolderResult> {
+  return request<CharacterFolderResult>('/characters/folders/assign', { method: 'POST', body: { ids, folder }, auth: true })
+}
+
+/** Переименовать папку у всех своих героев (в существующую — слить) */
+export function renameCharacterFolder(name: string, newName: string): Promise<CharacterFolderResult> {
+  return request<CharacterFolderResult>('/characters/folders/rename', { method: 'POST', body: { name, new_name: newName }, auth: true })
+}
+
+/** Удалить папку: герои остаются, просто без папки */
+export function deleteCharacterFolder(name: string): Promise<CharacterFolderResult> {
+  return request<CharacterFolderResult>('/characters/folders/delete', { method: 'POST', body: { name }, auth: true })
+}

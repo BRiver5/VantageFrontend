@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { parseCharacterBackup } from '../characters/backup'
-import { ArrowLeft, ArrowRight, ArrowUpDown, ChevronLeft, Hexagon, Swords, VenetianMask, ChevronRight, Eye, FileUp, Globe, Upload, GripVertical, Lock, Plus, Search, Trash2, UserRound, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpDown, Check, CheckSquare, ChevronLeft, Copy, ExternalLink, Folder, FolderInput, FolderMinus, FolderPlus, Hexagon, MoreHorizontal, PenLine, Swords, VenetianMask, ChevronRight, Eye, FileUp, Globe, Upload, GripVertical, Lock, Plus, Search, Trash2, UserRound, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import {
+  assignCharacterFolder,
+  copyCharacter,
   createCharacter,
   deleteCharacter,
+  deleteCharacterFolder,
+  renameCharacterFolder,
   listMyCharacters,
   originImage,
   realImage,
@@ -40,10 +44,35 @@ import {
   type EditionFilter,
 } from '../characters/editionFilter'
 import { NEW_HERO_EDITION_KEY, newHeroHref } from '../create/createEdition'
+import { DirMenu, type MenuEntry } from '../ui/directory/ContextMenu'
+import { countLabel } from '../lib/plural'
+import {
+  ALL_FOLDERS,
+  NO_FOLDER,
+  folderOf,
+  heroFolders,
+  insertAfter,
+  liveFilter,
+  matchesFolder,
+  normalizeFolder,
+  reorderSubset,
+  sanitizeFolderFilter,
+  type FolderFilter,
+} from '../characters/heroFolders'
 
 type SortKey = 'custom' | 'name' | 'level-desc' | 'level-asc' | 'new' | 'updated'
 const SORT_KEY = 'vantage-heroes-sort'
 const ORDER_KEY = 'vantage-heroes-order'
+const FOLDER_KEY = 'vantage-heroes-folder'
+const HEROES: readonly [string, string, string] = ['герой', 'героя', 'героев']
+
+/** Меню по «⋯» или правой кнопке: то же, что у списков мастера (src/ui/directory) */
+interface MenuState {
+  x: number
+  y: number
+  label: string
+  entries: MenuEntry[]
+}
 function readPref<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key)
@@ -92,6 +121,8 @@ function HeroBanner({
   race,
   subrace,
   onDelete,
+  onMenu,
+  pick,
   arrange,
 }: {
   c: Character
@@ -99,6 +130,10 @@ function HeroBanner({
   race: Race | null
   subrace: Subrace | null
   onDelete: () => void
+  /** меню героя: копия, папка, удаление */
+  onMenu: (x: number, y: number) => void
+  /** режим выбора нескольких: щелчок отмечает героя вместо перехода в лист */
+  pick?: { on: boolean; toggle: () => void }
   /** режим «свой порядок»: стрелки и перетаскивание вместо перехода в лист */
   arrange?: { first: boolean; last: boolean; onMove: (d: -1 | 1) => void; onDragStart: () => void; onDrop: () => void; dragging: boolean }
 }) {
@@ -130,8 +165,17 @@ function HeroBanner({
         },
       }
     : {}
+  const folder = folderOf(c)
   return (
-    <div className={`lobby-hero${arrange ? ' is-arrange' : ''}${arrange?.dragging ? ' is-dragging' : ''}`} {...dragProps}>
+    <div
+      className={`lobby-hero${arrange ? ' is-arrange' : ''}${arrange?.dragging ? ' is-dragging' : ''}${pick ? ' is-picking' : ''}${pick?.on ? ' is-picked' : ''}`}
+      {...dragProps}
+      onContextMenu={(e) => {
+        if (arrange) return
+        e.preventDefault()
+        onMenu(e.clientX, e.clientY)
+      }}
+    >
       {arrange && (
         <div className="lobby-arrange">
           <button type="button" disabled={arrange.first} onClick={() => arrange.onMove(-1)} aria-label={`Сдвинуть «${c.character_name}» левее`}>
@@ -143,7 +187,19 @@ function HeroBanner({
           </button>
         </div>
       )}
-      <Link to={`/characters/${c.id}`} className="lobby-hero-link" onClick={(e) => arrange && e.preventDefault()} draggable={false}>
+      <Link
+        to={`/characters/${c.id}`}
+        className="lobby-hero-link"
+        onClick={(e) => {
+          if (arrange) e.preventDefault()
+          else if (pick) {
+            e.preventDefault()
+            pick.toggle()
+          }
+        }}
+        draggable={false}
+        aria-pressed={pick ? pick.on : undefined}
+      >
         <span className="lobby-hero-frame">
           <span className="lobby-hero-art">
             {art && !broken ? (
@@ -156,17 +212,40 @@ function HeroBanner({
         <span className="lobby-hero-vis" title={vis.label}>
           <VisIcon aria-hidden="true" />
         </span>
+        {pick && (
+          <span className="lobby-hero-pick" aria-hidden="true">
+            {pick.on && <Check />}
+          </span>
+        )}
         <EditionBadge edition={c.edition} className="lobby-hero-ed" />
         <span className="lobby-hero-plate">
           <span className="lobby-hero-name">{c.character_name || 'Без имени'}</span>
           <span className="lobby-hero-meta">
             {[classes, raceName].filter(Boolean).join(' · ')}
           </span>
+          {folder && (
+            <span className="lobby-hero-folder" title="Папка">
+              <Folder aria-hidden="true" /> {folder}
+            </span>
+          )}
         </span>
         <span className="lobby-hero-level" title="Уровень">
           <span>{level}</span>
         </span>
       </Link>
+      <button
+        type="button"
+        className="lobby-hero-menu"
+        aria-label={`Меню «${c.character_name || 'персонажа'}»`}
+        aria-haspopup="menu"
+        title="Копия, папка и другое"
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          onMenu(r.left, r.bottom + 4)
+        }}
+      >
+        <MoreHorizontal aria-hidden="true" />
+      </button>
       <button
         type="button"
         className="lobby-hero-del"
@@ -278,6 +357,18 @@ export default function CharactersPage() {
   useEffect(() => savePref(SORT_KEY, sort), [sort])
   useEffect(() => savePref(ORDER_KEY, order), [order])
 
+  // папки: хранятся у героев на сервере; какая открыта — помнит устройство
+  const folders = useMemo(() => heroFolders(items), [items])
+  const unfiled = useMemo(() => items.filter((c) => !folderOf(c)).length, [items])
+  const [folderPick, setFolderPick] = useState<FolderFilter>(() => sanitizeFolderFilter(readPref<unknown>(FOLDER_KEY, ALL_FOLDERS)))
+  useEffect(() => savePref(FOLDER_KEY, folderPick), [folderPick])
+  // папку переименовали или опустошили — показываем всех (пока список не загружен, выбор не трогаем)
+  const folderF = loading ? folderPick : liveFilter(folderPick, items)
+  const [menu, setMenu] = useState<MenuState | null>(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
+  // выбор нескольких героев: разложить по папкам разом
+  const [picked, setPicked] = useState<Set<string> | null>(null)
+
   const levelOf = (c: Character) => (c.classes ?? []).reduce((s, cl) => s + cl.level, 0) || 1
   /** все герои в своём порядке: сохранённые id сначала, новые — в конец */
   const custom = useMemo(() => {
@@ -288,6 +379,7 @@ export default function CharactersPage() {
     const needle = q.trim().toLocaleLowerCase('ru')
     const [lo, hi] = levelF ? levelF.split('-').map(Number) : [0, 99]
     const list = custom.filter((c) => {
+      if (!matchesFolder(c, folderF)) return false
       if (!matchesEditionFilter(c, edF)) return false
       if (needle) {
         const hay = [c.character_name, ...(c.classes ?? []).map((cl) => classById.get(cl.class_id)?.class_name), c.race_id ? raceById.get(c.race_id)?.race_name : ''].join(' ').toLocaleLowerCase('ru')
@@ -310,16 +402,123 @@ export default function CharactersPage() {
     return cmp ? [...list].sort(cmp) : list
     // levelOf — чистая функция
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [custom, q, classF, raceF, levelF, edF, sort, classById, raceById])
+  }, [custom, q, classF, raceF, levelF, edF, folderF, sort, classById, raceById])
   const otherFilters = !!(q.trim() || classF || raceF || levelF)
-  const filtered = otherFilters || edF !== 'all'
+  // в папке «свой порядок» расставлять можно: двигаются только её герои
+  const arrangeBlocked = otherFilters || edF !== 'all'
+  const filtered = arrangeBlocked || folderF !== ALL_FOLDERS
 
-  // свой порядок: сдвиг стрелкой или перетаскиванием
+  // свой порядок: сдвиг стрелкой или перетаскиванием (среди видимых)
   const move = (id: string, to: number) => {
-    const ids = custom.map((c) => c.id).filter((x) => x !== id)
-    ids.splice(Math.max(0, Math.min(ids.length, to)), 0, id)
-    setOrder(ids)
+    setOrder(reorderSubset(custom.map((c) => c.id), shown.map((c) => c.id), id, to))
   }
+
+  /* ---------- копия и папки ---------- */
+
+  const fail = (e: unknown, text: string) => alert(e instanceof Error ? e.message : text)
+
+  const onCopy = async (c: Character) => {
+    try {
+      const created = await copyCharacter(c.id)
+      setItems((prev) => [...prev, created])
+      setOrder(insertAfter(custom.map((x) => x.id), c.id, created.id))
+    } catch (e) {
+      fail(e, 'Не удалось сделать копию')
+    }
+  }
+
+  const assign = async (ids: string[], raw: string | null) => {
+    const folder = normalizeFolder(raw)
+    if (ids.length === 0 || (raw != null && !folder)) return
+    try {
+      await assignCharacterFolder(ids, folder)
+      const set = new Set(ids)
+      setItems((prev) => prev.map((c) => (set.has(c.id) ? { ...c, folder } : c)))
+    } catch (e) {
+      fail(e, 'Не удалось переложить героев')
+    }
+  }
+
+  const askFolderName = (title: string, current = '') => {
+    const v = prompt(title, current)
+    return v == null ? null : normalizeFolder(v)
+  }
+
+  const renameFolder = async (name: string) => {
+    const next = askFolderName('Новое название папки', name)
+    if (!next || next === name) return
+    if (folders.some((f) => f.name === next) && !confirm(`Папка «${next}» уже есть. Слить папки?`)) return
+    try {
+      await renameCharacterFolder(name, next)
+      setItems((prev) => prev.map((c) => (folderOf(c) === name ? { ...c, folder: next } : c)))
+      if (folderF === name) setFolderPick(next)
+    } catch (e) {
+      fail(e, 'Не удалось переименовать папку')
+    }
+  }
+
+  const removeFolder = async (name: string, count: number) => {
+    if (!confirm(`Удалить папку «${name}»? ${countLabel(count, HEROES)} останутся — просто без папки.`)) return
+    try {
+      await deleteCharacterFolder(name)
+      setItems((prev) => prev.map((c) => (folderOf(c) === name ? { ...c, folder: null } : c)))
+    } catch (e) {
+      fail(e, 'Не удалось удалить папку')
+    }
+  }
+
+  /** «В папку…»: существующие папки, новая, убрать из папки */
+  const folderEntries = (ids: string[], current: string | null | undefined): MenuEntry[] => [
+    ...folders
+      .filter((f) => f.name !== current)
+      .map<MenuEntry>((f) => ({ id: `to:${f.name}`, label: `В папку «${f.name}»`, icon: <FolderInput />, run: () => void assign(ids, f.name) })),
+    {
+      id: 'new-folder',
+      label: 'В новую папку…',
+      icon: <FolderPlus />,
+      run: () => {
+        const name = askFolderName('Название новой папки')
+        if (name) void assign(ids, name)
+      },
+    },
+    ...(current !== null
+      ? [{ id: 'unfile', label: 'Убрать из папки', icon: <FolderMinus />, run: () => void assign(ids, null) } satisfies MenuEntry]
+      : []),
+  ]
+
+  const heroMenu = (c: Character, x: number, y: number) =>
+    setMenu({
+      x,
+      y,
+      label: `Герой «${c.character_name || 'Без имени'}»`,
+      entries: [
+        { id: 'open', label: 'Открыть лист', icon: <ExternalLink />, run: () => navigate(`/characters/${c.id}`) },
+        { id: 'copy', label: 'Сделать копию', icon: <Copy />, run: () => void onCopy(c) },
+        ...folderEntries([c.id], folderOf(c)),
+        { id: 'pick', label: 'Выбрать несколько', icon: <CheckSquare />, run: () => setPicked(new Set([c.id])) },
+        { id: 'remove', label: 'Удалить', icon: <Trash2 />, danger: true, run: () => void onDelete(c) },
+      ],
+    })
+
+  const folderMenu = (name: string, count: number, x: number, y: number) =>
+    setMenu({
+      x,
+      y,
+      label: `Папка «${name}»`,
+      entries: [
+        { id: 'rename', label: 'Переименовать', icon: <PenLine />, run: () => void renameFolder(name) },
+        { id: 'remove', label: 'Удалить папку', icon: <Trash2 />, danger: true, run: () => void removeFolder(name, count) },
+      ],
+    })
+
+  const pickedIds = picked ? shown.filter((c) => picked.has(c.id)).map((c) => c.id) : []
+  const togglePick = (id: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev ?? [])
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
 
   // прокрутка ряда кнопками, когда герои не помещаются
   const rowRef = useRef<HTMLDivElement>(null)
@@ -444,13 +643,101 @@ export default function CharactersPage() {
             ]}
           />
           {sort === 'custom' && (
-            <button type="button" className={`sort-btn lobby-arrange-btn${arranging ? ' is-active' : ''}`} onClick={() => setArranging((v) => !v)} aria-pressed={arranging} disabled={filtered}>
+            <button
+              type="button"
+              className={`sort-btn lobby-arrange-btn${arranging ? ' is-active' : ''}`}
+              onClick={() => {
+                setArranging((v) => !v)
+                setPicked(null)
+              }}
+              aria-pressed={arranging}
+              disabled={arrangeBlocked}
+            >
               <GripVertical aria-hidden="true" /> {arranging ? 'Готово' : 'Расставить'}
+            </button>
+          )}
+          <button
+            type="button"
+            className={`sort-btn lobby-arrange-btn${picked ? ' is-active' : ''}`}
+            onClick={() => {
+              setPicked((v) => (v ? null : new Set()))
+              setArranging(false)
+            }}
+            aria-pressed={!!picked}
+            title="Отметить нескольких героев и разложить по папкам"
+          >
+            <CheckSquare aria-hidden="true" /> {picked ? 'Готово' : 'Выбрать'}
+          </button>
+        </div>
+      )}
+      {folders.length > 0 && (
+        <div className="lobby-folders" role="radiogroup" aria-label="Папки героев">
+          <button type="button" role="radio" aria-checked={folderF === ALL_FOLDERS} className={`sort-btn${folderF === ALL_FOLDERS ? ' is-active' : ''}`} onClick={() => setFolderPick(ALL_FOLDERS)}>
+            Все <span className="lobby-ed-count">{items.length}</span>
+          </button>
+          {folders.map((f) => (
+            <button
+              key={f.name}
+              type="button"
+              role="radio"
+              aria-checked={folderF === f.name}
+              className={`sort-btn lobby-folder${folderF === f.name ? ' is-active' : ''}`}
+              title="Правая кнопка — переименовать или удалить папку"
+              onClick={() => setFolderPick(f.name)}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                folderMenu(f.name, f.count, e.clientX, e.clientY)
+              }}
+            >
+              <Folder aria-hidden="true" /> {f.name} <span className="lobby-ed-count">{f.count}</span>
+            </button>
+          ))}
+          {unfiled > 0 && (
+            <button type="button" role="radio" aria-checked={folderF === NO_FOLDER} className={`sort-btn${folderF === NO_FOLDER ? ' is-active' : ''}`} onClick={() => setFolderPick(NO_FOLDER)}>
+              Без папки <span className="lobby-ed-count">{unfiled}</span>
+            </button>
+          )}
+          {folderF && (
+            <button
+              type="button"
+              className="sort-btn lobby-folder-more"
+              aria-label={`Папка «${folderF}»: переименовать или удалить`}
+              aria-haspopup="menu"
+              title="Переименовать или удалить папку"
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect()
+                folderMenu(folderF, folders.find((f) => f.name === folderF)?.count ?? 0, r.left, r.bottom + 4)
+              }}
+            >
+              <MoreHorizontal aria-hidden="true" />
             </button>
           )}
         </div>
       )}
       {arranging && <p className="lobby-hint">Перетащите героев или двигайте стрелками. Порядок запомнится.</p>}
+      {picked && (
+        <div className="lobby-picked" role="toolbar" aria-label="Выбранные герои">
+          <span>{pickedIds.length ? `Выбрано: ${countLabel(pickedIds.length, HEROES)}` : 'Щёлкните по героям, чтобы отметить их'}</span>
+          <button type="button" className="sort-btn" onClick={() => setPicked(new Set(shown.map((c) => c.id)))} disabled={pickedIds.length === shown.length}>
+            Отметить всех
+          </button>
+          <button
+            type="button"
+            className="sort-btn"
+            disabled={pickedIds.length === 0}
+            aria-haspopup="menu"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect()
+              setMenu({ x: r.left, y: r.bottom + 4, label: 'Переложить выбранных', entries: folderEntries(pickedIds, undefined) })
+            }}
+          >
+            <FolderInput aria-hidden="true" /> В папку…
+          </button>
+          <button type="button" className="sort-btn" onClick={() => setPicked(null)}>
+            <X aria-hidden="true" /> Отмена
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <p className="muted lobby-loading">Загрузка…</p>
@@ -507,6 +794,8 @@ export default function CharactersPage() {
                   race={c.race_id ? (raceById.get(c.race_id) ?? null) : null}
                   subrace={c.subrace_id ? (subraceById.get(c.subrace_id) ?? null) : null}
                   onDelete={() => void onDelete(c)}
+                  onMenu={(x, y) => heroMenu(c, x, y)}
+                  pick={picked && !arranging ? { on: picked.has(c.id), toggle: () => togglePick(c.id) } : undefined}
                   arrange={
                     arranging
                       ? {
@@ -569,7 +858,7 @@ export default function CharactersPage() {
             }}
           />
         </label>
-        <label className="lobby-import-btn" title="Файл, скачанный кнопкой «копия» на листе героя">
+        <label className="lobby-import-btn" title="Файл, скачанный кнопкой «файл» на листе героя">
           <Upload aria-hidden="true" /> Восстановить из копии
           <input
             type="file"
@@ -590,6 +879,7 @@ export default function CharactersPage() {
           />
         </label>
       </div>
+      {menu && <DirMenu x={menu.x} y={menu.y} label={menu.label} entries={menu.entries} onClose={closeMenu} />}
       {lss && <LssImportDialog heroes={lss} onClose={() => setLss(null)} onDone={() => void reload()} />}
     </section>
   )
