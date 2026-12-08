@@ -3,11 +3,12 @@ import type { CSSProperties } from 'react'
 import {
   Ruler,
   Skull,
+  UserRound,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import knightUrl from '../assets/silhouette.webp'
 import { Img } from '../media'
-import { KNIGHT_M, SIZES, fmtM, raceHeight } from './height'
+import { KNIGHT_M, SIZES, fmtM, raceAverageHeight, raceHeight } from './height'
 import { BoardCard } from './BoardParts'
 
 /**
@@ -86,6 +87,31 @@ export function SizeCard({
         <b>{info.ru}</b>
         <span>
           {race ? `${race.race} — в среднем ${fmtM(race.m)}` : `обычно ${info.range}`} · занимает {info.space}
+        </span>
+      </p>
+    </BoardCard>
+  )
+}
+
+/**
+ * Размер игровой расы (страницы расы и подрасы): арт расы рядом с рыцарем в 1,75 м.
+ * Рост — средний для расы (по названию подрасы, затем расы), но внутри категории размера;
+ * расы нет в таблице — середина категории. Без арта — базовая фигурка.
+ */
+export function RaceSizeCard({ size, names, image }: { size: string | null | undefined; names: (string | null | undefined)[]; image: string | null }) {
+  const info = SIZES.find((s) => s.key === size?.trim().toLowerCase())
+  if (!info) return null
+  const avg = names.map((n) => raceAverageHeight(n)).find((m): m is number => m != null) ?? null
+  const height = avg != null ? Math.min(info.max, Math.max(info.min, avg)) : info.m
+  const name = names.find(Boolean) ?? 'Раса'
+
+  return (
+    <BoardCard title="Размер" icon={Ruler} className="beast-card--size race-size-card">
+      <HeightChart height={height} image={image} name={name} fallback={UserRound} />
+      <p className="beast-size-caption">
+        <b>{info.ru}</b>
+        <span>
+          {avg != null ? `в среднем ${fmtM(height)}` : `обычно ${info.range}`} · занимает {info.space}
         </span>
       </p>
     </BoardCard>

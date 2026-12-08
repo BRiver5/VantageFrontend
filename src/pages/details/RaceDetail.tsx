@@ -1,3 +1,4 @@
+import { RaceSizeCard } from '../../creature/HeightChart'
 import { darkvisionLabel } from '../../raceDarkvision'
 import { LanguageText } from '../../languages/LanguageLinks'
 import { isRaceText2024, parseRaceText } from './raceText'
@@ -209,6 +210,10 @@ export function RaceDetailBody({
         <RaceFact icon={Hourglass} label="Живут до" value={r.max_age ? `${r.max_age} ${plural(r.max_age, ['года', 'лет', 'лет'])}` : null} />
       </div>
 
+      <div className="race-size-row">
+        <RaceSizeCard size={r.size} names={[r.race_name]} image={realImage(r.image_gallery)} />
+      </div>
+
       {r.languages && r.languages.length > 0 && (
         <div className="race-langs">
           <span className="race-langs-label">
@@ -388,6 +393,10 @@ export function SubraceDetailPage() {
         <RaceFact icon={Feather} label="Полёт" value={flight > 0 ? `${flight} фт.` : null} />
         <RaceFact icon={Waves} label="Плавание" value={swim > 0 ? `${swim} фт.` : null} />
         <RaceFact icon={Mountain} label="Лазание" value={climb > 0 ? `${climb} фт.` : null} />
+      </div>
+
+      <div className="race-size-row">
+        <RaceSizeCard size={sr.size ?? parent?.size} names={[sr.subrace_name, parent?.race_name]} image={originImage(parent, sr)} />
       </div>
 
       {languages.length > 0 && (

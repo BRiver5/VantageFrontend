@@ -268,3 +268,13 @@
 .race-lore-h:first-child { margin-top: 0; }
 .race-lore-h a { color: inherit; text-decoration: underline; text-decoration-color: rgb(var(--gold-2-rgb) / 0.45); text-underline-offset: 4px; }
 .race-lore-h a:hover { color: var(--gold-4); text-decoration-color: var(--gold-3); }
+
+/* размер расы: арт рядом с рыцарем в 1,75 м (та же карточка, что у существ) */
+.race-size-row {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 var(--space-5);
+}
+.race-size-card {
+  width: min(100%, 440px);
+}
