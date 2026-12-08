@@ -35,29 +35,45 @@ export function useNames(character: Character | null) {
   const feats = useBothEditions<Feat>('feats', (character?.feat_ids.length ?? 0) > 0)
   const heroEdition = character?.edition ?? '2014'
 
-  const names = useMemo<Names>(() => {
-    const by = <T extends { id: string }>(list: T[]) => new Map(list.map((x) => [x.id, x]))
-    const r = by(races)
-    const sr = by(subraces)
-    const bg = by(backgrounds)
-    const cl = by(classes)
-    const sc = by(subclasses)
-    const ft = by(feats)
-    /** «Название (2014)», если записи нет в редакции героя */
-    const label = (rec: EditionFields | undefined, name: string | null | undefined) => {
-      if (!name) return null
-      const eds = editionsOf(rec)
-      return eds.includes(heroEdition) ? name : `${name} (${eds.join('/')})`
-    }
-    return {
-      race: (id) => label(r.get(id), r.get(id)?.race_name),
-      subrace: (id) => label(sr.get(id), sr.get(id)?.subrace_name),
-      background: (id) => label(bg.get(id), bg.get(id)?.background_name),
-      cls: (id) => cl.get(id) ?? null,
-      subclass: (id) => sc.get(id)?.subclass_name ?? null,
-      feat: (id) => ft.get(id)?.feat_name ?? null,
-    }
-  }, [races, subraces, backgrounds, classes, subclasses, feats, heroEdition])
+  const names = useMemo<Names>(
+    () => makeNames({ races, subraces, backgrounds, classes, subclasses, feats }, heroEdition),
+    [races, subraces, backgrounds, classes, subclasses, feats, heroEdition],
+  )
 
   return { names, races, classes }
+}
+
+/** Каталоги, по которым подписываются ссылки документа */
+export interface NameLists {
+  races: Race[]
+  subraces: Subrace[]
+  backgrounds: Background[]
+  classes: GameClass[]
+  subclasses: Subclass[]
+  feats: Feat[]
+}
+
+/** Названия по id из загруженных каталогов; запись не из редакции героя — с редакцией в скобках */
+export function makeNames(lists: NameLists, heroEdition: string): Names {
+  const by = <T extends { id: string }>(list: T[]) => new Map(list.map((x) => [x.id, x]))
+  const r = by(lists.races)
+  const sr = by(lists.subraces)
+  const bg = by(lists.backgrounds)
+  const cl = by(lists.classes)
+  const sc = by(lists.subclasses)
+  const ft = by(lists.feats)
+  /** «Название (2014)», если записи нет в редакции героя */
+  const label = (rec: EditionFields | undefined, name: string | null | undefined) => {
+    if (!name) return null
+    const eds = editionsOf(rec)
+    return eds.includes(heroEdition) ? name : `${name} (${eds.join('/')})`
+  }
+  return {
+    race: (id) => label(r.get(id), r.get(id)?.race_name),
+    subrace: (id) => label(sr.get(id), sr.get(id)?.subrace_name),
+    background: (id) => label(bg.get(id), bg.get(id)?.background_name),
+    cls: (id) => cl.get(id) ?? null,
+    subclass: (id) => sc.get(id)?.subclass_name ?? null,
+    feat: (id) => ft.get(id)?.feat_name ?? null,
+  }
 }
