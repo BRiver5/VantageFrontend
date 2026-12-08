@@ -581,6 +581,56 @@ function PrintSheet({
     if (over?.col !== col || over.before !== before) setOver({ col, before })
   }
 
+  /** Панель блока в «Настроить лист»: перетащить, стрелки, строки, скрыть. И на первой странице, и в продолжении */
+  const slotTools = (b: BlockId, cont = false) => (
+    <div className="ps-slot-tools" contentEditable={false}>
+      <span
+        className="ps-slot-grip"
+        draggable
+        title="Перетащить блок"
+        onDragStart={(e) => {
+          e.dataTransfer.effectAllowed = 'move'
+          e.dataTransfer.setData('text/plain', b)
+          setDrag(b)
+        }}
+        onDragEnd={() => {
+          setDrag(null)
+          setOver(null)
+        }}
+      >
+        <GripVertical aria-hidden="true" />
+      </span>
+      <span className="ps-slot-name">{BLOCK_LABEL[b]}{cont ? ' (продолжение)' : ''}</span>
+      {(
+        [
+          ['up', ArrowUp, 'Выше'],
+          ['down', ArrowDown, 'Ниже'],
+          ['left', ArrowLeft, 'В колонку левее'],
+          ['right', ArrowRight, 'В колонку правее'],
+        ] as const
+      ).map(([dir, Icon, label]) => (
+        <button key={dir} type="button" title={label} aria-label={`${label}: ${BLOCK_LABEL[b]}`} onClick={() => update((pr) => ({ ...pr, layout: nudgeBlock(pr.layout, b, dir) }))}>
+          <Icon aria-hidden="true" />
+        </button>
+      ))}
+      {EXTRA_ROW_BLOCKS.includes(b) && (
+        <>
+          <button type="button" title="Добавить пустую строку" aria-label={`Добавить строку: ${BLOCK_LABEL[b]}`} onClick={() => update((pr) => addExtraRows(pr, b, 1))}>
+            <Plus aria-hidden="true" />
+          </button>
+          {(prefs.extra[b] ?? 0) > 0 && (
+            <button type="button" title="Убрать добавленную строку" aria-label={`Убрать строку: ${BLOCK_LABEL[b]}`} onClick={() => update((pr) => addExtraRows(pr, b, -1))}>
+              <Minus aria-hidden="true" />
+            </button>
+          )}
+        </>
+      )}
+      <button type="button" title="Скрыть блок" aria-label={`Скрыть: ${BLOCK_LABEL[b]}`} onClick={() => update((pr) => ({ ...pr, layout: setHidden(pr.layout, b, true) }))}>
+        <EyeOff aria-hidden="true" />
+      </button>
+    </div>
+  )
+
   const visibleCols = layout.cols.map((c) => c.filter((b) => !layout.hidden.includes(b)))
   const contBlocks: { id: BlockId; part: Part }[] = []
 
@@ -615,54 +665,7 @@ function PrintSheet({
               className={`ps-slot${i === shown.length - 1 ? ' is-last' : ''}${drag === b ? ' is-dragging' : ''}${over?.col === ci && over.before === b ? ' is-drop-before' : ''}`}
               onDragOver={(e) => onSlotOver(e, ci, b, next)}
             >
-              {editing && (
-                <div className="ps-slot-tools" contentEditable={false}>
-                  <span
-                    className="ps-slot-grip"
-                    draggable
-                    title="Перетащить блок"
-                    onDragStart={(e) => {
-                      e.dataTransfer.effectAllowed = 'move'
-                      e.dataTransfer.setData('text/plain', b)
-                      setDrag(b)
-                    }}
-                    onDragEnd={() => {
-                      setDrag(null)
-                      setOver(null)
-                    }}
-                  >
-                    <GripVertical aria-hidden="true" />
-                  </span>
-                  <span className="ps-slot-name">{BLOCK_LABEL[b]}</span>
-                  {(
-                    [
-                      ['up', ArrowUp, 'Выше'],
-                      ['down', ArrowDown, 'Ниже'],
-                      ['left', ArrowLeft, 'В колонку левее'],
-                      ['right', ArrowRight, 'В колонку правее'],
-                    ] as const
-                  ).map(([dir, Icon, label]) => (
-                    <button key={dir} type="button" title={label} aria-label={`${label}: ${BLOCK_LABEL[b]}`} onClick={() => update((pr) => ({ ...pr, layout: nudgeBlock(pr.layout, b, dir) }))}>
-                      <Icon aria-hidden="true" />
-                    </button>
-                  ))}
-                  {EXTRA_ROW_BLOCKS.includes(b) && (
-                    <>
-                      <button type="button" title="Добавить пустую строку" aria-label={`Добавить строку: ${BLOCK_LABEL[b]}`} onClick={() => update((pr) => addExtraRows(pr, b, 1))}>
-                        <Plus aria-hidden="true" />
-                      </button>
-                      {(prefs.extra[b] ?? 0) > 0 && (
-                        <button type="button" title="Убрать добавленную строку" aria-label={`Убрать строку: ${BLOCK_LABEL[b]}`} onClick={() => update((pr) => addExtraRows(pr, b, -1))}>
-                          <Minus aria-hidden="true" />
-                        </button>
-                      )}
-                    </>
-                  )}
-                  <button type="button" title="Скрыть блок" aria-label={`Скрыть: ${BLOCK_LABEL[b]}`} onClick={() => update((pr) => ({ ...pr, layout: setHidden(pr.layout, b, true) }))}>
-                    <EyeOff aria-hidden="true" />
-                  </button>
-                </div>
-              )}
+              {editing && slotTools(b)}
               {blocks[b](part)}
             </div>
           )
@@ -674,7 +677,8 @@ function PrintSheet({
   const contNode = contBlocks.length > 0 && hasSpill(sp) && (
     <div className="ps-cont">
       {contBlocks.map(({ id, part }) => (
-        <div key={id} className={`ps-cont-slot is-${id}`}>
+        <div key={id} className={`ps-cont-slot is-${id}${drag === id ? ' is-dragging' : ''}`}>
+          {editing && slotTools(id, true)}
           {blocks[id](part)}
         </div>
       ))}

@@ -792,6 +792,7 @@ p.ps-extra-row,
   border-bottom: 0.4mm solid var(--ps-line);
 }
 .ps-cont-slot {
+  position: relative;
   flex: 1 1 60mm;
   min-width: 0;
 }
@@ -855,7 +856,9 @@ p.ps-extra-row,
   transition: opacity 0.12s;
 }
 .ps-slot:hover > .ps-slot-tools,
-.ps-slot:focus-within > .ps-slot-tools {
+.ps-slot:focus-within > .ps-slot-tools,
+.ps-cont-slot:hover > .ps-slot-tools,
+.ps-cont-slot:focus-within > .ps-slot-tools {
   opacity: 1;
 }
 .ps-slot-tools button,
@@ -883,7 +886,8 @@ p.ps-extra-row,
   padding: 0 4px;
   white-space: nowrap;
 }
-.ps-slot.is-dragging {
+.ps-slot.is-dragging,
+.ps-cont-slot.is-dragging {
   opacity: 0.35;
 }
 .ps-slot.is-drop-before::before {
