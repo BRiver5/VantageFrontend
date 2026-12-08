@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Eye, EyeClosed, EyeOff } from 'lucide-react'
+import { Check, ChevronDown, Eye, EyeOff, Link2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { CharacterVisibility } from '../types/auth'
 
-/** Кто видит лист: открытый глаз — все, закрытый — по ссылке, зачёркнутый — только вы */
+/** Кто видит лист: открытый глаз — все, цепочка — по ссылке, зачёркнутый глаз — только вы */
 export const VISIBILITY: Record<CharacterVisibility, { icon: LucideIcon; label: string }> = {
   private: { icon: EyeOff, label: 'Только вы' },
-  unlisted: { icon: EyeClosed, label: 'По ссылке' },
+  unlisted: { icon: Link2, label: 'По ссылке' },
   public: { icon: Eye, label: 'Публичный' },
 }
 const ORDER: CharacterVisibility[] = ['private', 'unlisted', 'public']
