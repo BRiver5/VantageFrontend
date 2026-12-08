@@ -235,9 +235,20 @@ export function RaceDetailBody({
           subraces={subraces}
           subraceHref={(sr) => editionLink(`/subraces/${sr.id}`, sr)}
         />
-      ) : (
+      ) : r.description ? (
         <DetailSection title="Описание">
           <Rich text={r.description} />
+        </DetailSection>
+      ) : null}
+
+      {/* своя раса («Своё»): особенности текстом автора */}
+      {!!r.traits_list?.length && (
+        <DetailSection title="Особенности">
+          {r.traits_list.map((t, i) => (
+            <p key={i}>
+              <strong>{t.name}.</strong> {t.description}
+            </p>
+          ))}
         </DetailSection>
       )}
 

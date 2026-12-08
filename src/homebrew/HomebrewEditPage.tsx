@@ -1,25 +1,27 @@
 /**
  * Создание и правка своей записи: /homebrew/new/:kind и /homebrew/:id/edit.
- * Одна страница, форма — по виду записи.
+ * Одна страница, форма — по виду записи; расы, подклассы, черты и предыстории — OriginForms.
  */
-import { useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ImagePlus, Loader2, Plus, Save, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Loader2, Save } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import {
   createHomebrew,
   getHomebrew,
   updateHomebrew,
-  uploadMedia,
+  type HomebrewBackgroundData,
   type HomebrewCreatureData,
   type HomebrewDataByKind,
+  type HomebrewFeatData,
   type HomebrewItemData,
   type HomebrewKind,
+  type HomebrewRaceData,
   type HomebrewSpellData,
-  type HomebrewTrait,
+  type HomebrewSubclassData,
 } from '../api'
-import { Img } from '../media'
+import { Area, Box, Check, ImagePicker, ListText, Num, Select, Text, Traits, type Setter } from './fields'
+import { BackgroundForm, FeatForm, RaceForm, SubclassForm } from './OriginForms'
 import {
   ABILITIES,
   CLASSES,
@@ -39,8 +41,6 @@ import {
   signed,
   tidy,
 } from './model'
-
-type Setter<T> = (patch: Partial<T>) => void
 
 export default function HomebrewEditPage() {
   const { kind: kindParam, id } = useParams<{ kind?: string; id?: string }>()
@@ -77,6 +77,7 @@ export default function HomebrewEditPage() {
   const save = async () => {
     if (!kind || !data) return
     if (!data.name.trim()) return setError('Дайте записи название')
+    if (kind === 'subclass' && !(data as HomebrewSubclassData).parent_class_id) return setError('Выберите класс, к которому относится подкласс')
     setBusy(true)
     setError(null)
     try {
@@ -108,6 +109,10 @@ export default function HomebrewEditPage() {
       {data && kind === 'creature' && <CreatureForm d={data as HomebrewCreatureData} set={set} />}
       {data && kind === 'spell' && <SpellForm d={data as HomebrewSpellData} set={set} />}
       {data && kind === 'item' && <ItemForm d={data as HomebrewItemData} set={set} />}
+      {data && kind === 'race' && <RaceForm d={data as HomebrewRaceData} set={set} />}
+      {data && kind === 'subclass' && <SubclassForm d={data as HomebrewSubclassData} set={set} />}
+      {data && kind === 'feat' && <FeatForm d={data as HomebrewFeatData} set={set} />}
+      {data && kind === 'background' && <BackgroundForm d={data as HomebrewBackgroundData} set={set} />}
 
       {error && <p className="fav-note is-error" role="alert">{error}</p>}
       {data && (
@@ -121,155 +126,6 @@ export default function HomebrewEditPage() {
         </div>
       )}
     </section>
-  )
-}
-
-/* ---------- общие поля ---------- */
-
-function Box({ title, children, wide }: { title?: string; children: ReactNode; wide?: boolean }) {
-  return (
-    <fieldset className={`hb-box${wide ? ' is-wide' : ''}`}>
-      {title && <legend>{title}</legend>}
-      {children}
-    </fieldset>
-  )
-}
-
-function Text({ label, value, onChange, placeholder, wide, max = 200 }: { label: string; value: string | null | undefined; onChange: (v: string) => void; placeholder?: string; wide?: boolean; max?: number }) {
-  return (
-    <label className={`it-field${wide ? ' is-wide' : ''}`}>
-      <span>{label}</span>
-      <input value={value ?? ''} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-    </label>
-  )
-}
-
-function Num({ label, value, onChange, min, max, step, placeholder }: { label: string; value: number | null | undefined; onChange: (v: number | null) => void; min?: number; max?: number; step?: number; placeholder?: string }) {
-  return (
-    <label className="it-field">
-      <span>{label}</span>
-      <input
-        type="number"
-        inputMode="decimal"
-        value={value ?? ''}
-        min={min}
-        max={max}
-        step={step}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
-      />
-    </label>
-  )
-}
-
-function Area({ label, value, onChange, rows = 5, placeholder }: { label: string; value: string | null | undefined; onChange: (v: string) => void; rows?: number; placeholder?: string }) {
-  return (
-    <label className="it-field is-wide">
-      <span>{label}</span>
-      <textarea className="hb-area" rows={rows} value={value ?? ''} maxLength={20000} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-    </label>
-  )
-}
-
-function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <label className="hb-check">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span>{label}</span>
-    </label>
-  )
-}
-
-function Select<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void }) {
-  return (
-    <label className="it-field">
-      <span>{label}</span>
-      <select className="hb-select" value={String(value)} onChange={(e) => onChange(options.find((o) => String(o.value) === e.target.value)!.value)}>
-        {options.map((o) => (
-          <option key={String(o.value)} value={String(o.value)}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-
-/** Список через запятую ⇄ массив */
-function ListText({ label, value, onChange, placeholder }: { label: string; value: string[] | null | undefined; onChange: (v: string[]) => void; placeholder?: string }) {
-  const [text, setText] = useState((value ?? []).join(', '))
-  return (
-    <label className="it-field is-wide">
-      <span>{label}</span>
-      <input
-        value={text}
-        placeholder={placeholder}
-        onChange={(e) => {
-          setText(e.target.value)
-          onChange(e.target.value.split(',').map((s) => s.trim()).filter(Boolean))
-        }}
-      />
-    </label>
-  )
-}
-
-function ImagePicker({ value, onChange }: { value: string | null | undefined; onChange: (v: string | null) => void }) {
-  const ref = useRef<HTMLInputElement>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  return (
-    <div className="hb-image">
-      <button type="button" className="hb-image-btn" onClick={() => ref.current?.click()} title="Загрузить картинку" disabled={busy}>
-        {busy ? <Loader2 className="it-spin" aria-hidden="true" /> : value ? <Img src={value} alt="" /> : <ImagePlus aria-hidden="true" />}
-      </button>
-      {value && (
-        <button type="button" className="it-icon-btn hb-image-clear" onClick={() => onChange(null)} title="Убрать картинку" aria-label="Убрать картинку">
-          <X aria-hidden="true" />
-        </button>
-      )}
-      <input
-        ref={ref}
-        type="file"
-        accept="image/png,image/jpeg,image/gif,image/webp"
-        hidden
-        onChange={async (e) => {
-          const f = e.target.files?.[0]
-          e.target.value = ''
-          if (!f) return
-          setBusy(true)
-          setError(null)
-          try {
-            onChange((await uploadMedia(f)).url)
-          } catch (err) {
-            setError(err instanceof Error ? err.message : 'Не удалось загрузить')
-          } finally {
-            setBusy(false)
-          }
-        }}
-      />
-      {error && <small className="hb-image-err">{error}</small>}
-    </div>
-  )
-}
-
-/** Приёмы статблока: «Многоатака», «Укус»… */
-function Traits({ title, hint, list, onChange }: { title: string; hint: string; list: HomebrewTrait[]; onChange: (v: HomebrewTrait[]) => void }) {
-  const patch = (i: number, p: Partial<HomebrewTrait>) => onChange(list.map((t, k) => (k === i ? { ...t, ...p } : t)))
-  return (
-    <Box title={title} wide>
-      {list.map((t, i) => (
-        <div key={i} className="hb-trait">
-          <input className="hb-trait-name" value={t.name} maxLength={200} placeholder="Название" aria-label="Название" onChange={(e) => patch(i, { name: e.target.value })} />
-          <textarea className="hb-area" rows={2} value={t.description} maxLength={20000} placeholder={hint} aria-label="Описание" onChange={(e) => patch(i, { description: e.target.value })} />
-          <button type="button" className="it-icon-btn it-remove" onClick={() => onChange(list.filter((_, k) => k !== i))} title="Убрать" aria-label="Убрать">
-            <Trash2 aria-hidden="true" />
-          </button>
-        </div>
-      ))}
-      <button type="button" className="it-btn hb-add" onClick={() => onChange([...list, { name: '', description: '' }])}>
-        <Plus aria-hidden="true" /> Добавить
-      </button>
-    </Box>
   )
 }
 

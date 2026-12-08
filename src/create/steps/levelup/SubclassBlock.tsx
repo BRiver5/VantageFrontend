@@ -3,6 +3,7 @@ import { Shield } from 'lucide-react'
 import { realImage } from '../../../api'
 import type { Subclass } from '../../../api'
 import { Img } from '../../../media'
+import { OtherEditionTag } from '../../../search/OtherEditionTag'
 import type { CharacterDraft, DraftUpdate } from '../../draft'
 import type { ClassBundle } from '../../useClassBundle'
 import { MoreTab } from '../ui'
@@ -39,7 +40,9 @@ export function SubclassBlock({ draft, update, bundle, setSubDetails }: Props) {
                     <Shield aria-hidden="true" />
                   </span>
                 )}
-                <span className="cw-subclass-name">{sub.subclass_name}</span>
+                <span className="cw-subclass-name">
+                  {sub.subclass_name} <OtherEditionTag item={sub} />
+                </span>
                 {sub.subclass_flavor && (
                   <span className="cw-subclass-flavor">{sub.subclass_flavor}</span>
                 )}

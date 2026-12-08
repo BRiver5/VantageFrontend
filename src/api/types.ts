@@ -10,6 +10,21 @@ export interface EditionFields {
   variant_group?: string | null
 }
 
+/**
+ * Своя запись («Своё» — раса, подкласс, черта, предыстория) в виде записи справочника:
+ * сервер отдаёт её конструктору с этой пометкой (GET /homebrew/catalog/{kind}).
+ */
+export interface HomebrewMark {
+  homebrew?: { id: string; owner_name: string } | null
+}
+
+/** Особенность своей расы или подкласса текстом */
+export interface HomebrewFeatureEntry {
+  name: string
+  description: string
+  level?: number
+}
+
 export interface Setting {
   id: string
   settings_title: string
@@ -77,7 +92,7 @@ export interface GameClass extends EditionFields {
   abilities?: AbilityRef[] | null
 }
 
-export interface Subclass extends EditionFields {
+export interface Subclass extends EditionFields, HomebrewMark {
   id: string
   subclass_name: string
   parent_class_id: string
@@ -89,6 +104,9 @@ export interface Subclass extends EditionFields {
   book_source_id: string | null
   /** способности, которые источник выдаёт персонажу (slug и уровень) */
   abilities?: AbilityRef[] | null
+  /** свой подкласс: особенности по уровням и класс-родитель по имени */
+  features_list?: HomebrewFeatureEntry[] | null
+  parent_class_name?: string | null
 }
 
 export interface Subrace extends EditionFields {
@@ -120,7 +138,7 @@ export interface Subrace extends EditionFields {
   abilities?: AbilityRef[] | null
 }
 
-export interface Race extends EditionFields {
+export interface Race extends EditionFields, HomebrewMark {
   id: string
   race_name: string
   slug?: string | null
@@ -140,6 +158,8 @@ export interface Race extends EditionFields {
   book_source_id: string | null
   /** способности, которые источник выдаёт персонажу (slug и уровень) */
   abilities?: AbilityRef[] | null
+  /** своя раса: особенности текстом */
+  traits_list?: HomebrewFeatureEntry[] | null
 }
 
 export interface Spell extends EditionFields {
@@ -246,7 +266,7 @@ export interface Creature extends EditionFields {
   book_source_id: string | null
 }
 
-export interface Feat extends EditionFields {
+export interface Feat extends EditionFields, HomebrewMark {
   id: string
   feat_name: string
   description: string | null
@@ -414,7 +434,7 @@ export interface Termin extends EditionFields {
   book_source_id: string | null
 }
 
-export interface Background extends EditionFields {
+export interface Background extends EditionFields, HomebrewMark {
   id: string
   background_name: string
   description: string | null

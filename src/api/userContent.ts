@@ -1,6 +1,7 @@
 /**
  * Избранное и свой контент (homebrew): маршруты /me/favorites и /homebrew сервера.
  */
+import { getAccessToken } from '../auth/token'
 import { request } from './http'
 import type { SetItem } from './namegen'
 
@@ -31,7 +32,9 @@ export const importFavorites = (items: (FavoriteMeta & { kind: string; ref_id: s
 
 /* ---------- свой контент ---------- */
 
-export type HomebrewKind = 'creature' | 'spell' | 'item'
+export type HomebrewKind = 'creature' | 'spell' | 'item' | 'race' | 'subclass' | 'feat' | 'background'
+/** Виды, которые выбираются в конструкторе героя */
+export type HomebrewCharacterKind = 'race' | 'subclass' | 'feat' | 'background'
 export type HomebrewVisibility = 'private' | 'link'
 
 export interface HomebrewTrait {
@@ -118,10 +121,84 @@ export interface HomebrewItemData {
   base_qty?: number
 }
 
+/** Ключ характеристики, как у движка */
+export type AbilityShort = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha'
+
+export interface HomebrewRaceData {
+  name: string
+  description?: string | null
+  image?: string | null
+  size: 'Tiny' | 'Small' | 'Medium' | 'Large'
+  speed: number
+  flight_speed?: number | null
+  swim_speed?: number | null
+  climb_speed?: number | null
+  darkvision: number
+  /** фиксированные бонусы: { dex: 2, wis: 1 } */
+  ability_bonuses: Partial<Record<AbilityShort, number>>
+  /** «+2 и +1 или +1, +1 и +1 на выбор» */
+  flexible_asi: boolean
+  languages: string[]
+  language_choices: number
+  /** ключи навыков движка: athletics, stealth… */
+  skill_proficiencies: string[]
+  skill_choices: number
+  tool_proficiencies: string[]
+  traits: HomebrewTrait[]
+}
+
+export interface HomebrewFeature extends HomebrewTrait {
+  level: number
+}
+
+export interface HomebrewSubclassData {
+  name: string
+  description?: string | null
+  image?: string | null
+  parent_class_id: string
+  parent_class_name: string
+  level_available: number
+  features: HomebrewFeature[]
+  /** всегда подготовленные заклинания: с какого уровня класса */
+  spells: { level: number; name: string }[]
+}
+
+export interface HomebrewFeatData {
+  name: string
+  description: string
+  image?: string | null
+  prerequisite?: string | null
+  level_required?: number | null
+  category: 'general' | 'origin'
+  repeatable: boolean
+  /** «+1 к одной из» — пусто, если черта характеристики не повышает */
+  ability_options: AbilityShort[]
+}
+
+export interface HomebrewBackgroundData {
+  name: string
+  description?: string | null
+  image?: string | null
+  skill_proficiencies: string[]
+  tool_proficiencies: string[]
+  languages: string[]
+  equipment?: string | null
+  feature_name?: string | null
+  feature_description?: string | null
+  /** 2024: три характеристики «+2 и +1 или +1, +1 и +1»; пусто — без повышения */
+  ability_options: AbilityShort[]
+  origin_feat_id?: string | null
+  origin_feat_name?: string | null
+}
+
 export interface HomebrewDataByKind {
   creature: HomebrewCreatureData
   spell: HomebrewSpellData
   item: HomebrewItemData
+  race: HomebrewRaceData
+  subclass: HomebrewSubclassData
+  feat: HomebrewFeatData
+  background: HomebrewBackgroundData
 }
 
 interface HomebrewBase {
@@ -148,15 +225,44 @@ export const listHomebrew = (opts: { kind?: HomebrewKind; q?: string } = {}) => 
 
 export const getHomebrew = (id: string) => request<Homebrew>(`/homebrew/${encodeURIComponent(id)}`, { auth: 'optional' })
 
+/* свои расы, подклассы, черты, предыстории в виде записей справочника — для конструктора и листа */
+const catalogCache = new Map<HomebrewCharacterKind, Promise<unknown[]>>()
+let cacheToken: string | null = null
+
+/** Любая правка «Своего» — списки конструктора перечитываются */
+const fresh = <T>(p: Promise<T>) => p.then((r) => (catalogCache.clear(), r))
+
+/**
+ * Свои записи вида как записи справочника (с пометкой `homebrew`). Аноним и ошибка — пустой
+ * список: конструктор работает и без «Своего». Ответ кэшируется до правки «Своего».
+ */
+export function homebrewCatalog<T>(kind: HomebrewCharacterKind): Promise<T[]> {
+  // другой вход (выход, смена аккаунта) — чужие списки не показываем
+  const token = getAccessToken()
+  if (token !== cacheToken) {
+    catalogCache.clear()
+    cacheToken = token
+  }
+  let p = catalogCache.get(kind)
+  if (!p) {
+    p = request<unknown[]>(`/homebrew/catalog/${kind}`, { auth: 'optional' }).catch(() => {
+      catalogCache.delete(kind)
+      return []
+    })
+    catalogCache.set(kind, p)
+  }
+  return p as Promise<T[]>
+}
+
 export const createHomebrew = <K extends HomebrewKind>(kind: K, data: HomebrewDataByKind[K], visibility: HomebrewVisibility = 'private') =>
-  request<HomebrewOf<K>>('/homebrew', { method: 'POST', body: { kind, data, visibility }, auth: true })
+  fresh(request<HomebrewOf<K>>('/homebrew', { method: 'POST', body: { kind, data, visibility }, auth: true }))
 
 export const updateHomebrew = (id: string, patch: { data?: unknown; visibility?: HomebrewVisibility }) =>
-  request<Homebrew>(`/homebrew/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch, auth: true })
+  fresh(request<Homebrew>(`/homebrew/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch, auth: true }))
 
-export const deleteHomebrew = (id: string) => request<void>(`/homebrew/${encodeURIComponent(id)}`, { method: 'DELETE', auth: true })
+export const deleteHomebrew = (id: string) => fresh(request<void>(`/homebrew/${encodeURIComponent(id)}`, { method: 'DELETE', auth: true }))
 
-export const copyHomebrew = (id: string) => request<Homebrew>(`/homebrew/${encodeURIComponent(id)}/copy`, { method: 'POST', auth: true })
+export const copyHomebrew = (id: string) => fresh(request<Homebrew>(`/homebrew/${encodeURIComponent(id)}/copy`, { method: 'POST', auth: true }))
 
 /** Товар из генератора (лавка, таверна) → предмет в «Своём»; тот же товар второй раз не дублируется */
 export const saveGeneratedItem = (item: SetItem, source?: string) =>

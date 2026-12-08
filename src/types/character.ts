@@ -513,7 +513,14 @@ export type Sheet = {
   active_effects: SheetEffect[]
   pending_decisions: PendingDecision[]
   warnings: string[]
+  /**
+   * Источники героя не из справочника: своя раса/подкласс/черта/предыстория («Своё») и
+   * записи, которых больше нет (автор удалил) — с названием для листа. Ключ — id.
+   */
+  sources?: Record<string, SheetSourceRef>
 }
+
+export type SheetSourceRef = { kind: string; name: string; homebrew?: boolean; missing?: boolean; owner_name?: string | null }
 
 /* ---------- действия и поп-апы ---------- */
 

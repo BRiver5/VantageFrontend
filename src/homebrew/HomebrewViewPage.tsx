@@ -10,15 +10,19 @@ import {
   getHomebrew,
   updateHomebrew,
   type Homebrew,
+  type HomebrewBackgroundData,
   type HomebrewCreatureData,
+  type HomebrewFeatData,
   type HomebrewItemData,
+  type HomebrewRaceData,
   type HomebrewSpellData,
+  type HomebrewSubclassData,
   type HomebrewTrait,
 } from '../api'
 import { Img } from '../media'
 import { FavoriteStar } from '../favorites/FavoriteStar'
 import { addToTracker } from '../tools/trackerBridge'
-import { ABILITIES, KIND_LABEL, SIZE_LABEL, abilityMod, crLabel, proficiencyForCr, signed, subtitleOf, toCreature } from './model'
+import { ABILITIES, CHARACTER_KINDS, KIND_LABEL, SIZE_LABEL, abilityMod, crLabel, heroAbilityLabel, proficiencyForCr, signed, skillLabel, subtitleOf, toCreature } from './model'
 
 export default function HomebrewViewPage() {
   const { id = '' } = useParams<{ id: string }>()
@@ -177,6 +181,18 @@ export default function HomebrewViewPage() {
       {h.kind === 'creature' && <CreatureBlock d={h.data} />}
       {h.kind === 'spell' && <SpellBlock d={h.data} />}
       {h.kind === 'item' && <ItemBlock d={h.data} />}
+      {h.kind === 'race' && <RaceBlock d={h.data} />}
+      {h.kind === 'subclass' && <SubclassBlock d={h.data} />}
+      {h.kind === 'feat' && <FeatBlock d={h.data} />}
+      {h.kind === 'background' && <BackgroundBlock d={h.data} />}
+      {(CHARACTER_KINDS as readonly string[]).includes(h.kind) && (
+        <p className="hb-note">
+          {h.is_mine
+            ? 'Эту запись можно выбрать в конструкторе героя и при повышении уровня — она появится в списке первой, с пометкой «своё».'
+            : 'Заберите запись себе — и её можно будет выбрать в конструкторе своего героя.'}{' '}
+          {h.is_mine && <Link to="/characters/new">Создать героя</Link>}
+        </p>
+      )}
     </section>
   )
 }
@@ -352,6 +368,119 @@ function ItemBlock({ d }: { d: HomebrewItemData }) {
         <Para text={d.description} />
       </section>
       <p className="hb-note">Выдать игроку: в комнате, «Добыча» → вкладка «Своё».</p>
+    </article>
+  )
+}
+
+/* ---------- раса, подкласс, черта, предыстория ---------- */
+
+/** «Ловкость +2, Мудрость +1» */
+const bonusText = (b: Partial<Record<string, number>>) =>
+  Object.entries(b)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${heroAbilityLabel(k)} ${signed(v!)}`)
+    .join(', ')
+
+const choiceText = (n: number, one: string) => (n > 0 ? `${one} на выбор: ${n}` : null)
+
+function RaceBlock({ d }: { d: HomebrewRaceData }) {
+  const speeds = [
+    `${d.speed} фт.`,
+    d.flight_speed ? `летая ${d.flight_speed} фт.` : null,
+    d.swim_speed ? `плавая ${d.swim_speed} фт.` : null,
+    d.climb_speed ? `лазая ${d.climb_speed} фт.` : null,
+  ].filter(Boolean)
+  const asi = [bonusText(d.ability_bonuses), d.flexible_asi ? '+2 и +1 (или +1, +1 и +1) на выбор' : null].filter(Boolean).join('; ')
+  const skills = [joinList(d.skill_proficiencies.map(skillLabel)), choiceText(d.skill_choices, 'навыков')].filter(Boolean).join('; ')
+  return (
+    <article className="hb-statblock">
+      <div className="hb-lines">
+        <Line label="Увеличение характеристик">{asi || null}</Line>
+        <Line label="Размер">{SIZE_LABEL[d.size] ?? d.size}</Line>
+        <Line label="Скорость">{speeds.join(', ')}</Line>
+        <Line label="Тёмное зрение">{d.darkvision ? `${d.darkvision} фт.` : null}</Line>
+        <Line label="Языки">{[joinList(d.languages), choiceText(d.language_choices, 'языков')].filter(Boolean).join('; ') || null}</Line>
+        <Line label="Навыки">{skills || null}</Line>
+        <Line label="Инструменты">{joinList(d.tool_proficiencies)}</Line>
+      </div>
+      <TraitSection title="Особенности" list={d.traits} />
+      {d.description && (
+        <section className="hb-section hb-lore">
+          <h2>Описание</h2>
+          <Para text={d.description} />
+        </section>
+      )}
+    </article>
+  )
+}
+
+function SubclassBlock({ d }: { d: HomebrewSubclassData }) {
+  const levels = [...new Set(d.features.map((f) => f.level))].sort((a, b) => a - b)
+  return (
+    <article className="hb-statblock">
+      <div className="hb-lines">
+        <Line label="Класс">{d.parent_class_id ? <Link to={`/classes/${d.parent_class_id}`}>{d.parent_class_name || 'класс'}</Link> : null}</Line>
+        <Line label="Выбирается на">{`${d.level_available} уровне`}</Line>
+        <Line label="Заклинания подкласса">
+          {d.spells.length ? d.spells.map((s) => `${s.name} (${s.level} ур.)`).join(', ') : null}
+        </Line>
+      </div>
+      {d.description && (
+        <section className="hb-section">
+          <Para text={d.description} />
+        </section>
+      )}
+      {levels.map((lvl) => (
+        <TraitSection key={lvl} title={`${lvl} уровень`} list={d.features.filter((f) => f.level === lvl)} />
+      ))}
+    </article>
+  )
+}
+
+function FeatBlock({ d }: { d: HomebrewFeatData }) {
+  return (
+    <article className="hb-statblock">
+      <div className="hb-lines">
+        <Line label="Требование">{d.prerequisite}</Line>
+        <Line label="Уровень">{d.level_required ? `${d.level_required} или выше` : null}</Line>
+        <Line label="Вид">{d.category === 'origin' ? 'черта происхождения' : null}</Line>
+        <Line label="Повышение характеристики">
+          {d.ability_options.length ? `+1 к одной: ${d.ability_options.map(heroAbilityLabel).join(', ')} (не выше 20)` : null}
+        </Line>
+        <Line label="Повторяемость">{d.repeatable ? 'можно взять несколько раз' : null}</Line>
+      </div>
+      <section className="hb-section">
+        <Para text={d.description} />
+      </section>
+    </article>
+  )
+}
+
+function BackgroundBlock({ d }: { d: HomebrewBackgroundData }) {
+  return (
+    <article className="hb-statblock">
+      <div className="hb-lines">
+        <Line label="Характеристики">
+          {d.ability_options.length ? `${d.ability_options.map(heroAbilityLabel).join(', ')} — +2 и +1 или +1 ко всем трём` : null}
+        </Line>
+        <Line label="Черта">{d.origin_feat_id ? d.origin_feat_name || 'черта происхождения' : null}</Line>
+        <Line label="Навыки">{joinList(d.skill_proficiencies.map(skillLabel))}</Line>
+        <Line label="Инструменты">{joinList(d.tool_proficiencies)}</Line>
+        <Line label="Языки">{joinList(d.languages)}</Line>
+        <Line label="Снаряжение">{d.equipment}</Line>
+      </div>
+      {(d.feature_name || d.feature_description) && (
+        <section className="hb-section">
+          <h2>{d.feature_name || 'Умение предыстории'}</h2>
+          <Para text={d.feature_description} />
+        </section>
+      )}
+      {d.description && (
+        <section className="hb-section hb-lore">
+          <h2>Описание</h2>
+          <Para text={d.description} />
+        </section>
+      )}
     </article>
   )
 }

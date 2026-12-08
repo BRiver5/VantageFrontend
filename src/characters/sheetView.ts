@@ -37,6 +37,24 @@ const SHORT_TO_NAME = Object.fromEntries(
   Object.entries(ABILITY_SHORT).map(([long, short]) => [short, long]),
 ) as Record<string, AbilityName>
 
+/**
+ * Названия с запасом из листа: своя раса, подкласс, черта, предыстория («Своё») в каталоге
+ * не лежат — их название (или «Раса удалена», если автор удалил запись) присылает сервер.
+ */
+export function withSheetSources(names: Names, sheet: Pick<Sheet, 'sources'>): Names {
+  const src = sheet.sources
+  if (!src || Object.keys(src).length === 0) return names
+  const or = (fn: (id: string) => string | null) => (id: string) => fn(id) ?? src[id]?.name ?? null
+  return {
+    ...names,
+    race: or(names.race),
+    subrace: or(names.subrace),
+    background: or(names.background),
+    subclass: or(names.subclass),
+    feat: or(names.feat),
+  }
+}
+
 /** Читатели значений листа с запасным значением на случай пропуска */
 export function valuesOf(sheet: Sheet) {
   const v = sheet.values
@@ -156,6 +174,7 @@ export function buildSheetView(
   labels: Record<string, string> = {},
 ): SheetView {
   const { num, list, str, has } = valuesOf(sheet)
+  names = withSheetSources(names, sheet)
   const slugs = classSlugs(character, sheet, names)
 
   /* ---------- характеристики и навыки ---------- */

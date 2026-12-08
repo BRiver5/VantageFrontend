@@ -1,10 +1,11 @@
 /**
- * Свой контент: /homebrew — библиотека своих монстров, заклинаний и предметов.
+ * Свой контент: /homebrew — библиотека своих монстров, заклинаний, предметов, а также рас,
+ * подклассов, черт и предысторий для своих героев (их можно выбрать в конструкторе).
  * Вид записи — в адресе (?kind=creature), поиск по названию — прямо в браузере.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { FlaskConical, Gem, Globe, Lock, LogIn, Plus, Search, ServerCrash, Skull, Sparkles, X } from 'lucide-react'
+import { Award, FlaskConical, Gem, GitBranch, Globe, Lock, LogIn, Plus, ScrollText, Search, ServerCrash, Skull, Sparkles, VenetianMask, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { ApiError, listHomebrew, type Homebrew, type HomebrewKind } from '../api'
@@ -14,16 +15,36 @@ import { plural } from '../lib/plural'
 import { FavoriteStar } from '../favorites/FavoriteStar'
 import { HOMEBREW_KINDS, KIND_LABEL, isHomebrewKind, subtitleOf } from './model'
 
-const KIND_ICON: Record<HomebrewKind, LucideIcon> = { creature: Skull, spell: Sparkles, item: Gem }
+const KIND_ICON: Record<HomebrewKind, LucideIcon> = {
+  creature: Skull,
+  spell: Sparkles,
+  item: Gem,
+  race: VenetianMask,
+  subclass: GitBranch,
+  feat: Award,
+  background: ScrollText,
+}
 
 /** Короткие подписи кнопок «Создать: + Монстр» */
-const KIND_CREATE: Record<HomebrewKind, string> = { creature: 'Монстр', spell: 'Заклинание', item: 'Предмет' }
+const KIND_CREATE: Record<HomebrewKind, string> = {
+  creature: 'Монстр',
+  spell: 'Заклинание',
+  item: 'Предмет',
+  race: 'Раса',
+  subclass: 'Подкласс',
+  feat: 'Черта',
+  background: 'Предыстория',
+}
 
 const EMPTY_TEXT: Record<HomebrewKind | 'all', string> = {
-  all: 'Здесь будут ваши монстры, заклинания и магические предметы. Создайте первую запись — её можно добавить в трекер инициативы или открыть друзьям по ссылке.',
+  all: 'Здесь будут ваши монстры, заклинания, магические предметы, а также расы, подклассы, черты и предыстории для героев. Создайте первую запись — монстра можно добавить в трекер инициативы, расу выбрать в конструкторе героя, а любую запись открыть друзьям по ссылке.',
   creature: 'Своих монстров пока нет. Соберите статблок — и выставляйте его в трекер инициативы, как монстра из бестиария.',
   spell: 'Своих заклинаний пока нет. Придумайте заклинание для своего волшебника или злодея.',
   item: 'Своих предметов пока нет. Опишите артефакт, который найдут ваши игроки.',
+  race: 'Своих рас пока нет. Придумайте народ — его можно выбрать при создании героя.',
+  subclass: 'Своих подклассов пока нет. Опишите особенности по уровням — подкласс появится при создании и повышении уровня героя.',
+  feat: 'Своих черт пока нет. Черту можно взять в конструкторе героя или при повышении уровня вместо увеличения характеристик.',
+  background: 'Своих предысторий пока нет. Навыки, инструменты и умение предыстории — и её можно выбрать в конструкторе героя.',
 }
 
 const NO_API = 'Сервер ещё не обновлён — раздел заработает после выкладки.'
@@ -61,7 +82,7 @@ export default function HomebrewPage() {
   }, [userId])
 
   const counts = useMemo(() => {
-    const c: Record<HomebrewKind | 'all', number> = { all: 0, creature: 0, spell: 0, item: 0 }
+    const c: Record<HomebrewKind | 'all', number> = { all: 0, creature: 0, spell: 0, item: 0, race: 0, subclass: 0, feat: 0, background: 0 }
     for (const h of items ?? []) {
       c.all++
       c[h.kind]++

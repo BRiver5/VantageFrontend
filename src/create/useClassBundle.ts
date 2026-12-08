@@ -4,7 +4,7 @@
  * (см. multiclass.tsx — там такой же набор запросов).
  */
 import { useEffect, useMemo, useState } from 'react'
-import { getOne, getSubList } from '../api'
+import { getOne, getSubList, homebrewCatalog } from '../api'
 import type { GameClass, Subclass } from '../api'
 import { useEdition } from '../editions/useEdition'
 import { shownEdition, type Edition } from '../editions/edition'
@@ -39,9 +39,11 @@ export function useClassBundle(classId: string | null, editionOverride?: Edition
     // подклассы — в редакции самого класса (у героя мог остаться класс 2014)
     getOne<GameClass>('classes', classId)
       .then((cls) =>
-        getSubList<Subclass>('classes', classId, 'subclasses', shownEdition(cls.editions, edition)).then(
-          (subs) => [cls, subs] as const,
-        ),
+        Promise.all([
+          getSubList<Subclass>('classes', classId, 'subclasses', shownEdition(cls.editions, edition)),
+          // свои подклассы этого класса — первыми
+          homebrewCatalog<Subclass>('subclass'),
+        ]).then(([subs, own]): [GameClass, Subclass[]] => [cls, [...own.filter((s) => s.parent_class_id === classId), ...subs]]),
       )
       .then(([cls, subs]) => {
         if (!alive) return
@@ -78,6 +80,8 @@ export function useSubclassFeatures(
     if (!bundle || !subclassId) return []
     const sub = bundle.subs.find((s) => s.id === subclassId)
     if (!sub) return []
+    // свой подкласс: особенности уже разобраны по уровням
+    if (sub.features_list) return homebrewFeatures(sub.features_list)
     const html = resolveSubclassSectionHtml(sub.description, sub.subclass_name, bundle.cls.description)
     return html ? parseFeatureEntries(html) : []
   }, [bundle, subclassId])
@@ -86,4 +90,19 @@ export function useSubclassFeatures(
 /** Умения, которые класс получает ровно на этом уровне */
 export function featuresAtLevel(features: FeatureEntry[], level: number): FeatureEntry[] {
   return features.filter((f) => f.level === level)
+}
+
+const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** Особенности своего подкласса (текст автора) в виде умений статьи класса — с экранированием */
+export function homebrewFeatures(list: { level?: number; name: string; description: string }[]): FeatureEntry[] {
+  return list.map((f, i) => ({
+    level: f.level ?? 1,
+    name: f.name,
+    html: f.description
+      .split(/\n{2,}/)
+      .map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`)
+      .join(''),
+    anchorId: `homebrew-feature-${i}`,
+  }))
 }

@@ -780,6 +780,8 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
   vertical-align: 1px; font: 600 0.62rem/1 var(--font-ui, inherit); letter-spacing: 0.04em; font-style: normal;
   color: #f0c98a; background: rgba(240, 160, 60, 0.14); border: 1px solid rgba(240, 160, 60, 0.45); white-space: nowrap;
 }
+/* своя запись («Своё») — серебряная, чтобы не путать с редакцией */
+.other-ed-tag.is-homebrew { color: var(--silver-3, #d7dce4); background: rgba(180, 190, 210, 0.14); border-color: rgba(180, 190, 210, 0.45); }
 .other-ed-tag--corner { position: absolute; top: 8px; left: 8px; margin: 0; z-index: 3; height: 18px; font-size: 0.68rem; }
 
 /* в поиске: это у героя уже есть */
