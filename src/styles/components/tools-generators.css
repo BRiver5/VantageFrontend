@@ -774,10 +774,10 @@
   --gen-num: #8e8768;
   text-shadow: 0 1px 2px rgb(0 0 0 / 0.85), 0 0 14px rgb(0 0 0 / 0.55);
 }
-/* кнопки поверх картинки: под ними картинка притемнена и чуть размыта (свой фон и подсветка
+/* кнопки поверх картинки (меню разделов — одной полосой): под ними картинка притемнена и чуть размыта (свой фон и подсветка
    при наведении остаются как есть — затемняется только то, что за кнопкой) */
 .gen-page:has(> .gen-backdrop)
-  :is(.it-btn, .it-icon-btn, .it-seg, .gen-preset-pill, .gen-chip, .gen-like-off, .gen-nav-btn, .gen-group-tab, .gen-search, .gen-letter input) {
+  :is(.it-btn, .it-icon-btn, .it-seg, .gen-preset-pill, .gen-chip, .gen-like-off, .gen-nav-items, .gen-nav-top .gen-nav-btn, .gen-group-tab, .gen-search, .gen-letter input) {
   -webkit-backdrop-filter: blur(3px) brightness(0.45);
   backdrop-filter: blur(3px) brightness(0.45);
 }
