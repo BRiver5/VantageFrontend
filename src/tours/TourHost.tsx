@@ -21,6 +21,15 @@ import { countLabel } from '../lib/plural'
 const NEW_USER_DAYS = 30
 const NO_OFFER_PATHS = /^\/(login|register|__cw-preview)/
 
+/** Туры отдельных страниц: предлагаются всем, один раз — когда на экране есть ready
+ *  (например, кнопки отдыха есть только у владельца листа) */
+const PAGE_TOURS: { path: RegExp; id: string; ready: string }[] = [
+  { path: /^\/characters\/(?!new\/?$)[^/]+\/?$/, id: 'character-sheet', ready: at('sheet-rest') },
+  { path: /^\/characters\/[^/]+\/print\/?$/, id: 'print-sheet', ready: at('print-setup') },
+  { path: /^\/characters\/?$/, id: 'my-characters', ready: '.lobby-hero-link' },
+  { path: /^\/homebrew\/?$/, id: 'homebrew', ready: at('hb-create') },
+]
+
 const isNewcomer = (user: UserMe | null) => !user || Date.now() - Date.parse(user.created_at) < NEW_USER_DAYS * 864e5
 
 export function TourHost() {
@@ -47,13 +56,22 @@ export function TourHost() {
   useEffect(() => {
     if (!ready || NO_OFFER_PATHS.test(pathname)) return
     const room = isRoomPath(pathname)
-    if (!room && !isNewcomer(user)) return
+    const page = room ? undefined : PAGE_TOURS.find((t) => t.path.test(pathname) && !progressStore.get(t.id))
+    if (!room && !page && !isNewcomer(user)) return
     let tries = 0
     let timer = 0
     const check = () => {
       const ui = getTourUi()
       if (ui.run || ui.panel || ui.offer) return
-      if (!room) return offerTour('first-visit')
+      if (page) {
+        // страница грузит данные: ждём якорь; не дождались (чужой лист, пусто) — как обычно
+        if (query(page.ready)) return offerTour(page.id)
+        if (++tries < 8) {
+          timer = window.setTimeout(check, 1000)
+          return
+        }
+      }
+      if (!room) return isNewcomer(user) ? offerTour('first-visit') : undefined
       // стол грузится не сразу: ждём шапку комнаты до ~15 секунд
       if (!query(at('room-topbar'))) {
         if (++tries < 12) timer = window.setTimeout(check, 1200)

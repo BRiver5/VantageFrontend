@@ -287,7 +287,7 @@ export function PendingBanner({
     ) : null
   if (decisions.length === 0) return restore ? <div className="eng-pending is-empty">{restore}</div> : null
   return (
-    <div className={`eng-pending${collapsed ? ' is-collapsed' : ''}`} role="region" aria-label="Требует решения">
+    <div className={`eng-pending${collapsed ? ' is-collapsed' : ''}`} role="region" aria-label="Требует решения" data-tour="sheet-pending">
       <span className="eng-pending-head">
         <button type="button" className="eng-pending-title" onClick={toggle} aria-expanded={!collapsed} title={collapsed ? 'Развернуть' : 'Свернуть'}>
           <BellRing aria-hidden="true" /> Требует решения · {decisions.length}

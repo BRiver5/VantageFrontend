@@ -587,7 +587,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
           )}
           {copyError && <span className="cw-save cw-save--error">{copyError}</span>}
           {owner && (
-            <span className="cw-live-group" role="group" aria-label="Отдых">
+            <span className="cw-live-group" role="group" aria-label="Отдых" data-tour="sheet-rest">
               <button type="button" className="cw-mini-btn" onClick={() => setRestOpen(true)} disabled={eng.busy} title="Кости хитов, ресурсы короткого отдыха">
                 <Coffee aria-hidden="true" /> короткий отдых
               </button>

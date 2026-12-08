@@ -108,7 +108,7 @@ export default function CharacterPrintPage() {
             ? 'Щёлкните по тексту, чтобы поправить. Блоки первой страницы тащите за ⋮⋮ или двигайте стрелками; «+ строка» добавляет пустые строки для записи.'
             : 'A4, книжная ориентация. В окне печати можно выбрать «Сохранить как PDF».'}
         </span>
-        <button type="button" className={`cw-mini-btn${editing ? ' is-on' : ''}`} onClick={() => setEditing((e) => !e)} aria-pressed={editing}>
+        <button type="button" className={`cw-mini-btn${editing ? ' is-on' : ''}`} onClick={() => setEditing((e) => !e)} aria-pressed={editing} data-tour="print-setup">
           <SlidersHorizontal aria-hidden="true" /> {editing ? 'Готово' : 'Настроить лист'}
         </button>
         {custom && (
@@ -126,7 +126,7 @@ export default function CharacterPrintPage() {
         <Link to={`/characters/${id}/spell-cards`} className="cw-mini-btn">
           <WalletCards aria-hidden="true" /> карточки заклинаний
         </Link>
-        <button type="button" className="cs-btn" onClick={() => window.print()} disabled={!ready}>
+        <button type="button" className="cs-btn" onClick={() => window.print()} disabled={!ready} data-tour="print-go">
           <Printer aria-hidden="true" /> Печать
         </button>
         {editing && (
@@ -135,6 +135,7 @@ export default function CharacterPrintPage() {
             className={`cw-mini-btn${prefs.lined ? ' is-on' : ''}`}
             aria-pressed={prefs.lined}
             title="Расчертить свободное место внизу блоков линиями для записи"
+            data-tour="print-lined"
             onClick={() => update((p) => ({ ...p, lined: !p.lined }))}
           >
             <Rows3 aria-hidden="true" /> линовка {prefs.lined ? 'вкл.' : 'выкл.'}

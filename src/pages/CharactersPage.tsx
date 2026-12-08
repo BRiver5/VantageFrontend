@@ -665,13 +665,14 @@ export default function CharactersPage() {
             }}
             aria-pressed={!!picked}
             title="Отметить нескольких героев и разложить по папкам"
+            data-tour="chars-pick"
           >
             <CheckSquare aria-hidden="true" /> {picked ? 'Готово' : 'Выбрать'}
           </button>
         </div>
       )}
       {folders.length > 0 && (
-        <div className="lobby-folders" role="radiogroup" aria-label="Папки героев">
+        <div className="lobby-folders" role="radiogroup" aria-label="Папки героев" data-tour="chars-folders">
           <button type="button" role="radio" aria-checked={folderF === ALL_FOLDERS} className={`sort-btn${folderF === ALL_FOLDERS ? ' is-active' : ''}`} onClick={() => setFolderPick(ALL_FOLDERS)}>
             Все <span className="lobby-ed-count">{items.length}</span>
           </button>
@@ -823,7 +824,7 @@ export default function CharactersPage() {
 
       <footer className="lobby-actions">
         <span className="lobby-actions-line" aria-hidden="true" />
-        <div className="lobby-start-group">
+        <div className="lobby-start-group" data-tour="chars-new">
           <Link to={newHref} className="lobby-start">
             <Plus aria-hidden="true" /> {isEmpty ? 'Создать первого' : 'Новый герой'}
           </Link>
@@ -837,7 +838,7 @@ export default function CharactersPage() {
         </div>
         <span className="lobby-actions-line" aria-hidden="true" />
       </footer>
-      <div className="lobby-import">
+      <div className="lobby-import" data-tour="chars-import">
         <label className="lobby-import-btn" title="Файл из «Мои персонажи» → экспорт в Long Story Short">
           <FileUp aria-hidden="true" /> Импорт из Long Story Short
           <input
@@ -858,7 +859,7 @@ export default function CharactersPage() {
             }}
           />
         </label>
-        <label className="lobby-import-btn" title="Файл, скачанный кнопкой «файл» на листе героя">
+        <label className="lobby-import-btn" title="Файл из меню ☰ на листе героя → «Скачать копию (файл)»">
           <Upload aria-hidden="true" /> Восстановить из копии
           <input
             type="file"

@@ -138,7 +138,7 @@ export default function HomebrewPage() {
     <section className="hb-page hb-library">
       {head}
 
-      <div className="hb-create" role="group" aria-label="Создать">
+      <div className="hb-create" role="group" aria-label="Создать" data-tour="hb-create">
         <span className="hb-create-label">Создать:</span>
         {HOMEBREW_KINDS.map((k) => (
           <Link key={k} to={`/homebrew/new/${k}`} className={`it-btn${kind === k ? ' is-main' : ''}`} title={KIND_LABEL[k].new}>
@@ -148,7 +148,7 @@ export default function HomebrewPage() {
       </div>
 
       <div className="hb-tools">
-        <div className="it-seg hb-tabs" role="tablist" aria-label="Вид записей">
+        <div className="it-seg hb-tabs" role="tablist" aria-label="Вид записей" data-tour="hb-tabs">
           {tabs.map((t) => (
             <button
               key={t.value ?? 'all'}

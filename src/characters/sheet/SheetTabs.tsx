@@ -8,7 +8,7 @@ export type TabRow = { id: SheetTab; label: string; icon: LucideIcon; badge?: nu
 /** Корешки страниц сохранённого листа */
 export function SheetTabs({ rows, current, onTab }: { rows: TabRow[]; current: SheetTab; onTab: (tab: SheetTab) => void }) {
   return (
-    <nav className="cw-tabs" role="tablist" aria-label="Страницы листа">
+    <nav className="cw-tabs" role="tablist" aria-label="Страницы листа" data-tour="sheet-tabs">
       {rows.map(({ id, label, icon: Icon, badge, alert }) => (
         <button
           key={id}

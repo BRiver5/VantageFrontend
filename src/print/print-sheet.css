@@ -861,6 +861,8 @@ p.ps-extra-row,
 .ps-cont-slot:focus-within > .ps-slot-tools {
   opacity: 1;
 }
+/* тур «Печать листа» показывает панель блока без наведения */
+body:has(.tour-layer) .ps-slot:first-of-type > .ps-slot-tools { opacity: 1; }
 .ps-slot-tools button,
 .ps-slot-grip {
   display: inline-flex;

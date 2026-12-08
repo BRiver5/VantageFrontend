@@ -26,7 +26,7 @@ export function SheetMenu({ children }: { children: (close: () => void) => React
   }, [open])
 
   return (
-    <div className="cw-burger" ref={ref}>
+    <div className="cw-burger" ref={ref} data-tour="sheet-menu">
       <button
         type="button"
         className="cw-mini-btn cw-burger-btn"

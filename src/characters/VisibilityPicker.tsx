@@ -48,7 +48,7 @@ export function VisibilityPicker({ value, onChange }: { value: CharacterVisibili
   }
 
   return (
-    <div className="cw-vis-wrap" ref={ref}>
+    <div className="cw-vis-wrap" ref={ref} data-tour="sheet-vis">
       <button
         type="button"
         className="cw-vis"

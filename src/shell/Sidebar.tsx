@@ -239,7 +239,7 @@ function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => 
         <footer className="site-menu-foot">
           {ready &&
             (user ? (
-              <Link to="/me" className="site-menu-user" onClick={onClose}>
+              <Link to="/me" className="site-menu-user" onClick={onClose} data-tour="sidebar-profile">
                 <span className="site-menu-avatar" aria-hidden="true">
                   {user.avatar_url ? <Img src={user.avatar_url} alt="" /> : (user.nickname || '?').slice(0, 1).toUpperCase()}
                 </span>
