@@ -31,6 +31,7 @@ import {
   ScrollText,
   TriangleAlert,
   Undo2,
+  WalletCards,
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -422,9 +423,34 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
       <button type="button" className="hud-menu-item" onClick={() => downloadCharacterBackup(character)}>
         <Download aria-hidden="true" /> Скачать копию (файл)
       </button>
-      <button type="button" className="hud-menu-item" onClick={() => window.print()}>
+    </>
+  )
+  /** Печать — своя вёрстка A4 в новой вкладке, окно печати открывается само; доступна и по ссылке */
+  const hasSpells = view.spellcasting.spells_known.length > 0
+  const openPrint = (what: 'print' | 'spell-cards') =>
+    window.open(`/characters/${character.id}/${what}?auto=1`, '_blank', 'noopener')
+  const printItems = !room && (
+    <>
+      <button type="button" className="hud-menu-item" onClick={() => openPrint('print')}>
         <Printer aria-hidden="true" /> Печать листа
       </button>
+      {hasSpells && (
+        <button type="button" className="hud-menu-item" onClick={() => openPrint('spell-cards')}>
+          <WalletCards aria-hidden="true" /> Карточки заклинаний
+        </button>
+      )}
+    </>
+  )
+  const printButtons = !room && (
+    <>
+      <button type="button" className="cw-mini-btn" onClick={() => openPrint('print')} title="Лист A4 для печати или сохранения в PDF">
+        <Printer aria-hidden="true" /> печать
+      </button>
+      {hasSpells && (
+        <button type="button" className="cw-mini-btn" onClick={() => openPrint('spell-cards')} title="Карточки заклинаний 63 × 88 мм, по 9 на лист">
+          <WalletCards aria-hidden="true" /> карточки
+        </button>
+      )}
     </>
   )
 
@@ -512,6 +538,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
           </button>
         )}
         {shareItems}
+        {printItems}
         {owner && !room && (
           <>
             <div className="hud-menu-vis" role="group" aria-label="Кто видит лист">
@@ -589,6 +616,11 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
               {copyError && <span className="cw-save cw-save--error">{copyError}</span>}
             </>
           )}
+          {!owner && printButtons && (
+            <span className="cw-live-group" role="group" aria-label="Печать">
+              {printButtons}
+            </span>
+          )}
           {owner && (
             <>
               <span className="cw-live-group" role="group" aria-label="Отдых и журнал">
@@ -627,9 +659,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
                   <button type="button" className="cw-mini-btn" onClick={() => downloadCharacterBackup(character)} title="Файл-копия: восстановить можно на странице «Мои персонажи»">
                     <Download aria-hidden="true" /> копия
                   </button>
-                  <button type="button" className="cw-mini-btn" onClick={() => window.print()} title="Печать или сохранение в PDF">
-                    <Printer aria-hidden="true" /> печать
-                  </button>
+                  {printButtons}
                 </span>
               )}
             </>

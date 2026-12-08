@@ -19,6 +19,9 @@ const BookReaderPage = lazy(() => import('./reader/ReaderPage'))
 const NovelPage = lazy(() => import('./library/NovelPage'))
 const LibraryHubPage = lazy(() => import('./library/LibraryHub'))
 const NovelReaderPage = lazy(() => import('./library/EpubReader'))
+// печать листа и карточек заклинаний — своя вёрстка A4, грузится по требованию
+const CharacterPrintPage = lazy(() => import('./print/CharacterPrintPage'))
+const SpellCardsPage = lazy(() => import('./print/SpellCardsPage'))
 // демо сцены — только в разработке: в сборку для сайта не попадает
 const DemoScenePage = import.meta.env.DEV ? lazy(() => import('./scene/DemoScenePage')) : null
 import CharacterEditorPage from './pages/CharacterEditorPage'
@@ -147,6 +150,8 @@ export default function App() {
               path="/characters/:id"
               element={<CharacterEditorPage />}
             />
+            <Route path="/characters/:id/print" element={<Suspense fallback={<p className="status-line">Готовим лист к печати…</p>}><CharacterPrintPage /></Suspense>} />
+            <Route path="/characters/:id/spell-cards" element={<Suspense fallback={<p className="status-line">Готовим карточки…</p>}><SpellCardsPage /></Suspense>} />
             <Route
               path="/rooms"
               element={
