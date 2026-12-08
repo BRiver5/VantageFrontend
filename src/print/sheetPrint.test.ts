@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Spell } from '../api'
 import { emptySheetView } from '../types/character'
 import type { SheetView } from '../types/character'
-import { classesLine, clip, printAbilities, printSkills, printSpellLevels, ruDice, signed } from './sheetPrint'
+import { classesLine, clip, printAbilities, printItems, printSkills, printSpellLevels, ruDice, signed } from './sheetPrint'
 
 function hero(): SheetView {
   const v = emptySheetView({ name: 'Эльминстер', className: 'Волшебник', level: 5 })
@@ -90,5 +90,19 @@ describe('заклинания по кругам', () => {
     expect(levels[0].spells[0].fixed).toBe(true)
     expect(levels[2].spells[0]).toMatchObject({ name: 'Туманный шаг', fixed: true, note: '1/продолжительный отдых', components: 'В' })
     expect(levels[3].spells[0]).toMatchObject({ prepared: false, fixed: false, school: 'воплощение', components: 'В, С, М' })
+  })
+})
+
+describe('снаряжение', () => {
+  it('одинаковые предметы склеиваются в одну строку', () => {
+    const v = hero()
+    const item = (name: string, quantity = 1, equipped = false) =>
+      ({ equipment: { equipment_name: name }, quantity, equipped, is_attuned: false }) as unknown as SheetView['inventory']['items'][number]
+    v.inventory.items = [item('Верёвка'), item('Кинжал', 1, true), item('Верёвка'), item('Кинжал'), item('Верёвка', 2)]
+    expect(printItems(v)).toEqual([
+      { name: 'Верёвка', qty: 4, marks: '' },
+      { name: 'Кинжал', qty: 1, marks: 'надето' },
+      { name: 'Кинжал', qty: 1, marks: '' },
+    ])
   })
 })

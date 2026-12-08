@@ -448,9 +448,15 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  columns: 2;
+  /* сетка по строкам, а не колонки: так строки уходят в продолжение по порядку */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   column-gap: 3mm;
+  align-content: start;
   font-size: 6.6pt;
+}
+.ps-items.is-cont {
+  grid-template-columns: repeat(4, 1fr);
 }
 .ps-items li {
   break-inside: avoid;
@@ -689,6 +695,161 @@
   margin-top: 0.6mm;
 }
 
+/* ---------- первая страница: ровно один лист ---------- */
+
+.ps-page--first {
+  height: 297mm;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ps-page--first .ps-cols {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.ps-page--first .ps-col {
+  min-height: 0;
+  overflow: hidden;
+}
+.ps-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+}
+/* последний блок колонки дотягивается до низа листа */
+.ps-slot.is-last {
+  flex: 1 0 auto;
+}
+.ps-slot.is-last > .ps-box {
+  flex: 1 0 auto;
+}
+.ps-combat {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5mm;
+}
+
+/* что не влезло на первую страницу — компактно в начале следующей */
+.ps-cont {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 3mm;
+  margin-bottom: 5mm;
+  padding-bottom: 4mm;
+  border-bottom: 0.4mm solid var(--ps-line);
+}
+.ps-cont-slot {
+  flex: 1 1 60mm;
+  min-width: 0;
+}
+.ps-cont-slot.is-equipment,
+.ps-cont-slot.is-features,
+.ps-cont-slot.is-attacks {
+  flex-basis: 100%;
+}
+.ps-cont-slot.is-features .ps-features {
+  columns: 2;
+  column-gap: 5mm;
+}
+.ps-cont-slot.is-features .ps-features > * {
+  break-inside: avoid;
+}
+
+/* ---------- «Настроить лист»: правка текста и расстановка ---------- */
+
+.ps-ml {
+  white-space: pre-line;
+}
+.ps-editable {
+  outline: 1px dashed rgb(59 130 246 / 0.45);
+  outline-offset: 0.3mm;
+  border-radius: 0.5mm;
+  cursor: text;
+  min-width: 1.2em;
+  display: inline-block;
+}
+.ps-editable:focus {
+  outline: 1.5px solid #3b82f6;
+  background: rgb(59 130 246 / 0.07);
+}
+.is-editing .ps-edited {
+  background: rgb(250 204 21 / 0.28);
+}
+.ps-hidden-list {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-dim, #aaa);
+}
+.ps-slot-tools {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: #1f1d24;
+  color: #eee;
+  font: 500 11px/1 'Inter', system-ui, sans-serif;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.ps-slot:hover > .ps-slot-tools,
+.ps-slot:focus-within > .ps-slot-tools {
+  opacity: 1;
+}
+.ps-slot-tools button,
+.ps-slot-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  color: inherit;
+}
+.ps-slot-tools button:hover,
+.ps-slot-grip:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+.ps-slot-grip {
+  cursor: grab;
+}
+.ps-slot-tools svg {
+  width: 13px;
+  height: 13px;
+}
+.ps-slot-name {
+  padding: 0 4px;
+  white-space: nowrap;
+}
+.ps-slot.is-dragging {
+  opacity: 0.35;
+}
+.ps-slot.is-drop-before::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1.6mm;
+  height: 3px;
+  border-radius: 2px;
+  background: #3b82f6;
+}
+.ps-col.is-drop-end {
+  box-shadow: inset 0 -3px 0 #3b82f6;
+}
+
 /* ---------- печать ---------- */
 
 @media print {
@@ -719,6 +880,21 @@
     padding: 0;
     margin: 0;
     box-shadow: none;
+  }
+  /* лист A4 минус поля @page sheet (10 мм); на 1 мм меньше — без пустой лишней страницы */
+  .ps-page--first {
+    height: 276mm;
+  }
+  .ps-slot-tools,
+  .ps-hidden-list {
+    display: none !important;
+  }
+  .ps-editable {
+    outline: none !important;
+    background: none !important;
+  }
+  .ps-edited {
+    background: none !important;
   }
   .psc-sheets {
     display: block;
