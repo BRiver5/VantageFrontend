@@ -17,7 +17,7 @@ import { formatPortrait, parsePortrait, type FaceCrop } from '../characters/port
 import { initDiceAudio, playDropsForRoll, setDiceVolume } from '../dice/diceSounds'
 import { useDeviceSettings } from '../settings/settings'
 import { openSettings } from '../settings/open'
-import { useCatalogList } from '../create/useCatalog'
+import { useBothEditions } from '../characters/useNames'
 import { Img } from '../media'
 import { useKeybinding } from '../input/useKeybinding'
 import { userPath } from '../users/paths'
@@ -88,8 +88,8 @@ function Die({ c, size, spin, mat }: { c: Dice; size?: number; spin?: boolean; m
 function Avatar({ name }: { name: string }) {
   const { user, updateMe, refreshMe } = useAuth()
   const [characters, setCharacters] = useState<Character[]>([])
-  const { items: races } = useCatalogList<Race>('races')
-  const { items: subraces } = useCatalogList<Subrace>('subraces')
+  const races = useBothEditions<Race>('races')
+  const subraces = useBothEditions<Subrace>('subraces')
   const [linkOpen, setLinkOpen] = useState(false)
   const [cropping, setCropping] = useState(false)
   const [url, setUrl] = useState('')

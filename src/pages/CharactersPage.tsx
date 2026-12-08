@@ -28,7 +28,7 @@ import { parsePortrait } from '../characters/portrait'
 import { parseLss, type LssHero } from '../characters/lssImport'
 import { LssImportDialog } from '../characters/LssImportDialog'
 import { EditionBadge } from '../characters/EditionBadge'
-import { useCatalogList } from '../create/useCatalog'
+import { useBothEditions } from '../characters/useNames'
 import type { CharacterVisibility } from '../types/auth'
 import { Img } from '../media'
 import { HexSelect } from '../hexSelect'
@@ -270,9 +270,9 @@ export default function CharactersPage() {
   const [error, setError] = useState<string | null>(null)
   const [showImport, setShowImport] = useState(false)
   const [importing, setImporting] = useState(false)
-  const { items: classes } = useCatalogList<GameClass>('classes')
-  const { items: races } = useCatalogList<Race>('races')
-  const { items: subraces } = useCatalogList<Subrace>('subraces')
+  const classes = useBothEditions<GameClass>('classes')
+  const races = useBothEditions<Race>('races')
+  const subraces = useBothEditions<Subrace>('subraces')
 
   // арт класса — портрет знамени, если у героя нет своего аватара
   const classById = useMemo(() => new Map(classes.map((c) => [c.id, c])), [classes])
@@ -322,8 +322,11 @@ export default function CharactersPage() {
     }
     setImporting(true)
     try {
-      const byName = (name: string) =>
-        classes.find((c) => c.class_name.toLocaleLowerCase('ru') === name.trim().toLocaleLowerCase('ru'))?.id ?? null
+      // старый локальный лист — из времён 2014: при совпадении имён берём класс 2014
+      const byName = (name: string) => {
+        const same = classes.filter((c) => c.class_name.toLocaleLowerCase('ru') === name.trim().toLocaleLowerCase('ru'))
+        return (same.find((c) => !c.editions?.length || c.editions.includes('2014')) ?? same[0])?.id ?? null
+      }
       const created = await createCharacter(sheetDataToCharacter(data, byName))
       markLegacyMigrated()
       setShowImport(false)

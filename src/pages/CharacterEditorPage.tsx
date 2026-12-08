@@ -35,7 +35,7 @@ import {
   X,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { castSpellFromSheet, copyCharacter, getOne, realImage, type Creature } from '../api'
+import { castSpellFromSheet, copyCharacter, getOne, originImage, realImage, type Creature } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { ActionDialog } from '../characters/ActionDialog'
 import { EditionBadge } from '../characters/EditionBadge'
@@ -115,7 +115,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
   const roomCtx = useRoomOptional()
   const eng = useCharacterEngine(characterRef)
   const { character, sheet } = eng
-  const { names, races, classes } = useNames(character)
+  const { names, races, subraces, classes } = useNames(character)
   const [dict, setDict] = useState<EngineDictionaries | null>(null)
   // подписи var.*, state.*, char.flags.* — их объявляют способности этого героя
   const [labels, setLabels] = useState<Record<string, string>>({})
@@ -248,10 +248,12 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
 
   const fallbackPortrait = useMemo(() => {
     if (!character) return null
+    // как в списке героев: подраса, раса, класс
     const r = races.find((x) => x.id === character.race_id)
+    const sr = character.subrace_id ? subraces.find((x) => x.id === character.subrace_id) : null
     const cl = classes.find((x) => x.id === character.classes[0]?.class_id)
-    return realImage(r?.image_gallery) ?? realImage(cl?.image_gallery)
-  }, [character, races, classes])
+    return originImage(r, sr) ?? realImage(cl?.image_gallery)
+  }, [character, races, subraces, classes])
 
   if (eng.loadError) {
     return (

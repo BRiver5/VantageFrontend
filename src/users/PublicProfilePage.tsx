@@ -21,7 +21,7 @@ import {
   type Subrace,
 } from '../api'
 import { useAuth } from '../auth/AuthContext'
-import { useCatalogList } from '../create/useCatalog'
+import { useBothEditions } from '../characters/useNames'
 import { HeroBanner } from '../pages/CharactersPage'
 import { HomebrewCard } from '../homebrew/HomebrewPage'
 import { Stars } from '../reviews/Reviews'
@@ -55,9 +55,9 @@ export default function PublicProfilePage() {
   const [data, setData] = useState<Loaded | null>(null)
   const [missing, setMissing] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const { items: classes } = useCatalogList<GameClass>('classes')
-  const { items: races } = useCatalogList<Race>('races')
-  const { items: subraces } = useCatalogList<Subrace>('subraces')
+  const classes = useBothEditions<GameClass>('classes')
+  const races = useBothEditions<Race>('races')
+  const subraces = useBothEditions<Subrace>('subraces')
   const classById = useMemo(() => new Map(classes.map((c) => [c.id, c])), [classes])
   const raceById = useMemo(() => new Map(races.map((r) => [r.id, r])), [races])
   const subraceById = useMemo(() => new Map(subraces.map((s) => [s.id, s])), [subraces])

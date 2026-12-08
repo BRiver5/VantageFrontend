@@ -40,7 +40,7 @@ export function useNames(character: Character | null) {
     [races, subraces, backgrounds, classes, subclasses, feats, heroEdition],
   )
 
-  return { names, races, classes }
+  return { names, races, subraces, classes }
 }
 
 /** Каталоги, по которым подписываются ссылки документа */
