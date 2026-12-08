@@ -73,20 +73,23 @@
 }
 .cw-vis:hover { --hex-edge: rgb(var(--gold-3-rgb) / 0.75); }
 .cw-vis svg { width: 18px; height: 18px; flex: none; }
-.cw-vis select {
-  appearance: none;
-  border: none;
-  background: transparent;
+.cw-vis { border: 0; font: inherit; }
+.cw-vis-label {
   color: var(--parchment);
   font-family: var(--font-display);
   font-size: 0.98rem;
   letter-spacing: 0.06em;
-  cursor: pointer;
+  white-space: nowrap;
 }
-.cw-vis select:focus { outline: none; }
-.cw-vis:focus-within { --hex-edge: var(--gold-3); }
-.cw-vis .cw-vis-caret { width: 14px; height: 14px; margin-left: -4px; color: var(--text-dim); pointer-events: none; }
-.cw-vis select option { background: var(--bg-1); }
+.cw-vis:focus-visible { outline: none; --hex-edge: var(--gold-3); }
+.cw-vis[aria-expanded='true'] { --hex-edge: var(--gold-3); }
+.cw-vis .cw-vis-caret { width: 14px; height: 14px; margin-left: -4px; color: var(--text-dim); pointer-events: none; transition: transform 0.15s; }
+.cw-vis[aria-expanded='true'] .cw-vis-caret { transform: rotate(180deg); }
+/* обёртка: у самой кнопки clip-path шестигранника — меню внутри неё обрезалось бы */
+.cw-vis-wrap { position: relative; display: inline-flex; }
+.cw-vis-pop { min-width: 100%; }
+.cw-vis-pop .cw-burger-item.is-on { color: var(--gold-3); }
+.cw-vis-check { margin-left: auto; }
 
 /* ---------- лицо в рамке ---------- */
 

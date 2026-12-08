@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { parseCharacterBackup } from '../characters/backup'
-import { ArrowLeft, ArrowRight, ArrowUpDown, Check, CheckSquare, ChevronLeft, Copy, ExternalLink, Folder, FolderInput, FolderMinus, FolderPlus, Hexagon, MoreHorizontal, PenLine, Swords, VenetianMask, ChevronRight, Eye, FileUp, Globe, Upload, GripVertical, Lock, Plus, Search, Trash2, UserRound, X } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpDown, Check, CheckSquare, ChevronLeft, Copy, ExternalLink, Folder, FolderInput, FolderMinus, FolderPlus, Hexagon, MoreHorizontal, PenLine, Swords, VenetianMask, ChevronRight, FileUp, Upload, GripVertical, Plus, Search, Trash2, UserRound, X } from 'lucide-react'
 import {
   assignCharacterFolder,
   copyCharacter,
@@ -29,7 +28,6 @@ import { parseLss, type LssHero } from '../characters/lssImport'
 import { LssImportDialog } from '../characters/LssImportDialog'
 import { EditionBadge } from '../characters/EditionBadge'
 import { useBothEditions } from '../characters/useNames'
-import type { CharacterVisibility } from '../types/auth'
 import { Img } from '../media'
 import { HexSelect } from '../hexSelect'
 import { EditionToggle } from '../ui/EditionToggle'
@@ -46,6 +44,7 @@ import {
 import { NEW_HERO_EDITION_KEY, newHeroHref } from '../create/createEdition'
 import { DirMenu, type MenuEntry } from '../ui/directory/ContextMenu'
 import { countLabel } from '../lib/plural'
+import { VISIBILITY } from '../characters/VisibilityPicker'
 import {
   ALL_FOLDERS,
   NO_FOLDER,
@@ -91,12 +90,6 @@ function savePref(key: string, value: unknown) {
 
 /** Сколько мест в «лобби» минимум: герои в центре, свободные слоты по бокам */
 const MIN_SLOTS = 5
-
-const VISIBILITY: Record<CharacterVisibility, { icon: LucideIcon; label: string }> = {
-  private: { icon: Lock, label: 'Только вы' },
-  unlisted: { icon: Eye, label: 'По ссылке' },
-  public: { icon: Globe, label: 'Публичный' },
-}
 
 /** Пустой угловатый слот с «+» — ведёт в мастер создания */
 function EmptySlot({ main = false, to }: { main?: boolean; to: string }) {

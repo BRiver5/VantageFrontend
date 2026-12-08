@@ -12,18 +12,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Check,
-  ChevronDown,
   ChevronLeft,
   CloudOff,
   Coffee,
   Copy,
   Download,
   Eye,
-  Globe,
   GraduationCap,
   Loader2,
   Link2,
-  Lock,
   Moon,
   PencilLine,
   Printer,
@@ -34,11 +31,11 @@ import {
   WalletCards,
   X,
 } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
 import { castSpellFromSheet, copyCharacter, getOne, originImage, realImage, type Creature } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { ActionDialog } from '../characters/ActionDialog'
 import { SheetMenu } from '../characters/SheetMenu'
+import { VISIBILITY, VisibilityPicker } from '../characters/VisibilityPicker'
 import { EditionBadge } from '../characters/EditionBadge'
 import { UserLink } from '../users/UserLink'
 import CharacterSheet, { type SheetTab } from '../characters/CharacterSheet'
@@ -62,12 +59,6 @@ import { WorldBackdrop } from '../creature/CreatureStage'
 import { getEngineCatalog, getEngineDictionaries, type EngineDictionaries } from '../api'
 import type { InventoryItemInstance, SheetView } from '../types/character'
 import type { CharacterVisibility } from '../types/auth'
-
-const VISIBILITY: Record<CharacterVisibility, { icon: LucideIcon; label: string }> = {
-  private: { icon: Lock, label: 'Только вы' },
-  unlisted: { icon: Eye, label: 'По ссылке' },
-  public: { icon: Globe, label: 'Публичный' },
-}
 
 /** Сколько держится тост «Сделано · Отменить» */
 const TOAST_MS = 7000
@@ -285,8 +276,6 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
     )
   }
 
-  const vis = VISIBILITY[character.visibility] ?? VISIBILITY.private
-  const VisIcon = vis.icon
   const pic = parsePortrait(character.avatar_url || room?.avatarFallback)
   const master = admin ? eng.master : undefined
 
@@ -581,21 +570,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
             </span>
           )}
         {owner && !room && (
-          <label className="cw-vis" title="Кто видит лист">
-            <VisIcon aria-hidden="true" />
-            <select
-              value={character.visibility}
-              aria-label="Кто видит лист"
-              onChange={(e) => patchDoc(() => ({ visibility: e.target.value as CharacterVisibility }))}
-            >
-              {(Object.keys(VISIBILITY) as CharacterVisibility[]).map((v) => (
-                <option key={v} value={v}>
-                  {VISIBILITY[v].label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="cw-vis-caret" aria-hidden="true" />
-          </label>
+          <VisibilityPicker value={character.visibility} onChange={(v) => patchDoc(() => ({ visibility: v }))} />
         )}
         </span>
         <div className="cw-live-actions">
