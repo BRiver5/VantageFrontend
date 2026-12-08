@@ -176,8 +176,8 @@ export function useCharacterEngine(id: string | undefined) {
     setSaveError(null)
     try {
       const saved = await updateCharacter(ref, body)
-      // правки, сделанные пока шёл запрос, поверх ответа
-      setCharacter({ ...saved, ...pendingPatch.current } as Character)
+      // правки, сделанные пока шёл запрос, поверх ответа; автора листа отдаёт только GET
+      setCharacter({ ...saved, owner: saved.owner ?? c.owner, ...pendingPatch.current } as Character)
       setSaveState(Object.keys(pendingPatch.current).length ? 'pending' : 'saved')
       if (Object.keys(body).some((k) => !TEXT_FIELDS.has(k as keyof Character))) {
         setSheet(await getSheet(ref))

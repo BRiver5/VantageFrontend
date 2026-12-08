@@ -85,8 +85,8 @@ function EmptySlot({ main = false, to }: { main?: boolean; to: string }) {
   )
 }
 
-/** Знамя героя: портрет, плашка с именем, гекс уровня внизу */
-function HeroBanner({
+/** Знамя героя: портрет, плашка с именем, гекс уровня внизу (без onDelete — чужой герой, только посмотреть) */
+export function HeroBanner({
   c,
   classById,
   race,
@@ -98,7 +98,7 @@ function HeroBanner({
   classById: Map<string, GameClass>
   race: Race | null
   subrace: Subrace | null
-  onDelete: () => void
+  onDelete?: () => void
   /** режим «свой порядок»: стрелки и перетаскивание вместо перехода в лист */
   arrange?: { first: boolean; last: boolean; onMove: (d: -1 | 1) => void; onDragStart: () => void; onDrop: () => void; dragging: boolean }
 }) {
@@ -167,15 +167,17 @@ function HeroBanner({
           <span>{level}</span>
         </span>
       </Link>
-      <button
-        type="button"
-        className="lobby-hero-del"
-        aria-label={`Удалить «${c.character_name || 'персонажа'}»`}
-        title="Удалить"
-        onClick={onDelete}
-      >
-        <Trash2 aria-hidden="true" />
-      </button>
+      {onDelete && (
+        <button
+          type="button"
+          className="lobby-hero-del"
+          aria-label={`Удалить «${c.character_name || 'персонажа'}»`}
+          title="Удалить"
+          onClick={onDelete}
+        >
+          <Trash2 aria-hidden="true" />
+        </button>
+      )}
     </div>
   )
 }

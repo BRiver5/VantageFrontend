@@ -620,3 +620,8 @@
   .hb-toolbar .it-btn { padding: 6px 16px; }
 }
 .hb-note { margin: var(--space-3) 0 0; color: var(--text-dim); font-size: 0.85rem; }
+
+/* кто видит запись: только я / по ссылке / в профиле */
+.hb-vis { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+/* автор чужой записи — ссылка на его профиль */
+.hb-author { margin-left: 0.35em; }

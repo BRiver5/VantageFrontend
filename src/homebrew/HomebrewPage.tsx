@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { FlaskConical, Gem, Globe, Lock, LogIn, Plus, Search, ServerCrash, Skull, Sparkles, X } from 'lucide-react'
+import { FlaskConical, Gem, Globe, Link2, Lock, LogIn, Plus, Search, ServerCrash, Skull, Sparkles, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { ApiError, listHomebrew, type Homebrew, type HomebrewKind } from '../api'
@@ -205,11 +205,19 @@ export default function HomebrewPage() {
   )
 }
 
-function HomebrewCard({ h }: { h: Homebrew }) {
+/** Видимость записи: значок и подпись на карточке */
+const VISIBILITY_BADGE = {
+  private: { icon: Lock, label: 'только я' },
+  link: { icon: Link2, label: 'по ссылке' },
+  public: { icon: Globe, label: 'в профиле' },
+} as const
+
+export function HomebrewCard({ h, showVisibility = true }: { h: Homebrew; showVisibility?: boolean }) {
   const Icon = KIND_ICON[h.kind]
   const image = h.data.image ?? null
   const subtitle = subtitleOf(h)
-  const shared = h.visibility === 'link'
+  const vis = VISIBILITY_BADGE[h.visibility] ?? VISIBILITY_BADGE.private
+  const VisIcon = vis.icon
   const date = shortDate(h.updated_at)
   return (
     <Link to={`/homebrew/${h.id}`} className={`hb-card is-${h.kind}`}>
@@ -223,10 +231,12 @@ function HomebrewCard({ h }: { h: Homebrew }) {
         <b className="hb-card-name">{h.name || 'Без названия'}</b>
         {subtitle && <span className="hb-card-sub">{subtitle}</span>}
         <span className="hb-card-meta">
-          <span className={`hb-badge${shared ? ' is-link' : ''}`}>
-            {shared ? <Globe aria-hidden="true" /> : <Lock aria-hidden="true" />}
-            {shared ? 'по ссылке' : 'только я'}
-          </span>
+          {showVisibility && (
+            <span className={`hb-badge${h.visibility !== 'private' ? ' is-link' : ''}`}>
+              <VisIcon aria-hidden="true" />
+              {vis.label}
+            </span>
+          )}
           {date && <time dateTime={h.updated_at}>{date}</time>}
         </span>
       </span>

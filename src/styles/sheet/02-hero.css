@@ -657,3 +657,7 @@ button.cw-orb:disabled { cursor: default; }
 .cw-cond.is-on { color: #f3b0a9; border-color: rgba(224, 112, 112, 0.55); background: rgba(224, 112, 112, 0.14); }
 .cw-mini-btn:disabled { opacity: 0.45; cursor: default; }
 
+
+/* чужой лист: чей герой — ссылка на профиль игрока */
+.cw-owner { color: var(--text-dim); font-size: 0.86rem; white-space: nowrap; }
+.cw-owner-name { color: var(--gold-3); }

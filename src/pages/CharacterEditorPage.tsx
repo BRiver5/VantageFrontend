@@ -38,6 +38,7 @@ import { castSpellFromSheet, createCharacter, getOne, realImage, type Creature }
 import { useAuth } from '../auth/AuthContext'
 import { ActionDialog } from '../characters/ActionDialog'
 import { EditionBadge } from '../characters/EditionBadge'
+import { UserLink } from '../users/UserLink'
 import CharacterSheet, { type SheetTab } from '../characters/CharacterSheet'
 import { JournalDrawer, JournalModal, PendingBanner, ShortRestDialog } from '../characters/EngineDialogs'
 import type { EngineView } from '../characters/EnginePanel'
@@ -550,6 +551,14 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
         </span>
         <span className="cw-live-meta">
           <EditionBadge edition={character.edition} className="ed-badge--sheet" />
+          {!mine && !room && character.owner && (
+            <span className="cw-owner">
+              игрок{' '}
+              <UserLink nickname={character.owner.nickname} className="cw-owner-name">
+                {character.owner.display_name}
+              </UserLink>
+            </span>
+          )}
         {owner && !room && (
           <label className="cw-vis" title="Кто видит лист">
             <VisIcon aria-hidden="true" />

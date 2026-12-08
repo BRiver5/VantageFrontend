@@ -1,4 +1,4 @@
-/** Своя запись: /homebrew/:id — видит автор, а при доступе по ссылке — любой */
+/** Своя запись: /homebrew/:id — видит автор, а открытую по ссылке или в профиле — любой */
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -18,7 +18,16 @@ import {
 import { Img } from '../media'
 import { FavoriteStar } from '../favorites/FavoriteStar'
 import { addToTracker } from '../tools/trackerBridge'
+import { UserLink } from '../users/UserLink'
+import { userPath } from '../users/paths'
+import type { HomebrewVisibility } from '../api'
 import { ABILITIES, KIND_LABEL, SIZE_LABEL, abilityMod, crLabel, proficiencyForCr, signed, subtitleOf, toCreature } from './model'
+
+const VISIBILITY = [
+  { value: 'private', icon: Lock, label: 'Только я', hint: 'Запись видите только вы' },
+  { value: 'link', icon: Link2, label: 'По ссылке', hint: 'Откроет любой, у кого есть ссылка; в профиле не видна' },
+  { value: 'public', icon: Globe, label: 'В профиле', hint: 'Открывается по ссылке и видна всем в вашем профиле' },
+] as const
 
 export default function HomebrewViewPage() {
   const { id = '' } = useParams<{ id: string }>()
@@ -60,15 +69,18 @@ export default function HomebrewViewPage() {
   }
 
   const link = `${window.location.origin}/homebrew/${id}`
-  const share = () =>
+  const share = (visibility: HomebrewVisibility) =>
     run(async () => {
-      if (!h) return
-      const next = await updateHomebrew(h.id, { visibility: h.visibility === 'link' ? 'private' : 'link' })
+      if (!h || h.visibility === visibility) return
+      const next = await updateHomebrew(h.id, { visibility })
       setH(next)
-      if (next.visibility === 'link') {
-        await navigator.clipboard?.writeText(link).catch(() => undefined)
-        setNotice('Доступ по ссылке открыт — ссылка скопирована')
-      } else setNotice('Теперь запись видите только вы')
+      if (next.visibility === 'private') return setNotice('Теперь запись видите только вы')
+      if (h.visibility === 'private') await navigator.clipboard?.writeText(link).catch(() => undefined)
+      setNotice(
+        next.visibility === 'public'
+          ? `Запись в вашем профиле${h.visibility === 'private' ? ' — ссылка скопирована' : ''}`
+          : `Доступ по ссылке открыт${h.visibility === 'private' ? ' — ссылка скопирована' : ''}`,
+      )
     })
   const copyLink = () => navigator.clipboard?.writeText(link).then(() => setNotice('Ссылка скопирована'), () => setNotice(link))
   const remove = () => {
@@ -122,7 +134,15 @@ export default function HomebrewViewPage() {
         </span>
         <div className="hb-hero-text">
           <span className="setting-kicker">
-            {KIND_LABEL[h.kind].one} · своё{!h.is_mine && h.owner_name ? ` · автор ${h.owner_name}` : ''}
+            {KIND_LABEL[h.kind].one} · своё
+            {!h.is_mine && h.owner_name && (
+              <>
+                {' · автор '}
+                <UserLink nickname={h.owner_nickname} className="hb-author">
+                  {h.owner_name}
+                </UserLink>
+              </>
+            )}
           </span>
           <h1 className="book-title gold-text">{h.name}</h1>
           <p className="hb-sub">{subtitleOf(h)}</p>
@@ -132,11 +152,27 @@ export default function HomebrewViewPage() {
                 <Link to={`/homebrew/${h.id}/edit`} className="it-btn is-main">
                   <Pencil aria-hidden="true" /> Править
                 </Link>
-                <button type="button" className={`it-btn${h.visibility === 'link' ? ' is-on' : ''}`} onClick={share} disabled={busy} title="Кто видит запись">
-                  {h.visibility === 'link' ? <Globe aria-hidden="true" /> : <Lock aria-hidden="true" />}
-                  {h.visibility === 'link' ? 'Открыто по ссылке' : 'Только я'}
-                </button>
-                {h.visibility === 'link' && (
+                <span className="hb-vis" role="group" aria-label="Кто видит запись">
+                  {VISIBILITY.map(({ value, icon: Icon, label, hint }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`it-btn${h.visibility === value ? ' is-on' : ''}`}
+                      aria-pressed={h.visibility === value}
+                      onClick={() => void share(value)}
+                      disabled={busy}
+                      title={hint}
+                    >
+                      <Icon aria-hidden="true" /> {label}
+                    </button>
+                  ))}
+                </span>
+                {h.visibility === 'public' && user && (
+                  <Link to={userPath(user.nickname)} className="it-btn" title="Как запись видна в вашем профиле">
+                    <Globe aria-hidden="true" /> Профиль
+                  </Link>
+                )}
+                {h.visibility !== 'private' && (
                   <button type="button" className="it-btn" onClick={copyLink}>
                     <Link2 aria-hidden="true" /> Ссылка
                   </button>

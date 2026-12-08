@@ -122,3 +122,6 @@
   .rv-summary { grid-template-columns: auto 1fr; }
   .rv-mine { grid-column: 1 / -1; }
 }
+
+/* аватар-ссылка на профиль автора */
+.rv-item > a.user-link { display: block; align-self: start; text-decoration: none; }

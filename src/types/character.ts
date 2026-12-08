@@ -1,5 +1,5 @@
 import type { Equipment, Item } from '../api'
-import type { CharacterVisibility } from './auth'
+import type { CharacterVisibility, PublicAuthor } from './auth'
 
 export type AbilityName =
   | 'strength'
@@ -366,6 +366,8 @@ export type Character = {
   character_name: string
   player_id: string | null
   player_display_name: string | null
+  /** автор листа (только чтение, GET /characters/:id): ссылка на его профиль */
+  owner?: PublicAuthor | null
   campaign_id: string | null
 
   race_id: string | null
@@ -424,6 +426,7 @@ const ENGINE_FIELDS = [
   'schema_version',
   'revision',
   'player_id',
+  'owner',
   'abilities',
   'store',
   'active_effects',

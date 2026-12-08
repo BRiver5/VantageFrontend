@@ -30,6 +30,7 @@ import LevelUpWizard from './create/LevelUpWizard'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import ProfilePage from './pages/ProfilePage'
+import PublicProfilePage from './users/PublicProfilePage'
 import ModerationPage from './reviews/ModerationPage'
 import { TerminDetailPage } from './pages/details/TerminDetail'
 import { EquipmentDetailPage } from './pages/details/EquipmentDetail'
@@ -189,6 +190,7 @@ export default function App() {
                 </RequireAuth>
               }
             />
+            <Route path="/u/:nickname" element={<PublicProfilePage />} />
             <Route path="/__cw-preview" element={<CreateCharacterWizard />} />
             <Route path="/books/:id" element={<BookPage />} />
             <Route

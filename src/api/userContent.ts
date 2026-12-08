@@ -32,7 +32,8 @@ export const importFavorites = (items: (FavoriteMeta & { kind: string; ref_id: s
 /* ---------- свой контент ---------- */
 
 export type HomebrewKind = 'creature' | 'spell' | 'item'
-export type HomebrewVisibility = 'private' | 'link'
+/** private — только автор; link — по ссылке; public — по ссылке и в профиле автора */
+export type HomebrewVisibility = 'private' | 'link' | 'public'
 
 export interface HomebrewTrait {
   name: string
@@ -130,6 +131,8 @@ interface HomebrewBase {
   visibility: HomebrewVisibility
   owner_id: string
   owner_name: string
+  /** ник автора — ссылка на его профиль (нет у старого сервера и удалённых авторов) */
+  owner_nickname?: string | null
   is_mine: boolean
   created_at: string
   updated_at: string
@@ -145,6 +148,10 @@ export const listHomebrew = (opts: { kind?: HomebrewKind; q?: string } = {}) => 
   const qs = params.toString()
   return request<{ items: Homebrew[] }>(`/homebrew${qs ? `?${qs}` : ''}`, { auth: true }).then((r) => r.items)
 }
+
+/** Записи, которые автор вынес в свой профиль (visibility=public) */
+export const listUserHomebrew = (nickname: string) =>
+  request<{ items: Homebrew[] }>(`/users/${encodeURIComponent(nickname.trim().toLowerCase())}/homebrew`, { auth: 'optional' }).then((r) => r.items)
 
 export const getHomebrew = (id: string) => request<Homebrew>(`/homebrew/${encodeURIComponent(id)}`, { auth: 'optional' })
 
