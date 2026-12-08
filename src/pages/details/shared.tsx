@@ -16,6 +16,7 @@ import { useAppShell } from '../../shell'
 import { Img } from '../../media'
 import { useListHref } from './hooks'
 import { FavoriteStar, type FavoriteTarget } from '../../favorites/FavoriteStar'
+import { useRecordRecent } from '../../recent/store'
 
 /** Лёгкая разметка описаний: абзацы + **жирный** / ***жирный*** + ссылки на термины */
 export function Rich({ text }: { text: string | null | undefined }) {
@@ -181,8 +182,12 @@ export function DetailShell({
   )
 }
 
-/** Строка над героем: «назад» слева, звёздочка избранного и переключатель редакции справа */
+/**
+ * Строка над героем: «назад» слева, звёздочка избранного и переключатель редакции справа.
+ * Запись со звёздочкой — это страница записи справочника: она же попадает в «Недавно открытое».
+ */
 export function DetailTopline({ edition, favorite, children }: { edition?: ReactNode; favorite?: FavoriteTarget; children: ReactNode }) {
+  useRecordRecent(favorite)
   if (!edition && !favorite) return <>{children}</>
   return (
     <div className="detail-topline">

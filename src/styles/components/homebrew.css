@@ -8,12 +8,13 @@
 .hb-page,
 .fav-page { padding-top: clamp(20px, 3vw, 40px); padding-bottom: var(--space-7); }
 
-.hb-page .it-btn { text-decoration: none; }
+.hb-page .it-btn,
+.fav-page .it-btn { text-decoration: none; }
 
 /* ---------- поля ввода: как в трекере ---------- */
 
 .hb-page :is(input:not([type='checkbox'], [type='radio'], [type='file']), textarea, select),
-.fav-page input {
+.fav-page input:not([type='checkbox']) {
   min-width: 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -581,6 +582,106 @@
 .fav-star.is-compact.is-on { background: transparent; border-color: transparent; }
 .fav-star.is-compact.is-on:hover { background: rgb(var(--gold-2-rgb) / 0.16); border-color: rgb(var(--gold-2-rgb) / 0.45); }
 .hb-card-star.fav-star.is-compact { background: rgb(var(--bg-0-rgb) / 0.55); }
+
+/* ---------- подборки избранного ---------- */
+
+.fav-star-group { display: inline-flex; align-items: center; gap: 6px; }
+.fav-card-actions { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; flex: none; }
+.fav-card-actions .fav-star.is-compact { margin-left: 0; }
+.fav-card-actions .fav-pick-btn.is-compact,
+.fav-card-actions .fav-uncollect { opacity: 0.55; }
+.fav-card:hover .fav-card-actions .fav-star,
+.fav-card-actions .fav-star:focus-visible,
+.fav-card-actions .fav-pick-btn[aria-expanded='true'] { opacity: 1; }
+.fav-pick-btn:not(.is-compact) { padding: 5px 9px; }
+
+.fav-pick { position: relative; display: inline-flex; }
+.fav-pick-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  width: 260px;
+  padding: 8px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.4);
+  border-radius: var(--radius-md);
+  background: var(--bg-1);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  color: var(--text);
+  text-align: left;
+  cursor: default;
+}
+.fav-pick-head { margin: 2px 6px 6px; color: var(--gold-2); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.fav-pick-empty { margin: 4px 6px 8px; color: var(--text-muted); font-size: 0.85rem; }
+.fav-pick-list { max-height: 240px; margin: 0 0 6px; padding: 0; overflow-y: auto; list-style: none; }
+.fav-pick-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  text-align: left;
+  cursor: pointer;
+}
+.fav-pick-list button:hover,
+.fav-pick-list button:focus-visible { outline: none; background: rgb(var(--gold-2-rgb) / 0.14); }
+.fav-pick-check { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border: 1px solid var(--border); border-radius: 4px; }
+.fav-pick-list button.is-on .fav-pick-check { border-color: var(--gold-2); background: rgb(var(--gold-2-rgb) / 0.25); color: var(--gold-4); }
+.fav-pick-check svg { width: 12px; height: 12px; }
+.fav-pick-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav-pick-list small { color: var(--text-dim); font-size: 0.76rem; }
+.fav-pick-new { display: flex; gap: 4px; }
+.fav-pick-new input,
+.fav-inline-form input,
+.fav-col-share input { accent-color: var(--gold-3); }
+.fav-pick-new input,
+.fav-inline-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-0);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+}
+.fav-pick-new input:focus,
+.fav-inline-form input:focus { outline: none; border-color: rgb(var(--gold-2-rgb) / 0.7); box-shadow: var(--focus-ring); }
+.fav-pick-new button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.5);
+  border-radius: var(--radius-sm, 6px);
+  background: rgb(var(--gold-2-rgb) / 0.16);
+  color: var(--gold-4);
+  cursor: pointer;
+}
+.fav-pick-new button:disabled { opacity: 0.45; cursor: default; }
+.fav-pick-new button svg { width: 16px; height: 16px; }
+.fav-pick-all { display: block; margin: 8px 6px 2px; color: var(--gold-3); font-size: 0.82rem; text-decoration: underline; text-underline-offset: 2px; }
+.fav-pick-all:hover { color: var(--gold-4); }
+
+.fav-tabs { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.fav-tabs .hb-tabs { justify-content: center; }
+.fav-tabs .hb-tabs svg { width: 14px; height: 14px; }
+.fav-inline-form { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); width: min(560px, 100%); }
+
+.fav-col-bar { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin: 0 auto var(--space-5); text-align: center; }
+.fav-col-name { margin: 0; font-family: var(--font-display); font-size: 1.4rem; color: var(--gold-3); }
+.fav-col-name small { margin-left: 6px; font-family: var(--font-body); font-size: 0.82rem; font-weight: 400; color: var(--text-muted); }
+.fav-col-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
+.fav-col-share { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.88rem; cursor: pointer; }
+.fav-col-hint { max-width: 560px; }
+.fav-col-cta { display: flex; justify-content: center; margin-bottom: var(--space-5); }
+.fav-none { text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .fav-star svg,

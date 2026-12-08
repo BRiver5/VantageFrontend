@@ -65,3 +65,33 @@
   .cr-go { display: none; }
   .cr-face { width: 44px; height: 51px; }
 }
+
+/* ============================================================
+   «НЕДАВНО ОТКРЫТОЕ»: строка чипов под плитками разделов
+   ============================================================ */
+
+.recent-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; width: min(920px, 100%); margin-top: 6px; }
+.recent-strip-title { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--text-muted); font-family: var(--font-body); font-size: 0.8rem; font-weight: 400; letter-spacing: 0.04em; }
+.recent-strip-title svg { width: 14px; height: 14px; color: var(--gold-2); }
+.recent-strip-list { display: contents; list-style: none; }
+.recent-strip-list li { display: contents; }
+.recent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: rgb(var(--bg-2-rgb) / 0.6);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  text-decoration: none;
+  transition: border-color var(--dur-fast), color var(--dur-fast);
+}
+.recent-chip svg { width: 13px; height: 13px; flex: none; color: var(--gold-2); }
+.recent-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recent-chip:hover { border-color: rgb(var(--gold-2-rgb) / 0.5); color: var(--gold-4); }
+.recent-chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.recent-clear { padding: 2px 4px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 0.76rem; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.recent-clear:hover { color: var(--text); }

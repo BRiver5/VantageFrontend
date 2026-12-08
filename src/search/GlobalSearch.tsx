@@ -31,6 +31,7 @@ import {
   BookMarked,
   Feather,
   LibraryBig,
+  History,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { searchCatalog, searchEdition, type SearchHit, type SearchResult } from '../api'
@@ -40,6 +41,8 @@ import { useUserSettings } from '../settings/settings'
 import { matches } from '../input/keybindings'
 import { rankByQuery } from './fuzzy'
 import { notifyPaletteOpen, usePaletteCommands, type PaletteCommand } from './paletteCommands'
+import { clearRecent, useRecent, type RecentEntry } from '../recent/store'
+import { recentMeta } from '../recent/meta'
 
 /** Раздел → страница и значок. Без страницы (способности классов) результат раскрывается на месте */
 const ENTITY: Record<string, { path: string | null; icon: LucideIcon; label: string; to?: (id: string) => string }> = {
@@ -182,7 +185,10 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
   const items = useMemo(() => preferredEditionFirst(result?.items ?? []), [result])
   // действия комнаты — над находками кодекса; стрелки ходят по общему списку
   const cmds = useMemo(() => (commands ? rankByQuery(query, commands, query ? 8 : 60) : []), [commands, query])
-  const total = cmds.length + items.length
+  // пустой запрос: недавно открытые записи — по ним тоже ходят стрелки
+  const allRecent = useRecent()
+  const recent = useMemo(() => (query || commands ? [] : allRecent.filter((r) => recentMeta(r).href)), [allRecent, query, commands])
+  const total = cmds.length + items.length + recent.length
   const runCmd = (c: PaletteCommand) => {
     onClose()
     c.run()
@@ -213,6 +219,13 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
     navigate(withRecordEdition(meta.to ? meta.to(hit.id) : `${meta.path}/${hit.id}`, hit))
   }
 
+  const openRecent = (r: RecentEntry) => {
+    const href = recentMeta(r).href
+    if (!href) return
+    onClose()
+    navigate(href)
+  }
+
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [active])
@@ -235,6 +248,9 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
     } else if (e.key === 'Enter' && items[active - cmds.length]) {
       e.preventDefault()
       go(items[active - cmds.length])
+    } else if (e.key === 'Enter' && recent[active - cmds.length]) {
+      e.preventDefault()
+      openRecent(recent[active - cmds.length])
     }
   }
 
@@ -252,7 +268,17 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
             placeholder={commands ? 'Команда, статья или поиск по кодексу…' : 'Заклинание, монстр, класс, предмет…'}
             aria-label="Что ищем"
             aria-controls="gs-results"
-            aria-activedescendant={active < cmds.length ? (cmds[active] ? `gs-cmd-${cmds[active].id}` : undefined) : items[active - cmds.length] ? `gs-${items[active - cmds.length].entity}-${items[active - cmds.length].id}` : undefined}
+            aria-activedescendant={
+              active < cmds.length
+                ? cmds[active]
+                  ? `gs-cmd-${cmds[active].id}`
+                  : undefined
+                : items[active - cmds.length]
+                  ? `gs-${items[active - cmds.length].entity}-${items[active - cmds.length].id}`
+                  : recent[active - cmds.length]
+                    ? `gs-recent-${active - cmds.length}`
+                    : undefined
+            }
           />
           <button type="button" className="gs-close" onClick={onClose} aria-label="Закрыть">
             <X aria-hidden="true" />
@@ -305,6 +331,39 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
           {!query ? (
             commands ? null : (
             <div className="gs-empty">
+              {recent.length > 0 && (
+                <div className="gs-recent">
+                  <span className="gs-group gs-recent-head">
+                    <span>
+                      <History aria-hidden="true" /> Недавно открытое
+                    </span>
+                    <button type="button" className="gs-recent-clear" onClick={clearRecent}>
+                      Очистить
+                    </button>
+                  </span>
+                  <ol id="gs-results" className="gs-list" role="listbox" aria-label="Недавно открытое">
+                    {recent.map((r, j) => {
+                      const i = j + cmds.length
+                      const { icon: Icon, label } = recentMeta(r)
+                      return (
+                        <li key={`${r.kind}:${r.ref_id}`} id={`gs-recent-${j}`} role="option" aria-selected={i === active} data-i={i}>
+                          <button type="button" className={`gs-hit${i === active ? ' is-active' : ''}`} onMouseMove={() => setActive(i)} onClick={() => openRecent(r)}>
+                            <span className="gs-hit-icon">
+                              <Icon aria-hidden="true" />
+                            </span>
+                            <span className="gs-hit-body">
+                              <b>{r.title}</b>
+                              {r.subtitle && <span className="gs-hit-snippet">{r.subtitle}</span>}
+                            </span>
+                            <span className="gs-hit-kind">{label}</span>
+                            {i === active && <CornerDownLeft className="gs-hit-enter" aria-hidden="true" />}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                </div>
+              )}
               <p>Ищите по всему кодексу: классы, расы, заклинания, бестиарий, предметы, книги и миры.</p>
               <p className="gs-tip">
                 <kbd>Ctrl</kbd> <kbd>K</kbd> или <kbd>/</kbd> — открыть с любой страницы.

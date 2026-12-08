@@ -17,6 +17,7 @@ import {
 } from '../api'
 import { Img } from '../media'
 import { FavoriteStar } from '../favorites/FavoriteStar'
+import { useRecordRecent } from '../recent/store'
 import { addToTracker } from '../tools/trackerBridge'
 import { UserLink } from '../users/UserLink'
 import { userPath } from '../users/paths'
@@ -37,6 +38,7 @@ export default function HomebrewViewPage() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  useRecordRecent(h ? { kind: 'homebrew', id: h.id, title: h.name, subtitle: subtitleOf(h), image: h.data.image ?? null } : null)
 
   useEffect(() => {
     let alive = true

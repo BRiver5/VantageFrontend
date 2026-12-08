@@ -5,6 +5,7 @@
  */
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { FavoriteStar } from '../favorites/FavoriteStar'
+import { useRecordRecent } from '../recent/store'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, BookMarked, Search } from 'lucide-react'
 import { request } from '../api'
@@ -245,6 +246,7 @@ export function TermDetailPage() {
 function TermDetail({ slug }: { slug: string }) {
   const [t, setT] = useState<TermPage | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  useRecordRecent(t ? { kind: 'terms', id: slug, title: t.title } : null)
   useEffect(() => {
     let on = true
     setT(null)

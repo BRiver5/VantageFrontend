@@ -129,3 +129,13 @@ kbd { padding: 1px 6px; border-radius: 5px; background: rgb(var(--silver-2-rgb) 
   .gs-hit { grid-template-columns: auto minmax(0, 1fr); }
   .gs-hit-enter { display: none; }
 }
+
+/* недавно открытое — в пустом окне поиска */
+.gs-recent { margin: -20px -16px 14px; }
+.gs-recent .gs-list { padding: 2px 0; }
+.gs-recent .gs-hit-snippet { overflow: hidden; color: var(--text-dim); font-size: 0.82rem; text-overflow: ellipsis; white-space: nowrap; }
+.gs-recent-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gs-recent-head > span { display: inline-flex; align-items: center; gap: 6px; }
+.gs-recent-head svg { width: 13px; height: 13px; }
+.gs-recent-clear { padding: 0; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 0.72rem; letter-spacing: 0; text-transform: none; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.gs-recent-clear:hover { color: var(--text); }

@@ -29,6 +29,46 @@ export const deleteFavorite = (kind: string, refId: string) =>
 export const importFavorites = (items: (FavoriteMeta & { kind: string; ref_id: string })[]) =>
   request<{ added: number; items: Favorite[] }>('/me/favorites/import', { method: 'POST', body: { items }, auth: true })
 
+/* ---------- подборки избранного ---------- */
+
+export interface FavoriteCollection {
+  id: string
+  name: string
+  description: string
+  /** открыта по ссылке /collections/:id */
+  shared: boolean
+  owner_name: string
+  is_mine: boolean
+  copied_from: string | null
+  items: Favorite[]
+  created_at: string
+  updated_at: string
+}
+
+export const listCollections = () => request<{ items: FavoriteCollection[] }>('/me/collections', { auth: true }).then((r) => r.items)
+
+export const createCollection = (name: string, items: (FavoriteMeta & { kind: string; ref_id: string })[] = []) =>
+  request<FavoriteCollection>('/me/collections', { method: 'POST', body: { name, items }, auth: true })
+
+export const updateCollection = (id: string, patch: { name?: string; description?: string; shared?: boolean }) =>
+  request<FavoriteCollection>(`/me/collections/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch, auth: true })
+
+export const deleteCollection = (id: string) => request<void>(`/me/collections/${encodeURIComponent(id)}`, { method: 'DELETE', auth: true })
+
+const collectionItemPath = (id: string, kind: string, refId: string) =>
+  `/me/collections/${encodeURIComponent(id)}/items/${encodeURIComponent(kind)}/${encodeURIComponent(refId)}`
+
+export const putCollectionItem = (id: string, kind: string, refId: string, meta: FavoriteMeta) =>
+  request<FavoriteCollection>(collectionItemPath(id, kind, refId), { method: 'PUT', body: meta, auth: true })
+
+export const deleteCollectionItem = (id: string, kind: string, refId: string) =>
+  request<FavoriteCollection>(collectionItemPath(id, kind, refId), { method: 'DELETE', auth: true })
+
+/** Своя или открытая по ссылке */
+export const getCollection = (id: string) => request<FavoriteCollection>(`/collections/${encodeURIComponent(id)}`, { auth: 'optional' })
+
+export const copyCollection = (id: string) => request<FavoriteCollection>(`/collections/${encodeURIComponent(id)}/copy`, { method: 'POST', auth: true })
+
 /* ---------- свой контент ---------- */
 
 export type HomebrewKind = 'creature' | 'spell' | 'item'
