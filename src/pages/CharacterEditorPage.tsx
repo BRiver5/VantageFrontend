@@ -45,7 +45,8 @@ import type { StageEngine } from '../characters/HeroStage'
 import { parsePortrait } from '../characters/portrait'
 import { SheetEditor } from '../characters/SheetEditor'
 import { sheetPlayFromServer } from '../characters/sheetPlay'
-import { buildSheetView, valuesOf } from '../characters/sheetView'
+import { buildSheetView, classSlugs, valuesOf } from '../characters/sheetView'
+import type { SpellPrep } from '../characters/SpellBook'
 import { downloadCharacterBackup } from '../characters/backup'
 import { readyToSave } from '../characters/companions'
 import { CompanionsTab } from '../characters/sheet/tabs/CompanionsTab'
@@ -58,6 +59,7 @@ import { useNames } from '../characters/useNames'
 import { WorldBackdrop } from '../creature/CreatureStage'
 import { getEngineCatalog, getEngineDictionaries, type EngineDictionaries } from '../api'
 import type { InventoryItemInstance, SheetView } from '../types/character'
+import { EFFECTS } from '../rules/codes'
 import type { CharacterVisibility } from '../types/auth'
 
 /** Сколько держится тост «Сделано · Отменить» */
@@ -329,6 +331,12 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
 
   const num = valuesOf(sheet).num
   const revert = sheet.actions.find((a) => a.key === 'revert' && a.ability_slug.endsWith('wild_shape'))
+  // подписи — из словаря движка; пока он грузится — из общей таблицы кодов (src/rules/codes.ts)
+  const condLabels: Record<string, string> = Object.fromEntries(
+    dict?.conditions?.length
+      ? dict.conditions.filter((c) => c.value !== 'exhaustion').map((c) => [c.value, c.label])
+      : EFFECTS.filter((e) => e.kind === 'condition' && e.code !== 'exhaustion').map((e) => [e.code, e.ru]),
+  )
   const stage: StageEngine = {
     busy: eng.busy,
     inspiration: num('char.inspiration'),
@@ -345,7 +353,69 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
           onRevert: owner && revert ? () => eng.action(revert.grant_id, revert.key, revert.label) : undefined,
         }
       : null,
+    conditions: owner
+      ? {
+          edition: character.edition === '2024' ? '2024' : '2014',
+          active: sheet.active_effects
+            .filter((e) => e.code && condLabels[e.code])
+            .map((e) => ({ code: e.code as string, label: condLabels[e.code as string], rounds: e.expires === 'rounds' ? e.rounds_left : null })),
+          exhaustion: num('char.exhaustion'),
+          labels: condLabels,
+          onAdd: (code, rounds) => eng.condition({ op: 'add', code, rounds }, `Состояние: ${condLabels[code] ?? code}`),
+          onRemove: (code) => eng.condition({ op: 'remove', code }, `Снять: ${condLabels[code] ?? code}`),
+          onRounds: (code, delta) => eng.condition({ op: 'rounds', code, delta }, condLabels[code] ?? code),
+          onExhaustion: (level) => eng.condition({ op: 'exhaustion', level }, 'Истощение'),
+        }
+      : undefined,
   }
+  // подготовка заклинаний: первый класс, который готовит (книга волшебника или список класса)
+  const prepIdx = owner
+    ? classSlugs(character, sheet, names).findIndex((slug) => {
+        const m = sheet.values[`char.class.${slug}.prepare`]
+        return m === 'book' || m === 'list'
+      })
+    : -1
+  const prepSlug = prepIdx >= 0 ? classSlugs(character, sheet, names)[prepIdx] : null
+  const spellPrep: SpellPrep | undefined =
+    prepSlug && view
+      ? {
+          mode: sheet.values[`char.class.${prepSlug}.prepare`] === 'book' ? 'book' : 'list',
+          className: view.basic_info.classes[prepIdx]?.name ?? prepSlug,
+          edition: character.edition === '2024' ? '2024' : '2014',
+          max: typeof sheet.values[`char.class.${prepSlug}.prepared_max`] === 'number' ? num(`char.class.${prepSlug}.prepared_max`) : null,
+          maxCircle: Math.max(
+            0,
+            ...Object.entries(view.spellcasting.spell_slots)
+              .filter(([, s]) => s.max > 0 && !s.pact)
+              .map(([c]) => Number(c)),
+          ),
+          gold: character.inventory.currency.gp,
+          canPay: !room,
+          onToggle: (name) =>
+            patchDoc((c) => ({ spells: c.spells.map((s) => (s.name === name ? { ...s, prepared: !s.prepared } : s)) })),
+          onRemove: (name) => patchDoc((c) => ({ spells: c.spells.filter((s) => s.name !== name) })),
+          onAdd: (picks, cost) =>
+            patchDoc((c) => {
+              // список класса — сразу подготовленными, пока есть место; книга — просто вписаны
+              let free = spellPrep?.mode === 'list' && spellPrep.max != null
+                ? spellPrep.max - c.spells.filter((s) => s.prepared && s.level > 0 && !(s.snapshot as { granted?: string } | null)?.granted).length
+                : 0
+              const added = picks.map((p) => ({
+                name: p.name,
+                level: p.level,
+                prepared: spellPrep?.mode === 'list' && (spellPrep.max == null || free-- > 0),
+                spell_source: p.spell_source,
+                snapshot: { spell_id: p.spell_id },
+              }))
+              return {
+                spells: [...c.spells, ...added],
+                ...(cost > 0
+                  ? { inventory: { ...c.inventory, currency: { ...c.inventory.currency, gp: Math.max(0, c.inventory.currency.gp - cost) } } }
+                  : {}),
+              }
+            }),
+        }
+      : undefined
   // в облике на печати — зверь целиком; картинку отдаёт сам лист
   const formImage = sheet.values['form.wild_shape.image']
   const creatureArt =
@@ -703,6 +773,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
         roomMode={room ? { isDm: room.isDm, ...room.items } : undefined}
         engine={engineView}
         stage={stage}
+        spellPrep={spellPrep}
         serverLog={eng.outcome}
         onToggleAbility={owner ? (g, on) => void eng.toggle(g, on) : undefined}
         hud={hudControls}

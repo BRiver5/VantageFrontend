@@ -8,7 +8,7 @@
  */
 import { useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { HotbarAction } from '../hotbar/HotbarAction'
-import { BookOpen, Dices, Eye, Hourglass, Sparkles, Star, Target, Timer, Wand2 } from 'lucide-react'
+import { BookOpen, BookPlus, Check, Coins, Dices, Eye, Hourglass, ListChecks, Search, Sparkles, Star, Target, Timer, Trash2, Wand2 } from 'lucide-react'
 import type { Spell } from '../api'
 import { useCatalogList } from '../create/useCatalog'
 import { FactChip } from '../create/steps/ui'
@@ -43,6 +43,35 @@ const grantNote = (sp: Known) => {
 }
 
 const ORIGIN_TAG: Record<string, string> = { race: 'раса', subclass: 'подкласс', engine: 'дар' }
+
+/** Новое заклинание для книги или списка — из каталога */
+export type SpellPick = { name: string; level: number; spell_id: string; spell_source: string | null }
+
+/**
+ * Подготовка заклинаний. book — волшебник: вписывает заклинания в книгу
+ * (50 зм и 2 часа за круг) и готовит из неё; list — жрец, друид, паладин…:
+ * готовят из всего списка класса. Заговоры и дарованные — всегда готовы.
+ */
+export interface SpellPrep {
+  mode: 'book' | 'list'
+  /** название класса (как в available_classes каталога) */
+  className: string
+  edition: '2014' | '2024'
+  /** сколько можно подготовить; null — сервер не прислал */
+  max: number | null
+  /** самый высокий круг, который герой может сотворить */
+  maxCircle: number
+  /** золото в кошельке — для записи в книгу */
+  gold: number
+  /** кошелёк правит сам игрок (в комнате монеты выдаёт и забирает мастер) */
+  canPay: boolean
+  onToggle: (name: string) => void
+  onRemove: (name: string) => void
+  onAdd: (spells: SpellPick[], costGp: number) => void
+}
+
+/** Ячейку подготовки занимает только своё заклинание круга 1+ */
+const countsForPrep = (sp: Known) => sp.level > 0 && !grantedOrigin(sp)
 
 /* ---------- созвездия ячеек ---------- */
 
@@ -196,17 +225,22 @@ export function SpellBook({
   play,
   roller,
   tabbed = false,
+  prep,
 }: {
   spellcasting: Spellcasting
   play: SheetPlay
   roller: SheetRoller
   /** круги — вкладками слева, вместо длинной прокрутки (окно на телефоне) */
   tabbed?: boolean
+  /** подготовка заклинаний (свой лист подготавливающего заклинателя) */
+  prep?: SpellPrep
 }) {
   const [circleTab, setCircleTab] = useState<number | null>(null)
   const { slotsUsed, setSlotsUsed, racialUsed, setRacialUsed, slotsLocked = false } = play
   const [open, setOpen] = useState<Known | null>(null)
-  const { items: catalog } = useCatalogList<Spell>('spells', sc.spells_known.length > 0)
+  const [preparing, setPreparing] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const { items: catalog } = useCatalogList<Spell>('spells', sc.spells_known.length > 0 || !!prep, prep?.edition)
   const lookup = useMemo(() => {
     const byId = new Map(catalog.map((s) => [s.id, s]))
     const byName = new Map(catalog.map((s) => [normSpellName(s.spell_name), s]))
@@ -228,6 +262,61 @@ export function SpellBook({
     byCircle.set(sp.level, [...(byCircle.get(sp.level) ?? []), sp])
   }
   const circles = [...new Set([...byCircle.keys(), ...slotCircles.map((s) => s.circle)])].sort((a, b) => a - b)
+
+  const preparedCount = spells.filter((sp) => countsForPrep(sp) && sp.prepared).length
+  const full = prep?.max != null && preparedCount >= prep.max
+  const [prepNote, setPrepNote] = useState<string | null>(null)
+  /** клик по карточке в режиме подготовки: подготовить или отложить */
+  const togglePrepared = (sp: Known) => {
+    if (!prep) return
+    if (!countsForPrep(sp)) {
+      setPrepNote(sp.level === 0 ? 'Заговоры всегда под рукой — их не готовят.' : 'Дарованное заклинание всегда подготовлено.')
+      return
+    }
+    if (!sp.prepared && full) {
+      setPrepNote(`Подготовлено уже ${preparedCount} из ${prep.max} — сначала отложите другое.`)
+      return
+    }
+    setPrepNote(null)
+    prep.onToggle(sp.name)
+  }
+
+  const prepBar = prep && (
+    <div className={`cw-prep-bar${preparing ? ' is-on' : ''}`} data-tour="sheet-spell-prep">
+      <span className={`cw-prep-count${full ? ' is-full' : ''}`}>
+        <i>подготовлено</i>
+        <b>
+          {preparedCount}
+          {prep.max != null && <small>/{prep.max}</small>}
+        </b>
+      </span>
+      <button
+        type="button"
+        className={`cw-prep-btn${preparing ? ' is-on' : ''}`}
+        aria-pressed={preparing}
+        onClick={() => {
+          setPreparing((v) => !v)
+          setPrepNote(null)
+        }}
+        title="Отметить, какие заклинания подготовлены на сегодня"
+      >
+        {preparing ? <Check aria-hidden="true" /> : <ListChecks aria-hidden="true" />}
+        {preparing ? 'Готово' : 'Подготовка'}
+      </button>
+      <button type="button" className="cw-prep-btn" onClick={() => setAdding(true)}>
+        <BookPlus aria-hidden="true" />
+        {prep.mode === 'book' ? 'Вписать в книгу' : 'Из списка класса'}
+      </button>
+      {preparing && (
+        <p className="cw-prep-hint">
+          {prepNote ??
+            (prep.mode === 'book'
+              ? 'Нажимайте на заклинания из книги, чтобы подготовить их или отложить.'
+              : 'Нажимайте на заклинания, чтобы подготовить их или отложить. Новые — «Из списка класса».')}
+        </p>
+      )}
+    </div>
+  )
 
   /** Клик по кристаллу: свободный — потратить, потраченный — восстановить */
   const toggleSlot = (circle: number, spent: boolean) =>
@@ -307,8 +396,9 @@ export function SpellBook({
                     <button
                       type="button"
                       {...dragProps}
-                      className={`cw-scard${sp.prepared ? '' : ' is-unprepared'}${origin ? ` is-${origin}` : ''}${spent ? ' is-spent' : ''}`}
-                      onClick={() => setOpen(sp)}
+                      className={`cw-scard${sp.prepared ? '' : ' is-unprepared'}${origin ? ` is-${origin}` : ''}${spent ? ' is-spent' : ''}${preparing ? ' is-prepping' : ''}${preparing && sp.prepared ? ' is-picked' : ''}`}
+                      aria-pressed={preparing && countsForPrep(sp) ? sp.prepared : undefined}
+                      onClick={() => (preparing ? togglePrepared(sp) : setOpen(sp))}
                     >
                       <SpellSchoolMark school={data?.school} className="cw-scard-mark" />
                       <span className="cw-scard-glyph">
@@ -326,7 +416,8 @@ export function SpellBook({
                             {ORIGIN_TAG[origin]}
                           </em>
                         )}
-                        {!sp.prepared && <em className="is-off">не подготовлено</em>}
+                        {preparing && countsForPrep(sp) && sp.prepared && <em className="is-on">подготовлено</em>}
+                        {!sp.prepared && <em className="is-off">{prep?.mode === 'book' ? 'в книге' : 'не подготовлено'}</em>}
                         {spent && <em className="is-off">использовано</em>}
                       </span>
                     </button>
@@ -348,7 +439,32 @@ export function SpellBook({
           roller={roller}
           onCast={(how) => castWith(open, how)}
           onClose={() => setOpen(null)}
+          prep={
+            prep && countsForPrep(open)
+              ? {
+                  mode: prep.mode,
+                  canPrepare: open.prepared || !full,
+                  onToggle: () => {
+                    prep.onToggle(open.name)
+                    setOpen(null)
+                  },
+                  onRemove: () => {
+                    prep.onRemove(open.name)
+                    setOpen(null)
+                  },
+                }
+              : undefined
+          }
         />
+  )
+  const addModal = prep && adding && (
+    <AddSpellsModal
+      prep={prep}
+      catalog={catalog}
+      known={new Set(spells.map((sp) => normSpellName(sp.name)))}
+      roomLeft={prep.max == null ? Infinity : prep.max - preparedCount}
+      onClose={() => setAdding(false)}
+    />
   )
 
   if (tabbed) {
@@ -359,6 +475,7 @@ export function SpellBook({
       <div className="cw-book is-tabbed">
         <aside className="cw-book-side">
           {sc.is_spellcaster && statsEl}
+          {prepBar}
           <nav className="cw-book-tabs" aria-label="Круги заклинаний">
             {circles.map((circle) => {
               const slot = slotCircles.find((x) => x.circle === circle)
@@ -390,6 +507,7 @@ export function SpellBook({
           {list.length > 0 ? gridOf(list) : <p className="cw-field-note">Заклинаний этого круга нет.</p>}
         </div>
         {modal}
+        {addModal}
       </div>
     )
   }
@@ -418,6 +536,8 @@ export function SpellBook({
         </div>
       )}
 
+      {prepBar}
+
       {/* ---------- карточки по кругам ---------- */}
       {circles.map((circle) => {
         const list = byCircle.get(circle) ?? []
@@ -443,7 +563,142 @@ export function SpellBook({
       })}
 
       {modal}
+      {addModal}
     </div>
+  )
+}
+
+/**
+ * Добавить заклинания: волшебник вписывает в книгу из списка волшебника
+ * (50 зм за круг — можно не списывать, если свиток нашли или мастер разрешил),
+ * остальные берут из списка класса — сразу подготовленными, пока есть место.
+ */
+function AddSpellsModal({
+  prep,
+  catalog,
+  known,
+  roomLeft,
+  onClose,
+}: {
+  prep: SpellPrep
+  catalog: Spell[]
+  known: Set<string>
+  roomLeft: number
+  onClose: () => void
+}) {
+  const [query, setQuery] = useState('')
+  const [picked, setPicked] = useState<Map<string, Spell>>(new Map())
+  const [pay, setPay] = useState(prep.canPay)
+  const book = prep.mode === 'book'
+  const cls = prep.className.toLocaleLowerCase('ru').trim()
+  const q = query.toLocaleLowerCase('ru').trim()
+  const pool = useMemo(
+    () =>
+      catalog
+        .filter(
+          (s) =>
+            s.spell_level >= 1 &&
+            s.spell_level <= prep.maxCircle &&
+            !known.has(normSpellName(s.spell_name)) &&
+            !!s.available_classes?.some((c) => c.toLocaleLowerCase('ru').trim() === cls),
+        )
+        .sort((a, b) => a.spell_level - b.spell_level || a.spell_name.localeCompare(b.spell_name, 'ru')),
+    [catalog, prep.maxCircle, known, cls],
+  )
+  const shown = q ? pool.filter((s) => s.spell_name.toLocaleLowerCase('ru').includes(q)) : pool
+  const circles = [...new Set(shown.map((s) => s.spell_level))]
+  const cost = book ? [...picked.values()].reduce((sum, s) => sum + 50 * s.spell_level, 0) : 0
+  const hours = book ? [...picked.values()].reduce((sum, s) => sum + 2 * s.spell_level, 0) : 0
+  const poor = book && pay && cost > prep.gold
+
+  const toggle = (s: Spell) =>
+    setPicked((prev) => {
+      const next = new Map(prev)
+      if (next.has(s.id)) next.delete(s.id)
+      else next.set(s.id, s)
+      return next
+    })
+
+  const submit = () => {
+    prep.onAdd(
+      [...picked.values()].map((s) => ({ name: s.spell_name, level: s.spell_level, spell_id: s.id, spell_source: s.spell_source ?? null })),
+      book && pay ? cost : 0,
+    )
+    onClose()
+  }
+
+  return (
+    <SheetModal
+      title={book ? 'Вписать в книгу' : 'Список класса'}
+      kicker={book ? `заклинания волшебника до ${prep.maxCircle} круга` : `${prep.className} · до ${prep.maxCircle} круга`}
+      tone="magic"
+      visual={<BookPlus className="cw-smodal-glyph" aria-hidden="true" />}
+      onClose={onClose}
+      actions={
+        <>
+          {book && prep.canPay && (
+            <label className="cw-prep-pay">
+              <input type="checkbox" checked={pay} onChange={(e) => setPay(e.target.checked)} />
+              <Coins aria-hidden="true" />
+              <span>
+                списать {cost} зм{hours > 0 && <i> · {hours} ч работы</i>}
+              </span>
+            </label>
+          )}
+          {!book && picked.size > 0 && (
+            <span className="cw-field-note">
+              {roomLeft >= picked.size ? 'Добавятся подготовленными.' : `Подготовленными — ${Math.max(0, roomLeft)}, остальные отложены.`}
+            </span>
+          )}
+          <span className="cw-smodal-spacer" />
+          <button type="button" className="cs-btn cw-next" disabled={picked.size === 0 || poor} onClick={submit}>
+            <BookPlus aria-hidden="true" /> {book ? 'Вписать' : 'Добавить'}
+            {picked.size > 0 && ` (${picked.size})`}
+          </button>
+        </>
+      }
+    >
+      {book && (
+        <p className="cw-field-note">
+          Найденное заклинание (свиток, чужая книга) переписывают в свою книгу: 2 часа и 50 зм за круг.{' '}
+          {prep.canPay ? <>В кошельке — {prep.gold} зм{poor && <b className="cw-prep-poor"> · не хватает золота</b>}.</> : 'Золото за запись спишет мастер.'}
+        </p>
+      )}
+      <label className="cw-prep-search">
+        <Search aria-hidden="true" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Найти заклинание" autoFocus />
+      </label>
+      {catalog.length === 0 ? (
+        <p className="cw-field-note">Загружаю каталог…</p>
+      ) : shown.length === 0 ? (
+        <p className="cw-field-note">{pool.length === 0 ? 'Все доступные заклинания уже есть.' : 'Ничего не нашлось.'}</p>
+      ) : (
+        circles.map((circle) => (
+          <section key={circle} className="cw-prep-group">
+            <header className="cw-book-circle-head">
+              <span className="cw-book-circle-num">{ROMAN[circle]}</span>
+              <b>{circleName(circle)}</b>
+              {book && <i>{50 * circle} зм</i>}
+              <span className="cw-book-circle-line" aria-hidden="true" />
+            </header>
+            <div className="cw-prep-list">
+              {shown
+                .filter((s) => s.spell_level === circle)
+                .map((s) => (
+                  <label key={s.id} className={`cw-prep-row${picked.has(s.id) ? ' is-on' : ''}`}>
+                    <input type="checkbox" checked={picked.has(s.id)} onChange={() => toggle(s)} />
+                    <SchoolGlyph school={s.school} className="cw-prep-row-glyph" />
+                    <span>
+                      <b>{s.spell_name}</b>
+                      <i>{[s.school, s.casting_time, s.concentration && 'концентрация', s.ritual && 'ритуал'].filter(Boolean).join(' · ')}</i>
+                    </span>
+                  </label>
+                ))}
+            </div>
+          </section>
+        ))
+      )}
+    </SheetModal>
   )
 }
 
@@ -457,6 +712,7 @@ function SpellModal({
   roller,
   onCast,
   onClose,
+  prep,
 }: {
   sp: Known
   data: Spell | null
@@ -467,6 +723,8 @@ function SpellModal({
   roller: SheetRoller
   onCast: (how: 'free' | 'racial' | 'ritual' | number) => void
   onClose: () => void
+  /** своё заклинание подготавливающего: подготовить, отложить, убрать */
+  prep?: { mode: 'book' | 'list'; canPrepare: boolean; onToggle: () => void; onRemove: () => void }
 }) {
   const origin = grantedOrigin(sp)
   const text = `${data?.description ?? ''}\n${data?.higher_levels ?? ''}`
@@ -487,7 +745,13 @@ function SpellModal({
 
   let cast: ReactNode
   if (!sp.prepared) {
-    cast = <span className="cw-field-note">Не подготовлено — подготовьте после продолжительного отдыха.</span>
+    cast = prep ? (
+      <button type="button" className="cs-btn cw-next" onClick={prep.onToggle} disabled={!prep.canPrepare} title={prep.canPrepare ? undefined : 'Подготовлено максимум — сначала отложите другое'}>
+        <ListChecks aria-hidden="true" /> Подготовить
+      </button>
+    ) : (
+      <span className="cw-field-note">Не подготовлено — подготовьте после продолжительного отдыха.</span>
+    )
   } else if (sp.level === 0) {
     cast = (
       <button type="button" className="cs-btn cw-next" onClick={() => onCast('free')}>
@@ -590,6 +854,23 @@ function SpellModal({
               disabled={roller.rolling}
             >
               <Dices aria-hidden="true" /> {formula}
+            </button>
+          )}
+          {prep && (
+            <button
+              type="button"
+              className="cw-mini-btn"
+              onClick={() => {
+                if (window.confirm(prep.mode === 'book' ? `Вычеркнуть «${sp.name}» из книги?` : `Убрать «${sp.name}» из списка?`)) prep.onRemove()
+              }}
+              title={prep.mode === 'book' ? 'Вычеркнуть из книги' : 'Убрать из списка'}
+            >
+              <Trash2 aria-hidden="true" />
+            </button>
+          )}
+          {prep && sp.prepared && (
+            <button type="button" className="cw-mini-btn" onClick={prep.onToggle}>
+              Отложить
             </button>
           )}
           <span className="cw-smodal-spacer" />

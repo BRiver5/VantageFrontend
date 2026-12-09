@@ -536,7 +536,7 @@ export type SheetAbility = {
   choices: Record<string, unknown>
 }
 
-export type SheetEffect = { id: string; label: string; expires: string; rounds_left: number | null }
+export type SheetEffect = { id: string; label: string; code?: string | null; expires: string; rounds_left: number | null }
 
 export type Contribution = { source: string; op: string; value: unknown }
 

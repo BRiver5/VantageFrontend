@@ -33,7 +33,7 @@ import { GameHud, type HudControls, type HudTab } from './GameHud'
 import { RotateGate } from './hud/HudChrome'
 import { HeroStage } from './HeroStage'
 import { useAppShell } from '../shell'
-import { SpellBook } from './SpellBook'
+import { SpellBook, type SpellPrep } from './SpellBook'
 import type { FaceCrop } from './portrait'
 import type { SheetPatch, SheetPlay } from './sheetPlay'
 import { RollTheater } from '../dice/theater/RollTheater'
@@ -88,6 +88,8 @@ export interface CharacterSheetProps {
   engine?: EngineView
   /** сцена героя: отдых, журнал и правка мастера */
   stage?: StageEngine
+  /** подготовка заклинаний и книга волшебника (свой лист) */
+  spellPrep?: SpellPrep
   /** итог последнего действия сервера — его броски идут в историю */
   serverLog?: Outcome | null
   /** включить или отключить умение (только своё) */
@@ -126,6 +128,7 @@ export default function CharacterSheet({
   onTab,
   engine,
   stage,
+  spellPrep,
   serverLog = null,
   onToggleAbility,
   hud,
@@ -224,7 +227,7 @@ export default function CharacterSheet({
     <InventoryCard sheet={sheet} onInventory={onInventory} onPatch={onPatch} live={live} lockedPurse={lockedPurse} roomMode={roomMode} />
   )
 
-  const spellBook = hasMagic && <SpellBook spellcasting={spell} play={play} roller={roller} tabbed={hudMode} />
+  const spellBook = hasMagic && <SpellBook spellcasting={spell} play={play} roller={roller} tabbed={hudMode} prep={spellPrep} />
 
   const featureTile = (f: FeatureRow) => <FeatureTile key={f.key} f={f} actionsOf={actionsOf} onOpen={setOpenFeature} />
 

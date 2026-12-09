@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ApiError,
   applyVitals,
+  setCondition,
   spendResource,
   dismissPending,
   attachAbility,
@@ -30,6 +31,7 @@ import {
   toggleAbility,
   undoEvent,
   updateCharacter,
+  type ConditionBody,
   type TurnEvent,
   type VitalsOp,
 } from '../api'
@@ -369,6 +371,12 @@ export function useCharacterEngine(id: string | undefined) {
     [cid, startFlow],
   )
 
+  /** Состояния и истощение — через движок, с журналом и отменой */
+  const condition = useCallback(
+    (body: ConditionBody, title: string) => startFlow(title, () => setCondition(cid, body)),
+    [cid, startFlow],
+  )
+
   /**
    * Реакция после броска тратит ресурс (кость превосходства, Везунчик): тихо,
    * без тоста и поп-апа — кость бросает театр броска. false — не хватило.
@@ -518,6 +526,7 @@ export function useCharacterEngine(id: string | undefined) {
     master,
     override,
     vitals,
+    condition,
     spend,
   }
 }

@@ -80,6 +80,17 @@ export function applyVitals(
   return request<RunResult>(ch(id, '/vitals'), { method: 'POST', body, auth: true })
 }
 
+/** Состояния и истощение: наложить (rounds — напоминание), снять, +/− раунды, уровень истощения 0…6 */
+export type ConditionBody =
+  | { op: 'add'; code: string; rounds?: number | null }
+  | { op: 'remove'; code: string }
+  | { op: 'rounds'; code: string; delta?: number; rounds?: number }
+  | { op: 'exhaustion'; level: number }
+
+export function setCondition(id: string, body: ConditionBody): Promise<RunResult> {
+  return request<RunResult>(ch(id, '/conditions'), { method: 'POST', body, auth: true })
+}
+
 export type TurnEvent = 'turn.start' | 'turn.end' | 'combat.start' | 'combat.end'
 
 export function sendEvent(id: string, name: TurnEvent, payload: Record<string, unknown> = {}): Promise<RunResult> {

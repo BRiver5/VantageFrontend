@@ -641,3 +641,81 @@
 .cw-crop-side input[type='range'] { padding: 0; border: none; background: none; accent-color: var(--gold-2); box-shadow: none; }
 .cw-crop-side .cw-field-note { text-align: center; }
 
+
+/* ---------- подготовка заклинаний и книга волшебника ---------- */
+
+.cw-prep-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 4px 0 16px;
+  padding: 8px 10px;
+  border: 1px solid rgba(183, 156, 240, 0.22);
+  background: linear-gradient(90deg, rgba(60, 44, 110, 0.32), rgba(16, 15, 24, 0.6));
+}
+.cw-prep-bar.is-on { border-color: rgba(183, 156, 240, 0.6); box-shadow: 0 0 18px rgba(140, 110, 224, 0.18); }
+.cw-prep-count { display: flex; align-items: baseline; gap: 8px; margin-right: auto; }
+.cw-prep-count i { font-style: normal; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); }
+.cw-prep-count b { font-family: var(--font-display); font-size: 1.25rem; color: #e6dcff; }
+.cw-prep-count small { font-size: 0.8rem; color: var(--text-dim); }
+.cw-prep-count.is-full b { color: #f3d68a; }
+.cw-prep-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid rgba(183, 156, 240, 0.35);
+  background: rgba(30, 22, 60, 0.6);
+  color: #d9cbff;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.cw-prep-btn svg { width: 15px; height: 15px; }
+.cw-prep-btn:hover { background: rgba(140, 110, 224, 0.3); color: #fff; }
+.cw-prep-btn.is-on { background: linear-gradient(180deg, #8c6ee0, #4a3592); color: #fff; border-color: transparent; }
+.cw-prep-hint { flex-basis: 100%; margin: 0; font-size: 0.76rem; color: var(--text-dim); }
+.cw-book.is-tabbed .cw-prep-bar { margin: 0; }
+
+.cw-scard.is-prepping.is-unprepared { opacity: 0.7; filter: saturate(0.6); }
+.cw-scard.is-prepping { outline: 1px dashed rgba(183, 156, 240, 0.3); outline-offset: -4px; }
+.cw-scard.is-picked { border-color: rgba(183, 156, 240, 0.85); box-shadow: inset 0 0 0 1px rgba(183, 156, 240, 0.4), 0 0 16px rgba(140, 110, 224, 0.3); outline-color: transparent; }
+.cw-scard-tags em.is-on { background: rgba(140, 110, 224, 0.35); color: #fff; }
+
+.cw-prep-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 14px;
+  padding: 6px 10px;
+  border: 1px solid rgba(183, 156, 240, 0.3);
+  background: rgba(16, 15, 24, 0.7);
+}
+.cw-prep-search svg { width: 16px; height: 16px; color: var(--text-dim); }
+.cw-prep-search input { flex: 1; border: 0; background: none; color: var(--text); font: inherit; outline: none; }
+.cw-prep-group { margin-bottom: 14px; }
+.cw-prep-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.cw-prep-row {
+  display: grid;
+  grid-template-columns: auto 26px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid rgba(183, 156, 240, 0.16);
+  background: rgba(30, 22, 60, 0.35);
+  cursor: pointer;
+}
+.cw-prep-row:hover { border-color: rgba(183, 156, 240, 0.5); }
+.cw-prep-row.is-on { border-color: rgba(183, 156, 240, 0.85); background: rgba(90, 66, 170, 0.35); }
+.cw-prep-row input { accent-color: #8c6ee0; }
+.cw-prep-row-glyph { width: 22px; height: 22px; object-fit: contain; color: #d9cbff; }
+.cw-prep-row span { display: flex; flex-direction: column; min-width: 0; }
+.cw-prep-row b { font-weight: 600; font-size: 0.86rem; color: #f1ebff; }
+.cw-prep-row i { font-style: normal; font-size: 0.7rem; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cw-prep-pay { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #f3d68a; cursor: pointer; }
+.cw-prep-pay svg { width: 15px; height: 15px; }
+.cw-prep-pay i { font-style: normal; color: var(--text-dim); }
+.cw-prep-poor { color: #f3b0a9; }

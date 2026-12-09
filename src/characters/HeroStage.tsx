@@ -36,6 +36,7 @@ import type { SheetRoller } from './sheetPlay'
 import { DamageTypePicker } from './DamageTypePicker'
 import type { VitalsOp } from '../api'
 import { useWhy, WhyDot } from './WhyPopover'
+import { ConditionsPanel, type StageConditions } from './ConditionsPanel'
 import { Img } from '../media'
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)
@@ -134,6 +135,8 @@ export interface StageEngine {
   onHpJournal?: () => void
   /** активный облик (дикий облик): его хиты, имя и выход */
   form?: { name: string; hp: number; max: number; onRevert?: () => void } | null
+  /** состояния и истощение — только у своего героя */
+  conditions?: StageConditions
 }
 
 /** Кликабельное число с расшифровкой; без вкладов — просто блок */
@@ -492,7 +495,9 @@ export function HeroStage({
             </span>
           </span>
         </div>
-        {combat.conditions.length > 0 && (
+        {stage?.conditions ? (
+          <ConditionsPanel model={stage.conditions} busy={busy} />
+        ) : combat.conditions.length > 0 && (
           <div className="cw-hstage-conds" aria-label="Состояния">
             {combat.conditions.map((c) => (
               <span key={c} className="cw-hstage-cond">
