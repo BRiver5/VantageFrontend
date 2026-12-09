@@ -312,6 +312,8 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
   })
 
   /** Продолжительный отдых: сервер восстанавливает всё своё, расовую магию — документ */
+  /** 2024: продолжительный отдых возвращает все кости хитов, 2014 — половину */
+  const longRestHint = `хиты, ячейки, ресурсы и ${character.edition === '2024' ? 'все кости хитов' : 'половина костей хитов'}`
   const longRest = () =>
     eng.longRest(() => {
       if (play.racialUsed.size) play.setRacialUsed(() => new Set())
@@ -492,6 +494,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
     decisionCount: decisions.length,
     onJournal: owner ? () => setJournalOpen(true) : undefined,
     onLongRest: owner ? longRest : undefined,
+    longRestHint,
     backTo: room?.backTo,
     extra: room?.hudExtra,
     status: statusNode || undefined,
@@ -591,7 +594,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
               <button type="button" className="cw-mini-btn" onClick={() => setRestOpen(true)} disabled={eng.busy} title="Кости хитов, ресурсы короткого отдыха">
                 <Coffee aria-hidden="true" /> короткий отдых
               </button>
-              <button type="button" className="cw-mini-btn" onClick={longRest} disabled={eng.busy} title="Хиты, ячейки, ресурсы и половина костей хитов">
+              <button type="button" className="cw-mini-btn" onClick={longRest} disabled={eng.busy} title={`Х${longRestHint.slice(1)}`}>
                 <Moon aria-hidden="true" /> продолжительный отдых
               </button>
             </span>

@@ -91,6 +91,8 @@ export interface HudControls {
   decisionCount: number
   onJournal?: () => void
   onLongRest?: () => void
+  /** что вернёт продолжительный отдых: в 2024 — все кости хитов, в 2014 — половину */
+  longRestHint?: string
   /** «Сохранено», «Просмотр»: строка в меню */
   status?: ReactNode
   /** пункты меню за шевроном: новый уровень, правка, видимость */
@@ -498,7 +500,7 @@ export function GameHud({
                   >
                     <Moon aria-hidden="true" />
                     <b>Продолжительный отдых</b>
-                    <i>хиты, ячейки, ресурсы и половина костей хитов</i>
+                    <i>{controls?.longRestHint ?? 'хиты, ячейки, ресурсы и кости хитов'}</i>
                   </button>
                 </div>
               </>
