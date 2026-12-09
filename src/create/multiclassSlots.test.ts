@@ -18,6 +18,12 @@ describe('ячейки мультикласса', () => {
     expect(heroSpellSlots([{ kind: 'full', level: 3 }, { kind: 'half', level: 1, edition: '2014' }])).toEqual({ '1': 4, '2': 2 })
   })
 
+  it('2014: Паладин 3 / Следопыт 1 — ячейки как у Паладина 3', () => {
+    const paladin = heroSpellSlots([{ kind: 'half', level: 3, edition: '2014' }])
+    expect(heroSpellSlots([{ kind: 'half', level: 3, edition: '2014' }, { kind: 'half', level: 1, edition: '2014' }])).toEqual(paladin)
+    expect(paladin).toEqual({ '1': 3 })
+  })
+
   it('договор колдуна не смешивается с остальными', () => {
     expect(heroSpellSlots([{ kind: 'pact', level: 3 }, { kind: 'full', level: 1 }])).toEqual({ '1': 2 })
   })

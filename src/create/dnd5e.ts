@@ -257,7 +257,10 @@ export function casterLevelPart({ kind, level, edition }: CasterPart): number {
  * колдуна сюда не входят — они у него свои.
  */
 export function heroSpellSlots(parts: CasterPart[]): Record<string, number> {
-  const casters = parts.filter((p) => p.kind !== 'none' && p.kind !== 'pact' && p.level > 0)
+  // 2014: паладин и следопыт 1 уровня ещё без заклинаний — в таблицу мультикласса не идут
+  const casters = parts.filter(
+    (p) => p.kind !== 'none' && p.kind !== 'pact' && p.level > 0 && !(p.kind === 'half' && p.level < 2 && p.edition !== '2024'),
+  )
   if (casters.length === 0) return {}
   if (casters.length === 1) return spellSlotsAt(casters[0].kind, casters[0].level, casters[0].edition)
   const lvl = clampLevel(casters.reduce((sum, p) => sum + casterLevelPart(p), 0))
