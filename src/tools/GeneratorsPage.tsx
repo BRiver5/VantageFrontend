@@ -50,6 +50,7 @@ import type { LucideIcon } from 'lucide-react'
 import { Corners } from '../ornaments'
 import { toggleFavorite, useFavorites as useFavoriteStore } from '../favorites/store'
 import {
+  generateNames,
   generateSet,
   getNamegenCatalog,
   rerollSet,
@@ -695,7 +696,7 @@ function Hub({ fav, catalog, query, onQuery }: { fav: Fav; catalog: NamegenCatal
         {favPresets.length > 0 && (
           <div className="gen-grid">
             {favPresets.map((p) => (
-              <GenCard key={p.id} id={p.id} title={p.title} description={p.description} kicker="Готовый набор" fav={fav} />
+              <GenCard key={p.id} id={p.id} title={p.title} description={p.description} kicker="Готовый набор" fav={fav} samples={false} />
             ))}
           </div>
         )}
@@ -742,49 +743,65 @@ function Shelves({ list, cats, fav, empty }: { list: GeneratorMeta[]; cats: Tree
   )
 }
 
-/** Категория: вкладки подгрупп и генераторы одной выбранной подгруппы — всё на одном экране */
+/** Категория: шапка, вкладки подгрупп и карточки-«пробники» выбранной подгруппы — всё на одном экране */
 function CategoryView({ cat, catalog, group, fav, section }: { cat: TreeCat; catalog: NamegenCatalog; group: string | null; fav: Fav; section?: TreeSection }) {
   const current = cat.groups.find((g) => g.title === group) ?? cat.groups[0]
   const items = catalog.generators.filter((g) => g.category === cat.id && g.group === current?.title)
+  // «Бросить все»: новый номер — каждая карточка подгруппы берёт свежие примеры; в другой подгруппе счёт с нуля
+  const groupKey = `${cat.id}:${current?.title ?? ''}`
+  const [tick, setTick] = useState({ key: '', n: 0 })
+  const rollAll = () => setTick((t) => ({ key: groupKey, n: t.key === groupKey ? t.n + 1 : 1 }))
+  const rollTick = tick.key === groupKey ? tick.n : 0
+  useRollHotkeys({ roll: rollAll, row: () => undefined })
   return (
     <div className="gen-body">
       <header className="gen-cat-head">
-        <div className="gen-cat-head-row">
+        <span className="gen-cat-icon">
+          <CatIcon id={cat.id} />
+        </span>
+        <div className="gen-cat-text">
           <h1 className="gen-cat-title">
-            <CatIcon id={cat.id} />
             {cat.label}
             <small>{cat.count}</small>
           </h1>
-          {section && section.cats.length > 1 && (
-            <nav className="gen-siblings" aria-label={section.label}>
-              {section.cats
-                .filter((c) => c.id !== cat.id)
-                .map((c) => (
-                  <Link key={c.id} to={hubUrl(c.id)} className="gen-sibling">
-                    <CatIcon id={c.id} /> {c.label}
-                  </Link>
-                ))}
-            </nav>
-          )}
+          <p className="gen-cat-hint">{cat.hint}</p>
         </div>
-        <p className="gen-cat-hint">{cat.hint}</p>
+        {section && section.cats.length > 1 && (
+          <nav className="gen-siblings" aria-label={section.label}>
+            {section.cats
+              .filter((c) => c.id !== cat.id)
+              .map((c) => (
+                <Link key={c.id} to={hubUrl(c.id)} className="gen-sibling">
+                  <CatIcon id={c.id} /> {c.label}
+                  <ChevronRight className="gen-sibling-go" aria-hidden="true" />
+                </Link>
+              ))}
+          </nav>
+        )}
       </header>
-      {cat.groups.length > 1 && (
-        <nav className="gen-tabs-groups" aria-label="Подгруппы">
-          {cat.groups.map((g) => {
-            const on = g === current
-            return (
-              <Link key={g.title} to={hubUrl(cat.id, g.title)} replace className={`gen-group-tab${on ? ' is-on' : ''}`} aria-current={on ? 'page' : undefined}>
-                <span>{g.title || cat.label}</span>
-                <small>{g.count}</small>
-              </Link>
-            )
-          })}
-        </nav>
-      )}
+      <div className="gen-cat-bar">
+        {cat.groups.length > 1 ? (
+          <nav className="gen-tabs-groups" aria-label="Подгруппы">
+            {cat.groups.map((g) => {
+              const on = g === current
+              return (
+                <Link key={g.title} to={hubUrl(cat.id, g.title)} replace className={`gen-group-tab${on ? ' is-on' : ''}`} aria-current={on ? 'page' : undefined}>
+                  <span>{g.title || cat.label}</span>
+                  <small>{g.count}</small>
+                </Link>
+              )
+            })}
+          </nav>
+        ) : (
+          <span className="gen-cat-bar-gap" />
+        )}
+        <button type="button" className="it-btn gen-roll-all" onClick={rollAll} title="Новые примеры во всех карточках (Пробел)">
+          <Dices aria-hidden="true" /> Бросить все
+        </button>
+      </div>
       <div className="gen-grid">
         {items.map((d) => (
-          <GenCard key={d.id} id={d.id} title={d.title} description={d.description} fav={fav} />
+          <GenCard key={d.id} id={d.id} title={d.title} description={d.description} fav={fav} rollTick={rollTick} />
         ))}
       </div>
     </div>
@@ -859,21 +876,118 @@ function Overview({ tree, catalog }: { tree: TreeSection[]; catalog: NamegenCata
   )
 }
 
-function GenCard({ id, title, description, icon, kicker, fav }: { id: string; title: string; description: string; icon?: ReactNode; kicker?: string; fav: Fav }) {
+const SAMPLE_COUNT = 3
+
+/** «Травы: «Забудь-трава», «Ведьмин корень».» → короткая подсказка и примеры из описания */
+function splitDescription(d: string): { hint: string; examples: string[] } {
+  const examples = [...d.matchAll(/«([^«»]+)»/g)].map((m) => m[1].trim()).filter(Boolean)
+  const colon = d.indexOf(':')
+  const hint = examples.length && colon > 0 ? d.slice(0, colon) : d.replace(/[.;]\s*$/, '')
+  return { hint, examples: examples.slice(0, SAMPLE_COUNT) }
+}
+
+/** Примеры карточки: из описания — сразу; если их там нет — с сервера, как только карточка показалась на экране */
+function useSamples(id: string, own: string[], rollTick: number, enabled: boolean) {
+  const [names, setNames] = useState<string[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [batch, setBatch] = useState(0)
+  const latest = useLatest()
+  const ref = useRef<HTMLElement>(null)
+  const roll = () => {
+    const isLatest = latest()
+    setBusy(true)
+    setFailed(false)
+    generateNames(id, { count: SAMPLE_COUNT, gender: 'any', family: true }).then(
+      (r) => {
+        if (!isLatest()) return
+        setNames(r.items.map((n) => n.text))
+        setBatch((b) => b + 1)
+        setBusy(false)
+      },
+      () => {
+        if (!isLatest()) return
+        setBusy(false)
+        setFailed(true)
+      },
+    )
+  }
+  useEffect(() => {
+    if (!enabled || own.length || names) return
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return void roll()
+    const io = new IntersectionObserver(
+      (es) => {
+        if (!es.some((e) => e.isIntersecting)) return
+        io.disconnect()
+        roll()
+      },
+      { rootMargin: '120px' },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id])
+  // «Бросить все» в шапке категории
+  useEffect(() => {
+    if (enabled && rollTick) roll()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rollTick])
+  return { ref, list: names ?? (own.length ? own : null), live: !!names, busy, failed, batch, roll }
+}
+
+/** Карточка генератора: название, подсказка в строку и примеры — их можно перебросить и скопировать прямо здесь */
+function GenCard({ id, title, description, kicker, fav, rollTick = 0, samples = true }: { id: string; title: string; description: string; kicker?: string; fav: Fav; rollTick?: number; samples?: boolean }) {
   const on = fav.isFav(id)
+  const { hint, examples } = useMemo(() => splitDescription(description), [description])
+  const s = useSamples(id, examples, rollTick, samples)
+  const { copied, copy } = useCopy()
+  const to = `${HUB}/${id}`
   return (
-    <article className="gen-tile">
-      <Link to={`${HUB}/${id}`} className="gen-tile-link">
-        {kicker && <small className="gen-tile-kicker">{kicker}</small>}
-        <b>
-          {icon}
-          {title}
-        </b>
-        <span>{description}</span>
-      </Link>
-      <button type="button" className={`gen-tile-fav${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => fav.toggle(id, title)} title={on ? 'Убрать из избранного' : 'В избранное'} aria-label={on ? `Убрать «${title}» из избранного` : `«${title}» в избранное`}>
-        <Star aria-hidden="true" />
-      </button>
+    <article ref={s.ref} className={`gen-tile${s.busy ? ' is-busy' : ''}`}>
+      <header className="gen-tile-head">
+        <Link to={to} className="gen-tile-link">
+          {kicker && <small className="gen-tile-kicker">{kicker}</small>}
+          <b>{title}</b>
+        </Link>
+        <button type="button" className={`gen-tile-fav${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => fav.toggle(id, title)} title={on ? 'Убрать из избранного' : 'В избранное'} aria-label={on ? `Убрать «${title}» из избранного` : `«${title}» в избранное`}>
+          <Star aria-hidden="true" />
+        </button>
+      </header>
+      <p className={`gen-tile-hint${samples ? '' : ' is-full'}`} title={description}>
+        {samples ? hint : description}
+      </p>
+      {samples && (
+        <ul className="gen-samples" aria-label={`Примеры: ${title}`} aria-live="polite" key={s.batch}>
+          {s.list ? (
+            s.list.map((n, i) => (
+              <li key={n} style={{ '--i': i } as CSSProperties}>
+                <button type="button" className={`gen-sample${copied === n ? ' is-copied' : ''}`} onClick={() => copy(n, n)} title="Скопировать">
+                  <span>{n}</span>
+                  {copied === n ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                </button>
+              </li>
+            ))
+          ) : s.failed ? (
+            <li className="gen-sample-none">Примеры не загрузились</li>
+          ) : (
+            Array.from({ length: SAMPLE_COUNT }, (_, i) => <li key={i} className="gen-sample-ghost" aria-hidden="true" />)
+          )}
+        </ul>
+      )}
+      <footer className="gen-tile-foot">
+        {samples ? (
+          <button type="button" className="gen-tile-roll" onClick={s.roll} disabled={s.busy} title="Другие примеры">
+            {s.busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />}
+            {s.live ? 'Ещё' : 'Бросить'}
+          </button>
+        ) : (
+          <span />
+        )}
+        <Link to={to} className="gen-tile-open" tabIndex={-1}>
+          Открыть <ChevronRight aria-hidden="true" />
+        </Link>
+      </footer>
     </article>
   )
 }

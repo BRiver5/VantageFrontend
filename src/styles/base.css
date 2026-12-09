@@ -292,9 +292,11 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
   min-height: 40vh;
 }
 
+/* без forwards: последний кадр совпадает с обычными стилями, а «застывший» transform делал бы
+   .page-routes контейнером для position: fixed — фоны и шторки внутри страниц резались бы по её краям */
 .page-routes.is-ready {
   visibility: visible;
-  animation: page-route-in 0.35s ease forwards;
+  animation: page-route-in 0.35s ease;
 }
 
 @keyframes page-route-in {
