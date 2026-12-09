@@ -36,7 +36,7 @@ import type { SheetRoller } from './sheetPlay'
 import { DamageTypePicker } from './DamageTypePicker'
 import type { VitalsOp } from '../api'
 import { useWhy, WhyDot } from './WhyPopover'
-import { ConditionsPanel, type StageConditions } from './ConditionsPanel'
+import { ConditionChips, ConditionsOrb, type StageConditions } from './ConditionsPanel'
 import { Img } from '../media'
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)
@@ -404,7 +404,7 @@ export function HeroStage({
         <button
           type="button"
           className="cw-orb cw-orb--r is-roll"
-          style={{ '--arc': 0 } as CSSProperties}
+          style={{ '--arc': stage?.conditions ? -0.2 : 0 } as CSSProperties}
           onClick={() => void roller.rollD20('Инициатива', combat.initiative, undefined, { kind: 'init' })}
           disabled={roller.rolling}
           title="Бросить инициативу"
@@ -421,7 +421,7 @@ export function HeroStage({
           </span>
           <WhyDot req={{ path: 'char.init', title: 'Инициатива', total: combat.initiative, baseLabel: 'Ловкость' }} />
         </button>
-        <WhyArea path="char.speed.walk" title="Скорость" total={combat.speed} baseLabel="Раса" className="cw-orb cw-orb--r" style={{ '--arc': 1 } as CSSProperties}>
+        <WhyArea path="char.speed.walk" title="Скорость" total={combat.speed} baseLabel="Раса" className="cw-orb cw-orb--r" style={{ '--arc': stage?.conditions ? 0.7 : 1 } as CSSProperties}>
           <span className="hex-badge cw-orb-hex">
             <span className="hex-badge-inner">
               <Footprints aria-hidden="true" />
@@ -433,7 +433,7 @@ export function HeroStage({
             <i>{combat.speed} фт. за ход</i>
           </span>
         </WhyArea>
-        <WhyArea path="char.pb" title="Бонус мастерства" total={sheet.proficiency_bonus} baseLabel="По уровню" className="cw-orb cw-orb--r" style={{ '--arc': 1 } as CSSProperties}>
+        <WhyArea path="char.pb" title="Бонус мастерства" total={sheet.proficiency_bonus} baseLabel="По уровню" className="cw-orb cw-orb--r" style={{ '--arc': stage?.conditions ? 1.1 : 1 } as CSSProperties}>
           <span className="hex-badge cw-orb-hex">
             <span className="hex-badge-inner">
               <Award aria-hidden="true" />
@@ -445,7 +445,7 @@ export function HeroStage({
             <i>бонус владения</i>
           </span>
         </WhyArea>
-        <div className={`cw-orb cw-orb--r cw-orb--insp${inspiration > 0 ? ' is-on' : ''}`} style={{ '--arc': 0 } as CSSProperties}>
+        <div className={`cw-orb cw-orb--r cw-orb--insp${inspiration > 0 ? ' is-on' : ''}`} style={{ '--arc': stage?.conditions ? 0.7 : 0 } as CSSProperties}>
           <span className="hex-badge cw-orb-hex">
             <span className="hex-badge-inner">
               <Star aria-hidden="true" />
@@ -474,6 +474,7 @@ export function HeroStage({
             )}
           </span>
         </div>
+        {stage?.conditions && <ConditionsOrb model={stage.conditions} busy={busy} arc={-0.2} />}
       </div>
 
       {/* ---------- лента под сценой: раса · класс · подкласс · уровень ---------- */}
@@ -496,7 +497,7 @@ export function HeroStage({
           </span>
         </div>
         {stage?.conditions ? (
-          <ConditionsPanel model={stage.conditions} busy={busy} />
+          <ConditionChips model={stage.conditions} busy={busy} />
         ) : combat.conditions.length > 0 && (
           <div className="cw-hstage-conds" aria-label="Состояния">
             {combat.conditions.map((c) => (
