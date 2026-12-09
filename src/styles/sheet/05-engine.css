@@ -993,42 +993,60 @@ button.is-owned:disabled { cursor: default; }
 .cw-cond-x { margin-left: 2px; }
 
 /* череп-созвездие истощения */
-.cw-skull { width: 100%; height: 100%; overflow: visible; }
-.cw-skull-guide { fill: none; stroke: rgb(var(--silver-2-rgb) / 0.22); stroke-width: 1.2; stroke-dasharray: 2 3; }
-.cw-skull-teeth { stroke-dasharray: none; }
-.cw-skull-eye { fill: rgb(0 0 0 / 0.25); stroke: rgb(var(--silver-2-rgb) / 0.2); stroke-width: 1; transition: fill 0.4s ease, filter 0.4s ease; }
-.cw-skull-edge { stroke: rgb(var(--silver-2-rgb) / 0.12); stroke-width: 1.3; transition: stroke 0.3s ease; }
-.cw-skull-edge.is-on { stroke: rgba(238, 141, 130, 0.75); }
+.cw-skull { --fill: 0; width: 100%; height: 100%; overflow: visible; }
+.cw-skull-dust circle { fill: rgb(var(--silver-2-rgb) / 0.35); }
+.cw-skull-bone { stroke: none; }
+.cw-skull-fill {
+  opacity: 0.75;
+  transform-box: fill-box;
+  transform-origin: 50% 97%;
+  transform: scaleY(calc(var(--fill) * 0.95));
+  transition: transform 0.6s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.cw-skull-surface { fill: #ffb19c; opacity: 0.7; transition: y 0.6s ease; }
+.cw-skull-line {
+  fill: none;
+  stroke: rgb(var(--silver-2-rgb) / calc(0.35 + var(--fill) * 0.3));
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  transition: stroke 0.4s ease;
+}
+.cw-skull-thin { stroke-width: 0.8; stroke: rgb(var(--silver-2-rgb) / calc(0.25 + var(--fill) * 0.3)); }
+.cw-skull-crack { stroke-width: 0.7; }
+.cw-skull-eye { fill: rgb(6 4 8 / 0.85); stroke: rgb(var(--silver-2-rgb) / 0.45); stroke-width: 1; transition: fill 0.4s ease, filter 0.4s ease; }
+.cw-skull-nose { fill: rgb(6 4 8 / 0.8); stroke: rgb(var(--silver-2-rgb) / 0.4); stroke-width: 0.8; }
+.cw-skull-pupil { fill: rgba(238, 120, 110, calc(var(--fill) * 0.9)); transition: fill 0.4s ease; }
+.cw-skull-edge { stroke: rgb(var(--silver-2-rgb) / 0.1); stroke-width: 1; stroke-dasharray: 1.5 2.5; transition: stroke 0.3s ease; }
+.cw-skull-edge.is-on { stroke: rgba(238, 141, 130, 0.8); stroke-dasharray: none; filter: drop-shadow(0 0 1.5px rgba(238, 100, 90, 0.9)); }
 .cw-skull-star { cursor: default; }
 .cw-skull-star[role='button'] { cursor: pointer; outline: none; }
 .cw-skull-hit { fill: transparent; }
-.cw-skull-ring { fill: none; stroke: rgb(var(--silver-2-rgb) / 0.35); stroke-width: 0.9; }
-.cw-skull-core { fill: rgb(var(--silver-2-rgb) / 0.45); transition: fill 0.3s ease; }
+.cw-skull-ring { fill: rgb(10 8 14 / 0.8); stroke: rgb(var(--silver-2-rgb) / 0.4); stroke-width: 0.9; }
+.cw-skull-core { fill: rgb(var(--silver-2-rgb) / 0.5); transition: fill 0.3s ease; }
 .cw-skull-flare { fill: #ffd2cc; opacity: 0; transform: scale(0.4); transition: opacity 0.3s ease, transform 0.3s ease; }
 .cw-skull-star.is-on .cw-skull-core { fill: #fff1ee; }
-.cw-skull-star.is-on .cw-skull-ring { stroke: rgba(238, 141, 130, 0.8); }
+.cw-skull-star.is-on .cw-skull-ring { stroke: rgba(238, 141, 130, 0.85); }
 .cw-skull-star.is-on .cw-skull-flare { opacity: 0.95; transform: scale(1); animation: cw-skull-twinkle 3s ease-in-out infinite; animation-delay: var(--twinkle); filter: drop-shadow(0 0 2px rgba(238, 120, 110, 0.9)); }
 .cw-skull-star[role='button']:hover .cw-skull-ring,
 .cw-skull-star[role='button']:focus-visible .cw-skull-ring { stroke: var(--gold-3); stroke-width: 1.4; }
-.cw-skull.is-dead .cw-skull-eye { fill: #d23a2e; filter: drop-shadow(0 0 4px rgba(255, 70, 50, 0.9)); animation: cw-skull-eyes 1.8s ease-in-out infinite; }
-.cw-skull.is-dead .cw-skull-guide { stroke: rgba(238, 120, 110, 0.6); stroke-dasharray: none; }
+.cw-skull.is-dead .cw-skull-line { stroke: rgba(255, 150, 130, 0.85); }
+.cw-skull.is-dead .cw-skull-eye { fill: #ff4a32; stroke: #ffb19c; filter: drop-shadow(0 0 5px rgba(255, 70, 50, 0.95)); animation: cw-skull-eyes 1.8s ease-in-out infinite; }
+.cw-skull.is-dead .cw-skull-pupil { fill: #fff3d6; }
+.cw-skull.is-dead .cw-skull-nose { fill: #2a0705; }
 @keyframes cw-skull-twinkle { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.7); } }
-@keyframes cw-skull-eyes { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+@keyframes cw-skull-eyes { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
 @media (prefers-reduced-motion: reduce) {
   .cw-skull-star.is-on .cw-skull-flare, .cw-skull.is-dead .cw-skull-eye { animation: none; }
 }
 
 /* значок в правой колонке */
-.cw-orb--conds .cw-orb-hex .hex-badge-inner { padding: 10px; }
-.cw-orb--conds .cw-orb-hex .cw-skull { width: 40px; height: 40px; }
-.cw-orb--conds .cw-orb-hex .cw-skull-guide { stroke: rgb(var(--silver-2-rgb) / 0.75); stroke-width: 3.5; stroke-dasharray: none; }
-.cw-orb--conds .cw-orb-hex .cw-skull-eye { fill: rgb(var(--silver-2-rgb) / 0.35); stroke: rgb(var(--silver-2-rgb) / 0.6); }
-.cw-orb--conds .cw-orb-hex .cw-skull-edge.is-on { stroke: #f08a7e; }
-.cw-orb--conds .cw-orb-hex .cw-skull-eye { stroke-width: 2.5; }
-.cw-orb--conds .cw-orb-hex .cw-skull-edge { stroke-width: 4.5; }
-.cw-orb--conds .cw-orb-hex .cw-skull-ring { display: none; }
-.cw-orb--conds .cw-orb-hex .cw-skull-core { r: 5; }
-.cw-orb--conds .cw-orb-hex .cw-skull-flare { display: none; }
+.cw-orb--conds .cw-orb-hex .hex-badge-inner { padding: 9px; }
+.cw-orb--conds .cw-orb-hex .cw-skull { width: 42px; height: 42px; }
+.cw-orb--conds .cw-orb-hex :is(.cw-skull-detail, .cw-skull-dust, .cw-skull-edge, .cw-skull-star, .cw-skull-surface) { display: none; }
+.cw-orb--conds .cw-orb-hex .cw-skull-line { stroke-width: 3; stroke: rgb(var(--silver-2-rgb) / 0.8); }
+.cw-orb--conds .cw-orb-hex .cw-skull-thin { stroke-width: 2.2; }
+.cw-orb--conds .cw-orb-hex .cw-skull-fill { opacity: 0.9; }
 .cw-orb--conds.is-on .cw-orb-hex { filter: drop-shadow(0 0 10px rgba(224, 112, 112, 0.35)); }
 .cw-orb--conds.is-on .cw-orb-text i { color: #f3b0a9; }
 .cw-orb--conds.is-dead .cw-orb-hex { background: linear-gradient(180deg, #8a2a22, #3a0e0b); }
@@ -1083,7 +1101,7 @@ button.is-owned:disabled { cursor: default; }
 
 .cw-cdrawer-exh {
   display: grid;
-  grid-template-columns: 130px minmax(0, 1fr);
+  grid-template-columns: 150px minmax(0, 1fr);
   align-items: center;
   gap: 6px 16px;
   padding: 14px;
@@ -1091,7 +1109,7 @@ button.is-owned:disabled { cursor: default; }
   background: radial-gradient(circle at 25% 45%, rgba(120, 40, 40, 0.25), transparent 65%), rgb(0 0 0 / 0.2);
 }
 .cw-cdrawer-exh.is-dead { border-color: rgba(220, 70, 60, 0.6); background: radial-gradient(circle at 25% 45%, rgba(180, 40, 30, 0.45), transparent 70%), rgb(0 0 0 / 0.3); }
-.cw-skull--big { width: 130px; height: 126px; }
+.cw-skull--big { width: 150px; height: 150px; }
 .cw-cdrawer-exh-side { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .cw-cdrawer-kicker { font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); }
 .cw-cdrawer-exh-num { display: flex; align-items: baseline; gap: 4px; }
