@@ -103,6 +103,14 @@ export default function LevelUpWizard() {
   }, [multiclassEntry, draft?.cls, character, sheet?.values, names])
 
   const knownSpells = useMemo(() => new Set((character?.spells ?? []).map((s) => normSpellName(s.name))), [character?.spells])
+  /** свои (не дарованные) заклинания — их можно заменить на новом уровне */
+  const ownSpells = useMemo(
+    () =>
+      (character?.spells ?? [])
+        .filter((s) => !(s.snapshot as { granted?: string } | null)?.granted)
+        .map((s) => ({ name: s.name, level: s.level })),
+    [character?.spells],
+  )
   const ownSkills = useMemo(() => {
     const out = new Set<string>()
     for (const [path, v] of Object.entries(sheet?.values ?? {})) {
@@ -139,7 +147,9 @@ export default function LevelUpWizard() {
       const subNow = draft.subclass && !own?.subclass_id ? draft.subclass.id : null
       // новые заговоры и заклинания и черта вместо усиления — тем же запросом, в одной ревизии
       const have = new Set(character.spells.map((sp) => normSpellName(sp.name)))
-      const spells: SpellKnown[] = [...newLevel.cantrips, ...newLevel.spells, ...draft.preparedSpells]
+      const replacement = newLevel.forget ? (newLevel.replacement ?? []) : []
+      if (newLevel.forget) have.delete(normSpellName(newLevel.forget))
+      const spells: SpellKnown[] = [...newLevel.cantrips, ...newLevel.spells, ...replacement, ...draft.preparedSpells]
         .filter((sp) => !have.has(normSpellName(sp.spell_name)) && (have.add(normSpellName(sp.spell_name)), true))
         .map((sp) => ({ name: sp.spell_name, level: sp.spell_level, prepared: true, spell_source: sp.spell_source ?? null, snapshot: { spell_id: sp.id } }))
       const body = {
@@ -148,6 +158,7 @@ export default function LevelUpWizard() {
         hp_roll: newLevel.hpMode === 'average' || newLevel.hpRoll == null ? null : newLevel.hpRoll,
         feat_id: newLevel.featId && !character.feat_ids.includes(newLevel.featId) ? newLevel.featId : null,
         spells,
+        forget_spells: newLevel.forget && replacement.length ? [newLevel.forget] : [],
       }
       const res = await levelUp(character.id, body).catch((e: unknown) => {
         // 409 — лист обновили в другом месте: один повтор на свежей ревизии
@@ -242,7 +253,7 @@ export default function LevelUpWizard() {
             bundleLoading={bundleLoading}
             subclassFeatures={subclassFeatures}
             granted={[]}
-            options={{ characterLevel: total + 1, multiclassEntry, knownSpells, ownSkills, onlyLatest: true }}
+            options={{ characterLevel: total + 1, multiclassEntry, knownSpells, ownSkills, ownSpells, onlyLatest: true }}
           />
         )}
         {step.id === 'spells' && draft && <SpellsStep draft={draft} update={update} granted={[]} />}

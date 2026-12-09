@@ -48,6 +48,9 @@ export interface LevelChoice {
   /** новые заклинания и заговоры, выбранные на этом уровне */
   spells: Spell[]
   cantrips: Spell[]
+  /** замена при повышении: какое известное заклинание забыть и что взять вместо */
+  forget?: string | null
+  replacement?: Spell[]
   /** уровень пройден игроком */
   done: boolean
 }

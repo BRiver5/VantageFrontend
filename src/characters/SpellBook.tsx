@@ -6,7 +6,7 @@
  * свободно, расовое — раз до отдыха, остальное — ячейкой выбранного круга
  * (можно и выше — усиленное), ритуал — без ячейки.
  */
-import { useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { HotbarAction } from '../hotbar/HotbarAction'
 import { BookOpen, BookPlus, Check, Coins, Dices, Eye, Hourglass, ListChecks, Search, Sparkles, Star, Target, Timer, Trash2, Wand2 } from 'lucide-react'
 import type { Spell } from '../api'
@@ -65,6 +65,8 @@ export interface SpellPrep {
   gold: number
   /** кошелёк правит сам игрок (в комнате монеты выдаёт и забирает мастер) */
   canPay: boolean
+  /** растёт — открыть режим подготовки (напоминание после продолжительного отдыха) */
+  openSignal?: number
   onToggle: (name: string) => void
   onRemove: (name: string) => void
   onAdd: (spells: SpellPick[], costGp: number) => void
@@ -240,6 +242,10 @@ export function SpellBook({
   const [open, setOpen] = useState<Known | null>(null)
   const [preparing, setPreparing] = useState(false)
   const [adding, setAdding] = useState(false)
+  const openSignal = prep?.openSignal ?? 0
+  useEffect(() => {
+    if (openSignal > 0) setPreparing(true)
+  }, [openSignal])
   const { items: catalog } = useCatalogList<Spell>('spells', sc.spells_known.length > 0 || !!prep, prep?.edition)
   const lookup = useMemo(() => {
     const byId = new Map(catalog.map((s) => [s.id, s]))

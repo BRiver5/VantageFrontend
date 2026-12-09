@@ -26,6 +26,7 @@ import {
   Printer,
   RefreshCw,
   ScrollText,
+  Sparkles,
   TriangleAlert,
   Undo2,
   WalletCards,
@@ -118,6 +119,9 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
   const [journalOpen, setJournalOpen] = useState(false)
   const [hpJournalOpen, setHpJournalOpen] = useState(false)
   const [restOpen, setRestOpen] = useState(false)
+  // после продолжительного отдыха — напомнить сменить подготовленные заклинания
+  const [prepReminder, setPrepReminder] = useState(false)
+  const [prepSignal, setPrepSignal] = useState(0)
   const [copying, setCopying] = useState(false)
   const [copyError, setCopyError] = useState<string | null>(null)
   const [linkCopied, setLinkCopied] = useState(false)
@@ -319,6 +323,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
   const longRest = () =>
     eng.longRest(() => {
       if (play.racialUsed.size) play.setRacialUsed(() => new Set())
+      if (spellPrep) setPrepReminder(true)
     })
 
   const engineView: EngineView = {
@@ -390,6 +395,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
               .map(([c]) => Number(c)),
           ),
           gold: character.inventory.currency.gp,
+          openSignal: prepSignal,
           canPay: !room,
           onToggle: (name) =>
             patchDoc((c) => ({ spells: c.spells.map((s) => (s.name === name ? { ...s, prepared: !s.prepared } : s)) })),
@@ -552,14 +558,45 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
     </details>
   )
 
+  // 2024: паладин и следопыт после отдыха меняют одно заклинание, остальные — сколько угодно
+  const prepOne = character.edition === '2024' && (prepSlug === 'paladin' || prepSlug === 'ranger')
+  const prepReminderNode = prepReminder && spellPrep && (
+    <div key="prep" className="eng-banner is-info" role="status">
+      <Sparkles aria-hidden="true" />
+      <span>
+        Отдых окончен —{' '}
+        {spellPrep.mode === 'book'
+          ? 'можно заново подготовить заклинания из книги.'
+          : prepOne
+            ? 'можно заменить одно подготовленное заклинание.'
+            : 'можно сменить подготовленные заклинания.'}
+      </span>
+      <button
+        type="button"
+        className="cw-mini-btn"
+        onClick={() => {
+          setTab('magic')
+          setPrepSignal((n) => n + 1)
+          setPrepReminder(false)
+        }}
+      >
+        Подготовить
+      </button>
+      <button type="button" className="cw-mini-btn" onClick={() => setPrepReminder(false)} aria-label="Скрыть">
+        <X aria-hidden="true" />
+      </button>
+    </div>
+  )
+
   const hudControls: HudControls = {
     background: pic.background,
     notices: [
       bannerNode,
+      prepReminderNode,
       save === 'error' && owner ? <div key="save">{statusNode}</div> : null,
       warningsNode,
     ].filter(Boolean),
-    noticeKey: [banner, save === 'error' ? eng.saveError : ''].filter(Boolean).join('|'),
+    noticeKey: [banner, save === 'error' ? eng.saveError : '', prepReminder ? 'prep' : ''].filter(Boolean).join('|'),
     decisions: pendingNode,
     decisionCount: decisions.length,
     onJournal: owner ? () => setJournalOpen(true) : undefined,
@@ -745,6 +782,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
         </div>
       )}
 
+      {!hudMode && prepReminderNode}
       {!hudMode && pendingNode}
 
       {!hudMode && admin && sheet.warnings.length > 0 && (

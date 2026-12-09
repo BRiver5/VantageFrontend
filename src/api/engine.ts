@@ -108,6 +108,8 @@ export function levelUp(
     feat_id?: string | null
     /** новые заговоры и заклинания уровня — в той же ревизии */
     spells?: SpellKnown[]
+    /** забытые ради замены (бард, чародей, колдун…) — по названию */
+    forget_spells?: string[]
   },
 ): Promise<LevelUpResult> {
   return request<LevelUpResult>(ch(id, '/level-up'), { method: 'POST', body, auth: true })

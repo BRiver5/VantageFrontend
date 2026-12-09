@@ -44,6 +44,7 @@ import { LevelFooter } from './levelup/LevelFooter'
 import { LevelHero } from './levelup/LevelHero'
 import { LevelRoad } from './levelup/LevelRoad'
 import { MagicBlock } from './levelup/MagicBlock'
+import { ReplaceBlock, type OwnSpell } from './levelup/ReplaceBlock'
 import { SkillsBlock } from './levelup/SkillsBlock'
 import { SKILL_BY_KEY } from './levelup/skillByKey'
 import { SubclassBlock } from './levelup/SubclassBlock'
@@ -64,6 +65,8 @@ export interface LevelUpOptions {
   ownSkills?: Set<string>
   /** показывать только последний уровень, без дороги уровней */
   onlyLatest?: boolean
+  /** свои заклинания сохранённого героя (без дарованных) — для замены при повышении */
+  ownSpells?: OwnSpell[]
 }
 
 export default function LevelUpStep({
@@ -211,7 +214,11 @@ export default function LevelUpStep({
     !req.isAsi ||
     (choice.featName !== null ? choice.featName.trim().length > 0 : asiSpent === 2)
   const cantripsReady = choice.cantrips.length === Math.max(0, req.cantripsNeeded)
-  const spellsReady = choice.spells.length === Math.max(0, req.spellsNeeded)
+  const spellsReady =
+    choice.spells.length === Math.max(0, req.spellsNeeded) && (!choice.forget || (choice.replacement?.length ?? 0) === 1)
+  // замена: у «знающих» заклинателей, когда есть что забыть
+  const replaceable = (opts.ownSpells ?? []).filter((s) => s.level >= 1)
+  const canReplace = kind !== 'none' && !prepared && level > 1 && !opts.multiclassEntry && replaceable.length > 0
   const levelReady =
     hpReady && skillsReady && subclassReady && asiReady && cantripsReady && spellsReady
 
@@ -298,7 +305,7 @@ export default function LevelUpStep({
       built.push({ kind: 'slot', circle: slot.circle, count: slot.count })
     }
     for (const c of choice.cantrips) built.push({ kind: 'cantrip', name: c.spell_name })
-    for (const s of choice.spells) {
+    for (const s of [...choice.spells, ...(choice.forget ? (choice.replacement ?? []) : [])]) {
       built.push({ kind: 'spell', name: s.spell_name, circle: s.spell_level })
     }
     for (const f of req.classFeatures) {
@@ -368,6 +375,20 @@ export default function LevelUpStep({
             takenSpellIds={takenSpellIds}
             takenSpellNames={takenSpellNames}
             spellsLoading={spellsLoading}
+            patchLevel={patchLevel}
+          />
+        )}
+
+        {canReplace && (
+          <ReplaceBlock
+            own={replaceable}
+            choice={choice}
+            className={className}
+            classSpells={classSpells}
+            maxCircle={req.maxCircle}
+            takenNames={takenSpellNames}
+            loading={spellsLoading}
+            edition={stepEdition(draft, 'spells')}
             patchLevel={patchLevel}
           />
         )}

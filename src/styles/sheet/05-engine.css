@@ -1130,3 +1130,8 @@ button.is-owned:disabled { cursor: default; }
 .cw-cdrawer-row.is-on b { color: #f3b0a9; }
 .cw-cdrawer-row i { font-style: normal; font-size: 0.74rem; line-height: 1.35; color: var(--text-dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cw-cdrawer-row .cw-cond-rounds, .cw-cdrawer-row .cw-cond-timer { flex-shrink: 0; }
+
+/* напоминание: после отдыха можно сменить подготовленные заклинания */
+.eng-banner.is-info { border-color: rgba(183, 156, 240, 0.45); background: rgba(140, 110, 224, 0.12); }
+.eng-banner.is-info > svg { color: #c9b6ff; }
+.eng-banner.is-info > span { flex: 1; }
