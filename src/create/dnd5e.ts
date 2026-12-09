@@ -212,9 +212,11 @@ function clampLevel(level: number): number {
  * Ячейки заклинаний на уровне: ключ — круг («1»…«9»), значение — максимум.
  * У колдуна все ячейки одного круга, поэтому ключ ровно один.
  */
-export function spellSlotsAt(kind: CasterKind, level: number): Record<string, number> {
+export function spellSlotsAt(kind: CasterKind, level: number, edition?: string | null): Record<string, number> {
   const lvl = clampLevel(level)
   if (lvl === 0 || kind === 'none') return {}
+  // 2024: паладин и следопыт колдуют с 1 уровня — две ячейки 1 круга
+  if (kind === 'half' && edition === '2024' && lvl === 1) return { '1': 2 }
 
   if (kind === 'pact') {
     const pact = PACT_SLOTS[lvl]
@@ -229,6 +231,38 @@ export function spellSlotsAt(kind: CasterKind, level: number): Record<string, nu
 
   const out: Record<string, number> = {}
   row.forEach((count, i) => {
+    if (count > 0) out[String(i + 1)] = count
+  })
+  return out
+}
+
+/** Класс героя для таблицы ячеек мультикласса */
+export type CasterPart = { kind: CasterKind; level: number; edition?: string | null }
+
+/**
+ * Вклад класса в уровень заклинателя мультикласса (PHB, «Мультиклассирование»):
+ * полный — весь уровень; паладин и следопыт — половина (2014 — вниз, 2024 — вверх);
+ * изобретатель — половина вверх. Колдун (договор) считается отдельно.
+ */
+export function casterLevelPart({ kind, level, edition }: CasterPart): number {
+  if (kind === 'full') return level
+  if (kind === 'half') return edition === '2024' ? Math.ceil(level / 2) : Math.floor(level / 2)
+  if (kind === 'artificer') return Math.ceil(level / 2)
+  return 0
+}
+
+/**
+ * Ячейки героя целиком: один класс-заклинатель — по таблице класса, несколько —
+ * по общему уровню заклинателя (таблица полного заклинателя). Ячейки договора
+ * колдуна сюда не входят — они у него свои.
+ */
+export function heroSpellSlots(parts: CasterPart[]): Record<string, number> {
+  const casters = parts.filter((p) => p.kind !== 'none' && p.kind !== 'pact' && p.level > 0)
+  if (casters.length === 0) return {}
+  if (casters.length === 1) return spellSlotsAt(casters[0].kind, casters[0].level, casters[0].edition)
+  const lvl = clampLevel(casters.reduce((sum, p) => sum + casterLevelPart(p), 0))
+  const out: Record<string, number> = {}
+  ;(FULL_SLOTS[lvl] ?? []).forEach((count, i) => {
     if (count > 0) out[String(i + 1)] = count
   })
   return out

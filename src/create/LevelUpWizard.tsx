@@ -23,7 +23,7 @@ import { Divider } from '../ornaments'
 import { normSpellName } from '../spellIndex'
 import type { SpellKnown } from '../types/character'
 import { autoResolveDecisions } from './autoDecisions'
-import { isPreparedCaster } from './dnd5e'
+import { casterKind, isPreparedCaster, type CasterPart } from './dnd5e'
 import { draftFromCharacter } from './draftFromCharacter'
 import type { CharacterDraft, DraftUpdate } from './draft'
 import ClassStep from './steps/ClassStep'
@@ -55,14 +55,20 @@ export default function LevelUpWizard() {
 
   /** Выбор класса: черновик под него — прошлые уровни класса и новый */
   const pickClass = useCallback(
-    (cls: GameClass) => {
+    (picked: GameClass) => {
       if (!character || !sheet) return
+      // тот же класс другой редакции (Монах 2024 у Монаха 2014) — это рост своего класса, не мультикласс
+      const key = (name: string | undefined) => (name ?? '').toLocaleLowerCase('ru').trim()
+      const twin = character.classes.find(
+        (c) => c.class_id !== picked.id && key(classes.find((x) => x.id === c.class_id)?.class_name) === key(picked.class_name),
+      )
+      const cls = (twin && classes.find((x) => x.id === twin.class_id)) || picked
       const mine = character.classes.find((c) => c.class_id === cls.id)
       const sub = mine?.subclass_id ? (bundle?.subs.find((s) => s.id === mine.subclass_id) ?? null) : null
       const bg = backgrounds.find((b) => b.id === character.background_id) ?? null
       setDraft(draftFromCharacter(character, sheet, cls, sub, bg))
     },
-    [character, sheet, bundle, backgrounds],
+    [character, sheet, bundle, backgrounds, classes],
   )
 
   // подкласс своего класса подтягиваем, когда загрузятся подклассы
@@ -101,6 +107,21 @@ export default function LevelUpWizard() {
   }, [multiclassEntry, draft?.cls, character, sheet?.values, names])
 
   const knownSpells = useMemo(() => new Set((character?.spells ?? []).map((s) => normSpellName(s.name))), [character?.spells])
+  /** другие классы героя — для общих ячеек мультикласса */
+  const otherCasters = useMemo<CasterPart[]>(
+    () =>
+      (character?.classes ?? [])
+        .filter((c) => c.class_id !== draft?.cls?.id)
+        .map((c) => {
+          const doc = classes.find((x) => x.id === c.class_id)
+          return {
+            kind: casterKind(doc?.class_name ?? '', doc?.is_caster),
+            level: c.level,
+            edition: doc?.editions?.length === 1 ? doc.editions[0] : (character?.edition ?? '2014'),
+          }
+        }),
+    [character?.classes, character?.edition, classes, draft?.cls?.id],
+  )
   /** свои (не дарованные) заклинания — их можно заменить на новом уровне */
   const ownSpells = useMemo(
     () =>
@@ -241,7 +262,7 @@ export default function LevelUpWizard() {
             bundleLoading={bundleLoading}
             subclassFeatures={subclassFeatures}
             granted={[]}
-            options={{ characterLevel: total + 1, multiclassEntry, knownSpells, ownSkills, ownSpells, onlyLatest: true }}
+            options={{ characterLevel: total + 1, multiclassEntry, knownSpells, ownSkills, ownSpells, otherCasters, onlyLatest: true }}
           />
         )}
         {step.id === 'spells' && draft && <SpellsStep draft={draft} update={update} granted={[]} />}

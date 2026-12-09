@@ -19,9 +19,11 @@ import {
   classSkillChoice,
   multiclassSkillCount,
   isPreparedCaster,
+  heroSpellSlots,
   spellSlotsAt,
   spellsKnownAt,
   subclassLevelFallback,
+  type CasterPart,
 } from '../dnd5e'
 import { averageHitDie, finalScores, hitPointsForLevel } from '../deriveCharacter'
 import { emptyLevelChoice, type LevelChoice, type StepProps } from '../draft'
@@ -65,6 +67,8 @@ export interface LevelUpOptions {
   ownSkills?: Set<string>
   /** показывать только последний уровень, без дороги уровней */
   onlyLatest?: boolean
+  /** другие классы героя (мультикласс) — ячейки считаются по общему уровню заклинателя */
+  otherCasters?: CasterPart[]
   /** свои заклинания сохранённого героя (без дарованных) — для замены при повышении */
   ownSpells?: OwnSpell[]
 }
@@ -92,6 +96,8 @@ export default function LevelUpStep({
   const hitDie = draft.cls?.hit_dice ?? 10
   const kind = casterKind(className, draft.cls?.is_caster)
   const prepared = isPreparedCaster(className)
+  // редакция правил класса: запись одной редакции — её, общая — редакция героя
+  const classEdition = draft.cls?.editions?.length === 1 ? draft.cls.editions[0] : draft.edition
 
   // активный уровень — первый непройденный, но можно вернуться к любому пройденному
   const nextPending = draft.levels.findIndex((l) => !l.done)
@@ -135,8 +141,11 @@ export default function LevelUpStep({
 
   const req = useMemo<LevelRequirements>(() => {
     const classSkills = classSkillChoice(className, draft.cls?.skill_choices)
-    const slotsNow = spellSlotsAt(kind, level)
-    const slotsBefore = spellSlotsAt(kind, level - 1)
+    // мультикласс: ячейки — общие для всех классов-заклинателей; договор колдуна — свой
+    const edition = classEdition
+    const others = opts.otherCasters ?? []
+    const slotsNow = kind === 'pact' ? spellSlotsAt(kind, level) : heroSpellSlots([...others, { kind, level, edition }])
+    const slotsBefore = kind === 'pact' ? spellSlotsAt(kind, level - 1) : heroSpellSlots([...others, { kind, level: level - 1, edition }])
     const slots = Object.entries(slotsNow)
       .map(([circle, count]) => ({
         circle: Number(circle),
@@ -160,7 +169,7 @@ export default function LevelUpStep({
       classFeatures: (bundle?.features ?? []).filter((f) => f.level === level),
       subFeatures: subclassFeatures.filter((f) => f.level === level),
     }
-  }, [className, draft.cls?.skill_choices, kind, level, prepared, subclassLevel, bundle, subclassFeatures, backgroundSkills, opts.multiclassEntry, opts.ownSkills])
+  }, [className, draft.cls?.skill_choices, kind, level, prepared, subclassLevel, bundle, subclassFeatures, backgroundSkills, opts.multiclassEntry, opts.ownSkills, opts.otherCasters, classEdition])
 
   /** Уже выбранные на других уровнях заклинания — чтобы не дублировать */
   const takenSpellIds = useMemo(() => {
