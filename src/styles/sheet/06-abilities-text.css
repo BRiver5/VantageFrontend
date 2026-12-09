@@ -158,9 +158,24 @@
 
 /* ---------- мастер повышения уровня: итог ---------- */
 
-.lvw-review { max-width: 640px; margin: 0 auto; }
-.lvw-sum { display: flex; flex-direction: column; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
-.lvw-sum li { padding: 8px 12px; border-left: 3px solid var(--gold-2); background: rgb(var(--bg-0-rgb) / 0.45); }
+.lvw-now { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; margin: 0 auto 8px; }
+.lvw-now-label { font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); }
+.lvw-now-classes { display: flex; flex-wrap: wrap; gap: 8px; }
+.lvw-now-cls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 4px 18px;
+  clip-path: var(--hex-chip);
+  background: linear-gradient(180deg, var(--bg-3), var(--bg-1));
+  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.3);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  color: var(--parchment);
+}
+.lvw-now-cls.is-on { box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.8); color: var(--gold-3); }
+.lvw-now-cls .hex-badge { width: 30px; height: 34px; font-size: 0.85rem; }
+.lvw-now-hint { flex-basis: 100%; text-align: center; font-size: 0.84rem; font-style: italic; color: var(--text-dim); }
 
 /* ---------- бонусы расы на выбор игрока и от подрасы ---------- */
 
@@ -210,3 +225,5 @@
   background: none;
 }
 
+/* «Повысить уровень», пока уровень не принят: приглушена, а не «ждёт» */
+.cw-foot .cw-create:disabled { opacity: 0.4; filter: grayscale(0.7); cursor: not-allowed; }

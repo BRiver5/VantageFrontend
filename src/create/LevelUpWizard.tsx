@@ -2,7 +2,9 @@
  * Повышение уровня сохранённого героя — тем же пошаговым мастером, что и
  * создание: класс (свой или новый — мультикласс), затем шаг «Прокачка» для
  * одного уровня (хиты, навыки, подкласс, усиление или черта, заговоры и
- * заклинания), для готовящих заклинателей — их набор, и итог.
+ * заклинания), для готовящих заклинателей — их набор. Отдельного итога нет:
+ * всё, что дал уровень, показывает заставка при «Принять уровень», а кнопка
+ * «Повысить уровень» стоит на последнем шаге и сразу ведёт обратно в лист.
  *
  * Отправка: один `POST /level-up` — класс, подкласс, бросок хитов, черта и
  * новые заклинания в одной ревизии; затем ответы на выборы способностей (ASI,
@@ -14,14 +16,12 @@ import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, GraduationCap, Loader2 } from 'lucide-react'
 import { ApiError, levelUp, type Background, type GameClass } from '../api'
-import { AbilityList } from '../abilities/AbilityList'
 import { multiclassProblems, type AbilityKey } from '../multiclass/rules'
 import { useCharacterEngine } from '../characters/useCharacterEngine'
 import { useNames } from '../characters/useNames'
 import { Divider } from '../ornaments'
 import { normSpellName } from '../spellIndex'
-import { ABILITY_LABELS, DEFAULT_SKILLS } from '../types/character'
-import type { AbilityName, SpellKnown } from '../types/character'
+import type { SpellKnown } from '../types/character'
 import { autoResolveDecisions } from './autoDecisions'
 import { isPreparedCaster } from './dnd5e'
 import { draftFromCharacter } from './draftFromCharacter'
@@ -32,7 +32,7 @@ import SpellsStep from './steps/SpellsStep'
 import { useCatalogList } from './useCatalog'
 import { useClassBundle, useSubclassFeatures } from './useClassBundle'
 
-type StepId = 'class' | 'levelup' | 'spells' | 'review'
+type StepId = 'class' | 'levelup' | 'spells'
 
 export default function LevelUpWizard() {
   const { id } = useParams<{ id: string }>()
@@ -44,7 +44,6 @@ export default function LevelUpWizard() {
   const [stepIdx, setStepIdx] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [changes, setChanges] = useState<string[] | null>(null)
 
   const update = useCallback<DraftUpdate>((patch) => setDraft((d) => (d ? { ...d, ...patch } : d)), [])
   const { bundle, loading: bundleLoading } = useClassBundle(draft?.cls?.id ?? null)
@@ -86,7 +85,6 @@ export default function LevelUpWizard() {
       { id: 'levelup', label: 'Уровень' },
     ]
     if (draft?.cls && isPreparedCaster(draft.cls.class_name)) list.push({ id: 'spells', label: 'Заклинания' })
-    list.push({ id: 'review', label: 'Итог' })
     return list
   }, [draft?.cls])
 
@@ -134,6 +132,7 @@ export default function LevelUpWizard() {
   const step = steps[Math.min(stepIdx, steps.length - 1)]
   const newLevel = draft?.levels[draft.levels.length - 1]
   const canAdvance = step.id === 'class' ? !!draft?.cls && mcProblems.length === 0 : step.id === 'levelup' ? !!newLevel?.done : true
+  const isLast = stepIdx >= steps.length - 1
   const go = (i: number) => {
     setStepIdx(Math.max(0, Math.min(steps.length - 1, i)))
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -160,44 +159,19 @@ export default function LevelUpWizard() {
         spells,
         forget_spells: newLevel.forget && replacement.length ? [newLevel.forget] : [],
       }
-      const res = await levelUp(character.id, body).catch((e: unknown) => {
+      await levelUp(character.id, body).catch((e: unknown) => {
         // 409 — лист обновили в другом месте: один повтор на свежей ревизии
         if (e instanceof ApiError && e.status === 409) return levelUp(character.id, body)
         throw e
       })
       // ASI и навыки нового уровня — ответами на выборы способностей
       await autoResolveDecisions(character.id, { ...draft, levels: [newLevel] }).catch(() => {})
-      setChanges(res.changes)
+      navigate(`/characters/${character.id}`, { replace: true })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось повысить уровень')
     } finally {
       setBusy(false)
     }
-  }
-
-  if (changes) {
-    const added = changes.map((c) => /^\+\s*(.+)$/.exec(c.trim())?.[1]).filter((x): x is string => !!x)
-    return (
-      <section className="cw">
-        <header className="cw-top">
-          <h1 className="section-title gold-text cw-title">
-            <GraduationCap aria-hidden="true" /> Уровень {total + 1}
-          </h1>
-        </header>
-        <Divider />
-        <div className="cw-stage">
-          <p className="act-desc">
-            {draft?.cls?.class_name} {(own?.level ?? 0) + 1} уровня.{' '}
-            {added.length ? 'Новые умения:' : 'Новых умений на этом уровне нет.'}
-          </p>
-          {added.length > 0 && <AbilityList refs={added.map((slug) => ({ slug }))} />}
-          <p className="cw-field-note">Если умения требуют выбора, он появится плашкой «Требует решения» над листом.</p>
-          <button type="button" className="cs-btn cw-next" onClick={() => navigate(`/characters/${character.id}`, { replace: true })}>
-            К листу героя
-          </button>
-        </div>
-      </section>
-    )
   }
 
   return (
@@ -231,10 +205,24 @@ export default function LevelUpWizard() {
       <div className="cw-stage">
         {step.id === 'class' && draft && (
           <>
-            <p className="act-desc">
-              Сейчас: {character.classes.map((c) => `${names.cls(c.class_id)?.class_name ?? 'класс'} ${c.level}`).join(' / ')}. Выберите
-              класс, в котором растёт герой, — другой класс будет мультиклассом.
-            </p>
+            <div className="lvw-now">
+              <span className="lvw-now-label">Сейчас</span>
+              <span className="lvw-now-classes">
+                {character.classes.map((c) => (
+                  <span key={c.class_id} className={`lvw-now-cls${draft.cls?.id === c.class_id ? ' is-on' : ''}`}>
+                    {names.cls(c.class_id)?.class_name ?? 'класс'}
+                    <b className="hex-badge">
+                      <span className="hex-badge-inner">{c.level}</span>
+                    </b>
+                  </span>
+                ))}
+              </span>
+              <span className="lvw-now-hint">
+                {multiclassEntry
+                  ? `${draft.cls?.class_name} — новый класс: это мультикласс.`
+                  : 'Выберите класс, в котором растёт герой, — другой класс станет мультиклассом.'}
+              </span>
+            </div>
             <ClassStep draft={draft} update={(p) => p.cls && pickClass(p.cls)} />
             {mcProblems.length > 0 && (
               <div className="auth-error cw-error lvw-mc-problems" role="alert">
@@ -257,38 +245,6 @@ export default function LevelUpWizard() {
           />
         )}
         {step.id === 'spells' && draft && <SpellsStep draft={draft} update={update} granted={[]} />}
-        {step.id === 'review' && draft && newLevel && (
-          <div className="cw-step lvw-review">
-            <h2 className="cw-step-title gold-text">
-              {draft.cls?.class_name} {newLevel.level} · уровень героя {total + 1}
-            </h2>
-            <ul className="lvw-sum">
-              <li>
-                Хиты: {newLevel.hpMode === 'average' || newLevel.hpRoll == null ? 'среднее' : `бросок ${newLevel.hpRoll}`} + Телосложение
-              </li>
-              {multiclassEntry && <li>Мультикласс: новый класс героя</li>}
-              {draft.subclass && !own?.subclass_id && <li>Подкласс: {draft.subclass.subclass_name}</li>}
-              {newLevel.featName && <li>Черта: {newLevel.featName}</li>}
-              {Object.entries(newLevel.asi).filter(([, v]) => v).length > 0 && (
-                <li>
-                  Усиление:{' '}
-                  {Object.entries(newLevel.asi)
-                    .filter(([, v]) => v)
-                    .map(([k, v]) => `${ABILITY_LABELS[k as AbilityName].label} +${v}`)
-                    .join(', ')}
-                </li>
-              )}
-              {newLevel.skills.length > 0 && (
-                <li>Навыки: {newLevel.skills.map((k) => DEFAULT_SKILLS.find((x) => x.key === k)?.label ?? k).join(', ')}</li>
-              )}
-              {[...newLevel.cantrips, ...newLevel.spells, ...draft.preparedSpells].length > 0 && (
-                <li>
-                  Заклинания: {[...newLevel.cantrips, ...newLevel.spells, ...draft.preparedSpells].map((s) => s.spell_name).join(', ')}
-                </li>
-              )}
-            </ul>
-          </div>
-        )}
       </div>
 
       {error && <p className="auth-error cw-error">{error}</p>}
@@ -300,11 +256,11 @@ export default function LevelUpWizard() {
               <ChevronLeft aria-hidden="true" /> Назад
             </button>
             <span className="cw-foot-hint">
-              {!canAdvance && step.id === 'levelup' && 'Примите уровень, чтобы продолжить'}
+              {!canAdvance && step.id === 'levelup' && (isLast ? 'Примите уровень — и его можно записать в лист' : 'Примите уровень, чтобы продолжить')}
               {step.id === 'class' && mcProblems.length > 0 && 'Мультикласс недоступен по характеристикам'}
             </span>
-            {step.id === 'review' ? (
-              <button type="button" className="auth-submit cw-create" onClick={() => void submit()} disabled={busy}>
+            {isLast ? (
+              <button type="button" className="auth-submit cw-create" onClick={() => void submit()} disabled={busy || !canAdvance}>
                 {busy ? 'Повышаем…' : 'Повысить уровень'}
               </button>
             ) : (
