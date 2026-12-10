@@ -111,7 +111,7 @@ export function HeroHexArt({
     <span className="bg-hero-hex">
       <span className="bg-hero-hex-inner">
         {src && !broken ? (
-          <Img src={src} alt={alt} onError={() => setBroken(true)} />
+          <Img src={src} alt={alt} full onError={() => setBroken(true)} />
         ) : (
           <Fallback className="bg-hero-hex-fallback" aria-hidden="true" />
         )}

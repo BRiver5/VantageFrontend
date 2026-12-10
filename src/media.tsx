@@ -106,6 +106,11 @@ type ImgProps = ImgHTMLAttributes<HTMLImageElement> & {
   ref?: Ref<HTMLImageElement>
   /** если размер заранее известен (CSS-пиксели по большей стороне), измерять не нужно */
   sizeHint?: number
+  /**
+   * Всегда исходник, без уменьшенных копий: главная картинка страницы подробного
+   * обзора (обложка книги, арт черты), где важна чёткость, а не вес.
+   */
+  full?: boolean
 }
 
 /**
@@ -114,12 +119,13 @@ type ImgProps = ImgHTMLAttributes<HTMLImageElement> & {
  * `object-fit: contain` и атрибутом `data-whole`. Пропорции загруженной картинки
  * кладёт в `--ar`: по ним CSS подгоняет рамку под картинку, а не наоборот.
  */
-export function Img({ src: raw, sizeHint, onError, onLoad, ref, style, ...rest }: ImgProps) {
+export function Img({ src: raw, sizeHint, full = false, onError, onLoad, ref, style, ...rest }: ImgProps) {
   const { src, frame } = splitFrame(raw)
   const framed: CSSProperties | undefined = frame
     ? { ...style, objectPosition: `${frame.x}% ${frame.y}%`, ...(frame.whole ? { objectFit: 'contain' } : null) }
     : style
-  const own = typeof src === 'string' && hasVariants(src)
+  // full: копии не нужны — ставим исходник сразу, как чужую ссылку
+  const own = !full && typeof src === 'string' && hasVariants(src)
   const progressive = useContext(Progressive)
   const el = useRef<HTMLImageElement | null>(null)
   // нужная копия по размеру на экране

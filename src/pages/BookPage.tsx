@@ -85,6 +85,7 @@ export default function BookPage() {
               title={ru}
               to={reading.target}
               size="clamp(150px, 19vw, 230px)"
+              full
               leaf={
                 <>
                   <BookOpenText />

@@ -104,6 +104,7 @@ export default function NovelPage() {
               title={book.title_ru}
               to={book.epub_size != null ? readPath : undefined}
               size="clamp(150px, 19vw, 230px)"
+              full
               face={<NovelFace title={book.title_ru} author={book.author} saga={saga.title_ru} hue={saga.hue} />}
               leaf={
                 <>

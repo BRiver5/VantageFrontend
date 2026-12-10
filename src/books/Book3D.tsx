@@ -14,6 +14,7 @@ export function Book3D({
   size = 220,
   leaf,
   face,
+  full = false,
 }: {
   cover: string | null | undefined
   title: string
@@ -25,6 +26,8 @@ export function Book3D({
   leaf?: ReactNode
   /** лицо обложки, когда картинки нет (иначе — название на тёмной коже) */
   face?: ReactNode
+  /** обложка в исходном качестве (страница книги), а не уменьшенной копией */
+  full?: boolean
 }) {
   const width = typeof size === 'number' ? `${size}px` : size
   const hint = typeof size === 'number' ? size : 260
@@ -38,7 +41,7 @@ export function Book3D({
           {leaf ?? <BookOpen />}
         </span>
         <span className="book3d-cover">
-          {cover ? <Img src={cover} alt="" sizeHint={hint} draggable={false} /> : (face ?? <span className="book3d-blank">{title}</span>)}
+          {cover ? <Img src={cover} alt="" sizeHint={hint} full={full} draggable={false} /> : (face ?? <span className="book3d-blank">{title}</span>)}
           <span className="book3d-sheen" aria-hidden="true" />
         </span>
       </span>

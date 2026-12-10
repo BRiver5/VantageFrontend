@@ -140,6 +140,7 @@ function ClassDetailPortrait({ src, alt, vt = true }: { src: string | null; alt:
         <Img
           src={src}
           alt={alt}
+          full
           style={vt ? ({ viewTransitionName: 'class-hero-img' } as CSSProperties) : undefined}
           onError={() => setBroken(true)}
         />

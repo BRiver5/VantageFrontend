@@ -36,7 +36,7 @@ export function ItemArt({
     <div className="item-art">
       <span className="item-glow" aria-hidden="true" />
       {src && !broken ? (
-        <Img src={src} alt={alt} onError={() => setBroken(true)} />
+        <Img src={src} alt={alt} full onError={() => setBroken(true)} />
       ) : (
         <Fallback className="item-art-fallback" aria-hidden="true" />
       )}

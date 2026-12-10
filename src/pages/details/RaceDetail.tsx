@@ -59,6 +59,7 @@ function RaceDetailPortrait({ src, alt }: { src: string | null; alt: string }) {
         <Img
           src={src}
           alt={alt}
+          full
           style={{ viewTransitionName: 'class-hero-img' } as CSSProperties}
           onError={() => setBroken(true)}
         />

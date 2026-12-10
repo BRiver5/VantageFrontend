@@ -126,6 +126,7 @@ export function DetailShell({
                 className="detail-hex-cover"
                 src={heroHex}
                 alt={title}
+                full
                 style={heroHexName ? ({ viewTransitionName: heroHexName } as CSSProperties) : undefined}
                 onError={() => setBroken(true)}
               />
@@ -152,6 +153,7 @@ export function DetailShell({
               <Img
                 src={image}
                 alt={title}
+                full
                 style={heroNames?.img ? ({ viewTransitionName: heroNames.img } as CSSProperties) : undefined}
                 onError={() => setBroken(true)}
               />
