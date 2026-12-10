@@ -166,7 +166,7 @@ export function BookEditor({ d, set }: { d: HomebrewBookData; set: Setter<Homebr
           <div className="hb-work-page" key={ch.id}>
             <div className="hb-work-page-head">
               <input className="hb-work-page-title" value={ch.title} maxLength={200} placeholder="Название главы" aria-label="Название главы" onChange={(e) => patch(ch.id, { title: e.target.value })} />
-              <ImagePicker value={ch.image} onChange={(image) => patch(ch.id, { image })} query={ch.title} shape="banner" label="Арт главы" />
+              <ImagePicker value={ch.image} onChange={(image) => patch(ch.id, { image })} query={ch.title} shape="art" label="Арт главы" />
             </div>
             <Editor value={ch.body} onChange={(body) => patch(ch.id, { body })} titles={titles} pages={pages} />
             <p className="hb-work-hint">
@@ -198,7 +198,7 @@ export function SettingEditor({ d, set }: { d: HomebrewSettingData; set: Setter<
     <div className="hb-work">
       <div className="hb-work-about is-world">
         <Area label="Каков этот мир — пара абзацев для обложки и ленты" value={d.description} onChange={(description) => set({ description })} rows={3} />
-        <ImagePicker value={d.map_image} onChange={(map_image) => set({ map_image })} query={d.name} shape="banner" label="Карта мира" />
+        <ImagePicker value={d.map_image} onChange={(map_image) => set({ map_image })} query={d.name} shape="map" label="Карта мира" />
       </div>
 
       {!!tags.length && (
@@ -238,7 +238,7 @@ export function SettingEditor({ d, set }: { d: HomebrewSettingData; set: Setter<
                 aria-label="Название страницы"
                 onChange={(e) => patch(page.id, { title: e.target.value })}
               />
-              <ImagePicker value={page.image} onChange={(image) => patch(page.id, { image })} query={page.title} shape="banner" label="Арт страницы" />
+              <ImagePicker value={page.image} onChange={(image) => patch(page.id, { image })} query={page.title} shape="art" label="Арт страницы" />
             </div>
             <ListText key={`tags-${page.id}`} label="Теги — группы страниц: город, фракция, бог" value={page.tags} onChange={(t) => patch(page.id, { tags: t.map((x) => x.toLowerCase()) })} placeholder="город, побережье" />
             <Editor value={page.body} onChange={(body) => patch(page.id, { body })} titles={titles} pages={embedPages} />

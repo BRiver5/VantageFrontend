@@ -32,10 +32,50 @@ export function uploadError(e: unknown): unknown {
  * уже уменьшенные копии не трогаем.
  */
 export function imageVariant(url: string, quality: ImageQuality): string {
-  const own = /\/media\/[^?#]+\.(png|jpe?g|gif|webp)$/i.test(url)
-  const already = /\.(medium|low)\.webp$/i.test(url)
-  return quality === 'high' || !own || already ? url : `${url}.${quality}.webp`
+  const [base, hash] = cutHash(url)
+  const own = /\/media\/[^?#]+\.(png|jpe?g|gif|webp)$/i.test(base)
+  const already = /\.(medium|low)\.webp$/i.test(base)
+  return quality === 'high' || !own || already ? url : `${base}.${quality}.webp${hash}`
 }
+
+/* ---------- кадр картинки ---------- */
+
+/**
+ * Как показать картинку в рамке: куда смотрит обрезка (x, y — проценты, как в
+ * `object-position`) или целиком, без обрезки. Хранится в самой ссылке после «#»
+ * (`…/a.webp#x=40&y=20`, `#fit=whole`): браузер эту часть не скачивает, серверу
+ * она не нужна, а все места, где ссылка уже лежит строкой, получают кадр даром.
+ */
+export type ArtFrame = { x: number; y: number; whole: boolean }
+
+const cutHash = (url: string): [string, string] => {
+  const at = url.indexOf('#')
+  return at < 0 ? [url, ''] : [url.slice(0, at), url.slice(at)]
+}
+
+export function splitFrame(url: string | null | undefined): { src: string | undefined; frame: ArtFrame | null } {
+  if (!url) return { src: url ?? undefined, frame: null }
+  const [base, hash] = cutHash(url)
+  if (!hash) return { src: url, frame: null }
+  const p = new URLSearchParams(hash.slice(1))
+  if (!p.has('x') && !p.has('y') && !p.has('fit')) return { src: url, frame: null }
+  const pct = (k: string) => {
+    const v = p.get(k)
+    const n = v === null ? NaN : Number(v)
+    return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 50
+  }
+  return { src: base, frame: { x: pct('x'), y: pct('y'), whole: p.get('fit') === 'whole' } }
+}
+
+/** Ссылка с кадром; `null` — убрать кадр */
+export function withFrame(url: string, frame: ArtFrame | null): string {
+  const src = splitFrame(url).src ?? url
+  if (!frame) return src
+  return `${src}#x=${Math.round(frame.x)}&y=${Math.round(frame.y)}${frame.whole ? '&fit=whole' : ''}`
+}
+
+/** Ссылка без кадра — для сравнения и скачивания */
+export const stripFrame = (url: string): string => splitFrame(url).src ?? url
 
 /** Плейсхолдер dnd.su вместо настоящей картинки */
 export function realImage(urls: string[] | null | undefined): string | null {

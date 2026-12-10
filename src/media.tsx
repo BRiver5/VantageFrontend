@@ -15,7 +15,8 @@
  * по несколько штук, и подменяет её, когда уже готова: весь лист сразу
  * заполняется превью, а не ждёт сотни крупных файлов.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ImgHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ImgHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { splitFrame } from './api/media'
 
 export type Quality = 'low' | 'medium' | 'high'
 
@@ -28,11 +29,17 @@ const OWN = /\/media\/[^?#]+\.(png|jpe?g|gif|webp)$/i
 const VARIANT = /\.(medium|low)\.webp$/i
 
 /** Есть ли у ссылки уменьшенные копии */
-export const hasVariants = (url: string | null | undefined): url is string => !!url && OWN.test(url) && !VARIANT.test(url)
+export const hasVariants = (url: string | null | undefined): url is string => !!url && OWN.test(noHash(url)) && !VARIANT.test(noHash(url))
+
+/** Часть после «#» (кадр картинки) скачиванию не нужна */
+const noHash = (url: string) => {
+  const at = url.indexOf('#')
+  return at < 0 ? url : url.slice(0, at)
+}
 
 /** Ссылка на копию нужного качества; без копий — ссылка как есть */
 export function mediaUrl(url: string, quality: Quality): string {
-  return quality === 'high' || !hasVariants(url) ? url : `${url}.${quality}.webp`
+  return quality === 'high' || !hasVariants(url) ? url : `${noHash(url)}.${quality}.webp`
 }
 
 /** Какая копия нужна под столько CSS-пикселей */
@@ -101,8 +108,17 @@ type ImgProps = ImgHTMLAttributes<HTMLImageElement> & {
   sizeHint?: number
 }
 
-/** Замена `<img>`: сама выбирает копию по размеру на экране */
-export function Img({ src, sizeHint, onError, onLoad, ref, ...rest }: ImgProps) {
+/**
+ * Замена `<img>`: сама выбирает копию по размеру на экране. Кадр из ссылки
+ * (`#x=…&y=…`, `#fit=whole`, см. `splitFrame`) становится `object-position` /
+ * `object-fit: contain` и атрибутом `data-whole`. Пропорции загруженной картинки
+ * кладёт в `--ar`: по ним CSS подгоняет рамку под картинку, а не наоборот.
+ */
+export function Img({ src: raw, sizeHint, onError, onLoad, ref, style, ...rest }: ImgProps) {
+  const { src, frame } = splitFrame(raw)
+  const framed: CSSProperties | undefined = frame
+    ? { ...style, objectPosition: `${frame.x}% ${frame.y}%`, ...(frame.whole ? { objectFit: 'contain' } : null) }
+    : style
   const own = typeof src === 'string' && hasVariants(src)
   const progressive = useContext(Progressive)
   const el = useRef<HTMLImageElement | null>(null)
@@ -168,7 +184,11 @@ export function Img({ src, sizeHint, onError, onLoad, ref, ...rest }: ImgProps) 
       {...rest}
       ref={setRef}
       src={shown}
+      style={framed}
+      data-whole={frame?.whole ? '' : undefined}
       onLoad={(e) => {
+        const img = e.currentTarget
+        if (img.naturalWidth && img.naturalHeight) img.style.setProperty('--ar', String(+(img.naturalWidth / img.naturalHeight).toFixed(4)))
         if (progressive && own && !failed) setPreviewLoaded(true)
         onLoad?.(e)
       }}
