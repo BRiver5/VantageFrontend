@@ -64,8 +64,7 @@
 }
 .dq-die::before { content: ''; position: absolute; inset: 2px; clip-path: var(--hex-point); background: linear-gradient(180deg, var(--bg-3), var(--bg-1)); transition: background 0.2s ease; }
 .dq-die > * { position: relative; }
-.dq-die .die-asset-img { width: 26px; height: 26px; margin-top: -7px; }
-.dq-die-name { position: absolute !important; bottom: 7px; left: 0; right: 0; color: var(--gold-3); font-family: var(--font-display); font-size: 0.66rem; font-style: normal; font-weight: 700; letter-spacing: 0.04em; text-align: center; }
+.dq-die .die-asset-img { width: 30px; height: 30px; }
 .dq-die:hover:not(:disabled), .dq-row.is-active .dq-die { filter: drop-shadow(0 0 10px rgb(var(--gold-3-rgb) / 0.55)); }
 .dq-die:hover:not(:disabled)::before, .dq-row.is-active .dq-die::before { background: linear-gradient(180deg, #3a3524, #1d1a12); }
 .dq-die:active:not(:disabled) { filter: brightness(0.85); }
