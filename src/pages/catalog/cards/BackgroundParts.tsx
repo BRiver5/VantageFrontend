@@ -20,6 +20,18 @@ import { EquipmentIconRow } from '../../StartingEquipment'
 import { Img } from '../../../media'
 import { Chip, SourceBadge } from '../shared'
 
+/** Общий холст для замера строк: мерить текстом в DOM — раскладка всей страницы на каждый замер */
+let measureCtx: CanvasRenderingContext2D | null | undefined
+
+/** Ширина строки шрифтом элемента, без записи в DOM */
+function textWidth(text: string, cs: CSSStyleDeclaration): number | null {
+  if (measureCtx === undefined) measureCtx = document.createElement('canvas').getContext('2d')
+  if (!measureCtx) return null
+  measureCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+  const spacing = parseFloat(cs.letterSpacing) || 0
+  return measureCtx.measureText(text).width + spacing * text.length
+}
+
 export function SoftTitle({ text, className = 'card-name' }: { text: string; className?: string }) {
   const ref = useRef<HTMLHeadingElement>(null)
   const [display, setDisplay] = useState(text)
@@ -28,45 +40,52 @@ export function SoftTitle({ text, className = 'card-name' }: { text: string; cla
     const el = ref.current
     if (!el) return
 
+    // Только чтение раскладки (ширина, стиль) и замер на холсте: в DOM ничего не пишется,
+    // поэтому сотни карточек каталога делят одну раскладку, а не пересчитывают её
+    // по десятку раз каждая — раньше это вешало страницу черт на секунды.
     const fit = () => {
       const width = el.clientWidth
-      if (width <= 0) {
+      const cs = getComputedStyle(el)
+      // нет места, пусто или на мобиле заголовок переносится — умный эллипсис не нужен
+      if (width <= 0 || text.length === 0 || cs.whiteSpace !== 'nowrap') {
         setDisplay(text)
         return
       }
-      if (text.length === 0) {
-        setDisplay('')
-        return
+      const fits = (s: string) => {
+        const w = textWidth(s, cs)
+        return w === null || w <= width + 1
       }
-      // на мобиле заголовок может переноситься — умный эллипсис не нужен
-      if (getComputedStyle(el).whiteSpace !== 'nowrap') {
+      if (fits(text)) {
         setDisplay(text)
         return
       }
       // бинарный поиск максимальной длины, при которой строка ещё влезает
       let lo = 4
       let hi = text.length
-      let best = ellipsizePenultimate(text, hi)
-      const prev = el.textContent
+      let best = ellipsizePenultimate(text, lo)
       while (lo <= hi) {
         const mid = (lo + hi) >> 1
         const candidate = ellipsizePenultimate(text, mid)
-        el.textContent = candidate
-        if (el.scrollWidth <= width + 1) {
+        if (fits(candidate)) {
           best = candidate
           lo = mid + 1
         } else {
           hi = mid - 1
         }
       }
-      el.textContent = prev
       setDisplay(best)
     }
 
     fit()
     const ro = new ResizeObserver(fit)
     ro.observe(el)
-    return () => ro.disconnect()
+    // шрифт заголовков догрузился — ширины на холсте поменялись
+    let alive = true
+    document.fonts?.ready.then(() => alive && fit())
+    return () => {
+      alive = false
+      ro.disconnect()
+    }
   }, [text])
 
   return (
