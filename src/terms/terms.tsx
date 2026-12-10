@@ -11,6 +11,7 @@ import { Link } from 'react-router-dom'
 import { cleanDescription, request } from '../api'
 import { termLinksFor, type TermLink } from './registry'
 import { termPath } from '../languages/api'
+import { RollBanner, RollButton, plainMd, rolledRow, useTableRoll } from '../rollTable/RollTable'
 
 export type { TermLink }
 
@@ -199,32 +200,50 @@ export function RichText({ text, links }: { text: string | null | undefined; lin
     <div className="rich">
       {richBlocks(clean.split(/\n+/)).map((block, i) =>
         block.kind === 'table' ? (
-          // строки «ячейка | ячейка» подряд — таблица, первая строка — заголовок
-          <div key={i} className="rich-table-wrap">
-            <table className="rich-table">
-              <thead>
-                <tr>
-                  {block.rows[0].map((cell, c) => (
-                    <th key={c}>{inline(cell, `${i}-h${c}`)}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {block.rows.slice(1).map((row, r) => (
-                  <tr key={r}>
-                    {row.map((cell, c) => (
-                      <td key={c}>{inline(cell, `${i}-${r}-${c}`)}</td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <RichTable key={i} rows={block.rows} cell={(cell, key) => inline(cell, `${i}-${key}`)} />
         ) : (
           <p key={i}>{inline(block.text, String(i))}</p>
         ),
       )}
     </div>
+  )
+}
+
+/** Ячейка с метками ссылок → простой текст (для броска по таблице и плашки) */
+const ORPHAN = new RegExp(`${OPEN}[^${MID}]*${MID}|[${OPEN}${MID}${CLOSE}]`, 'g')
+const plainCell = (s: string) => plainMd(s.replace(MARK, '$2').replace(ORPHAN, ''))
+
+/** Таблица в тексте: первая строка — заголовок; «к10 | …» в первом столбце — бросается (src/rollTable/) */
+function RichTable({ rows, cell }: { rows: string[][]; cell: (text: string, key: string) => ReactNode }) {
+  const [head, ...body] = rows
+  const roll = useTableRoll(plainCell(head[0] ?? ''), body.map((r) => plainCell(r[0] ?? '')), body.map((r) => r.slice(1).map(plainCell).filter(Boolean).join(' — ')))
+  return (
+    <>
+      <RollBanner roll={roll} />
+      <div className="rich-table-wrap">
+        <table className={`rich-table${roll ? ' roll-table' : ''}`}>
+          <thead>
+            <tr>
+              {head.map((c, j) => (
+                <th key={j}>{roll && j === 0 ? <RollButton roll={roll} /> : cell(c, `h${j}`)}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {body.map((row, r) => {
+              const hit = rolledRow(roll, r)
+              return (
+                <tr key={hit.key ?? r} className={hit.className} ref={hit.ref}>
+                  {row.map((c, j) => (
+                    <td key={j}>{cell(c, `${r}-${j}`)}</td>
+                  ))}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }
 
@@ -242,7 +261,12 @@ export function richBlocks(lines: string[]): RichBlock[] {
     let j = i
     while (cols && j < lines.length && TABLE_ROW.test(lines[j].trim()) && lines[j].split(' | ').length === cols) j++
     if (cols && j - i >= 2) {
-      out.push({ kind: 'table', rows: lines.slice(i, j).map((l) => l.split(' | ').map((c) => c.trim())) })
+      // строка-разделитель Markdown «--- | :---:» — не строка таблицы
+      const rows = lines
+        .slice(i, j)
+        .map((l) => l.split(' | ').map((c) => c.trim()))
+        .filter((r) => !r.every((c) => /^:?-{2,}:?$/.test(c)))
+      out.push({ kind: 'table', rows })
       i = j
       continue
     }

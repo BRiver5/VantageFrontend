@@ -346,3 +346,4 @@
   .class-article .ca-options-table td { padding: 2px 8px; border: 0; text-align: left; }
   .class-article .ca-options-table td[data-label]::before { content: attr(data-label) ': '; color: var(--text-dim); font-size: 0.78rem; }
 }
+

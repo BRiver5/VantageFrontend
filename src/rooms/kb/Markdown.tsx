@@ -14,6 +14,7 @@ import { parseBlocks, parseInline, parsePage, replaceWidget, toggleTask, type Bl
 import { BoardWidget, RandomWidget } from './widgets'
 import { EmbedCard } from './EmbedCard'
 import { TableEmbed } from './TableEmbed'
+import { RollBanner, RollButton, plainMd, rolledRow, useTableRoll } from '../../rollTable/RollTable'
 
 export interface PageLookup {
   /** есть ли страница с таким названием (без регистра) */
@@ -211,6 +212,44 @@ function Widget({ b, ctx }: { b: Extract<Block, { t: 'widget' }>; ctx: Ctx }) {
   return <RandomWidget raw={b.raw} canRoll={!!ctx.onChange} />
 }
 
+/** Таблица заметки; «к10 | …» в первом столбце — бросается (src/rollTable/) */
+function KbTable({ b, ctx, k }: { b: Extract<Block, { t: 'table' }>; ctx: Ctx; k: string }) {
+  const roll = useTableRoll(plainMd(b.head[0] ?? ''), b.rows.map((r) => plainMd(r[0] ?? '')), b.rows.map((r) => r.slice(1).map(plainMd).filter(Boolean).join(' — ')))
+  const align = (j: number) => (b.align[j] === 'c' ? 'center' : b.align[j] === 'r' ? 'right' : 'left')
+  return (
+    <>
+      <RollBanner roll={roll} />
+      <div className="kb-table-wrap">
+        <table className={`kb-table${roll ? ' roll-table' : ''}`}>
+          <thead>
+            <tr>
+              {b.head.map((c, j) => (
+                <th key={j} style={{ textAlign: align(j) }}>
+                  {roll && j === 0 ? <RollButton roll={roll} /> : inline(parseInline(c), ctx, `${k}h${j}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {b.rows.map((row, r) => {
+              const hit = rolledRow(roll, r)
+              return (
+                <tr key={hit.key ?? r} className={hit.className} ref={hit.ref}>
+                  {row.map((c, j) => (
+                    <td key={j} style={{ textAlign: align(j) }}>
+                      {inline(parseInline(c), ctx, `${k}r${r}c${j}`)}
+                    </td>
+                  ))}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
 function blocks(list: Block[], ctx: Ctx, key = ''): ReactNode[] {
   return list.map((b, i) => {
     const k = `${key}${i}`
@@ -252,32 +291,7 @@ function blocks(list: Block[], ctx: Ctx, key = ''): ReactNode[] {
       case 'secret':
         return <SecretBlock key={k} b={b} ctx={ctx} k={k} />
       case 'table':
-        return (
-          <div key={k} className="kb-table-wrap">
-            <table className="kb-table">
-              <thead>
-                <tr>
-                  {b.head.map((c, j) => (
-                    <th key={j} style={{ textAlign: b.align[j] === 'c' ? 'center' : b.align[j] === 'r' ? 'right' : 'left' }}>
-                      {inline(parseInline(c), ctx, `${k}h${j}`)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {b.rows.map((row, r) => (
-                  <tr key={r}>
-                    {row.map((c, j) => (
-                      <td key={j} style={{ textAlign: b.align[j] === 'c' ? 'center' : b.align[j] === 'r' ? 'right' : 'left' }}>
-                        {inline(parseInline(c), ctx, `${k}r${r}c${j}`)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
+        return <KbTable key={k} b={b} ctx={ctx} k={k} />
       case 'list': {
         const L = b.ordered ? 'ol' : 'ul'
         return (

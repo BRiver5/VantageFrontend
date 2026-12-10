@@ -16,6 +16,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { normSpellName, useSpellIndex } from './spellIndex'
 import { ENTITY_PATH, dndSuTarget, findEntity } from './dndsuLinks'
 import { type SubclassFeature, transformClassHtml, withTermTips } from './classArticleHtml'
+import { rollFromButton } from './rollTable/dom'
 
 /**
  * Статья показана внутри другого сценария (попап конструктора персонажа):
@@ -60,6 +61,13 @@ export function ClassArticle({
   // (.ca-link) → прокрутка к способности со вспышкой. На страницу заклинания
   // передаём, откуда пришли, чтобы там была кнопка «назад» именно сюда.
   const handleClick = (e: MouseEvent<HTMLDivElement>) => {
+    // кость в заголовке таблицы → бросок по таблице
+    const roll = (e.target as HTMLElement).closest<HTMLElement>('.roll-btn')
+    if (roll) {
+      e.preventDefault()
+      void rollFromButton(roll)
+      return
+    }
     // термин D&D → его страница
     const term = (e.target as HTMLElement).closest<HTMLElement>('[data-term]')
     if (term?.dataset.term) {

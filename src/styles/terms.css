@@ -33,7 +33,7 @@
 
 .term-tip-float {
   position: fixed;
-  z-index: 1000;
+  z-index: 1220; /* над боковой панелью (1210) */
   display: block;
   width: max-content;
   max-width: 300px;
@@ -128,3 +128,17 @@
 }
 .rich-table tbody tr:nth-child(even) td { background: rgb(var(--silver-2-rgb) / 0.04); }
 .rich-table tbody td:first-child { color: var(--parchment); }
+
+/* ---------- термин в боковой панели (src/terms/TermDrawer.tsx); рама — общая с панелью снаряжения ---------- */
+.side-panel.is-term { width: min(520px, calc(100vw - 16px)); }
+.tm-drawer-status { padding: 8px 22px; }
+.side-panel.is-term .eq-drawer-scroll { position: relative; }
+.tm-drawer-fav { position: absolute; top: 4px; right: 18px; z-index: 1; }
+.tm-article.is-compact { max-width: none; }
+.tm-article.is-compact .tm-art-head { gap: 16px; margin: 4px 40px 18px 0; }
+.tm-article.is-compact .tm-icon { width: 60px; height: 70px; }
+.tm-article.is-compact .tm-icon .tm-glyph { width: 36px; height: 36px; }
+.tm-article.is-compact .eq-drawer-title { margin: 4px 0 0; }
+.tm-article.is-compact .tm-short { font-size: 1rem; }
+.tm-article.is-compact .tm-body { font-size: 0.98rem; line-height: 1.6; }
+.side-panel a.chip { text-decoration: none; }

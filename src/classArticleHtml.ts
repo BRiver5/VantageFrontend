@@ -1,4 +1,5 @@
 import { dndSuTarget } from './dndsuLinks'
+import { markRollTables } from './rollTable/dom'
 import { type TermIndex } from './terms/terms'
 import { cutProficiencySection } from './classProficiencies'
 import { APP_SHELL_QUERY } from './shell'
@@ -437,6 +438,9 @@ export function transformClassHtml(html: string, options: TransformOptions = {})
       rows.forEach((r) => r.children[c]?.classList.add('ca-col-center'))
     }
   })
+
+  // 6e. Таблицы «к10 | Амплуа»: кость в заголовке первого столбца — кнопка броска (src/rollTable/)
+  markRollTables(root, doc)
 
   // 6d. Умения выбранного подкласса → дописываем в столбец «Умения» таблицы
   //     развития на соответствующих уровнях (кликабельные ca-subfeat.ca-link).

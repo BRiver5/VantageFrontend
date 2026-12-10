@@ -51,7 +51,10 @@ export function TermTipHost() {
     document.addEventListener('focusin', over)
     document.addEventListener('focusout', out)
     window.addEventListener('scroll', hide, true)
+    // нажатие (в том числе по самому термину — он откроется в боковой панели) убирает подсказку
+    document.addEventListener('pointerdown', hide, true)
     return () => {
+      document.removeEventListener('pointerdown', hide, true)
       document.removeEventListener('mouseover', over)
       document.removeEventListener('mouseout', out)
       document.removeEventListener('focusin', over)

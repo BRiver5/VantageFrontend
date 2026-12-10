@@ -451,10 +451,11 @@ a.se-hex-pick:hover { color: var(--gold-4); }
    Панель предмета справа
    ============================================================ */
 
+/* общая боковая панель сайта (src/sidePanel/SidePanel.tsx): предмет, термин… — поверх окон листа (1200) */
 .eq-drawer-layer {
   position: fixed;
   inset: 0;
-  z-index: 240;
+  z-index: 1210;
   pointer-events: none;
 }
 
@@ -489,6 +490,9 @@ a.se-hex-pick:hover { color: var(--gold-4); }
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .eq-drawer-layer.is-open .eq-drawer { transform: none; }
+.side-panel:focus { outline: none; }
+/* прокрутка панели не передаётся странице */
+.eq-drawer-scroll { overscroll-behavior: contain; }
 
 .eq-drawer-bar {
   display: flex;

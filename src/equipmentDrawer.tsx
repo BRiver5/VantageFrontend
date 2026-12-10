@@ -1,8 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { MouseEvent as ReactMouseEvent } from 'react'
-import { ArrowLeft, ArrowUpRight, Layers, Package, Scale, Tag, X } from 'lucide-react'
+import { ArrowUpRight, Layers, Package, Scale, Tag } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { getOne, realImage } from './api'
@@ -10,13 +9,13 @@ import type { ContainerProfile, ContentEntry, Equipment, EquipmentIndex } from '
 import { categoryIcon, containerKindRu, formatDice, formatWeight } from './equipment'
 import { PriceMark } from './coins'
 import { useEquipmentIndex } from './equipmentIndex'
-import { Corners } from './ornaments'
+import { useSidePanel } from './sidePanel/SidePanel'
 import { RichText } from './terms/terms'
 import { Img } from './media'
 import { listSearch } from './lib/listSearch'
 
 /* ============================================================
-   Панель предмета: выезжает справа, гасит страницу вуалью
+   Предмет в боковой панели (оболочка — src/sidePanel/SidePanel.tsx)
    ============================================================ */
 
 interface DrawerApi {
@@ -25,118 +24,10 @@ interface DrawerApi {
   close: () => void
 }
 
-const NOOP: DrawerApi = { open: () => {}, close: () => {} }
-const DrawerContext = createContext<DrawerApi>(NOOP)
-
 /** Открыть предмет в правой панели вместо перехода на его страницу */
 export function useEquipmentDrawer(): DrawerApi {
-  return useContext(DrawerContext)
-}
-
-/** Сколько длится анимация ухода панели — столько же держим её в дереве */
-const CLOSE_MS = 280
-
-export function EquipmentDrawerProvider({ children }: { children: ReactNode }) {
-  // стек, а не одно значение: из содержимого набора можно уйти вглубь и вернуться
-  const [stack, setStack] = useState<string[]>([])
-  const [shown, setShown] = useState(false)
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const open = useCallback((key: string) => {
-    if (closeTimer.current) {
-      clearTimeout(closeTimer.current)
-      closeTimer.current = null
-    }
-    setStack((cur) => (cur[cur.length - 1] === key ? cur : [...cur, key]))
-    // класс с открытым состоянием — только следующим кадром, иначе браузеру
-    // нечего анимировать: элемент появляется уже на месте
-    requestAnimationFrame(() => setShown(true))
-  }, [])
-
-  const close = useCallback(() => {
-    setShown(false)
-    if (closeTimer.current) clearTimeout(closeTimer.current)
-    closeTimer.current = setTimeout(() => setStack([]), CLOSE_MS)
-  }, [])
-
-  const back = useCallback(() => setStack((cur) => cur.slice(0, -1)), [])
-
-  const mounted = stack.length > 0
-
-  useEffect(() => {
-    if (!mounted) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close()
-    }
-    document.addEventListener('keydown', onKey)
-
-    // Не ставим body { overflow: hidden } — он ломает sticky левого сайдбара
-    // (тот «подлетает» вверх, если страница уже прокручена). Вместо этого
-    // фиксируем body на текущем scrollY: визуально ничего не дёргается,
-    // а колесо/клавиши страницу больше не крутят.
-    const scrollY = window.scrollY
-    const { style } = document.body
-    const prev = {
-      position: style.position,
-      top: style.top,
-      left: style.left,
-      right: style.right,
-      width: style.width,
-    }
-    style.position = 'fixed'
-    style.top = `-${scrollY}px`
-    style.left = '0'
-    style.right = '0'
-    style.width = '100%'
-
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      style.position = prev.position
-      style.top = prev.top
-      style.left = prev.left
-      style.right = prev.right
-      style.width = prev.width
-      window.scrollTo(0, scrollY)
-    }
-  }, [mounted, close])
-
-  useEffect(() => () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current)
-  }, [])
-
-  const current = stack[stack.length - 1]
-
-  return (
-    <DrawerContext.Provider value={{ open, close }}>
-      {children}
-      {mounted &&
-        createPortal(
-          <div className={`eq-drawer-layer${shown ? ' is-open' : ''}`}>
-            <div className="eq-drawer-veil" onClick={close} aria-hidden="true" />
-            <aside className="eq-drawer" role="dialog" aria-modal="true" aria-label="Предмет снаряжения">
-              <Corners size={28} />
-              <div className="eq-drawer-bar">
-                {stack.length > 1 && (
-                  <button type="button" className="eq-drawer-icon-btn" onClick={back} aria-label="Назад">
-                    <ArrowLeft aria-hidden="true" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="eq-drawer-icon-btn eq-drawer-icon-btn--close"
-                  onClick={close}
-                  aria-label="Закрыть"
-                >
-                  <X aria-hidden="true" />
-                </button>
-              </div>
-              <EquipmentDrawerBody key={current} entryKey={current} onClose={close} />
-            </aside>
-          </div>,
-          document.body,
-        )}
-    </DrawerContext.Provider>
-  )
+  const panel = useSidePanel()
+  return useMemo(() => ({ open: (key: string) => panel.open('equipment', key), close: panel.close }), [panel])
 }
 
 /** Предмет по id или slug: почти всегда уже лежит в индексе снаряжения */
@@ -249,7 +140,8 @@ function DrawerArt({ eq, index }: { eq: Equipment; index: EquipmentIndex | null 
   )
 }
 
-function EquipmentDrawerBody({ entryKey, onClose }: { entryKey: string; onClose: () => void }) {
+/** Содержимое панели предмета */
+export function EquipmentDrawerBody({ entryKey, onClose }: { entryKey: string; onClose: () => void }) {
   const eq = useEquipmentByKey(entryKey)
   const index = useEquipmentIndex()
   // из каталога снаряжения страница предмета уносит его фильтры и сортировку

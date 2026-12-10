@@ -6,7 +6,9 @@ import App from './App.tsx'
 import ErrorBoundary from './ErrorBoundary.tsx'
 import { AuthProvider } from './auth/AuthContext.tsx'
 import { TermsProvider } from './terms/terms.tsx'
-import { EquipmentDrawerProvider } from './equipmentDrawer.tsx'
+import { SidePanelProvider } from './sidePanel/SidePanel.tsx'
+import { PANEL_KINDS } from './sidePanel/kinds.tsx'
+import { TermLinkCatcher } from './terms/TermDrawer.tsx'
 import { installSettings } from './settings/apply'
 
 // масштаб шрифта и «меньше движения» — до первого кадра
@@ -21,9 +23,10 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <AuthProvider>
         <TermsProvider>
-          <EquipmentDrawerProvider>
+          <SidePanelProvider kinds={PANEL_KINDS}>
+            <TermLinkCatcher />
             <App />
-          </EquipmentDrawerProvider>
+          </SidePanelProvider>
         </TermsProvider>
       </AuthProvider>
     </BrowserRouter>

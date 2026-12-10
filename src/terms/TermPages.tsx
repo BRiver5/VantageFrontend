@@ -13,6 +13,7 @@ import { parseBlocks, parseInline, type Block, type Inline } from '../rooms/kb/m
 import { getTerm, loadTerms, TermRef, type TermPage, type TermSummary } from './terms'
 import { plural } from '../lib/plural'
 import { termPath } from '../languages/api'
+import { RollBanner, RollButton, plainMd, rolledRow, useTableRoll } from '../rollTable/RollTable'
 
 const ORDER = ['Основы', 'Характеристики', 'Навыки', 'Бой', 'Урон', 'Состояния', 'Магия', 'Чувства', 'Окружение', 'Отдых', 'Существа', 'Снаряжение', 'Классы', 'Языки']
 
@@ -74,6 +75,44 @@ function Inl({ nodes }: { nodes: Inline[] }) {
 }
 const line = (s: string) => <Inl nodes={parseInline(s)} />
 
+/** Таблица в тексте термина; «к10 | …» в первом столбце — бросается (src/rollTable/) */
+function TmTable({ b }: { b: Extract<Block, { t: 'table' }> }) {
+  const roll = useTableRoll(plainMd(b.head[0] ?? ''), b.rows.map((r) => plainMd(r[0] ?? '')), b.rows.map((r) => r.slice(1).map(plainMd).filter(Boolean).join(' — ')))
+  const align = (j: number) => (b.align[j] === 'c' ? 'center' : b.align[j] === 'r' ? 'right' : 'left')
+  return (
+    <>
+      <RollBanner roll={roll} />
+      <div className="tm-table">
+        <table className={roll ? 'roll-table' : undefined}>
+          <thead>
+            <tr>
+              {b.head.map((h, j) => (
+                <th key={j} style={{ textAlign: align(j) }}>
+                  {roll && j === 0 ? <RollButton roll={roll} /> : line(h)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {b.rows.map((r, j) => {
+              const hit = rolledRow(roll, j)
+              return (
+                <tr key={hit.key ?? j} className={hit.className} ref={hit.ref}>
+                  {r.map((c, k) => (
+                    <td key={k} style={{ textAlign: align(k) }}>
+                      {line(c)}
+                    </td>
+                  ))}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
 function Blocks({ blocks }: { blocks: Block[] }): ReactNode {
   return blocks.map((b, i) => {
     switch (b.t) {
@@ -111,32 +150,7 @@ function Blocks({ blocks }: { blocks: Block[] }): ReactNode {
       case 'hr':
         return <hr key={i} />
       case 'table':
-        return (
-          <div key={i} className="tm-table">
-            <table>
-              <thead>
-                <tr>
-                  {b.head.map((h, j) => (
-                    <th key={j} style={{ textAlign: b.align[j] === 'c' ? 'center' : b.align[j] === 'r' ? 'right' : 'left' }}>
-                      {line(h)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {b.rows.map((r, j) => (
-                  <tr key={j}>
-                    {r.map((c, k) => (
-                      <td key={k} style={{ textAlign: b.align[k] === 'c' ? 'center' : b.align[k] === 'r' ? 'right' : 'left' }}>
-                        {line(c)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )
+        return <TmTable key={i} b={b} />
       default:
         return null
     }
@@ -275,51 +289,58 @@ function TermDetail({ slug }: { slug: string }) {
       </div>
       {err && <p className="status-line is-error">{err}</p>}
       {!t && !err && <p className="status-line">Открываем…</p>}
-      {t && (
-        <article className="tm-article">
-          <header className="tm-art-head">
-            {t.icon_url && (
-              <span className="tm-icon">
-                <TermIcon url={t.icon_url} />
-              </span>
-            )}
-            <div>
-              <span className="setting-kicker">{t.category}</span>
-              <h1 className="book-title gold-text">{t.title}</h1>
-              {t.aliases.length > 0 && <p className="tm-aliases">Ещё пишут: {t.aliases.join(', ')}</p>}
-              <p className="tm-short">{t.short}</p>
-            </div>
-          </header>
-          <TermMarkdown src={t.body} />
-          {(t.documents ?? 0) > 0 && (
-            <p className="tm-stat">
-              Встречается в {t.documents} {plural(t.documents ?? 0, ['записи', 'записях', 'записях'])} каталога
-            </p>
-          )}
-          {t.related.length > 0 && (
-            <div className="tm-rel">
-              <h2>См. также</h2>
-              <TermChips list={t.related} />
-            </div>
-          )}
-          {t.mentioned_on.length > 0 && (
-            <div className="tm-rel">
-              <h2>Ссылаются на этот термин</h2>
-              <TermChips list={t.mentioned_on} />
-            </div>
-          )}
-          {t.icon_attribution && <p className="tm-credit">{t.icon_attribution}</p>}
-        </article>
-      )}
+      {t && <TermArticle t={t} />}
     </section>
   )
 }
 
+/** Статья термина: шапка, Markdown, «См. также». Общая для страницы и боковой панели (compact) */
+export function TermArticle({ t, compact = false }: { t: TermPage; compact?: boolean }) {
+  const Title = compact ? 'h2' : 'h1'
+  return (
+    <article className={`tm-article${compact ? ' is-compact' : ''}`}>
+      <header className="tm-art-head">
+        {t.icon_url && (
+          <span className="tm-icon">
+            <TermIcon url={t.icon_url} />
+          </span>
+        )}
+        <div>
+          <span className="setting-kicker">{t.category}</span>
+          <Title className={`${compact ? 'eq-drawer-title' : 'book-title'} gold-text`}>{t.title}</Title>
+          {t.aliases.length > 0 && <p className="tm-aliases">Ещё пишут: {t.aliases.join(', ')}</p>}
+          <p className="tm-short">{t.short}</p>
+        </div>
+      </header>
+      <TermMarkdown src={t.body} />
+      {(t.documents ?? 0) > 0 && (
+        <p className="tm-stat">
+          Встречается в {t.documents} {plural(t.documents ?? 0, ['записи', 'записях', 'записях'])} каталога
+        </p>
+      )}
+      {t.related.length > 0 && (
+        <div className="tm-rel">
+          <h2>См. также</h2>
+          <TermChips list={t.related} />
+        </div>
+      )}
+      {t.mentioned_on.length > 0 && (
+        <div className="tm-rel">
+          <h2>Ссылаются на этот термин</h2>
+          <TermChips list={t.mentioned_on} />
+        </div>
+      )}
+      {t.icon_attribution && <p className="tm-credit">{t.icon_attribution}</p>}
+    </article>
+  )
+}
+
+/** data-term-slug — чтобы в боковой панели термина чипы тоже открывались в ней */
 function TermChips({ list }: { list: TermSummary[] }) {
   return (
     <div className="card-chips">
       {list.map((r) => (
-        <Link key={r.slug} to={termPath(r.slug)} className="chip" title={r.short}>
+        <Link key={r.slug} to={termPath(r.slug)} className="chip" title={r.short} data-term-slug={r.slug}>
           {r.title}
         </Link>
       ))}
