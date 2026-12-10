@@ -138,6 +138,7 @@
 @import './styles/components/initiative.css' layer(components);
 @import './styles/components/tools.css' layer(components);
 @import './styles/components/homebrew.css' layer(components);
+@import './styles/components/ornate.css' layer(components);
 @import './styles/components/workshop.css' layer(components);
 @import './styles/components/tools-encounter.css' layer(components);
 @import './styles/components/tools-guide.css' layer(components);

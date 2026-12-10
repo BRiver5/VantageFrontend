@@ -464,3 +464,70 @@
   .ct .sort-sheet-row { min-height: 46px; }
   .qf-opt { min-height: 38px; }
 }
+
+/* ---------- орнамент: поиск — гравированная линия, фильтры и сортировка — слова, без коробок ---------- */
+
+.ct-row { align-items: center; gap: 26px; }
+.ct-search { height: 48px; padding: 0 2px 0 14px; border: 0; background: none; box-shadow: none; }
+.ct-search::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(var(--gold-2-rgb) / 0.7), rgb(var(--silver-2-rgb) / 0.3) 60%, transparent);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.ct-search::before {
+  content: '';
+  position: absolute;
+  left: -3px;
+  bottom: -3.5px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--gold-2);
+  background: rgb(var(--bg-0-rgb));
+  transform: rotate(45deg);
+}
+.ct-search:focus-within { box-shadow: none; }
+.ct-search:focus-within::after { background: linear-gradient(90deg, var(--gold-3), rgb(var(--gold-3-rgb) / 0.55) 60%, transparent); box-shadow: 0 0 10px rgb(var(--gold-3-rgb) / 0.5); }
+.ct-search:focus-within::before { background: var(--gold-3); box-shadow: 0 0 8px rgb(var(--gold-3-rgb) / 0.8); }
+.ct-search input::placeholder { color: rgb(var(--text-rgb) / 0.4); font-style: italic; }
+
+.ct-btn {
+  height: 40px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-dim);
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.ct-btn:hover { box-shadow: none; color: var(--gold-4); }
+.ct-btn.is-open,
+.ct-btn.has-active { background: none; color: var(--gold-4); text-shadow: 0 0 14px rgb(var(--gold-3-rgb) / 0.45); }
+.ct-btn:focus-visible { outline: none; text-decoration: underline; text-underline-offset: 6px; }
+.ct .sort-dir-btn { width: 30px; }
+
+/* вид списка: два медальона */
+.ct .view-toggle { height: auto; gap: 8px; border: 0; background: none; box-shadow: none; }
+.ct .view-toggle button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, rgb(var(--bg-3-rgb)), rgb(var(--bg-0-rgb)) 75%);
+  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.4), inset 0 0 0 3px rgb(var(--bg-0-rgb)), inset 0 0 0 4px rgb(var(--silver-2-rgb) / 0.15);
+}
+.ct .view-toggle button + button { border-left: 0; }
+.ct .view-toggle button svg { width: 15px; height: 15px; }
+.ct .view-toggle button.is-on { color: var(--gold-4); background: radial-gradient(circle at 50% 30%, rgb(var(--gold-1-rgb)), rgb(var(--bg-0-rgb)) 80%); box-shadow: inset 0 0 0 1px var(--gold-3), inset 0 0 0 3px rgb(var(--bg-0-rgb)), inset 0 0 0 4px rgb(var(--gold-3-rgb) / 0.4), 0 0 12px rgb(var(--gold-3-rgb) / 0.35); }
+
+@media (max-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .ct-row { gap: 4px 10px; }
+  .ct-search { padding: 0 2px 0 12px; }
+  .ct-btn { height: 40px; font-size: 1rem; }
+}

@@ -12,6 +12,7 @@ import { UserLink } from '../users/UserLink'
 import { KIND_ICON } from './kinds'
 import { CHARACTER_KINDS, KIND_LABEL, homebrewLink, subtitleOf, toCreature } from './model'
 import { AccessSwitch, LikeButton, ReportButton } from './publish'
+import { Sigil } from '../ui/Ornate'
 import { HomebrewBody } from './views'
 
 const dateFmt = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -119,7 +120,7 @@ export default function HomebrewViewPage() {
         )}
         <div className="hb-hero-text">
           <span className="setting-kicker">
-            <Icon aria-hidden="true" /> {KIND_LABEL[h.kind].one}
+            <Sigil icon={Icon} size={24} /> {KIND_LABEL[h.kind].one}
             {!h.is_mine && h.owner_name && (
               <>
                 {' · '}
@@ -167,22 +168,22 @@ export default function HomebrewViewPage() {
               </>
             )}
             {h.kind === 'creature' && (
-              <button type="button" className="it-btn" onClick={toTracker}>
-                <Swords aria-hidden="true" /> В трекер
+              <button type="button" className="o-medal" onClick={toTracker} title="В трекер инициативы" aria-label="В трекер инициативы">
+                <Swords aria-hidden="true" />
               </button>
             )}
             {h.visibility !== 'private' && (
-              <button type="button" className="it-icon-btn hb-tool" onClick={() => void copyLink()} title="Скопировать ссылку" aria-label="Скопировать ссылку">
+              <button type="button" className="o-medal" onClick={() => void copyLink()} title="Скопировать ссылку" aria-label="Скопировать ссылку">
                 <Link2 aria-hidden="true" />
               </button>
             )}
             {h.is_mine && (
               <>
                 {h.visibility === 'public' && <LikeButton h={h} />}
-                <button type="button" className="it-icon-btn hb-tool" onClick={() => void copyToMine()} disabled={busy} title="Дублировать" aria-label="Дублировать">
+                <button type="button" className="o-medal" onClick={() => void copyToMine()} disabled={busy} title="Дублировать" aria-label="Дублировать">
                   <Copy aria-hidden="true" />
                 </button>
-                <button type="button" className="it-icon-btn hb-tool is-danger" onClick={remove} disabled={busy} title="Удалить" aria-label="Удалить">
+                <button type="button" className="o-medal is-danger" onClick={remove} disabled={busy} title="Удалить" aria-label="Удалить">
                   <Trash2 aria-hidden="true" />
                 </button>
               </>

@@ -382,9 +382,12 @@ export function BookBlock({ d }: { d: HomebrewBookData }) {
             </b>
             <ol>
               {chapters.map((c, k) => (
-                <li key={c.id}>
-                  <button type="button" className={k === i ? 'is-on' : undefined} aria-current={k === i ? 'page' : undefined} onClick={() => setAt(k)}>
-                    {c.title || `Глава ${k + 1}`}
+                <li key={c.id} className={k < i ? 'is-done' : k === i ? 'is-on' : undefined}>
+                  <button type="button" aria-current={k === i ? 'page' : undefined} onClick={() => setAt(k)}>
+                    <span className="hb-toc-node" aria-hidden="true">
+                      <i>{k + 1}</i>
+                    </span>
+                    <span className="hb-toc-title">{c.title || `Глава ${k + 1}`}</span>
                   </button>
                 </li>
               ))}

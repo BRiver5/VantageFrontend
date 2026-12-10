@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { getBooks, getSettings } from '../../api'
 import type { Book, Setting } from '../../api'
 import { DieImage } from '../../dice/diceAssets'
+import { Flourish } from '../../ui/Ornate'
 import { SearchBar } from '../../search/GlobalSearch'
 import { ContinueRoom } from '../../rooms/ContinueRoom'
 import { RecentStrip } from '../../recent/RecentList'
@@ -76,20 +77,22 @@ export function HomePage() {
       <section className="home-top">
         <h1 className="home-title gold-text">Vantage</h1>
         <SearchBar />
-        {/* разделы сайта плитками на общей подложке; последняя — «Играть» с выбором внутри */}
-        <nav className="home-tiles" aria-label="Разделы">
-          <div className="home-tiles-board">
-            {HOME_SECTIONS.map(({ to, label, icon: Icon }) => (
-              <Link key={to} to={to} className="home-tile">
-                <span className="home-tile-ico" aria-hidden="true">
-                  <Icon />
-                </span>
-                <span className="home-tile-label">{label}</span>
-              </Link>
-            ))}
-            <PlayTile signedIn={!!user} />
-          </div>
+        {/* разделы сайта — ряд медальонов; под ним — «Играть» */}
+        <nav className="home-medals" aria-label="Разделы">
+          {HOME_SECTIONS.map(({ to, label, icon: Icon }) => (
+            <Link key={to} to={to} className="home-medal">
+              <span className="home-medal-hex" aria-hidden="true">
+                <svg viewBox="0 0 100 115.5">
+                  <polygon className="home-medal-out" points="50,1.5 98.5,29.5 98.5,86 50,114 1.5,86 1.5,29.5" />
+                  <polygon className="home-medal-in" points="50,9 92,33.5 92,82 50,106.5 8,82 8,33.5" />
+                </svg>
+                <Icon />
+              </span>
+              <span className="home-medal-label">{label}</span>
+            </Link>
+          ))}
         </nav>
+        <PlayStrip signedIn={!!user} />
         <ContinueRoom />
         <RecentStrip />
       </section>
@@ -115,28 +118,27 @@ export function HomePage() {
   )
 }
 
-/**
- * Плитка «Играть»: сверху кубик и надпись, под ними — выбор, куда идти: герои или комнаты.
- * На наведении надпись уходит вверх, а половинки выбора разъезжаются шире.
- */
-function PlayTile({ signedIn }: { signedIn: boolean }) {
+/** «Играть»: надпись между завитками и два входа — к героям и в комнаты */
+function PlayStrip({ signedIn }: { signedIn: boolean }) {
   const to = (path: string) => (signedIn ? path : '/login')
   return (
-    <div className="home-tile home-tile--play" role="group" aria-label="Играть">
-      <span className="home-play-head">
-        <DieImage type={20} size={26} className="die-play-icon" />
-        <span className="gold-text">Играть</span>
-      </span>
-      <span className="home-play-choice">
-        <Link to={to('/characters')} className="home-play-opt">
-          <ScrollText aria-hidden="true" />
-          <span>Персонажи</span>
+    <div className="home-play" role="group" aria-label="Играть">
+      <div className="home-play-title">
+        <Flourish />
+        <span className="home-play-word">
+          <DieImage type={20} size={26} className="die-play-icon" />
+          <span className="gold-text">Играть</span>
+        </span>
+        <Flourish end />
+      </div>
+      <div className="home-play-row">
+        <Link to={to('/characters')} className="cs-btn cs-btn--ghost">
+          <ScrollText aria-hidden="true" /> Персонажи
         </Link>
-        <Link to={to('/rooms')} className="home-play-opt">
-          <DoorOpen aria-hidden="true" />
-          <span>Комнаты</span>
+        <Link to={to('/rooms')} className="cs-btn">
+          <DoorOpen aria-hidden="true" /> Комнаты
         </Link>
-      </span>
+      </div>
     </div>
   )
 }

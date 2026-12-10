@@ -255,7 +255,7 @@ export function ReportButton({ h, onNotice }: { h: Homebrew; onNotice?: (text: s
     }
   }
   return (
-    <button type="button" className="it-btn hb-report" onClick={() => void report()} title="Пожаловаться">
+    <button type="button" className="hb-report" onClick={() => void report()} title="Пожаловаться">
       <Flag aria-hidden="true" /> Пожаловаться
     </button>
   )

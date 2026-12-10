@@ -27,3 +27,16 @@ export const KIND_HINT: Record<HomebrewKind, string> = {
   book: 'Приключение: главы, монстры, добыча',
   setting: 'Вики мира: места, фракции, карта',
 }
+
+/** Короткое имя вида — для карт колоды «Создать» и колонки разделов */
+export const KIND_SHORT: Record<HomebrewKind, string> = {
+  creature: 'Монстр',
+  spell: 'Заклинание',
+  item: 'Предмет',
+  race: 'Раса',
+  subclass: 'Подкласс',
+  feat: 'Черта',
+  background: 'Предыстория',
+  book: 'Книга',
+  setting: 'Мир',
+}

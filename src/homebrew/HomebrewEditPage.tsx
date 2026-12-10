@@ -53,6 +53,7 @@ import {
 import { AccessSwitch } from './publish'
 import { forgetPickList } from './pickCache'
 import { HomebrewBody } from './views'
+import { Sigil } from '../ui/Ornate'
 
 type AnyData = HomebrewDataByKind[HomebrewKind]
 type Status = 'idle' | 'needs-name' | 'needs-class' | 'pending' | 'saving' | 'saved' | 'error'
@@ -244,7 +245,7 @@ export default function HomebrewEditPage() {
               />
               <div className="hb-edit-title">
                 <span className="hb-edit-kind">
-                  {Icon && <Icon aria-hidden="true" />} {KIND_LABEL[kind].one}
+                  {Icon && <Sigil icon={Icon} size={26} />} {KIND_LABEL[kind].one}
                 </span>
                 <input
                   className="hb-edit-name"

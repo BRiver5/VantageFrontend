@@ -39,11 +39,11 @@ export function CommunityStrip() {
         <h2 className="home-h2">Мастерская сообщества</h2>
         <span className="home-community-links">
           {user && (
-            <Link to="/homebrew" className="it-btn">
+            <Link to="/homebrew" className="home-community-link">
               <Plus aria-hidden="true" /> Создать своё
             </Link>
           )}
-          <Link to="/homebrew?tab=community" className="it-btn">
+          <Link to="/homebrew?tab=community" className="home-community-link">
             Все <ArrowRight aria-hidden="true" />
           </Link>
         </span>
