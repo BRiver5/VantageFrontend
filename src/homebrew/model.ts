@@ -4,10 +4,12 @@
  */
 import type { Creature, CreatureTrait } from '../api/types'
 import { DEFAULT_SKILLS } from '../types/character'
+import { plural } from '../lib/plural'
 import type {
   AbilityShort,
   Homebrew,
   HomebrewBackgroundData,
+  HomebrewBookData,
   HomebrewCreatureData,
   HomebrewFeatData,
   HomebrewRaceData,
@@ -15,6 +17,7 @@ import type {
   HomebrewDataByKind,
   HomebrewItemData,
   HomebrewKind,
+  HomebrewSettingData,
   HomebrewSpellData,
   HomebrewTrait,
 } from '../api/userContent'
@@ -27,7 +30,25 @@ export const KIND_LABEL: Record<HomebrewKind, { one: string; many: string; new: 
   subclass: { one: 'Подкласс', many: 'Подклассы', new: 'Новый подкласс' },
   feat: { one: 'Черта', many: 'Черты', new: 'Новая черта' },
   background: { one: 'Предыстория', many: 'Предыстории', new: 'Новая предыстория' },
+  book: { one: 'Книга', many: 'Книги', new: 'Новая книга' },
+  setting: { one: 'Мир', many: 'Миры', new: 'Новый мир' },
 }
+
+/** Меню «Создать»: записи для стола, для героев и большие формы */
+export const KIND_GROUPS: { title: string; kinds: HomebrewKind[] }[] = [
+  { title: 'Для стола', kinds: ['creature', 'item', 'spell'] },
+  { title: 'Для героев', kinds: ['race', 'subclass', 'feat', 'background'] },
+  { title: 'Большие формы', kinds: ['book', 'setting'] },
+]
+
+/** Адрес создания записи; name — сразу подставить название */
+export const newPath = (kind: HomebrewKind, name?: string) => `/homebrew/new/${kind}${name?.trim() ? `?name=${encodeURIComponent(name.trim())}` : ''}`
+
+/** Ссылка на запись, которой можно поделиться */
+export const homebrewLink = (id: string) => `${window.location.origin}/homebrew/${id}`
+
+/** Короткий id главы или страницы: «k3f9a2» */
+export const newPartId = () => Math.random().toString(36).slice(2, 8).padEnd(6, '0')
 
 /** Виды, которые можно выбрать в конструкторе героя */
 export const CHARACTER_KINDS = ['race', 'subclass', 'feat', 'background'] as const
@@ -210,6 +231,22 @@ export function emptyData<K extends HomebrewKind>(kind: K): HomebrewDataByKind[K
       origin_feat_id: null,
       origin_feat_name: null,
     },
+    book: {
+      name: '',
+      description: '',
+      image: null,
+      level_range: '',
+      setting_id: null,
+      setting_name: null,
+      chapters: [{ id: newPartId(), title: 'Глава 1', body: '' }],
+    },
+    setting: {
+      name: '',
+      description: '',
+      image: null,
+      map_image: null,
+      pages: [],
+    },
   }
   return byKind[kind]
 }
@@ -287,6 +324,28 @@ export function tidy<K extends HomebrewKind>(kind: K, data: HomebrewDataByKind[K
       origin_feat_name: b.origin_feat_id ? b.origin_feat_name : null,
     } as HomebrewDataByKind[K]
   }
+  if (kind === 'book') {
+    const b = data as HomebrewBookData
+    return {
+      ...b,
+      name: b.name.trim(),
+      description: blank(b.description),
+      level_range: blank(b.level_range),
+      setting_name: b.setting_id ? b.setting_name ?? null : null,
+      chapters: b.chapters.map((c, i) => ({ ...c, title: c.title.trim() || `Глава ${i + 1}` })),
+      chapter_count: undefined,
+    } as HomebrewDataByKind[K]
+  }
+  if (kind === 'setting') {
+    const w = data as HomebrewSettingData
+    return {
+      ...w,
+      name: w.name.trim(),
+      description: blank(w.description),
+      pages: w.pages.map((p) => ({ ...p, title: p.title.trim() || 'Без названия', tags: list(p.tags) })),
+      page_count: undefined,
+    } as HomebrewDataByKind[K]
+  }
   const it = data as HomebrewItemData
   return { ...it, name: it.name.trim(), attunement_by: it.attunement_required ? blank(it.attunement_by) : null, description: it.description.trim() } as HomebrewDataByKind[K]
 }
@@ -316,6 +375,18 @@ export function subtitleOf(h: Homebrew): string {
   if (h.kind === 'background') {
     const d = h.data
     return ['Предыстория', d.skill_proficiencies.map(skillLabel).join(', ')].filter(Boolean).join(' · ')
+  }
+  if (h.kind === 'book') {
+    const d = h.data
+    const n = d.chapter_count ?? d.chapters?.length ?? 0
+    return [d.level_range ? `уровни ${d.level_range}` : null, d.setting_name, n ? `${n} ${plural(n, ['глава', 'главы', 'глав'])}` : null]
+      .filter(Boolean)
+      .join(' · ')
+  }
+  if (h.kind === 'setting') {
+    const d = h.data
+    const n = d.page_count ?? d.pages?.length ?? 0
+    return n ? `${n} ${plural(n, ['страница', 'страницы', 'страниц'])}` : 'Мир'
   }
   const d = h.data
   return [d.item_type, d.rarity, d.attunement_required ? 'настройка' : null].filter(Boolean).join(' · ')

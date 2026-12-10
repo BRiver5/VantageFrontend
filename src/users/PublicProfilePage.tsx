@@ -159,9 +159,9 @@ export default function PublicProfilePage() {
       {homebrew.length > 0 && (
         <section className="pu-section" aria-label="Свой контент">
           <h2 className="pu-title">
-            <FlaskConical aria-hidden="true" /> Свой контент
+            <FlaskConical aria-hidden="true" /> Мастерская
           </h2>
-          <ul className="hb-grid-cards">
+          <ul className="ws-grid">
             {homebrew.map((h) => (
               <li key={h.id}>
                 <HomebrewCard h={h} showVisibility={false} />

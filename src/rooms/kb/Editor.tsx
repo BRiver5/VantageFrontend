@@ -20,11 +20,13 @@ import { norm } from './context'
 import { matches } from '../../input/keybindings'
 import { embedText, newSecretId } from './mdparse'
 import { CatalogPicker } from './CatalogPicker'
+import { HomebrewPickList } from '../../homebrew/HomebrewPickList'
 import { ENTITY_EMBED } from './pageKinds'
 
-type PickTab = 'pages' | 'items' | 'equipment' | 'creatures' | 'spells'
+type PickTab = 'pages' | 'homebrew' | 'items' | 'equipment' | 'creatures' | 'spells'
 const PICK_TABS: { id: PickTab; label: string }[] = [
   { id: 'pages', label: 'Страницы' },
+  { id: 'homebrew', label: 'Своё' },
   { id: 'items', label: 'Предметы' },
   { id: 'equipment', label: 'Снаряжение' },
   { id: 'creatures', label: 'Существа' },
@@ -63,6 +65,8 @@ function EmbedPicker({ pages, onInsert }: { pages: { id: string; title: string }
             ))}
           </ul>
         </div>
+      ) : tab === 'homebrew' ? (
+        <HomebrewPickList onPick={(h) => onInsert(embedText('homebrew', h.id))} dragText={(h) => embedText('homebrew', h.id)} />
       ) : (
         <CatalogPicker key={tab} entities={[tab]} autoFocus onPick={(h) => onInsert(embedText(ENTITY_EMBED[h.entity] ?? 'item', h.id))} dragText={(h) => embedText(ENTITY_EMBED[h.entity] ?? 'item', h.id)} />
       )}

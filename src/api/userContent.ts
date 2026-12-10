@@ -72,10 +72,10 @@ export const copyCollection = (id: string) => request<FavoriteCollection>(`/coll
 
 /* ---------- свой контент ---------- */
 
-export type HomebrewKind = 'creature' | 'spell' | 'item' | 'race' | 'subclass' | 'feat' | 'background'
+export type HomebrewKind = 'creature' | 'spell' | 'item' | 'race' | 'subclass' | 'feat' | 'background' | 'book' | 'setting'
 /** Виды, которые выбираются в конструкторе героя */
 export type HomebrewCharacterKind = 'race' | 'subclass' | 'feat' | 'background'
-/** private — только автор; link — по ссылке; public — по ссылке и в профиле автора */
+/** private — только автор; link — по ссылке; public — опубликовано: профиль автора, лента «Сообщество», главная */
 export type HomebrewVisibility = 'private' | 'link' | 'public'
 
 export interface HomebrewTrait {
@@ -232,6 +232,47 @@ export interface HomebrewBackgroundData {
   origin_feat_name?: string | null
 }
 
+/** Глава книги: Markdown, как страница базы знаний комнаты; @Embed[homebrew:<id>] — своя запись */
+export interface HomebrewChapter {
+  id: string
+  title: string
+  body: string
+  image?: string | null
+}
+
+export interface HomebrewBookData {
+  name: string
+  description?: string | null
+  /** обложка */
+  image?: string | null
+  level_range?: string | null
+  setting_id?: string | null
+  setting_name?: string | null
+  chapters: HomebrewChapter[]
+  /** только в карточках ленты: глав всего */
+  chapter_count?: number
+}
+
+/** Страница мира: регион, город, фракция… [[ссылки]] между страницами */
+export interface HomebrewWikiPage {
+  id: string
+  title: string
+  body: string
+  image?: string | null
+  tags: string[]
+}
+
+export interface HomebrewSettingData {
+  name: string
+  description?: string | null
+  /** баннер */
+  image?: string | null
+  map_image?: string | null
+  pages: HomebrewWikiPage[]
+  /** только в карточках ленты: страниц всего */
+  page_count?: number
+}
+
 export interface HomebrewDataByKind {
   creature: HomebrewCreatureData
   spell: HomebrewSpellData
@@ -240,6 +281,8 @@ export interface HomebrewDataByKind {
   subclass: HomebrewSubclassData
   feat: HomebrewFeatData
   background: HomebrewBackgroundData
+  book: HomebrewBookData
+  setting: HomebrewSettingData
 }
 
 interface HomebrewBase {
@@ -250,18 +293,34 @@ interface HomebrewBase {
   owner_name: string
   /** ник автора — ссылка на его профиль (нет у старого сервера и удалённых авторов) */
   owner_nickname?: string | null
+  /** аватар автора — в ленте «Сообщество» */
+  owner_avatar?: string | null
   is_mine: boolean
   created_at: string
   updated_at: string
+  /** подпись и теги для ленты */
+  summary?: string
+  tags?: string[]
+  /** когда впервые опубликована (visibility=public) */
+  published_at?: string | null
+  likes?: number
+  liked_by_me?: boolean
+  /** снято с публикации администратором по жалобам */
+  hidden?: boolean
 }
 
 export type Homebrew = { [K in HomebrewKind]: HomebrewBase & { kind: K; data: HomebrewDataByKind[K] } }[HomebrewKind]
 export type HomebrewOf<K extends HomebrewKind> = Extract<Homebrew, { kind: K }>
 
-export const listHomebrew = (opts: { kind?: HomebrewKind; q?: string } = {}) => {
+/**
+ * Своя библиотека. card — только поля карточки (без статблоков и глав): так грузит «Мастерская».
+ * Без card — записи целиком (трекер, комнаты).
+ */
+export const listHomebrew = (opts: { kind?: HomebrewKind; q?: string; card?: boolean } = {}) => {
   const params = new URLSearchParams()
   if (opts.kind) params.set('kind', opts.kind)
   if (opts.q) params.set('q', opts.q)
+  if (opts.card) params.set('card', '1')
   const qs = params.toString()
   return request<{ items: Homebrew[] }>(`/homebrew${qs ? `?${qs}` : ''}`, { auth: true }).then((r) => r.items)
 }
@@ -304,8 +363,42 @@ export function homebrewCatalog<T>(kind: HomebrewCharacterKind): Promise<T[]> {
 export const createHomebrew = <K extends HomebrewKind>(kind: K, data: HomebrewDataByKind[K], visibility: HomebrewVisibility = 'private') =>
   fresh(request<HomebrewOf<K>>('/homebrew', { method: 'POST', body: { kind, data, visibility }, auth: true }))
 
-export const updateHomebrew = (id: string, patch: { data?: unknown; visibility?: HomebrewVisibility }) =>
+export interface HomebrewPatch {
+  data?: unknown
+  visibility?: HomebrewVisibility
+  summary?: string
+  tags?: string[]
+}
+
+export const updateHomebrew = (id: string, patch: HomebrewPatch) =>
   fresh(request<Homebrew>(`/homebrew/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch, auth: true }))
+
+export type HomebrewFeedSort = 'new' | 'top'
+
+export interface HomebrewFeedQuery {
+  kind?: HomebrewKind
+  q?: string
+  tag?: string
+  sort?: HomebrewFeedSort
+  /** только опубликованное за последние N дней */
+  days?: number
+  skip?: number
+  limit?: number
+}
+
+/** Лента «Сообщество»: опубликованное всеми мастерами. Данные — только поля карточки. */
+export const homebrewFeed = (opts: HomebrewFeedQuery = {}) => {
+  const params = new URLSearchParams()
+  for (const [k, v] of Object.entries(opts)) if (v !== undefined && v !== '' && v !== null) params.set(k, String(v))
+  const qs = params.toString()
+  return request<{ items: Homebrew[]; has_more: boolean }>(`/homebrew/feed${qs ? `?${qs}` : ''}`, { auth: 'optional' })
+}
+
+export const likeHomebrew = (id: string, on: boolean) =>
+  request<{ likes: number; liked_by_me: boolean }>(`/homebrew/${encodeURIComponent(id)}/like`, { method: on ? 'POST' : 'DELETE', auth: true })
+
+export const reportHomebrew = (id: string, reason: string) =>
+  request<void>(`/homebrew/${encodeURIComponent(id)}/report`, { method: 'POST', body: { reason }, auth: true })
 
 export const deleteHomebrew = (id: string) => fresh(request<void>(`/homebrew/${encodeURIComponent(id)}`, { method: 'DELETE', auth: true }))
 

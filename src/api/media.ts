@@ -58,3 +58,47 @@ export function originImage(
 export function isFramedArt(src: string | null | undefined): boolean {
   return !!src && !src.includes('/media/')
 }
+
+/* ---------- Галерея Vantage ---------- */
+
+/** Разделы галереи: как entity у сервера */
+export type GalleryEntity =
+  | 'creatures'
+  | 'items'
+  | 'equipment'
+  | 'races'
+  | 'subraces'
+  | 'classes'
+  | 'subclasses'
+  | 'feats'
+  | 'backgrounds'
+  | 'termins'
+  | 'locations'
+  | 'religions'
+  | 'communities'
+  | 'settings'
+  | 'homebrew'
+
+export interface GalleryImage {
+  url: string
+  /** запись, у которой эта картинка */
+  name: string
+  entity: GalleryEntity
+  id: string
+}
+
+/** Картинки каталога (и опубликованного своего — entity=homebrew) с поиском по названию записи */
+export function galleryImages(opts: { q?: string; entity?: GalleryEntity | null; skip?: number; limit?: number } = {}) {
+  const params = new URLSearchParams()
+  if (opts.q?.trim()) params.set('q', opts.q.trim())
+  if (opts.entity) params.set('entity', opts.entity)
+  if (opts.skip) params.set('skip', String(opts.skip))
+  if (opts.limit) params.set('limit', String(opts.limit))
+  const qs = params.toString()
+  return request<{ items: GalleryImage[]; has_more: boolean }>(`/media/gallery${qs ? `?${qs}` : ''}`, { auth: 'optional' })
+}
+
+/** Мои загрузки — то, что я загружал через /media/upload */
+export function myUploads(skip = 0, limit = 60) {
+  return request<{ items: { url: string; created_at: string }[]; has_more: boolean }>(`/media/mine?skip=${skip}&limit=${limit}`, { auth: true })
+}

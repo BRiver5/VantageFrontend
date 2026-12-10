@@ -8,7 +8,7 @@ const TOOLS: { to: string; title: string; text: string; icon: LucideIcon }[] = [
   { to: '/tools/initiative', title: 'Трекер инициативы', text: 'Очередь ходов, хиты и раунды для героев и монстров', icon: ListOrdered },
   { to: '/tools/encounter', title: 'Сложность боя', text: 'Партия против монстров: опыт и сложность по правилам 2014 и 2024', icon: Gauge },
   { to: '/tools/generators', title: 'Генераторы', text: 'Сотни генераторов: имена, существа, места, предметы, НИП и таверны', icon: Dices },
-  { to: '/homebrew', title: 'Свой контент', text: 'Свои монстры, заклинания и магические предметы', icon: FlaskConical },
+  { to: '/homebrew', title: 'Мастерская', text: 'Свои монстры, предметы, книги и миры — и лента сообщества', icon: FlaskConical },
 ]
 
 export default function ToolsPage() {

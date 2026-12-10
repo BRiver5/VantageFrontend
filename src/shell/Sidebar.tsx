@@ -169,11 +169,11 @@ function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => 
       ],
     },
     {
-      title: 'Мастерская',
+      title: 'Для мастера',
       items: [
         { to: '/bestiary', label: 'Бестиарий', hint: 'Монстры и статблоки', icon: Skull },
         { to: '/tools', label: 'Инструменты мастера', hint: 'Инициатива, сложность боя, генераторы', icon: Wrench },
-        { to: '/homebrew', label: 'Свой контент', hint: 'Свои монстры, заклинания, предметы', icon: FlaskConical },
+        { to: '/homebrew', label: 'Мастерская', hint: 'Свои монстры, предметы, книги и миры', icon: FlaskConical },
         { to: '/terms', label: 'Термины', hint: 'Правила и глоссарий', icon: BookMarked },
         { to: '/languages', label: 'Языки', hint: 'Речь, алфавиты, письма', icon: Languages },
       ],

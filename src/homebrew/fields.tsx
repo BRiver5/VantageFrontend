@@ -1,11 +1,12 @@
 /**
  * Поля форм «Своего»: общие для всех видов записей (HomebrewEditPage, OriginForms).
  */
-import { useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useState } from 'react'
+import type { DragEvent, ReactNode } from 'react'
 import { ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-react'
 import { uploadMedia, type HomebrewTrait } from '../api'
 import { Img } from '../media'
+import { ImageGallery } from '../ui/ImageGallery'
 
 export type Setter<T> = (patch: Partial<T>) => void
 
@@ -96,48 +97,102 @@ export function ListText({ label, value, onChange, placeholder }: { label: strin
   )
 }
 
-export function ImagePicker({ value, onChange }: { value: string | null | undefined; onChange: (v: string | null) => void }) {
-  const ref = useRef<HTMLInputElement>(null)
+/**
+ * Картинка записи: клик — галерея Vantage (поиск по всем картинкам сайта, свои загрузки),
+ * файл можно бросить прямо на поле. query — с чего начать поиск (название записи).
+ */
+export function ImagePicker({
+  value,
+  onChange,
+  query,
+  shape = 'square',
+  label = 'Картинка',
+}: {
+  value: string | null | undefined
+  onChange: (v: string | null) => void
+  query?: string
+  /** square — портрет статблока; cover — обложка книги; banner — широкий баннер мира */
+  shape?: 'square' | 'cover' | 'banner'
+  label?: string
+}) {
+  const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [over, setOver] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const drop = async (e: DragEvent) => {
+    e.preventDefault()
+    setOver(false)
+    const f = e.dataTransfer.files?.[0]
+    if (!f) return
+    setBusy(true)
+    setError(null)
+    try {
+      onChange((await uploadMedia(f)).url)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось загрузить')
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
-    <div className="hb-image">
-      <button type="button" className="hb-image-btn" onClick={() => ref.current?.click()} title="Загрузить картинку" disabled={busy}>
-        {busy ? <Loader2 className="it-spin" aria-hidden="true" /> : value ? <Img src={value} alt="" /> : <ImagePlus aria-hidden="true" />}
+    <div className={`hb-image is-${shape}${over ? ' is-over' : ''}`}>
+      <button
+        type="button"
+        className="hb-image-btn"
+        onClick={() => setOpen(true)}
+        title={value ? 'Сменить картинку' : 'Выбрать картинку из галереи или загрузить свою'}
+        disabled={busy}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setOver(true)
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => void drop(e)}
+      >
+        {busy ? (
+          <Loader2 className="it-spin" aria-hidden="true" />
+        ) : value ? (
+          <Img src={value} alt="" />
+        ) : (
+          <span className="hb-image-empty">
+            <ImagePlus aria-hidden="true" />
+            <small>{label}</small>
+          </span>
+        )}
       </button>
       {value && (
         <button type="button" className="it-icon-btn hb-image-clear" onClick={() => onChange(null)} title="Убрать картинку" aria-label="Убрать картинку">
           <X aria-hidden="true" />
         </button>
       )}
-      <input
-        ref={ref}
-        type="file"
-        accept="image/png,image/jpeg,image/gif,image/webp"
-        hidden
-        onChange={async (e) => {
-          const f = e.target.files?.[0]
-          e.target.value = ''
-          if (!f) return
-          setBusy(true)
-          setError(null)
-          try {
-            onChange((await uploadMedia(f)).url)
-          } catch (err) {
-            setError(err instanceof Error ? err.message : 'Не удалось загрузить')
-          } finally {
-            setBusy(false)
-          }
-        }}
-      />
       {error && <small className="hb-image-err">{error}</small>}
+      {open && <ImageGallery value={value} query={query} onPick={onChange} onClose={() => setOpen(false)} />}
     </div>
   )
 }
 
 /** Приёмы статблока: «Многоатака», «Укус»… */
-export function Traits({ title, hint, list, onChange }: { title: string; hint: string; list: HomebrewTrait[]; onChange: (v: HomebrewTrait[]) => void }) {
+export function Traits({
+  title,
+  hint,
+  list,
+  onChange,
+  optional,
+}: {
+  title: string
+  hint: string
+  list: HomebrewTrait[]
+  onChange: (v: HomebrewTrait[]) => void
+  /** пустой раздел свёрнут в кнопку «+ Название»: у большинства монстров реакций и легендарных действий нет */
+  optional?: boolean
+}) {
   const patch = (i: number, p: Partial<HomebrewTrait>) => onChange(list.map((t, k) => (k === i ? { ...t, ...p } : t)))
+  if (optional && !list.length)
+    return (
+      <button type="button" className="hb-add-section" onClick={() => onChange([{ name: '', description: '' }])}>
+        <Plus aria-hidden="true" /> {title}
+      </button>
+    )
   return (
     <Box title={title} wide>
       {list.map((t, i) => (

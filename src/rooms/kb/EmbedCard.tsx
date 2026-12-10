@@ -3,18 +3,19 @@
  * каталога — коротко, в одну карточку. Страницы встраивает Markdown.tsx.
  */
 import { useEffect, useState } from 'react'
-import { Backpack, Dices, Gem, Skull, Sparkles } from 'lucide-react'
+import { Backpack, Dices, FlaskConical, Gem, Skull, Sparkles } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { getCachedEntity, getOne, isPartial } from '../../api/catalog'
 import { Img } from '../../media'
 import type { EmbedKind } from './mdparse'
 import { formatCopper } from './money'
+import { HomebrewEmbed } from '../../homebrew/HomebrewEmbed'
 
 type CatalogKind = Exclude<EmbedKind, 'page'>
 
-const RESOURCE: Record<CatalogKind, string> = { item: 'items', equipment: 'equipment', creature: 'creatures', spell: 'spells', table: '' }
-const ICON: Record<CatalogKind, LucideIcon> = { item: Gem, equipment: Backpack, creature: Skull, spell: Sparkles, table: Dices }
-const LABEL: Record<CatalogKind, string> = { item: 'Предмет', equipment: 'Снаряжение', creature: 'Существо', spell: 'Заклинание', table: 'Таблица' }
+const RESOURCE: Record<CatalogKind, string> = { item: 'items', equipment: 'equipment', creature: 'creatures', spell: 'spells', table: '', homebrew: '' }
+const ICON: Record<CatalogKind, LucideIcon> = { item: Gem, equipment: Backpack, creature: Skull, spell: Sparkles, table: Dices, homebrew: FlaskConical }
+const LABEL: Record<CatalogKind, string> = { item: 'Предмет', equipment: 'Снаряжение', creature: 'Существо', spell: 'Заклинание', table: 'Таблица', homebrew: 'Своё' }
 
 type Row = Record<string, unknown>
 
@@ -73,6 +74,11 @@ function describe(kind: CatalogKind, d: Row): { title: string; facts: string[]; 
 
 /** Карточка каталога по id; table — заглушка до модуля таблиц случайностей */
 export function EmbedCard({ kind, id }: { kind: CatalogKind; id: string }) {
+  if (kind === 'homebrew') return <HomebrewEmbed id={id} />
+  return <CatalogEmbed kind={kind} id={id} />
+}
+
+function CatalogEmbed({ kind, id }: { kind: CatalogKind; id: string }) {
   const resource = RESOURCE[kind]
   const [data, setData] = useState<Row | null>(() => (resource ? getCachedEntity<Row>(resource, id) : null))
   const [failed, setFailed] = useState(false)

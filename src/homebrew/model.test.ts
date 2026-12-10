@@ -151,3 +151,37 @@ describe('toCreature', () => {
     expect(toCreature('a', creature({ challenge_rating: null, proficiency_bonus: null })).proficiency_bonus).toBe(2)
   })
 })
+
+describe('книга и мир', () => {
+  it('книга: пустые названия глав — «Глава N», мир без привязки не хранит его имя', () => {
+    const out = tidy('book', {
+      ...emptyData('book'),
+      name: '  Тени  ',
+      level_range: ' ',
+      setting_id: null,
+      setting_name: 'Старый мир',
+      chapters: [
+        { id: 'a', title: ' Пролог ', body: 'текст' },
+        { id: 'b', title: '', body: '' },
+      ],
+    })
+    expect(out.name).toBe('Тени')
+    expect(out.level_range).toBeNull()
+    expect(out.setting_name).toBeNull()
+    expect(out.chapters.map((c) => c.title)).toEqual(['Пролог', 'Глава 2'])
+  })
+
+  it('мир: теги страниц без пустых, безымянная страница подписана', () => {
+    const out = tidy('setting', { ...emptyData('setting'), name: 'Аэрон', pages: [{ id: 'p', title: '', body: '', tags: ['город', ' ', 'порт '] }] })
+    expect(out.pages[0]).toMatchObject({ title: 'Без названия', tags: ['город', 'порт'] })
+  })
+
+  it('подпись: уровни, мир и число глав; у карточки ленты — счётчик вместо глав', () => {
+    const book = { ...base, kind: 'book' as const, data: { ...emptyData('book'), name: 'Тени', level_range: '1–4', setting_name: 'Аэрон' } }
+    expect(subtitleOf(book)).toBe('уровни 1–4 · Аэрон · 1 глава')
+    const card = { ...base, kind: 'book' as const, data: { name: 'Тени', chapter_count: 5 } as Homebrew['data'] } as Homebrew
+    expect(subtitleOf(card)).toBe('5 глав')
+    const world = { ...base, kind: 'setting' as const, data: { name: 'Аэрон', page_count: 3 } as Homebrew['data'] } as Homebrew
+    expect(subtitleOf(world)).toBe('3 страницы')
+  })
+})

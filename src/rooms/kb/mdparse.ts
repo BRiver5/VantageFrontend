@@ -91,9 +91,10 @@ export type Inline =
  * Виды встраивания. table — место для таблиц случайностей (модуль таблиц):
  * пока рисуется как недоступная карточка.
  */
-export type EmbedKind = 'page' | 'item' | 'equipment' | 'creature' | 'spell' | 'table'
-export const EMBED_KINDS: EmbedKind[] = ['page', 'item', 'equipment', 'creature', 'spell', 'table']
-const EMBED_SRC = String.raw`@Embed\[(page|item|equipment|creature|spell|table):([\w-]{1,64})\]`
+/** homebrew — своя запись «Мастерской» (монстр, предмет…), id — UUID записи */
+export type EmbedKind = 'page' | 'item' | 'equipment' | 'creature' | 'spell' | 'table' | 'homebrew'
+export const EMBED_KINDS: EmbedKind[] = ['page', 'item', 'equipment', 'creature', 'spell', 'table', 'homebrew']
+const EMBED_SRC = String.raw`@Embed\[(page|item|equipment|creature|spell|table|homebrew):([\w-]{1,64})\]`
 const EMBED_ONLY = new RegExp(`^${EMBED_SRC}$`)
 
 export const embedText = (kind: EmbedKind, id: string) => `@Embed[${kind}:${id}]`

@@ -16,7 +16,7 @@ import type {
   HomebrewSubclassData,
 } from '../api'
 import { useBothEditions } from '../characters/useNames'
-import { Area, Box, Check, ImagePicker, ListText, Num, Select, Text, Traits, type Setter } from './fields'
+import { Area, Box, Check, ListText, Num, Select, Text, Traits, type Setter } from './fields'
 import { HERO_ABILITIES, SIZES, SIZE_LABEL, SKILLS } from './model'
 
 const HERO_SIZES = SIZES.filter((s) => s === 'Tiny' || s === 'Small' || s === 'Medium' || s === 'Large') as HomebrewRaceData['size'][]
@@ -65,9 +65,7 @@ export function RaceForm({ d, set }: { d: HomebrewRaceData; set: Setter<Homebrew
     <div className="hb-form">
       <Box title="Основное" wide>
         <div className="hb-head">
-          <ImagePicker value={d.image} onChange={(image) => set({ image })} />
           <div className="hb-grid">
-            <Text label="Название" value={d.name} onChange={(name) => set({ name })} placeholder="Лунный полурослик" wide max={120} />
             <Select label="Размер" value={d.size} options={HERO_SIZES.map((s) => ({ value: s, label: SIZE_LABEL[s] }))} onChange={(size) => set({ size })} />
             <Num label="Скорость, фт." value={d.speed} min={0} max={200} step={5} onChange={(v) => set({ speed: v ?? 30 })} />
             <Num label="Тёмное зрение, фт." value={d.darkvision} min={0} max={300} step={30} onChange={(v) => set({ darkvision: v ?? 0 })} />
@@ -167,9 +165,7 @@ export function SubclassForm({ d, set }: { d: HomebrewSubclassData; set: Setter<
     <div className="hb-form">
       <Box title="Основное" wide>
         <div className="hb-head">
-          <ImagePicker value={d.image} onChange={(image) => set({ image })} />
           <div className="hb-grid">
-            <Text label="Название" value={d.name} onChange={(name) => set({ name })} placeholder="Круг грибов" wide max={120} />
             <Select
               label="Класс"
               value={d.parent_class_id}
@@ -213,9 +209,7 @@ export function FeatForm({ d, set }: { d: HomebrewFeatData; set: Setter<Homebrew
     <div className="hb-form">
       <Box title="Основное" wide>
         <div className="hb-head">
-          <ImagePicker value={d.image} onChange={(image) => set({ image })} />
           <div className="hb-grid">
-            <Text label="Название" value={d.name} onChange={(name) => set({ name })} placeholder="Морская выучка" wide max={120} />
             <Text label="Требование" value={d.prerequisite} onChange={(prerequisite) => set({ prerequisite })} placeholder="Сила 13 или выше" />
             <Num label="Минимальный уровень" value={d.level_required} min={1} max={20} placeholder="любой" onChange={(level_required) => set({ level_required })} />
             <Select
@@ -262,9 +256,7 @@ export function BackgroundForm({ d, set }: { d: HomebrewBackgroundData; set: Set
     <div className="hb-form">
       <Box title="Основное" wide>
         <div className="hb-head">
-          <ImagePicker value={d.image} onChange={(image) => set({ image })} />
           <div className="hb-grid">
-            <Text label="Название" value={d.name} onChange={(name) => set({ name })} placeholder="Лесничий" wide max={120} />
             <ListText label="Инструменты" value={d.tool_proficiencies} onChange={(tool_proficiencies) => set({ tool_proficiencies })} placeholder="Набор травника" />
             <ListText label="Языки" value={d.languages} onChange={(languages) => set({ languages })} placeholder="Сильван" />
           </div>
