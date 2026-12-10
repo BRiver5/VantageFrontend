@@ -182,6 +182,8 @@ describe('книга и мир', () => {
     const card = { ...base, kind: 'book' as const, data: { name: 'Тени', chapter_count: 5 } as Homebrew['data'] } as Homebrew
     expect(subtitleOf(card)).toBe('5 глав')
     const world = { ...base, kind: 'setting' as const, data: { name: 'Аэрон', page_count: 3 } as Homebrew['data'] } as Homebrew
-    expect(subtitleOf(world)).toBe('3 страницы')
+    expect(subtitleOf(world)).toBe('3 статьи')
+    const sorted = { ...base, kind: 'setting' as const, data: { name: 'Аэрон', page_counts: { place: 2, deity: 1 }, event_count: 4 } as Homebrew['data'] } as Homebrew
+    expect(subtitleOf(sorted)).toBe('2 места · 1 божество · 4 события')
   })
 })

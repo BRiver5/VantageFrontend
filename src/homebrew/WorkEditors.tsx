@@ -4,10 +4,10 @@
  * [[ссылки]] между главами/страницами, картинки, карточки каталога и своих записей (вкладка «Своё»).
  */
 import { useEffect, useMemo, useState, type DragEvent } from 'react'
-import { BookOpen, FileText, GripVertical, Plus, Trash2 } from 'lucide-react'
-import { listHomebrew, type HomebrewBookData, type HomebrewChapter, type HomebrewSettingData, type HomebrewWikiPage } from '../api'
+import { BookOpen, GripVertical, Plus, Trash2 } from 'lucide-react'
+import { listHomebrew, type HomebrewBookData, type HomebrewChapter } from '../api'
 import { Editor } from '../rooms/kb/Editor'
-import { Area, ImagePicker, ListText, Text, type Setter } from './fields'
+import { Area, ImagePicker, Text, type Setter } from './fields'
 import { newPartId } from './model'
 
 interface Part {
@@ -176,78 +176,6 @@ export function BookEditor({ d, set }: { d: HomebrewBookData; set: Setter<Homebr
           </div>
         ) : (
           <p className="hb-note">Добавьте первую главу.</p>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/* ---------- мир ---------- */
-
-export function SettingEditor({ d, set }: { d: HomebrewSettingData; set: Setter<HomebrewSettingData> }) {
-  const pages = useMemo(() => d.pages ?? [], [d.pages])
-  const [current, setCurrent] = useState<string | null>(pages[0]?.id ?? null)
-  const [tag, setTag] = useState<string | null>(null)
-  const page = pages.find((p) => p.id === current) ?? null
-  const patch = (id: string, p: Partial<HomebrewWikiPage>) => set({ pages: pages.map((x) => (x.id === id ? { ...x, ...p } : x)) })
-  const titles = useMemo(() => pages.map((p) => p.title).filter(Boolean), [pages])
-  const embedPages = useMemo(() => pages.map((p) => ({ id: p.id, title: p.title })), [pages])
-  const tags = useMemo(() => [...new Set(pages.flatMap((p) => p.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru')), [pages])
-
-  return (
-    <div className="hb-work">
-      <div className="hb-work-about is-world">
-        <Area label="Каков этот мир — пара абзацев для обложки и ленты" value={d.description} onChange={(description) => set({ description })} rows={3} />
-        <ImagePicker value={d.map_image} onChange={(map_image) => set({ map_image })} query={d.name} shape="map" label="Карта мира" />
-      </div>
-
-      {!!tags.length && (
-        <p className="hb-world-tags">
-          <button type="button" className={`hb-tag${!tag ? ' is-on' : ''}`} onClick={() => setTag(null)}>
-            все
-          </button>
-          {tags.map((t) => (
-            <button key={t} type="button" className={`hb-tag${tag === t ? ' is-on' : ''}`} onClick={() => setTag(tag === t ? null : t)}>
-              #{t}
-            </button>
-          ))}
-        </p>
-      )}
-
-      <div className="hb-work-split">
-        <PartList
-          title="Страницы"
-          icon={FileText}
-          parts={pages}
-          current={page?.id ?? null}
-          onPick={setCurrent}
-          onChange={(next) => set({ pages: next })}
-          make={() => ({ id: newPartId(), title: '', body: '', tags: tag ? [tag] : [] })}
-          addLabel="Страница"
-          filter={tag ? (p) => p.tags?.includes(tag) : undefined}
-        />
-        {page ? (
-          <div className="hb-work-page" key={page.id}>
-            <div className="hb-work-page-head">
-              <input
-                className="hb-work-page-title"
-                value={page.title}
-                maxLength={200}
-                autoFocus={!page.title}
-                placeholder="Город, регион, фракция, бог…"
-                aria-label="Название страницы"
-                onChange={(e) => patch(page.id, { title: e.target.value })}
-              />
-              <ImagePicker value={page.image} onChange={(image) => patch(page.id, { image })} query={page.title} shape="art" label="Арт страницы" />
-            </div>
-            <ListText key={`tags-${page.id}`} label="Теги — группы страниц: город, фракция, бог" value={page.tags} onChange={(t) => patch(page.id, { tags: t.map((x) => x.toLowerCase()) })} placeholder="город, побережье" />
-            <Editor value={page.body} onChange={(body) => patch(page.id, { body })} titles={titles} pages={embedPages} />
-            <p className="hb-work-hint">[[Название страницы]] — ссылка на другую страницу мира; несуществующую можно создать позже, ссылка оживёт сама.</p>
-          </div>
-        ) : (
-          <div className="hb-work-page is-empty">
-            <p className="hb-note">Страница мира — это место, народ, фракция или божество. Начните с главного города или региона.</p>
-          </div>
         )}
       </div>
     </div>

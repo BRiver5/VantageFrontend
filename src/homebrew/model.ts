@@ -5,6 +5,7 @@
 import type { Creature, CreatureTrait } from '../api/types'
 import { DEFAULT_SKILLS } from '../types/character'
 import { plural } from '../lib/plural'
+import { worldStats } from './browseText'
 import type {
   AbilityShort,
   Homebrew,
@@ -342,8 +343,15 @@ export function tidy<K extends HomebrewKind>(kind: K, data: HomebrewDataByKind[K
       ...w,
       name: w.name.trim(),
       description: blank(w.description),
+      era: blank(w.era),
       pages: w.pages.map((p) => ({ ...p, title: p.title.trim() || 'Без названия', tags: list(p.tags) })),
+      timeline: (w.timeline ?? []).map((e) => ({ ...e, title: e.title.trim() })),
+      // только для карточек ленты
       page_count: undefined,
+      page_counts: undefined,
+      event_count: undefined,
+      pin_count: undefined,
+      book_count: undefined,
     } as HomebrewDataByKind[K]
   }
   const it = data as HomebrewItemData
@@ -383,11 +391,8 @@ export function subtitleOf(h: Homebrew): string {
       .filter(Boolean)
       .join(' · ')
   }
-  if (h.kind === 'setting') {
-    const d = h.data
-    const n = d.page_count ?? d.pages?.length ?? 0
-    return n ? `${n} ${plural(n, ['страница', 'страницы', 'страниц'])}` : 'Мир'
-  }
+  if (h.kind === 'setting') return worldStats(h).slice(0, 4).join(' · ') || 'Мир'
+
   const d = h.data
   return [d.item_type, d.rarity, d.attunement_required ? 'настройка' : null].filter(Boolean).join(' · ')
 }

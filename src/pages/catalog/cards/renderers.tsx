@@ -203,6 +203,11 @@ export function spellCard(s: Spell, bookMap: BookMap) {
 }
 
 export function creatureCard(c: Creature, bookMap: BookMap) {
+  return creatureCardOf(c, bookMap)
+}
+
+/** Карточка существа; framedArt — картинка с фоном в окне, а не вырезанная фигура (свой монстр) */
+export function creatureCardOf(c: Creature, bookMap: BookMap, framedArt?: boolean) {
   const tier = dangerTier(c.challenge_rating)
   const kind = [sizeRu(c.size), creatureBaseType(c)].filter(Boolean).join(' · ')
   const moves = MOVE_MODES.filter((m) => m.get(c))
@@ -237,7 +242,7 @@ export function creatureCard(c: Creature, bookMap: BookMap) {
             )}
           </span>
         )}
-        <CreaturePortrait src={realImage(c.image_gallery) ?? realImage(c.image_url)} alt={c.name} />
+        <CreaturePortrait src={realImage(c.image_gallery) ?? realImage(c.image_url)} alt={c.name} framedArt={framedArt} />
       </div>
       <div className="class-card-lower">
         <div className="class-card-glow" aria-hidden="true" />

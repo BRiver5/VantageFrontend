@@ -253,13 +253,80 @@ export interface HomebrewBookData {
   chapter_count?: number
 }
 
-/** Страница мира: регион, город, фракция… [[ссылки]] между страницами */
+/** Раздел статьи мира: по нему строится дерево редактора и вкладки страницы мира */
+export type WorldCategory = 'place' | 'people' | 'faction' | 'character' | 'deity' | 'lore' | 'other'
+
+/** Статья мира: регион, город, народ, фракция… [[ссылки]] между статьями */
 export interface HomebrewWikiPage {
   id: string
   title: string
   body: string
   image?: string | null
   tags: string[]
+  category?: WorldCategory
+  /** вложенность: город внутри региона */
+  parent_id?: string | null
+}
+
+/** Событие хронологии мира */
+export interface HomebrewTimelineEvent {
+  id: string
+  year: number
+  title: string
+  body: string
+  page_id?: string | null
+}
+
+export type MapPinIcon = 'capital' | 'city' | 'town' | 'castle' | 'ruin' | 'dungeon' | 'temple' | 'port' | 'camp' | 'poi'
+
+/** Координаты на карте — доли ширины и высоты (0…1) */
+export interface HomebrewMapPin {
+  id: string
+  x: number
+  y: number
+  label: string
+  icon: MapPinIcon
+  page_id?: string | null
+}
+
+export type MapLabelStyle = 'realm' | 'region' | 'sea' | 'mountains' | 'forest' | 'city'
+
+export interface HomebrewMapLabel {
+  id: string
+  x: number
+  y: number
+  text: string
+  style: MapLabelStyle
+  /** множитель размера шрифта */
+  size: number
+  /** наклон в градусах */
+  angle: number
+  /** изгиб дугой: 0 — прямо, ±1 — сильно */
+  curve?: number
+}
+
+export interface HomebrewMapLine {
+  id: string
+  kind: 'river' | 'road' | 'border'
+  width: number
+  points: [number, number][]
+}
+
+/**
+ * Карта мира. Нарисованная: layers — PNG-маски кистей (RGB: [0] суша, горы, лес;
+ * [1] пустыня, снег, болото), image — готовая картинка. Загруженная — только image.
+ */
+export interface HomebrewWorldMap {
+  width: number
+  height: number
+  layers: string[]
+  image?: string | null
+  style: 'painted' | 'parchment'
+  seed: number
+  roughness: number
+  pins: HomebrewMapPin[]
+  labels: HomebrewMapLabel[]
+  lines: HomebrewMapLine[]
 }
 
 export interface HomebrewSettingData {
@@ -267,10 +334,19 @@ export interface HomebrewSettingData {
   description?: string | null
   /** баннер */
   image?: string | null
+  /** старое поле: загруженная картинка карты (новое — map.image) */
   map_image?: string | null
+  map?: HomebrewWorldMap | null
   pages: HomebrewWikiPage[]
-  /** только в карточках ленты: страниц всего */
+  /** летоисчисление: «ЛД», «год Долин» */
+  era?: string | null
+  timeline?: HomebrewTimelineEvent[]
+  /** только в карточках ленты */
   page_count?: number
+  page_counts?: Partial<Record<WorldCategory, number>>
+  event_count?: number
+  pin_count?: number
+  book_count?: number
 }
 
 export interface HomebrewDataByKind {
@@ -376,7 +452,8 @@ export const updateHomebrew = (id: string, patch: HomebrewPatch) =>
 export type HomebrewFeedSort = 'new' | 'top'
 
 export interface HomebrewFeedQuery {
-  kind?: HomebrewKind
+  /** один вид или несколько («Для героев»: расы, подклассы, черты, предыстории) */
+  kind?: HomebrewKind | readonly HomebrewKind[]
   q?: string
   tag?: string
   sort?: HomebrewFeedSort
@@ -389,7 +466,11 @@ export interface HomebrewFeedQuery {
 /** Лента «Сообщество»: опубликованное всеми мастерами. Данные — только поля карточки. */
 export const homebrewFeed = (opts: HomebrewFeedQuery = {}) => {
   const params = new URLSearchParams()
-  for (const [k, v] of Object.entries(opts)) if (v !== undefined && v !== '' && v !== null) params.set(k, String(v))
+  for (const [k, v] of Object.entries(opts)) {
+    if (v === undefined || v === '' || v === null) continue
+    if (Array.isArray(v)) for (const x of v) params.append(k, String(x))
+    else params.set(k, String(v))
+  }
   const qs = params.toString()
   return request<{ items: Homebrew[]; has_more: boolean }>(`/homebrew/feed${qs ? `?${qs}` : ''}`, { auth: 'optional' })
 }

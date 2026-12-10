@@ -5,7 +5,7 @@
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, ChevronLeft, ChevronRight, Map as MapIcon } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight } from 'lucide-react'
 import type {
   Homebrew,
   HomebrewBackgroundData,
@@ -14,13 +14,14 @@ import type {
   HomebrewFeatData,
   HomebrewItemData,
   HomebrewRaceData,
-  HomebrewSettingData,
   HomebrewSpellData,
   HomebrewSubclassData,
   HomebrewTrait,
 } from '../api'
 import { Img } from '../media'
-import { MarkdownBody, type PageLookup } from '../rooms/kb/Markdown'
+import { MarkdownBody } from '../rooms/kb/Markdown'
+import { WorldView } from './world/WorldView'
+import { lookupOf, same } from './lookup'
 import { ABILITIES, SIZE_LABEL, abilityMod, crLabel, heroAbilityLabel, proficiencyForCr, signed, skillLabel } from './model'
 
 /** Тело записи по её виду */
@@ -43,7 +44,7 @@ export function HomebrewBody({ h }: { h: Homebrew }) {
     case 'book':
       return <BookBlock d={h.data} />
     case 'setting':
-      return <SettingBlock d={h.data} />
+      return <WorldView h={h} />
   }
 }
 
@@ -337,21 +338,6 @@ function BackgroundBlock({ d }: { d: HomebrewBackgroundData }) {
 
 /* ---------- книга и мир ---------- */
 
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
-
-/** Главы или страницы как «страницы» базы знаний: [[ссылки]] и ![[встраивания]] между ними */
-function lookupOf(parts: { id: string; title: string; body: string }[]): PageLookup {
-  return {
-    has: (t) => parts.some((p) => same(p.title, t)),
-    body: (t) => parts.find((p) => same(p.title, t))?.body ?? null,
-    titles: parts.map((p) => p.title),
-    byId: (id) => {
-      const p = parts.find((x) => x.id === id)
-      return p ? { title: p.title, body: p.body } : null
-    },
-  }
-}
-
 export function BookBlock({ d }: { d: HomebrewBookData }) {
   const chapters = useMemo(() => d.chapters ?? [], [d.chapters])
   const [at, setAt] = useState(0)
@@ -412,112 +398,6 @@ export function BookBlock({ d }: { d: HomebrewBookData }) {
             </footer>
           </section>
         </div>
-      )}
-    </article>
-  )
-}
-
-export function SettingBlock({ d }: { d: HomebrewSettingData }) {
-  const pages = useMemo(() => d.pages ?? [], [d.pages])
-  const [openId, setOpenId] = useState<string | null>(null)
-  const [tag, setTag] = useState<string | null>(null)
-  const lookup = useMemo(() => lookupOf(pages), [pages])
-  const page = pages.find((p) => p.id === openId) ?? null
-  const tags = useMemo(() => [...new Set(pages.flatMap((p) => p.tags ?? []))].sort((a, b) => a.localeCompare(b, 'ru')), [pages])
-  const shown = tag ? pages.filter((p) => p.tags?.includes(tag)) : pages
-  const openTitle = (title: string) => {
-    const p = pages.find((x) => same(x.title, title))
-    if (p) setOpenId(p.id)
-  }
-  const backlinks = page ? pages.filter((p) => p.id !== page.id && p.body.toLowerCase().includes(`[[${page.title.toLowerCase()}`)) : []
-
-  if (page)
-    return (
-      <article className="hb-world">
-        <button type="button" className="back-link hb-world-back" onClick={() => setOpenId(null)}>
-          <ChevronLeft aria-hidden="true" /> Весь мир
-        </button>
-        <div className="hb-world-page">
-          {page.image && <Img className="hb-book-art" src={page.image} alt="" />}
-          <h2 className="hb-book-title">{page.title}</h2>
-          {!!page.tags?.length && (
-            <p className="hb-world-tags">
-              {page.tags.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className="hb-tag"
-                  onClick={() => {
-                    setTag(t)
-                    setOpenId(null)
-                  }}
-                >
-                  #{t}
-                </button>
-              ))}
-            </p>
-          )}
-          <div className="kb-page hb-md">
-            <MarkdownBody src={page.body} pages={lookup} onOpen={openTitle} onTag={setTag} linkHint={(p, exists) => (exists ? `Страница «${p}»` : `Страницы «${p}» пока нет`)} />
-          </div>
-          {!!backlinks.length && (
-            <footer className="hb-world-back-links">
-              <b>Упоминается на страницах:</b>{' '}
-              {backlinks.map((p, k) => (
-                <span key={p.id}>
-                  {k > 0 && ', '}
-                  <button type="button" className="hb-link" onClick={() => setOpenId(p.id)}>
-                    {p.title}
-                  </button>
-                </span>
-              ))}
-            </footer>
-          )}
-        </div>
-      </article>
-    )
-
-  return (
-    <article className="hb-world">
-      {d.description && (
-        <div className="hb-book-lead">
-          <Para text={d.description} />
-        </div>
-      )}
-      {d.map_image && (
-        <figure className="hb-world-map">
-          <Img src={d.map_image} alt="Карта мира" />
-          <figcaption>
-            <MapIcon aria-hidden="true" /> Карта
-          </figcaption>
-        </figure>
-      )}
-      {!!tags.length && (
-        <p className="hb-world-tags">
-          <button type="button" className={`hb-tag${!tag ? ' is-on' : ''}`} onClick={() => setTag(null)}>
-            все
-          </button>
-          {tags.map((t) => (
-            <button key={t} type="button" className={`hb-tag${tag === t ? ' is-on' : ''}`} onClick={() => setTag(tag === t ? null : t)}>
-              #{t}
-            </button>
-          ))}
-        </p>
-      )}
-      {!pages.length ? (
-        <p className="hb-note">В мире пока нет страниц.</p>
-      ) : (
-        <ul className="hb-world-grid">
-          {shown.map((p) => (
-            <li key={p.id}>
-              <button type="button" className="hb-world-card" onClick={() => setOpenId(p.id)}>
-                {p.image ? <Img src={p.image} alt="" loading="lazy" /> : <span className="hb-world-card-blank" aria-hidden="true" />}
-                <b>{p.title}</b>
-                {!!p.tags?.length && <small>{p.tags.map((t) => `#${t}`).join(' ')}</small>}
-              </button>
-            </li>
-          ))}
-        </ul>
       )}
     </article>
   )

@@ -29,7 +29,8 @@ import {
 } from '../api'
 import { Area, Box, Check as CheckField, ImagePicker, ListText, Num, Select, Text, Traits, type Setter } from './fields'
 import { BackgroundForm, FeatForm, RaceForm, SubclassForm } from './OriginForms'
-import { BookEditor, SettingEditor } from './WorkEditors'
+import { BookEditor } from './WorkEditors'
+import { WorldEditor } from './world/WorldEditor'
 import { KIND_ICON } from './kinds'
 import {
   ABILITIES,
@@ -232,7 +233,11 @@ export default function HomebrewEditPage() {
       {!data && !error && <p className="it-note">Загружаем…</p>}
       {error && !data && <p className="fav-note is-error" role="alert">{error}</p>}
 
-      {data && kind && (
+      {data && kind === 'setting' && (
+        <WorldEditor d={data as HomebrewSettingData} set={set} worldId={saved?.id ?? null} nameHint={NAME_HINT.setting} needsName={status === 'needs-name'} />
+      )}
+
+      {data && kind && kind !== 'setting' && (
         <div className={`hb-edit-grid${preview ? ' show-preview' : ''}`}>
           <div className="hb-edit-main">
             <header className={`hb-edit-head is-${kind}`}>
@@ -240,8 +245,8 @@ export default function HomebrewEditPage() {
                 value={data.image}
                 onChange={(image) => set({ image })}
                 query={data.name}
-                shape={kind === 'setting' ? 'banner' : kind === 'book' ? 'cover' : 'square'}
-                label={kind === 'setting' ? 'Баннер мира' : kind === 'book' ? 'Обложка' : 'Картинка'}
+                shape={kind === 'book' ? 'cover' : 'square'}
+                label={kind === 'book' ? 'Обложка' : 'Картинка'}
               />
               <div className="hb-edit-title">
                 <span className="hb-edit-kind">
@@ -269,7 +274,6 @@ export default function HomebrewEditPage() {
             {kind === 'feat' && <FeatForm d={data as HomebrewFeatData} set={set} />}
             {kind === 'background' && <BackgroundForm d={data as HomebrewBackgroundData} set={set} />}
             {kind === 'book' && <BookEditor d={data as HomebrewBookData} set={set} />}
-            {kind === 'setting' && <SettingEditor d={data as HomebrewSettingData} set={set} />}
           </div>
           {!big && previewItem && (
             <aside className="hb-edit-preview" aria-label="Превью">

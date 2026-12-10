@@ -1,14 +1,14 @@
 /**
  * Мастерская: /homebrew — свой контент мастера и лента сообщества.
  *
- * Мои — всё своё: монстры, предметы, заклинания, расы, подклассы, черты, предыстории, книги и миры.
- * Опубликованные — своё, что видят все. Сообщество — опубликованное всеми мастерами.
- * Создать — одна кнопка (и клавиша N); действия над записью — на карточке при наведении.
- * Вкладка, вид, тег и сортировка — в адресе (?tab=community&kind=creature&tag=нежить&sort=top).
+ * Сообщество: по умолчанию — лента постов (кто что выложил), разделы — те же записи в своём
+ * виде: миры баннерами, книги обложками, монстры, заклинания и предметы — карточками справочника.
+ * Моё: всё своё полками по разделам. Действия над записью — в меню «⋯» на карточке.
+ * Раздел, тег и сортировка — в адресе (?tab=mine&s=creature&tag=нежить&sort=top).
  */
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Anvil, Copy, FlaskConical, Globe, Heart, Link2, Loader2, LogIn, Pencil, Plus, Search, ServerCrash, Swords, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowRight, FlaskConical, Globe, Loader2, LogIn, Search, ServerCrash, Undo2, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import {
   ApiError,
@@ -22,24 +22,33 @@ import {
   type HomebrewFeedSort,
   type HomebrewKind,
 } from '../api'
-import { imageVariant } from '../api/media'
-import { Img } from '../media'
-import { plural } from '../lib/plural'
-import { FavoriteStar } from '../favorites/FavoriteStar'
 import { addToTracker } from '../tools/trackerBridge'
-import { CardFrame, DiamondRule, OrnateTitle, Sigil } from '../ui/Ornate'
+import { OrnateTitle } from '../ui/Ornate'
 import { CreateMenu, ForgeDeck } from './CreateMenu'
-import { KIND_ICON, KIND_SHORT } from './kinds'
-import { HOMEBREW_KINDS, KIND_LABEL, homebrewLink, isHomebrewKind, newPath, subtitleOf, toCreature } from './model'
-import { LikeButton, PublishDialog } from './publish'
+import { FeedPost, HbSlot, type CardActions } from './browse'
+import { KIND_LABEL, homebrewLink, isHomebrewKind, newPath, toCreature } from './model'
+import { PublishDialog } from './publish'
 
-type Tab = 'mine' | 'published' | 'community'
-const TABS: { value: Tab; label: string }[] = [
-  { value: 'mine', label: 'Мои' },
-  { value: 'published', label: 'Опубликованные' },
-  { value: 'community', label: 'Сообщество' },
+export type { CardActions } from './browse'
+
+type Scope = 'community' | 'mine'
+type SectionId = 'feed' | 'all' | 'setting' | 'book' | 'creature' | 'spell' | 'item' | 'hero'
+interface Section {
+  id: SectionId
+  label: string
+  kinds?: readonly HomebrewKind[]
+}
+const HERO_KINDS = ['race', 'subclass', 'feat', 'background'] as const
+const SECTIONS: Section[] = [
+  { id: 'setting', label: 'Миры', kinds: ['setting'] },
+  { id: 'book', label: 'Книги', kinds: ['book'] },
+  { id: 'creature', label: 'Бестиарий', kinds: ['creature'] },
+  { id: 'spell', label: 'Заклинания', kinds: ['spell'] },
+  { id: 'item', label: 'Предметы', kinds: ['item'] },
+  { id: 'hero', label: 'Для героев', kinds: HERO_KINDS },
 ]
-const isTab = (v: string | null): v is Tab => v === 'mine' || v === 'published' || v === 'community'
+const sectionOf = (k: HomebrewKind): SectionId => (HERO_KINDS as readonly string[]).includes(k) ? 'hero' : (k as SectionId)
+const SECTION_IDS = new Set<string>(['feed', 'all', ...SECTIONS.map((s) => s.id)])
 
 const NO_API = 'Сервер ещё не обновлён — раздел заработает после выкладки.'
 const errorText = (e: unknown) =>
@@ -58,9 +67,12 @@ export default function HomebrewPage() {
   const { user, ready } = useAuth()
   const [params, setParams] = useSearchParams()
   const tabParam = params.get('tab')
-  const tab: Tab = user ? (isTab(tabParam) ? tabParam : 'mine') : 'community'
+  const scope: Scope = user && (tabParam === 'mine' || tabParam === 'published' || (!tabParam && !params.get('s'))) ? 'mine' : 'community'
+  // старые ссылки: ?kind=creature, ?tab=published
   const kindParam = params.get('kind')
-  const kind: HomebrewKind | null = isHomebrewKind(kindParam) ? kindParam : null
+  const sParam = params.get('s') ?? (isHomebrewKind(kindParam) ? sectionOf(kindParam) : null)
+  const section: SectionId = sParam && SECTION_IDS.has(sParam) && !(scope === 'mine' && sParam === 'feed') && !(scope === 'community' && sParam === 'all') ? (sParam as SectionId) : scope === 'mine' ? 'all' : 'feed'
+  const onlyPublished = scope === 'mine' && (tabParam === 'published' || params.get('pub') === '1')
   const tag = params.get('tag') || null
   const sort: HomebrewFeedSort = params.get('sort') === 'top' ? 'top' : 'new'
   const [q, setQ] = useState('')
@@ -68,10 +80,17 @@ export default function HomebrewPage() {
 
   const setParam = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
+    next.delete('kind')
     for (const [k, v] of Object.entries(patch)) {
       if (v) next.set(k, v)
       else next.delete(k)
     }
+    setParams(next, { replace: true })
+  }
+  const go = (nextScope: Scope, s: SectionId | null) => {
+    const next = new URLSearchParams()
+    next.set('tab', nextScope)
+    if (s && s !== 'feed' && s !== 'all') next.set('s', s)
     setParams(next, { replace: true })
   }
 
@@ -85,41 +104,22 @@ export default function HomebrewPage() {
 
   return (
     <section className="hb-page ws">
-      <OrnateTitle className="ws-title" sub="Свои монстры, предметы, книги и миры — для стола, героев и сообщества">
-        Мастерская
-      </OrnateTitle>
+      <OrnateTitle className="ws-title">Мастерская</OrnateTitle>
 
       <div className="ws-bar">
-        {user && (
-          <nav className="o-tabs ws-tabs" role="tablist" aria-label="Что показать" data-tour="ws-tabs">
-            {TABS.map((t) => (
-              <button
-                key={t.value}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.value}
-                className={`o-tab${tab === t.value ? ' is-on' : ''}`}
-                onClick={() =>
-                  setParam({
-                    tab: t.value === 'mine' ? null : t.value,
-                    tag: null,
-                  })
-                }
-              >
-                {t.value === 'community' && <Globe aria-hidden="true" />}
-                {t.label}
-              </button>
-            ))}
-          </nav>
-        )}
+        <nav className="o-tabs ws-tabs" role="tablist" aria-label="Чьё" data-tour="ws-tabs">
+          <button type="button" role="tab" aria-selected={scope === 'community'} className={`o-tab${scope === 'community' ? ' is-on' : ''}`} onClick={() => go('community', null)}>
+            <Globe aria-hidden="true" /> Сообщество
+          </button>
+          {user && (
+            <button type="button" role="tab" aria-selected={scope === 'mine'} className={`o-tab${scope === 'mine' ? ' is-on' : ''}`} onClick={() => go('mine', null)}>
+              Моё
+            </button>
+          )}
+        </nav>
         <label className="o-search ws-search">
           <Search aria-hidden="true" />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={tab === 'community' ? 'Найти в сообществе…' : 'Найти у себя…'}
-            aria-label="Поиск по названию"
-          />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={scope === 'community' ? 'Найти в сообществе…' : 'Найти у себя…'} aria-label="Поиск по названию" />
           {q && (
             <button type="button" onClick={() => setQ('')} aria-label="Очистить поиск">
               <X aria-hidden="true" />
@@ -135,10 +135,34 @@ export default function HomebrewPage() {
         )}
       </div>
 
-      {tab === 'community' ? (
-        <CommunityFeed q={q} kind={kind} tag={tag} sort={sort} setParam={setParam} onToast={setToast} />
+      <nav className="ws-sections" aria-label="Раздел">
+        {[{ id: scope === 'mine' ? 'all' : 'feed', label: scope === 'mine' ? 'Всё' : 'Лента' } as Section, ...SECTIONS].map((s) => (
+          <button key={s.id} type="button" className={section === s.id ? 'is-on' : undefined} aria-current={section === s.id ? 'page' : undefined} onClick={() => go(scope, s.id)}>
+            {s.label}
+          </button>
+        ))}
+        <span className="ws-sections-end">
+          {scope === 'community' ? (
+            <button type="button" className="ws-sort" onClick={() => setParam({ sort: sort === 'top' ? null : 'top' })} title="Порядок">
+              {sort === 'top' ? 'Сначала популярные' : 'Сначала новые'}
+            </button>
+          ) : (
+            <label className="ws-check">
+              <input type="checkbox" checked={onlyPublished} onChange={(e) => setParam({ pub: e.target.checked ? '1' : null, tab: 'mine' })} /> только опубликованное
+            </label>
+          )}
+          {tag && (
+            <button type="button" className="ws-sort" onClick={() => setParam({ tag: null })} title="Убрать фильтр по тегу">
+              #{tag} <X aria-hidden="true" />
+            </button>
+          )}
+        </span>
+      </nav>
+
+      {scope === 'community' ? (
+        <CommunityView q={q} section={section} tag={tag} sort={sort} onToast={setToast} />
       ) : (
-        <MyLibrary q={q} kind={kind} published={tab === 'published'} setParam={setParam} onToast={setToast} />
+        <MyLibrary q={q} section={section} published={onlyPublished} onToast={setToast} onSection={(s) => go('mine', s)} />
       )}
 
       {toast && (
@@ -161,92 +185,105 @@ export default function HomebrewPage() {
   )
 }
 
-/* ---------- колонка разделов: виды с артом последней записи ---------- */
+/* ---------- раскладка раздела: каждый вид — в своём виде ---------- */
 
-interface RailEntry {
-  kind: HomebrewKind | null
-  count?: number
-  art?: string | null
-}
-
-/**
- * Разделы слева, как список испытаний: у каждого — арт свежей записи этого вида, знак, число.
- * Пустой вид в «Моих» — приглашение: клик сразу создаёт запись этого вида.
- */
-function KindRail({
-  entries,
-  kind,
-  onPick,
-  purse,
-}: {
-  entries: RailEntry[]
-  kind: HomebrewKind | null
-  onPick: (k: HomebrewKind | null) => void
-  purse?: { total: number; published: number; likes: number }
-}) {
-  const navigate = useNavigate()
-  return (
-    <aside className="ws-rail">
-      {purse && (
-        <p className="ws-purse">
-          <span title="Записей в Мастерской">
-            <Anvil aria-hidden="true" /> {purse.total}
-          </span>
-          <span title="Опубликовано">
-            <Globe aria-hidden="true" /> {purse.published}
-          </span>
-          <span title="Отметок «нравится»">
-            <Heart aria-hidden="true" /> {purse.likes}
-          </span>
-        </p>
-      )}
-      <nav className="ws-rail-list" aria-label="Вид записей">
-        {entries.map((e) => {
-          const k = e.kind
-          const on = kind === k
-          const empty = e.count === 0 && k !== null
-          const Icon = k ? KIND_ICON[k] : Anvil
+function SectionGrid({ section, items, actions }: { section: SectionId; items: Homebrew[]; actions?: CardActions }) {
+  if (section === 'setting')
+    return (
+      <ul className="hb-worlds">
+        {items.map((h) => (
+          <li key={h.id}>
+            <HbSlot h={h} actions={actions} />
+          </li>
+        ))}
+      </ul>
+    )
+  if (section === 'book')
+    return (
+      <ul className="hb-books">
+        {items.map((h) => (
+          <li key={h.id}>
+            <HbSlot h={h} actions={actions} />
+          </li>
+        ))}
+      </ul>
+    )
+  if (section === 'hero')
+    return (
+      <>
+        {HERO_KINDS.map((k) => {
+          const list = items.filter((h) => h.kind === k)
+          if (!list.length) return null
           return (
-            <button
-              key={k ?? 'all'}
-              type="button"
-              className={`ws-rail-item is-${k ?? 'all'}${on ? ' is-on' : ''}${empty ? ' is-empty' : ''}`}
-              aria-pressed={on}
-              title={empty && k ? KIND_LABEL[k].new : undefined}
-              onClick={() => (empty && k ? navigate(newPath(k)) : onPick(on ? null : k))}
-            >
-              {e.art && <Img className="ws-rail-art" src={imageVariant(e.art, 'low')} alt="" loading="lazy" />}
-              <Sigil icon={Icon} size={30} />
-              <span className="ws-rail-label">{k ? (k === 'item' ? 'Предметы' : KIND_LABEL[k].many) : 'Всё'}</span>
-              {e.count != null && <span className="ws-rail-count">{empty ? <Plus aria-label="Создать" /> : e.count}</span>}
-            </button>
+            <section key={k} className="ws-group">
+              <h3 className="ws-group-title">{KIND_LABEL[k].many}</h3>
+              <div className="card-grid ws-card-grid">
+                {list.map((h) => (
+                  <HbSlot key={h.id} h={h} actions={actions} />
+                ))}
+              </div>
+            </section>
           )
         })}
-      </nav>
-    </aside>
+      </>
+    )
+  return (
+    <div className={`card-grid ws-card-grid is-${section}`}>
+      {items.map((h) => (
+        <HbSlot key={h.id} h={h} actions={actions} />
+      ))}
+    </div>
   )
+}
+
+function useTakeAndTrack(onToast: (t: Toast) => void): CardActions {
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  return {
+    onTake: user
+      ? async (h) => {
+          try {
+            const mine = await copyHomebrew(h.id)
+            onToast({ text: `«${h.name}» теперь и в вашей Мастерской` })
+            navigate(`/homebrew/${mine.id}`)
+          } catch (e) {
+            onToast({ text: errorText(e) })
+          }
+        }
+      : undefined,
+    onTracker: async (h) => {
+      try {
+        const full = await getHomebrew(h.id)
+        if (full.kind === 'creature') addToTracker([toCreature(full.id, full.data)])
+        onToast({ text: `«${h.name}» в трекере инициативы` })
+      } catch (e) {
+        onToast({ text: errorText(e) })
+      }
+    },
+  }
 }
 
 /* ---------- моё ---------- */
 
 function MyLibrary({
   q,
-  kind,
+  section,
   published,
-  setParam,
   onToast,
+  onSection,
 }: {
   q: string
-  kind: HomebrewKind | null
+  section: SectionId
   published: boolean
-  setParam: (p: Record<string, string | null>) => void
   onToast: (t: Toast) => void
+  onSection: (s: SectionId) => void
 }) {
   const { user } = useAuth()
   const [items, setItems] = useState<Homebrew[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [publishing, setPublishing] = useState<Homebrew | null>(null)
   const pendingDelete = useRef(new Map<string, number>())
+  const track = useTakeAndTrack(onToast)
 
   const userId = user?.id ?? null
   useEffect(() => {
@@ -273,29 +310,21 @@ function MyLibrary({
     }
   }, [])
 
-  const base = useMemo(() => (items ?? []).filter((h) => !published || h.visibility === 'public'), [items, published])
-  const counts = useMemo(() => {
-    const c: Partial<Record<HomebrewKind, number>> = {}
-    for (const h of base) c[h.kind] = (c[h.kind] ?? 0) + 1
-    return c
-  }, [base])
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase()
-    return base.filter((h) => (!kind || h.kind === kind) && (!needle || h.name.toLowerCase().includes(needle)))
-  }, [base, kind, q])
+    return (items ?? []).filter((h) => (!published || h.visibility === 'public') && (!needle || h.name.toLowerCase().includes(needle)))
+  }, [items, published, q])
 
   const replace = (next: Homebrew) =>
-    setItems((list) => list?.map((h) => (h.id === next.id ? ({ ...next, data: { ...h.data, ...pickCard(next) } } as Homebrew) : h)) ?? null)
+    setItems((list) => list?.map((h) => (h.id === next.id ? ({ ...next, data: { ...h.data, name: next.data.name, image: next.data.image ?? null } } as Homebrew) : h)) ?? null)
 
   const actions: CardActions = {
+    onTracker: track.onTracker,
     onPublish: (h) => setPublishing(h),
     onUnpublish: async (h) => {
       try {
         replace(await updateHomebrew(h.id, { visibility: 'private' }))
-        onToast({
-          text: `«${h.name}» снята с публикации`,
-          undo: () => void updateHomebrew(h.id, { visibility: 'public' }).then(replace),
-        })
+        onToast({ text: `«${h.name}» снята с публикации`, undo: () => void updateHomebrew(h.id, { visibility: 'public' }).then(replace) })
       } catch (e) {
         onToast({ text: errorText(e) })
       }
@@ -304,9 +333,7 @@ function MyLibrary({
       try {
         if (h.visibility === 'private') replace(await updateHomebrew(h.id, { visibility: 'link' }))
         await navigator.clipboard?.writeText(homebrewLink(h.id))
-        onToast({
-          text: h.visibility === 'private' ? 'Доступ по ссылке открыт — ссылка скопирована' : 'Ссылка скопирована',
-        })
+        onToast({ text: h.visibility === 'private' ? 'Доступ по ссылке открыт — ссылка скопирована' : 'Ссылка скопирована' })
       } catch (e) {
         onToast({ text: errorText(e) })
       }
@@ -316,15 +343,6 @@ function MyLibrary({
         const copy = await copyHomebrew(h.id)
         setItems((list) => (list ? [copy, ...list] : list))
         onToast({ text: `Копия «${h.name}» готова` })
-      } catch (e) {
-        onToast({ text: errorText(e) })
-      }
-    },
-    onTracker: async (h) => {
-      try {
-        const full = await getHomebrew(h.id)
-        if (full.kind === 'creature') addToTracker([toCreature(full.id, full.data)])
-        onToast({ text: `«${h.name}» в трекере инициативы` })
       } catch (e) {
         onToast({ text: errorText(e) })
       }
@@ -365,74 +383,74 @@ function MyLibrary({
     )
   if (!items.length) return <QuickStart />
 
-  const artOf = (k: HomebrewKind | null) => base.find((h) => (!k || h.kind === k) && h.data.image)?.data.image ?? null
-  const entries: RailEntry[] = [
-    { kind: null, count: base.length, art: artOf(null) },
-    ...HOMEBREW_KINDS.filter((k) => !published || counts[k]).map((k) => ({
-      kind: k,
-      count: counts[k] ?? 0,
-      art: artOf(k),
-    })),
-  ]
-  const purse = {
-    total: items.length,
-    published: items.filter((h) => h.visibility === 'public').length,
-    likes: items.reduce((n, h) => n + (h.likes ?? 0), 0),
-  }
-  return (
-    <div className="ws-body">
-      <KindRail entries={entries} kind={kind} onPick={(k) => setParam({ kind: k })} purse={purse} />
-      <div className="ws-main">
-        <p className="ws-count">
-          {kind ? KIND_LABEL[kind].many : published ? 'Опубликованное' : 'Все записи'} · {shown.length} {plural(shown.length, ['запись', 'записи', 'записей'])}
-        </p>
-        {!shown.length ? (
-          <div className="it-empty">
-            <FlaskConical aria-hidden="true" />
-            <p>
-              {q.trim()
-                ? `По запросу «${q.trim()}» ничего не нашлось.`
-                : published
-                  ? 'Опубликованного пока нет. Откройте запись и выберите «Опубликовано» — её увидят все мастера.'
-                  : 'Здесь пусто.'}
-            </p>
-            {kind && !q.trim() && (
-              <Link to={newPath(kind)} className="cs-btn">
-                {KIND_LABEL[kind].new}
-              </Link>
-            )}
-          </div>
-        ) : (
-          <ul className="ws-grid">
-            {shown.map((h) => (
-              <li key={h.id}>
-                <HomebrewCard h={h} actions={actions} />
-              </li>
-            ))}
-          </ul>
-        )}
-        {publishing && (
-          <PublishDialog
-            h={publishing}
-            onClose={() => setPublishing(null)}
-            onDone={(next) => {
-              replace(next)
-              onToast({
-                text: `«${next.name}» опубликована — она в ленте «Сообщество»`,
-              })
-            }}
-          />
-        )}
+  const dialog = publishing && (
+    <PublishDialog
+      h={publishing}
+      onClose={() => setPublishing(null)}
+      onDone={(next) => {
+        replace(next)
+        onToast({ text: `«${next.name}» опубликована — она в ленте сообщества` })
+      }}
+    />
+  )
+
+  if (section === 'all') {
+    const shelves = SECTIONS.map((s) => ({ s, list: shown.filter((h) => s.kinds!.includes(h.kind)) })).filter((x) => x.list.length)
+    return (
+      <div className="ws-shelves">
+        {!shelves.length && <Empty text={q.trim() ? `По запросу «${q.trim()}» ничего не нашлось.` : 'Опубликованного пока нет: откройте запись и опубликуйте её.'} />}
+        {shelves.map(({ s, list }) => {
+          const cap = s.id === 'setting' ? 2 : s.id === 'book' ? 6 : 4
+          return (
+            <section key={s.id} className="ws-shelf">
+              <header className="ws-shelf-head">
+                <h2>{s.label}</h2>
+                <span>{list.length}</span>
+                {list.length > cap && (
+                  <button type="button" onClick={() => onSection(s.id)}>
+                    все <ArrowRight aria-hidden="true" />
+                  </button>
+                )}
+              </header>
+              <SectionGrid section={s.id} items={list.slice(0, cap)} actions={actions} />
+            </section>
+          )
+        })}
+        {dialog}
       </div>
+    )
+  }
+
+  const kinds = SECTIONS.find((s) => s.id === section)?.kinds ?? []
+  const list = shown.filter((h) => kinds.includes(h.kind))
+  return (
+    <div className="ws-section">
+      {list.length ? (
+        <SectionGrid section={section} items={list} actions={actions} />
+      ) : (
+        <Empty text={q.trim() ? `По запросу «${q.trim()}» ничего не нашлось.` : 'Здесь пока пусто.'}>
+          {!q.trim() &&
+            kinds.map((k) => (
+              <Link key={k} to={newPath(k)} className="cs-btn cs-btn--ghost">
+                {KIND_LABEL[k].new}
+              </Link>
+            ))}
+        </Empty>
+      )}
+      {dialog}
     </div>
   )
 }
 
-/** Ответ правки отдаёт данные целиком — в списке держим только поля карточки */
-const pickCard = (h: Homebrew) => ({
-  name: h.data.name,
-  image: h.data.image ?? null,
-})
+function Empty({ text, children }: { text: string; children?: ReactNode }) {
+  return (
+    <div className="it-empty ws-empty">
+      <FlaskConical aria-hidden="true" />
+      <p>{text}</p>
+      {children && <div className="ws-empty-acts">{children}</div>}
+    </div>
+  )
+}
 
 /* ---------- пустая Мастерская: сразу колода ---------- */
 
@@ -451,42 +469,22 @@ function QuickStart() {
 
 /* ---------- сообщество ---------- */
 
-function CommunityFeed({
-  q,
-  kind,
-  tag,
-  sort,
-  setParam,
-  onToast,
-}: {
-  q: string
-  kind: HomebrewKind | null
-  tag: string | null
-  sort: HomebrewFeedSort
-  setParam: (p: Record<string, string | null>) => void
-  onToast: (t: Toast) => void
-}) {
-  const navigate = useNavigate()
-  const { user } = useAuth()
+function CommunityView({ q, section, tag, sort, onToast }: { q: string; section: SectionId; tag: string | null; sort: HomebrewFeedSort; onToast: (t: Toast) => void }) {
   const [items, setItems] = useState<Homebrew[] | null>(null)
   const [more, setMore] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const req = useRef(0)
+  const actions = useTakeAndTrack(onToast)
+  const kinds = SECTIONS.find((s) => s.id === section)?.kinds
 
   const load = async (skip: number) => {
     const id = ++req.current
     setLoading(true)
     setError(null)
+    if (!skip) setItems(null)
     try {
-      const r = await homebrewFeed({
-        kind: kind ?? undefined,
-        q: q.trim() || undefined,
-        tag: tag ?? undefined,
-        sort,
-        skip,
-        limit: FEED_PAGE,
-      })
+      const r = await homebrewFeed({ kind: kinds, q: q.trim() || undefined, tag: tag ?? undefined, sort, skip, limit: FEED_PAGE })
       if (id !== req.current) return
       setItems((prev) => (skip ? [...(prev ?? []), ...r.items] : r.items))
       setMore(r.has_more)
@@ -502,81 +500,36 @@ function CommunityFeed({
     const t = window.setTimeout(() => void load(0), q ? 250 : 0)
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, kind, tag, sort])
+  }, [q, section, tag, sort])
 
-  const actions: CardActions = {
-    onTake: user
-      ? async (h) => {
-          try {
-            const mine = await copyHomebrew(h.id)
-            onToast({ text: `«${h.name}» теперь и в вашей Мастерской` })
-            navigate(`/homebrew/${mine.id}`)
-          } catch (e) {
-            onToast({ text: errorText(e) })
-          }
-        }
-      : undefined,
-    onTracker: async (h) => {
-      try {
-        const full = await getHomebrew(h.id)
-        if (full.kind === 'creature') addToTracker([toCreature(full.id, full.data)])
-        onToast({ text: `«${h.name}» в трекере инициативы` })
-      } catch (e) {
-        onToast({ text: errorText(e) })
-      }
-    },
-  }
+  const body = error ? (
+    <div className="it-empty hb-error" role="alert">
+      <ServerCrash aria-hidden="true" />
+      <p>{error}</p>
+    </div>
+  ) : items && !items.length && !loading ? (
+    <Empty text={q.trim() || tag || kinds ? 'Ничего не нашлось.' : 'В сообществе пока тихо. Опубликуйте что-нибудь первым!'} />
+  ) : items?.length ? (
+    section === 'feed' ? (
+      <ol className="hb-feed">
+        {items.map((h) => (
+          <li key={h.id}>
+            <FeedPost h={h} actions={actions} />
+          </li>
+        ))}
+      </ol>
+    ) : (
+      <SectionGrid section={section} items={items} actions={actions} />
+    )
+  ) : null
 
-  const entries: RailEntry[] = [
-    { kind: null },
-    ...HOMEBREW_KINDS.map((k) => ({
-      kind: k,
-      art: items?.find((h) => h.kind === k && h.data.image)?.data.image ?? null,
-    })),
-  ]
   return (
-    <div className="ws-body">
-      <KindRail entries={entries} kind={kind} onPick={(k) => setParam({ kind: k })} />
-      <div className="ws-main">
-        <div className="ws-main-head">
-          <div className="o-seg" role="group" aria-label="Порядок">
-            <button type="button" className={sort === 'new' ? 'is-on' : undefined} aria-pressed={sort === 'new'} onClick={() => setParam({ sort: null })}>
-              Новые
-            </button>
-            <button type="button" className={sort === 'top' ? 'is-on' : undefined} aria-pressed={sort === 'top'} onClick={() => setParam({ sort: 'top' })}>
-              Популярные
-            </button>
-          </div>
-          {tag && (
-            <button type="button" className="ws-tag-off" onClick={() => setParam({ tag: null })} title="Убрать фильтр по тегу">
-              #{tag} <X aria-hidden="true" />
-            </button>
-          )}
-        </div>
-        {error && (
-          <div className="it-empty hb-error" role="alert">
-            <ServerCrash aria-hidden="true" />
-            <p>{error}</p>
-          </div>
-        )}
-        {items && !items.length && !loading && !error && (
-          <div className="it-empty">
-            <Globe aria-hidden="true" />
-            <p>{q.trim() || kind || tag ? 'Ничего не нашлось — попробуйте другой запрос.' : 'В сообществе пока тихо. Опубликуйте что-нибудь первым!'}</p>
-          </div>
-        )}
-        {!!items?.length && (
-          <ul className="ws-grid">
-            {items.map((h) => (
-              <li key={h.id}>
-                <HomebrewCard h={h} actions={actions} community />
-              </li>
-            ))}
-          </ul>
-        )}
+    <div className={section === 'feed' ? 'ws-feed-layout' : 'ws-section'}>
+      <div className="ws-feed-main">
+        {body}
         {loading && (
           <p className="it-note ws-loading">
-            <Loader2 className="it-spin" aria-hidden="true" /> Листаем ленту…
+            <Loader2 className="it-spin" aria-hidden="true" /> Листаем…
           </p>
         )}
         {more && !loading && (
@@ -585,151 +538,48 @@ function CommunityFeed({
           </button>
         )}
       </div>
+      {section === 'feed' && <FeedAside />}
     </div>
   )
 }
 
-/* ---------- карточка ---------- */
-
-export interface CardActions {
-  onPublish?: (h: Homebrew) => void
-  onUnpublish?: (h: Homebrew) => void
-  onLink?: (h: Homebrew) => void
-  onDuplicate?: (h: Homebrew) => void
-  onTracker?: (h: Homebrew) => void
-  onDelete?: (h: Homebrew) => void
-  onTake?: (h: Homebrew) => void
-}
-
-const VISIBILITY_LABEL = {
-  private: 'Черновик',
-  link: 'Открыто по ссылке',
-  public: 'Опубликовано',
-} as const
-
-/**
- * Карточка записи: арт в огранённой рамке цвета вида, знак вида на верхней кромке, имя внизу.
- * В «Моих» при наведении — медальоны: править, опубликовать, ссылка, трекер, копия, удалить;
- * в ленте — автор, «нравится», «забрать себе».
- */
-export function HomebrewCard({
-  h,
-  showVisibility = true,
-  actions,
-  community,
-}: {
-  h: Homebrew
-  showVisibility?: boolean
-  actions?: CardActions
-  community?: boolean
-}) {
-  const navigate = useNavigate()
-  const Icon = KIND_ICON[h.kind]
-  const image = h.data.image ?? null
-  const subtitle = subtitleOf(h)
-  const act = (fn?: (h: Homebrew) => void) => (e: MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    fn?.(h)
-  }
+/** Справа от ленты: популярное за неделю — коротким списком */
+function FeedAside() {
+  const [top, setTop] = useState<Homebrew[] | null>(null)
+  useEffect(() => {
+    let alive = true
+    homebrewFeed({ sort: 'top', days: 7, limit: 6 })
+      .then((r) => alive && setTop(r.items.filter((h) => (h.likes ?? 0) > 0)))
+      .catch(() => alive && setTop([]))
+    return () => {
+      alive = false
+    }
+  }, [])
   return (
-    <Link to={`/homebrew/${h.id}`} className={`ws-card is-${h.kind}${image ? ' has-art' : ''}${h.hidden ? ' is-hidden' : ''}`}>
-      <span className="ws-card-pic" aria-hidden="true">
-        {image ? <Img src={imageVariant(image, 'medium')} alt="" loading="lazy" /> : <Icon className="ws-card-blank" />}
-      </span>
-      <CardFrame />
-      <Sigil className="ws-card-sigil" icon={Icon} size={40} title={KIND_SHORT[h.kind]} />
-
-      <span className="ws-card-body">
-        <b className="ws-card-name">{h.name || 'Без названия'}</b>
-        <DiamondRule />
-        {subtitle && <span className="ws-card-sub">{subtitle}</span>}
-        {community && (
-          <span className="ws-card-author">
-            {h.owner_avatar ? <Img className="ws-card-ava" src={imageVariant(h.owner_avatar, 'low')} alt="" /> : <span className="ws-card-ava is-blank" />}
-            {h.owner_name}
-          </span>
-        )}
-      </span>
-
-      {showVisibility && !community && h.visibility !== 'private' && (
-        <span className={`ws-card-gem is-${h.visibility}`} title={VISIBILITY_LABEL[h.visibility]} />
+    <aside className="ws-aside">
+      <h2>Популярное за неделю</h2>
+      {top === null ? (
+        <p className="ws-aside-note">…</p>
+      ) : !top.length ? (
+        <p className="ws-aside-note">Пока никто ничего не отметил — будьте первым.</p>
+      ) : (
+        <ol>
+          {top.map((h) => (
+            <li key={h.id}>
+              <Link to={`/homebrew/${h.id}`}>
+                <b>{h.name}</b>
+                <small>
+                  {KIND_LABEL[h.kind].one} · {h.owner_name} · ♥ {h.likes}
+                </small>
+              </Link>
+            </li>
+          ))}
+        </ol>
       )}
-      {h.visibility === 'public' && (community || (h.likes ?? 0) > 0) && (
-        <span className="ws-card-like">
-          <LikeButton h={h} compact />
-        </span>
-      )}
-      {!community && (
-        <FavoriteStar
-          compact
-          className="ws-card-star"
-          target={{
-            kind: 'homebrew',
-            id: h.id,
-            title: h.name,
-            subtitle,
-            image,
-          }}
-        />
-      )}
-
-      {actions && (
-        <span className="ws-card-actions" role="group" aria-label="Действия">
-          {!community && (
-            <button
-              type="button"
-              className="o-medal"
-              onClick={(e) => (e.preventDefault(), e.stopPropagation(), navigate(`/homebrew/${h.id}/edit`))}
-              title="Править"
-              aria-label="Править"
-            >
-              <Pencil aria-hidden="true" />
-            </button>
-          )}
-          {actions.onPublish && h.visibility !== 'public' && (
-            <button type="button" className="o-medal" onClick={act(actions.onPublish)} title="Опубликовать" aria-label="Опубликовать">
-              <Globe aria-hidden="true" />
-            </button>
-          )}
-          {actions.onUnpublish && h.visibility === 'public' && (
-            <button type="button" className="o-medal is-on" onClick={act(actions.onUnpublish)} title="Снять с публикации" aria-label="Снять с публикации">
-              <Globe aria-hidden="true" />
-            </button>
-          )}
-          {actions.onLink && (
-            <button
-              type="button"
-              className="o-medal"
-              onClick={act(actions.onLink)}
-              title={h.visibility === 'private' ? 'Открыть по ссылке и скопировать' : 'Скопировать ссылку'}
-              aria-label="Ссылка"
-            >
-              <Link2 aria-hidden="true" />
-            </button>
-          )}
-          {actions.onTracker && h.kind === 'creature' && (
-            <button type="button" className="o-medal" onClick={act(actions.onTracker)} title="В трекер инициативы" aria-label="В трекер инициативы">
-              <Swords aria-hidden="true" />
-            </button>
-          )}
-          {actions.onDuplicate && (
-            <button type="button" className="o-medal" onClick={act(actions.onDuplicate)} title="Дублировать" aria-label="Дублировать">
-              <Copy aria-hidden="true" />
-            </button>
-          )}
-          {actions.onTake && (
-            <button type="button" className="o-medal" onClick={act(actions.onTake)} title="Забрать себе — копия в вашу Мастерскую" aria-label="Забрать себе">
-              <Copy aria-hidden="true" />
-            </button>
-          )}
-          {actions.onDelete && (
-            <button type="button" className="o-medal is-danger" onClick={act(actions.onDelete)} title="Удалить" aria-label="Удалить">
-              <Trash2 aria-hidden="true" />
-            </button>
-          )}
-        </span>
-      )}
-    </Link>
+      <h2>Что можно сделать</h2>
+      <p className="ws-aside-note">
+        Монстров — в трекер, расы и черты — в конструктор героя, книгу — на стол в комнату. Понравилось чужое — «Забрать себе» и правьте под свой стол.
+      </p>
+    </aside>
   )
 }

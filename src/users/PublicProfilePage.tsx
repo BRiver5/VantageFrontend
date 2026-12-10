@@ -23,7 +23,7 @@ import {
 import { useAuth } from '../auth/AuthContext'
 import { useBothEditions } from '../characters/useNames'
 import { HeroBanner } from '../pages/CharactersPage'
-import { HomebrewCard } from '../homebrew/HomebrewPage'
+import { HbTile } from '../homebrew/browse'
 import { Stars } from '../reviews/Reviews'
 import { commentTargetHref, getUserComments, type UserComment } from '../reviews/api'
 import { countLabel } from '../lib/plural'
@@ -164,7 +164,7 @@ export default function PublicProfilePage() {
           <ul className="ws-grid">
             {homebrew.map((h) => (
               <li key={h.id}>
-                <HomebrewCard h={h} showVisibility={false} />
+                <HbTile h={h} author={false} />
               </li>
             ))}
           </ul>

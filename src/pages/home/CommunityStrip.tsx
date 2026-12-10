@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Plus } from 'lucide-react'
 import { homebrewFeed, type Homebrew } from '../../api'
 import { useAuth } from '../../auth/AuthContext'
-import { HomebrewCard } from '../../homebrew/HomebrewPage'
+import { HbTile } from '../../homebrew/browse'
 
 const SHOW = 12
 
@@ -51,7 +51,7 @@ export function CommunityStrip() {
       <ul className="home-community-row">
         {items.map((h) => (
           <li key={h.id}>
-            <HomebrewCard h={h} community />
+            <HbTile h={h} />
           </li>
         ))}
       </ul>

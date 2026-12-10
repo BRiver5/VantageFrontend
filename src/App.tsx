@@ -21,6 +21,7 @@ const LibraryHubPage = lazy(() => import('./library/LibraryHub'))
 const NovelReaderPage = lazy(() => import('./library/EpubReader'))
 // печать листа и карточек заклинаний — своя вёрстка A4, грузится по требованию
 const CharacterPrintPage = lazy(() => import('./print/CharacterPrintPage'))
+const MapPainterPage = lazy(() => import('./homebrew/world/map/MapPainterPage'))
 const SpellCardsPage = lazy(() => import('./print/SpellCardsPage'))
 // демо сцены — только в разработке: в сборку для сайта не попадает
 const DemoScenePage = import.meta.env.DEV ? lazy(() => import('./scene/DemoScenePage')) : null
@@ -117,6 +118,7 @@ export default function App() {
             <Route path="/homebrew" element={<HomebrewPage />} />
             <Route path="/homebrew/new/:kind" element={<HomebrewEditPage />} />
             <Route path="/homebrew/:id/edit" element={<HomebrewEditPage />} />
+            <Route path="/homebrew/:id/map" element={<Suspense fallback={<p className="status-line">Открываю редактор карты…</p>}><MapPainterPage /></Suspense>} />
             <Route path="/homebrew/:id" element={<HomebrewViewPage />} />
             <Route path="/terms" element={<TermsIndexPage />} />
             <Route path="/terms/:slug" element={<TermDetailPage />} />
