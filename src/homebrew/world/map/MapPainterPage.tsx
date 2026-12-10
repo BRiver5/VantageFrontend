@@ -36,6 +36,7 @@ import {
   Undo2,
   Waves,
   Fence,
+  Zap,
   MapPin,
   FilePlus2,
   type LucideIcon,
@@ -170,6 +171,13 @@ const TOOL_GROUPS: ToolInfo[][] = [
       key: 'G',
       hint: 'Граница королевства — пунктир с каймой.',
     },
+    {
+      id: 'canyon',
+      label: 'Ущелье',
+      icon: Zap,
+      key: 'C',
+      hint: 'Ведите мышью — получится разлом со стенами в тени и на свету, к концам он сужается. Реку можно пустить по дну.',
+    },
   ],
   [
     {
@@ -191,7 +199,7 @@ const TOOL_GROUPS: ToolInfo[][] = [
 const TOOLS = TOOL_GROUPS.flat()
 const TOOL = Object.fromEntries(TOOLS.map((t) => [t.id, t])) as Record<Tool, ToolInfo>
 const isBrush = (t: Tool): t is BrushTool => ['land', 'sea', 'mountain', 'forest', 'desert', 'snow', 'swamp', 'smooth'].includes(t)
-const isLine = (t: Tool): t is LineTool => t === 'river' || t === 'road' || t === 'border'
+const isLine = (t: Tool): t is LineTool => t === 'river' || t === 'road' || t === 'border' || t === 'canyon'
 
 interface BrushSet {
   size: number
@@ -283,6 +291,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     river: LINE_LOOK.river.width,
     road: 1,
     border: 1,
+    canyon: 1,
   })
   const [labelStyle, setLabelStyle] = useState<MapLabelStyle>('realm')
   const [pinIcon, setPinIcon] = useState<MapPinIcon>('city')
@@ -1249,7 +1258,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
         <label className="wm-field">
           <span>Вид</span>
           <select value={selLine.kind} onChange={(e) => patchLine({ kind: e.target.value as LineTool })}>
-            {(['river', 'road', 'border'] as const).map((k) => (
+            {(['river', 'road', 'border', 'canyon'] as const).map((k) => (
               <option key={k} value={k}>
                 {LINE_LOOK[k].label}
               </option>

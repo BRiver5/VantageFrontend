@@ -307,7 +307,7 @@ export interface HomebrewMapLabel {
 
 export interface HomebrewMapLine {
   id: string
-  kind: 'river' | 'road' | 'border'
+  kind: 'river' | 'road' | 'border' | 'canyon'
   width: number
   points: [number, number][]
 }
