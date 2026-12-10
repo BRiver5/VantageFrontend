@@ -53,6 +53,9 @@ function rowValue(r: WhyRow): string {
       return `≤ ${r.value}`
     case 'candidate':
       return `вариант ${r.value}`
+    case 'step':
+      // «уже владеете — Экспертность»: итог после подъёма на ступень
+      return `↑ ${r.value}`
     default:
       return `= ${r.value}`
   }

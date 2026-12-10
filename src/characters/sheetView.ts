@@ -437,7 +437,7 @@ export function buildSheetView(
 
 /* ---------- «откуда число» ---------- */
 
-const OP_SIGN: Record<string, string> = { add: '+', mul: '×', set: '=', base: 'база', candidate: 'вариант', max: '≥', min: '≤' }
+const OP_SIGN: Record<string, string> = { add: '+', mul: '×', set: '=', base: 'база', candidate: 'вариант', max: '≥', min: '≤', step: '↑' }
 
 /** Подпись источника вклада: slug способности, race:…, item:…, form:…, override */
 function sourceLabel(source: string, names?: Record<string, string>): string {
