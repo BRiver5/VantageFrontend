@@ -6,7 +6,7 @@
  * Добавление из каталога — в окне управления инвентарём.
  */
 import { useState, type DragEvent } from 'react'
-import { ArrowDownToLine, BookOpen, Gem, Minus, PackageOpen, Package, Plus, Send, Shield, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, BookOpen, Gem, Minus, PackageOpen, Package, Plus, Send, Shield, ShieldOff, Sparkles, Swords, Trash2 } from 'lucide-react'
 import { realImage } from '../api'
 import type { Currency, Equipment, Item } from '../api'
 import { categoryIcon } from '../equipment'
@@ -17,9 +17,17 @@ import { InventoryManager } from '../create/steps/InventoryManager'
 import type { InventoryItemInstance } from '../types/character'
 import { Img } from '../media'
 import { HotbarAction } from '../hotbar/HotbarAction'
+import { toggleWorn, wearKind, type WearKind } from './wear'
 
 const COLS = 7
 const cellKey = (col: number, row: number) => `${col}:${row}`
+
+const WEAR_LABEL: Record<WearKind, [on: string, off: string]> = {
+  armor: ['надеть', 'снять'],
+  shield: ['взять щит', 'убрать щит'],
+  weapon: ['взять в руки', 'убрать в сумку'],
+  magic: ['надеть', 'снять'],
+}
 
 function firstFree(items: InventoryItemInstance[]): { col: number; row: number } {
   const taken = new Set(items.map((i) => cellKey(i.position.col, i.position.row)))
@@ -107,6 +115,8 @@ export function InventoryBoard({
 
   const patch = (id: string, change: Partial<InventoryItemInstance>) =>
     onChange(items.map((i) => (i.instance_id === id ? { ...i, ...change } : i)))
+
+  const wear = current ? wearKind(current) : null
 
   const remove = (id: string) => {
     onChange(items.filter((i) => i.instance_id !== id))
@@ -222,7 +232,7 @@ export function InventoryBoard({
               <i>
                 {[
                   current.magic_item?.rarity ?? current.equipment?.subcategory ?? current.equipment?.category,
-                  current.equipped ? 'надето' : null,
+                  current.equipped ? (wear === 'weapon' ? 'в руках' : 'надето') : null,
                   current.is_attuned ? 'настроено' : null,
                 ]
                   .filter(Boolean)
@@ -250,6 +260,23 @@ export function InventoryBoard({
             )}
           </div>
           <div className="cw-ib-detail-actions">
+            {wear && (
+              <button
+                type="button"
+                className={`cw-mini-btn${current.equipped ? ' is-on' : ''}`}
+                onClick={() => onChange(toggleWorn(items, current.instance_id))}
+                title={
+                  wear === 'armor' || wear === 'shield'
+                    ? 'Надетый доспех и щит считаются в КД'
+                    : wear === 'weapon'
+                      ? 'Оружие в руках — первым в списке атак'
+                      : 'Свойства предмета действуют, пока он надет'
+                }
+              >
+                {wear === 'weapon' ? <Swords aria-hidden="true" /> : current.equipped ? <ShieldOff aria-hidden="true" /> : <Shield aria-hidden="true" />}{' '}
+                {WEAR_LABEL[wear][current.equipped ? 1 : 0]}
+              </button>
+            )}
             {current.equipment?.id && (
               <button type="button" className="cw-mini-btn" onClick={() => drawer.open(current.equipment!.id)}>
                 <BookOpen aria-hidden="true" /> подробнее
@@ -264,7 +291,7 @@ export function InventoryBoard({
               <button
                 type="button"
                 className={`cw-mini-btn${current.is_attuned ? ' is-on' : ''}`}
-                onClick={() => patch(current.instance_id, { is_attuned: !current.is_attuned })}
+                onClick={() => patch(current.instance_id, current.is_attuned ? { is_attuned: false } : { is_attuned: true, equipped: true })}
               >
                 <Sparkles aria-hidden="true" /> {current.is_attuned ? 'настроено' : 'настроить'}
               </button>
