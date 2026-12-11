@@ -2,40 +2,13 @@
  * Боковая панель — всегда узкая, без разворачивания.
  *
  * Сверху вниз: логотип (на главную), кнопка «Все разделы», поиск; внизу — вертикальный
- * переключатель редакции (2024 сверху, 2014 снизу). «Все разделы» открывает большое меню
- * сеткой групп: всё, что есть на сайте, плюс профиль, настройки и обучение.
+ * переключатель редакции (2024 сверху, 2014 снизу). «Все разделы» открывает большое меню:
+ * слева крупно то, куда ходят играть, справа — справочник оглавлением; внизу профиль и служебное.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import {
-  Award,
-  Backpack,
-  BookMarked,
-  Bug,
-  DoorOpen,
-  LibraryBig,
-  Gem,
-  GraduationCap,
-  Home,
-  Landmark,
-  FlaskConical,
-  Star,
-  Wrench,
-  LogIn,
-  Menu,
-  PlusCircle,
-  ScrollText,
-  Search,
-  Settings,
-  Skull,
-  Sparkles,
-  Swords,
-  VenetianMask,
-  X,
-  Languages,
-} from 'lucide-react'
+import { Bug, Dices, DoorOpen, FlaskConical, GraduationCap, LibraryBig, LogIn, Menu, Plus, ScrollText, Search, Settings, Star, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { VantageLogo } from '../ornaments'
@@ -46,8 +19,9 @@ import { openToursPanel } from '../tours/store'
 import { useGlobalEdition } from '../editions/useEdition'
 import { EditionToggle } from '../ui/EditionToggle'
 import { BugReportHost, openBugReport } from '../bugs/BugReportDialog'
+import { userPath } from '../users/paths'
 
-type NavItem = { to: string; end?: boolean; label: string; hint: string; icon: LucideIcon }
+type NavItem = { to: string; label: string; icon: LucideIcon }
 
 export function Sidebar() {
   const [open, setOpen] = useState(false)
@@ -127,7 +101,50 @@ function RailEdition() {
   )
 }
 
-/** Большое меню: четыре колонки разделов, внизу — аккаунт и служебные действия */
+/** Куда ходят играть: крупно, слева. Справочник — плотным оглавлением справа, без иконок и подписей */
+const MAIN: NavItem[] = [
+  { to: '/characters', label: 'Персонажи', icon: ScrollText },
+  { to: '/rooms', label: 'Комнаты', icon: DoorOpen },
+  { to: '/homebrew', label: 'Мастерская', icon: FlaskConical },
+  { to: '/library', label: 'Библиотека', icon: LibraryBig },
+  { to: '/favorites', label: 'Избранное', icon: Star },
+  { to: '/dice', label: 'Стол алхимика', icon: Dices },
+]
+
+const CODEX_GROUPS: { title: string; items: { to: string; label: string }[] }[] = [
+  {
+    title: 'Персонаж',
+    items: [
+      { to: '/classes', label: 'Классы' },
+      { to: '/races', label: 'Расы' },
+      { to: '/backgrounds', label: 'Предыстории' },
+      { to: '/feats', label: 'Черты' },
+      { to: '/spells', label: 'Заклинания' },
+    ],
+  },
+  {
+    title: 'Вещи',
+    items: [
+      { to: '/equipment', label: 'Снаряжение' },
+      { to: '/items', label: 'Магические предметы' },
+    ],
+  },
+  {
+    title: 'Мастеру',
+    items: [
+      { to: '/bestiary', label: 'Бестиарий' },
+      { to: '/tools', label: 'Инструменты' },
+      { to: '/terms', label: 'Термины' },
+      { to: '/languages', label: 'Языки' },
+    ],
+  },
+]
+
+/** имя для туров: /characters → nav-characters */
+const tourId = (to: string) => `nav-${to.slice(1).replace(/\//g, '-') || 'home'}`
+const linkClass = (base: string) => ({ isActive }: { isActive: boolean }) => `${base}${isActive ? ' is-active' : ''}`
+
+/** Большое меню: слева — игра, справа — справочник; внизу — аккаунт и служебные действия */
 function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => void }) {
   const { user, ready } = useAuth()
   const panel = useRef<HTMLDivElement>(null)
@@ -135,50 +152,9 @@ function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
-    panel.current?.querySelector<HTMLElement>('.site-menu-grid a')?.focus()
+    panel.current?.querySelector<HTMLElement>('.site-menu-main a')?.focus()
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
-
-  const groups: { title: string; items: NavItem[] }[] = [
-    {
-      title: 'Игра',
-      items: [
-        { to: '/', end: true, label: 'Главная', hint: 'Стартовый экран', icon: Home },
-        { to: '/library', label: 'Библиотека', hint: 'Сорсбуки и романы', icon: LibraryBig },
-        { to: '/rooms', label: 'Комнаты', hint: 'Игровые столы', icon: DoorOpen },
-        { to: '/characters', label: 'Персонажи', hint: 'Ваши листы героев', icon: ScrollText },
-        { to: '/characters/new', label: 'Новый герой', hint: 'Пошаговое создание', icon: PlusCircle },
-        { to: '/favorites', label: 'Избранное', hint: 'Всё со звёздочкой', icon: Star },
-      ],
-    },
-    {
-      title: 'Персонаж',
-      items: [
-        { to: '/classes', label: 'Классы', hint: 'Умения и подклассы', icon: Swords },
-        { to: '/races', label: 'Расы', hint: 'Виды и происхождение', icon: VenetianMask },
-        { to: '/backgrounds', label: 'Предыстории', hint: 'Прошлое героя', icon: Landmark },
-        { to: '/feats', label: 'Черты', hint: 'Особые таланты', icon: Award },
-        { to: '/spells', label: 'Заклинания', hint: 'Все круги магии', icon: Sparkles },
-      ],
-    },
-    {
-      title: 'Предметы',
-      items: [
-        { to: '/equipment', label: 'Снаряжение', hint: 'Оружие, доспехи, товары', icon: Backpack },
-        { to: '/items', label: 'Магические предметы', hint: 'Артефакты и диковины', icon: Gem },
-      ],
-    },
-    {
-      title: 'Для мастера',
-      items: [
-        { to: '/bestiary', label: 'Бестиарий', hint: 'Монстры и статблоки', icon: Skull },
-        { to: '/tools', label: 'Инструменты мастера', hint: 'Инициатива, сложность боя, генераторы', icon: Wrench },
-        { to: '/homebrew', label: 'Мастерская', hint: 'Свои монстры, предметы, книги и миры', icon: FlaskConical },
-        { to: '/terms', label: 'Термины', hint: 'Правила и глоссарий', icon: BookMarked },
-        { to: '/languages', label: 'Языки', hint: 'Речь, алфавиты, письма', icon: Languages },
-      ],
-    },
-  ]
 
   const utils: { label: string; icon: LucideIcon; onClick: () => void; tour?: string }[] = [
     { label: 'Настройки', icon: Settings, onClick: () => (onClose(), openSettings()), tour: 'sidebar-settings' },
@@ -191,12 +167,9 @@ function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => 
       <button type="button" className="site-menu-scrim" aria-label="Закрыть меню" onClick={onClose} />
       <div id="site-menu" className="site-menu" role="dialog" aria-label="Все разделы" ref={panel}>
         <header className="site-menu-head">
-          <Link to="/" className="site-menu-brand" onClick={onClose}>
+          <Link to="/" className="site-menu-brand" onClick={onClose} title="На главную">
             <VantageLogo size={34} />
-            <span>
-              <b className="gold-text">Vantage</b>
-              <i>Справочник и стол для D&amp;D 5e</i>
-            </span>
+            <b className="gold-text">Vantage</b>
           </Link>
           <button type="button" className="site-menu-search" onClick={() => (onClose(), onSearch())}>
             <Search aria-hidden="true" />
@@ -205,58 +178,61 @@ function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => 
           </button>
         </header>
 
-        <nav className="site-menu-grid" aria-label="Разделы сайта">
-          {groups.map((g, gi) => (
-            <section key={g.title} className="site-menu-group" style={{ '--i': gi } as CSSProperties}>
-              <h3>{g.title}</h3>
-              <ul>
-                {g.items.map((it) => {
-                  const Icon = it.icon
-                  return (
-                    <li key={it.label}>
-                      <NavLink
-                        to={it.to}
-                        end={it.end}
-                        data-tour={`nav-${it.to.slice(1).replace(/\//g, '-') || 'home'}`}
-                        className={({ isActive }) => `site-menu-link${isActive ? ' is-active' : ''}`}
-                      >
-                        <span className="site-menu-ico">
-                          <Icon aria-hidden="true" />
-                        </span>
-                        <span className="site-menu-text">
-                          <span>{it.label}</span>
-                          <small>{it.hint}</small>
-                        </span>
+        <div className="site-menu-body">
+          <nav className="site-menu-main" aria-label="Игра">
+            <ul>
+              {MAIN.map((it) => {
+                const Icon = it.icon
+                return (
+                  <li key={it.to}>
+                    <NavLink to={it.to} data-tour={tourId(it.to)} className={linkClass('site-menu-link')}>
+                      <Icon aria-hidden="true" />
+                      <span>{it.label}</span>
+                    </NavLink>
+                    {it.to === '/characters' && (
+                      <Link to="/characters/new" className="site-menu-add" title="Новый герой" aria-label="Новый герой" data-tour={tourId('/characters/new')}>
+                        <Plus aria-hidden="true" />
+                      </Link>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+
+          <nav className="site-menu-codex" aria-label="Справочник">
+            {CODEX_GROUPS.map((g) => (
+              <section key={g.title}>
+                <h3>{g.title}</h3>
+                <ul>
+                  {g.items.map((it) => (
+                    <li key={it.to}>
+                      <NavLink to={it.to} data-tour={tourId(it.to)} className={linkClass('site-menu-entry')}>
+                        {it.label}
                       </NavLink>
                     </li>
-                  )
-                })}
-              </ul>
-            </section>
-          ))}
-        </nav>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </nav>
+        </div>
 
         <footer className="site-menu-foot">
           {ready &&
             (user ? (
-              <Link to="/me" className="site-menu-user" onClick={onClose} data-tour="sidebar-profile">
+              <Link to={userPath(user.nickname)} className="site-menu-user" onClick={onClose} data-tour="sidebar-profile">
                 <span className="site-menu-avatar" aria-hidden="true">
                   {user.avatar_url ? <Img src={user.avatar_url} alt="" /> : (user.nickname || '?').slice(0, 1).toUpperCase()}
                 </span>
-                <span className="site-menu-text">
-                  <span>{user.nickname}</span>
-                  <small>Профиль</small>
-                </span>
+                <span>{user.display_name || user.nickname}</span>
               </Link>
             ) : (
               <Link to="/login" className="site-menu-user" onClick={onClose}>
                 <span className="site-menu-avatar" aria-hidden="true">
                   <LogIn />
                 </span>
-                <span className="site-menu-text">
-                  <span>Войти</span>
-                  <small>Сохранять героев и играть</small>
-                </span>
+                <span>Войти</span>
               </Link>
             ))}
           <div className="site-menu-utils">

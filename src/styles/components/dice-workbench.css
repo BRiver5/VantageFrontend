@@ -1094,3 +1094,447 @@
   gap: 5px;
   cursor: pointer;
 }
+
+/* ============================================================
+   Телефон: грань по центру, 3D — окошком слева сверху,
+   инструменты — полкой снизу (боком — слева), настройки — выезжают.
+   ============================================================ */
+.dw-page.is-phone {
+  height: 100dvh;
+  font-size: 0.9rem;
+  touch-action: manipulation;
+}
+.is-phone .dw-top {
+  z-index: 20;
+  gap: 2px;
+  padding: max(6px, env(safe-area-inset-top)) 6px 6px;
+}
+.is-phone .dw-top .dw-icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+.is-phone .dw-back {
+  padding: 0;
+  display: inline-grid;
+}
+.is-phone .dw-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.05rem;
+}
+.is-phone .dw-status {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 8px);
+  z-index: 30;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: rgb(20 13 8 / 0.94);
+  box-shadow:
+    0 0 0 1px rgb(var(--gold-2-rgb) / 0.3),
+    0 8px 20px rgb(0 0 0 / 0.6);
+  white-space: normal;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* меню «ещё»: файлы, сохранить, бросать */
+.dw-menu {
+  position: absolute;
+  top: calc(100% - 2px);
+  right: 8px;
+  z-index: 31;
+  display: flex;
+  flex-direction: column;
+  min-width: 230px;
+  padding: 6px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #24180f, #18100a);
+  box-shadow:
+    0 0 0 1px rgb(var(--gold-2-rgb) / 0.35),
+    0 14px 34px rgb(0 0 0 / 0.7);
+}
+.dw-menu button {
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--parchment);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  text-decoration: none;
+}
+.dw-menu button:active {
+  background: rgb(var(--gold-2-rgb) / 0.15);
+}
+.dw-menu button:disabled {
+  opacity: 0.45;
+}
+.dw-menu .dw-primary {
+  order: -1;
+  margin-bottom: 4px;
+  background: linear-gradient(180deg, #b48a3a, #7d5c22);
+  color: #1c1207;
+  font-weight: 600;
+}
+.dw-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(0 0 0 / 0.55);
+}
+.dw-backdrop.is-clear {
+  z-index: 30;
+  background: transparent;
+}
+
+/* сцена: шапка с окошком кубика, доска */
+.dw-phone-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dw-phone-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 0;
+}
+.dw-mini {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  padding: 5px;
+  background: radial-gradient(circle, #1b120c 0 60%, #0e0906 100%);
+  box-shadow:
+    0 0 0 1px #6e5022,
+    0 0 0 4px #b08a43,
+    0 0 0 5px #5a3f17,
+    0 8px 18px rgb(0 0 0 / 0.6);
+}
+.dw-mini.is-big {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 41;
+  width: min(86vw, 72dvh);
+  height: min(86vw, 72dvh);
+  padding: 14px;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 0 2px #6e5022,
+    0 0 0 7px #b08a43,
+    0 0 0 9px #5a3f17,
+    0 18px 40px rgb(0 0 0 / 0.7);
+}
+.dw-mini-toggle {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3d58c, #a77b2f 70%);
+  color: #1c1207;
+  box-shadow:
+    0 0 0 2px #24160b,
+    0 3px 6px rgb(0 0 0 / 0.6);
+}
+.dw-mini.is-big .dw-mini-toggle {
+  right: 6%;
+  bottom: 6%;
+  width: 38px;
+  height: 38px;
+}
+.is-phone .dw-face-head {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  padding: 0;
+  row-gap: 4px;
+}
+.is-phone .dw-face-title {
+  min-width: 0;
+  font-size: 1.1rem;
+}
+.is-phone .dw-face-head .dw-icon {
+  width: 40px;
+  height: 40px;
+}
+.is-phone .dw-scope {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  justify-content: center;
+  gap: 14px;
+}
+.is-phone .dw-scope button {
+  white-space: nowrap;
+  padding: 6px 0 4px;
+  font-size: 0.84rem;
+}
+.is-phone .dw-board-slot {
+  flex: 1;
+  min-height: 0;
+}
+.is-phone .dw-board {
+  width: calc(min(100cqw, 100cqh) - 30px);
+}
+.is-phone .dw-clasp {
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+}
+.is-phone .dw-clasp::after {
+  inset: 4px;
+}
+
+/* выезжающие настройки: та же «карта», что справа на компьютере */
+.dw-sheet {
+  flex: none;
+  flex-direction: column;
+  max-height: 40dvh;
+  border-radius: 14px 14px 0 0;
+  box-shadow:
+    0 0 0 1px #0d0805,
+    0 0 0 2px rgb(var(--gold-2-rgb) / 0.35),
+    0 -12px 30px rgb(0 0 0 / 0.6);
+}
+.dw-sheet::before {
+  inset: 6px 6px 0;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+}
+.dw-sheet::after {
+  inset: 10px 10px 0;
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
+}
+.dw-sheet-head {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 26px;
+  flex: none;
+  z-index: 1;
+}
+.dw-sheet-head i {
+  width: 38px;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: rgb(var(--gold-3-rgb) / 0.45);
+}
+.dw-sheet-head .dw-icon {
+  position: absolute;
+  right: 14px;
+  top: 6px;
+  width: 34px;
+  height: 34px;
+  color: rgb(var(--parchment-rgb) / 0.6);
+}
+.dw-sheet .dw-right-scroll {
+  margin: 0 8px 0 12px;
+  padding: 0 10px 12px 6px;
+}
+.dw-sheet-dice .dw-dice {
+  justify-content: space-between;
+}
+.dw-sheet-dice .dw-left-rows {
+  justify-content: flex-start;
+  margin: 6px 0;
+}
+.dw-sheet-dice .dw-mine {
+  max-width: none;
+}
+/* пальцу нужно больше места */
+.is-phone .dw-row {
+  min-height: 38px;
+}
+.is-phone .dw-slider input {
+  height: 30px;
+}
+.is-phone .dw-slider input::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -9px;
+}
+.is-phone .dw-slider input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+}
+.is-phone .dw-right .dw-choice button {
+  padding: 6px 0;
+}
+.is-phone .dw-pigments {
+  gap: 8px;
+}
+.is-phone .dw-pigments button {
+  width: 22px;
+  height: 22px;
+}
+.is-phone .dw-right input[type='color'] {
+  width: 30px;
+  height: 30px;
+}
+.is-phone .dw-layers .dw-icon {
+  opacity: 1;
+  width: 34px;
+  height: 34px;
+}
+.is-phone .dw-layers li {
+  min-height: 40px;
+}
+
+/* полка инструментов */
+.dw-tools {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  overflow-x: auto;
+  background: linear-gradient(180deg, #3a2716, #24170d);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--gold-2-rgb) / 0.3),
+    0 -6px 18px rgb(0 0 0 / 0.45);
+  scrollbar-width: none;
+}
+.dw-tools button {
+  position: relative;
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  max-width: 50px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(var(--parchment-rgb) / 0.75);
+}
+.dw-tools button.is-on {
+  color: #1c1207;
+  background: linear-gradient(180deg, #d9b061, #9c7330);
+}
+/* кубик и наборы — не инструмент: отделён чертой, открытый — золотом без заливки */
+.dw-tools .dw-tools-dice {
+  margin-right: 4px;
+  box-shadow: 6px 0 0 -5px rgb(var(--gold-2-rgb) / 0.35);
+}
+.dw-tools .dw-tools-dice.is-open {
+  color: var(--gold-4);
+}
+.dw-tools .dw-tools-dice.is-open::after {
+  background: var(--gold-3);
+}
+/* настройки инструмента открыты: черта под кнопкой */
+.dw-tools button.is-open::after {
+  content: '';
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 1px;
+  background: #1c1207;
+}
+
+/* телефон боком: полка слева, настройки справа */
+@media (orientation: landscape) {
+  .dw-page.is-phone {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto 1fr;
+  }
+  .is-phone .dw-top {
+    grid-column: 1 / -1;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .is-phone .dw-tools {
+    grid-column: 1;
+    grid-row: 2;
+    flex-direction: column;
+    justify-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 6px max(6px, env(safe-area-inset-left));
+    box-shadow:
+      inset -1px 0 0 rgb(var(--gold-2-rgb) / 0.3),
+      6px 0 18px rgb(0 0 0 / 0.45);
+  }
+  .is-phone .dw-tools button {
+    flex: none;
+    width: 42px;
+    height: 40px;
+  }
+  .is-phone .dw-tools .dw-tools-dice {
+    margin: 0 0 4px;
+    box-shadow: 0 6px 0 -5px rgb(var(--gold-2-rgb) / 0.35);
+  }
+  .is-phone .dw-phone-stage {
+    grid-column: 2;
+    grid-row: 2;
+    flex-direction: row;
+  }
+  .is-phone .dw-phone-head {
+    flex-direction: column;
+    width: 150px;
+    padding: 8px 0 0 10px;
+  }
+  .is-phone .dw-mini {
+    width: 84px;
+    height: 84px;
+  }
+  .is-phone .dw-phone-head {
+    align-items: center;
+    width: 200px;
+    gap: 14px;
+  }
+  .is-phone .dw-face-head {
+    flex: none;
+    align-content: flex-start;
+    width: 100%;
+  }
+  .is-phone .dw-face-title {
+    font-size: 1rem;
+  }
+  .is-phone .dw-face-title small {
+    display: none;
+  }
+  .is-phone .dw-scope {
+    gap: 12px;
+  }
+  .dw-sheet {
+    grid-column: 3;
+    grid-row: 2;
+    width: min(320px, 42vw);
+    max-height: none;
+    border-radius: 14px 0 0 14px;
+  }
+  .dw-sheet::before {
+    inset: 6px 0 6px 6px;
+    border: 1px solid rgb(var(--gold-3-rgb) / 0.45);
+    border-right: 0;
+    border-radius: 10px 0 0 10px;
+  }
+  .dw-sheet::after {
+    inset: 10px 0 10px 10px;
+    border: 1px solid rgb(var(--gold-3-rgb) / 0.16);
+    border-right: 0;
+    border-radius: 8px 0 0 8px;
+  }
+}

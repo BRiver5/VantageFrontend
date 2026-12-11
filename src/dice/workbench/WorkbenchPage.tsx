@@ -3,8 +3,26 @@
  * планом, на ней рисуют. Слои кладутся на одну грань, на все грани кубика или
  * на весь набор (так рисунок симметрично повторяется на всех сторонах).
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Brush, ChevronLeft, ChevronRight, Eraser, Hash, MousePointer2, PaintBucket, PenLine, Redo2, Shapes, Sparkles, Undo2 } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import {
+  Brush,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Dices,
+  Eraser,
+  Hash,
+  Maximize2,
+  Minimize2,
+  MoreVertical,
+  MousePointer2,
+  PaintBucket,
+  PenLine,
+  Redo2,
+  Shapes,
+  Sparkles,
+  Undo2,
+} from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { PRESETS } from '../design/presets'
 import { DceError, decodeDce, downloadDce, pickDceFile } from '../design/dce'
@@ -56,6 +74,20 @@ const RAIL: { id: Tool | Panel; title: string; key: string; icon: typeof Brush }
   { id: 'body', title: 'Корпус и отделка', key: 'C', icon: PaintBucket },
 ]
 const PANELS = new Set<string>(['patterns', 'numbers', 'body'])
+
+/** Телефон: узкий экран или телефон боком (низкий экран с пальцем вместо мыши) */
+const PHONE_QUERY = '(max-width: 760px), (pointer: coarse) and (max-height: 560px)'
+function usePhone(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(PHONE_QUERY)
+      m.addEventListener('change', cb)
+      return () => m.removeEventListener('change', cb)
+    },
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false,
+  )
+}
 
 const DEFAULT_OPTS: ToolOpts = {
   brush: { size: 0.12, noise: 0, softness: 0, paint: solid('#d8b25a'), mix: null, seed: 1 },
@@ -315,10 +347,378 @@ function Workbench({ models }: { models: Models }) {
 
   const railActive = panel === 'tool' ? tool : panel
 
+  // телефон: настройки — в выезжающей снизу панели, 3D — окошком слева сверху
+  const phone = usePhone()
+  const [sheet, setSheet] = useState<'tool' | 'dice' | null>(null)
+  const [orbBig, setOrbBig] = useState(false)
+  const [menu, setMenu] = useState(false)
+  /** Нажали инструмент на телефоне: настройки открываются сразу; повторное нажатие их прячет */
+  const tapTool = (id: Tool | Panel) => {
+    if (railActive === id && sheet === 'tool') return setSheet(null)
+    pickTool(id)
+    setSheet('tool')
+  }
+
+  /* ---------- куски разметки: собираются в стол (компьютер) или в телефонный вид ---------- */
+  const undoRedo = (
+    <>
+      <button type="button" className="dw-icon" onClick={history.undo} disabled={!history.canUndo} title="Отменить (Ctrl+Z)" aria-label="Отменить">
+        <Undo2 size={17} />
+      </button>
+      <button type="button" className="dw-icon" onClick={history.redo} disabled={!history.canRedo} title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить">
+        <Redo2 size={17} />
+      </button>
+    </>
+  )
+  const fileActions = (
+    <>
+      <button type="button" onClick={create}>
+        Новый
+      </button>
+      <button type="button" onClick={() => void pickDceFile().then(importFile)} title="Открыть набор из файла .dce (можно просто перетащить файл на стол)">
+        Открыть .dce
+      </button>
+      <button type="button" onClick={exportFile} title="Скачать этот набор файлом .dce">
+        Скачать .dce
+      </button>
+      <button type="button" onClick={() => void save()} disabled={saving}>
+        Сохранить
+      </button>
+      <button
+        type="button"
+        className="dw-primary"
+        onClick={() => void useAsMine()}
+        disabled={saving || !user}
+        title={user ? undefined : 'Войдите, чтобы бросать эти кубики'}
+      >
+        {designId && designId === activeId ? 'Это мои кубики' : 'Бросать эти кубики'}
+      </button>
+      {activeId && (
+        <button
+          type="button"
+          className="dw-link"
+          onClick={() => void updateMe({ preferences: { dice: { design_id: '' } } }).then(() => flash('Вернули обычные кубики'))}
+        >
+          Обычные кубики
+        </button>
+      )}
+    </>
+  )
+  const diceChooser = (
+    <>
+      <div className="dw-dice" role="tablist" aria-label="Кубик набора">
+        {DIE_KINDS.map((d) => (
+          <button key={d} type="button" role="tab" aria-selected={d === die} className={d === die ? 'is-on' : ''} onClick={() => changeDie(d)}>
+            <DieImage type={Number(d.slice(1)) as 4} size={30} />
+            <span>{d}</span>
+          </button>
+        ))}
+      </div>
+      <div className="dw-left-rows">
+        <ShapeSwitch design={design} die={die} onChange={(d) => (set(d), setFaceIndex(0))} />
+        <label className="dw-inline">
+          <input type="checkbox" checked={autoRotate} onChange={(e) => setAutoRotate(e.target.checked)} />
+          Вращать сам
+        </label>
+      </div>
+      <div className="dw-mine">
+        <h4>Заготовки</h4>
+        <ul>
+          {PRESETS.map((p) => (
+            <li key={p.id}>
+              <button type="button" onClick={() => fromPreset(p.make)}>
+                <span className="dw-set-swatch" style={{ background: paintCss(p.make().body) }} />
+                {p.title}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {user && mine.length > 0 && (
+        <div className="dw-mine">
+          <h4>Мои наборы</h4>
+          <ul>
+            {mine.map((r) => (
+              <li key={r.id} className={r.id === designId ? 'is-on' : ''}>
+                <button type="button" onClick={() => open(r)}>
+                  <span className="dw-set-swatch" style={{ background: paintCss(r.data.body) }} />
+                  {r.name}
+                  {r.id === activeId && <em> · мои кубики</em>}
+                </button>
+                <span className="dw-mine-actions">
+                  <label title="Показывать набор в профиле сообщества">
+                    <input type="checkbox" checked={r.public} onChange={() => void togglePublic(r)} /> в профиле
+                  </label>
+                  <button type="button" className="dw-link" onClick={() => void shareLink(r)}>
+                    ссылка
+                  </button>
+                  <button type="button" className="dw-link" onClick={() => void remove(r)}>
+                    удалить
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  )
+  const faceHead = (
+    <div className="dw-face-head">
+      <button type="button" className="dw-icon" onClick={() => stepFace(-1)} aria-label="Предыдущая грань">
+        <ChevronLeft size={18} />
+      </button>
+      <span className="dw-face-title">
+        Грань {face.labels.map((l) => l.text).join(' · ')}
+        <small>
+          {' '}
+          {orderPos + 1} из {layout.faces.length}
+        </small>
+      </span>
+      <button type="button" className="dw-icon" onClick={() => stepFace(1)} aria-label="Следующая грань">
+        <ChevronRight size={18} />
+      </button>
+      <span className="dw-scope" role="radiogroup" aria-label="Рисовать на">
+        {(['face', 'die', 'set'] as Scope[]).map((s) => (
+          <button key={s} type="button" role="radio" aria-checked={scope === s} className={scope === s ? 'is-on' : ''} onClick={() => setScope(s)}>
+            {phone ? (s === 'face' ? 'Грань' : s === 'die' ? `Все ${die}` : 'Набор') : s === 'die' ? `${SCOPE_TITLES.die} ${die}` : SCOPE_TITLES[s]}
+          </button>
+        ))}
+      </span>
+    </div>
+  )
+  const board = (
+    <div className="dw-board-slot">
+      <div className="dw-board">
+        <FaceCanvas
+          design={design}
+          die={die}
+          face={face}
+          tool={tool}
+          opts={opts}
+          place={place}
+          selected={selected}
+          onSelect={setSelected}
+          onChange={(d, commit) => set(d, commit)}
+        />
+        <i className="dw-clasp is-n" aria-hidden="true" />
+        <i className="dw-clasp is-e" aria-hidden="true" />
+        <i className="dw-clasp is-s" aria-hidden="true" />
+        <i className="dw-clasp is-w" aria-hidden="true" />
+      </div>
+    </div>
+  )
+  const settings = (
+    <>
+      {panel === 'tool' && tool === 'select' && selLayer && selected && (
+        <section>
+          <h3>Слой</h3>
+          <LayerPlaceRow
+            place={place}
+            scope={selected.place.scope}
+            onChange={(s) => {
+              const moved = relocateLayer(design, selected, { ...place, scope: s })
+              set(moved.design)
+              setSelected(moved.ref)
+            }}
+          />
+          <LayerProps
+            layer={selLayer}
+            onChange={(l: Layer, commit) =>
+              set(
+                updateLayer(design, selected, () => l),
+                commit,
+              )
+            }
+          />
+        </section>
+      )}
+      {panel === 'tool' && (tool === 'brush' || tool === 'eraser' || tool === 'glyph') && (
+        <section>
+          <h3>{tool === 'brush' ? 'Кисть' : tool === 'eraser' ? 'Ластик' : `Свой знак для «${face.labels[0]?.text}»`}</h3>
+          <BrushOptions opts={opts} set={setOptsPart} kind={tool} ground={paintColor(bodyOf(design, die))} />
+          {tool === 'glyph' && (
+            <button
+              type="button"
+              className="dw-link"
+              onClick={() => {
+                const own = design.dice[die].numbers
+                const style = own ?? design.numbers
+                const custom = { ...style.custom }
+                delete custom[face.labels[0]?.text ?? '']
+                const numbers = { ...style, custom }
+                set(own ? { ...design, dice: { ...design.dice, [die]: { ...design.dice[die], numbers } } } : { ...design, numbers })
+              }}
+            >
+              Стереть знак
+            </button>
+          )}
+        </section>
+      )}
+      {panel === 'tool' && tool === 'shape' && (
+        <section>
+          <h3>Фигуры</h3>
+          <ShapeOptions opts={opts} set={setOptsPart} />
+        </section>
+      )}
+      {panel === 'patterns' && (
+        <section>
+          <h3>Узоры</h3>
+          <PatternsPanel onAdd={addPattern} />
+          {selLayer?.t === 'pattern' && selected && (
+            <LayerProps
+              layer={selLayer}
+              onChange={(l: Layer, commit) =>
+                set(
+                  updateLayer(design, selected, () => l),
+                  commit,
+                )
+              }
+            />
+          )}
+        </section>
+      )}
+      {panel === 'numbers' && (
+        <section>
+          <h3>Числа</h3>
+          <NumbersPanel design={design} die={die} onChange={set} />
+        </section>
+      )}
+      {panel === 'body' && (
+        <section>
+          <h3>Корпус</h3>
+          <BodyPanel design={design} die={die} onChange={set} />
+        </section>
+      )}
+      <section>
+        <h3>Слои</h3>
+        <LayersPanel
+          design={design}
+          place={place}
+          selected={selected}
+          onSelect={(r) => (setSelected(r), setTool('select'), setPanel('tool'))}
+          onToggle={(r) => set(updateLayer(design, r, (l) => ({ ...l, hidden: !l.hidden })))}
+          onMove={(r, d) => set(moveLayer(design, r, d))}
+          onDelete={(r) => (set(removeLayer(design, r)), setSelected(null))}
+        />
+      </section>
+    </>
+  )
+
+  if (phone) {
+    const preview = (
+      <Preview3D
+        models={models}
+        design={design}
+        die={die}
+        face={faceIndex}
+        autoRotate={autoRotate}
+        onPickFace={(i) => (setFaceIndex(i), setSelected(null), setOrbBig(false))}
+      />
+    )
+    return (
+      <div className="dw-page is-phone">
+        <header className="dw-top">
+          <Link to="/me?tab=dice" className="dw-icon dw-back" aria-label="В профиль">
+            <ChevronLeft size={20} />
+          </Link>
+          <input
+            className="dw-name"
+            value={design.name}
+            maxLength={80}
+            onChange={(e) => set({ ...design, name: e.target.value }, false)}
+            onBlur={() => set(design)}
+            aria-label="Название набора"
+          />
+          {undoRedo}
+          <button type="button" className="dw-icon" onClick={() => setMenu((m) => !m)} aria-label="Ещё" aria-expanded={menu}>
+            <MoreVertical size={20} />
+          </button>
+          {menu && (
+            <>
+              <div className="dw-backdrop is-clear" onClick={() => setMenu(false)} />
+              <div className="dw-menu" onClick={() => setMenu(false)}>
+                {fileActions}
+              </div>
+            </>
+          )}
+          {status && (
+            <span className="dw-status" role="status">
+              {status}
+            </span>
+          )}
+        </header>
+
+        <div className="dw-phone-stage">
+          <div className="dw-phone-head">
+            <div className={`dw-mini${orbBig ? ' is-big' : ''}`}>
+              {preview}
+              <button type="button" className="dw-mini-toggle" onClick={() => setOrbBig((b) => !b)} aria-label={orbBig ? 'Уменьшить кубик' : 'Кубик крупно'}>
+                {orbBig ? <Minimize2 size={15} /> : <Maximize2 size={14} />}
+              </button>
+            </div>
+            {faceHead}
+          </div>
+          {board}
+          {orbBig && <div className="dw-backdrop" onClick={() => setOrbBig(false)} />}
+        </div>
+
+        {sheet && (
+          <section className="dw-right dw-sheet" aria-label={sheet === 'dice' ? 'Кубик и наборы' : 'Настройки'}>
+            <header className="dw-sheet-head">
+              <i aria-hidden="true" />
+              <button type="button" className="dw-icon" onClick={() => setSheet(null)} aria-label="Спрятать настройки">
+                <ChevronDown size={20} />
+              </button>
+            </header>
+            <div className="dw-right-scroll">
+              {sheet === 'dice' ? (
+                <section className="dw-sheet-dice">
+                  <h3>Кубик</h3>
+                  {diceChooser}
+                </section>
+              ) : (
+                settings
+              )}
+            </div>
+          </section>
+        )}
+
+        <nav className="dw-tools" aria-label="Инструменты">
+          <button
+            type="button"
+            aria-label="Кубик и наборы"
+            aria-pressed={sheet === 'dice'}
+            className={`dw-tools-dice${sheet === 'dice' ? ' is-open' : ''}`}
+            onClick={() => setSheet((s) => (s === 'dice' ? null : 'dice'))}
+          >
+            <Dices size={21} />
+          </button>
+          {RAIL.map((r) => {
+            const Icon = r.icon
+            const on = railActive === r.id
+            return (
+              <button
+                key={r.id}
+                type="button"
+                aria-label={r.title}
+                aria-pressed={on}
+                className={`${on ? 'is-on' : ''}${on && sheet === 'tool' ? ' is-open' : ''}`}
+                onClick={() => tapTool(r.id)}
+              >
+                <Icon size={21} />
+              </button>
+            )
+          })}
+        </nav>
+      </div>
+    )
+  }
+
   return (
     <div className="dw-page">
       <header className="dw-top">
-        <Link to="/me" className="dw-back" title="В профиль">
+        <Link to="/me?tab=dice" className="dw-back" title="В профиль">
           <ChevronLeft size={16} /> Профиль
         </Link>
         <input
@@ -330,42 +730,8 @@ function Workbench({ models }: { models: Models }) {
           aria-label="Название набора"
         />
         <span className="dw-top-actions">
-          <button type="button" className="dw-icon" onClick={history.undo} disabled={!history.canUndo} title="Отменить (Ctrl+Z)" aria-label="Отменить">
-            <Undo2 size={17} />
-          </button>
-          <button type="button" className="dw-icon" onClick={history.redo} disabled={!history.canRedo} title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить">
-            <Redo2 size={17} />
-          </button>
-          <button type="button" onClick={create}>
-            Новый
-          </button>
-          <button type="button" onClick={() => void pickDceFile().then(importFile)} title="Открыть набор из файла .dce (можно просто перетащить файл на стол)">
-            Открыть .dce
-          </button>
-          <button type="button" onClick={exportFile} title="Скачать этот набор файлом .dce">
-            Скачать .dce
-          </button>
-          <button type="button" onClick={() => void save()} disabled={saving}>
-            Сохранить
-          </button>
-          <button
-            type="button"
-            className="dw-primary"
-            onClick={() => void useAsMine()}
-            disabled={saving || !user}
-            title={user ? undefined : 'Войдите, чтобы бросать эти кубики'}
-          >
-            {designId && designId === activeId ? 'Это мои кубики' : 'Бросать эти кубики'}
-          </button>
-          {activeId && (
-            <button
-              type="button"
-              className="dw-link"
-              onClick={() => void updateMe({ preferences: { dice: { design_id: '' } } }).then(() => flash('Вернули обычные кубики'))}
-            >
-              Обычные кубики
-            </button>
-          )}
+          {undoRedo}
+          {fileActions}
         </span>
         {status && (
           <span className="dw-status" role="status">
@@ -386,61 +752,7 @@ function Workbench({ models }: { models: Models }) {
               onPickFace={(i) => (setFaceIndex(i), setSelected(null))}
             />
           </div>
-          <div className="dw-dice" role="tablist" aria-label="Кубик набора">
-            {DIE_KINDS.map((d) => (
-              <button key={d} type="button" role="tab" aria-selected={d === die} className={d === die ? 'is-on' : ''} onClick={() => changeDie(d)}>
-                <DieImage type={Number(d.slice(1)) as 4} size={30} />
-                <span>{d}</span>
-              </button>
-            ))}
-          </div>
-          <div className="dw-left-rows">
-            <ShapeSwitch design={design} die={die} onChange={(d) => (set(d), setFaceIndex(0))} />
-            <label className="dw-inline">
-              <input type="checkbox" checked={autoRotate} onChange={(e) => setAutoRotate(e.target.checked)} />
-              Вращать сам
-            </label>
-          </div>
-          <div className="dw-mine">
-            <h4>Заготовки</h4>
-            <ul>
-              {PRESETS.map((p) => (
-                <li key={p.id}>
-                  <button type="button" onClick={() => fromPreset(p.make)}>
-                    <span className="dw-set-swatch" style={{ background: paintCss(p.make().body) }} />
-                    {p.title}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-          {user && mine.length > 0 && (
-            <div className="dw-mine">
-              <h4>Мои наборы</h4>
-              <ul>
-                {mine.map((r) => (
-                  <li key={r.id} className={r.id === designId ? 'is-on' : ''}>
-                    <button type="button" onClick={() => open(r)}>
-                      <span className="dw-set-swatch" style={{ background: paintCss(r.data.body) }} />
-                      {r.name}
-                      {r.id === activeId && <em> · мои кубики</em>}
-                    </button>
-                    <span className="dw-mine-actions">
-                      <label title="Показывать набор в профиле сообщества">
-                        <input type="checkbox" checked={r.public} onChange={() => void togglePublic(r)} /> в профиле
-                      </label>
-                      <button type="button" className="dw-link" onClick={() => void shareLink(r)}>
-                        ссылка
-                      </button>
-                      <button type="button" className="dw-link" onClick={() => void remove(r)}>
-                        удалить
-                      </button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {diceChooser}
         </section>
 
         <section className="dw-center" aria-label="Грань">
@@ -463,145 +775,13 @@ function Workbench({ models }: { models: Models }) {
             })}
           </nav>
           <div className="dw-board-area">
-            <div className="dw-face-head">
-              <button type="button" className="dw-icon" onClick={() => stepFace(-1)} aria-label="Предыдущая грань">
-                <ChevronLeft size={18} />
-              </button>
-              <span className="dw-face-title">
-                Грань {face.labels.map((l) => l.text).join(' · ')}
-                <small>
-                  {' '}
-                  {orderPos + 1} из {layout.faces.length}
-                </small>
-              </span>
-              <button type="button" className="dw-icon" onClick={() => stepFace(1)} aria-label="Следующая грань">
-                <ChevronRight size={18} />
-              </button>
-              <span className="dw-scope" role="radiogroup" aria-label="Рисовать на">
-                {(['face', 'die', 'set'] as Scope[]).map((s) => (
-                  <button key={s} type="button" role="radio" aria-checked={scope === s} className={scope === s ? 'is-on' : ''} onClick={() => setScope(s)}>
-                    {s === 'die' ? `${SCOPE_TITLES.die} ${die}` : SCOPE_TITLES[s]}
-                  </button>
-                ))}
-              </span>
-            </div>
-            <div className="dw-board-slot">
-              <div className="dw-board">
-                <FaceCanvas
-                  design={design}
-                  die={die}
-                  face={face}
-                  tool={tool}
-                  opts={opts}
-                  place={place}
-                  selected={selected}
-                  onSelect={setSelected}
-                  onChange={(d, commit) => set(d, commit)}
-                />
-                <i className="dw-clasp is-n" aria-hidden="true" />
-                <i className="dw-clasp is-e" aria-hidden="true" />
-                <i className="dw-clasp is-s" aria-hidden="true" />
-                <i className="dw-clasp is-w" aria-hidden="true" />
-              </div>
-            </div>
+            {faceHead}
+            {board}
           </div>
         </section>
 
         <aside className="dw-right" aria-label="Настройки">
-          <div className="dw-right-scroll">
-            {panel === 'tool' && tool === 'select' && selLayer && selected && (
-              <section>
-                <h3>Слой</h3>
-                <LayerPlaceRow
-                  place={place}
-                  scope={selected.place.scope}
-                  onChange={(s) => {
-                    const moved = relocateLayer(design, selected, { ...place, scope: s })
-                    set(moved.design)
-                    setSelected(moved.ref)
-                  }}
-                />
-                <LayerProps
-                  layer={selLayer}
-                  onChange={(l: Layer, commit) =>
-                    set(
-                      updateLayer(design, selected, () => l),
-                      commit,
-                    )
-                  }
-                />
-              </section>
-            )}
-            {panel === 'tool' && (tool === 'brush' || tool === 'eraser' || tool === 'glyph') && (
-              <section>
-                <h3>{tool === 'brush' ? 'Кисть' : tool === 'eraser' ? 'Ластик' : `Свой знак для «${face.labels[0]?.text}»`}</h3>
-                <BrushOptions opts={opts} set={setOptsPart} kind={tool} ground={paintColor(bodyOf(design, die))} />
-                {tool === 'glyph' && (
-                  <button
-                    type="button"
-                    className="dw-link"
-                    onClick={() => {
-                      const own = design.dice[die].numbers
-                      const style = own ?? design.numbers
-                      const custom = { ...style.custom }
-                      delete custom[face.labels[0]?.text ?? '']
-                      const numbers = { ...style, custom }
-                      set(own ? { ...design, dice: { ...design.dice, [die]: { ...design.dice[die], numbers } } } : { ...design, numbers })
-                    }}
-                  >
-                    Стереть знак
-                  </button>
-                )}
-              </section>
-            )}
-            {panel === 'tool' && tool === 'shape' && (
-              <section>
-                <h3>Фигуры</h3>
-                <ShapeOptions opts={opts} set={setOptsPart} />
-              </section>
-            )}
-            {panel === 'patterns' && (
-              <section>
-                <h3>Узоры</h3>
-                <PatternsPanel onAdd={addPattern} />
-                {selLayer?.t === 'pattern' && selected && (
-                  <LayerProps
-                    layer={selLayer}
-                    onChange={(l: Layer, commit) =>
-                      set(
-                        updateLayer(design, selected, () => l),
-                        commit,
-                      )
-                    }
-                  />
-                )}
-              </section>
-            )}
-            {panel === 'numbers' && (
-              <section>
-                <h3>Числа</h3>
-                <NumbersPanel design={design} die={die} onChange={set} />
-              </section>
-            )}
-            {panel === 'body' && (
-              <section>
-                <h3>Корпус</h3>
-                <BodyPanel design={design} die={die} onChange={set} />
-              </section>
-            )}
-            <section>
-              <h3>Слои</h3>
-              <LayersPanel
-                design={design}
-                place={place}
-                selected={selected}
-                onSelect={(r) => (setSelected(r), setTool('select'), setPanel('tool'))}
-                onToggle={(r) => set(updateLayer(design, r, (l) => ({ ...l, hidden: !l.hidden })))}
-                onMove={(r, d) => set(moveLayer(design, r, d))}
-                onDelete={(r) => (set(removeLayer(design, r)), setSelected(null))}
-              />
-            </section>
-          </div>
+          <div className="dw-right-scroll">{settings}</div>
         </aside>
       </div>
     </div>

@@ -13,7 +13,7 @@ export class Color4 {
   constructor(r: number, g: number, b: number, a: number)
 }
 export class Engine {
-  constructor(canvas: HTMLCanvasElement, antialias?: boolean, options?: Record<string, unknown>)
+  constructor(canvas: HTMLCanvasElement, antialias?: boolean, options?: Record<string, unknown>, adaptToDeviceRatio?: boolean)
   runRenderLoop(fn: () => void): void
   resize(): void
   dispose(): void
@@ -42,6 +42,7 @@ export class ArcRotateCamera {
   useAutoRotationBehavior: boolean
   autoRotationBehavior: { idleRotationSpeed: number; idleRotationWaitTime: number } | null
   attachControl(canvas: HTMLCanvasElement, noPreventDefault?: boolean): void
+  inputs: { removeByType(type: string): void }
 }
 export class HemisphericLight {
   constructor(name: string, direction: Vector3, scene: Scene)

@@ -260,3 +260,58 @@
 /* имя автора — ссылка на его профиль */
 a.user-link { color: inherit; text-decoration: none; }
 a.user-link:hover, a.user-link:focus-visible { color: var(--gold-4); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- кость в профиле сообщества ---------- */
+
+/* гнездо под датой регистрации: на вкладке «Кости» сворачивается — кость улетает туда */
+.pv-die { display: flex; align-items: center; gap: 14px; max-height: 160px; margin-top: 14px; transition: max-height 0.6s cubic-bezier(0.65, 0, 0.35, 1), margin 0.6s cubic-bezier(0.65, 0, 0.35, 1); }
+.pv-die-slot { flex: none; width: 132px; height: 132px; }
+.pv-die-name { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; color: var(--parchment); font: inherit; text-align: left; cursor: pointer; transition: opacity 0.3s ease; }
+.pv-die-name b { overflow-wrap: anywhere; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; line-height: 1.2; }
+.pv-die-name small { color: var(--text-dim); font-size: 0.8rem; }
+.pv-die-name:hover b { color: var(--gold-4); }
+.pv-die.is-away { max-height: 0; margin-top: 0; }
+.pv-die.is-away .pv-die-name { opacity: 0; pointer-events: none; }
+
+/* сама кость: одна на страницу, летает между гнёздами */
+.pv-layout { position: relative; }
+.pv-flyer { position: absolute; top: 0; left: 0; z-index: 3; display: grid; place-items: center; width: 260px; height: 260px; transform-origin: 0 0; visibility: hidden; will-change: transform; }
+.pv-flyer::before { content: ''; position: absolute; inset: 20%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--glow) 40%, transparent), transparent 70%); filter: blur(16px); pointer-events: none; }
+.pv-flyer .pf-die { position: relative; width: 80%; height: auto; }
+
+/* вкладка «Кости» */
+.pf-dw { display: flex; flex-direction: column; gap: 28px; max-width: 780px; padding-top: 6px; }
+.pf-dw-now { display: grid; grid-template-columns: 260px minmax(0, 1fr); align-items: center; gap: 12px 30px; }
+.pf-dw-stage { width: 260px; height: 260px; }
+.pf-dw-info { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.pf-dw-info small { color: var(--text-dim); font-size: 0.86rem; }
+.pf-dw-info a { color: var(--gold-3); font-size: 0.86rem; }
+.pf-dw-info a:hover { color: var(--gold-4); }
+.pf-dw-name { overflow-wrap: anywhere; color: var(--parchment); font-family: var(--font-display); font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
+.pf-dw .pf-sets { max-width: none; }
+.pf-dw .pf-sets > .pf-materials-title, .pf-dw .pf-sets-empty, .pf-dw .pf-sets-note { text-align: left; }
+.pf-dw .pf-sets-actions { justify-content: flex-start; }
+.pf-dw .pf-sets li a:not(.pf-set-name) { color: var(--gold-3); font-size: 0.8rem; }
+
+/* свой набор в 3D: крутится сам, рукой можно повернуть */
+.dice-spin { position: relative; z-index: 1; display: block; width: 100%; height: 100%; }
+.dice-spin .dw-preview-canvas { border-radius: 0; }
+.dice-spin.is-wait { width: 46%; height: 46%; border-radius: 50%; background: radial-gradient(circle, rgb(var(--gold-2-rgb) / 0.18), transparent 70%); animation: dice-spin-wait 1.4s ease-in-out infinite; }
+@keyframes dice-spin-wait { 50% { opacity: 0.4; } }
+
+/* аватар в «Оформить профиль» */
+.pv-studio-ava { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+.pv-studio-ava .pf-portrait { width: 96px; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5)); }
+.pv-studio-ava .pf-portrait b { font-size: 2.4rem; }
+.pv-studio-ava .pf-face-tools { right: -16px; bottom: 0; gap: 4px; }
+.pv-studio-ava .pf-icon { width: 28px; height: 28px; }
+.pv-studio-ava .pf-icon svg { width: 14px; height: 14px; }
+.pv-studio-ava .pf-heroes { justify-content: flex-start; margin-left: 10px; }
+.pv-studio-ava .pf-url, .pv-studio-ava .auth-error { flex-basis: 100%; }
+.pv-email { margin: 6px 0 0; color: var(--text-dim); font-size: 0.82rem; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .pf-dw-now { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .pf-dw-info { align-items: center; text-align: center; }
+  .pf-dw-stage { width: 230px; height: 230px; }
+}

@@ -17,6 +17,8 @@ interface Props {
   face: number
   autoRotate: boolean
   onPickFace: (index: number) => void
+  /** витрина в профиле: без зума колесом (иначе страница не листается) */
+  showcase?: boolean
 }
 
 interface MeshJson {
@@ -27,7 +29,7 @@ interface MeshJson {
   indices: number[]
 }
 
-export default function Preview3D({ models, design, die, face, autoRotate, onPickFace }: Props) {
+export default function Preview3D({ models, design, die, face, autoRotate, onPickFace, showcase }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sceneRef = useRef<{ scene: Scene; camera: ArcRotateCamera; mat: StandardMaterial; mesh: Mesh | null; tex: Texture; bump: Texture | null } | null>(null)
   const pickRef = useRef(onPickFace)
@@ -39,7 +41,8 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: false, alpha: true })
+    // четвёртый аргумент — плотность экрана: на телефоне без него кубик в окошке рассыпается на пиксели
+    const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: false, alpha: true }, true)
     const scene = new Scene(engine)
     scene.clearColor = new Color4(0, 0, 0, 0)
     const camera = new ArcRotateCamera('cam', -Math.PI / 2.4, 1.05, 0.55, Vector3.Zero(), scene)
@@ -49,6 +52,7 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
     camera.upperRadiusLimit = 1.2
     camera.wheelPrecision = 400
     camera.panningSensibility = 0
+    if (showcase) camera.inputs.removeByType('ArcRotateCameraMouseWheelInput')
     camera.attachControl(canvas, true)
     camera.useAutoRotationBehavior = true
     if (camera.autoRotationBehavior) {
@@ -86,6 +90,7 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
       engine.dispose()
       sceneRef.current = null
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- сцена создаётся один раз
   }, [])
 
   // модель кубика

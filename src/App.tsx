@@ -34,7 +34,7 @@ import CreateCharacterWizard from './create/CreateCharacterWizard'
 import LevelUpWizard from './create/LevelUpWizard'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
-import ProfilePage from './pages/ProfilePage'
+import { MeRedirect } from './users/OwnProfile'
 import PublicProfilePage from './users/PublicProfilePage'
 import ModerationPage from './reviews/ModerationPage'
 import { TerminDetailPage } from './pages/details/TerminDetail'
@@ -199,7 +199,7 @@ export default function App() {
               path="/me"
               element={
                 <RequireAuth>
-                  <ProfilePage />
+                  <MeRedirect />
                 </RequireAuth>
               }
             />
