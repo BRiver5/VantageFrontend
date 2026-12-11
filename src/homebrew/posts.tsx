@@ -1,13 +1,14 @@
 /**
  * Посты ленты сообщества. Порядок чтения: кто и когда → текст автора (Markdown, ссылки отдельной строкой —
  * карточками) → фото и видео → прикреплённая запись → отметка и обсуждение. Тело поста — postBody.tsx,
- * поле нового поста — PostComposer.tsx.
+ * поле нового поста и правка — PostComposer.tsx (редактор грузится отдельным куском).
  */
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { Loader2, MessageCircle, MoreHorizontal, X } from 'lucide-react'
-import { deletePost, likePost, updatePost, type Homebrew, type Post } from '../api'
+import { deletePost, likePost, type Homebrew, type Post } from '../api'
+import { useAuth } from '../auth/AuthContext'
 import { imageVariant } from '../api/media'
 import { useKeybinding } from '../input/useKeybinding'
 import { serverDate } from '../lib/time'
@@ -15,10 +16,9 @@ import { Img } from '../media'
 import { useFocusTrap } from '../ui/focusTrap'
 import { UserLink } from '../users/UserLink'
 import { ago } from './browseText'
-import { PostComposer } from './PostComposer'
 import { PostBody, PostGallery, UrlCard } from './postBody'
 import { HeartToggle } from './publish'
-import { RecordAtt } from './rows'
+import { HexAva, RecordAtt } from './rows'
 
 const fullDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
@@ -147,40 +147,53 @@ function PostMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete?: () => v
   )
 }
 
-function EditText({ p, onCancel, onDone }: { p: Post; onCancel: () => void; onDone: (p: Post) => void }) {
-  const [text, setText] = useState(p.text)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const save = async () => {
-    setBusy(true)
-    setError(null)
-    try {
-      onDone(await updatePost(p.id, text.trim()))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не получилось')
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <div className="post-edit">
-      <textarea className="hb-area" rows={4} maxLength={8000} value={text} onChange={(e) => setText(e.target.value)} autoFocus aria-label="Текст поста" />
-      {error && <p className="fav-note is-error">{error}</p>}
-      <span className="post-edit-acts">
-        <button type="button" className="it-btn" onClick={onCancel}>
-          Отмена
-        </button>
-        <button type="button" className="cs-btn" disabled={busy} onClick={() => void save()}>
-          {busy && <Loader2 className="it-spin" aria-hidden="true" />} Сохранить
-        </button>
-      </span>
+/* ---------- редактор: грузится отдельно, когда нужен ---------- */
+
+const loadComposer = () => import('./PostComposer')
+const ComposerLazy = lazy(() => loadComposer().then((m) => ({ default: m.PostComposer })))
+const EditFormLazy = lazy(() => loadComposer().then((m) => ({ default: m.PostEditForm })))
+
+/**
+ * Поле нового поста. Редактор тяжёлый, поэтому в ленте сначала стоит строка «Написать пост»:
+ * наведение подгружает редактор, клик или фокус открывает его.
+ */
+export function PostComposer(props: ComponentProps<typeof ComposerLazy>) {
+  const { user } = useAuth()
+  const [armed, setArmed] = useState(!!props.autoFocus || !!props.attach)
+  if (!user) return null
+  const stub = (
+    <div className="post-new">
+      <HexAva name={user.display_name || user.nickname} avatar={user.avatar_url} />
+      <div className="post-new-body">
+        <p
+          className="pe-wait"
+          role="textbox"
+          tabIndex={0}
+          aria-label="Написать пост"
+          onPointerEnter={() => void loadComposer()}
+          onPointerDown={() => setArmed(true)}
+          onFocus={() => setArmed(true)}
+        >
+          Написать пост
+        </p>
+      </div>
     </div>
+  )
+  if (!armed) return stub
+  return (
+    <Suspense fallback={stub}>
+      <ComposerLazy {...props} autoFocus={props.autoFocus ?? true} />
+    </Suspense>
   )
 }
 
-/* ---------- поделиться ---------- */
-
-export { PostComposer }
+function EditText(props: ComponentProps<typeof EditFormLazy>) {
+  return (
+    <Suspense fallback={<Loader2 className="it-spin" aria-label="Загружается" />}>
+      <EditFormLazy {...props} />
+    </Suspense>
+  )
+}
 
 /** «Поделиться в ленте»: окно с полем поста и прикреплённой записью */
 export function ShareDialog({ h, onClose, onDone }: { h: Homebrew; onClose: () => void; onDone?: (p: Post) => void }) {

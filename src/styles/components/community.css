@@ -796,6 +796,9 @@
   margin: 0 0 0.7em;
   padding-left: 1.3em;
 }
+.post-md li > p {
+  margin: 0;
+}
 .post-md code {
   padding: 0.05em 0.35em;
   border-radius: 3px;
@@ -1208,30 +1211,83 @@
   gap: 10px;
   min-width: 0;
 }
-:is(.hb-page, body) .post-new .post-new-text {
-  width: 100%;
-  overflow-y: hidden;
+/* редактор поста: оформление видно сразу, теми же правилами, что в ленте (.post-md) */
+.pe-doc,
+.pe-wait {
   min-height: 42px;
+  margin: 0;
   padding: 9px 0;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.pe-wait {
+  color: var(--text-muted);
+  cursor: text;
+  outline: none;
+}
+.pe-doc {
+  max-width: none;
+  outline: none;
+  cursor: text;
+}
+.post-new.is-active .pe-doc,
+.post-edit .pe-doc {
+  border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.14);
+}
+.pe-doc p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.pe-doc a {
+  color: var(--gold-3);
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--gold-3-rgb) / 0.35);
+  text-underline-offset: 2px;
+}
+.pe-doc .att a,
+.pe-doc a.att {
+  text-decoration: none;
+}
+.pe-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 0.7em;
+}
+.pe-card.is-selected > .att {
+  outline: 1px solid rgb(var(--gold-3-rgb) / 0.6);
+  outline-offset: 2px;
+}
+.pe-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 560px;
+  padding: 0 4px 0 10px;
+  border: 1px solid rgb(var(--silver-2-rgb) / 0.16);
+  border-radius: 4px;
+  color: var(--text-muted);
+}
+.pe-link > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+:is(.hb-page, body) .pe-link input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0;
   border: 0;
-  border-bottom: 1px solid transparent;
-  border-radius: 0;
   background: none;
   box-shadow: none;
   color: var(--text);
   font: inherit;
-  font-size: 1rem;
-  line-height: 1.55;
-  resize: none;
-}
-:is(.hb-page, body) .post-new .post-new-text::placeholder {
-  color: var(--text-muted);
-}
-:is(.hb-page, body) .post-new .post-new-text:focus,
-:is(.hb-page, body) .post-new .post-new-text:focus-visible {
   outline: none;
-  box-shadow: none;
-  border-bottom-color: rgb(var(--silver-2-rgb) / 0.2);
 }
 .post-new-att {
   display: grid;
@@ -2679,22 +2735,6 @@ span.pg-cell {
   margin: 0 6px;
   background: rgb(var(--silver-2-rgb) / 0.14);
 }
-.pn-count {
-  align-self: center;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.pn-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 42px;
-  padding: 9px 0;
-}
-.pn-empty {
-  margin: 0;
-  color: var(--text-muted);
-}
 .pn-media {
   display: flex;
   flex-wrap: wrap;
@@ -2846,6 +2886,9 @@ span.pg-cell {
 }
 
 @media (max-width: 640px) {
+  .pn-sep {
+    display: none;
+  }
   .pn-tool.is-text {
     padding: 0 8px;
   }

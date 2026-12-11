@@ -1,17 +1,18 @@
 /**
- * Поле нового поста. Текст — Markdown: панель ставит разметку вокруг выделения (Ctrl+B, Ctrl+I, Ctrl+K).
- * Фото и видео — кнопкой, вставкой из буфера или перетаскиванием; грузятся сразу, пост уходит, когда
- * всё загрузилось. «Карточка» ищет по справочнику и записям сообщества и вставляет адрес отдельной
- * строкой — в посте он станет карточкой. attach — запись, которой делятся из мастерской.
+ * Поле нового поста и правка поста. Текст пишется в редакторе с живым оформлением (postEditor.tsx):
+ * разметка видна сразу, без отдельного просмотра. Фото и видео — кнопкой, вставкой из буфера или
+ * перетаскиванием; грузятся сразу, пост уходит, когда всё загрузилось. «Карточка» ищет по справочнику
+ * и записям сообщества и ставит карточку в текст. attach — запись, которой делятся из мастерской.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react'
-import { Bold, Eye, Film, ImagePlus, Italic, Library, Link2, List, Loader2, Pencil, Quote, Search, X } from 'lucide-react'
-import { createPost, homebrewFeed, searchCatalog, type Homebrew, type Post, type PostMedia, type SearchHit } from '../api'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { useEditorState } from '@tiptap/react'
+import { Film, ImagePlus, Library, Loader2, Search, X } from 'lucide-react'
+import { createPost, homebrewFeed, searchCatalog, updatePost, type Homebrew, type Post, type PostMedia, type SearchHit } from '../api'
 import { uploadMedia, uploadVideo } from '../api/media'
 import { useAuth } from '../auth/AuthContext'
 import { Img } from '../media'
 import { KIND_SHORT } from './kinds'
-import { PostBody, PostGallery, UrlCard, cardsOf } from './postBody'
+import { FormatTools, LinkInput, MOD, PostEditorContent, insertCard, postMarkdown, usePostEditor } from './postEditor'
 import { HexAva, RecordAtt } from './rows'
 
 const TEXT_MAX = 8000
@@ -19,53 +20,6 @@ const MEDIA_MAX = 10
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime']
 
 type Upload = PostMedia & { key: string; preview: string; busy: boolean; error?: string }
-
-/* ---------- правка текста ---------- */
-
-type Sel = { text: string; start: number; end: number }
-type Edit = { text: string; start: number; end: number }
-
-/** Обернуть выделение: **жирный**, *курсив*; пустое выделение — образец, выделенный для замены */
-const wrap = ({ text, start, end }: Sel, mark: string, sample: string): Edit => {
-  const inner = text.slice(start, end) || sample
-  const next = text.slice(0, start) + mark + inner + mark + text.slice(end)
-  return { text: next, start: start + mark.length, end: start + mark.length + inner.length }
-}
-
-/** Приставка к каждой строке выделения: «> » цитата, «- » список */
-const prefixLines = ({ text, start, end }: Sel, prefix: string): Edit => {
-  const from = text.lastIndexOf('\n', start - 1) + 1
-  const block = text.slice(from, end)
-  const next = block
-    .split('\n')
-    .map((l) => prefix + l)
-    .join('\n')
-  return { text: text.slice(0, from) + next + text.slice(end), start: from, end: from + next.length }
-}
-
-/** [текст](адрес): выделяется адрес — его остаётся вставить */
-const link = ({ text, start, end }: Sel): Edit => {
-  const label = text.slice(start, end) || 'текст'
-  const head = `${text.slice(0, start)}[${label}](`
-  return { text: `${head}https://)${text.slice(end)}`, start: head.length, end: head.length + 8 }
-}
-
-/** Строка отдельно от соседних — адрес карточки */
-const ownLine = ({ text, start }: Sel, line: string): Edit => {
-  const before = text.slice(0, start)
-  const after = text.slice(start)
-  const pre = before && !before.endsWith('\n') ? '\n' : ''
-  const post = after.startsWith('\n') ? '' : '\n'
-  const at = before.length + pre.length + line.length + post.length
-  return { text: before + pre + line + post + after, start: at, end: at }
-}
-
-/** Убрать строку с адресом карточки */
-const dropLine = (text: string, url: string) =>
-  text
-    .split('\n')
-    .filter((l) => l.trim() !== url)
-    .join('\n')
 
 /* ---------- размеры вложений ---------- */
 
@@ -86,7 +40,7 @@ function measure(file: File, preview: string): Promise<{ width?: number; height?
   })
 }
 
-/* ---------- поле ---------- */
+/* ---------- новый пост ---------- */
 
 export function PostComposer({
   attach,
@@ -100,44 +54,24 @@ export function PostComposer({
   autoFocus?: boolean
 }) {
   const { user } = useAuth()
-  const area = useRef<HTMLTextAreaElement>(null)
   const files = useRef<HTMLInputElement>(null)
-  const [text, setText] = useState('')
   const [record, setRecord] = useState<Homebrew | null>(attach ?? null)
   const [media, setMedia] = useState<Upload[]>([])
-  const [active, setActive] = useState(!!autoFocus || !!attach)
-  const [preview, setPreview] = useState(false)
   const [picker, setPicker] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [drag, setDrag] = useState(false)
-  const caret = useRef<{ start: number; end: number } | null>(null)
-
-  // поле растёт с текстом
-  useLayoutEffect(() => {
-    const el = area.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
-    if (caret.current) {
-      el.focus()
-      el.setSelectionRange(caret.current.start, caret.current.end)
-      caret.current = null
-    }
-  }, [text, preview, active, user])
+  const { editor, linking, setLinking } = usePostEditor({
+    placeholder: 'Написать пост',
+    autoFocus,
+    onSubmit: () => void submit(),
+    onFiles: (f) => addFiles(f),
+  })
+  const state = useEditorState({ editor, selector: ({ editor: e }) => ({ empty: e.isEmpty, focused: e.isFocused }) })
 
   // превью из памяти браузера освобождаем, когда поле уходит
   const previews = useRef<string[]>([])
   useEffect(() => () => previews.current.forEach((u) => URL.revokeObjectURL(u)), [])
-
-  if (!user) return null
-
-  const sel = (): Sel => ({ text, start: area.current?.selectionStart ?? text.length, end: area.current?.selectionEnd ?? text.length })
-  const apply = (e: Edit) => {
-    if (e.text.length > TEXT_MAX) return
-    caret.current = { start: e.start, end: e.end }
-    setText(e.text)
-  }
 
   const addFiles = (list: FileList | File[]) => {
     const room = MEDIA_MAX - media.length
@@ -145,7 +79,6 @@ export function PostComposer({
     if (!picked.length) return setError('Подойдут картинки или видео MP4, WebM, MOV')
     if (picked.length > room) setError(`В посте до ${MEDIA_MAX} фото и видео`)
     else setError(null)
-    setActive(true)
     for (const file of picked.slice(0, room)) {
       const key = `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`
       const local = URL.createObjectURL(file)
@@ -163,26 +96,26 @@ export function PostComposer({
 
   const ready = media.filter((m) => m.url && !m.error)
   const loading = media.some((m) => m.busy)
-  const empty = !text.trim() && !record && !ready.length
-  const cards = cardsOf(text)
-  // панель видна, пока в поле что-то есть, даже без фокуса
-  const open = active || !!text || media.length > 0 || !!record
+  const empty = state.empty && !record && !ready.length
+  // панель видна, пока поле в фокусе или в нём что-то есть
+  const open = state.focused || !state.empty || media.length > 0 || !!record || picker || linking
 
-  const submit = async () => {
+  async function submit() {
     if (empty || loading || busy) return
+    const text = postMarkdown(editor)
+    if (text.length > TEXT_MAX) return setError(`Текст длиннее ${TEXT_MAX} знаков`)
     setBusy(true)
     setError(null)
     try {
       const p = await createPost({
-        text: text.trim(),
+        text,
         homebrew_id: record?.id ?? null,
         media: ready.map(({ url, kind, width, height }) => ({ url, kind, width: width ?? null, height: height ?? null })),
       })
-      setText('')
+      editor.commands.clearContent(true)
+      editor.commands.blur()
       setRecord(null)
       setMedia([])
-      setPreview(false)
-      setActive(false)
       onPosted(p)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не получилось')
@@ -191,44 +124,7 @@ export function PostComposer({
     }
   }
 
-  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (!(e.metaKey || e.ctrlKey)) return
-    const k = e.key.toLowerCase()
-    if (k === 'enter') void submit()
-    else if (k === 'b' || k === 'и') apply(wrap(sel(), '**', 'жирный'))
-    else if (k === 'i' || k === 'ш') apply(wrap(sel(), '*', 'курсив'))
-    else if (k === 'k' || k === 'л') apply(link(sel()))
-    else return
-    e.preventDefault()
-  }
-
-  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
-    const pasted = Array.from(e.clipboardData.files)
-    if (!pasted.length) return
-    e.preventDefault()
-    addFiles(pasted)
-  }
-
-  const onDrop = (e: DragEvent) => {
-    if (!e.dataTransfer.files.length) return
-    e.preventDefault()
-    setDrag(false)
-    addFiles(e.dataTransfer.files)
-  }
-
-  const tool = (label: string, Icon: typeof Bold, run: () => void, hint?: string) => (
-    <button
-      type="button"
-      className="pn-tool"
-      title={hint ? `${label} · ${hint}` : label}
-      aria-label={label}
-      disabled={preview}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={run}
-    >
-      <Icon aria-hidden="true" />
-    </button>
-  )
+  if (!user) return null
 
   return (
     <form
@@ -245,81 +141,52 @@ export function PostComposer({
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrag(false)
       }}
-      onDrop={onDrop}
+      onDrop={(e: DragEvent) => {
+        setDrag(false)
+        if (!e.dataTransfer.files.length || e.defaultPrevented) return
+        e.preventDefault()
+        addFiles(e.dataTransfer.files)
+      }}
     >
       <HexAva name={user.display_name || user.nickname} avatar={user.avatar_url} />
       <div className="post-new-body">
-        {preview ? (
-          <div className="pn-preview">
-            {text.trim() ? <PostBody text={text} full /> : <p className="pn-empty">Текста нет</p>}
-            {record && <RecordAtt h={record} />}
-            <PostGallery media={ready} />
+        <PostEditorContent editor={editor} />
+        {record && (
+          <div className="post-new-att">
+            <RecordAtt h={record} />
+            {!attach && (
+              <button type="button" className="post-act" onClick={() => setRecord(null)} aria-label="Убрать вложение">
+                <X aria-hidden="true" />
+              </button>
+            )}
           </div>
-        ) : (
-          <>
-            <textarea
-              ref={area}
-              className="post-new-text"
-              rows={1}
-              maxLength={TEXT_MAX}
-              value={text}
-              autoFocus={autoFocus}
-              onFocus={() => setActive(true)}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={onKey}
-              onPaste={onPaste}
-              placeholder="Написать пост"
-              aria-label="Текст поста"
-            />
-            {cards.map((url) => (
-              <div className="post-new-att" key={url}>
-                <UrlCard url={url} />
-                <button type="button" className="post-act" onClick={() => setText((t) => dropLine(t, url))} aria-label="Убрать карточку">
+        )}
+        {media.length > 0 && (
+          <ul className="pn-media">
+            {media.map((m) => (
+              <li key={m.key} className={m.error ? 'is-error' : undefined} title={m.error}>
+                {m.kind === 'video' ? <video src={m.preview} muted playsInline preload="metadata" /> : <Img src={m.preview} alt="" />}
+                {m.kind === 'video' && <Film className="pn-media-kind" aria-hidden="true" />}
+                {m.busy && <Loader2 className="it-spin pn-media-busy" aria-label="Загружается" />}
+                {m.error && <span className="pn-media-err">{m.error}</span>}
+                <button type="button" className="pn-media-x" onClick={() => setMedia((all) => all.filter((x) => x.key !== m.key))} aria-label="Убрать">
                   <X aria-hidden="true" />
                 </button>
-              </div>
+              </li>
             ))}
-            {record && (
-              <div className="post-new-att">
-                <RecordAtt h={record} />
-                {!attach && (
-                  <button type="button" className="post-act" onClick={() => setRecord(null)} aria-label="Убрать вложение">
-                    <X aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            )}
-            {media.length > 0 && (
-              <ul className="pn-media">
-                {media.map((m) => (
-                  <li key={m.key} className={m.error ? 'is-error' : undefined} title={m.error}>
-                    {m.kind === 'video' ? <video src={m.preview} muted playsInline preload="metadata" /> : <Img src={m.preview} alt="" />}
-                    {m.kind === 'video' && <Film className="pn-media-kind" aria-hidden="true" />}
-                    {m.busy && <Loader2 className="it-spin pn-media-busy" aria-label="Загружается" />}
-                    {m.error && <span className="pn-media-err">{m.error}</span>}
-                    <button type="button" className="pn-media-x" onClick={() => setMedia((all) => all.filter((x) => x.key !== m.key))} aria-label="Убрать">
-                      <X aria-hidden="true" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
+          </ul>
         )}
+        {linking && <LinkInput editor={editor} onClose={() => setLinking(false)} />}
         {error && <p className="fav-note is-error">{error}</p>}
         {open && (
           <div className="pn-bar">
             <span className="pn-tools">
-              {tool('Жирный', Bold, () => apply(wrap(sel(), '**', 'жирный')), 'Ctrl+B')}
-              {tool('Курсив', Italic, () => apply(wrap(sel(), '*', 'курсив')), 'Ctrl+I')}
-              {tool('Ссылка', Link2, () => apply(link(sel())), 'Ctrl+K')}
-              {tool('Цитата', Quote, () => apply(prefixLines(sel(), '> ')))}
-              {tool('Список', List, () => apply(prefixLines(sel(), '- ')))}
+              <FormatTools editor={editor} onLink={() => setLinking(true)} />
               <span className="pn-sep" aria-hidden="true" />
               <button
                 type="button"
                 className="pn-tool is-text"
-                disabled={preview || media.length >= MEDIA_MAX}
+                disabled={media.length >= MEDIA_MAX}
                 onClick={() => files.current?.click()}
                 title="Фото или видео — можно вставить из буфера или перетащить"
               >
@@ -329,10 +196,9 @@ export function PostComposer({
                 <button
                   type="button"
                   className="pn-tool is-text"
-                  disabled={preview}
                   aria-expanded={picker}
                   onClick={() => setPicker((v) => !v)}
-                  title="Мир, запись или страница справочника"
+                  title="Мир, запись или страница справочника; можно просто вставить ссылку отдельной строкой"
                 >
                   <Library aria-hidden="true" /> Карточка
                 </button>
@@ -341,28 +207,19 @@ export function PostComposer({
                     onClose={() => setPicker(false)}
                     onPick={(url) => {
                       setPicker(false)
-                      apply(ownLine(sel(), url))
+                      insertCard(editor, url)
                     }}
                   />
                 )}
               </span>
-              <span className="pn-sep" aria-hidden="true" />
-              <button type="button" className="pn-tool is-text" aria-pressed={preview} onClick={() => setPreview((v) => !v)}>
-                {preview ? <Pencil aria-hidden="true" /> : <Eye aria-hidden="true" />} {preview ? 'Править' : 'Просмотр'}
-              </button>
             </span>
             <span className="post-new-acts">
-              {text.length > TEXT_MAX - 500 && (
-                <small className="pn-count">
-                  {text.length} / {TEXT_MAX}
-                </small>
-              )}
               {onCancel && (
                 <button type="button" className="it-btn" onClick={onCancel}>
                   Отмена
                 </button>
               )}
-              <button type="submit" className="cs-btn" disabled={busy || empty || loading} title={loading ? 'Дождитесь загрузки' : undefined}>
+              <button type="submit" className="cs-btn" disabled={busy || empty || loading} title={loading ? 'Дождитесь загрузки' : `${MOD}Enter`}>
                 {(busy || loading) && <Loader2 className="it-spin" aria-hidden="true" />} Опубликовать
               </button>
             </span>
@@ -381,6 +238,48 @@ export function PostComposer({
         />
       </div>
     </form>
+  )
+}
+
+/* ---------- правка поста ---------- */
+
+/** Правка текста опубликованного поста — тот же редактор; фото и видео не меняются */
+export function PostEditForm({ p, onCancel, onDone }: { p: Post; onCancel: () => void; onDone: (p: Post) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const { editor, linking, setLinking } = usePostEditor({ initial: p.text, placeholder: 'Текст поста', autoFocus: true, onSubmit: () => void save() })
+  async function save() {
+    const text = postMarkdown(editor)
+    if (text.length > TEXT_MAX) return setError(`Текст длиннее ${TEXT_MAX} знаков`)
+    setBusy(true)
+    setError(null)
+    try {
+      onDone(await updatePost(p.id, text))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не получилось')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="post-edit">
+      <PostEditorContent editor={editor} />
+      {linking && <LinkInput editor={editor} onClose={() => setLinking(false)} />}
+      {error && <p className="fav-note is-error">{error}</p>}
+      <div className="pn-bar">
+        <span className="pn-tools">
+          <FormatTools editor={editor} onLink={() => setLinking(true)} />
+        </span>
+        <span className="post-edit-acts">
+          <button type="button" className="it-btn" onClick={onCancel}>
+            Отмена
+          </button>
+          <button type="button" className="cs-btn" disabled={busy} onClick={() => void save()} title={`${MOD}Enter`}>
+            {busy && <Loader2 className="it-spin" aria-hidden="true" />} Сохранить
+          </button>
+        </span>
+      </div>
+    </div>
   )
 }
 
