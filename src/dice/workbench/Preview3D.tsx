@@ -19,6 +19,8 @@ interface Props {
   onPickFace: (index: number) => void
   /** витрина в профиле: без зума колесом (иначе страница не листается) */
   showcase?: boolean
+  /** скорость автоповорота, которую меняет снаружи анимация (рад/с); без неё — 0.35 */
+  spinRef?: { current: number }
 }
 
 interface MeshJson {
@@ -29,7 +31,7 @@ interface MeshJson {
   indices: number[]
 }
 
-export default function Preview3D({ models, design, die, face, autoRotate, onPickFace, showcase }: Props) {
+export default function Preview3D({ models, design, die, face, autoRotate, onPickFace, showcase, spinRef }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sceneRef = useRef<{ scene: Scene; camera: ArcRotateCamera; mat: StandardMaterial; mesh: Mesh | null; tex: Texture; bump: Texture | null } | null>(null)
   const pickRef = useRef(onPickFace)
@@ -82,6 +84,10 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
         start += ranges[i]
       }
     })
+    if (spinRef)
+      scene.onBeforeRenderObservable.add(() => {
+        if (camera.autoRotationBehavior) camera.autoRotationBehavior.idleRotationSpeed = spinRef.current
+      })
     engine.runRenderLoop(() => scene.render())
     const resize = new ResizeObserver(() => engine.resize())
     resize.observe(canvas)

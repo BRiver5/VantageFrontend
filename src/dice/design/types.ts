@@ -106,6 +106,9 @@ export const PATTERN_IDS = [
   'barb-fangs',
   'barb-claws',
   'barb-tribal',
+  'arcane-circle',
+  'arcane-stars',
+  'stone-flecks',
 ] as const
 export type PatternId = (typeof PATTERN_IDS)[number]
 

@@ -315,3 +315,29 @@ a.user-link:hover, a.user-link:focus-visible { color: var(--gold-4); text-decora
   .pf-dw-info { align-items: center; text-align: center; }
   .pf-dw-stage { width: 230px; height: 230px; }
 }
+
+/* официальный набор кубиков на странице справочника (src/dice/design/PageDiceSet.tsx) */
+.pds { position: absolute; top: 6px; right: clamp(12px, 3vw, 28px); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 150px; padding: 0; border: 0; background: none; color: var(--parchment); font: inherit; cursor: pointer; }
+.pds:disabled { cursor: default; }
+.pds-slot { display: block; width: 128px; height: 128px; }
+.pds-cap { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; transition: opacity 0.3s ease; }
+.pds.is-away .pds-cap { opacity: 0; }
+.pds-name { font-family: var(--font-display, inherit); font-size: 0.95rem; color: var(--gold-3); }
+.pds-act { font-size: 0.78rem; color: var(--text-dim); }
+.pds:not(:disabled):hover .pds-act, .pds:focus-visible .pds-act { color: var(--parchment); text-decoration: underline; text-underline-offset: 3px; }
+.pds-err { font-size: 0.75rem; color: #e07a6a; }
+.pds-flyer { position: absolute; top: 0; left: 0; z-index: 20; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.pds-flyer.is-up { z-index: 1001; }
+.pds-veil { position: fixed; inset: 0; z-index: 1000; background: rgb(6 5 4 / 0.78); opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
+.pds-veil.is-on { opacity: 1; pointer-events: auto; cursor: pointer; }
+.pds-done { position: fixed; left: 50%; top: calc(44vh + min(40vw, 31vh, 280px) + 18px); z-index: 1002; display: flex; flex-direction: column; align-items: center; gap: 6px; transform: translateX(-50%); color: var(--parchment); text-align: center; white-space: nowrap; animation: pds-in 0.45s ease both; cursor: pointer; }
+.pds-done b { font-family: var(--font-display, inherit); font-size: 1.7rem; font-weight: 500; color: var(--gold-3); }
+.pds-done span { color: var(--text-dim); }
+.pds-done a { color: var(--gold-3); }
+@keyframes pds-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+
+@media (max-width: 720px) {
+  .pds { top: 0; right: 4px; width: auto; }
+  .pds-slot { width: 84px; height: 84px; }
+  .pds-cap { display: none; }
+}

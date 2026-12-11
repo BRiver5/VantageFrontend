@@ -207,7 +207,9 @@ function Workbench({ models }: { models: Models }) {
     setSelected(null)
   }
 
-  // заготовка: новый набор по образцу; ?preset=id открывает её сразу
+  // заготовка: новый набор по образцу; ?preset=id открывает её сразу.
+  // Только в разработке: на сайте эти наборы забирают со страниц справочника (PageDiceSet),
+  // а presets.ts — исходник для vantageserver/data/dice_sets/*.json
   const fromPreset = (make: () => DiceDesign) => {
     history.reset(make())
     setDesignId(null)
@@ -216,7 +218,7 @@ function Workbench({ models }: { models: Models }) {
   const [params, setParams] = useSearchParams()
   const presetParam = params.get('preset')
   useEffect(() => {
-    const p = PRESETS.find((x) => x.id === presetParam)
+    const p = import.meta.env.DEV ? PRESETS.find((x) => x.id === presetParam) : undefined
     if (!p) return
     fromPreset(p.make)
     setParams({}, { replace: true })
@@ -421,19 +423,21 @@ function Workbench({ models }: { models: Models }) {
           Вращать сам
         </label>
       </div>
-      <div className="dw-mine">
-        <h4>Заготовки</h4>
-        <ul>
-          {PRESETS.map((p) => (
-            <li key={p.id}>
-              <button type="button" onClick={() => fromPreset(p.make)}>
-                <span className="dw-set-swatch" style={{ background: paintCss(p.make().body) }} />
-                {p.title}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {import.meta.env.DEV && (
+        <div className="dw-mine">
+          <h4>Заготовки</h4>
+          <ul>
+            {PRESETS.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => fromPreset(p.make)}>
+                  <span className="dw-set-swatch" style={{ background: paintCss(p.make().body) }} />
+                  {p.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {user && mine.length > 0 && (
         <div className="dw-mine">
           <h4>Мои наборы</h4>

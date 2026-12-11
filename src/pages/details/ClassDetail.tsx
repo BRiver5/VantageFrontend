@@ -37,6 +37,7 @@ import { MulticlassStage, MulticlassAddHex, SubclassSeal, type StageFigure } fro
 import { MulticlassBoard, type BoardClass } from '../../multiclass/MulticlassBoard'
 import { hasClassProficiencies, parseClassProficiencies } from '../../classProficiencies'
 import { Img } from '../../media'
+import PageDiceSet from '../../dice/design/PageDiceSet'
 import { Chip, DetailSection, DetailTopline, MobileFold, Rich, StatRow, ListBackLink } from './shared'
 import { ElementEditionToggle } from '../../editions/EditionControls'
 import { useEditionLink, useRecordEdition } from '../../editions/useEdition'
@@ -442,6 +443,7 @@ export function ClassDetailView({
         )}
 
         <header ref={heroRef} className={`class-detail-hero${c.is_caster ? ' is-caster' : ' is-martial'}${staged ? ' is-mc' : ''}`}>
+          {!embedded && <PageDiceSet kind="classes" refId={c.id} />}
           {staged ? (
             <MulticlassStage figures={figures} mc={mc} edition={edition} />
           ) : (

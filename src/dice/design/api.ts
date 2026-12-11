@@ -10,6 +10,8 @@ export interface DesignRecord {
   data: DiceDesign
   /** показывается в профиле сообщества */
   public: boolean
+  /** id официального набора со страницы справочника, из которого сделана копия */
+  origin?: string
   created_at: string
   updated_at: string
 }
@@ -52,6 +54,28 @@ export function fetchDesign(id: string): Promise<DesignRecord | null> {
   return p
 }
 export const rememberDesign = (r: DesignRecord) => cache.set(r.id, Promise.resolve(r))
+
+/* ---------- официальные наборы на страницах справочника (/dice-sets) ---------- */
+
+export interface PageSet {
+  id: string
+  name: string
+  data: DiceDesign
+  /** id своей копии набора; "" — ещё не забран */
+  owned_id: string
+}
+
+export const listPageSets = (kind: string, ref: string) =>
+  request<{ items: (Omit<PageSet, 'data'> & { data: unknown })[] }>(`/dice-sets?kind=${encodeURIComponent(kind)}&ref=${encodeURIComponent(ref)}`, {
+    auth: 'optional',
+  }).then((r) => r.items.map((s) => ({ ...s, data: sanitizeDesign(s.data) })))
+
+/** Забрать набор себе (копия создаётся один раз) и сделать его активным */
+export const claimPageSet = (id: string) =>
+  request<{ design: RawRecord; created: boolean }>(`/dice-sets/${encodeURIComponent(id)}/claim`, { method: 'POST', auth: true }).then((r) => ({
+    design: fix(r.design),
+    created: r.created,
+  }))
 
 /* ---------- черновик ---------- */
 

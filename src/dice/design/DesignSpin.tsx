@@ -6,7 +6,7 @@ import type { DiceDesign, DieKind } from './types'
 
 const noop = () => undefined
 
-export default function DesignSpin({ design, die = 'd20' }: { design: DiceDesign; die?: DieKind }) {
+export default function DesignSpin({ design, die = 'd20', spinRef }: { design: DiceDesign; die?: DieKind; spinRef?: { current: number } }) {
   const [models, setModels] = useState<Models | null>(null)
   useEffect(() => {
     let alive = true
@@ -22,7 +22,7 @@ export default function DesignSpin({ design, die = 'd20' }: { design: DiceDesign
   const top = faces.reduce((best, f, i) => (f.value > faces[best].value ? i : best), 0)
   return (
     <span className="dice-spin">
-      <Preview3D models={models} design={design} die={die} face={top} autoRotate onPickFace={noop} showcase />
+      <Preview3D models={models} design={design} die={die} face={top} autoRotate onPickFace={noop} showcase spinRef={spinRef} />
     </span>
   )
 }
