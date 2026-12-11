@@ -265,7 +265,8 @@ function SetDie({
             </div>
           )}
         </>,
-        document.body,
+        // внутри #root: там же сцена брошенных кубиков (z 140), иначе кость висит над ними
+        document.getElementById('root') ?? document.body,
       )}
     </>
   )

@@ -1,4 +1,4 @@
-/** Состояние стола алхимика: история правок и слои по областям (набор / кубик / грань) */
+/** Состояние редактора кубиков: история правок и слои по областям (набор / кубик / грань) */
 import { useCallback, useRef, useState } from 'react'
 import type { DiceDesign, DieKind, Layer } from '../design/types'
 

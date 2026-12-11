@@ -6,7 +6,7 @@ export type DicePreferences = {
   body_color: string
   accent_color: string
   number_color: string
-  /** выбранный дизайн со стола алхимика (/dice); пусто — обычные кубики. У старых ответов сервера поля нет */
+  /** выбранный дизайн со редактора кубиков (/dice); пусто — обычные кубики. У старых ответов сервера поля нет */
   design_id?: string
 }
 

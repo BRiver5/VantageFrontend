@@ -66,7 +66,7 @@ export function hookDiceScene(): void {
       }
       // материалы темы к этому моменту уже созданы: серебру нужен свой металл
       if (sc) applyMetal(sc as Parameters<typeof applyMetal>[0])
-      // и темам-дизайнам со стола алхимика — нарисованный атлас
+      // и темам-дизайнам со редактора кубиков — нарисованный атлас
       if (sc) applyDesignMaterials(sc as Parameters<typeof applyDesignMaterials>[0])
       return original(options, sc)
     }

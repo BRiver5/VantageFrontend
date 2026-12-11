@@ -108,7 +108,7 @@ const MAIN: NavItem[] = [
   { to: '/homebrew', label: 'Мастерская', icon: FlaskConical },
   { to: '/library', label: 'Библиотека', icon: LibraryBig },
   { to: '/favorites', label: 'Избранное', icon: Star },
-  { to: '/dice', label: 'Стол алхимика', icon: Dices },
+  { to: '/dice', label: 'Редактор кубиков', icon: Dices },
 ]
 
 const CODEX_GROUPS: { title: string; items: { to: string; label: string }[] }[] = [

@@ -207,11 +207,6 @@ export default function PublicProfilePage() {
 
   const style = { '--pa': accent.hex, '--pa-rgb': accent.rgb } as CSSProperties
   const about = look.about.trim()
-  const classLine = (c: Character) =>
-    c.classes
-      .map((k) => `${classById.get(k.class_id)?.class_name ?? ''} ${k.level}`.trim())
-      .filter(Boolean)
-      .join(' / ')
 
   const removePost = async (p: Post) => {
     if (await confirmDeletePost(p).catch(() => false)) setData((d) => (d ? { ...d, posts: d.posts.filter((x) => x.id !== p.id) } : d))
@@ -337,27 +332,6 @@ export default function PublicProfilePage() {
             </div>
           )}
           {isMe && me?.email && <p className="pv-email">{me.email}</p>}
-          {heroes.length > 0 && (
-            <section className="side-box">
-              <header className="sec-head">
-                <h3>Герои</h3>
-                <button type="button" onClick={() => setTab('heroes')}>
-                  Все
-                </button>
-              </header>
-              <ul className="side-list">
-                {heroes.slice(0, 5).map((c) => (
-                  <li key={c.id}>
-                    <button type="button" className="side-author" onClick={() => setTab('heroes')}>
-                      {c.avatar_url ? <Img src={c.avatar_url} alt="" /> : <span className="is-blank" aria-hidden="true" />}
-                      <b>{c.character_name}</b>
-                      <small>{classLine(c)}</small>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </aside>
 
         <div className="pv-main">

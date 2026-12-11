@@ -1,5 +1,5 @@
 /**
- * 3D-превью кубика на столе алхимика: Babylon напрямую (не dice-box), та же модель
+ * 3D-превью кубика на редакторе кубиков: Babylon напрямую (не dice-box), та же модель
  * и тот же атлас, что у брошенных кубиков. Вращение мышью, автоповорот, клик по
  * грани выбирает её в редакторе; выбранная грань поворачивается к зрителю.
  */
@@ -56,6 +56,9 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
     camera.panningSensibility = 0
     if (showcase) camera.inputs.removeByType('ArcRotateCameraMouseWheelInput')
     camera.attachControl(canvas, true)
+    // зум колесом не должен листать страницу вместе с кубиком
+    const stopScroll = (e: WheelEvent) => e.preventDefault()
+    if (!showcase) canvas.addEventListener('wheel', stopScroll, { passive: false })
     camera.useAutoRotationBehavior = true
     if (camera.autoRotationBehavior) {
       camera.autoRotationBehavior.idleRotationSpeed = 0.35
@@ -94,6 +97,7 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
     resize.observe(canvas)
     return () => {
       resize.disconnect()
+      canvas.removeEventListener('wheel', stopScroll)
       engine.dispose()
       sceneRef.current = null
     }

@@ -1,4 +1,4 @@
-/** Панели стола алхимика: краска, инструменты, узоры, числа, корпус, слои */
+/** Панели редактора кубиков: краска, инструменты, узоры, числа, корпус, слои */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronDown, ChevronUp, Eye, EyeOff, Trash2 } from 'lucide-react'
 import { DICE_FONTS, diceFont, fontCss, loadDiceFont } from '../design/fonts'

@@ -198,10 +198,10 @@ export function DiceTab({ dice, isMe, nickname, name }: { dice: ProfileDiceState
           <div className="pf-dw-info">
             <span className="pf-materials-title">{isMe ? 'Сейчас бросаю' : 'Сейчас бросает'}</span>
             <b className="pf-dw-name">{dieName(dice)}</b>
-            <small>{d ? 'свой набор со стола алхимика' : 'обычные кости'}</small>
-            {d && isMe && <Link to={`/dice?design=${d.id}`}>Править на столе алхимика</Link>}
-            {d && !isMe && <Link to={`/dice?design=${d.id}`}>Открыть копию на столе алхимика</Link>}
-            {!d && isMe && <Link to="/dice">Нарисовать свои на столе алхимика</Link>}
+            <small>{d ? 'свой набор из редактора кубиков' : 'обычные кости'}</small>
+            {d && isMe && <Link to={`/dice?design=${d.id}`}>Править в редакторе кубиков</Link>}
+            {d && !isMe && <Link to={`/dice?design=${d.id}`}>Открыть копию в редакторе кубиков</Link>}
+            {!d && isMe && <Link to="/dice">Нарисовать свои в редакторе кубиков</Link>}
           </div>
         </div>
       )}
@@ -219,7 +219,7 @@ function PublicSets({ sets, activeId, nickname, name }: { sets: DesignRecord[]; 
         {sets.map((r) => (
           <li key={r.id} className={r.id === activeId ? 'is-on' : undefined}>
             <DesignThumb design={r.data} size={40} />
-            <Link to={`/dice?design=${r.id}`} className="pf-set-name" title="Открыть копию на столе алхимика">
+            <Link to={`/dice?design=${r.id}`} className="pf-set-name" title="Открыть копию в редакторе кубиков">
               {r.name}
             </Link>
             {r.id === activeId && <span className="pf-set-active">бросает этим</span>}

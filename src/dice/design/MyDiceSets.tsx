@@ -73,9 +73,9 @@ export default function MyDiceSets() {
           ))}
         </ul>
       )}
-      {sets && sets.length === 0 && <p className="pf-sets-empty">Нарисуйте свои кубики на столе алхимика или откройте чужой файл .dce.</p>}
+      {sets && sets.length === 0 && <p className="pf-sets-empty">Нарисуйте свои кубики в редакторе кубиков или откройте чужой файл .dce.</p>}
       <p className="pf-sets-actions">
-        <Link to="/dice">Стол алхимика</Link>
+        <Link to="/dice">Редактор кубиков</Link>
         <button type="button" onClick={() => void importFile()}>
           Открыть .dce
         </button>
