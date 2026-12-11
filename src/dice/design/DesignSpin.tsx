@@ -10,7 +10,7 @@ export default function DesignSpin({ design, die = 'd20', spinRef }: { design: D
   const [models, setModels] = useState<Models | null>(null)
   useEffect(() => {
     let alive = true
-    Promise.all([loadModels(), loadDesignFonts(design)])
+    Promise.all([loadModels(design), loadDesignFonts(design)])
       .then(([m]) => alive && setModels(m))
       .catch(() => undefined)
     return () => {

@@ -4,9 +4,9 @@
  * грани выбирает её в редакторе; выбранная грань поворачивается к зрителю.
  */
 import { useEffect, useRef } from 'react'
-import { ArcRotateCamera, Color4, DirectionalLight, Engine, HemisphericLight, Mesh, Scene, StandardMaterial, Texture, Vector3, VertexData } from './babylon'
-import { canvasUrl, layoutOf, renderAtlas, type Models } from '../design/render'
-import { applyFinish, type MatLike } from '../design/theme'
+import { ArcRotateCamera, Color4, DirectionalLight, EnamelPlugin, Engine, HemisphericLight, Mesh, Scene, StandardMaterial, Texture, Vector3, VertexData } from './babylon'
+import { canvasUrl, layoutOf, modelFileOf, renderAtlas, type Models } from '../design/render'
+import { ENAMEL_SHADER, applyFinish, type MatLike } from '../design/theme'
 import type { DiceDesign, DieKind } from '../design/types'
 
 interface Props {
@@ -70,6 +70,7 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
     candle.diffuse.set(1, 0.72, 0.42)
     candle.intensity = 0.35
     const mat = new StandardMaterial('die', scene)
+    new EnamelPlugin(mat, ENAMEL_SHADER)
     const tex = new Texture('/assets/themes/blank.png', scene, false, true)
     mat.diffuseTexture = tex
     sceneRef.current = { scene, camera, mat, mesh: null, tex, bump: null }
@@ -103,7 +104,7 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
   useEffect(() => {
     const s = sceneRef.current
     if (!s) return
-    const file = shape === 'crystal' ? models.crystal : models.solid
+    const file = modelFileOf(models, shape)
     const json = (file.meshes.find((m) => m.name === die) ?? models.solid.meshes.find((m) => m.name === die)) as unknown as MeshJson | undefined
     if (!json) return
     s.mesh?.dispose()
@@ -116,8 +117,9 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
     vd.applyToMesh(mesh)
     mesh.material = s.mat
     s.mesh = mesh
-    // в генераторе грани идут первыми, у грани столько треугольников, сколько у неё вершин
-    rangesRef.current = layoutOf(models, die, shape).faces.map((f) => f.poly.length)
+    // в генераторе грани идут первыми: у обычной грани столько треугольников, сколько у неё вершин,
+    // у полой — сколько записано в раскладке (треугольники медальона)
+    rangesRef.current = layoutOf(models, die, shape).faces.map((f) => f.tris ?? f.poly.length)
     s.camera.radius = shape === 'crystal' ? 0.62 : die === 'd20' || die === 'd12' ? 0.5 : 0.45
   }, [models, die, shape])
 
@@ -158,7 +160,10 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
         s.bump.dispose()
         s.bump = null
       }
-      applyFinish(s.mat as unknown as MatLike, design.finish, s.scene)
+      const metalUrl = atlas.metal ? await canvasUrl(atlas.metal) : null
+      if (cancelled) return
+      applyFinish(s.mat as unknown as MatLike, design.finish, s.scene, metalUrl)
+      if (metalUrl) setTimeout(() => URL.revokeObjectURL(metalUrl), 2000)
     }, 140)
     return () => {
       cancelled = true

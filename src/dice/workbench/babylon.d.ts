@@ -66,6 +66,11 @@ export class StandardMaterial {
   diffuseTexture: Texture | null
   bumpTexture: Texture | null
   reflectionTexture: Texture | null
+  specularTexture: Texture | null
+}
+/** Свой код во фрагментный шейдер материала (перед туманом) */
+export class EnamelPlugin {
+  constructor(material: StandardMaterial, code: string)
 }
 export class Mesh {
   constructor(name: string, scene: Scene)

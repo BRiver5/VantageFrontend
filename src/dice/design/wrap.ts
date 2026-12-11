@@ -1,0 +1,1037 @@
+/**
+ * Узоры «через грани»: рисунок строится один раз на сфере вокруг кубика и из центра
+ * проецируется на плоскость каждой грани. Точка на общем ребре двух граней лежит на обеих
+ * плоскостях, поэтому её проекция на обе грани совпадает — ветка, нотный стан или щупальце
+ * переходят с грани на грань без разрыва.
+ *
+ * Размеры — в радианах на сфере; толщина слоя (width) — множитель (0.05 — обычная толщина),
+ * плотность — сколько веток/лент/щупалец, seed — их раскладка, rot — поворот всего рисунка.
+ */
+import { noise1, rng, type P2 } from './geom'
+import type { PatternLayer } from './types'
+
+export type V3 = [number, number, number]
+/** Грань в пространстве (от центра кубика): центр, оси «вправо»/«вверх», нормаль, единиц модели в единице грани */
+export interface WrapFrame {
+  o: V3
+  r: V3
+  u: V3
+  n: V3
+  s: number
+}
+
+export const WRAP_IDS = [
+  'wrap-sakura',
+  'wrap-sakura-bloom',
+  'wrap-staff',
+  'wrap-smoke',
+  'wrap-tentacles',
+  'wrap-chain',
+  'wrap-ivy',
+  'wrap-rays',
+  'wrap-laurel',
+  'wrap-tracks',
+  'wrap-contours',
+  'wrap-lightning',
+  'wrap-circuit',
+  'wrap-glass',
+  'wrap-glass-lead',
+] as const
+export type WrapId = (typeof WRAP_IDS)[number]
+export const isWrap = (id: string): id is WrapId => (WRAP_IDS as readonly string[]).includes(id)
+
+/* ---------- векторы ---------- */
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k]
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+const norm = (a: V3): V3 => mul(a, 1 / (Math.hypot(a[0], a[1], a[2]) || 1))
+
+/** Касательный базис в точке сферы */
+function basis(p: V3): [V3, V3] {
+  const a: V3 = Math.abs(p[0]) < 0.8 ? [1, 0, 0] : [0, 1, 0]
+  const e1 = norm(cross(p, a))
+  return [e1, cross(p, e1)]
+}
+
+/** Точка сферы рядом с p: сдвиг (x, y) в касательной плоскости с осями e1, e2 */
+const at = (p: V3, e1: V3, e2: V3, x: number, y: number): V3 => norm(add(p, add(mul(e1, x), mul(e2, y))))
+
+function randDir(rand: () => number): V3 {
+  const z = rand() * 2 - 1
+  const a = rand() * Math.PI * 2
+  const r = Math.sqrt(1 - z * z)
+  return [r * Math.cos(a), r * Math.sin(a), z]
+}
+
+/** count точек, разбросанных по сфере равномерно (лучший кандидат Митчелла) */
+function spread(rand: () => number, count: number): V3[] {
+  const out: V3[] = []
+  for (let i = 0; i < count; i++) {
+    let best = randDir(rand)
+    let bestD = -1
+    for (let k = 0; k < 24; k++) {
+      const c = randDir(rand)
+      const d = Math.min(...out.map((p) => Math.acos(Math.min(1, dot(p, c)))), 9)
+      if (d > bestD) {
+        bestD = d
+        best = c
+      }
+    }
+    out.push(best)
+  }
+  return out
+}
+
+/** Черепаха на сфере: идёт по большому кругу, поворачивает в касательной плоскости */
+class Turtle {
+  p: V3
+  h: V3
+  constructor(p: V3, h: V3) {
+    this.p = norm(p)
+    this.h = norm(sub(h, mul(this.p, dot(h, this.p))))
+  }
+  /** влево — к side() */
+  side(): V3 {
+    return cross(this.p, this.h)
+  }
+  turn(a: number) {
+    this.h = norm(add(mul(this.h, Math.cos(a)), mul(this.side(), Math.sin(a))))
+  }
+  step(ds: number) {
+    const p = norm(add(this.p, mul(this.h, ds)))
+    this.h = norm(sub(this.h, mul(p, dot(this.h, p))))
+    this.p = p
+  }
+  clone() {
+    return new Turtle(this.p, this.h)
+  }
+}
+
+/* ---------- геометрия рисунка ---------- */
+interface Line {
+  pts: V3[]
+  /** полуширина в каждой точке (радианы) */
+  w: number[]
+}
+interface Ring {
+  pts: V3[]
+  /** 1 — заливка, -1 — дырка (вырез в заливке того же элемента) */
+  sign: 1 | -1
+}
+interface Item {
+  lines: Line[]
+  rings: Ring[]
+  /** темнее основного цвета (умножение краски на себя): сердцевины цветов, тени звеньев */
+  dark?: boolean
+  /** для отсечения: центр и угловой радиус */
+  c: V3
+  rad: number
+}
+
+function item(lines: Line[], rings: Ring[], dark = false): Item {
+  const all = [...lines.flatMap((l) => l.pts), ...rings.flatMap((r) => r.pts)]
+  const c = norm(all.reduce((s, p) => add(s, p), [0, 0, 0] as V3))
+  const wmax = Math.max(0, ...lines.flatMap((l) => l.w))
+  const rad = Math.max(...all.map((p) => Math.acos(Math.min(1, Math.max(-1, dot(p, c)))))) + wmax
+  return { lines, rings, dark, c, rad }
+}
+
+/** Кольцо вокруг точки: r(φ) — радиус по углу φ в касательной плоскости, ось φ=0 — dir */
+function ringAt(p: V3, dir: V3, r: (phi: number) => number, sign: 1 | -1 = 1, n = 40): Ring {
+  const e1 = norm(sub(dir, mul(p, dot(dir, p))))
+  const e2 = cross(p, e1)
+  const pts = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2
+    const rr = r(a)
+    return at(p, e1, e2, Math.cos(a) * rr, Math.sin(a) * rr)
+  })
+  return { pts, sign }
+}
+/** Эллипс с полуосями a (вдоль dir) и b */
+const ellipse = (p: V3, dir: V3, a: number, b: number, sign: 1 | -1 = 1, n = 24) =>
+  ringAt(p, dir, (phi) => (a * b) / Math.hypot(b * Math.cos(phi), a * Math.sin(phi)), sign, n)
+
+/** Стадион (скруглённый прямоугольник) вдоль dir: полудлина a, полуширина b */
+function stadium(p: V3, dir: V3, a: number, b: number, sign: 1 | -1 = 1): Ring {
+  const e1 = norm(sub(dir, mul(p, dot(dir, p))))
+  const e2 = cross(p, e1)
+  const pts: V3[] = []
+  const k = Math.max(0, a - b)
+  for (const [cx, from] of [
+    [k, -Math.PI / 2],
+    [-k, Math.PI / 2],
+  ] as const)
+    for (let i = 0; i <= 12; i++) {
+      const t = from + (i / 12) * Math.PI
+      pts.push(at(p, e1, e2, cx + Math.cos(t) * b, Math.sin(t) * b))
+    }
+  return { pts, sign }
+}
+
+/** Закрытая волнистая лента вокруг сферы: экватор со случайной осью, качается k раз за оборот */
+function band(rand: () => number, amp: number, k: number, step = 0.02): V3[] {
+  const a = randDir(rand)
+  const [b, c] = basis(a)
+  const phase = rand() * Math.PI * 2
+  const n = Math.ceil((Math.PI * 2) / step)
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const t = (i / n) * Math.PI * 2
+    return norm(add(add(mul(b, Math.cos(t)), mul(c, Math.sin(t))), mul(a, amp * Math.sin(k * t + phase))))
+  })
+}
+const tangentAt = (pts: V3[], i: number): V3 => norm(sub(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)]))
+/** сдвиг линии вбок на off (радианы) */
+const offsetLine = (pts: V3[], off: number): V3[] => pts.map((p, i) => norm(add(p, mul(norm(cross(p, tangentAt(pts, i))), off))))
+
+/* ---------- сакура ---------- */
+function blossom(p: V3, r: number, rand: () => number): Item[] {
+  const [e1, e2] = basis(p)
+  const a0 = rand() * Math.PI * 2
+  const dir = norm(add(mul(e1, Math.cos(a0)), mul(e2, Math.sin(a0))))
+  const seg = (Math.PI * 2) / 5
+  const petals = ringAt(
+    p,
+    dir,
+    (phi) => {
+      const f = ((((phi % seg) + seg) % seg) - seg / 2) / (seg / 2) // -1..1 внутри лепестка
+      const round = Math.cos((f * Math.PI) / 2) ** 0.55
+      const notch = 1 - 0.2 * Math.exp(-((f / 0.16) ** 2))
+      return r * (0.3 + 0.7 * round) * notch
+    },
+    1,
+    90,
+  )
+  const heart = ringAt(p, dir, () => r * 0.3, 1, 16)
+  const out: Item[] = [item([], [petals]), item([], [heart], true)]
+  // тычинки — точки вокруг сердцевины
+  const dots: Ring[] = []
+  for (let i = 0; i < 5; i++) {
+    const a = a0 + (i + 0.5) * seg
+    const q = at(p, e1, e2, Math.cos(a) * r * 0.48, Math.sin(a) * r * 0.48)
+    dots.push(ringAt(q, dir, () => r * 0.07, 1, 8))
+  }
+  out.push(item([], dots, true))
+  return out
+}
+
+function petal(p: V3, r: number, rand: () => number): Item {
+  const [e1, e2] = basis(p)
+  const a = rand() * Math.PI * 2
+  const dir = norm(add(mul(e1, Math.cos(a)), mul(e2, Math.sin(a))))
+  // капля с выемкой на широком конце
+  return item(
+    [],
+    [
+      ringAt(
+        p,
+        dir,
+        (phi) => {
+          const c = Math.cos(phi)
+          return r * (0.55 + 0.45 * c) * (1 - 0.25 * Math.exp(-((phi / 0.25) ** 2)))
+        },
+        1,
+        32,
+      ),
+    ],
+  )
+}
+
+function sakura(seed: number, density: number, u: number) {
+  const rand = rng(seed)
+  const nz = noise1(seed ^ 0x5a5a)
+  const branches: Item[] = []
+  const blooms: Item[] = []
+  const ds = 0.02
+  let tick = 0
+  const grow = (t: Turtle, len: number, w0: number, w1: number, depth: number) => {
+    const pts: V3[] = [t.p]
+    const ws: number[] = [w0]
+    const steps = Math.ceil(len / ds)
+    let kink = 0.12 + rand() * 0.2
+    const side = rand() < 0.5 ? -1 : 1
+    for (let i = 1; i <= steps; i++) {
+      const f = i / steps
+      // узловатая ветка: плавный изгиб и редкие изломы
+      t.turn((nz(tick++ * 0.09) - 0.5) * 0.09)
+      if (i * ds > kink) {
+        t.turn((rand() - 0.5) * 0.75)
+        kink += 0.12 + rand() * 0.22
+      }
+      t.step(ds)
+      const w = w0 + (w1 - w0) * f ** 0.8
+      pts.push(t.p)
+      ws.push(w)
+      if (depth < 2 && f > 0.08 && f < 0.85 && rand() < (depth ? 0.06 : 0.075)) {
+        const c = t.clone()
+        c.turn((rand() < 0.5 ? -1 : 1) * (0.45 + rand() * 0.5))
+        grow(c, len * (0.25 + rand() * 0.3), w * 0.72, w1 * 0.7, depth + 1)
+      }
+      // цветы вдоль тонких веток, у самой коры
+      if (f > 0.35 && rand() < (depth ? 0.07 : 0.025)) {
+        const off = side * (rand() < 0.5 ? 1 : -1) * (w + 0.035 * u)
+        const q = norm(add(t.p, mul(t.side(), off)))
+        if (rand() < 0.75) blooms.push(...blossom(q, (0.045 + rand() * 0.025) * u, rand))
+        else blooms.push(item([], [ellipse(q, t.h, 0.022 * u, 0.015 * u)]))
+      }
+    }
+    branches.push(item([{ pts, w: ws }], []))
+    // гроздь на конце ветки: цветы и бутон
+    const n = 1 + Math.floor(rand() * 3)
+    for (let k = 0; k < n; k++) {
+      const [e1, e2] = basis(t.p)
+      const a = rand() * Math.PI * 2
+      const q = at(t.p, e1, e2, Math.cos(a) * 0.05 * u, Math.sin(a) * 0.05 * u)
+      blooms.push(...blossom(q, (0.05 + rand() * 0.03) * u, rand))
+    }
+    blooms.push(item([], [ellipse(norm(add(t.p, mul(t.h, 0.03 * u))), t.h, 0.022 * u, 0.014 * u)]))
+  }
+  // ветви — из равномерно разбросанных точек в обе стороны: оба конца тонкие, без обрубков
+  for (const p of spread(rand, 1 + density)) {
+    const [e1] = basis(p)
+    const t = new Turtle(p, e1)
+    t.turn(rand() * Math.PI * 2)
+    const back = t.clone()
+    back.turn(Math.PI + (rand() - 0.5) * 0.6)
+    grow(t, 1.1 + rand() * 0.6, 0.024 * u, 0.006 * u, 0)
+    grow(back, 0.7 + rand() * 0.5, 0.024 * u, 0.006 * u, 0)
+  }
+  // опавшие лепестки
+  for (let i = 0; i < 10 + density * 6; i++) blooms.push(petal(randDir(rand), (0.018 + rand() * 0.012) * u, rand))
+  return { branches, blooms }
+}
+
+/* ---------- нотный стан ---------- */
+function staff(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const out: Item[] = []
+  const gap = 0.026 * u
+  const lw = 0.0032 * u
+  for (let s = 0; s < density; s++) {
+    const path = band(rand, 0.32 + rand() * 0.15, 2 + Math.floor(rand() * 2), 0.015)
+    // пять линеек — отдельными кусками, чтобы отсечение работало по частям
+    const chunk = 24
+    for (let j = -2; j <= 2; j++) {
+      const line = offsetLine(path, j * gap)
+      for (let i = 0; i < line.length - 1; i += chunk) {
+        const pts = line.slice(i, i + chunk + 1)
+        out.push(item([{ pts, w: pts.map(() => lw) }], []))
+      }
+    }
+    // ноты
+    let i = 6
+    let inBar = 0
+    while (i < path.length - 8) {
+      const beam = rand() < 0.35
+      const group = beam ? 2 : 1
+      const heads: { p: V3; up: boolean; stemEnd: V3 }[] = []
+      const pitch0 = Math.floor(rand() * 7) - 3
+      for (let g = 0; g < group; g++) {
+        const k = i + g * 5
+        if (k >= path.length - 1) break
+        const h = tangentAt(path, k)
+        const bn = norm(cross(path[k], h))
+        const pitch = beam ? pitch0 + g * (rand() < 0.5 ? 1 : -1) : Math.floor(rand() * 9) - 4
+        const p = norm(add(path[k], mul(bn, (pitch * gap) / 2)))
+        const up = beam ? pitch0 <= 0 : pitch <= 0
+        const hollow = !beam && rand() < 0.3
+        // головка наклонена, как в нотах
+        const tilt = norm(add(mul(h, Math.cos(0.45)), mul(bn, Math.sin(0.45))))
+        const rings: Ring[] = [ellipse(p, tilt, gap * 0.62, gap * 0.42)]
+        if (hollow) rings.push(ellipse(p, tilt, gap * 0.42, gap * 0.2, -1))
+        const sx = up ? gap * 0.56 : -gap * 0.56
+        const base = norm(add(p, mul(h, sx)))
+        const stemEnd = norm(add(base, mul(bn, (up ? 1 : -1) * gap * 3.3)))
+        const stem = [base, norm(add(base, mul(bn, (up ? 1 : -1) * gap * 1.6))), stemEnd]
+        heads.push({ p, up, stemEnd })
+        out.push(item([{ pts: stem, w: stem.map(() => lw * 1.1) }], rings))
+        // флажок у одиночной восьмой
+        if (!beam && !hollow && rand() < 0.35) {
+          const dirDown = up ? -1 : 1
+          const flag = [stemEnd, norm(add(add(stemEnd, mul(h, gap * 0.7)), mul(bn, dirDown * gap * 0.9))), norm(add(add(stemEnd, mul(h, gap * 0.6)), mul(bn, dirDown * gap * 1.8)))]
+          out.push(item([{ pts: flag, w: [lw * 2.2, lw * 1.6, lw * 0.6] }], []))
+        }
+      }
+      if (beam && heads.length === 2) {
+        const [a, b] = heads
+        const pts = [a.stemEnd, norm(add(a.stemEnd, b.stemEnd)), b.stemEnd]
+        out.push(item([{ pts, w: pts.map(() => lw * 2.4) }], []))
+      }
+      i += group * 5 + 8 + Math.floor(rand() * 6)
+      // тактовая черта
+      if (++inBar >= 3 && i < path.length - 4) {
+        inBar = 0
+        const h = tangentAt(path, i)
+        const bn = norm(cross(path[i], h))
+        const pts = [norm(add(path[i], mul(bn, -2 * gap))), path[i], norm(add(path[i], mul(bn, 2 * gap)))]
+        out.push(item([{ pts, w: pts.map(() => lw) }], []))
+        i += 5
+      }
+    }
+  }
+  return out
+}
+
+/* ---------- дым ---------- */
+function smoke(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const nz = noise1(seed ^ 0x3c3c)
+  const out: Item[] = []
+  let tick = 0
+  for (const start of spread(rand, 3 + density * 2)) {
+    const t = new Turtle(start, randDir(rand))
+    const len = 0.9 + rand() * 0.9
+    const ds = 0.012
+    const steps = Math.ceil(len / ds)
+    const curlFrom = 0.62 + rand() * 0.15
+    const dirTurn = rand() < 0.5 ? -1 : 1
+    const center: V3[] = []
+    const sides: V3[] = []
+    let step = ds
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps
+      center.push(t.p)
+      sides.push(t.side())
+      // ближе к концу струйка закручивается в завиток
+      const curl = f > curlFrom ? ((f - curlFrom) / (1 - curlFrom)) ** 1.4 : 0
+      t.turn((nz(tick++ * 0.05) - 0.5) * 0.12 + dirTurn * curl * 0.3)
+      if (curl > 0) step = ds * (1 - curl * 0.55)
+      t.step(step)
+    }
+    // 2–3 пряди: расходятся и сходятся, тоньше к концам
+    const strands = 2 + Math.floor(rand() * 2)
+    for (let k = 0; k < strands; k++) {
+      const ph = rand() * Math.PI * 2
+      const pts = center.map((p, i) => {
+        const f = i / steps
+        const off = (k - (strands - 1) / 2) * 0.022 * u * Math.sin(f * Math.PI * 2.2 + ph) * (1 - f * 0.7)
+        return norm(add(p, mul(sides[i], off)))
+      })
+      const w = pts.map((_, i) => {
+        const f = i / steps
+        return 0.014 * u * Math.sin(Math.PI * Math.min(1, f * 1.05 + 0.02)) ** 0.6 * (0.6 + 0.4 * Math.sin(f * 9 + ph))
+      })
+      // на куски — длинная струйка через полкубика иначе отсекается целиком
+      for (let i = 0; i < pts.length - 1; i += 30) out.push(item([{ pts: pts.slice(i, i + 31), w: w.slice(i, i + 31) }], []))
+    }
+  }
+  return out
+}
+
+/* ---------- щупальца ---------- */
+function tentacles(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const nz = noise1(seed ^ 0x7e7e)
+  const out: Item[] = []
+  let tick = 0
+  for (const start of spread(rand, 2 + density)) {
+    const t = new Turtle(start, randDir(rand))
+    const len = 1.4 + rand() * 0.8
+    const ds = 0.01
+    const steps = Math.ceil(len / ds)
+    const curlFrom = 0.55 + rand() * 0.15
+    const dirTurn = rand() < 0.5 ? -1 : 1
+    const w0 = 0.055 * u
+    let step = ds
+    let piece: { pts: V3[]; w: number[]; rings: Ring[] } = { pts: [], w: [], rings: [] }
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps
+      const w = w0 * (1 - f) ** 0.85 + 0.002 * u
+      piece.pts.push(t.p)
+      piece.w.push(w)
+      // присоски — вдоль внутренней стороны изгиба
+      if (i % 7 === 3 && f < 0.92) {
+        const q = norm(add(t.p, mul(t.side(), dirTurn * w * 0.45)))
+        const r = w * 0.33
+        piece.rings.push(ringAt(q, t.h, () => r, -1, 14), ringAt(q, t.h, () => r * 0.45, 1, 10))
+      }
+      // кусок — отдельный элемент: отсечение по граням работает по частям
+      if (piece.pts.length > 24) {
+        out.push(item([{ pts: piece.pts, w: piece.w }], piece.rings))
+        piece = { pts: [t.p], w: [w], rings: [] }
+      }
+      const curl = f > curlFrom ? ((f - curlFrom) / (1 - curlFrom)) ** 1.3 : 0
+      t.turn((nz(tick++ * 0.04) - 0.5) * 0.08 + dirTurn * curl * 0.28)
+      step = ds * (1 - curl * 0.6)
+      t.step(step)
+    }
+    if (piece.pts.length > 1) out.push(item([{ pts: piece.pts, w: piece.w }], piece.rings))
+  }
+  return out
+}
+
+/* ---------- цепь ---------- */
+function chain(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const out: Item[] = []
+  const L = 0.085 * u
+  for (let s = 0; s < density; s++) {
+    const path = band(rand, 0.25 + rand() * 0.2, 2, 0.004)
+    // равный шаг звеньев по длине ленты
+    let acc = 0
+    let k = 0
+    for (let i = 1; i < path.length; i++) {
+      acc += Math.acos(Math.min(1, dot(path[i - 1], path[i])))
+      if (acc < L) continue
+      acc = 0
+      const p = path[i]
+      const h = tangentAt(path, i)
+      if (k++ % 2 === 0) out.push(item([], [stadium(p, h, L * 0.68, L * 0.34), stadium(p, h, L * 0.46, L * 0.13, -1)]))
+      else out.push(item([], [stadium(p, h, L * 0.74, L * 0.12)]))
+    }
+  }
+  return out
+}
+
+/* ---------- плющ ---------- */
+/** Лист плюща: три лопасти, остриё вдоль dir; второй элемент — тёмная жилка */
+function ivyLeaf(p: V3, dir: V3, r: number): Item[] {
+  const leaf = ringAt(
+    p,
+    dir,
+    (phi) => {
+      // три лопасти (вперёд и в стороны), выемка у черешка
+      const lobes = 0.55 + 0.45 * Math.abs(Math.cos(phi * 1.5)) ** 0.7
+      const back = 1 - 0.55 * Math.exp(-(((Math.abs(phi) - Math.PI) / 0.45) ** 2))
+      return r * lobes * back
+    },
+    1,
+    60,
+  )
+  const e1 = norm(sub(dir, mul(p, dot(dir, p))))
+  const vein = [at(p, e1, cross(p, e1), -r * 0.5, 0), p, at(p, e1, cross(p, e1), r * 0.75, 0)]
+  return [item([], [leaf]), item([{ pts: vein, w: [r * 0.07, r * 0.06, r * 0.02] }], [], true)]
+}
+
+function ivy(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const nz = noise1(seed ^ 0x1717)
+  const out: Item[] = []
+  let tick = 0
+  const grow = (t: Turtle, len: number, w0: number, depth: number) => {
+    const ds = 0.015
+    const steps = Math.ceil(len / ds)
+    let pts: V3[] = [t.p]
+    let ws: number[] = [w0]
+    let side = 1
+    for (let i = 1; i <= steps; i++) {
+      const f = i / steps
+      t.turn((nz(tick++ * 0.07) - 0.5) * 0.16)
+      t.step(ds)
+      const w = w0 * (1 - f * 0.7)
+      pts.push(t.p)
+      ws.push(w)
+      // листья по очереди с двух сторон, на коротком черешке
+      if (i % 6 === 0) {
+        side = -side
+        const sideDir = mul(t.side(), side)
+        const dir = norm(add(mul(t.h, 0.5), sideDir))
+        const r = (0.045 + rand() * 0.02) * u * (1 - f * 0.4)
+        const base = t.p
+        const q = norm(add(base, mul(dir, r * 1.1)))
+        out.push(item([{ pts: [base, q], w: [w * 0.6, w * 0.4] }], []))
+        out.push(...ivyLeaf(q, dir, r))
+      }
+      if (depth < 1 && f > 0.15 && rand() < 0.03) {
+        const c = t.clone()
+        c.turn((rand() < 0.5 ? -1 : 1) * (0.5 + rand() * 0.4))
+        grow(c, len * (0.3 + rand() * 0.25), w * 0.75, depth + 1)
+      }
+      if (pts.length > 24) {
+        out.push(item([{ pts, w: ws }], []))
+        pts = [t.p]
+        ws = [w]
+      }
+    }
+    if (pts.length > 1) out.push(item([{ pts, w: ws }], []))
+  }
+  for (const p of spread(rand, 1 + density)) {
+    const [e1] = basis(p)
+    const t = new Turtle(p, e1)
+    t.turn(rand() * Math.PI * 2)
+    const back = t.clone()
+    back.turn(Math.PI)
+    grow(t, 1.4 + rand() * 0.6, 0.008 * u, 0)
+    grow(back, 0.9 + rand() * 0.5, 0.008 * u, 0)
+  }
+  return out
+}
+
+/* ---------- лучи ---------- */
+/** Солнца на сфере: диск с кольцом и лучи-клинья, длинные через один; лучи переходят на соседние грани */
+function rays(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const out: Item[] = []
+  for (const c of spread(rand, density)) {
+    const [e1, e2] = basis(c)
+    const disc = 0.09 * u
+    out.push(item([], [ringAt(c, e1, () => disc)]))
+    out.push(item([], [ringAt(c, e1, () => disc * 1.45), ringAt(c, e1, () => disc * 1.25, -1)]))
+    const n = 16
+    const a0 = rand() * Math.PI
+    for (let i = 0; i < n; i++) {
+      const a = a0 + (i / n) * Math.PI * 2
+      const long = i % 2 === 0
+      const len = long ? 1.35 : 0.7
+      const half = ((Math.PI / n) * (long ? 0.32 : 0.22))
+      const dir = (b: number): V3 => norm(add(mul(e1, Math.cos(b)), mul(e2, Math.sin(b))))
+      // клин по большим кругам из центра: от края ореола до острия, на куски для отсечения
+      const N = 14
+      const r0 = disc * 1.8
+      const edge = (side: number) =>
+        Array.from({ length: N + 1 }, (_, k) => {
+          const t = r0 + ((len - r0) * k) / N
+          const b = a + side * half * (1 - k / N) ** 0.9
+          return norm(add(mul(c, Math.cos(t)), mul(dir(b), Math.sin(t))))
+        })
+      const L = edge(1)
+      const R = edge(-1)
+      for (let k = 0; k < N; k += 2) {
+        const pts = [L[k], L[Math.min(N, k + 2)], R[Math.min(N, k + 2)], R[k]]
+        out.push(item([], [{ pts, sign: 1 }]))
+      }
+    }
+  }
+  return out
+}
+
+/* ---------- лавр ---------- */
+function laurel(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const out: Item[] = []
+  const leafR = 0.05 * u
+  for (let s = 0; s < density; s++) {
+    const path = band(rand, 0.18 + rand() * 0.15, 2, 0.01)
+    for (let i = 0; i < path.length - 1; i += 24) {
+      const pts = path.slice(i, i + 25)
+      out.push(item([{ pts, w: pts.map(() => 0.006 * u) }], []))
+    }
+    // пары листьев «ёлочкой» вдоль ленты
+    for (let i = 0; i < path.length; i += 5) {
+      const p = path[i]
+      const h = tangentAt(path, i)
+      const side = norm(cross(p, h))
+      for (const sgn of [1, -1]) {
+        const dir = norm(add(mul(h, 0.75), mul(side, sgn * 0.65)))
+        const q = norm(add(p, mul(dir, leafR * 1.05)))
+        out.push(item([], [ellipse(q, dir, leafR, leafR * 0.34, 1, 20)]))
+        out.push(item([{ pts: [norm(add(q, mul(dir, -leafR * 0.8))), norm(add(q, mul(dir, leafR * 0.7)))], w: [leafR * 0.05, leafR * 0.02] }], [], true))
+      }
+    }
+  }
+  return out
+}
+
+/* ---------- следы ---------- */
+/** Тропа волчьих следов: подушечка и четыре пальца, шаги вперёд и поочерёдно влево-вправо */
+function tracks(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const nz = noise1(seed ^ 0x2b2b)
+  const out: Item[] = []
+  let tick = 0
+  const r = 0.024 * u
+  for (const start of spread(rand, 1 + density)) {
+    const t = new Turtle(start, randDir(rand))
+    const steps = 22 + Math.floor(rand() * 10)
+    for (let i = 0; i < steps; i++) {
+      t.turn((nz(tick++ * 0.3) - 0.5) * 0.5)
+      t.step(r * 3.2)
+      const side = i % 2 ? 1 : -1
+      const p = norm(add(t.p, mul(t.side(), side * r * 1.3)))
+      const e1 = t.h
+      const e2 = cross(p, e1)
+      const rings: Ring[] = [ellipse(at(p, e1, e2, -r * 0.35, 0), e2, r * 0.62, r * 0.5)]
+      for (const [x, y] of [
+        [0.75, 0.32],
+        [0.75, -0.32],
+        [0.45, 0.78],
+        [0.45, -0.78],
+      ])
+        rings.push(ellipse(at(p, e1, e2, x * r * 1.05, y * r * 0.8), e1, r * 0.27, r * 0.21, 1, 14))
+      out.push(item([], rings))
+    }
+  }
+  return out
+}
+
+/* ---------- горизонтали ---------- */
+/** Линии уровня гладкого поля на сфере (marching squares по сетке широта/долгота) */
+function contours(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const waves = Array.from({ length: 6 }, () => ({ k: randDir(rand), f: 1.6 + rand() * 2.4, ph: rand() * Math.PI * 2, a: 0.5 + rand() * 0.5 }))
+  const field = (p: V3) => waves.reduce((s, w) => s + w.a * Math.sin(dot(w.k, p) * w.f + w.ph), 0)
+  const NL = 90
+  const NO = 180
+  const pt = (i: number, j: number): V3 => {
+    const lat = -Math.PI / 2 + (i / NL) * Math.PI
+    const lon = (j / NO) * Math.PI * 2
+    return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)]
+  }
+  const P: V3[][] = []
+  const F: number[][] = []
+  for (let i = 0; i <= NL; i++) {
+    P.push([])
+    F.push([])
+    for (let j = 0; j <= NO; j++) {
+      P[i].push(pt(i, j))
+      F[i].push(field(P[i][j]))
+    }
+  }
+  const levels = 5 + density * 3
+  const step = 3.2 / levels
+  const w = 0.0035 * u
+  const out: Item[] = []
+  const B = 10
+  for (let bi = 0; bi < NL; bi += B)
+    for (let bj = 0; bj < NO; bj += B) {
+      const lines: Line[] = []
+      for (let i = bi; i < Math.min(NL, bi + B); i++)
+        for (let j = bj; j < Math.min(NO, bj + B); j++) {
+          const c = [
+            [i, j],
+            [i, j + 1],
+            [i + 1, j + 1],
+            [i + 1, j],
+          ]
+          const v = c.map(([a, b]) => F[a][b])
+          const lo = Math.ceil(Math.min(...v) / step)
+          const hi = Math.floor(Math.max(...v) / step)
+          for (let L = lo; L <= hi; L++) {
+            const lv = L * step
+            const cut: V3[] = []
+            for (let k = 0; k < 4; k++) {
+              const a = v[k]
+              const b = v[(k + 1) % 4]
+              if ((a < lv) !== (b < lv)) {
+                const t = (lv - a) / (b - a)
+                const pa = P[c[k][0]][c[k][1]]
+                const pb = P[c[(k + 1) % 4][0]][c[(k + 1) % 4][1]]
+                cut.push(norm(add(pa, mul(sub(pb, pa), t))))
+              }
+            }
+            // каждая пятая линия — потолще, как на картах
+            const ww = L % 5 === 0 ? w * 1.8 : w
+            for (let k = 0; k + 1 < cut.length; k += 2) lines.push({ pts: [cut[k], cut[k + 1]], w: [ww, ww] })
+          }
+        }
+      if (lines.length) out.push(item(lines, []))
+    }
+  return out
+}
+
+/* ---------- молнии ---------- */
+/** Ломаная молния между двумя точками: середину отрезка сдвигаем вбок, рекурсивно */
+function bolt(a: V3, b: V3, rough: number, depth: number, rand: () => number): V3[] {
+  if (depth === 0) return [a, b]
+  const m = norm(add(a, b))
+  const along = norm(sub(b, a))
+  const side = norm(cross(m, along))
+  const len = Math.acos(Math.min(1, dot(a, b)))
+  const mm = norm(add(m, mul(side, (rand() - 0.5) * len * rough)))
+  return [...bolt(a, mm, rough, depth - 1, rand).slice(0, -1), ...bolt(mm, b, rough, depth - 1, rand)]
+}
+
+/** Молнии: ширина (width) — только толщина, путь от неё не зависит (сияние и сердцевина совпадают) */
+function lightning(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const out: Item[] = []
+  const w0 = 0.007 * u
+  const push = (pts: V3[], w: number) => {
+    for (let i = 0; i < pts.length - 1; i += 16) {
+      const part = pts.slice(i, i + 17)
+      out.push(item([{ pts: part, w: part.map((_, k) => w * (1 - ((i + k) / pts.length) * 0.75)) }], []))
+    }
+  }
+  for (const a of spread(rand, 2 + density * 2)) {
+    const t = new Turtle(a, randDir(rand))
+    t.step(1 + rand() * 0.8)
+    const main = bolt(a, t.p, 0.55, 6, rand)
+    push(main, w0)
+    // отростки от главного разряда
+    for (let k = 0; k < 4; k++) {
+      const from = main[Math.floor(main.length * (0.15 + rand() * 0.6))]
+      const tt = new Turtle(from, randDir(rand))
+      tt.step(0.2 + rand() * 0.35)
+      push(bolt(from, tt.p, 0.6, 4, rand), w0 * 0.55)
+    }
+  }
+  return out
+}
+
+/* ---------- схема ---------- */
+/** Дорожки печатной платы: прямые участки и повороты на 45°, на концах — площадки с отверстием */
+function circuit(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const out: Item[] = []
+  const w = 0.006 * u
+  const pad = (p: V3) => {
+    const [e1] = basis(p)
+    out.push(item([], [ringAt(p, e1, () => w * 3, 1, 18), ringAt(p, e1, () => w * 1.3, -1, 12)]))
+  }
+  for (const start of spread(rand, 8 + density * 6)) {
+    const t = new Turtle(start, randDir(rand))
+    const pts: V3[] = [t.p]
+    const segs = 2 + Math.floor(rand() * 4)
+    for (let s = 0; s < segs; s++) {
+      const len = 0.08 + rand() * 0.25
+      for (let k = 0; k < len / 0.02; k++) {
+        t.step(0.02)
+        pts.push(t.p)
+      }
+      t.turn(((rand() < 0.5 ? -1 : 1) * Math.PI) / 4)
+    }
+    out.push(item([{ pts, w: pts.map(() => w) }], []))
+    pad(pts[0])
+    pad(pts[pts.length - 1])
+  }
+  return out
+}
+
+/* ---------- витраж ---------- */
+/**
+ * Сферическая мозаика Вороного: стёкла вокруг равномерно разбросанных центров.
+ * Раскладка зависит только от seed: слои витража с одним seed совпадают.
+ * Стекло относится к группе 1 (≈45 %), 2 (≈40 %) или 3 (≈15 %) — слой «стёкла» с плотностью k
+ * заливает группу k; так тремя слоями разных цветов витраж собирается целиком.
+ */
+function glassCells(seed: number): { group: number; ring: V3[] }[] {
+  const rand = rng(seed)
+  const sites = spread(rand, 46)
+  return sites.map((c) => {
+    const [e1, e2] = basis(c)
+    // гномоническая проекция с центром в c: большие круги — прямые, биссектрисы — полуплоскости
+    let poly: P2[] = [
+      [-3, -3],
+      [3, -3],
+      [3, 3],
+      [-3, 3],
+    ]
+    for (const d of sites) {
+      if (d === c) continue
+      const v = sub(c, d)
+      const A = dot(e1, v)
+      const B = dot(e2, v)
+      const C = dot(c, v)
+      const f = (q: P2) => C + A * q[0] + B * q[1]
+      const out: P2[] = []
+      poly.forEach((a, i) => {
+        const b = poly[(i + 1) % poly.length]
+        const fa = f(a)
+        const fb = f(b)
+        if (fa >= 0) out.push(a)
+        if (fa >= 0 !== fb >= 0) {
+          const t = fa / (fa - fb)
+          out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])
+        }
+      })
+      poly = out
+      if (poly.length < 3) break
+    }
+    const ring: V3[] = []
+    poly.forEach((a, i) => {
+      const b = poly[(i + 1) % poly.length]
+      for (let k = 0; k < 4; k++) {
+        const t = k / 4
+        ring.push(norm(add(c, add(mul(e1, a[0] + (b[0] - a[0]) * t), mul(e2, a[1] + (b[1] - a[1]) * t)))))
+      }
+    })
+    const r = rand()
+    return { group: r < 0.45 ? 1 : r < 0.85 ? 2 : 3, ring }
+  })
+}
+
+function glass(seed: number, group: number): Item[] {
+  return glassCells(seed)
+    .filter((c) => c.group === group)
+    .map((c) => item([], [{ pts: c.ring, sign: 1 }]))
+}
+
+/** Свинцовые перемычки: края стёкол (каждое ребро рисуется дважды — у обоих соседей, это не страшно) */
+function glassLead(seed: number, u: number): Item[] {
+  const w = 0.008 * u
+  return glassCells(seed).map((c) => {
+    const pts = [...c.ring, c.ring[0]]
+    return item([{ pts, w: pts.map(() => w) }], [])
+  })
+}
+
+/* ---------- кэш ---------- */
+const cache = new Map<string, Item[]>()
+function geometry(layer: PatternLayer): Item[] {
+  const d = Math.max(1, Math.round(layer.density))
+  const u = layer.width / 0.05
+  const key = `${layer.pattern}|${layer.seed}|${d}|${u}|${layer.rot}`
+  let items = cache.get(key)
+  if (items) return items
+  switch (layer.pattern as WrapId) {
+    case 'wrap-sakura':
+      items = sakura(layer.seed, d, u).branches
+      break
+    case 'wrap-sakura-bloom':
+      items = sakura(layer.seed, d, u).blooms
+      break
+    case 'wrap-staff':
+      items = staff(layer.seed, d, u)
+      break
+    case 'wrap-smoke':
+      items = smoke(layer.seed, d, u)
+      break
+    case 'wrap-tentacles':
+      items = tentacles(layer.seed, d, u)
+      break
+    case 'wrap-chain':
+      items = chain(layer.seed, d, u)
+      break
+    case 'wrap-ivy':
+      items = ivy(layer.seed, d, u)
+      break
+    case 'wrap-rays':
+      items = rays(layer.seed, d, u)
+      break
+    case 'wrap-laurel':
+      items = laurel(layer.seed, d, u)
+      break
+    case 'wrap-tracks':
+      items = tracks(layer.seed, d, u)
+      break
+    case 'wrap-contours':
+      items = contours(layer.seed, d, u)
+      break
+    case 'wrap-lightning':
+      items = lightning(layer.seed, d, u)
+      break
+    case 'wrap-circuit':
+      items = circuit(layer.seed, d, u)
+      break
+    case 'wrap-glass':
+      items = glass(layer.seed, Math.min(3, d))
+      break
+    case 'wrap-glass-lead':
+      items = glassLead(layer.seed, u)
+      break
+    default:
+      items = []
+  }
+  if (layer.rot) {
+    // поворот всего рисунка вокруг оси z
+    const a = (layer.rot * Math.PI) / 180
+    const c = Math.cos(a)
+    const s = Math.sin(a)
+    const R = (p: V3): V3 => [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]
+    items = items.map((it) => ({
+      ...it,
+      c: R(it.c),
+      lines: it.lines.map((l) => ({ ...l, pts: l.pts.map(R) })),
+      rings: it.rings.map((r) => ({ ...r, pts: r.pts.map(R) })),
+    }))
+  }
+  if (cache.size > 48) cache.clear()
+  cache.set(key, items)
+  return items
+}
+
+/** Образец в списке узоров (и раскладки без рамок): грань смотрит прямо на первый элемент рисунка */
+function fallback(items: Item[]): WrapFrame {
+  const n = items[0]?.c ?? [0, 0, 1]
+  const [r, u] = basis(n)
+  return { o: n, r, u, n, s: 0.5 }
+}
+
+const area = (q: P2[]) => q.reduce((s, a, i) => s + a[0] * q[(i + 1) % q.length][1] - q[(i + 1) % q.length][0] * a[1], 0)
+
+/** Нарисовать узор-обёртку на грани. Контекст: координаты грани, обрезан по ней, краска выставлена */
+export function drawWrap(g: CanvasRenderingContext2D, layer: PatternLayer, poly: P2[], frame?: WrapFrame) {
+  const items = geometry(layer)
+  const f = frame ?? fallback(items)
+  const h = dot(f.n, f.o)
+  if (h <= 0) return
+  const maxQ = Math.max(...poly.map(([x, y]) => Math.hypot(x, y)))
+  const faceAng = Math.atan((maxQ * f.s) / h)
+  const proj = (d: V3): P2 | null => {
+    const nd = dot(f.n, d)
+    if (nd < 0.08) return null
+    const x = sub(mul(d, h / nd), f.o)
+    return [dot(x, f.r) / f.s, dot(x, f.u) / f.s]
+  }
+  // радианы на сфере → единицы грани (у точки d)
+  const scale = (d: V3) => h / dot(f.n, d) / f.s
+  for (const it of items) {
+    const lim = Math.min(1.45, faceAng + it.rad)
+    if (dot(it.c, f.n) < Math.cos(lim)) continue
+    const path = new Path2D()
+    let any = false
+    for (const line of it.lines) {
+      // непрерывные участки, где точки проецируются
+      let run: { q: P2; w: number }[] = []
+      const flush = () => {
+        if (run.length >= 2) {
+          any = true
+          outline(path, run)
+        }
+        run = []
+      }
+      line.pts.forEach((p, i) => {
+        const q = proj(p)
+        if (!q || Math.hypot(q[0], q[1]) > maxQ * 4) return flush()
+        run.push({ q, w: line.w[i] * scale(p) })
+      })
+      flush()
+    }
+    for (const ring of it.rings) {
+      // часть кольца за краем видимой полусферы срезаем плоскостью (а не выбрасываем кольцо целиком)
+      const q = clipHalf(ring.pts, f.n).map(proj)
+      if (q.length < 3 || q.some((x) => !x)) continue
+      let pts = q as P2[]
+      if (Math.sign(area(pts)) !== ring.sign) pts = [...pts].reverse()
+      pts.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)))
+      path.closePath()
+      any = true
+    }
+    if (!any) continue
+    if (it.dark) {
+      g.save()
+      g.globalCompositeOperation = 'multiply'
+      g.fill(path, 'nonzero')
+      g.restore()
+    } else g.fill(path, 'nonzero')
+  }
+}
+
+/** Срезать замкнутый контур по плоскости n·p ≥ 0.1 (Сазерленд — Ходжман); точки среза — без нормировки, проекции это не мешает */
+function clipHalf(pts: V3[], n: V3, eps = 0.1): V3[] {
+  if (pts.every((p) => dot(p, n) >= eps)) return pts
+  const out: V3[] = []
+  pts.forEach((a, i) => {
+    const b = pts[(i + 1) % pts.length]
+    const fa = dot(a, n) - eps
+    const fb = dot(b, n) - eps
+    if (fa >= 0) out.push(a)
+    if (fa >= 0 !== fb >= 0) out.push(add(a, mul(sub(b, a), fa / (fa - fb))))
+  })
+  return out
+}
+
+/** Контур линии переменной ширины: полоса против часовой стрелки и круглые концы */
+function outline(path: Path2D, run: { q: P2; w: number }[]) {
+  const left: P2[] = []
+  const right: P2[] = []
+  run.forEach(({ q, w }, i) => {
+    const a = run[Math.max(0, i - 1)].q
+    const b = run[Math.min(run.length - 1, i + 1)].q
+    const dx = b[0] - a[0]
+    const dy = b[1] - a[1]
+    const l = Math.hypot(dx, dy) || 1
+    left.push([q[0] - (dy / l) * w, q[1] + (dx / l) * w])
+    right.push([q[0] + (dy / l) * w, q[1] - (dx / l) * w])
+  })
+  let poly = [...right, ...left.reverse()]
+  if (area(poly) < 0) poly = poly.reverse()
+  poly.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)))
+  path.closePath()
+  for (const e of [run[0], run[run.length - 1]]) {
+    path.moveTo(e.q[0] + e.w, e.q[1])
+    path.arc(e.q[0], e.q[1], e.w, 0, Math.PI * 2)
+    path.closePath()
+  }
+}

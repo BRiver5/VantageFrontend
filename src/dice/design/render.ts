@@ -10,9 +10,11 @@ import { bounds, noise1, polyPath, rng, type P2 } from './geom'
 import { diceFont, fontCss, loadDiceFont } from './fonts'
 import { glyphText, needsMark, pipLayout } from './numbers'
 import { drawPattern } from './patterns'
+import type { WrapFrame } from './wrap'
 import {
   bodyOf,
   numbersOf,
+  usesHollow,
   type DiceDesign,
   type DieKind,
   type DieShape,
@@ -39,6 +41,12 @@ export interface FaceLayout {
   k: number
   poly: P2[]
   labels: FaceLabel[]
+  /** полая форма: сколько треугольников медальона этой грани (по ним 3D-превью узнаёт грань под щелчком) */
+  tris?: number
+  /** сколько поворотов переводят рисунок грани сам в себя (у круглого медальона — по числу углов грани) */
+  sym?: number
+  /** положение грани в пространстве: по нему узоры «через грани» проецируются со сферы */
+  frame?: WrapFrame
 }
 export interface DieLayout {
   die: DieKind
@@ -53,20 +61,35 @@ export interface ModelFile {
 export interface Models {
   solid: ModelFile
   crystal: ModelFile
+  /** полые формы: файл тяжёлый, грузится, только когда дизайну он нужен */
+  hollow?: ModelFile
 }
 
+const fetchModel = (name: string) => fetch(`/assets/dice/${name}.json`).then((r) => (r.ok ? (r.json() as Promise<ModelFile>) : Promise.reject(new Error(name))))
 let modelsJob: Promise<Models> | null = null
-/** Модели и раскладки (public/assets/dice, их строит scripts/dice/build-dice-models.mjs) */
-export function loadModels(): Promise<Models> {
-  modelsJob ??= Promise.all(['solid', 'crystal'].map((n) => fetch(`/assets/dice/${n}.json`).then((r) => r.json() as Promise<ModelFile>))).then(
-    ([solid, crystal]) => ({ solid, crystal }),
-  )
+let hollowJob: Promise<ModelFile> | null = null
+let hollowFile: ModelFile | undefined
+
+/**
+ * Модели и раскладки (public/assets/dice, их строит scripts/dice/build-dice-models.mjs).
+ * Полые формы — только если они есть в дизайне (или их попросили явно).
+ */
+export function loadModels(need?: Pick<DiceDesign, 'dice'> | boolean | null): Promise<Models> {
+  modelsJob ??= Promise.all([fetchModel('solid'), fetchModel('crystal')]).then(([solid, crystal]) => ({ solid, crystal }))
   modelsJob.catch(() => (modelsJob = null))
-  return modelsJob
+  const wantHollow = need === true || (!!need && typeof need === 'object' && usesHollow(need))
+  if (!wantHollow) return modelsJob.then((m) => ({ ...m, hollow: hollowFile }))
+  hollowJob ??= fetchModel('hollow').then((h) => (hollowFile = h))
+  hollowJob.catch(() => (hollowJob = null))
+  return Promise.all([modelsJob, hollowJob]).then(([m, hollow]) => ({ ...m, hollow }))
 }
+
+/** Файл моделей для формы; полых ещё нет — обычная форма (пока грузится) */
+export const modelFileOf = (models: Models, shape: DieShape): ModelFile =>
+  shape === 'crystal' ? models.crystal : shape === 'hollow' ? (models.hollow ?? models.solid) : models.solid
 
 export const layoutOf = (models: Models, die: DieKind, shape: DieShape): DieLayout =>
-  (shape === 'crystal' ? models.crystal : models.solid).vantageLayout.dice[die] ?? models.solid.vantageLayout.dice[die]
+  modelFileOf(models, shape).vantageLayout.dice[die] ?? models.solid.vantageLayout.dice[die]
 
 type Ctx = CanvasRenderingContext2D
 
@@ -324,30 +347,38 @@ export function drawStroke(g: Ctx, s: StrokeLayer, poly: P2[], heightPass: boole
 
 /* ---------- слои и числа ---------- */
 
-function drawLayer(g: Ctx, layer: Layer, poly: P2[], pass: 'color' | 'height', body: Paint) {
+/**
+ * Проходы рисования: color — цвет; height — высота (гравировка тёмным по белому);
+ * enamel — маска эмали для хрома: всё нарисованное поверх корпуса (слои, числа)
+ * непрозрачным по прозрачному, ластик стирает.
+ */
+export type FacePass = 'color' | 'height' | 'enamel'
+
+function drawLayer(g: Ctx, layer: Layer, poly: P2[], pass: FacePass, body: Paint, frame?: WrapFrame) {
   if (layer.hidden) return
-  const heightPass = pass === 'height'
+  const ink = pass !== 'color'
   const erase = layer.t === 'stroke' && layer.erase
-  if (heightPass && layer.mode !== 'engrave' && !erase) return
+  if (pass === 'height' && layer.mode !== 'engrave' && !erase) return
   g.save()
   g.globalAlpha = layer.opacity
-  if (!heightPass && !erase) g.globalCompositeOperation = layer.blend
-  if (layer.t === 'shape') drawShape(g, layer, poly, heightPass)
-  else if (layer.t === 'stroke') drawStroke(g, layer, poly, heightPass, body)
+  if (!ink && !erase) g.globalCompositeOperation = layer.blend
+  if (pass === 'enamel' && erase) g.globalCompositeOperation = 'destination-out'
+  if (layer.t === 'shape') drawShape(g, layer, poly, ink)
+  else if (layer.t === 'stroke') drawStroke(g, layer, poly, ink, body)
   else {
-    const style = heightPass ? '#000' : paintStyle(g, layer.paint, poly)
+    const style = ink ? '#000' : paintStyle(g, layer.paint, poly)
     g.fillStyle = style
     g.strokeStyle = style
-    drawPattern(g, layer, poly)
+    drawPattern(g, layer, poly, frame)
   }
   g.restore()
 }
 
 /** Число на грани: шрифтом, точками или своим рисунком */
-function drawLabel(g: Ctx, label: FaceLabel, style: NumberStyle, poly: P2[], k: number, die: DieKind, pass: 'color' | 'height', editor = false) {
+function drawLabel(g: Ctx, label: FaceLabel, style: NumberStyle, poly: P2[], k: number, die: DieKind, pass: FacePass, editor = false) {
   if (pass === 'height' && !style.engrave) return
   const tens = die === 'd100'
-  const color = pass === 'height' ? '#000' : paintStyle(g, style.paint, poly)
+  const color = pass !== 'color' ? '#000' : paintStyle(g, style.paint, poly)
   g.save()
   g.translate(label.x, label.y)
   g.scale(1, -1) // дальше y вниз, как у текста
@@ -366,16 +397,16 @@ function drawLabel(g: Ctx, label: FaceLabel, style: NumberStyle, poly: P2[], k: 
     if (strokes?.length) {
       g.scale(size, -size) // свои знаки нарисованы в координатах грани (y вверх)
       // цвет — текущий цвет чисел, а не тот, каким знак рисовали
-      for (const s of strokes) drawStroke(g, { ...s, brush: { ...s.brush, paint: style.paint } }, poly, pass === 'height')
+      for (const s of strokes) drawStroke(g, { ...s, brush: { ...s.brush, paint: style.paint } }, poly, pass !== 'color')
     } else {
       // ещё не нарисованный знак: на кубике — обычной цифрой, на столе — бледной подсказкой
       g.fillStyle = color
       if (editor) g.globalAlpha = 0.35
-      drawText(g, label.text, style, size, k, poly)
+      drawText(g, label.text, style, size, k, poly, pass)
     }
   } else {
     g.fillStyle = color
-    drawText(g, glyphText(style.system, label.text, tens) ?? label.text, style, size, k, poly)
+    drawText(g, glyphText(style.system, label.text, tens) ?? label.text, style, size, k, poly, pass)
     if (needsMark(style.system, label.text) && style.mark69) {
       g.fillRect(-0.3 * size, 0.5 * size, 0.6 * size, 0.08 * size)
     }
@@ -384,7 +415,7 @@ function drawLabel(g: Ctx, label: FaceLabel, style: NumberStyle, poly: P2[], k: 
 }
 
 /** Текст в пикселях атласа: canvas плохо рисует шрифт меньше пикселя */
-function drawText(g: Ctx, text: string, style: NumberStyle, size: number, k: number, poly: P2[]) {
+function drawText(g: Ctx, text: string, style: NumberStyle, size: number, k: number, poly: P2[], pass: FacePass) {
   const font = style.system === 'runes' ? diceFont('runic') : diceFont(style.font)
   const px = Math.max(4, size * 1.05 * (font.scale ?? 1) * k)
   g.save()
@@ -396,9 +427,10 @@ function drawText(g: Ctx, text: string, style: NumberStyle, size: number, k: num
   const maxW = Math.min(bounds(poly).w * 0.8, 1.75 * Math.max(1, size)) * k
   const w = g.measureText(text).width
   if (w > maxW) g.scale(maxW / w, maxW / w)
-  if (style.outline && g.fillStyle !== '#000000') {
+  // в карте высот обводки нет (гравируется только сам знак), в маске эмали она — тоже эмаль
+  if (style.outline && pass !== 'height') {
     g.lineWidth = style.outline.width * k
-    g.strokeStyle = style.outline.color
+    g.strokeStyle = pass === 'enamel' ? '#000' : style.outline.color
     g.lineJoin = 'round'
     g.strokeText(text, 0, px * 0.04)
   }
@@ -407,8 +439,8 @@ function drawText(g: Ctx, text: string, style: NumberStyle, size: number, k: num
 }
 
 export interface FaceDrawOpts {
-  /** какие слои рисовать: все (для кубика) или с пометкой текущей грани */
-  pass: 'color' | 'height'
+  /** что рисуем: цвет, высоту (гравировку) или маску эмали */
+  pass: FacePass
   /** пикселей на единицу грани (для текста) */
   k: number
   /** не рисовать числа (для отладки и образцов) */
@@ -427,7 +459,7 @@ export function drawFace(g: Ctx, design: DiceDesign, die: DieKind, face: FaceLay
   if (opts.pass === 'color') {
     g.fillStyle = paintStyle(g, bodyOf(design, die), poly)
     g.fillRect(-50, -50, 100, 100)
-  } else {
+  } else if (opts.pass === 'height') {
     g.fillStyle = '#fff'
     g.fillRect(-50, -50, 100, 100)
     // мягкие стенки углублений
@@ -435,7 +467,7 @@ export function drawFace(g: Ctx, design: DiceDesign, die: DieKind, face: FaceLay
   }
   const layers = [...design.layers, ...design.dice[die].layers, ...(design.dice[die].faces[String(face.value)] ?? [])]
   const body = bodyOf(design, die)
-  for (const layer of layers) drawLayer(g, layer, poly, opts.pass, body)
+  for (const layer of layers) drawLayer(g, layer, poly, opts.pass, body, face.frame)
   if (!opts.noNumbers) {
     const style = numbersOf(design, die)
     for (const label of face.labels) drawLabel(g, label, style, poly, opts.k, die, opts.pass, opts.editor)
@@ -463,7 +495,18 @@ export interface Atlas {
   color: HTMLCanvasElement
   /** карта нормалей (если есть гравировка) */
   normal: HTMLCanvasElement | null
+  /**
+   * хром: карта отражения (specularTexture) — металл цветом корпуса/рёбер (им тонируется
+   * отражение), эмаль (слои и числа) — почти чёрная. В цветовой карте металл при этом затемнён:
+   * цвет металла даёт отражение, а не рассеянный свет.
+   */
+  metal: HTMLCanvasElement | null
 }
+
+/** Доля рассеянного света у хрома: остальное — отражение */
+const CHROME_DIFFUSE = 0.12
+/** Отражение эмали (слоёв и чисел на хроме): чуть-чуть, как у глянцевой краски */
+const ENAMEL_SHINE = '#262626'
 
 /** Весь атлас набора: грани всех кубиков в их ячейках */
 export async function renderAtlas(design: DiceDesign, models: Models, only?: DieKind[]): Promise<Atlas> {
@@ -474,6 +517,10 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
   const g = color.getContext('2d')
   if (!g) throw new Error('canvas')
   const engraved = hasEngraving(design)
+  const chrome = design.finish === 'chrome'
+  const enamel = chrome ? document.createElement('canvas') : null
+  const e = enamel?.getContext('2d') ?? null
+  if (enamel) enamel.width = enamel.height = info.size
   const height = engraved ? document.createElement('canvas') : null
   const h = height?.getContext('2d', { willReadFrequently: true }) ?? null
   if (height) height.width = height.height = info.size
@@ -488,9 +535,15 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
     const layout = layoutOf(models, die, design.dice[die].shape)
     for (const face of layout.faces) {
       const [x, y, w, hh] = face.rect
+      // полая форма: вокруг круглого медальона — кромка цвета рёбер
+      if (layout.shape === 'hollow') {
+        g.fillStyle = design.edge
+        g.fillRect(x, y, w, hh)
+      }
       for (const [ctx, pass] of [
         [g, 'color'],
         [h, 'height'],
+        [e, 'enamel'],
       ] as const) {
         if (!ctx) continue
         ctx.save()
@@ -521,7 +574,33 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
       soft = bg
     }
   }
-  return { color, normal: height && soft ? normalMap(soft, info.size) : null }
+  let metal: HTMLCanvasElement | null = null
+  if (enamel) {
+    // отражение: цвет металла там, где нет эмали; под эмалью — почти чёрное
+    metal = document.createElement('canvas')
+    metal.width = metal.height = info.size
+    const m = metal.getContext('2d')
+    if (m) {
+      m.drawImage(color, 0, 0)
+      m.globalCompositeOperation = 'destination-out'
+      m.drawImage(enamel, 0, 0)
+      m.globalCompositeOperation = 'destination-over'
+      m.fillStyle = ENAMEL_SHINE
+      m.fillRect(0, 0, info.size, info.size)
+    }
+    // рассеянный цвет металла приглушаем, эмаль оставляем как есть
+    const dim = document.createElement('canvas')
+    dim.width = dim.height = info.size
+    const dg = dim.getContext('2d')
+    if (dg) {
+      dg.fillStyle = `rgba(0,0,0,${1 - CHROME_DIFFUSE})`
+      dg.fillRect(0, 0, info.size, info.size)
+      dg.globalCompositeOperation = 'destination-out'
+      dg.drawImage(enamel, 0, 0)
+      g.drawImage(dim, 0, 0)
+    }
+  }
+  return { color, normal: height && soft ? normalMap(soft, info.size) : null, metal }
 }
 
 /** Карта нормалей из карты высот (Собель) */

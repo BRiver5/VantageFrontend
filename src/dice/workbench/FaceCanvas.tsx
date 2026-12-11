@@ -68,10 +68,11 @@ function transformLayer(l: Layer, f: (p: P2) => P2, rotDeg: number, mirror: bool
 }
 
 /** Копии слоя для симметрии внутри грани */
-function symmetric(l: Layer, sym: Symmetry, poly: P2[]): Layer[] {
+function symmetric(l: Layer, sym: Symmetry, poly: P2[], order?: number): Layer[] {
   if (sym === 'mirror') return [l, transformLayer(l, ([x, y]) => [-x, y], 0, true)]
   if (sym === 'radial') {
-    const n = radialOrder(poly)
+    // круглый медальон полой формы сам себе не подсказка: порядок берём из раскладки
+    const n = order ?? radialOrder(poly)
     const out: Layer[] = [l]
     for (let k = 1; k < n; k++) {
       const a = (k / n) * Math.PI * 2
@@ -141,7 +142,7 @@ export default function FaceCanvas({ design, die, face, tool, opts, place, selec
     if (!drag) return design
     if (drag.kind === 'paint' && tool === 'glyph') return withGlyph(design, die, face, drag.layer)
     if (drag.kind === 'paint' || drag.kind === 'shape')
-      return withLayers(design, place, [...layersAt(design, place), ...symmetric(drag.layer, opts.symmetry, face.poly)])
+      return withLayers(design, place, [...layersAt(design, place), ...symmetric(drag.layer, opts.symmetry, face.poly, face.sym)])
     return design
   }, [design, drag, place, opts.symmetry, face, tool, die])
 
@@ -411,11 +412,11 @@ export default function FaceCanvas({ design, die, face, tool, opts, place, selec
     if (!drag) return
     if (drag.kind === 'paint') {
       if (tool === 'glyph') onChange(withGlyph(design, die, face, drag.layer), true)
-      else onChange(withLayers(design, place, [...layersAt(design, place), ...symmetric(drag.layer, opts.symmetry, face.poly)]), true)
+      else onChange(withLayers(design, place, [...layersAt(design, place), ...symmetric(drag.layer, opts.symmetry, face.poly, face.sym)]), true)
     } else if (drag.kind === 'shape') {
       const l = drag.layer
       if (l.w > 0.03 || l.h > 0.03) {
-        const copies = symmetric(l, opts.symmetry, face.poly)
+        const copies = symmetric(l, opts.symmetry, face.poly, face.sym)
         onChange(withLayers(design, place, [...layersAt(design, place), ...copies]), true)
         onSelect({ place, id: l.id })
       }

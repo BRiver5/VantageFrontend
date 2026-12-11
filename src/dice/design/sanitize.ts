@@ -6,14 +6,15 @@
  */
 import {
   BLEND_MODES,
-  CRYSTAL_KINDS,
   DIE_KINDS,
+  FINISHES,
   NUMBER_SYSTEMS,
   PATTERN_IDS,
   SHAPES,
   defaultDesign,
   defaultNumbers,
   emptyDie,
+  shapeAllowed,
   uid,
   type DiceDesign,
   type DieDesign,
@@ -167,7 +168,7 @@ function die(v: unknown, kind: (typeof DIE_KINDS)[number]): DieDesign {
     if (l.length) faces[k] = l
   }
   return {
-    shape: d.shape === 'crystal' && CRYSTAL_KINDS.includes(kind) ? 'crystal' : 'solid',
+    shape: shapeAllowed(kind, d.shape) ? d.shape : 'solid',
     numbers: d.numbers ? numbers(d.numbers) : null,
     body: d.body ? paint(d.body, defaultDesign().body) : null,
     layers: layers(d.layers),
@@ -186,7 +187,7 @@ export function sanitizeDesign(raw: unknown): DiceDesign {
     name: str(d.name, 80, def.name).trim() || def.name,
     body: paint(d.body, def.body),
     edge: color(d.edge, def.edge),
-    finish: oneOf<Finish>(d.finish, ['matte', 'satin', 'gloss', 'metal'], def.finish),
+    finish: oneOf<Finish>(d.finish, FINISHES, def.finish),
     numbers: numbers(d.numbers),
     layers: layers(d.layers),
     dice: Object.fromEntries(DIE_KINDS.map((k) => [k, die(dice[k], k)])) as DiceDesign['dice'],

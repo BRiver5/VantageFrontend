@@ -9,7 +9,7 @@ export default function DesignThumb({ design, size = 56, die = 'd20' }: { design
   useEffect(() => {
     let alive = true
     void (async () => {
-      const [models] = await Promise.all([loadModels(), loadDesignFonts(design)])
+      const [models] = await Promise.all([loadModels(design), loadDesignFonts(design)])
       const c = ref.current
       const g = c?.getContext('2d')
       if (!alive || !c || !g) return

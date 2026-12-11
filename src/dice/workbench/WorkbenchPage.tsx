@@ -42,7 +42,7 @@ import {
   type DesignRecord,
 } from '../design/api'
 import { layoutOf, loadModels, paintColor, type Models } from '../design/render'
-import { DIE_KINDS, bodyOf, defaultDesign, solid, type DiceDesign, type DieKind, type Layer, type PatternLayer } from '../design/types'
+import { DIE_KINDS, bodyOf, defaultDesign, solid, usesHollow, type DiceDesign, type DieKind, type Layer, type PatternLayer } from '../design/types'
 import FaceCanvas, { type Tool, type ToolOpts } from './FaceCanvas'
 import Preview3D from './Preview3D'
 import { BodyPanel, BrushOptions, LayerPlaceRow, LayerProps, LayersPanel, NumbersPanel, PatternsPanel, ShapeOptions, ShapeSwitch, paintCss } from './panels'
@@ -104,7 +104,7 @@ export default function WorkbenchPage() {
   const [models, setModels] = useState<Models | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    loadModels()
+    loadModels(loadDraft()?.design)
       .then(setModels)
       .catch(() => setError('Не удалось загрузить модели кубиков'))
   }, [])
@@ -113,11 +113,17 @@ export default function WorkbenchPage() {
   return <Workbench models={models} />
 }
 
-function Workbench({ models }: { models: Models }) {
+function Workbench({ models: initialModels }: { models: Models }) {
   const { user, updateMe } = useAuth()
   const draft = useMemo(() => loadDraft(), [])
   const history = useHistory(draft?.design ?? defaultDesign())
   const { design, set } = history
+  // полые формы грузятся, когда впервые понадобились (выбрали форму, открыли такой набор)
+  const [models, setModels] = useState(initialModels)
+  const needHollow = usesHollow(design) && !models.hollow
+  useEffect(() => {
+    if (needHollow) void loadModels(true).then(setModels, () => undefined)
+  }, [needHollow])
   const [designId, setDesignId] = useState<string | null>(draft?.id ?? null)
   const [die, setDie] = useState<DieKind>('d20')
   const [faceIndex, setFaceIndex] = useState(() => {
@@ -149,6 +155,8 @@ function Workbench({ models }: { models: Models }) {
   const stepFace = (d: number) => (setFaceIndex(order[(orderPos + d + order.length) % order.length]), setSelected(null))
   const place: Place = { scope, die, face: face.value }
   const activeId = user?.preferences?.dice?.design_id || null
+  // хром и полые кубики — только у администратора (panels.tsx: ADMIN_FINISHES, ADMIN_SHAPES)
+  const admin = user?.role === 'admin'
 
   // черновик в браузере — всегда, чтобы ничего не пропало
   useEffect(() => {
@@ -218,7 +226,7 @@ function Workbench({ models }: { models: Models }) {
   const [params, setParams] = useSearchParams()
   const presetParam = params.get('preset')
   useEffect(() => {
-    const p = import.meta.env.DEV ? PRESETS.find((x) => x.id === presetParam) : undefined
+    const p = import.meta.env.DEV ? PRESETS.find((x) => x.id === presetParam && (admin || !x.admin)) : undefined
     if (!p) return
     fromPreset(p.make)
     setParams({}, { replace: true })
@@ -417,7 +425,7 @@ function Workbench({ models }: { models: Models }) {
         ))}
       </div>
       <div className="dw-left-rows">
-        <ShapeSwitch design={design} die={die} onChange={(d) => (set(d), setFaceIndex(0))} />
+        <ShapeSwitch design={design} die={die} admin={admin} onChange={(d) => (set(d), setFaceIndex(0))} />
         <label className="dw-inline">
           <input type="checkbox" checked={autoRotate} onChange={(e) => setAutoRotate(e.target.checked)} />
           Вращать сам
@@ -427,7 +435,7 @@ function Workbench({ models }: { models: Models }) {
         <div className="dw-mine">
           <h4>Заготовки</h4>
           <ul>
-            {PRESETS.map((p) => (
+            {PRESETS.filter((p) => admin || !p.admin).map((p) => (
               <li key={p.id}>
                 <button type="button" onClick={() => fromPreset(p.make)}>
                   <span className="dw-set-swatch" style={{ background: paintCss(p.make().body) }} />
@@ -591,7 +599,7 @@ function Workbench({ models }: { models: Models }) {
       {panel === 'body' && (
         <section>
           <h3>Корпус</h3>
-          <BodyPanel design={design} die={die} onChange={set} />
+          <BodyPanel design={design} die={die} admin={admin} onChange={set} />
         </section>
       )}
       <section>

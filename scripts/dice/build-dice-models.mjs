@@ -3,6 +3,7 @@
  *
  *   public/assets/dice/solid.json   — обычные формы d4…d100 со скошенными рёбрами
  *   public/assets/dice/crystal.json — кристаллы-осколки d4…d12: призма с острыми концами
+ *   public/assets/dice/hollow.json  — полые «жидкие» d4…d100: трубки, капли и медальоны (liquid.mjs)
  *
  * Обычные формы строятся по коллайдерам темы vantage (коллайдеры и colliderFaceMap
  * копируются как есть). У кристаллов коллайдер — та же призма, таблица граней своя.
@@ -20,6 +21,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
+import { capsule, decimate, disc, field, sphere, surfaceNets } from './liquid.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const SRC = path.join(ROOT, 'public/assets/themes/vantage/vantage.json')
@@ -281,10 +283,20 @@ const REGION = (() => {
 })()
 
 /** Подпись значения: у d100 — десятки с «00» */
+/**
+ * Положение грани в пространстве (от центра кубика): центр, «вправо», «вверх» и нормаль,
+ * s — сколько единиц модели в единице грани. По нему узоры-«обёртки» проецируют рисунок
+ * со сферы вокруг кубика на каждую грань, и линии переходят через рёбра без разрыва.
+ */
+const frameOf = (fr, n, center, s = fr.rIn) => {
+  const v = (a) => a.map((x) => Math.round(x * 1e5) / 1e5)
+  return { o: v(sub(fr.c3, center)), r: v(fr.right), u: v(fr.up), n: v(n), s: Math.round(s * 1e6) / 1e6 }
+}
+
 const labelOf = (die, v) => (die === 'd100' ? (v === 0 ? '00' : String(v)) : String(v))
 
-/** Обычная форма */
-function buildSolid(die) {
+/** Многогранник и рамки граней обычной формы (их же берёт полая форма) */
+function solidFrames(die) {
   const collider = byName[`${die}_collider`]
   const map = src.colliderFaceMap[die]
   const poly = polyFromCollider(collider, map)
@@ -300,6 +312,12 @@ function buildSolid(die) {
         ? pole
         : (face, pts) => pts[0]
   const frames = poly.faces.map((f) => faceFrame(poly, f, upTarget))
+  return { collider, map, poly, frames }
+}
+
+/** Обычная форма */
+function buildSolid(die) {
+  const { collider, map, poly, frames } = solidFrames(die)
   const layoutFaces = frames.map((fr, fi) => {
     const face = poly.faces[fi]
     const P = fr.P.map((q) => [q[0] / fr.rIn, q[1] / fr.rIn])
@@ -316,7 +334,7 @@ function buildSolid(die) {
         return { x: r3(d[0] * r * 0.56), y: r3(d[1] * r * 0.56), a: r3(Math.atan2(d[0], d[1])), s: 0.62, text: String(opposite.value) }
       })
     } else labels = [{ x: 0, y: 0, a: 0, s: 1, text: labelOf(die, face.value) }]
-    return { value: face.value, rect, k: r3(k), rIn: fr.rIn, poly: P.map((q) => q.map(r3)), labels }
+    return { value: face.value, rect, k: r3(k), rIn: fr.rIn, poly: P.map((q) => q.map(r3)), labels, frame: frameOf(fr, face.n, poly.center) }
   })
   const mesh = bevelMesh(poly, frames, 0.0042, (fi) => {
     const lf = layoutFaces[fi]
@@ -331,6 +349,177 @@ function buildSolid(die) {
     collider,
     faceMap: map,
     layout: { die, shape: 'solid', faces: layoutFaces.map(({ rIn, ...f }) => f) },
+  }
+}
+
+/**
+ * Полая «жидкая» форма: рёбра — трубки, в вершинах — капли, на каждой грани —
+ * медальон-подушка с числом, к углам грани от него тянутся перемычки. Всё слито
+ * мягким минимумом, поэтому стыки затекают, как у расплавленного металла.
+ *
+ * Рисуется только лицевая сторона медальона: в координатах грани единица здесь —
+ * радиус медальона (контур раскладки — круг радиуса 1), поэтому числа и слои
+ * дизайна ложатся на медальон так же, как на целую грань обычной формы. Вокруг
+ * круга в ячейке атласа — цвет рёбер (его закрашивает render.ts), остальная
+ * поверхность смотрит в пустую ячейку.
+ */
+const HOLLOW = {
+  tube: 0.07, // радиус трубки ребра — доля радиуса описанной сферы кубика
+  blob: 1.32, // радиус капли в вершине — в радиусах трубки
+  medallion: 0.55, // радиус медальона — доля вписанного радиуса грани
+  thick: 0.62, // полутолщина медальона — в радиусах трубки
+  dome: 0.22, // выпуклость медальона — в его полутолщине
+  strut: [0.62, 0.5], // радиус перемычки у медальона и у вершины — в радиусах трубки
+  melt: 0.75, // ширина натёка на стыках — в радиусах трубки
+  cells: 2.2, // ячеек сетки на радиус трубки (потом сетка прореживается)
+  edge: 1.45, // самое длинное ребро после прореживания — в радиусах трубки
+}
+/**
+ * Свои размеры кубиков. Зазор между медальоном и трубками рёбер должен быть заметно
+ * шире натёка (melt): иначе между ними натягивается тонкая мятая плёнка.
+ */
+const HOLLOW_DIE = {
+  d4: { medallion: 0.56 },
+  d6: { medallion: 0.5 },
+  d8: { medallion: 0.5 },
+  d10: { medallion: 0.55 },
+  d100: { medallion: 0.55 },
+  d12: { medallion: 0.55 },
+  d20: { medallion: 0.55, tube: 0.056 },
+}
+/** Бюджет треугольников на кубик: файл моделей не должен раздуваться */
+const HOLLOW_TRIS = { d4: 3200, d6: 3800, d8: 4200, d10: 5200, d12: 6000, d20: 7000, d100: 5200 }
+/** Сколько пикселей атласа на единицу (радиус медальона): круг и поле вокруг него влезают в ячейку */
+const HOLLOW_K = 0.4 * CELL
+/** до какого радиуса (в радиусах медальона) поверхность ещё берёт текстуру своей грани */
+const HOLLOW_REACH = 1.18
+
+function buildHollow(die) {
+  const { collider, map, poly, frames } = solidFrames(die)
+  const P = { ...HOLLOW, ...(HOLLOW_DIE[die] ?? {}) }
+  const R = Math.max(...poly.verts.map((v) => len(v)))
+  const tube = P.tube * R
+  // вершины чуть внутрь: внешний край трубок и капель — примерно на месте рёбер коллайдера
+  const pull = (v) => mul(v, 1 - (tube * 1.05) / len(v))
+  const V = poly.verts.map(pull)
+  const prims = []
+  V.forEach((v) => prims.push(sphere(v, tube * P.blob)))
+  const edges = new Set()
+  frames.forEach((fr) =>
+    fr.ids.forEach((a, k) => {
+      const b = fr.ids[(k + 1) % fr.ids.length]
+      const key = a < b ? `${a}-${b}` : `${b}-${a}`
+      if (edges.has(key)) return
+      edges.add(key)
+      prims.push(capsule(V[a], V[b], tube))
+    }),
+  )
+  const medallions = frames.map((fr, fi) => {
+    const n = poly.faces[fi].n
+    // плоскость граней сдвинулась вместе с вершинами — берём средний сдвиг вершин грани
+    const s = fr.ids.reduce((acc, id) => acc + len(V[id]) / len(poly.verts[id]), 0) / fr.ids.length
+    const rm = P.medallion * fr.rIn
+    const h = P.thick * tube
+    const c = add(mul(fr.c3, s), mul(n, -h * 0.35))
+    prims.push(disc(c, n, rm, h, P.dome * h))
+    for (const id of fr.ids) {
+      const dir = norm(sub(V[id], c))
+      const from = add(c, mul(dir, rm * 0.82))
+      prims.push(capsule(from, V[id], P.strut[0] * tube, P.strut[1] * tube))
+    }
+    return { c, n, right: fr.right, up: fr.up, rm }
+  })
+  const f = field(prims, P.melt * tube, tube * 3)
+  const step = tube / P.cells
+  const raw = surfaceNets(f, R + tube, step)
+
+  // какой грани принадлежит вершина: лицевая сторона медальона и немного вокруг
+  const rawClass = raw.positions.map((p, vi) => {
+    const nm = raw.normals[vi]
+    let best = -1
+    let bestDot = 0.55
+    medallions.forEach((md, fi) => {
+      const q = sub(p, md.c)
+      if (dot(q, md.n) < 0) return
+      const x = dot(q, md.right) / md.rm
+      const y = dot(q, md.up) / md.rm
+      if (x * x + y * y > HOLLOW_REACH * HOLLOW_REACH) return
+      const d = dot(nm, md.n)
+      if (d > bestDot) ((bestDot = d), (best = fi))
+    })
+    return best
+  })
+  const surf = decimate(raw, f, step, rawClass, HOLLOW_TRIS[die], P.edge * tube)
+  const classOf = surf.cls
+
+  const layoutFaces = frames.map((fr, fi) => {
+    const face = poly.faces[fi]
+    const rect = cellRect(REGION[die] + fi)
+    let labels
+    if (die === 'd4') {
+      labels = fr.ids.map((vi, i) => {
+        const opposite = poly.faces.find((g) => !g.ids.includes(vi))
+        const c = fr.P[i]
+        const r = len2(c)
+        const d = [c[0] / r, c[1] / r]
+        return { x: r3(d[0] * 0.54), y: r3(d[1] * 0.54), a: r3(Math.atan2(d[0], d[1])), s: 0.5, text: String(opposite.value) }
+      })
+    } else labels = [{ x: 0, y: 0, a: 0, s: die === 'd100' || face.value >= 10 ? 0.78 : 0.86, text: labelOf(die, face.value) }]
+    const circle = Array.from({ length: 48 }, (_, i) => {
+      const a = (i / 48) * Math.PI * 2
+      return [r3(Math.cos(a)), r3(Math.sin(a))]
+    })
+    const md = medallions[fi]
+    const frame = frameOf({ c3: md.c, right: md.right, up: md.up }, md.n, poly.center, md.rm)
+    return { value: face.value, rect, k: r3(HOLLOW_K), poly: circle, labels, sym: die === 'd10' || die === 'd100' ? 1 : fr.ids.length, frame }
+  })
+
+  // треугольники: сначала грани по порядку (от центра медальона наружу), потом всё остальное
+  const mesh = builder()
+  const vcache = new Map()
+  const vtx = (vi, cls) => {
+    const key = `${vi}:${cls}`
+    let out = vcache.get(key)
+    if (out !== undefined) return out
+    const p = surf.positions[vi]
+    let uv = BLANK_UV
+    if (cls >= 0) {
+      const md = medallions[cls]
+      const lf = layoutFaces[cls]
+      const q = sub(p, md.c)
+      const cx = lf.rect[0] + lf.rect[2] / 2
+      const cy = lf.rect[1] + lf.rect[3] / 2
+      uv = toUV(cx + (dot(q, md.right) / md.rm) * HOLLOW_K, cy - (dot(q, md.up) / md.rm) * HOLLOW_K)
+    }
+    out = mesh.vert(p, surf.normals[vi], uv)
+    vcache.set(key, out)
+    return out
+  }
+  const byFace = frames.map(() => [])
+  const rest = []
+  for (const t of surf.tris) {
+    const c = classOf[t[0]]
+    if (c >= 0 && classOf[t[1]] === c && classOf[t[2]] === c) byFace[c].push(t)
+    else rest.push(t)
+  }
+  const emit = (t, cls) => {
+    const ref = norm(t.reduce((s, vi) => add(s, surf.normals[vi]), [0, 0, 0]))
+    mesh.tri(vtx(t[0], cls), vtx(t[1], cls), vtx(t[2], cls), ref)
+  }
+  byFace.forEach((list, fi) => {
+    const md = medallions[fi]
+    const centerDist = (t) => len(sub(mean(t.map((vi) => surf.positions[vi])), md.c))
+    list.sort((a, b) => centerDist(a) - centerDist(b))
+    list.forEach((t) => emit(t, fi))
+    layoutFaces[fi].tris = list.length
+  })
+  rest.forEach((t) => emit(t, -1))
+
+  return {
+    mesh: meshJson(die, byName[die], mesh, 4),
+    collider,
+    faceMap: map,
+    layout: { die, shape: 'hollow', faces: layoutFaces },
   }
 }
 
@@ -384,7 +573,7 @@ function buildCrystal(die) {
     const hw = Math.max(...P.map((q) => Math.abs(q[0])))
     const hh = Math.max(...P.map((q) => Math.abs(q[1])))
     const k = Math.min((0.47 * rect[2]) / hw, (0.47 * rect[3]) / hh)
-    layoutFaces.push({ value: f.value, rect, k: r3(k), poly: P.map((q) => q.map(r3)), labels: [{ x: 0, y: 0, a: 0, s: 1, text: String(shown(f)) }] })
+    layoutFaces.push({ value: f.value, rect, k: r3(k), poly: P.map((q) => q.map(r3)), labels: [{ x: 0, y: 0, a: 0, s: 1, text: String(shown(f)) }], frame: frameOf(fr, f.n, [0, 0, 0]) })
     const cx = rect[0] + rect[2] / 2
     const cy = rect[1] + rect[3] / 2
     return (q) => toUV(cx + (q[0] / fr.rIn) * k, cy - (q[1] / fr.rIn) * k)
@@ -436,7 +625,10 @@ function capFrame(poly, f) {
   return faceFrame(poly, f, (face, pts) => pts[0])
 }
 
-function meshJson(name, visual, mesh) {
+/** digits — знаков после запятой: у полых форм вершин много, файл не должен раздуваться */
+function meshJson(name, visual, mesh, digits = 5) {
+  const k = 10 ** digits
+  const r = (x) => Math.round(x * k) / k
   return {
     name,
     id: name,
@@ -447,9 +639,9 @@ function meshJson(name, visual, mesh) {
     isVisible: true,
     isEnabled: true,
     pickable: false,
-    positions: mesh.positions.map(r5),
-    normals: mesh.normals.map(r5),
-    uvs: mesh.uvs.map(r5),
+    positions: mesh.positions.map(r),
+    normals: mesh.normals.map(digits < 5 ? r3 : r),
+    uvs: mesh.uvs.map(r),
     indices: mesh.indices,
   }
 }
@@ -499,4 +691,5 @@ function write(file, parts) {
 fs.mkdirSync(OUT, { recursive: true })
 write('solid.json', DICE.map(buildSolid))
 write('crystal.json', Object.keys(CRYSTAL_SIDES).map(buildCrystal))
+write('hollow.json', DICE.map(buildHollow))
 fs.writeFileSync(path.join(ROOT, 'public/assets/themes/blank.png'), blankPng(4))

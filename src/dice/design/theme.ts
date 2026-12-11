@@ -7,8 +7,8 @@
  * формы — как выбрано в дизайне) отдаёт перехват fetch, файлов на сервере нет.
  * Текстуры рисуются в браузере, когда библиотека создала материалы темы.
  */
-import { studio } from '../diceMetal'
-import { canvasUrl, loadModels, renderAtlas, type Models } from './render'
+import { chromeStudio, studio } from '../diceMetal'
+import { canvasUrl, loadModels, modelFileOf, renderAtlas, type Models } from './render'
 import { DIE_KINDS, type DiceDesign, type Finish } from './types'
 
 const PREFIX = 'vd-'
@@ -36,7 +36,8 @@ function assemble(models: Models, design: DiceDesign): string {
   const colliders: unknown[] = []
   const faceMap: Record<string, Record<string, number>> = {}
   for (const die of DIE_KINDS) {
-    const file = design.dice[die].shape === 'crystal' && models.crystal.colliderFaceMap[die] ? models.crystal : models.solid
+    const shaped = modelFileOf(models, design.dice[die].shape)
+    const file = shaped.colliderFaceMap[die] ? shaped : models.solid
     const mesh = file.meshes.find((m) => m.name === die)
     const collider = file.meshes.find((m) => m.name === `${die}_collider`)
     if (!mesh || !collider) continue
@@ -84,7 +85,7 @@ function install() {
 export async function prepareDesignTheme(id: string, design: DiceDesign, stamp: string): Promise<string> {
   const key = designThemeKey(id, stamp)
   if (!entries.has(key)) {
-    const models = await loadModels()
+    const models = await loadModels(design)
     entries.set(key, { design, meshJson: assemble(models, design) })
   }
   install()
@@ -100,16 +101,32 @@ interface Tex {
   level: number
   coordinatesMode: number
   updateURL(url: string, buffer?: null, onLoad?: () => void, forcedExtension?: string): void
+  dispose?(): void
 }
 type TexCtor = new (...args: unknown[]) => Tex
 export interface MatLike {
   diffuseTexture?: Tex | null
   bumpTexture?: Tex | null
   reflectionTexture?: Tex | null
+  specularTexture?: Tex | null
   diffuseColor: Color3
   specularColor: Color3
   specularPower: number
+  /** у CustomMaterial из dice-box: свой код шейдера перед туманом */
+  Fragment_Before_Fog?: (code: string) => unknown
 }
+
+/**
+ * Отражение по маске: стандартный материал Babylon прибавляет отражение ко всей
+ * поверхности, а у хрома эмаль (числа, слои) отражать почти не должна. Маска —
+ * specularTexture (её рисует renderAtlas в Atlas.metal): отражение умножается на неё.
+ * Без specularTexture код ничего не делает.
+ */
+export const ENAMEL_SHADER = `
+#if defined(SPECULARTERM) && defined(SPECULAR) && defined(REFLECTION)
+color.rgb -= reflectionColor.rgb * (vec3(1.0) - specularMapColor.rgb);
+#endif
+`
 interface Scene {
   getMaterialByName(name: string): MatLike | null
 }
@@ -119,26 +136,50 @@ const FINISH: Record<Finish, { diffuse: number; specular: number; power: number;
   satin: { diffuse: 0.95, specular: 0.22, power: 24, reflection: 0.05 },
   gloss: { diffuse: 0.9, specular: 0.7, power: 110, reflection: 0.16 },
   metal: { diffuse: 0.34, specular: 1, power: 220, reflection: 0.95 },
+  // рассеянный свет металла уже приглушён в атласе (render.ts), отражение — по маске
+  chrome: { diffuse: 1, specular: 1, power: 420, reflection: 1 },
 }
 
-/** Отделка: матовая, сатин, глянец, металл (металлу нужно отражение «студии») */
-export function applyFinish(mat: MatLike, finish: Finish, scene: unknown) {
+/** Окружение для отражений: у хрома — своё, контрастное (по нему глаз узнаёт зеркало) */
+const envKind = new WeakMap<Tex, 'studio' | 'chrome'>()
+
+/**
+ * Отделка: матовая, сатин, глянец, металл, хром (металлу и хрому нужно отражение «студии»).
+ * metal — карта отражения хрома (Atlas.metal) как адрес картинки; у других отделок не нужна.
+ */
+export function applyFinish(mat: MatLike, finish: Finish, scene: unknown, metal?: string | null) {
   const f = FINISH[finish] ?? FINISH.gloss
   mat.diffuseColor.copyFromFloats(f.diffuse, f.diffuse, f.diffuse)
   mat.specularColor.copyFromFloats(f.specular, f.specular, f.specular)
   mat.specularPower = f.power
-  if (f.reflection > 0 && mat.diffuseTexture) {
-    const Texture = mat.diffuseTexture.constructor as TexCtor
-    const env = mat.reflectionTexture ?? new Texture(studio(), scene, false, false)
+  const Texture = mat.diffuseTexture?.constructor as TexCtor | undefined
+  if (f.reflection > 0 && Texture) {
+    const kind = finish === 'chrome' ? 'chrome' : 'studio'
+    let env = mat.reflectionTexture
+    if (!env || envKind.get(env) !== kind) {
+      // без мипмапов: у развёртки equirectangular на шве азимута (±π) мип-уровень выбирается
+      // неверно, и по изгибам металла бежит пунктир
+      env = new Texture(kind === 'chrome' ? chromeStudio() : studio(), scene, true, false)
+      envKind.set(env, kind)
+    }
     env.coordinatesMode = 7 // EQUIRECTANGULAR
     env.level = f.reflection
     mat.reflectionTexture = env
   } else mat.reflectionTexture = null
+  if (finish === 'chrome' && metal && Texture) {
+    // url, scene, noMipmap, invertY, …, forcedExtension — как у карты нормалей
+    if (mat.specularTexture) mat.specularTexture.updateURL(metal, null, undefined, '.png')
+    else
+      mat.specularTexture = new Texture(metal, scene, false, true, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, '.png')
+  } else if (mat.specularTexture) {
+    mat.specularTexture.dispose?.()
+    mat.specularTexture = null
+  }
 }
 
 /** Нарисовать атлас и поставить текстуры материалу */
 export async function paintMaterial(mat: MatLike, design: DiceDesign, scene: unknown): Promise<void> {
-  const models = await loadModels()
+  const models = await loadModels(design)
   const atlas = await renderAtlas(design, models)
   const url = await canvasUrl(atlas.color)
   mat.diffuseTexture?.updateURL(url, null, undefined, '.png')
@@ -165,7 +206,7 @@ export async function paintMaterial(mat: MatLike, design: DiceDesign, scene: unk
     bump.level = 1
     mat.bumpTexture = bump
   } else mat.bumpTexture = null
-  applyFinish(mat, design.finish, scene)
+  applyFinish(mat, design.finish, scene, atlas.metal ? await canvasUrl(atlas.metal) : null)
 }
 
 const patched = new WeakSet<MatLike>()
@@ -177,6 +218,8 @@ export function applyDesignMaterials(scene: Scene) {
       const mat = scene.getMaterialByName(`${key}_${variant}`)
       if (!mat || patched.has(mat)) continue
       patched.add(mat)
+      // до первой отрисовки: потом CustomMaterial шейдер уже не пересобирает
+      mat.Fragment_Before_Fog?.(ENAMEL_SHADER)
       void paintMaterial(mat, entry.design, scene).catch(() => patched.delete(mat))
     }
   }

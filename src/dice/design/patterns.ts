@@ -1,11 +1,13 @@
 /**
- * Узоры: ар-деко, модерн, дварфийские, эльфийские, варварские и магические мотивы, вкрапления камня.
+ * Узоры: ар-деко, модерн, дварфийские, эльфийские, варварские и магические мотивы, вкрапления камня,
+ * мотивы классов (ноты барда, кинжалы плута, энсо монаха, глаза колдуна, заклёпки и клинки воина).
  * Рисуются процедурно в координатах грани (y вверх, единица — вписанный радиус)
  * и следуют её контуру: рамки повторяют форму грани, орнамент встаёт по углам.
  * Контекст уже обрезан по грани и настроен (цвет, толщина) — здесь только пути.
  */
 import { bounds, insetPoly, rng, type P2 } from './geom'
 import type { PatternId, PatternLayer } from './types'
+import { drawWrap, isWrap, type WrapFrame } from './wrap'
 
 export const PATTERN_INFO: Record<PatternId, { title: string; group: string }> = {
   'deco-sunburst': { title: 'Солнечные лучи', group: 'Ар-деко' },
@@ -28,6 +30,31 @@ export const PATTERN_INFO: Record<PatternId, { title: string; group: string }> =
   'arcane-circle': { title: 'Магический круг', group: 'Аркана' },
   'arcane-stars': { title: 'Созвездие', group: 'Аркана' },
   'stone-flecks': { title: 'Вкрапления', group: 'Камень' },
+  'bard-notes': { title: 'Ноты', group: 'Классы' },
+  'rogue-daggers': { title: 'Кинжалы по углам', group: 'Классы' },
+  'monk-enso': { title: 'Энсо', group: 'Классы' },
+  'warlock-eyes': { title: 'Глаза бездны', group: 'Классы' },
+  'fighter-rivets': { title: 'Заклёпки', group: 'Классы' },
+  'blades-cross': { title: 'Скрещённые клинки', group: 'Классы' },
+  'fighter-shield': { title: 'Геральдический щит', group: 'Классы' },
+  'monk-waves': { title: 'Волны сэйгайха', group: 'Классы' },
+  'monk-seal': { title: 'Печать-ханко', group: 'Классы' },
+  'wrap-sakura': { title: 'Ветви сакуры', group: 'Через грани' },
+  'wrap-sakura-bloom': { title: 'Цветы сакуры', group: 'Через грани' },
+  'wrap-staff': { title: 'Нотный стан', group: 'Через грани' },
+  'wrap-smoke': { title: 'Струйки дыма', group: 'Через грани' },
+  'wrap-tentacles': { title: 'Щупальца', group: 'Через грани' },
+  'wrap-chain': { title: 'Цепь', group: 'Через грани' },
+  'wrap-ivy': { title: 'Плющ', group: 'Через грани' },
+  'wrap-rays': { title: 'Лучи света', group: 'Через грани' },
+  'wrap-laurel': { title: 'Лавровая лента', group: 'Через грани' },
+  'wrap-tracks': { title: 'Следы зверя', group: 'Через грани' },
+  'wrap-contours': { title: 'Горизонтали карты', group: 'Через грани' },
+  'wrap-lightning': { title: 'Молнии', group: 'Через грани' },
+  'wrap-circuit': { title: 'Дорожки схемы', group: 'Через грани' },
+  'artificer-gear': { title: 'Шестерня', group: 'Классы' },
+  'wrap-glass': { title: 'Витраж: стёкла (плотность — группа 1–3)', group: 'Через грани' },
+  'wrap-glass-lead': { title: 'Витраж: свинцовые перемычки', group: 'Через грани' },
 }
 
 type Ctx = CanvasRenderingContext2D
@@ -117,6 +144,37 @@ function sparkle(g: Ctx, x: number, y: number, s: number) {
   g.fill()
 }
 
+/** Клинок от рукояти (from) к острию (to): лезвие, гарда, рукоять, навершие */
+function blade(g: Ctx, from: P2, to: P2, w: number) {
+  const dx = to[0] - from[0]
+  const dy = to[1] - from[1]
+  const L = Math.hypot(dx, dy) || 1
+  const ux = dx / L
+  const uy = dy / L
+  const at = (t: number): P2 => [from[0] + dx * t, from[1] + dy * t]
+  // лезвие: от гарды (0.3 длины) к острию, сужается
+  const a = at(0.3)
+  taper(g, [a, at(0.53), at(0.77), to], Math.max(w * 1.6, L * 0.095), 'thorn')
+  // гарда поперёк
+  const gw = L * 0.2
+  g.save()
+  g.lineWidth = Math.max(w, L * 0.045)
+  g.beginPath()
+  g.moveTo(a[0] - uy * gw, a[1] + ux * gw)
+  g.lineTo(a[0] + uy * gw, a[1] - ux * gw)
+  g.stroke()
+  // рукоять и навершие
+  g.lineWidth = Math.max(w * 0.9, L * 0.05)
+  g.beginPath()
+  g.moveTo(a[0], a[1])
+  g.lineTo(from[0] + ux * L * 0.05, from[1] + uy * L * 0.05)
+  g.stroke()
+  g.beginPath()
+  g.arc(from[0], from[1], Math.max(w, L * 0.045), 0, Math.PI * 2)
+  g.fill()
+  g.restore()
+}
+
 function outline(g: Ctx, poly: P2[]) {
   g.beginPath()
   poly.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
@@ -124,8 +182,10 @@ function outline(g: Ctx, poly: P2[]) {
   g.stroke()
 }
 
-/** Нарисовать узор. poly — контур грани, ctx настроен (strokeStyle = fillStyle = краска) */
-export function drawPattern(g: Ctx, layer: PatternLayer, poly: P2[]) {
+/** Нарисовать узор. poly — контур грани, frame — её положение в пространстве (для узоров через грани), ctx настроен (strokeStyle = fillStyle = краска) */
+export function drawPattern(g: Ctx, layer: PatternLayer, poly: P2[], frame?: WrapFrame) {
+  // «через грани»: рисунок на сфере вокруг кубика, проекция на грань
+  if (isWrap(layer.pattern)) return drawWrap(g, layer, poly, frame)
   const b = bounds(poly)
   const R = b.r
   const d = Math.max(1, Math.round(layer.density))
@@ -553,6 +613,285 @@ export function drawPattern(g: Ctx, layer: PatternLayer, poly: P2[]) {
       pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
       g.stroke()
       for (const [x, y] of pts) sparkle(g, x, y, w * (2.2 + rand() * 2.2))
+      break
+    }
+    case 'bard-notes': {
+      // ноты у углов грани и нотный стан дугой над числом
+      const r = inradius(edge)
+      g.save()
+      g.lineWidth = w * 0.45
+      for (let i = 0; i < 3; i++) {
+        const rr = r * (0.74 + i * 0.07)
+        g.beginPath()
+        g.arc(0, 0, rr, Math.PI * 0.22, Math.PI * 0.78)
+        g.stroke()
+      }
+      g.restore()
+      const note = (x: number, y: number, s: number, pair: boolean) => {
+        const head = (hx: number, hy: number) => {
+          g.beginPath()
+          g.ellipse(hx, hy, s * 0.3, s * 0.21, 0.45, 0, Math.PI * 2)
+          g.fill()
+        }
+        const stem = (hx: number, hy: number, top: number) => {
+          g.beginPath()
+          g.moveTo(hx + s * 0.27, hy + s * 0.05)
+          g.lineTo(hx + s * 0.27, top)
+          g.stroke()
+        }
+        g.save()
+        g.lineWidth = Math.max(w * 0.6, s * 0.07)
+        head(x, y)
+        stem(x, y, y + s * 1.1)
+        if (pair) {
+          const x2 = x + s * 0.75
+          const y2 = y - s * 0.12
+          head(x2, y2)
+          stem(x2, y2, y + s * 0.98)
+          // ребро восьмых
+          g.lineWidth = s * 0.17
+          g.lineCap = 'butt'
+          g.beginPath()
+          g.moveTo(x + s * 0.27, y + s * 1.05)
+          g.lineTo(x2 + s * 0.27, y + s * 0.93)
+          g.stroke()
+        } else {
+          // хвостик
+          g.beginPath()
+          g.moveTo(x + s * 0.27, y + s * 1.1)
+          g.bezierCurveTo(x + s * 0.62, y + s * 0.88, x + s * 0.72, y + s * 0.62, x + s * 0.5, y + s * 0.38)
+          g.stroke()
+        }
+        g.restore()
+      }
+      edge.forEach((P, i) => {
+        const len = Math.hypot(P[0], P[1]) || 1
+        const s = Math.min(0.34, len * 0.2) * (0.75 + d * 0.12)
+        const q = 1 - (s * 1.5) / len
+        // нота стоит прямо (как число), смещена от угла к центру
+        note(P[0] * q - s * 0.3, P[1] * q - s * 0.5, s, i % 2 === 1)
+      })
+      break
+    }
+    case 'rogue-daggers': {
+      // из каждого угла к числу — кинжал остриём внутрь
+      for (const P of edge) {
+        const len = Math.hypot(P[0], P[1]) || 1
+        // рукоять отступает от угла: иначе кинжалы соседних граней сходятся в вершине звёздочкой
+        const L = Math.min(0.85, len * 0.42) * (0.75 + d * 0.12)
+        const from: P2 = [P[0] * (1 - (L * 0.35) / len), P[1] * (1 - (L * 0.35) / len)]
+        const to: P2 = [P[0] * (1 - (L * 1.35) / len), P[1] * (1 - (L * 1.35) / len)]
+        blade(g, from, to, w)
+      }
+      break
+    }
+    case 'monk-enso': {
+      // энсо — незамкнутый круг одним мазком туши: густое начало, сухой рваный конец
+      const r = inradius(edge) * 0.82
+      const a0 = Math.PI * 0.62 + (rand() - 0.5) * 0.6
+      const sweep = Math.PI * 1.82
+      const n = 90
+      const wob = rand() * 10
+      const outer: P2[] = []
+      const inner: P2[] = []
+      for (let i = 0; i <= n; i++) {
+        const t = i / n
+        const a = a0 - t * sweep
+        const rr = r * (1 + 0.025 * Math.sin(t * 5 + wob))
+        // толстое начало, к концу кисть сохнет
+        const ww = w * 3.2 * (1 - 0.7 * t) * (1 + 0.12 * Math.sin(t * 9 + wob)) * Math.min(1, t * 12 + 0.25)
+        outer.push([Math.cos(a) * (rr + ww), Math.sin(a) * (rr + ww)])
+        inner.push([Math.cos(a) * (rr - ww), Math.sin(a) * (rr - ww)])
+      }
+      g.beginPath()
+      ;[...outer, ...inner.reverse()].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
+      g.closePath()
+      g.fill()
+      // сухие волоски на хвосте мазка
+      g.save()
+      g.lineWidth = w * 0.35
+      for (let k = 0; k < 3 + d; k++) {
+        const off = (rand() - 0.5) * w * 2.4
+        const t0 = 0.72 + rand() * 0.12
+        const t1 = Math.min(1.02, t0 + 0.12 + rand() * 0.12)
+        g.beginPath()
+        g.arc(0, 0, r + off, a0 - t0 * sweep, a0 - t1 * sweep, true)
+        g.stroke()
+      }
+      g.restore()
+      break
+    }
+    case 'warlock-eyes': {
+      // глаз у каждого угла: веки, радужка, вертикальный зрачок и лучи над глазом
+      for (const P of edge) {
+        const len = Math.hypot(P[0], P[1]) || 1
+        const s = Math.min(0.42, len * 0.26) * (0.75 + d * 0.12)
+        const q = 1 - (s * 1.25) / len
+        g.save()
+        g.translate(P[0] * q, P[1] * q)
+        // глаз смотрит к центру: его «верх» — от центра наружу
+        g.rotate(Math.atan2(P[1], P[0]) - Math.PI / 2)
+        const hw = s * 0.62
+        const hh = s * 0.3
+        g.beginPath()
+        g.moveTo(-hw, 0)
+        g.quadraticCurveTo(0, hh * 2, hw, 0)
+        g.quadraticCurveTo(0, -hh * 2, -hw, 0)
+        g.closePath()
+        g.lineWidth = w * 0.9
+        g.stroke()
+        g.lineWidth = w * 0.6
+        g.beginPath()
+        g.arc(0, 0, hh * 0.85, 0, Math.PI * 2)
+        g.stroke()
+        g.beginPath()
+        g.ellipse(0, 0, hh * 0.18, hh * 0.78, 0, 0, Math.PI * 2)
+        g.fill()
+        // лучи над веком
+        g.lineWidth = w * 0.5
+        for (let k = -2; k <= 2; k++) {
+          const a = Math.PI / 2 + k * 0.38
+          g.beginPath()
+          g.moveTo(Math.cos(a) * hh * 1.5, Math.sin(a) * hh * 1.5)
+          g.lineTo(Math.cos(a) * hh * (2.1 + (k % 2 ? 0 : 0.35)), Math.sin(a) * hh * (2.1 + (k % 2 ? 0 : 0.35)))
+          g.stroke()
+        }
+        g.restore()
+      }
+      break
+    }
+    case 'fighter-rivets': {
+      // броневая пластина: двойная рамка по краю и заклёпки вдоль неё
+      const plate = insetPoly(edge, 0.1)
+      g.lineWidth = w
+      outline(g, plate)
+      g.lineWidth = w * 0.45
+      outline(g, insetPoly(plate, w * 3))
+      const per = 1 + d
+      const rv = w * 1.6
+      for (let i = 0; i < plate.length; i++) {
+        const A = plate[i]
+        const B = plate[(i + 1) % plate.length]
+        for (let k = 0; k <= per; k++) {
+          const t = (k + 0.5) / (per + 1)
+          g.beginPath()
+          g.arc(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, rv, 0, Math.PI * 2)
+          g.fill()
+        }
+        g.beginPath()
+        g.arc(A[0], A[1], rv * 1.25, 0, Math.PI * 2)
+        g.fill()
+      }
+      break
+    }
+    case 'blades-cross': {
+      // два клинка крест-накрест за числом; плотность — длина
+      const L = inradius(edge) * (1.25 + d * 0.15)
+      for (const sgn of [1, -1]) {
+        const c = Math.cos(Math.PI / 4)
+        const from: P2 = [(-sgn * c * L) / 2, (-c * L) / 2]
+        const to: P2 = [(sgn * c * L) / 2, (c * L) / 2]
+        blade(g, from, to, w)
+      }
+      break
+    }
+    case 'fighter-shield': {
+      // щит вокруг числа: плотность 1 — залитое поле, 2 и больше — кайма и шеврон
+      const r = inradius(edge) * 0.9
+      const hw = r * 0.78
+      const top = r * 0.72
+      const bot = -r * 0.98
+      const shield = () => {
+        g.beginPath()
+        g.moveTo(-hw, top)
+        g.lineTo(hw, top)
+        g.lineTo(hw, top - r * 0.62)
+        g.bezierCurveTo(hw, bot * 0.35, hw * 0.55, bot * 0.75, 0, bot)
+        g.bezierCurveTo(-hw * 0.55, bot * 0.75, -hw, bot * 0.35, -hw, top - r * 0.62)
+        g.closePath()
+      }
+      shield()
+      if (d <= 1) {
+        g.fill()
+        break
+      }
+      g.stroke()
+      // внутренняя кайма
+      g.save()
+      g.lineWidth = w * 0.45
+      g.translate(0, (top + bot) * 0.04)
+      g.scale(0.86, 0.88)
+      shield()
+      g.stroke()
+      g.restore()
+      // заклёпки по верхнему краю
+      for (const x of [-hw * 0.7, 0, hw * 0.7]) {
+        g.beginPath()
+        g.arc(x, top - w * 2.2, w * 0.9, 0, Math.PI * 2)
+        g.fill()
+      }
+      break
+    }
+    case 'monk-waves': {
+      // волны сэйгайха: ряд полукругов из концентрических дуг вдоль нижнего края грани
+      const lo = Math.min(...edge.map((p) => p[1]))
+      const xs = edge.map((p) => p[0])
+      const span = Math.max(...xs) - Math.min(...xs)
+      const rr = span / (4 + d * 2)
+      for (let x = -span / 2 + rr; x <= span / 2 + rr * 0.5; x += rr * 2) {
+        for (let k = 3; k >= 1; k--) {
+          g.beginPath()
+          g.arc(x, lo, (rr * k) / 3, 0, Math.PI)
+          g.stroke()
+        }
+      }
+      break
+    }
+    case 'monk-seal': {
+      // печать мастера: квадрат у нижнего правого угла грани; знак — прорези в заливке (evenodd),
+      // сквозь них видно то, что под печатью
+      const r = inradius(edge)
+      const s = r * 0.17 * (0.8 + d * 0.1)
+      const dir: P2 = [0.72, -0.69]
+      const best = edge.reduce((a, b) => (a[0] * dir[0] + a[1] * dir[1] > b[0] * dir[0] + b[1] * dir[1] ? a : b))
+      const bl = Math.hypot(best[0], best[1]) || 1
+      g.save()
+      g.translate(best[0] * (1 - (s * 2.6) / bl), best[1] * (1 - (s * 2.6) / bl))
+      g.rotate(-0.06 + (rand() - 0.5) * 0.08)
+      const p = new Path2D()
+      const box = (x0: number, y0: number, x1: number, y1: number) => p.rect(x0 * s, y0 * s, (x1 - x0) * s, (y1 - y0) * s)
+      box(-1, -1, 1, 1)
+      // рамка внутри печати: два вложенных квадрата дают пустую полосу
+      box(-0.8, -0.8, 0.8, 0.8)
+      box(-0.66, -0.66, 0.66, 0.66)
+      // знак: три черты и две стойки между ними, не пересекаются
+      box(-0.42, 0.34, 0.42, 0.46)
+      box(-0.42, -0.06, 0.42, 0.06)
+      box(-0.42, -0.46, 0.42, -0.34)
+      box(-0.06, 0.06, 0.06, 0.34)
+      box(-0.06, -0.34, 0.06, -0.06)
+      g.fill(p, 'evenodd')
+      g.restore()
+      break
+    }
+    case 'artificer-gear': {
+      // шестерня за числом: зубчатый обод, середина пустая (evenodd) — число читается
+      const r = inradius(edge) * 0.78
+      const teeth = 10 + d * 2
+      const p = new Path2D()
+      for (let i = 0; i <= teeth * 4; i++) {
+        const a = (i / (teeth * 4)) * Math.PI * 2
+        const k = i % 4
+        const rr = k === 1 || k === 2 ? r : r * 0.86
+        const x = Math.cos(a) * rr
+        const y = Math.sin(a) * rr
+        if (i) p.lineTo(x, y)
+        else p.moveTo(x, y)
+      }
+      p.closePath()
+      p.arc(0, 0, r * 0.7, 0, Math.PI * 2)
+      p.closePath()
+      g.fill(p, 'evenodd')
       break
     }
     case 'stone-flecks': {

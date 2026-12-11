@@ -13,7 +13,14 @@ export const DIE_KINDS = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'] as cons
 export type DieKind = (typeof DIE_KINDS)[number]
 /** у этих кубиков есть кристаллическая форма */
 export const CRYSTAL_KINDS: readonly DieKind[] = ['d4', 'd6', 'd8', 'd10', 'd12']
-export type DieShape = 'solid' | 'crystal'
+/** solid — обычная форма, crystal — осколок, hollow — полый «жидкий»: трубки рёбер и медальоны с числами */
+export const DIE_SHAPES = ['solid', 'crystal', 'hollow'] as const
+export type DieShape = (typeof DIE_SHAPES)[number]
+/** Есть ли у кубика такая форма (кристаллы — не у всех) */
+export const shapeAllowed = (die: DieKind, shape: unknown): shape is DieShape =>
+  shape === 'solid' || shape === 'hollow' || (shape === 'crystal' && CRYSTAL_KINDS.includes(die))
+/** Нужны ли дизайну модели полых кубиков */
+export const usesHollow = (d: Pick<DiceDesign, 'dice'>) => DIE_KINDS.some((k) => d.dice[k]?.shape === 'hollow')
 
 export interface GradientStop {
   at: number
@@ -109,6 +116,31 @@ export const PATTERN_IDS = [
   'arcane-circle',
   'arcane-stars',
   'stone-flecks',
+  'bard-notes',
+  'rogue-daggers',
+  'monk-enso',
+  'warlock-eyes',
+  'fighter-rivets',
+  'blades-cross',
+  'fighter-shield',
+  'monk-waves',
+  'monk-seal',
+  'wrap-sakura',
+  'wrap-sakura-bloom',
+  'wrap-staff',
+  'wrap-smoke',
+  'wrap-tentacles',
+  'wrap-chain',
+  'wrap-ivy',
+  'wrap-rays',
+  'wrap-laurel',
+  'wrap-tracks',
+  'wrap-contours',
+  'wrap-lightning',
+  'wrap-circuit',
+  'artificer-gear',
+  'wrap-glass',
+  'wrap-glass-lead',
 ] as const
 export type PatternId = (typeof PATTERN_IDS)[number]
 
@@ -147,7 +179,9 @@ export interface NumberStyle {
   custom: Record<string, StrokeLayer[]>
 }
 
-export type Finish = 'matte' | 'satin' | 'gloss' | 'metal'
+export const FINISHES = ['matte', 'satin', 'gloss', 'metal', 'chrome'] as const
+/** chrome — зеркало: корпус отражает всё вокруг (цвет корпуса тонирует отражение), числа и слои — эмаль */
+export type Finish = (typeof FINISHES)[number]
 
 export interface DieDesign {
   shape: DieShape
@@ -219,7 +253,7 @@ export function normalizeDesign(raw: unknown): DiceDesign {
       dice[k] = {
         ...emptyDie(),
         ...x,
-        shape: x.shape === 'crystal' && CRYSTAL_KINDS.includes(k) ? 'crystal' : 'solid',
+        shape: shapeAllowed(k, x.shape) ? x.shape : 'solid',
         layers: x.layers ?? [],
         faces: x.faces ?? {},
       }

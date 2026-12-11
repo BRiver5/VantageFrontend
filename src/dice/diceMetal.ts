@@ -180,6 +180,65 @@ export function studio(): string {
   return envUrl
 }
 
+let chromeUrl: string | null = null
+/**
+ * Окружение для хрома: резкий горизонт (светлое небо над чёрным полом), длинные
+ * софтбоксы и тёмные «флаги» между ними. Жидкий хром узнают по таким резким
+ * переходам белого в чёрное, которые текут по изгибам формы.
+ */
+export function chromeStudio(): string {
+  if (chromeUrl) return chromeUrl
+  const W = 1024
+  const H = 512
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  const g = c.getContext('2d')
+  if (!g) return ''
+  const sky = g.createLinearGradient(0, 0, 0, H)
+  sky.addColorStop(0, '#f4f6fa')
+  sky.addColorStop(0.2, '#c9ced8')
+  sky.addColorStop(0.4, '#7d8492')
+  // светлая кромка горизонта и сразу тёмный пол; полоса не тоньше нескольких процентов высоты,
+  // иначе на изгибах трубок она рвётся в пунктир
+  sky.addColorStop(0.45, '#dfe3ea')
+  sky.addColorStop(0.49, '#e9ecf1')
+  sky.addColorStop(0.53, '#101115')
+  sky.addColorStop(0.7, '#17191e')
+  sky.addColorStop(1, '#050506')
+  g.fillStyle = sky
+  g.fillRect(0, 0, W, H)
+  g.filter = 'blur(4px)'
+  // тёмные флаги по кругу — без них зеркало выглядит просто серым
+  g.fillStyle = 'rgba(8,9,12,0.92)'
+  for (const [x, w] of [
+    [0.12, 0.05],
+    [0.36, 0.08],
+    [0.62, 0.04],
+    [0.8, 0.07],
+  ])
+    g.fillRect(x * W, 0.06 * H, w * W, 0.4 * H)
+  // софтбоксы: длинные белые полосы
+  g.fillStyle = '#ffffff'
+  for (const [x, y, w, h] of [
+    [0.02, 0.1, 0.08, 0.3],
+    [0.22, 0.04, 0.1, 0.12],
+    [0.47, 0.12, 0.03, 0.32],
+    [0.68, 0.08, 0.09, 0.1],
+    [0.9, 0.14, 0.05, 0.28],
+  ])
+    g.fillRect(x * W, y * H, w * W, h * H)
+  // холодный и тёплый отсвет на полу — «жидкость» переливается
+  g.filter = 'blur(18px)'
+  g.fillStyle = 'rgba(120,150,200,0.35)'
+  g.fillRect(0.05 * W, 0.56 * H, 0.3 * W, 0.08 * H)
+  g.fillStyle = 'rgba(210,170,120,0.25)'
+  g.fillRect(0.55 * W, 0.58 * H, 0.3 * W, 0.07 * H)
+  g.filter = 'none'
+  chromeUrl = c.toDataURL('image/jpeg', 0.92)
+  return chromeUrl
+}
+
 /** Превратить материалы темы в полированное серебро; повторный вызов ничего не делает */
 export function applyMetal(scene: Scene): void {
   for (const variant of ['light', 'dark'] as const) {
@@ -187,7 +246,8 @@ export function applyMetal(scene: Scene): void {
     if (!mat || patched.has(mat) || !mat.diffuseTexture) continue
     patched.add(mat)
     const Texture = mat.diffuseTexture.constructor as TexCtor
-    const env = new Texture(studio(), scene, false, false)
+    // без мипмапов: на шве развёртки (±π) иначе бежит пунктир
+    const env = new Texture(studio(), scene, true, false)
     env.coordinatesMode = EQUIRECTANGULAR
     env.level = 1
     mat.reflectionTexture = env

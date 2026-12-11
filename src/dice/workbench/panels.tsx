@@ -8,16 +8,17 @@ import { drawPattern, PATTERN_INFO } from '../design/patterns'
 import { drawStroke, paintColor, shapePath } from '../design/render'
 import {
   BLEND_MODES,
-  CRYSTAL_KINDS,
   NUMBER_SYSTEMS,
   PATTERN_IDS,
   SHAPES,
   defaultNumbers,
   numbersOf,
+  shapeAllowed,
   solid,
   uid,
   type DiceDesign,
   type DieKind,
+  type DieShape,
   type Finish,
   type Layer,
   type NumberStyle,
@@ -730,9 +731,18 @@ const FINISH_TITLES: [Finish, string][] = [
   ['satin', 'Сатин'],
   ['gloss', 'Глянец'],
   ['metal', 'Металл'],
+  ['chrome', 'Хром'],
 ]
 
-export function BodyPanel({ design, die, onChange }: { design: DiceDesign; die: DieKind; onChange: (d: DiceDesign) => void }) {
+/**
+ * Отделки и формы только для администратора (хром, полые кубики): пока это витрина-вариант,
+ * а не инструмент для всех. Уже выбранное значение показывается и остальным — иначе
+ * открытый чужой набор выглядел бы так, будто отделка не выбрана.
+ */
+const ADMIN_FINISHES: readonly Finish[] = ['chrome']
+const ADMIN_SHAPES: readonly DieShape[] = ['hollow']
+
+export function BodyPanel({ design, die, onChange, admin }: { design: DiceDesign; die: DieKind; onChange: (d: DiceDesign) => void; admin: boolean }) {
   const own = !!design.dice[die].body
   const body = design.dice[die].body ?? design.body
   return (
@@ -757,7 +767,11 @@ export function BodyPanel({ design, die, onChange }: { design: DiceDesign; die: 
         <input type="color" value={design.edge} onChange={(e) => onChange({ ...design, edge: e.target.value })} aria-label="Цвет рёбер" />
       </Row>
       <Row label="Отделка">
-        <Choice value={design.finish} options={FINISH_TITLES} onChange={(finish) => onChange({ ...design, finish })} />
+        <Choice
+          value={design.finish}
+          options={FINISH_TITLES.filter(([f]) => admin || !ADMIN_FINISHES.includes(f) || f === design.finish)}
+          onChange={(finish) => onChange({ ...design, finish })}
+        />
       </Row>
     </>
   )
@@ -765,15 +779,20 @@ export function BodyPanel({ design, die, onChange }: { design: DiceDesign; die: 
 
 /* ---------- форма кубика ---------- */
 
-export function ShapeSwitch({ design, die, onChange }: { design: DiceDesign; die: DieKind; onChange: (d: DiceDesign) => void }) {
-  if (!CRYSTAL_KINDS.includes(die)) return null
+const DIE_SHAPE_TITLES: [DieShape, string][] = [
+  ['solid', 'Обычный'],
+  ['crystal', 'Кристалл'],
+  ['hollow', 'Полый'],
+]
+
+export function ShapeSwitch({ design, die, onChange, admin }: { design: DiceDesign; die: DieKind; onChange: (d: DiceDesign) => void; admin: boolean }) {
+  const current = design.dice[die].shape
+  const options = DIE_SHAPE_TITLES.filter(([s]) => shapeAllowed(die, s) && (admin || !ADMIN_SHAPES.includes(s) || s === current))
+  if (options.length < 2) return null
   return (
     <Choice
-      value={design.dice[die].shape}
-      options={[
-        ['solid', 'Обычный'],
-        ['crystal', 'Кристалл'],
-      ]}
+      value={current}
+      options={options}
       onChange={(shape) => onChange({ ...design, dice: { ...design.dice, [die]: { ...design.dice[die], shape } } })}
     />
   )
