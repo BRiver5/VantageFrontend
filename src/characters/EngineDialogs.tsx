@@ -13,6 +13,7 @@ import { Stepper } from './editorFields'
 import { SheetModal } from './SheetModal'
 import { classSlugs, valuesOf, type Names } from './sheetView'
 import { useKeybinding } from '../input/useKeybinding'
+import { serverDate } from '../lib/time'
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Ошибка сервера')
 
@@ -89,7 +90,7 @@ export function ShortRestDialog({
 /* ---------- журнал ---------- */
 
 const clock = (iso: string) => {
-  const d = new Date(iso)
+  const d = serverDate(iso)
   const today = new Date().toDateString() === d.toDateString()
   const time = d.toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })
   return today ? time : `${d.toLocaleDateString('ru', { day: 'numeric', month: 'short' })}, ${time}`

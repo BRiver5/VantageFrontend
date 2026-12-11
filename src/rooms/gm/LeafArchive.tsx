@@ -27,6 +27,7 @@ import {
   type Snapshot,
 } from './api'
 import { countLabel, plural } from '../../lib/plural'
+import { serverDate } from '../../lib/time'
 
 const REASON_RU: Record<string, string> = {
   manual: 'вручную',
@@ -37,7 +38,7 @@ const REASON_RU: Record<string, string> = {
 }
 
 const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} МБ` : `${Math.max(1, Math.round(n / 1024))} КБ`)
-const when = (iso: string) => new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const when = (iso: string) => serverDate(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const labelOf = (t: string) => CONTENT_TYPES.find((c) => c.id === t)?.label ?? t
 const countsText = (counts: Partial<Record<string, number>>) =>
   Object.entries(counts)

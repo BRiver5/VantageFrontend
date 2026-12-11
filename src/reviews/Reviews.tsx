@@ -15,6 +15,7 @@ import { matches } from '../input/keybindings'
 import { countLabel } from '../lib/plural'
 import { parsePortrait } from '../characters/portrait'
 import { UserLink } from '../users/UserLink'
+import { serverDate, serverMs } from '../lib/time'
 
 const MAX = 2000
 const PAGE = 20
@@ -30,12 +31,12 @@ function errText(e: unknown): string {
 }
 
 function ago(iso: string): string {
-  const s = (Date.now() - Date.parse(iso)) / 1000
+  const s = (Date.now() - serverMs(iso)) / 1000
   if (s < 60) return 'только что'
   if (s < 3600) return `${Math.floor(s / 60)} мин назад`
   if (s < 86400) return `${Math.floor(s / 3600)} ч назад`
   if (s < 86400 * 7) return `${Math.floor(s / 86400)} дн назад`
-  return new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })
+  return serverDate(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 /** Звёзды: только показ или выбор (наведение подсвечивает) */
@@ -387,11 +388,11 @@ function CommentItem({
             {c.user.display_name}
           </UserLink>
           {c.rating != null && !c.deleted && <Stars value={c.rating} size="sm" label={`Оценил на ${c.rating} из 5`} />}
-          <time dateTime={c.created_at} title={new Date(c.created_at).toLocaleString('ru-RU')}>
+          <time dateTime={c.created_at} title={serverDate(c.created_at).toLocaleString('ru-RU')}>
             {ago(c.created_at)}
           </time>
           {c.edited_at && !c.deleted && (
-            <i className="rv-edited" title={`Изменено ${new Date(c.edited_at).toLocaleString('ru-RU')}`}>
+            <i className="rv-edited" title={`Изменено ${serverDate(c.edited_at).toLocaleString('ru-RU')}`}>
               изменено
             </i>
           )}

@@ -40,6 +40,7 @@ import { ShareDialog } from './posts'
 import { AccessSwitch, LikeButton } from './publish'
 import { HexAva, SaveButton } from './rows'
 import { HomebrewBody } from './views'
+import { serverDate } from '../lib/time'
 
 const dateFmt = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
 const SOURCE_KINDS = new Set(['race', 'subclass', 'feat', 'background'])
@@ -290,18 +291,18 @@ function RecordAside({ h, onChange }: { h: Homebrew; onChange: (h: Homebrew) => 
       <dl className="hv-dates">
         <div>
           <dt>Создано</dt>
-          <dd>{dateFmt.format(new Date(h.created_at))}</dd>
+          <dd>{dateFmt.format(serverDate(h.created_at))}</dd>
         </div>
         {h.published_at && h.visibility === 'public' && (
           <div>
             <dt>Опубликовано</dt>
-            <dd>{dateFmt.format(new Date(h.published_at))}</dd>
+            <dd>{dateFmt.format(serverDate(h.published_at))}</dd>
           </div>
         )}
         {h.updated_at.slice(0, 10) !== h.created_at.slice(0, 10) && (
           <div>
             <dt>Изменено</dt>
-            <dd>{dateFmt.format(new Date(h.updated_at))}</dd>
+            <dd>{dateFmt.format(serverDate(h.updated_at))}</dd>
           </div>
         )}
       </dl>

@@ -18,6 +18,18 @@ export function uploadMedia(file: File): Promise<UploadResponse> {
   })
 }
 
+/** Загрузить видео (MP4, WebM, MOV до 100 МБ) — для постов ленты */
+export function uploadVideo(file: File): Promise<{ url: string; filename: string; kind: 'video' }> {
+  const form = new FormData()
+  form.append('file', file)
+  return request<{ url: string; filename: string; kind: 'video' }>('/media/upload-video', { method: 'POST', body: form, auth: true }).catch((e: unknown) => {
+    if (!(e instanceof ApiError)) throw e
+    if (e.status === 413) throw new ApiError('Видео больше 100 МБ', 413, e.body)
+    if (e.status === 400) throw new ApiError('Это не видео: подойдут MP4, WebM или MOV', 400, e.body)
+    throw e
+  })
+}
+
 /** Понятный текст ошибки загрузки: сервер проверяет содержимое и размер файла */
 export function uploadError(e: unknown): unknown {
   if (!(e instanceof ApiError)) return e

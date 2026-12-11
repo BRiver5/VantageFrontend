@@ -1,6 +1,7 @@
 /** Тексты карточек Мастерской: начало описания, состав мира, «2 ч назад» */
 import type { Homebrew, HomebrewOf, WorldCategory } from '../api'
 import { plural, type PluralForms } from '../lib/plural'
+import { serverDate, serverMs } from '../lib/time'
 
 /** Начало описания: лента отдаёт его обрезанным (excerpt), полная запись — целиком */
 export function excerptOf(h: Homebrew): string | null {
@@ -37,10 +38,10 @@ export function worldStats(h: HomebrewOf<'setting'>): string[] {
 
 export function ago(iso: string | null | undefined): string {
   if (!iso) return ''
-  const s = (Date.now() - Date.parse(iso)) / 1000
+  const s = (Date.now() - serverMs(iso)) / 1000
   if (s < 60) return 'только что'
   if (s < 3600) return `${Math.floor(s / 60)} мин назад`
   if (s < 86400) return `${Math.floor(s / 3600)} ч назад`
   if (s < 86400 * 7) return `${Math.floor(s / 86400)} дн назад`
-  return new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
+  return serverDate(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
 }

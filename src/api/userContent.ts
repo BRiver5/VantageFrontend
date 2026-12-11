@@ -522,6 +522,8 @@ export interface Post {
   homebrew: Homebrew | null
   /** запись была, но автор её закрыл или удалил */
   homebrew_gone: boolean
+  /** фото и видео под текстом */
+  media: PostMedia[]
   created_at: string
   edited: boolean
   likes: number
@@ -529,10 +531,19 @@ export interface Post {
   comments: number
 }
 
+export interface PostMedia {
+  url: string
+  kind: 'image' | 'video'
+  width?: number | null
+  height?: number | null
+}
+
 export interface PostIn {
+  /** Markdown; ссылка отдельной строкой рисуется карточкой */
   text: string
   link_url?: string | null
   homebrew_id?: string | null
+  media?: PostMedia[]
 }
 
 export const listPosts = (opts: { author?: string; sort?: HomebrewFeedSort; days?: number; skip?: number; limit?: number } = {}) => {

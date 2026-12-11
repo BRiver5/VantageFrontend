@@ -46,6 +46,7 @@ export default function PostPage() {
       ) : (
         <>
           <PostItem
+            full
             p={p}
             onChange={setP}
             onDelete={(x) =>

@@ -16,6 +16,7 @@ import { TourOverlay } from './TourOverlay'
 import { TourPanel } from './TourPanel'
 import { clearTourNotice, dismissOffer, getTourUi, offerTour, progressStore, setTourNavigator, startTour, useTourUi } from './store'
 import { countLabel } from '../lib/plural'
+import { serverMs } from '../lib/time'
 
 /** «Первый вход» предлагаем только недавно зарегистрированным (и гостям) */
 const NEW_USER_DAYS = 30
@@ -30,7 +31,7 @@ const PAGE_TOURS: { path: RegExp; id: string; ready: string }[] = [
   { path: /^\/homebrew\/?$/, id: 'homebrew', ready: at('hb-create') },
 ]
 
-const isNewcomer = (user: UserMe | null) => !user || Date.now() - Date.parse(user.created_at) < NEW_USER_DAYS * 864e5
+const isNewcomer = (user: UserMe | null) => !user || Date.now() - serverMs(user.created_at) < NEW_USER_DAYS * 864e5
 
 export function TourHost() {
   const { user, ready } = useAuth()

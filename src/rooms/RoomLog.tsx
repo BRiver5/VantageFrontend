@@ -8,6 +8,7 @@ import type { LucideIcon } from 'lucide-react'
 import { useRoom } from './RoomProvider'
 import { revealRoll } from './roomsApi'
 import type { RoomLogEntry } from '../types/rooms'
+import { serverDate } from '../lib/time'
 
 const ICON: Record<RoomLogEntry['kind'], LucideIcon> = {
   roll: Dices,
@@ -17,7 +18,7 @@ const ICON: Record<RoomLogEntry['kind'], LucideIcon> = {
   room: DoorOpen,
 }
 
-const clock = (iso: string) => new Date(iso).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })
+const clock = (iso: string) => serverDate(iso).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })
 
 /** Мастер раскрывает скрытый бросок: всем придёт dice.revealed */
 function RevealButton({ seq }: { seq: number }) {

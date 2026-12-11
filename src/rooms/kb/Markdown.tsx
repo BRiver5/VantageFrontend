@@ -7,6 +7,7 @@
  * игрок получает с сервера только раскрытые.
  */
 import { Fragment, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { AlertTriangle, BookOpen, ChevronRight, Eye, EyeOff, Flame, Info, Lightbulb, Lock, Quote, ScrollText, Skull, Sparkles } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Img } from '../../media'
@@ -77,6 +78,12 @@ function inline(nodes: Inline[], ctx: Ctx, key = ''): ReactNode[] {
       case 'br':
         return <br key={k} />
       case 'tag':
+        if (!ctx.onTag)
+          return (
+            <span key={k} className="kb-tag">
+              #{n.v}
+            </span>
+          )
         return (
           <button key={k} type="button" className="kb-tag" onClick={() => ctx.onTag?.(n.v)}>
             #{n.v}
@@ -85,6 +92,13 @@ function inline(nodes: Inline[], ctx: Ctx, key = ''): ReactNode[] {
       case 'img':
         return <Img key={k} className="kb-img" src={n.src} alt={n.alt} loading="lazy" />
       case 'link': {
+        // путь своего сайта — переход внутри приложения
+        if (/^\/(?!\/)/.test(n.href))
+          return (
+            <Link key={k} to={n.href}>
+              {inline(n.c, ctx, k)}
+            </Link>
+          )
         const safe = /^(https?:|mailto:)/i.test(n.href)
         return safe ? (
           <a key={k} href={n.href} target="_blank" rel="noreferrer noopener">

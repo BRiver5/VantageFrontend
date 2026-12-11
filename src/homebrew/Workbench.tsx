@@ -10,6 +10,7 @@ import { imageVariant } from '../api/media'
 import { Img } from '../media'
 import { ActionsMenu, type CardActions } from './browse'
 import { KIND_ICON, KIND_SHORT } from './kinds'
+import { serverDate } from '../lib/time'
 
 const today = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' })
 const thisYear = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' })
@@ -17,7 +18,7 @@ const older = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit
 const full = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 function shortDate(iso: string): string {
-  const d = new Date(iso)
+  const d = serverDate(iso)
   const now = new Date()
   if (d.toDateString() === now.toDateString()) return today.format(d)
   return d.getFullYear() === now.getFullYear() ? thisYear.format(d).replace('.', '') : older.format(d)
@@ -64,7 +65,7 @@ function WorkRow({ h, actions }: { h: Homebrew; actions: CardActions }) {
       </Link>
       <span className="wb-kind">{KIND_SHORT[h.kind]}</span>
       <span className={`wb-state is-${state}`}>{STATE_LABEL[state]}</span>
-      <time className="wb-date" dateTime={h.updated_at} title={`Изменено ${full.format(new Date(h.updated_at))}`}>
+      <time className="wb-date" dateTime={h.updated_at} title={`Изменено ${full.format(serverDate(h.updated_at))}`}>
         {shortDate(h.updated_at)}
       </time>
       <span className="wb-num" title="Нравится">

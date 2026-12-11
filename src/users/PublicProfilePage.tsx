@@ -39,6 +39,7 @@ import { Img } from '../media'
 import { Stars } from '../reviews/Reviews'
 import { commentTargetHref, getUserComments, type UserComment } from '../reviews/api'
 import { UserAvatar } from './UserAvatar'
+import { serverDate } from '../lib/time'
 
 const COMMENTS = 20
 const MAX_PINNED = 6
@@ -79,10 +80,10 @@ const KIND_TABS: { id: HomebrewKind; label: string }[] = [
 const MONTHS_OF = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
 function joinedLabel(iso: string | null | undefined): string | null {
   if (!iso) return null
-  const d = new Date(iso)
+  const d = serverDate(iso)
   return Number.isNaN(d.getTime()) ? null : `На сайте с ${MONTHS_OF[d.getMonth()]} ${d.getFullYear()}`
 }
-const when = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })
+const when = (iso: string) => serverDate(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })
 
 type Tab = 'records' | 'posts' | HomebrewKind | 'heroes' | 'comments'
 type Draft = ProfileLook & { bio: string }

@@ -4,6 +4,7 @@
  * более свежие локальные записи досылаются на сервер.
  */
 import type { ProgressMap, TourProgress, TourStatus } from './types'
+import { serverMs } from '../lib/time'
 
 export interface KeyValueStorage {
   getItem(key: string): string | null
@@ -38,7 +39,7 @@ export function parseProgress(raw: unknown): ProgressMap {
 }
 
 const stamp = (p: TourProgress): number => {
-  const t = p.updated_at ? Date.parse(p.updated_at) : NaN
+  const t = p.updated_at ? serverMs(p.updated_at) : NaN
   return Number.isNaN(t) ? 0 : t
 }
 

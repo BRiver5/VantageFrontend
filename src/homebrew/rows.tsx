@@ -18,6 +18,7 @@ import { useClassIndex } from './classIndex'
 import { KIND_ICON, KIND_SHORT } from './kinds'
 import { SIZE_LABEL, crLabel, skillLabel } from './model'
 import { LikeButton } from './publish'
+import { serverDate } from '../lib/time'
 
 export interface RowOptions {
   actions?: CardActions
@@ -60,7 +61,7 @@ export function HbRow({ h, actions, author, pinned, extra }: { h: Homebrew } & R
             <span>{h.owner_name}</span>
           </UserLink>
         )}
-        <time dateTime={when} title={fullDate.format(new Date(when))}>
+        <time dateTime={when} title={fullDate.format(serverDate(when))}>
           {ago(when)}
         </time>
         {pinned && <Pin className="post-pinned" aria-label="Закреплено в профиле" />}
