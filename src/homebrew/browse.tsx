@@ -7,15 +7,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Copy, Globe, Heart, Link2, Map as MapIcon, MoreHorizontal, Pencil, Swords, Trash2 } from 'lucide-react'
-import type { Feat, Homebrew, HomebrewKind, HomebrewOf, Item, Spell } from '../api'
+import type { Feat, Homebrew, HomebrewOf, Item, Spell } from '../api'
 import { imageVariant } from '../api/media'
 import { Img } from '../media'
-import { ago, count, excerptOf, worldStats } from './browseText'
+import { count, excerptOf, worldStats } from './browseText'
 import { creatureCardOf, featCard, itemCard, spellCard } from '../pages/catalog/cards/renderers'
-import { UserLink } from '../users/UserLink'
 import { KIND_ICON } from './kinds'
-import { KIND_LABEL, subtitleOf, toCreature } from './model'
-import { LikeButton } from './publish'
+import { subtitleOf, toCreature } from './model'
 
 /* ---------- записи в виде справочника ---------- */
 
@@ -93,7 +91,7 @@ export function CatalogLikeCard({ h }: { h: Homebrew }) {
     case 'feat':
       return featCard(asFeat(h), NO_BOOKS)
     case 'setting':
-      return <WorldBanner h={h} />
+      return <WorldBanner h={h} author />
     case 'book':
       return <BookCover h={h} />
     default:
@@ -126,9 +124,20 @@ export function WorldBanner({ h, author }: { h: HomebrewOf<'setting'>; author?: 
   return (
     <article className="hb-world-banner">
       {h.data.image ? <Img className="hb-world-banner-art" src={h.data.image} alt="" loading="lazy" /> : <span className="hb-world-banner-art is-blank" aria-hidden="true" />}
+      {author && h.owner_name && (
+        <span className="hb-world-banner-by">
+          {h.owner_avatar ? <Img src={imageVariant(h.owner_avatar, 'low')} alt="" /> : <span className="is-blank" />}
+          {h.owner_name}
+          {!!h.likes && (
+            <i>
+              <Heart aria-hidden="true" /> {h.likes}
+            </i>
+          )}
+        </span>
+      )}
       <div className="hb-world-banner-text">
         <span className="hb-world-banner-kicker">
-          Мир{author && h.owner_name ? ` · ${h.owner_name}` : ''}
+          Мир
           {h.data.era ? ` · летоисчисление ${h.data.era}` : ''}
         </span>
         <h3>{h.name}</h3>
@@ -167,26 +176,6 @@ export function BookCover({ h }: { h: HomebrewOf<'book'> }) {
         {[d.level_range ? `уровни ${d.level_range}` : null, n ? count(n, ['глава', 'главы', 'глав']) : null, d.setting_name].filter(Boolean).join(' · ')}
       </small>
     </article>
-  )
-}
-
-/* ---------- плитка: для полосы на главной и профиля ---------- */
-
-/** Плитка как у видео: картинка сверху, название, вид и автор — одинаковая для всех видов */
-export function HbTile({ h, author = true }: { h: Homebrew; author?: boolean }) {
-  const Icon = KIND_ICON[h.kind]
-  return (
-    <Link to={`/homebrew/${h.id}`} className={`hb-tile is-${h.kind}`}>
-      <span className="hb-tile-art">
-        {h.data.image ? <Img src={imageVariant(h.data.image, 'medium')} alt="" loading="lazy" /> : <Icon aria-hidden="true" />}
-      </span>
-      <b>{h.name}</b>
-      <small>
-        {KIND_LABEL[h.kind].one}
-        {author && h.owner_name ? ` · ${h.owner_name}` : ''}
-        {h.likes ? ` · ♥ ${h.likes}` : ''}
-      </small>
-    </Link>
   )
 }
 
@@ -277,79 +266,5 @@ export function ActionsMenu({ h, actions }: { h: Homebrew; actions: CardActions 
         </span>
       )}
     </span>
-  )
-}
-
-/* ---------- пост ленты ---------- */
-
-/** Что опубликовано — словом для шапки поста: «новый монстр», «новый мир» */
-const POST_WHAT: Record<HomebrewKind, string> = Object.fromEntries(
-  (Object.keys(KIND_LABEL) as HomebrewKind[]).map((k) => [k, KIND_LABEL[k].new.toLowerCase()]),
-) as Record<HomebrewKind, string>
-
-/**
- * Пост ленты: кто, что и когда, подпись автора, запись в своём виде (мир — баннер, монстр —
- * карточка бестиария с описанием рядом), внизу — «нравится» и «забрать себе».
- */
-export function FeedPost({ h, actions }: { h: Homebrew; actions?: CardActions }) {
-  const wide = h.kind === 'setting'
-  const text = excerptOf(h)
-  return (
-    <article className={`hb-post is-${h.kind}`}>
-      <header className="hb-post-head">
-        <UserLink nickname={h.owner_nickname} className="hb-post-author">
-          {h.owner_avatar ? <Img className="hb-post-ava" src={imageVariant(h.owner_avatar, 'low')} alt="" /> : <span className="hb-post-ava is-blank" aria-hidden="true" />}
-          <b>{h.owner_name}</b>
-        </UserLink>
-        <span className="hb-post-what">
-          {POST_WHAT[h.kind]} · {ago(h.published_at ?? h.created_at)}
-        </span>
-        {actions && <ActionsMenu h={h} actions={actions} />}
-      </header>
-      {h.summary && <p className="hb-post-summary">{h.summary}</p>}
-      <Link to={`/homebrew/${h.id}`} className={`hb-post-body${wide ? ' is-wide' : ''}`}>
-        {wide ? (
-          <WorldBanner h={h as HomebrewOf<'setting'>} />
-        ) : (
-          <>
-            <span className="hb-post-card">
-              <CatalogLikeCard h={h} />
-            </span>
-            {h.kind !== 'spell' && h.kind !== 'feat' && (
-              <span className="hb-post-text">
-                <b>{h.name}</b>
-                <small>{subtitleOf(h)}</small>
-                {text && <span>{text}</span>}
-              </span>
-            )}
-          </>
-        )}
-      </Link>
-      {!!h.tags?.length && (
-        <p className="hb-post-tags">
-          {h.tags.map((t) => (
-            <Link key={t} to={`/homebrew?tab=community&tag=${encodeURIComponent(t)}`}>
-              #{t}
-            </Link>
-          ))}
-        </p>
-      )}
-      <footer className="hb-post-foot">
-        <LikeButton h={h} />
-        {actions?.onTake && !h.is_mine && (
-          <button type="button" className="hb-post-act" onClick={() => actions.onTake?.(h)}>
-            <Copy aria-hidden="true" /> Забрать себе
-          </button>
-        )}
-        {actions?.onTracker && h.kind === 'creature' && (
-          <button type="button" className="hb-post-act" onClick={() => actions.onTracker?.(h)}>
-            <Swords aria-hidden="true" /> В трекер
-          </button>
-        )}
-        <Link to={`/homebrew/${h.id}`} className="hb-post-act is-open">
-          Открыть
-        </Link>
-      </footer>
-    </article>
   )
 }

@@ -11,7 +11,7 @@ import { ContinueRoom } from '../../rooms/ContinueRoom'
 import { RecentStrip } from '../../recent/RecentList'
 import { LootBar } from './LootChips'
 import { BookHive } from './BookHive'
-import { CommunityStrip } from './CommunityStrip'
+import { HotCarousel } from '../../homebrew/HotCarousel'
 import { LangFilter, useLangFilter } from '../../books/bookLang'
 import { BASIC_ID, CORE_RULES_ART, type Realm, SettingsCarousel } from './SettingsCarousel'
 
@@ -90,6 +90,7 @@ export function HomePage() {
             <PlayTile signedIn={!!user} />
           </div>
         </nav>
+        <HotCarousel className="home-hot" />
         <ContinueRoom />
         <RecentStrip />
       </section>
@@ -102,8 +103,6 @@ export function HomePage() {
           <SettingsCarousel realms={realms} activeId={realm.id} onSelect={setActiveRealm} />
         )}
       </section>
-
-      <CommunityStrip />
 
       <section className="home-section lang-scope" aria-label="Книги мира">
         {lang.useful && <LangFilter value={lang.value} onChange={lang.set} />}

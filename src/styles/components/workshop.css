@@ -6,14 +6,14 @@
    ============================================================ */
 
 /* оттенок вида записи: знак, рамка, свет */
-:is(.ws-slot, .hb-post, .hb-tile, .forge-card, .forge-caption, .kb-card.is-homebrew, .hb-view, .hb-edit) { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
-:is(.ws-slot, .hb-post, .hb-tile, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-creature { --kind: #e0806e; --kind-rgb: 224 128 110; }
-:is(.ws-slot, .hb-post, .hb-tile, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-spell { --kind: #b79cf0; --kind-rgb: 183 156 240; }
-:is(.ws-slot, .hb-post, .hb-tile, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-item { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
-:is(.ws-slot, .hb-post, .hb-tile, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit):is(.is-race, .is-background) { --kind: #7fc4c9; --kind-rgb: 127 196 201; }
-:is(.ws-slot, .hb-post, .hb-tile, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit):is(.is-subclass, .is-feat) { --kind: #7fa6e8; --kind-rgb: 127 166 232; }
-:is(.ws-slot, .hb-post, .hb-tile, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-book { --kind: #e9c98a; --kind-rgb: 233 201 138; }
-:is(.ws-slot, .hb-post, .hb-tile, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-setting { --kind: #93cf8c; --kind-rgb: 147 207 140; }
+:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card.is-homebrew, .hb-view, .hb-edit) { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
+:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-creature { --kind: #e0806e; --kind-rgb: 224 128 110; }
+:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-spell { --kind: #b79cf0; --kind-rgb: 183 156 240; }
+:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-item { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
+:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit):is(.is-race, .is-background) { --kind: #7fc4c9; --kind-rgb: 127 196 201; }
+:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit):is(.is-subclass, .is-feat) { --kind: #7fa6e8; --kind-rgb: 127 166 232; }
+:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-book { --kind: #e9c98a; --kind-rgb: 233 201 138; }
+:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-setting { --kind: #93cf8c; --kind-rgb: 147 207 140; }
 
 /* ---------- страница ---------- */
 
@@ -1233,40 +1233,6 @@
 }
 .kb-card-act svg { width: 13px; height: 13px; }
 .kb-card-act:hover { background: rgb(var(--kind-rgb) / 0.12); }
-
-/* ---------- главная: Мастерская сообщества ---------- */
-
-.home-community-head { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.home-community-head .home-h2 { width: 100%; margin-bottom: 4px; }
-.home-community-links { display: inline-flex; align-items: center; gap: 26px; }
-.home-community-link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-dim);
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-decoration: none;
-}
-.home-community-link + .home-community-link::before { content: ''; position: absolute; left: -16px; top: 50%; width: 5px; height: 5px; background: var(--gold-1); transform: translateY(-50%) rotate(45deg); }
-.home-community-link svg { width: 15px; height: 15px; }
-.home-community-link:hover { color: var(--gold-4); }
-.home-community-row {
-  list-style: none;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(220px, 250px);
-  gap: 22px;
-  margin: 0;
-  padding: 20px 4px 18px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scrollbar-width: thin;
-}
-.home-community-row > li { scroll-snap-align: start; }
 
 @media (prefers-reduced-motion: reduce) {
   .ig-layer,

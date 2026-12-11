@@ -29,6 +29,25 @@ export type UserPreferences = {
   interface?: InterfacePreferences
 }
 
+export type ProfileAccent = 'gold' | 'crimson' | 'arcane' | 'emerald' | 'frost' | 'ember' | 'shadow'
+export type ProfileRole = 'dm' | 'player' | 'author' | 'artist' | 'lore'
+
+/** Оформление публичного профиля: обложка, цвет, звание, значки, витрина (до 6 своих опубликованных записей) */
+export type ProfileLook = {
+  cover_url: string | null
+  /** фокус обложки по вертикали, % */
+  cover_y: number
+  accent: ProfileAccent
+  title: string
+  roles: ProfileRole[]
+  pinned: string[]
+  /** закреплённый пост «обо мне» */
+  about: string
+  about_image: string | null
+}
+
+export const DEFAULT_PROFILE_LOOK: ProfileLook = { cover_url: null, cover_y: 50, accent: 'gold', title: '', roles: [], pinned: [], about: '', about_image: null }
+
 export type UserMe = {
   id: string
   email: string
@@ -38,6 +57,8 @@ export type UserMe = {
   /** показывать картинку своего персонажа (только в /auth/me) */
   avatar_character_id?: string | null
   bio: string
+  /** нет у старого сервера */
+  profile?: ProfileLook
   role: UserRole
   is_active: boolean
   created_at: string
@@ -52,6 +73,8 @@ export type PublicUser = {
   display_name: string
   avatar_url: string | null
   bio: string
+  /** нет у старого сервера */
+  profile?: ProfileLook
   /** дата регистрации — «на сайте с …» */
   created_at?: string | null
 }
@@ -87,6 +110,8 @@ export type PatchMeBody = {
   avatar_url?: string | null
   avatar_character_id?: string | null
   bio?: string
+  /** переданные поля заменяются целиком; cover_url: null — убрать обложку */
+  profile?: Partial<ProfileLook>
   /** частичное обновление на любой глубине: остальные поля сервер не трогает */
   preferences?: Partial<Omit<UserPreferences, 'dice' | 'interface'>> & {
     dice?: Partial<DicePreferences>

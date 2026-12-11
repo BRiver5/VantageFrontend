@@ -140,6 +140,7 @@
 @import './styles/components/homebrew.css' layer(components);
 @import './styles/components/ornate.css' layer(components);
 @import './styles/components/workshop.css' layer(components);
+@import './styles/components/community.css' layer(components);
 @import './styles/components/world.css' layer(components);
 @import './styles/components/mappaint.css' layer(components);
 @import './styles/components/tools-encounter.css' layer(components);

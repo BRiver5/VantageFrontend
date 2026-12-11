@@ -202,6 +202,10 @@ export interface HomebrewSubclassData {
   features: HomebrewFeature[]
   /** всегда подготовленные заклинания: с какого уровня класса */
   spells: { level: number; name: string }[]
+  /** в карточке ленты вместо списка заклинаний — их число */
+  spell_count?: number
+  /** в карточке ленты: названия особенностей по уровням */
+  feature_list?: { level: number; name: string }[]
 }
 
 export interface HomebrewFeatData {

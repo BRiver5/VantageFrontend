@@ -16,6 +16,9 @@ export type {
   TokenResponse,
   UserMe,
   PublicUser,
+  ProfileLook,
+  ProfileAccent,
+  ProfileRole,
   PublicAuthor,
   UserPreferences,
   DicePreferences,
@@ -24,6 +27,6 @@ export type {
   UserRole,
 } from './types/auth'
 export { ABILITY_KEYS, ABILITY_LABELS, DEFAULT_SKILLS } from './types/character'
-export { DEFAULT_DICE_PREFERENCES } from './types/auth'
+export { DEFAULT_DICE_PREFERENCES, DEFAULT_PROFILE_LOOK } from './types/auth'
 
 export * from './api/userContent'
