@@ -22,7 +22,7 @@ import { SourceBadge } from '../catalog/shared'
 import { DieChipIcon } from '../../dice/diceAssets'
 import { CreatureBoard } from '../../creature/CreatureBoard'
 import { CreatureStage, WorldBackdrop } from '../../creature/CreatureStage'
-import { Chip, DetailSection, Rich, Traits, DetailTopline, ListBackLink } from './shared'
+import { Chip, DetailSection, Rich, Traits, DetailTopline, ListBackLink, type DetailFrame } from './shared'
 import { ElementEditionToggle } from '../../editions/EditionControls'
 import { useBookRef, useOne } from './hooks'
 
@@ -35,9 +35,12 @@ function useCreatureWorld(book: Book | undefined) {
   return { id: setting.id, name: ru, art: settingPictureUrl(setting, 1600, 720) }
 }
 
-export function CreatureDetailPage() {
+/** record и frame — запись сообщества в облике страницы бестиария */
+export function CreatureDetailPage({ record, frame }: { record?: Creature; frame?: DetailFrame }) {
   const { id } = useParams<{ id: string }>()
-  const { data: c, error } = useOne<Creature>('creatures', id)
+  const one = useOne<Creature>('creatures', record ? undefined : id)
+  const c = record ?? one.data
+  const error = record ? null : one.error
   const book = useBookRef(c?.book_source_id)
   const world = useCreatureWorld(book)
   if (error) return <p className="status-line is-error">Существо не найдено: {error}</p>
@@ -51,11 +54,15 @@ export function CreatureDetailPage() {
   return (
     <section className={`book-page beast-page${world ? ' has-world' : ''}`}>
       {world && <WorldBackdrop art={world.art} />}
-      <DetailTopline edition={<ElementEditionToggle resource="creatures" id={c.id} record={c} />} favorite={{ kind: 'creatures', id: c.id, title: c.name, subtitle: kind, image }}>
-        <ListBackLink base="/bestiary">
-          <ArrowLeft aria-hidden="true" /> к бестиарию
-        </ListBackLink>
-      </DetailTopline>
+      {frame ? (
+        frame.back
+      ) : (
+        <DetailTopline edition={<ElementEditionToggle resource="creatures" id={c.id} record={c} />} favorite={{ kind: 'creatures', id: c.id, title: c.name, subtitle: kind, image }}>
+          <ListBackLink base="/bestiary">
+            <ArrowLeft aria-hidden="true" /> к бестиарию
+          </ListBackLink>
+        </DetailTopline>
+      )}
       <CreatureStage
         c={c}
         image={image}
@@ -100,7 +107,8 @@ export function CreatureDetailPage() {
       {c.mythical_actions?.length ? (
         <DetailSection title="Мифические действия"><Traits list={c.mythical_actions} /></DetailSection>
       ) : null}
-      <ReviewsPanel entity="creatures" id={c.id} />
+      {frame?.after}
+      {frame ? frame.reviews : <ReviewsPanel entity="creatures" id={c.id} />}
     </section>
   )
 }

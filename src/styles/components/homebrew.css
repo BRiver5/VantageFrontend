@@ -380,34 +380,6 @@
 
 .hb-view { max-width: 920px; margin-inline: auto; }
 
-.hb-hero { display: flex; gap: var(--space-5); align-items: flex-start; margin-bottom: var(--space-5); }
-.hb-hero-art {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 168px;
-  height: 168px;
-  overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(circle at 50% 40%, rgb(var(--gold-2-rgb) / 0.2), rgb(var(--bg-0-rgb) / 0.95) 75%) padding-box,
-    linear-gradient(155deg, rgb(var(--gold-3-rgb) / 0.6), rgb(var(--silver-2-rgb) / 0.15) 50%, rgb(var(--gold-2-rgb) / 0.5)) border-box;
-  color: var(--gold-2);
-  box-shadow: var(--shadow-deep);
-}
-.hb-hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
-.hb-hero-art svg { width: 56px; height: 56px; stroke-width: 1.1; }
-.hb-hero-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
-.hb-hero-text .setting-kicker { align-self: flex-start; display: inline-flex; letter-spacing: 0.16em; }
-.hb-hero-text .setting-kicker::before { display: none; }
-.hb-hero-text .setting-kicker::after { flex: none; width: 48px; }
-.hb-hero-text .book-title { margin: 0; overflow-wrap: anywhere; }
-.hb-sub { margin: 0; color: var(--text-muted); font-style: italic; }
-.hb-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
-.hb-hero-text .it-added,
-.hb-hero-text .fav-note { align-self: flex-start; }
-
 /* статблок: тёмный пергамент в золотых планках */
 .hb-statblock {
   position: relative;
@@ -698,12 +670,6 @@
   .hb-trait { grid-template-columns: minmax(0, 1fr) auto; }
   .hb-trait .hb-area { grid-column: 1 / -1; grid-row: 2; }
   .hb-trait .it-remove { grid-column: 2; grid-row: 1; }
-  .hb-hero { flex-direction: column; align-items: center; text-align: center; gap: var(--space-4); }
-  .hb-hero-text { align-items: center; width: 100%; }
-  .hb-hero-text .setting-kicker { align-self: center; }
-  .hb-hero-text .setting-kicker::before { display: block; flex: none; width: 48px; }
-  .hb-toolbar { justify-content: center; }
-  .hb-hero-art { width: 132px; height: 132px; }
   .hb-tools { flex-direction: column; align-items: stretch; }
   .hb-tabs { align-self: center; }
   .hb-search { flex-basis: auto; min-width: 0; }
@@ -718,7 +684,6 @@
   .hb-tabs button { padding: 6px 9px; }
   .hb-actions { justify-content: stretch; }
   .hb-actions .it-btn { flex: 1; justify-content: center; }
-  .hb-toolbar .it-btn { padding: 6px 16px; }
 }
 .hb-note { margin: var(--space-3) 0 0; color: var(--text-dim); font-size: 0.85rem; }
 

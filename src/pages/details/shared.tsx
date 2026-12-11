@@ -36,6 +36,16 @@ export function Chip({ icon, children }: { icon: LucideIcon | ReactNode; childre
   )
 }
 
+/**
+ * Страница справочника для записи сообщества (homebrew): та же вёрстка, но своя «назад», без редакций
+ * и звёздочки, своё обсуждение (без оценок); after — разделы, которых у записи справочника нет.
+ */
+export interface DetailFrame {
+  back: ReactNode
+  reviews: ReactNode
+  after?: ReactNode
+}
+
 /** «Назад» в раздел — с теми же фильтрами и сортировкой */
 export function ListBackLink({ base, children }: { base: string; children: ReactNode }) {
   return (
@@ -68,6 +78,7 @@ export function DetailShell({
   reviews,
   edition,
   favorite,
+  frame,
   children,
 }: {
   backTo: string
@@ -106,16 +117,22 @@ export function DetailShell({
   edition?: ReactNode
   /** звёздочка «в избранное» — справа от «назад» */
   favorite?: FavoriteTarget
+  /** запись сообщества в облике страницы справочника */
+  frame?: DetailFrame
   children: ReactNode
 }) {
   const [broken, setBroken] = useState(false)
   return (
     <section className="book-page">
-      <DetailTopline edition={edition} favorite={favorite}>
-        <Link to={backTo} className="back-link" onClick={onBackClick}>
-          <ArrowLeft aria-hidden="true" /> {backLabel}
-        </Link>
-      </DetailTopline>
+      {frame ? (
+        frame.back
+      ) : (
+        <DetailTopline edition={edition} favorite={favorite}>
+          <Link to={backTo} className="back-link" onClick={onBackClick}>
+            <ArrowLeft aria-hidden="true" /> {backLabel}
+          </Link>
+        </DetailTopline>
+      )}
       <div className={`book-hero${heroDeco ? ' book-hero--deco' : ''}`}>
         {heroDeco}
         <Corners size={40} />
@@ -179,7 +196,8 @@ export function DetailShell({
       </div>
       <div className="book-hero-gap" aria-hidden="true" />
       {children}
-      {reviews && <ReviewsPanel entity={reviews.entity} id={reviews.id} />}
+      {frame?.after}
+      {frame ? frame.reviews : reviews && <ReviewsPanel entity={reviews.entity} id={reviews.id} />}
     </section>
   )
 }

@@ -18,7 +18,7 @@ import { Divider } from '../../ornaments'
 import { SourceBadge } from '../catalog/shared'
 import { PriceMark } from '../../coins'
 import { Img } from '../../media'
-import { Chip, DetailSection, Rich, DetailTopline, ListBackLink } from './shared'
+import { Chip, DetailSection, Rich, DetailTopline, ListBackLink, type DetailFrame } from './shared'
 import { ElementEditionToggle } from '../../editions/EditionControls'
 import { rarityKeyOf, useBookRef, useOne } from './hooks'
 
@@ -44,9 +44,12 @@ export function ItemArt({
   )
 }
 
-export function ItemDetailPage() {
+/** record и frame — запись сообщества в облике страницы сокровищницы */
+export function ItemDetailPage({ record, frame }: { record?: Item; frame?: DetailFrame }) {
   const { id } = useParams<{ id: string }>()
-  const { data: it, error } = useOne<Item>('items', id)
+  const one = useOne<Item>('items', record ? undefined : id)
+  const it = record ?? one.data
+  const error = record ? null : one.error
   const book = useBookRef(it?.item_source)
   if (error) return <p className="status-line is-error">Предмет не найден: {error}</p>
   if (!it) return <p className="status-line">Открываем сокровищницу…</p>
@@ -55,11 +58,15 @@ export function ItemDetailPage() {
 
   return (
     <section className="book-page item-page">
-      <DetailTopline edition={<ElementEditionToggle resource="items" id={it.id} record={it} />} favorite={{ kind: 'items', id: it.id, title: it.item_name, subtitle: [it.item_type, it.rarity].filter(Boolean).join(' · '), image: it.item_image_gallery?.[0] ?? null }}>
-        <ListBackLink base="/items">
-          <ArrowLeft aria-hidden="true" /> к сокровищнице
-        </ListBackLink>
-      </DetailTopline>
+      {frame ? (
+        frame.back
+      ) : (
+        <DetailTopline edition={<ElementEditionToggle resource="items" id={it.id} record={it} />} favorite={{ kind: 'items', id: it.id, title: it.item_name, subtitle: [it.item_type, it.rarity].filter(Boolean).join(' · '), image: it.item_image_gallery?.[0] ?? null }}>
+          <ListBackLink base="/items">
+            <ArrowLeft aria-hidden="true" /> к сокровищнице
+          </ListBackLink>
+        </DetailTopline>
+      )}
 
       {/* центрированный герой: крупный арт со свечением редкости сзади и снизу */}
       <div className="item-hero" data-rarity={rarity}>
@@ -82,7 +89,8 @@ export function ItemDetailPage() {
           <Rich text={it.description} />
         </DetailSection>
       </div>
-      <ReviewsPanel entity="items" id={it.id} />
+      {frame?.after}
+      {frame ? frame.reviews : <ReviewsPanel entity="items" id={it.id} />}
     </section>
   )
 }

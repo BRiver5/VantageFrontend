@@ -1,11 +1,11 @@
 /**
- * Записи сообщества строками во всю ширину — так их показывают лента, разделы и профиль.
- * У каждого вида своя строка: подкласс — иконка класса и знамя, мир — низкий баннер, монстр,
- * заклинание, предмет, раса, черта, предыстория и книга — полоса с названием и таблица характеристик.
+ * Записи сообщества строками (разделы, профиль) и вложение записи в пост.
+ * Строка — сама запись: картинка, вид, название, ключевые числа; справа автор, время, отметки.
+ * Подписей нет: что автор говорит о записи — в постах ленты.
  */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Bookmark, BookmarkCheck, Copy, Pin, Swords } from 'lucide-react'
+import { Bookmark, BookmarkCheck, MessageCircle, Pin } from 'lucide-react'
 import type { Homebrew, HomebrewOf } from '../api'
 import { imageVariant } from '../api/media'
 import { toggleFavorite, useIsFavorite } from '../favorites/store'
@@ -14,33 +14,23 @@ import { spellSchoolIcon } from '../spellSchools'
 import { UserLink } from '../users/UserLink'
 import { ActionsMenu, type CardActions } from './browse'
 import { ago, count, excerptOf, worldStats } from './browseText'
-import { ClassFlag, subclassCasts, useClassIndex } from './ClassBanner'
+import { useClassIndex } from './classIndex'
 import { KIND_ICON, KIND_SHORT } from './kinds'
 import { SIZE_LABEL, crLabel, skillLabel } from './model'
 import { LikeButton } from './publish'
 
 export interface RowOptions {
   actions?: CardActions
-  /** показывать автора (в ленте — да, в профиле — нет) */
+  /** показывать автора (в ленте — да, в профиле самого автора — нет) */
   author?: boolean
   /** запись на витрине профиля */
   pinned?: boolean
-  /** рядом с записью — своё (булавка в режиме оформления профиля) */
+  /** своё рядом с временем (булавка в режиме оформления профиля) */
   extra?: ReactNode
 }
 
 const href = (h: Homebrew) => `/homebrew/${h.id}`
-
-export function HbRow({ h, ...o }: { h: Homebrew } & RowOptions) {
-  switch (h.kind) {
-    case 'subclass':
-      return <SubclassRow h={h} {...o} />
-    case 'setting':
-      return <WorldRow h={h} {...o} />
-    default:
-      return <StatRow h={h} {...o} />
-  }
-}
+const fullDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 export function HbRows({
   items,
@@ -48,7 +38,7 @@ export function HbRows({
 }: { items: Homebrew[] } & Omit<RowOptions, 'pinned' | 'extra'> & { extraFor?: (h: Homebrew) => ReactNode; pinnedIds?: Set<string> }) {
   const { extraFor, pinnedIds, ...rest } = o
   return (
-    <ol className="rows">
+    <ol className="recs">
       {items.map((h) => (
         <li key={h.id}>
           <HbRow h={h} {...rest} pinned={pinnedIds?.has(h.id)} extra={extraFor?.(h)} />
@@ -58,219 +48,179 @@ export function HbRows({
   )
 }
 
-/* ---------- общее: «Сохранить» и низ строки ---------- */
+export function HbRow({ h, actions, author, pinned, extra }: { h: Homebrew } & RowOptions) {
+  const when = h.published_at ?? h.created_at
+  return (
+    <article className={`rec is-${h.kind}`}>
+      <RecordAtt h={h} />
+      <footer className="rec-meta">
+        {author && (
+          <UserLink nickname={h.owner_nickname} className="rec-by">
+            <HexAva name={h.owner_name} avatar={h.owner_avatar} />
+            <span>{h.owner_name}</span>
+          </UserLink>
+        )}
+        <time dateTime={when} title={fullDate.format(new Date(when))}>
+          {ago(when)}
+        </time>
+        {pinned && <Pin className="post-pinned" aria-label="Закреплено в профиле" />}
+        <span className="rec-acts">
+          <LikeButton h={h} compact />
+          {h.visibility === 'public' && (
+            <Link to={`${href(h)}#comments`} className="post-act" title="Обсуждение" aria-label={`Обсуждение: ${h.comments ?? 0}`}>
+              <MessageCircle aria-hidden="true" />
+              <span>{h.comments ?? 0}</span>
+            </Link>
+          )}
+          {extra}
+          {actions && h.is_mine && <ActionsMenu h={h} actions={actions} />}
+          {h.visibility === 'public' && <SaveButton h={h} />}
+        </span>
+      </footer>
+    </article>
+  )
+}
+
+/** Шестиугольная мини-аватарка */
+export function HexAva({ name, avatar }: { name: string; avatar?: string | null }) {
+  return (
+    <span className="hex-ava" aria-hidden="true">
+      {avatar ? <Img src={imageVariant(avatar, 'low')} alt="" /> : <b>{name.charAt(0).toUpperCase()}</b>}
+    </span>
+  )
+}
+
+/* ---------- низ поста ---------- */
 
 export function SaveButton({ h }: { h: Homebrew }) {
   const on = useIsFavorite('homebrew', h.id)
   return (
     <button
       type="button"
-      className={`row-save${on ? ' is-on' : ''}`}
+      className={`post-save${on ? ' is-on' : ''}`}
       aria-pressed={on}
+      title={on ? 'Сохранено' : 'Сохранить'}
+      aria-label={on ? 'Сохранено' : 'Сохранить'}
       onClick={(e) => {
         e.preventDefault()
         void toggleFavorite('homebrew', h.id, { title: h.name.slice(0, 200), subtitle: KIND_SHORT[h.kind], image: h.data.image ?? null })
       }}
     >
       {on ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
-      {on ? 'Сохранено' : 'Сохранить'}
     </button>
   )
 }
 
-function RowFoot({ h, actions, author }: { h: Homebrew } & RowOptions) {
-  return (
-    <footer className="row-foot">
-      {author && (
-        <UserLink nickname={h.owner_nickname} className="row-by">
-          {h.owner_avatar ? <Img src={imageVariant(h.owner_avatar, 'low')} alt="" /> : <span className="is-blank" aria-hidden="true" />}
-          {h.owner_name}
-        </UserLink>
-      )}
-      <time dateTime={h.published_at ?? h.created_at}>{ago(h.published_at ?? h.created_at)}</time>
-      <span className="row-acts">
-        <LikeButton h={h} compact />
-        {actions?.onTake && !h.is_mine && (
-          <button type="button" onClick={() => actions.onTake?.(h)}>
-            <Copy aria-hidden="true" /> Забрать себе
-          </button>
-        )}
-        {actions?.onTracker && h.kind === 'creature' && (
-          <button type="button" onClick={() => actions.onTracker?.(h)}>
-            <Swords aria-hidden="true" /> В трекер
-          </button>
-        )}
-        {actions && h.is_mine && <ActionsMenu h={h} actions={actions} />}
-      </span>
-    </footer>
-  )
+/* ---------- вложение: сам объект ---------- */
+
+/** Запись ссылкой на её страницу: мир — широким баннером, остальное — картинка и строка чисел */
+export function RecordAtt({ h }: { h: Homebrew }) {
+  return h.kind === 'setting' ? <WorldAtt h={h} /> : <StatAtt h={h} />
 }
 
-function RowHead({ h, sub, extra, pinned }: { h: Homebrew; sub: ReactNode } & RowOptions) {
-  return (
-    <header className="row-head">
-      <Link to={href(h)} className="row-name">
-        {pinned && <Pin className="row-pinned" aria-label="На витрине" />}
-        <span className="row-name-t">{h.name}</span>
-      </Link>
-      <span className="row-kind">{sub}</span>
-      <span className="row-head-end">
-        {extra}
-        {h.visibility === 'public' && <SaveButton h={h} />}
-      </span>
-    </header>
-  )
-}
-
-/* ---------- подкласс: иконка класса и знамя ---------- */
-
-function SubclassRow({ h, ...o }: { h: HomebrewOf<'subclass'> } & RowOptions) {
-  const d = h.data
-  const cls = useClassIndex().of(d)
-  const caster = subclassCasts(d, cls)
-  const art = d.image || cls?.image || null
-  const parent = d.parent_class_name || cls?.name || 'Подкласс'
-  const features = d.feature_list ?? d.features?.map((f) => ({ level: f.level, name: f.name })) ?? []
-  return (
-    <article className={`row row--flag ${caster ? 'is-caster' : 'is-martial'}`}>
-      <Link to={href(h)} className="fl-medal" aria-hidden="true" tabIndex={-1}>
-        {art ? <Img src={imageVariant(art, 'medium')} alt="" loading="lazy" /> : <span className="is-blank">{parent.charAt(0)}</span>}
-      </Link>
-      <RowHead h={h} {...o} sub={`${parent} · с ${d.level_available} уровня · ${caster ? 'заклинатель' : 'без заклинаний'}`} />
-      <ClassFlag caster={caster}>
-        {features.slice(0, 5).map((f) => (
-          <span key={`${f.level}-${f.name}`}>
-            <b>{f.level}</b> {f.name}
-          </span>
-        ))}
-      </ClassFlag>
-      <RowFoot h={h} {...o} />
-    </article>
-  )
-}
-
-/* ---------- мир: низкий баннер на всю ширину ---------- */
-
-function WorldRow({ h, ...o }: { h: HomebrewOf<'setting'> } & RowOptions) {
-  const text = h.summary?.trim() || excerptOf(h)
-  const stats = worldStats(h)
+function WorldAtt({ h }: { h: HomebrewOf<'setting'> }) {
   const map = !!(h.data.map?.image || h.data.map_image)
+  const stats = [map ? 'карта' : null, ...worldStats(h)].filter(Boolean)
   return (
-    <article className="row row--world">
+    <Link to={href(h)} className="att att--world">
       {h.data.image ? (
-        <Img className="row-world-art" src={h.data.image} alt="" loading="lazy" />
+        <Img className="att-world-art" src={h.data.image} alt="" loading="lazy" />
       ) : (
-        <span className="row-world-art is-blank" aria-hidden="true" />
+        <span className="att-world-art is-blank" aria-hidden="true" />
       )}
-      <RowHead h={h} {...o} sub={['Мир', h.data.era ? `летоисчисление ${h.data.era}` : null].filter(Boolean).join(' · ')} />
-      {text && <p className="row-text">{text}</p>}
-      {(stats.length > 0 || map) && <p className="row-world-stats">{[map ? 'карта' : null, ...stats].filter(Boolean).join(' · ')}</p>}
-      <RowFoot h={h} {...o} />
-    </article>
+      <small className="att-kind">Мир{h.data.era ? ` · летоисчисление ${h.data.era}` : ''}</small>
+      <b className="att-name">{h.name}</b>
+      {stats.length > 0 && <span className="att-line">{stats.join(' · ')}</span>}
+    </Link>
   )
 }
 
-/* ---------- остальное: полоса с названием и характеристики ---------- */
-
-type Attr = [string, ReactNode]
-
-function attrsOf(h: Homebrew): Attr[] {
-  const out: (Attr | null)[] = []
-  const has = (v: unknown) => v !== null && v !== undefined && v !== ''
+/** Ключевые числа записи одной строкой: «Средний нежить · ПО 5 · КД 14 · 58 хитов» */
+function factsOf(h: Homebrew): string[] {
+  const out: unknown[] = []
   switch (h.kind) {
     case 'creature': {
       const d = h.data
       out.push(
-        ['Тип', [SIZE_LABEL[d.size] ?? d.size, d.creature_type].filter(Boolean).join(' ') || null],
-        ['Опасность', `ПО ${crLabel(d.challenge_rating)}`],
-        has(d.ac) ? ['КД', d.ac] : null,
-        has(d.hp) ? ['Хиты', d.hp] : null,
-        has(d.speed) ? ['Скорость', `${d.speed} фт.`] : null,
+        [SIZE_LABEL[d.size] ?? d.size, d.creature_type].filter(Boolean).join(' '),
+        `ПО ${crLabel(d.challenge_rating)}`,
+        d.ac != null && `КД ${d.ac}`,
+        d.hp != null && count(Number(d.hp), ['хит', 'хита', 'хитов']),
+        d.speed != null && `скорость ${d.speed} фт.`,
       )
       break
     }
     case 'spell': {
       const d = h.data
       out.push(
-        ['Круг', d.spell_level === 0 ? 'заговор' : `${d.spell_level}`],
-        has(d.school) ? ['Школа', d.school] : null,
-        has(d.casting_time) ? ['Время', d.casting_time] : null,
-        has(d.range) ? ['Дистанция', d.range] : null,
-        d.concentration || d.ritual ? ['Особо', [d.concentration ? 'концентрация' : null, d.ritual ? 'ритуал' : null].filter(Boolean).join(', ')] : null,
+        d.spell_level === 0 ? 'заговор' : `${d.spell_level} круг`,
+        d.school,
+        d.casting_time,
+        d.range,
+        d.concentration && 'концентрация',
+        d.ritual && 'ритуал',
       )
       break
     }
     case 'item': {
       const d = h.data
-      out.push(has(d.item_type) ? ['Тип', d.item_type] : null, has(d.rarity) ? ['Редкость', d.rarity] : null, [
-        'Настройка',
-        d.attunement_required ? 'нужна' : 'нет',
-      ])
+      out.push(d.item_type, d.rarity, d.attunement_required && 'требует настройки')
       break
     }
     case 'race': {
       const d = h.data
-      out.push(['Размер', SIZE_LABEL[d.size] ?? d.size], ['Скорость', `${d.speed} фт.`], d.darkvision ? ['Тёмное зрение', `${d.darkvision} фт.`] : null)
+      out.push(SIZE_LABEL[d.size] ?? d.size, `скорость ${d.speed} фт.`, d.darkvision && `тёмное зрение ${d.darkvision} фт.`)
       break
     }
     case 'feat': {
       const d = h.data
-      out.push(['Вид', d.category === 'origin' ? 'происхождения' : 'общая'], has(d.prerequisite) ? ['Условие', d.prerequisite] : null)
+      out.push(d.category === 'origin' ? 'черта происхождения' : 'общая черта', d.prerequisite && `условие: ${d.prerequisite}`)
       break
     }
     case 'background': {
       const d = h.data
-      out.push(
-        d.skill_proficiencies?.length ? ['Навыки', d.skill_proficiencies.map(skillLabel).join(', ')] : null,
-        has(d.feature_name) ? ['Умение', d.feature_name] : null,
-      )
+      out.push(d.skill_proficiencies?.length ? d.skill_proficiencies.map(skillLabel).join(', ') : null, d.feature_name)
+      break
+    }
+    case 'subclass': {
+      const d = h.data
+      out.push(d.parent_class_name, `с ${d.level_available} уровня`, d.spell_count ? count(d.spell_count, ['заклинание', 'заклинания', 'заклинаний']) : null)
       break
     }
     case 'book': {
       const d = h.data
       const n = d.chapter_count ?? d.chapters?.length ?? 0
-      out.push(
-        has(d.level_range) ? ['Уровни', d.level_range] : null,
-        n ? ['Главы', count(n, ['глава', 'главы', 'глав'])] : null,
-        has(d.setting_name) ? ['Мир', d.setting_name] : null,
-      )
+      out.push(d.level_range && `уровни ${d.level_range}`, n > 0 && count(n, ['глава', 'главы', 'глав']), d.setting_name)
       break
     }
   }
-  return out.filter((a): a is Attr => !!a && has(a[1]))
+  return out.filter((x): x is string => typeof x === 'string' && x.trim() !== '')
 }
 
-function StatRow({ h, ...o }: { h: Homebrew } & RowOptions) {
+function StatAtt({ h }: { h: Homebrew }) {
   const Icon = KIND_ICON[h.kind]
+  const classes = useClassIndex(h.kind === 'subclass')
+  const image = h.data.image || (h.kind === 'subclass' ? classes.of(h.data)?.image : null)
   const school = h.kind === 'spell' ? spellSchoolIcon(h.data.school) : null
-  const text = h.summary?.trim() || excerptOf(h)
-  const attrs = attrsOf(h)
+  const facts = factsOf(h)
+  const excerpt = excerptOf(h)
   return (
-    <article className={`row row--stat is-${h.kind}`}>
-      <Link to={href(h)} className="row-pic" aria-hidden="true" tabIndex={-1}>
-        {h.data.image ? (
-          <Img src={imageVariant(h.data.image, 'medium')} alt="" loading="lazy" />
+    <Link to={href(h)} className={`att att--stat is-${h.kind}`}>
+      <span className="att-pic" aria-hidden="true">
+        {image ? (
+          <Img src={imageVariant(image, 'medium')} alt="" loading="lazy" />
         ) : school ? (
-          <img className="row-pic-school" src={school} alt="" />
+          <img className="att-pic-school" src={school} alt="" />
         ) : (
-          <Icon className="row-pic-glyph" />
+          <Icon className="att-pic-glyph" />
         )}
-      </Link>
-      <RowHead h={h} {...o} sub={KIND_SHORT[h.kind]} />
-      <div className="row-cols">
-        {attrs.length > 0 && (
-          <dl className="row-attrs">
-            {attrs.map(([k, v]) => (
-              <div key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-        {text && <p className="row-text">{text}</p>}
-      </div>
-      <RowFoot h={h} {...o} />
-    </article>
+      </span>
+      <span className="att-body">
+        <small className="att-kind">{KIND_SHORT[h.kind]}</small>
+        <b className="att-name">{h.name}</b>
+        {facts.length > 0 && <span className="att-line">{facts.join(' · ')}</span>}
+        {excerpt && <span className="att-excerpt">{excerpt}</span>}
+      </span>
+    </Link>
   )
 }

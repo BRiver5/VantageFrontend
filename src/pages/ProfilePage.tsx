@@ -7,7 +7,8 @@
  * картинка его расы. Громкость кубиков хранится в браузере.
  */
 import { DICE_MATERIALS, materialInfo, setDiceMaterial, useDiceMaterial, type MaterialInfo } from '../dice/diceMaterial'
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { DICE_PRESETS, Die, STANDARD, userDiceColors } from '../dice/DieGlyph'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { Camera, Check, Crop, DoorOpen, Eye, Link2, Loader2, Lock, LogOut, ScrollText, Settings, Trash2, UserRound, Volume2, VolumeX, X } from 'lucide-react'
 import { listMyCharacters, originImage, uploadAvatar, type Character, type Race, type Subrace } from '../api'
@@ -29,59 +30,11 @@ interface Dice {
   number: string
 }
 
-/** «Обычные» — исходная тема кубиков; совпадает с STANDARD_DICE в dice/diceStyle.ts */
-const STANDARD: Dice = { body: '#34302a', number: '#e3c46e' }
-/** так сервер записывает нового пользователя: это тоже «обычные» */
-const SERVER_DEFAULT = { body: '#1a1a2e', accent: '#e94560', number: '#ffffff' }
 
-const PRESETS: ({ name: string } & Dice)[] = [
-  { name: 'Обычные', ...STANDARD },
-  { name: 'Полночь', body: '#1a1a2e', number: '#f2f2f2' },
-  { name: 'Кость', body: '#e9e0cc', number: '#2c1b0b' },
-  { name: 'Изумруд', body: '#0f3b2c', number: '#eafff0' },
-  { name: 'Кровь', body: '#4a0e10', number: '#ffe7da' },
-  { name: 'Лёд', body: '#173a5c', number: '#ffffff' },
-  { name: 'Аметист', body: '#2d1846', number: '#f3e9ff' },
-]
+const PRESETS = DICE_PRESETS
 
 const eq = (a: Dice, b: Dice) => a.body.toLowerCase() === b.body.toLowerCase() && a.number.toLowerCase() === b.number.toLowerCase()
 const SAVE_DELAY = 700
-
-/** d20 в выбранных цветах: корпус и цифры; рёбра — светлее и темнее корпуса */
-function Die({ c, size, spin, mat }: { c: Dice; size?: number; spin?: boolean; mat?: MaterialInfo }) {
-  const clip = useId()
-  const tex = mat?.swatch ? mat : null
-  const body = mat?.paint === 'none' ? (mat.color ?? '#3a342c') : c.body
-  const number = mat && mat.paint !== 'all' ? (mat.numbers ?? '#ffffff') : c.number
-  return (
-    <svg className={`pf-die${spin ? ' is-spin' : ''}`} viewBox="0 0 120 130" width={size} aria-hidden="true">
-      <defs>
-        <clipPath id={clip}>
-          <polygon points="60,4 114,35 114,95 60,126 6,95 6,35" />
-        </clipPath>
-      </defs>
-      <polygon points="60,4 114,35 114,95 60,126 6,95 6,35" fill={body} />
-      {tex && (
-        <g clipPath={`url(#${clip})`}>
-          <image href={tex.swatch} x={-5} y={0} width={130} height={130} preserveAspectRatio="xMidYMid slice" style={tex.color ? { mixBlendMode: 'multiply' } : undefined} />
-        </g>
-      )}
-      <polygon points="60,4 114,35 60,40 6,35" fill="rgba(255,255,255,0.14)" />
-      <polygon points="6,35 60,40 22,90 6,95" fill="rgba(0,0,0,0.12)" />
-      <polygon points="114,35 60,40 98,90 114,95" fill="rgba(0,0,0,0.2)" />
-      <polygon points="22,90 98,90 60,126" fill="rgba(0,0,0,0.26)" />
-      <polygon points="60,40 98,90 22,90" fill="rgba(255,255,255,0.04)" />
-      <g fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.6" strokeLinejoin="round">
-        <polygon points="60,4 114,35 114,95 60,126 6,95 6,35" />
-        <polygon points="60,40 98,90 22,90" />
-        <path d="M60 4V40M6 35L60 40M114 35L60 40M6 35L22 90M114 35L98 90M6 95L22 90M114 95L98 90M22 90L60 126M98 90L60 126" />
-      </g>
-      <text x="60" y="80" textAnchor="middle" fill={number} fontSize="27" fontWeight="700" fontFamily="Cormorant Unicase, serif" style={{ paintOrder: 'stroke', stroke: tex ? 'rgba(0,0,0,0.45)' : 'none', strokeWidth: 2 }}>
-        20
-      </text>
-    </svg>
-  )
-}
 
 /* ---------- аватар и герои ---------- */
 
@@ -359,12 +312,7 @@ export default function ProfilePage() {
   const loaded = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-  const fromUser = useMemo<Dice>(() => {
-    const d = user?.preferences?.dice
-    if (!d) return STANDARD
-    const serverDefault = d.body_color === SERVER_DEFAULT.body && d.accent_color === SERVER_DEFAULT.accent && d.number_color === SERVER_DEFAULT.number
-    return serverDefault ? STANDARD : { body: d.body_color, number: d.number_color }
-  }, [user?.preferences?.dice])
+  const fromUser = useMemo<Dice>(() => userDiceColors(user?.preferences?.dice), [user?.preferences?.dice])
 
   // форма заполняется из профиля один раз при входе: дальше её ведёт пользователь
   useEffect(() => {

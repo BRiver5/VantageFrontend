@@ -16,6 +16,7 @@ export type {
   TokenResponse,
   UserMe,
   PublicUser,
+  ProfileDice,
   ProfileLook,
   ProfileAccent,
   ProfileRole,

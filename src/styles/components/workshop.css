@@ -6,14 +6,14 @@
    ============================================================ */
 
 /* оттенок вида записи: знак, рамка, свет */
-:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card.is-homebrew, .hb-view, .hb-edit) { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
-:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-creature { --kind: #e0806e; --kind-rgb: 224 128 110; }
-:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-spell { --kind: #b79cf0; --kind-rgb: 183 156 240; }
-:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-item { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
-:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit):is(.is-race, .is-background) { --kind: #7fc4c9; --kind-rgb: 127 196 201; }
-:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit):is(.is-subclass, .is-feat) { --kind: #7fa6e8; --kind-rgb: 127 166 232; }
-:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-book { --kind: #e9c98a; --kind-rgb: 233 201 138; }
-:is(.ws-slot, .hb-post, .hb-tile, .row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-setting { --kind: #93cf8c; --kind-rgb: 147 207 140; }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card.is-homebrew, .hb-view, .hb-edit) { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-creature { --kind: #e0806e; --kind-rgb: 224 128 110; }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-spell { --kind: #b79cf0; --kind-rgb: 183 156 240; }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-item { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit):is(.is-race, .is-background) { --kind: #7fc4c9; --kind-rgb: 127 196 201; }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit):is(.is-subclass, .is-feat) { --kind: #7fa6e8; --kind-rgb: 127 166 232; }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-book { --kind: #e9c98a; --kind-rgb: 233 201 138; }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-setting { --kind: #93cf8c; --kind-rgb: 147 207 140; }
 
 /* ---------- страница ---------- */
 
@@ -692,56 +692,6 @@
 .hb-access.is-compact button { padding: 6px 9px; }
 .hb-hidden-note { flex-basis: 100%; margin: 0; color: var(--danger-soft); font-size: 0.82rem; }
 
-/* ---------- страница записи: арт в арке со светом, действия медальонами ---------- */
-
-.hb-view { max-width: 1000px; }
-.hb-view.is-big { max-width: 1120px; }
-.hb-view .hb-hero { gap: clamp(20px, 4vw, 48px); align-items: center; margin-bottom: var(--space-6); }
-.hb-view .hb-hero-art {
-  position: relative;
-  width: 220px;
-  height: 280px;
-  border: 1px solid rgb(var(--kind-rgb) / 0.55);
-  border-radius: 50% 50% 6px 6px / 30% 30% 6px 6px;
-  background: radial-gradient(ellipse at 50% 100%, rgb(var(--kind-rgb) / 0.35), transparent 65%), radial-gradient(circle at 50% 40%, rgb(var(--kind-rgb) / 0.12), rgb(var(--bg-0-rgb)) 75%);
-  color: rgb(var(--kind-rgb) / 0.6);
-  box-shadow:
-    inset 0 0 0 5px rgb(var(--bg-0-rgb) / 0.85),
-    inset 0 0 0 6px rgb(var(--kind-rgb) / 0.25),
-    0 0 46px rgb(var(--kind-rgb) / 0.22),
-    0 22px 40px rgb(var(--black-rgb) / 0.55);
-}
-.hb-view .hb-hero-art svg { width: 84px; height: 84px; stroke-width: 0.9; filter: drop-shadow(0 0 16px rgb(var(--kind-rgb) / 0.55)); }
-.hb-view .hb-hero-art.is-cover { width: 200px; height: 280px; border-radius: 4px 10px 10px 4px; }
-.hb-view .hb-hero-text { gap: 8px; }
-.hb-view .hb-hero-text .setting-kicker { align-items: center; gap: 8px; color: var(--kind); }
-.hb-view .hb-hero-text .setting-kicker .o-sigil { --s: 24px; }
-.hb-view .hb-hero-text .book-title { font-size: clamp(2.2rem, 1.6rem + 2vw, 3.2rem); line-height: 1.02; }
-.hb-sub { color: var(--text-dim); font-style: italic; }
-.hb-summary { margin: 2px 0 0; color: rgb(var(--text-rgb) / 0.86); font-size: 1.02rem; line-height: 1.5; }
-.hb-author { display: inline-flex; align-items: center; gap: 6px; }
-.hb-author-ava { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; }
-
-.hb-toolbar { align-items: center; gap: 12px; margin-top: 10px; }
-.hb-toolbar .cs-btn { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }
-.hb-toolbar .o-medal { --m: 36px; }
-.hb-report { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 4px 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 0.84rem; cursor: pointer; }
-.hb-report svg { width: 14px; height: 14px; }
-.hb-report:hover { color: var(--danger-soft); }
-
-.hb-hero.has-banner { position: relative; flex-direction: column; align-items: stretch; }
-.hb-hero-banner {
-  width: 100%;
-  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent);
-  mask-image: linear-gradient(180deg, #000 55%, transparent);
-}
-.hb-hero-banner[data-whole] { aspect-ratio: auto; width: auto; max-width: 100%; max-height: 72vh; align-self: center; }
-.hb-hero.has-banner .hb-hero-text { margin-top: calc(-1 * var(--space-7, 64px)); padding: 0 var(--space-4); }
-@media (max-width: 640px) {
-  .hb-view .hb-hero-art { width: 170px; height: 216px; }
-  .hb-report { margin-left: 0; }
-}
-
 /* ---------- редактор ---------- */
 
 .hb-edit { max-width: 1280px; }
@@ -831,8 +781,7 @@
 .hb-image.is-art { max-width: 560px; }
 .hb-image:is(.is-banner, .is-art, .is-map) .hb-image-btn { width: 100%; height: auto; min-height: 110px; }
 .hb-image:is(.is-banner, .is-art, .is-map):not(.has-img) .hb-image-btn { min-height: 150px; }
-.hb-image.is-banner .hb-image-btn img,
-.hb-hero-banner {
+.hb-image.is-banner .hb-image-btn img {
   height: auto;
   aspect-ratio: 2.6;
   aspect-ratio: clamp(2, var(--ar, 2.6), 3.4);

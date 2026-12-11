@@ -44,9 +44,14 @@ export type ProfileLook = {
   /** закреплённый пост «обо мне» */
   about: string
   about_image: string | null
+  /** свой набор костей на витрине: снимок цветов и материала; null — не показывать */
+  dice?: ProfileDice | null
 }
 
-export const DEFAULT_PROFILE_LOOK: ProfileLook = { cover_url: null, cover_y: 50, accent: 'gold', title: '', roles: [], pinned: [], about: '', about_image: null }
+/** Набор костей в профиле: цвет корпуса, цифр и материал 3D-кубиков (dice/diceMaterial.ts) */
+export type ProfileDice = { body: string; number: string; material: string }
+
+export const DEFAULT_PROFILE_LOOK: ProfileLook = { cover_url: null, cover_y: 50, accent: 'gold', title: '', roles: [], pinned: [], about: '', about_image: null, dice: null }
 
 export type UserMe = {
   id: string

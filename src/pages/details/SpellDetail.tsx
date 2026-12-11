@@ -17,7 +17,7 @@ import type { Spell, SpellMechanics } from '../../api'
 import { SourceBadge } from '../catalog/shared'
 import { SpellSchoolMark, spellSchoolIcon } from '../../spellSchools'
 import { useAppShell } from '../../shell'
-import { Chip, DetailShell, HexBadge, Rich } from './shared'
+import { Chip, DetailShell, HexBadge, Rich, type DetailFrame } from './shared'
 import { useBookRef, useContextualBack, useOne } from './hooks'
 import { ElementEditionToggle } from '../../editions/EditionControls'
 import { SpellArea } from './SpellArea'
@@ -216,9 +216,12 @@ function AreaViewer({ spell, cells, onClose }: { spell: Spell; cells: string | n
   )
 }
 
-export function SpellDetailPage() {
+/** record и frame — запись сообщества в облике страницы гримуара */
+export function SpellDetailPage({ record, frame }: { record?: Spell; frame?: DetailFrame }) {
   const { id } = useParams<{ id: string }>()
-  const { data: s, error } = useOne<Spell>('spells', id)
+  const one = useOne<Spell>('spells', record ? undefined : id)
+  const s = record ?? one.data
+  const error = record ? null : one.error
   const book = useBookRef(s?.spell_source)
   const { backTo, backLabel } = useContextualBack('/spells', 'к гримуару')
   const { app } = useAppShell()
@@ -242,6 +245,7 @@ export function SpellDetailPage() {
 
   return (
     <DetailShell
+      frame={frame}
       reviews={{ entity: 'spells', id: s.id }}
       edition={<ElementEditionToggle resource="spells" id={s.id} record={s} />}
       favorite={{ kind: 'spells', id: s.id, title: s.spell_name, subtitle: s.spell_level === 0 ? `заговор${s.school ? ` · ${s.school}` : ''}` : `${s.spell_level} круг${s.school ? ` · ${s.school}` : ''}` }}

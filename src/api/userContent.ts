@@ -385,6 +385,8 @@ interface HomebrewBase {
   published_at?: string | null
   likes?: number
   liked_by_me?: boolean
+  /** комментарии к опубликованной записи */
+  comments?: number
   /** снято с публикации администратором по жалобам */
   hidden?: boolean
 }
@@ -410,6 +412,9 @@ export const listUserHomebrew = (nickname: string) =>
   request<{ items: Homebrew[] }>(`/users/${encodeURIComponent(nickname.trim().toLowerCase())}/homebrew`, { auth: 'optional' }).then((r) => r.items)
 
 export const getHomebrew = (id: string) => request<Homebrew>(`/homebrew/${encodeURIComponent(id)}`, { auth: 'optional' })
+
+/** Раса, подкласс, черта, предыстория — в форме записи справочника: для страницы записи */
+export const getHomebrewSource = <T>(id: string) => request<T>(`/homebrew/${encodeURIComponent(id)}/source`, { auth: 'optional' })
 
 /* свои расы, подклассы, черты, предыстории в виде записей справочника — для конструктора и листа */
 const catalogCache = new Map<HomebrewCharacterKind, Promise<unknown[]>>()
@@ -496,3 +501,54 @@ export const saveGeneratedItem = (item: SetItem, source?: string) =>
     body: { name: item.name, cost_copper: item.cost_copper, ref: item.ref, look: item.look, qty: item.qty, description: item.description, rarity: item.rarity, attunement: item.attunement, type: item.type, source },
     auth: true,
   })
+
+/* ---------- посты ленты сообщества ---------- */
+
+export interface PostAuthor {
+  id: string
+  nickname: string | null
+  display_name: string | null
+  avatar_url: string | null
+}
+
+export interface Post {
+  id: string
+  author: PostAuthor
+  is_mine: boolean
+  text: string
+  /** внешняя ссылка (https://…) или адрес страницы Vantage (/bestiary/…) */
+  link_url: string | null
+  /** прикреплённая запись — только поля карточки */
+  homebrew: Homebrew | null
+  /** запись была, но автор её закрыл или удалил */
+  homebrew_gone: boolean
+  created_at: string
+  edited: boolean
+  likes: number
+  liked_by_me: boolean
+  comments: number
+}
+
+export interface PostIn {
+  text: string
+  link_url?: string | null
+  homebrew_id?: string | null
+}
+
+export const listPosts = (opts: { author?: string; sort?: HomebrewFeedSort; days?: number; skip?: number; limit?: number } = {}) => {
+  const params = new URLSearchParams()
+  for (const [k, v] of Object.entries(opts)) if (v !== undefined && v !== '') params.set(k, String(v))
+  const qs = params.toString()
+  return request<{ items: Post[]; has_more: boolean }>(`/posts${qs ? `?${qs}` : ''}`, { auth: 'optional' })
+}
+
+export const getPost = (id: string) => request<Post>(`/posts/${encodeURIComponent(id)}`, { auth: 'optional' })
+
+export const createPost = (body: PostIn) => request<Post>('/posts', { method: 'POST', body, auth: true })
+
+export const updatePost = (id: string, text: string) => request<Post>(`/posts/${encodeURIComponent(id)}`, { method: 'PATCH', body: { text }, auth: true })
+
+export const deletePost = (id: string) => request<void>(`/posts/${encodeURIComponent(id)}`, { method: 'DELETE', auth: true })
+
+export const likePost = (id: string, on: boolean) =>
+  request<{ likes: number; liked_by_me: boolean }>(`/posts/${encodeURIComponent(id)}/like`, { method: on ? 'POST' : 'DELETE', auth: true })

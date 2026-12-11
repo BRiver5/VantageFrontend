@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Copy, Globe, Heart, Link2, Map as MapIcon, MoreHorizontal, Pencil, Swords, Trash2 } from 'lucide-react'
+import { Copy, Globe, Heart, Link2, Map as MapIcon, MoreHorizontal, Pencil, Swords, Trash2, Send } from 'lucide-react'
 import type { Feat, Homebrew, HomebrewOf, Item, Spell } from '../api'
 import { imageVariant } from '../api/media'
 import { Img } from '../media'
@@ -189,6 +189,8 @@ export interface CardActions {
   onTracker?: (h: Homebrew) => void
   onDelete?: (h: Homebrew) => void
   onTake?: (h: Homebrew) => void
+  /** пост в ленту с этой записью */
+  onShare?: (h: Homebrew) => void
 }
 
 /** Запись в сетке: карточка-ссылка, в углу — значок «опубликовано» и меню «⋯» */
@@ -245,6 +247,7 @@ export function ActionsMenu({ h, actions }: { h: Homebrew; actions: CardActions 
   if (h.is_mine) items.push({ key: 'edit', icon: Pencil, label: 'Править', fn: () => navigate(`/homebrew/${h.id}/edit`) })
   if (actions.onPublish && h.visibility !== 'public') items.push({ key: 'pub', icon: Globe, label: 'Опубликовать', fn: run(actions.onPublish) })
   if (actions.onUnpublish && h.visibility === 'public') items.push({ key: 'unpub', icon: Globe, label: 'Снять с публикации', fn: run(actions.onUnpublish) })
+  if (actions.onShare && h.visibility !== 'private' && !h.hidden) items.push({ key: 'share', icon: Send, label: 'Поделиться в ленте', fn: run(actions.onShare) })
   if (actions.onLink) items.push({ key: 'link', icon: Link2, label: h.visibility === 'private' ? 'Открыть по ссылке' : 'Скопировать ссылку', fn: run(actions.onLink) })
   if (actions.onTracker && h.kind === 'creature') items.push({ key: 'tracker', icon: Swords, label: 'В трекер инициативы', fn: run(actions.onTracker) })
   if (actions.onDuplicate) items.push({ key: 'dup', icon: Copy, label: 'Дублировать', fn: run(actions.onDuplicate) })

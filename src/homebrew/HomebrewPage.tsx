@@ -1,11 +1,12 @@
 /**
- * Сообщество: /homebrew. Слева — разделы, «Горячее» и лента строками; справа — «Создать»,
- * авторы недели и мир недели. «Моя мастерская» (?tab=mine) — та же страница со своими записями.
- * Раздел, вид (строки/плитка), тег, сортировка и открытый из «Горячего» пост — в адресе.
+ * Сообщество: /homebrew. Сверху два переключателя словами: «Лента» и последний выбранный раздел
+ * с шевроном (остальные разделы — в списке). «Лента» — посты мастеров; раздел — сами опубликованные
+ * записи этого вида строками или плиткой. Справа — «Создать», авторы недели и мир недели.
+ * Мастерская (?tab=mine) — свой рабочий стол: таблица своих записей. Раздел, вид и сортировка — в адресе.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Heart, LayoutGrid, List, Loader2, LogIn, Search, ServerCrash, Undo2, X } from 'lucide-react'
+import { ChevronDown, Heart, LayoutGrid, List, Loader2, LogIn, Search, ServerCrash, Undo2, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import {
   ApiError,
@@ -14,11 +15,13 @@ import {
   getHomebrew,
   homebrewFeed,
   listHomebrew,
+  listPosts,
   updateHomebrew,
   type Homebrew,
   type HomebrewFeedSort,
   type HomebrewKind,
   type HomebrewOf,
+  type Post,
 } from '../api'
 import { imageVariant } from '../api/media'
 import { Img } from '../media'
@@ -28,17 +31,19 @@ import { CreateMenu, ForgeDeck } from './CreateMenu'
 import { HbSlot, type CardActions } from './browse'
 import { worldStats } from './browseText'
 import { HotCarousel } from './HotCarousel'
-import { HbRow, HbRows, SaveButton } from './rows'
+import { HbRows, SaveButton } from './rows'
+import { PostComposer, PostItem, ShareDialog, confirmDeletePost } from './posts'
 import { homebrewLink, toCreature } from './model'
 import { PublishDialog } from './publish'
+import { Workbench } from './Workbench'
 
 export type { CardActions } from './browse'
 
 type Scope = 'community' | 'mine'
 type View = 'rows' | 'grid'
 type SectionId = 'feed' | HomebrewKind
-const SECTIONS: { id: SectionId; label: string }[] = [
-  { id: 'feed', label: 'Лента' },
+type Status = 'all' | 'draft' | 'pub'
+const KINDS: { id: HomebrewKind; label: string }[] = [
   { id: 'setting', label: 'Миры' },
   { id: 'book', label: 'Приключения' },
   { id: 'subclass', label: 'Классы' },
@@ -49,7 +54,8 @@ const SECTIONS: { id: SectionId; label: string }[] = [
   { id: 'feat', label: 'Черты' },
   { id: 'background', label: 'Предыстории' },
 ]
-const SECTION_IDS = new Set<string>(SECTIONS.map((s) => s.id))
+const KIND_IDS = new Set<string>(KINDS.map((k) => k.id))
+const labelOf = (id: SectionId) => KINDS.find((k) => k.id === id)?.label ?? 'Лента'
 const kindsOf = (s: SectionId): HomebrewKind[] | undefined => (s === 'feed' ? undefined : [s])
 
 const NO_API = 'Сервер ещё не обновлён — раздел заработает после выкладки.'
@@ -58,6 +64,7 @@ const errorText = (e: unknown) =>
 
 const FEED_PAGE = 24
 const UNDO_MS = 5000
+const LAST_SECTION = 'vantage.community.section'
 
 interface Toast {
   text: string
@@ -71,12 +78,11 @@ export default function HomebrewPage() {
   const scope: Scope = user && (tab === 'mine' || tab === 'published') ? 'mine' : 'community'
   // старые ссылки: ?kind=creature, ?s=hero, ?s=all
   const raw = params.get('s') === 'hero' ? 'subclass' : (params.get('s') ?? params.get('kind'))
-  const section: SectionId = raw && SECTION_IDS.has(raw) ? (raw as SectionId) : 'feed'
+  const section: SectionId = raw && KIND_IDS.has(raw) ? (raw as SectionId) : 'feed'
   const view: View = params.get('view') === 'grid' ? 'grid' : 'rows'
-  const onlyPublished = scope === 'mine' && (tab === 'published' || params.get('pub') === '1')
-  const tag = params.get('tag') || null
+  const st = params.get('st')
+  const status: Status = tab === 'published' || params.get('pub') === '1' || st === 'pub' ? 'pub' : st === 'draft' ? 'draft' : 'all'
   const sort: HomebrewFeedSort = params.get('sort') === 'top' ? 'top' : 'new'
-  const from = scope === 'community' && section === 'feed' ? params.get('from') : null
   const [q, setQ] = useState('')
   const [toast, setToast] = useState<Toast | null>(null)
 
@@ -89,6 +95,8 @@ export default function HomebrewPage() {
     }
     setParams(next, { replace: true })
   }
+  const pick = (s: SectionId) => setParam({ s: s === 'feed' ? null : s, from: null, tag: null })
+  const posts = !mineScope(scope) && section === 'feed'
 
   useEffect(() => {
     if (!toast) return
@@ -97,111 +105,119 @@ export default function HomebrewPage() {
   }, [toast])
 
   if (!ready) return null
-  const mine = scope === 'mine'
-  const title = mine ? 'Моя мастерская' : (SECTIONS.find((s) => s.id === section)?.label ?? 'Лента')
+  const mine = mineScope(scope)
 
   return (
-    <section className="hb-page cmty">
-      <h1 className="cmty-sr">{mine ? 'Моя мастерская' : 'Сообщество'}</h1>
+    <section className={`hb-page cmty${mine ? ' is-work' : ''}`}>
+      <h1 className="cmty-sr">{mine ? 'Мастерская' : 'Сообщество'}</h1>
       <div className="cmty-main">
-        <nav className="cmty-tabs" aria-label="Раздел">
-          <div className="cmty-tabs-list">
-            {SECTIONS.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className={section === s.id ? 'is-on' : undefined}
-                aria-current={section === s.id ? 'page' : undefined}
-                onClick={() => setParam({ s: s.id === 'feed' ? null : s.id, from: null, tag: null })}
-              >
-                {s.id === 'feed' && mine ? 'Всё' : s.label}
-              </button>
-            ))}
-          </div>
-        </nav>
-
-        {!mine && !q.trim() && !tag && !from && <HotCarousel kinds={kindsOf(section)} className="cmty-hot" />}
-
-        <header className="sec-head cmty-feedhead">
-          {mine && (
-            <Link to="/homebrew" className="cmty-back" aria-label="В сообщество">
-              <ArrowLeft aria-hidden="true" />
-            </Link>
-          )}
-          <h2>{title}</h2>
-          {tag && (
-            <button type="button" className="cmty-tag" onClick={() => setParam({ tag: null })} title="Убрать фильтр">
-              #{tag} <X aria-hidden="true" />
-            </button>
-          )}
+        <header className="cmty-bar">
           {mine ? (
-            <label className="cmty-check">
-              <input type="checkbox" checked={onlyPublished} onChange={(e) => setParam({ pub: e.target.checked ? '1' : null })} /> только опубликованное
-            </label>
+            <div className="cmty-switch">
+              <span className="cmty-title">Мастерская</span>
+              <PickMenu
+                label={section === 'feed' ? 'Всё' : labelOf(section)}
+                on
+                options={[{ id: 'feed', label: 'Всё' }, ...KINDS]}
+                value={section}
+                onPick={pick}
+              />
+            </div>
           ) : (
-            !from && (
-              <span className="cmty-sort">
-                <button type="button" className={sort === 'new' ? 'is-on' : undefined} onClick={() => setParam({ sort: null })}>
+            <SectionSwitch section={section} onPick={pick} />
+          )}
+          <span className="cmty-bar-end">
+            {mine ? (
+              <span className="cmty-sort" role="radiogroup" aria-label="Состояние">
+                {(
+                  [
+                    ['all', 'Все'],
+                    ['draft', 'Черновики'],
+                    ['pub', 'Опубликованные'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={status === id}
+                    className={status === id ? 'is-on' : undefined}
+                    onClick={() => setParam({ st: id === 'all' ? null : id, pub: null, tab: 'mine' })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </span>
+            ) : (
+              <span className="cmty-sort" role="radiogroup" aria-label="Порядок">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={sort === 'new'}
+                  className={sort === 'new' ? 'is-on' : undefined}
+                  onClick={() => setParam({ sort: null })}
+                >
                   Свежее
                 </button>
-                <button type="button" className={sort === 'top' ? 'is-on' : undefined} onClick={() => setParam({ sort: 'top' })}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={sort === 'top'}
+                  className={sort === 'top' ? 'is-on' : undefined}
+                  onClick={() => setParam({ sort: 'top' })}
+                >
                   Популярное
                 </button>
               </span>
-            )
-          )}
-          <span className="cmty-tools">
-            <label className="cmty-search">
-              <Search aria-hidden="true" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск" aria-label="Поиск по названию" />
-              {q && (
-                <button type="button" onClick={() => setQ('')} aria-label="Очистить поиск">
-                  <X aria-hidden="true" />
+            )}
+            {!posts && <SearchToggle q={q} onChange={setQ} />}
+            {!mine && !posts && (
+              <span className="cmty-view" role="radiogroup" aria-label="Вид">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={view === 'rows'}
+                  className={view === 'rows' ? 'is-on' : undefined}
+                  onClick={() => setParam({ view: null })}
+                  title="Постами"
+                >
+                  <List aria-hidden="true" />
                 </button>
-              )}
-            </label>
-            <span className="cmty-view" role="radiogroup" aria-label="Вид">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={view === 'rows'}
-                className={view === 'rows' ? 'is-on' : undefined}
-                onClick={() => setParam({ view: null })}
-                title="Строками"
-              >
-                <List aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={view === 'grid'}
-                className={view === 'grid' ? 'is-on' : undefined}
-                onClick={() => setParam({ view: 'grid' })}
-                title="Плиткой"
-              >
-                <LayoutGrid aria-hidden="true" />
-              </button>
-            </span>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={view === 'grid'}
+                  className={view === 'grid' ? 'is-on' : undefined}
+                  onClick={() => setParam({ view: 'grid' })}
+                  title="Плиткой"
+                >
+                  <LayoutGrid aria-hidden="true" />
+                </button>
+              </span>
+            )}
+            {mine && (
+              <>
+                <CreateMenu />
+                <Link to="/homebrew" className="cmty-btn is-quiet">
+                  Сообщество
+                </Link>
+              </>
+            )}
           </span>
         </header>
 
+        {!mine && !q.trim() && <HotCarousel kinds={kindsOf(section)} className="cmty-hot" />}
+
         {mine ? (
-          <MyLibrary q={q} section={section} view={view} published={onlyPublished} onToast={setToast} />
+          <MyLibrary q={q} section={section} status={status} onToast={setToast} />
+        ) : posts ? (
+          <PostsFeed sort={sort} onToast={setToast} />
         ) : (
-          <CommunityView
-            q={q}
-            section={section}
-            view={view}
-            tag={tag}
-            sort={sort}
-            from={from}
-            onCloseFrom={() => setParam({ from: null })}
-            onToast={setToast}
-          />
+          <CommunityView q={q} section={section} view={view} sort={sort} onToast={setToast} />
         )}
       </div>
 
-      <Aside mine={mine} />
+      {!mine && <Aside />}
 
       {toast && (
         <div className="o-toast" role="status">
@@ -220,6 +236,159 @@ export default function HomebrewPage() {
         </div>
       )}
     </section>
+  )
+}
+
+const mineScope = (s: Scope) => s === 'mine'
+
+/* ---------- шапка: «Лента» и раздел с шевроном ---------- */
+
+function storedSection(): HomebrewKind {
+  try {
+    const v = localStorage.getItem(LAST_SECTION)
+    if (v && KIND_IDS.has(v)) return v as HomebrewKind
+  } catch {
+    /* хранилище недоступно */
+  }
+  return 'book'
+}
+
+function SectionSwitch({ section, onPick }: { section: SectionId; onPick: (s: SectionId) => void }) {
+  const [last, setLast] = useState<HomebrewKind>(storedSection)
+  useEffect(() => {
+    if (section === 'feed') return
+    setLast(section)
+    try {
+      localStorage.setItem(LAST_SECTION, section)
+    } catch {
+      /* не запомнили — не беда */
+    }
+  }, [section])
+  const cur = section === 'feed' ? last : section
+  return (
+    <nav className="cmty-switch" aria-label="Раздел">
+      <button
+        type="button"
+        className={`cmty-switch-btn${section === 'feed' ? ' is-on' : ''}`}
+        aria-current={section === 'feed' ? 'page' : undefined}
+        onClick={() => onPick('feed')}
+      >
+        Лента
+      </button>
+      <PickMenu label={labelOf(cur)} on={section !== 'feed'} onLabel={() => onPick(cur)} options={KINDS} value={section} onPick={onPick} />
+    </nav>
+  )
+}
+
+/** Слово-переключатель с шевроном: по слову — перейти, по шеврону — выбрать другое */
+function PickMenu({
+  label,
+  on,
+  onLabel,
+  options,
+  value,
+  onPick,
+}: {
+  label: string
+  on: boolean
+  onLabel?: () => void
+  options: { id: SectionId; label: string }[]
+  value: SectionId
+  onPick: (s: SectionId) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      document.removeEventListener('keydown', close)
+    }
+  }, [open])
+  return (
+    <span className={`cmty-pick${open ? ' is-open' : ''}`} ref={box}>
+      <button
+        type="button"
+        className={`cmty-switch-btn${on ? ' is-on' : ''}`}
+        aria-current={on ? 'page' : undefined}
+        onClick={() => (onLabel && !on ? onLabel() : setOpen((v) => !v))}
+      >
+        {label}
+      </button>
+      <button type="button" className="cmty-pick-chev" aria-haspopup="menu" aria-expanded={open} aria-label="Другой раздел" onClick={() => setOpen((v) => !v)}>
+        <ChevronDown aria-hidden="true" />
+      </button>
+      {open && (
+        <span className="cmty-pick-list" role="menu">
+          {options.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={value === o.id}
+              className={value === o.id ? 'is-on' : undefined}
+              onClick={() => {
+                setOpen(false)
+                onPick(o.id)
+              }}
+            >
+              {o.label}
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** Поиск — значком; по клику раскрывается в поле */
+function SearchToggle({ q, onChange }: { q: string; onChange: (q: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (open) input.current?.focus()
+  }, [open])
+  if (!open && !q)
+    return (
+      <button type="button" className="cmty-icon" onClick={() => setOpen(true)} aria-label="Поиск" title="Поиск">
+        <Search aria-hidden="true" />
+      </button>
+    )
+  return (
+    <label className="cmty-search">
+      <Search aria-hidden="true" />
+      <input
+        ref={input}
+        value={q}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={() => !q && setOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            onChange('')
+            setOpen(false)
+          }
+        }}
+        placeholder="Поиск по названию"
+        aria-label="Поиск по названию"
+      />
+      {q && (
+        <button
+          type="button"
+          onClick={() => {
+            onChange('')
+            setOpen(false)
+          }}
+          aria-label="Очистить поиск"
+        >
+          <X aria-hidden="true" />
+        </button>
+      )}
+    </label>
   )
 }
 
@@ -280,11 +449,12 @@ const Loading = ({ text }: { text: string }) => (
 
 /* ---------- моё ---------- */
 
-function MyLibrary({ q, section, view, published, onToast }: { q: string; section: SectionId; view: View; published: boolean; onToast: (t: Toast) => void }) {
+function MyLibrary({ q, section, status, onToast }: { q: string; section: SectionId; status: Status; onToast: (t: Toast) => void }) {
   const { user } = useAuth()
   const [items, setItems] = useState<Homebrew[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [publishing, setPublishing] = useState<Homebrew | null>(null)
+  const [sharing, setSharing] = useState<Homebrew | null>(null)
   const pendingDelete = useRef(new Map<string, number>())
   const track = useTakeAndTrack(onToast)
 
@@ -316,9 +486,12 @@ function MyLibrary({ q, section, view, published, onToast }: { q: string; sectio
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase()
     return (items ?? []).filter(
-      (h) => (section === 'feed' || h.kind === section) && (!published || h.visibility === 'public') && (!needle || h.name.toLowerCase().includes(needle)),
+      (h) =>
+        (section === 'feed' || h.kind === section) &&
+        (status === 'all' || (status === 'pub') === (h.visibility === 'public')) &&
+        (!needle || h.name.toLowerCase().includes(needle)),
     )
-  }, [items, published, q, section])
+  }, [items, status, q, section])
 
   const replace = (next: Homebrew) =>
     setItems(
@@ -329,6 +502,7 @@ function MyLibrary({ q, section, view, published, onToast }: { q: string; sectio
   const actions: CardActions = {
     onTracker: track.onTracker,
     onPublish: (h) => setPublishing(h),
+    onShare: (h) => setSharing(h),
     onUnpublish: async (h) => {
       try {
         replace(await updateHomebrew(h.id, { visibility: 'private' }))
@@ -389,11 +563,10 @@ function MyLibrary({ q, section, view, published, onToast }: { q: string; sectio
     <>
       {!shown.length ? (
         <p className="cmty-empty">{q.trim() ? `По запросу «${q.trim()}» ничего нет.` : 'Здесь пока пусто.'}</p>
-      ) : view === 'grid' ? (
-        <Grid items={shown} actions={actions} />
       ) : (
-        <HbRows items={shown} actions={actions} />
+        <Workbench items={shown} actions={actions} />
       )}
+      {sharing && <ShareDialog h={sharing} onClose={() => setSharing(null)} onDone={() => onToast({ text: 'Пост в ленте' })} />}
       {publishing && (
         <PublishDialog
           h={publishing}
@@ -410,36 +583,27 @@ function MyLibrary({ q, section, view, published, onToast }: { q: string; sectio
 
 /* ---------- сообщество ---------- */
 
+/** Раздел: опубликованные записи одного вида */
 function CommunityView({
   q,
   section,
   view,
-  tag,
   sort,
-  from,
-  onCloseFrom,
   onToast,
 }: {
   q: string
   section: SectionId
   view: View
-  tag: string | null
   sort: HomebrewFeedSort
-  from: string | null
-  onCloseFrom: () => void
   onToast: (t: Toast) => void
 }) {
   const [items, setItems] = useState<Homebrew[] | null>(null)
-  const [pinned, setPinned] = useState<Homebrew | null>(null)
   const [more, setMore] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const req = useRef(0)
   const actions = useTakeAndTrack(onToast)
   const kinds = kindsOf(section)
-  // открыли пост из «Горячего»: под ним — популярное за месяц
-  const order: HomebrewFeedSort = from ? 'top' : sort
-  const days = from ? 30 : undefined
 
   const load = async (skip: number) => {
     const id = ++req.current
@@ -447,7 +611,7 @@ function CommunityView({
     setError(null)
     if (!skip) setItems(null)
     try {
-      const r = await homebrewFeed({ kind: kinds, q: q.trim() || undefined, tag: tag ?? undefined, sort: order, days, skip, limit: FEED_PAGE })
+      const r = await homebrewFeed({ kind: kinds, q: q.trim() || undefined, sort, skip, limit: FEED_PAGE })
       if (id !== req.current) return
       setItems((prev) => (skip ? [...(prev ?? []), ...r.items] : r.items))
       setMore(r.has_more)
@@ -462,44 +626,88 @@ function CommunityView({
     const t = window.setTimeout(() => void load(0), q ? 250 : 0)
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, section, tag, order, days])
-
-  useEffect(() => {
-    setPinned(null)
-    if (!from) return
-    let alive = true
-    window.scrollTo({ top: 0 })
-    getHomebrew(from)
-      .then((h) => alive && setPinned(h))
-      .catch(() => alive && onCloseFrom())
-    return () => {
-      alive = false
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [from])
-
-  const list = pinned ? (items ?? []).filter((h) => h.id !== pinned.id) : items
+  }, [q, section, sort])
 
   return (
     <>
-      {pinned && (
-        <div className="cmty-focus">
-          <button type="button" className="cmty-focus-close" onClick={onCloseFrom} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
-          <HbRow h={pinned} actions={actions} author />
-        </div>
-      )}
       {error ? (
         <Failed text={error} />
-      ) : list && !list.length && !loading && !pinned ? (
-        <p className="cmty-empty">{q.trim() || tag || kinds ? 'Ничего не нашлось.' : 'Пока никто ничего не опубликовал.'}</p>
-      ) : list?.length ? (
+      ) : items && !items.length && !loading ? (
+        <p className="cmty-empty">{q.trim() ? 'Ничего не нашлось.' : 'Пока никто ничего не опубликовал.'}</p>
+      ) : items?.length ? (
         view === 'grid' ? (
-          <Grid items={list} actions={actions} />
+          <Grid items={items} actions={actions} />
         ) : (
-          <HbRows items={list} actions={actions} author />
+          <HbRows items={items} actions={actions} author />
         )
+      ) : null}
+      {loading && <Loading text="Листаем…" />}
+      {more && !loading && (
+        <button type="button" className="cmty-more" onClick={() => void load(items?.length ?? 0)}>
+          Показать ещё
+        </button>
+      )}
+    </>
+  )
+}
+
+/** Лента: посты мастеров, сверху — поле нового поста */
+function PostsFeed({ sort, onToast }: { sort: HomebrewFeedSort; onToast: (t: Toast) => void }) {
+  const [items, setItems] = useState<Post[] | null>(null)
+  const [more, setMore] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const req = useRef(0)
+
+  const load = async (skip: number) => {
+    const id = ++req.current
+    setLoading(true)
+    setError(null)
+    if (!skip) setItems(null)
+    try {
+      const r = await listPosts({ sort, skip, limit: FEED_PAGE })
+      if (id !== req.current) return
+      setItems((prev) => (skip ? [...(prev ?? []), ...r.items] : r.items))
+      setMore(r.has_more)
+    } catch (e) {
+      if (id === req.current) setError(errorText(e))
+    } finally {
+      if (id === req.current) setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void load(0)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sort])
+
+  const remove = async (p: Post) => {
+    try {
+      if (await confirmDeletePost(p)) setItems((list) => list?.filter((x) => x.id !== p.id) ?? null)
+    } catch (e) {
+      onToast({ text: errorText(e) })
+    }
+  }
+
+  return (
+    <>
+      <PostComposer onPosted={(p) => setItems((list) => [p, ...(list ?? [])])} />
+      {error ? (
+        <Failed text={error} />
+      ) : items && !items.length && !loading ? (
+        <p className="cmty-empty">Постов пока нет.</p>
+      ) : items?.length ? (
+        <ol className="posts">
+          {items.map((p) => (
+            <li key={p.id}>
+              <PostItem
+                p={p}
+                onDelete={(x) => void remove(x)}
+                onChange={(next) => setItems((list) => list?.map((x) => (x.id === next.id ? next : x)) ?? null)}
+              />
+            </li>
+          ))}
+        </ol>
       ) : null}
       {loading && <Loading text="Листаем…" />}
       {more && !loading && (
@@ -545,7 +753,7 @@ function useWeek() {
   return week
 }
 
-function Aside({ mine }: { mine: boolean }) {
+function Aside() {
   const { user } = useAuth()
   const week = useWeek()
   return (
@@ -554,15 +762,9 @@ function Aside({ mine }: { mine: boolean }) {
         {user ? (
           <>
             <CreateMenu />
-            {mine ? (
-              <Link to="/homebrew" className="cmty-btn">
-                Сообщество
-              </Link>
-            ) : (
-              <Link to="/homebrew?tab=mine" className="cmty-btn">
-                Моя мастерская
-              </Link>
-            )}
+            <Link to="/homebrew?tab=mine" className="cmty-btn">
+              Мастерская
+            </Link>
           </>
         ) : (
           <Link to="/login" className="cmty-btn">
@@ -580,7 +782,9 @@ function Aside({ mine }: { mine: boolean }) {
             {week.authors.map((a) => (
               <li key={a.nickname ?? a.name}>
                 <UserLink nickname={a.nickname} className="side-author">
-                  {a.avatar ? <Img src={imageVariant(a.avatar, 'low')} alt="" /> : <span className="is-blank" aria-hidden="true" />}
+                  <span className="hex-ava" aria-hidden="true">
+                    {a.avatar ? <Img src={imageVariant(a.avatar, 'low')} alt="" /> : <b>{a.name.charAt(0).toUpperCase()}</b>}
+                  </span>
                   <b>{a.name}</b>
                   <small>
                     <Heart aria-hidden="true" /> {a.likes}
@@ -621,8 +825,8 @@ function WorldOfWeek({ h }: { h: HomebrewOf<'setting'> }) {
         </div>
       </div>
       <div className="wotw-foot">
-        <span>
-          <b>{h.likes ?? 0}</b> нравится
+        <span className="wotw-likes" title="Нравится">
+          <Heart aria-hidden="true" /> <b>{h.likes ?? 0}</b>
         </span>
         <SaveButton h={h} />
       </div>

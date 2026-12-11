@@ -57,6 +57,7 @@ import { FavoritesSync } from './favorites/FavoriteStar'
 import HomebrewPage from './homebrew/HomebrewPage'
 import HomebrewEditPage from './homebrew/HomebrewEditPage'
 import HomebrewViewPage from './homebrew/HomebrewViewPage'
+import PostPage from './homebrew/PostPage'
 import RouteReadyGate from './RouteReadyGate'
 import { useAppShell } from './shell'
 import { SearchProvider } from './search/GlobalSearch'
@@ -120,6 +121,7 @@ export default function App() {
             <Route path="/homebrew/:id/edit" element={<HomebrewEditPage />} />
             <Route path="/homebrew/:id/map" element={<Suspense fallback={<p className="status-line">Открываю редактор карты…</p>}><MapPainterPage /></Suspense>} />
             <Route path="/homebrew/:id" element={<HomebrewViewPage />} />
+            <Route path="/posts/:id" element={<PostPage />} />
             <Route path="/terms" element={<TermsIndexPage />} />
             <Route path="/terms/:slug" element={<TermDetailPage />} />
             <Route path="/languages" element={<LanguagesIndexPage />} />

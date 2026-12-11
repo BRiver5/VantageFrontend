@@ -1,20 +1,22 @@
 /**
- * «Горячее»: постеры популярных записей за последние дни, под каждым — две цифры. Клик ведёт
+ * «Горячее»: постеры популярных записей за последние дни, под каждым — сердце и главное число вида. Клик ведёт
  * в ленту, где этот пост первым, а под ним — остальные рекомендации.
  * Сначала популярное за 3 дня; мало — за две недели; мало и там — добиваем новым.
  */
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Heart } from 'lucide-react'
 import { homebrewFeed, type Homebrew, type HomebrewKind } from '../api'
 import { imageVariant } from '../api/media'
 import { Img } from '../media'
-import { useClassIndex } from './ClassBanner'
+import { useClassIndex } from './classIndex'
 import { KIND_ICON, KIND_SHORT } from './kinds'
 import { crLabel } from './model'
+import { count } from './browseText'
 
 const SHOW = 12
 const ENOUGH = 5
+const MIN_SHOWN = 3
 
 export function useHotPosts(kinds?: readonly HomebrewKind[]): Homebrew[] | null {
   const [items, setItems] = useState<Homebrew[] | null>(null)
@@ -42,8 +44,8 @@ export function useHotPosts(kinds?: readonly HomebrewKind[]): Homebrew[] | null 
   return items
 }
 
-/** Куда ведёт постер: лента, открытая на этом посте */
-export const feedFrom = (h: Homebrew) => `/homebrew?from=${encodeURIComponent(h.id)}`
+/** Куда ведёт постер: страница записи */
+export const feedFrom = (h: Homebrew) => `/homebrew/${encodeURIComponent(h.id)}`
 
 export function HotCarousel({ title, kinds, className }: { title?: string; kinds?: readonly HomebrewKind[]; className?: string }) {
   const items = useHotPosts(kinds)
@@ -55,7 +57,8 @@ export function HotCarousel({ title, kinds, className }: { title?: string; kinds
   }
   useEffect(measure, [items])
 
-  if (!items?.length) return null
+  // один-два постера выглядят сиротливо — карусель появляется, когда есть что листать
+  if (!items || items.length < MIN_SHOWN) return null
   const scroll = (dir: 1 | -1) => row.current?.scrollBy({ left: dir * row.current.clientWidth * 0.75, behavior: 'smooth' })
 
   return (
@@ -85,23 +88,23 @@ export function HotCarousel({ title, kinds, className }: { title?: string; kinds
   )
 }
 
-/** Вторая цифра под постером — то, что важно у этого вида */
-function statOf(h: Homebrew): [string, string] | null {
+/** Второе число под постером — то, что важно у этого вида */
+function statOf(h: Homebrew): string | null {
   switch (h.kind) {
     case 'setting': {
       const n = h.data.page_count ?? h.data.pages?.length ?? 0
-      return n ? [String(n), 'статей'] : null
+      return n ? count(n, ['статья', 'статьи', 'статей']) : null
     }
     case 'book': {
       const n = h.data.chapter_count ?? h.data.chapters?.length ?? 0
-      return n ? [String(n), 'глав'] : null
+      return n ? count(n, ['глава', 'главы', 'глав']) : null
     }
     case 'subclass':
-      return [String(h.data.level_available), 'уровень']
+      return `с ${h.data.level_available} уровня`
     case 'creature':
-      return [crLabel(h.data.challenge_rating), 'опасность']
+      return `ПО ${crLabel(h.data.challenge_rating)}`
     case 'spell':
-      return h.data.spell_level ? [String(h.data.spell_level), 'круг'] : ['0', 'заговор']
+      return h.data.spell_level ? `${h.data.spell_level} круг` : 'заговор'
     default:
       return null
   }
@@ -120,14 +123,10 @@ function Poster({ h }: { h: Homebrew }) {
       </small>
       <b className="poster-name">{h.name}</b>
       <span className="poster-stats">
-        <span>
-          <b>{h.likes ?? 0}</b> нравится
+        <span title="Нравится">
+          <Heart aria-hidden="true" /> {h.likes ?? 0}
         </span>
-        {stat && (
-          <span>
-            <b>{stat[0]}</b> {stat[1]}
-          </span>
-        )}
+        {stat && <span>{stat}</span>}
       </span>
     </Link>
   )

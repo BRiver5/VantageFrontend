@@ -18,16 +18,19 @@ import { SourceBadge } from '../catalog/shared'
 import { whenRouteCommitted } from '../catalog/transitions'
 import { ClassArticle } from '../../classArticle'
 import { resolveSubclassSectionHtml } from '../../classArticleHtml'
-import { Chip, DetailSection, DetailShell, Rich } from './shared'
+import { Chip, DetailSection, DetailShell, Rich, type DetailFrame } from './shared'
 import { useBookRef, useOne } from './hooks'
 import { SUB_HERO, type VTDocument } from './SubclassHive'
 import { ElementEditionToggle } from '../../editions/EditionControls'
 import { useEditionLink } from '../../editions/useEdition'
 
-export function SubclassDetailPage() {
+/** record и frame — запись сообщества в облике страницы подкласса: умения — в frame.after */
+export function SubclassDetailPage({ record, frame }: { record?: Subclass; frame?: DetailFrame }) {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { data: sc, error } = useOne<Subclass>('subclasses', id)
+  const one = useOne<Subclass>('subclasses', record ? undefined : id)
+  const sc = record ?? one.data
+  const error = record ? null : one.error
   const book = useBookRef(sc?.book_source_id)
   const { data: parent } = useOne<GameClass>('classes', sc?.parent_class_id)
   // класс — той же редакции, что и подкласс (подкласс 2014 ведёт к классу 2014)
@@ -61,15 +64,16 @@ export function SubclassDetailPage() {
 
   // Богатую разметку берём из description подкласса; старый путь — вырезка из HTML класса.
   const subclassHtml = useMemo(() => {
-    if (!sc?.subclass_name) return null
+    if (!sc?.subclass_name || record) return null
     return resolveSubclassSectionHtml(sc.description, sc.subclass_name, parent?.description)
-  }, [sc?.description, sc?.subclass_name, parent?.description])
+  }, [sc?.description, sc?.subclass_name, parent?.description, record])
 
   if (error) return <p className="status-line is-error">Подкласс не найден: {error}</p>
   if (!sc) return <p className="status-line">Листаем хроники ордена…</p>
 
   return (
     <DetailShell
+      frame={frame}
       reviews={{ entity: 'subclasses', id: sc.id }}
       edition={<ElementEditionToggle resource="subclasses" id={sc.id} record={sc} />}
       backTo={editionLink(`/classes/${sc.parent_class_id}`, sc)}
@@ -89,35 +93,37 @@ export function SubclassDetailPage() {
         </>
       }
     >
-      <div className="subclass-actions">
-        {/* выбрать подкласс → страница класса с умениями подкласса в таблице/списке */}
-        <Link to={editionLink(`/classes/${sc.parent_class_id}?subclass=${sc.id}`, sc)} className="spell-cta">
-          <Check aria-hidden="true" />
-          Выбрать подкласс
-        </Link>
-        {/* спеллы родительского класса ∪ спеллы этого подкласса */}
-        <Link
-          to={{
-            pathname: '/spells',
-            search:
-              (parent ? `class=${encodeURIComponent(parent.class_name.toLowerCase())}&` : '') +
-              `class=${encodeURIComponent('sub:' + sc.subclass_name.toLowerCase())}`,
-          }}
-          className="spell-cta spell-cta--ghost"
-        >
-          <Sparkles aria-hidden="true" />
-          Заклинания подкласса
-        </Link>
-      </div>
+      {!frame && (
+        <div className="subclass-actions">
+          {/* выбрать подкласс → страница класса с умениями подкласса в таблице/списке */}
+          <Link to={editionLink(`/classes/${sc.parent_class_id}?subclass=${sc.id}`, sc)} className="spell-cta">
+            <Check aria-hidden="true" />
+            Выбрать подкласс
+          </Link>
+          {/* спеллы родительского класса ∪ спеллы этого подкласса */}
+          <Link
+            to={{
+              pathname: '/spells',
+              search:
+                (parent ? `class=${encodeURIComponent(parent.class_name.toLowerCase())}&` : '') +
+                `class=${encodeURIComponent('sub:' + sc.subclass_name.toLowerCase())}`,
+            }}
+            className="spell-cta spell-cta--ghost"
+          >
+            <Sparkles aria-hidden="true" />
+            Заклинания подкласса
+          </Link>
+        </div>
+      )}
       {subclassHtml ? (
         <section className="detail-section">
           <ClassArticle html={subclassHtml} cutSubclasses={false} isCaster={!!sc.is_caster} backLabel={sc.subclass_name} />
         </section>
-      ) : (
+      ) : sc.description ? (
         <DetailSection title="Описание">
           <Rich text={sc.description} />
         </DetailSection>
-      )}
+      ) : null}
     </DetailShell>
   )
 }

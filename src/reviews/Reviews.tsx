@@ -157,7 +157,9 @@ function CommentText({ text }: { text: string }) {
   )
 }
 
-export function ReviewsPanel({ entity, id, title = 'Оценки и обсуждение' }: { entity: ReviewEntity; id: string; title?: string }) {
+/** ``ratings={false}`` — только обсуждение, без звёзд (записи сообщества) */
+export function ReviewsPanel({ entity, id, title, ratings = true }: { entity: ReviewEntity; id: string; title?: string; ratings?: boolean }) {
+  title ??= ratings ? 'Оценки и обсуждение' : 'Обсуждение'
   const { user } = useAuth()
   const location = useLocation()
   const loginHref = `/login?next=${encodeURIComponent(location.pathname + location.search)}`
@@ -224,45 +226,47 @@ export function ReviewsPanel({ entity, id, title = 'Оценки и обсужд
         <MessageSquare aria-hidden="true" /> {title}
       </h2>
 
-      <div className="rv-summary">
-        <div className="rv-avg">
-          <b>{s?.average != null ? s.average.toFixed(1) : '—'}</b>
-          <Stars value={s?.average ?? 0} size="md" />
-          <i>{s?.count ? countLabel(s.count, ['оценка', 'оценки', 'оценок']) : 'оценок пока нет'}</i>
+      {ratings && (
+        <div className="rv-summary">
+          <div className="rv-avg">
+            <b>{s?.average != null ? s.average.toFixed(1) : '—'}</b>
+            <Stars value={s?.average ?? 0} size="md" />
+            <i>{s?.count ? countLabel(s.count, ['оценка', 'оценки', 'оценок']) : 'оценок пока нет'}</i>
+          </div>
+          <ul className="rv-hist" aria-label="Распределение оценок">
+            {[5, 4, 3, 2, 1].map((n) => {
+              const c = s?.histogram?.[String(n) as '1'] ?? 0
+              return (
+                <li key={n}>
+                  <span>{n}</span>
+                  <Star aria-hidden="true" />
+                  <span className="rv-bar">
+                    <span style={{ width: `${(c / maxBar) * 100}%` }} />
+                  </span>
+                  <i>{c}</i>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="rv-mine">
+            {user ? (
+              <>
+                <span className="rv-mine-label">{s?.mine ? 'Ваша оценка' : 'Оцените'}</span>
+                <Stars value={s?.mine ?? null} size="lg" label="Ваша оценка" onPick={(v) => void run(() => rate(entity, id, v)).then((r) => r && setSummary(r))} />
+                {s?.mine != null && (
+                  <button type="button" className="rv-link" disabled={busy} onClick={() => void run(() => unrate(entity, id)).then((r) => r && setSummary(r))}>
+                    убрать оценку
+                  </button>
+                )}
+              </>
+            ) : (
+              <Link to={loginHref} className="rv-link">
+                Войдите, чтобы оценить
+              </Link>
+            )}
+          </div>
         </div>
-        <ul className="rv-hist" aria-label="Распределение оценок">
-          {[5, 4, 3, 2, 1].map((n) => {
-            const c = s?.histogram?.[String(n) as '1'] ?? 0
-            return (
-              <li key={n}>
-                <span>{n}</span>
-                <Star aria-hidden="true" />
-                <span className="rv-bar">
-                  <span style={{ width: `${(c / maxBar) * 100}%` }} />
-                </span>
-                <i>{c}</i>
-              </li>
-            )
-          })}
-        </ul>
-        <div className="rv-mine">
-          {user ? (
-            <>
-              <span className="rv-mine-label">{s?.mine ? 'Ваша оценка' : 'Оцените'}</span>
-              <Stars value={s?.mine ?? null} size="lg" label="Ваша оценка" onPick={(v) => void run(() => rate(entity, id, v)).then((r) => r && setSummary(r))} />
-              {s?.mine != null && (
-                <button type="button" className="rv-link" disabled={busy} onClick={() => void run(() => unrate(entity, id)).then((r) => r && setSummary(r))}>
-                  убрать оценку
-                </button>
-              )}
-            </>
-          ) : (
-            <Link to={loginHref} className="rv-link">
-              Войдите, чтобы оценить
-            </Link>
-          )}
-        </div>
-      </div>
+      )}
 
       {user ? (
         <div className="rv-new">
