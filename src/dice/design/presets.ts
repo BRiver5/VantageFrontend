@@ -152,12 +152,12 @@ function rogue(): DiceDesign {
   return d
 }
 
-/** Путь ладони (монах): рисовая бумага и тушь — ветка сакуры через грани, волны сэйгайха внизу, красная печать мастера */
-function monk(): DiceDesign {
+/** Сакура (прежний набор монаха, отложен на будущее): рисовая бумага и тушь — ветка сакуры через грани, волны, красная печать */
+function sakura(): DiceDesign {
   const base = defaultDesign()
   const d: DiceDesign = {
     ...base,
-    name: 'Путь ладони',
+    name: 'Сакура',
     body: {
       kind: 'radial',
       x: 0,
@@ -385,6 +385,36 @@ function warlockEye(): DiceDesign {
   return d
 }
 
+/**
+ * Шафрановый храм (монах): шафран рясы и пояс со стены буддийского храма — красная лента
+ * в чёрно-белых бусах, жёлтые солнца; на крите вместо числа золотое колесо дхармы
+ */
+function monk(): DiceDesign {
+  const base = defaultDesign()
+  const fr = { width: 0.07, seed: 3 }
+  const d: DiceDesign = {
+    ...base,
+    name: 'Шафрановый храм',
+    body: radial(['#ffa23a', '#ea6c0c', '#9c3a04'], -0.1, 0.3, 1.6),
+    edge: '#e8b923',
+    finish: 'satin',
+    numbers: { ...defaultNumbers(), font: 'cinzel', paint: solid('#fff8ea'), outline: { color: '#5a0d0d', width: 0.08 }, size: 1.02, blankTop: true },
+    layers: [
+      // складки ткани: широкие тёмные струи, едва заметные
+      pattern('wrap-smoke', '#b84a05', { width: 0.3, density: 2, seed: 12, opacity: 0.25 }),
+      pattern('wrap-frieze', '#c8161d', { ...fr }),
+      pattern('wrap-frieze-trim', '#14100e', { ...fr }),
+      pattern('wrap-frieze-pearls', '#f6f2ea', { ...fr }),
+      pattern('wrap-frieze-suns', '#f5c518', { ...fr }),
+    ],
+  }
+  // крит: колесо дхармы золотом (числа там нет); у d4 крита-грани нет — число на углах
+  const wheel = () => [pattern('monk-wheel', '#f5c518', { width: 0.05, density: 1 })]
+  for (const [k, v] of [['d6', '6'], ['d8', '8'], ['d10', '10'], ['d12', '12'], ['d20', '20'], ['d100', '0']] as const)
+    d.dice[k] = { ...d.dice[k], faces: { [v]: wheel() } }
+  return d
+}
+
 /** Жидкий хром: все кубики полые, зеркальный металл, числа — чёрная эмаль */
 function liquidChrome(): DiceDesign {
   const base = defaultDesign()
@@ -417,7 +447,7 @@ export const PRESETS: { id: string; title: string; make: () => DiceDesign; admin
   { id: 'wizard', title: 'Аркана волшебника', make: wizard },
   { id: 'bard', title: 'Вишнёвая баллада', make: bard },
   { id: 'rogue', title: 'Тень в переулке', make: rogue },
-  { id: 'monk', title: 'Путь ладони', make: monk },
+  { id: 'monk', title: 'Шафрановый храм', make: monk },
   { id: 'warlock', title: 'Око бездны', make: warlockEye },
   { id: 'fighter', title: 'Щит и сталь', make: fighter },
   { id: 'druid', title: 'Сердце рощи', make: druid },
@@ -427,4 +457,5 @@ export const PRESETS: { id: string; title: string; make: () => DiceDesign; admin
   { id: 'sorcerer', title: 'Дикая искра', make: sorcerer },
   { id: 'artificer', title: 'Механизм изобретателя', make: artificer },
   { id: 'liquid-chrome', title: 'Жидкий хром', make: liquidChrome, admin: true },
+  { id: 'sakura', title: 'Сакура', make: sakura, admin: true },
 ]

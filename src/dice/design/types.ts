@@ -144,6 +144,11 @@ export const PATTERN_IDS = [
   'wrap-kraken',
   'wrap-kraken-hatch',
   'wrap-kraken-eye',
+  'wrap-frieze',
+  'wrap-frieze-trim',
+  'wrap-frieze-pearls',
+  'wrap-frieze-suns',
+  'monk-wheel',
 ] as const
 export type PatternId = (typeof PATTERN_IDS)[number]
 

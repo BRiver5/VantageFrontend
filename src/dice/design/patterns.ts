@@ -58,6 +58,11 @@ export const PATTERN_INFO: Record<PatternId, { title: string; group: string }> =
   'wrap-kraken': { title: 'Око бездны: щупальца', group: 'Через грани' },
   'wrap-kraken-hatch': { title: 'Око бездны: штриховка', group: 'Через грани' },
   'wrap-kraken-eye': { title: 'Око бездны: глаз', group: 'Через грани' },
+  'wrap-frieze': { title: 'Храмовый фриз: лента', group: 'Через грани' },
+  'wrap-frieze-trim': { title: 'Храмовый фриз: кайма', group: 'Через грани' },
+  'wrap-frieze-pearls': { title: 'Храмовый фриз: бусины', group: 'Через грани' },
+  'wrap-frieze-suns': { title: 'Храмовый фриз: солнца', group: 'Через грани' },
+  'monk-wheel': { title: 'Колесо дхармы', group: 'Классы' },
 }
 
 type Ctx = CanvasRenderingContext2D
@@ -895,6 +900,42 @@ export function drawPattern(g: Ctx, layer: PatternLayer, poly: P2[], frame?: Wra
       p.arc(0, 0, r * 0.7, 0, Math.PI * 2)
       p.closePath()
       g.fill(p, 'evenodd')
+      break
+    }
+    case 'monk-wheel': {
+      // колесо дхармы: обод, ступица, восемь спиц, острия спиц за ободом
+      const r = inradius(edge) * 0.6
+      const spokes = 8
+      g.beginPath()
+      g.arc(0, 0, r, 0, Math.PI * 2)
+      g.stroke()
+      g.beginPath()
+      g.arc(0, 0, r * 0.82, 0, Math.PI * 2)
+      g.lineWidth = w * 0.5
+      g.stroke()
+      g.lineWidth = w
+      for (let i = 0; i < spokes; i++) {
+        const a = (i / spokes) * Math.PI * 2 + Math.PI / spokes
+        const c = Math.cos(a)
+        const s = Math.sin(a)
+        g.beginPath()
+        g.moveTo(c * r * 0.2, s * r * 0.2)
+        g.lineTo(c * r * 0.82, s * r * 0.82)
+        g.stroke()
+        // остриё спицы за ободом — лепесток-наконечник
+        const px = -s
+        const py = c
+        g.beginPath()
+        g.moveTo(c * r + px * w * 1.4, s * r + py * w * 1.4)
+        g.lineTo(c * (r + w * 4), s * (r + w * 4))
+        g.lineTo(c * r - px * w * 1.4, s * r - py * w * 1.4)
+        g.closePath()
+        g.fill()
+      }
+      g.beginPath()
+      g.arc(0, 0, r * 0.2, 0, Math.PI * 2)
+      g.arc(0, 0, r * 0.09, 0, Math.PI * 2, true)
+      g.fill()
       break
     }
     case 'stone-flecks': {

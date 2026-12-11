@@ -48,6 +48,10 @@ export const WRAP_IDS = [
   'wrap-kraken',
   'wrap-kraken-hatch',
   'wrap-kraken-eye',
+  'wrap-frieze',
+  'wrap-frieze-trim',
+  'wrap-frieze-pearls',
+  'wrap-frieze-suns',
 ] as const
 export type WrapId = (typeof WRAP_IDS)[number]
 export const isWrap = (id: string): id is WrapId => (WRAP_IDS as readonly string[]).includes(id)
@@ -979,13 +983,62 @@ function kraken(seed: number, density: number, u: number, part: 'body' | 'hatch'
   return out
 }
 
+/* ---------- храмовый фриз ---------- */
+/**
+ * Пояс как на стене буддийского храма: красная лента, по краям чёрные полосы с белыми бусинами,
+ * на ленте жёлтые солнца. Со старшей гранью пояс идёт по «экватору» вокруг неё — крит остаётся
+ * чистым; без неё — вокруг случайной оси (по seed). Части — отдельные слои одного seed и толщины.
+ */
+function frieze(seed: number, u: number, part: 'band' | 'trim' | 'pearls' | 'suns', top?: WrapAnchor): Item[] {
+  const rand = rng(seed)
+  const axis = top ? top.n : randDir(rand)
+  const [b, c] = basis(axis)
+  const W = 0.1 * u
+  const T = 0.032 * u
+  // точка пояса: долгота t, широта lat (радианы от экватора, к старшей грани — плюс)
+  const P = (t: number, lat: number): V3 =>
+    norm(add(mul(add(mul(b, Math.cos(t)), mul(c, Math.sin(t))), Math.cos(lat)), mul(axis, Math.sin(lat))))
+  const N = 360
+  const out: Item[] = []
+  // полоса между широтами lo..hi кусками по 6 шагов
+  const strip = (lo: number, hi: number) => {
+    for (let i = 0; i < N; i += 6) {
+      const ts = Array.from({ length: 7 }, (_, k) => ((i + k) / N) * Math.PI * 2)
+      out.push(item([], [{ pts: [...ts.map((t) => P(t, lo)), ...ts.reverse().map((t) => P(t, hi))], sign: 1 }]))
+    }
+  }
+  if (part === 'band') strip(-W, W)
+  if (part === 'trim') {
+    strip(W, W + T)
+    strip(-W - T, -W)
+  }
+  if (part === 'pearls') {
+    const step = (T * 1.25) / 1
+    const n = Math.round((Math.PI * 2) / step)
+    for (const lat of [W + T / 2, -W - T / 2])
+      for (let i = 0; i < n; i++) {
+        const p = P((i / n) * Math.PI * 2, lat)
+        out.push(item([], [ringAt(p, axis, () => T * 0.3, 1, 12)]))
+      }
+  }
+  if (part === 'suns') {
+    const n = 9
+    const t0 = rand() * Math.PI * 2
+    for (let i = 0; i < n; i++) {
+      const p = P(t0 + (i / n) * Math.PI * 2, 0)
+      out.push(item([], [ringAt(p, axis, () => W * 0.62, 1, 32)]))
+    }
+  }
+  return out
+}
+
 /* ---------- кэш ---------- */
 const cache = new Map<string, Item[]>()
 function geometry(layer: PatternLayer, top?: WrapAnchor): Item[] {
   const d = Math.max(1, Math.round(layer.density))
   const u = layer.width / 0.05
   // «око бездны» встаёт на старшую грань — у каждого кубика своя раскладка
-  const anchor = layer.pattern.startsWith('wrap-kraken') ? top : undefined
+  const anchor = layer.pattern.startsWith('wrap-kraken') || layer.pattern.startsWith('wrap-frieze') ? top : undefined
   const key = `${layer.pattern}|${layer.seed}|${d}|${u}|${layer.rot}|${anchor ? anchor.n.map((x) => x.toFixed(4)).join(',') + (anchor.blank ? 'b' : '') : ''}`
   let items = cache.get(key)
   if (items) return items
@@ -1043,6 +1096,18 @@ function geometry(layer: PatternLayer, top?: WrapAnchor): Item[] {
       break
     case 'wrap-kraken-eye':
       items = kraken(layer.seed, d, u, 'eye', anchor)
+      break
+    case 'wrap-frieze':
+      items = frieze(layer.seed, u, 'band', anchor)
+      break
+    case 'wrap-frieze-trim':
+      items = frieze(layer.seed, u, 'trim', anchor)
+      break
+    case 'wrap-frieze-pearls':
+      items = frieze(layer.seed, u, 'pearls', anchor)
+      break
+    case 'wrap-frieze-suns':
+      items = frieze(layer.seed, u, 'suns', anchor)
       break
     default:
       items = []
