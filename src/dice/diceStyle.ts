@@ -10,6 +10,8 @@
  * кубиков на экране игрока: это его настройка вида, а не свойство броска.
  */
 import { D as DiceObject } from '@3d-dice/dice-box/dist/Dice.js'
+import { applyMetal } from './diceMetal'
+import { applyDesignMaterials } from './design/theme'
 
 export interface DiceStyle {
   body_color: string
@@ -62,6 +64,10 @@ export function hookDiceScene(): void {
         scene = sc as Scene
         if (wanted) void paint(wanted)
       }
+      // материалы темы к этому моменту уже созданы: серебру нужен свой металл
+      if (sc) applyMetal(sc as Parameters<typeof applyMetal>[0])
+      // и темам-дизайнам со стола алхимика — нарисованный атлас
+      if (sc) applyDesignMaterials(sc as Parameters<typeof applyDesignMaterials>[0])
       return original(options, sc)
     }
   }

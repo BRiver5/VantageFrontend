@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <title>Полые кубики — бросок в dice-box</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #1b1a18; }
+      #stage { position: fixed; inset: 0; }
+      #stage canvas { width: 100%; height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+    <!-- Настоящий бросок через dice-box с темой silver: http://localhost:5191/scripts/dice/roll.html?n=1d4+1d6+1d8+1d10+1d12+1d20+1d100 -->
+    <script type="module">
+      import DiceBox from '@3d-dice/dice-box'
+      import { hookDiceScene } from '/src/dice/diceStyle.ts'
+      import { defaultDesign, uid } from '/src/dice/design/types.ts'
+      import { prepareDesignTheme } from '/src/dice/design/theme.ts'
+      hookDiceScene()
+      const q = new URLSearchParams(location.search)
+      let theme = q.get('theme') || 'silver'
+      let color = '#b4b8bf'
+      if (q.has('preset')) {
+        const { PRESETS } = await import('/src/dice/design/presets.ts')
+        const d = PRESETS.find((p) => p.id === q.get('preset')).make()
+        theme = await prepareDesignTheme('preset', d, String(Date.now()))
+        color = d.edge
+      } else if (q.has('design')) {
+        // пробный дизайн: кристаллы, узоры, гравировка
+        const d = defaultDesign()
+        d.finish = q.get('finish') || 'gloss'
+        d.numbers = { ...d.numbers, font: q.get('font') || 'cinzel', system: q.get('system') || 'arabic', paint: { kind: 'solid', color: '#e8c66a' }, engrave: true }
+        d.layers.push({ id: uid(), t: 'pattern', pattern: q.get('pattern') || 'deco-steps', paint: { kind: 'solid', color: '#c9a24a' }, width: 0.05, density: 2, inset: 0.12, rot: 0, seed: 7, mode: 'engrave', blend: 'source-over', opacity: 1 })
+        for (const k of (q.get('crystal') || 'd6,d8').split(',')) if (d.dice[k]) d.dice[k].shape = 'crystal'
+        d.edge = '#c9a24a'
+        theme = await prepareDesignTheme('sample', d, String(Date.now()))
+        color = d.edge
+      }
+      const box = new DiceBox({ offscreen: false, container: '#stage', assetPath: '/assets/', theme, themeColor: color, scale: Number(q.get('scale') || 7), gravity: 1, throwForce: 6, spinForce: 6, settleTimeout: 6000 })
+      await box.init()
+      const res = await box.roll((q.get('n') || '1d4+1d6+1d8+1d10+1d12+1d20').split('+'), { theme, themeColor: color })
+      document.title = 'done ' + res.map((r) => `d${r.sides}=${r.value}`).join(' ')
+      console.log(document.title)
+    </script>
+  </body>
+</html>

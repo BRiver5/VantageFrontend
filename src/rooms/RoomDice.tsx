@@ -141,7 +141,7 @@ export function RoomDiceBridge({ children }: { children: ReactNode }) {
       const animate = fresh && !sawIt && dice.length > 0 && document.visibilityState === 'visible'
       const style = isEngineRoll(p) ? null : p.dice_style
       const done: Promise<void> = animate
-        ? playForcedRoll({ dice, themeColor: style?.body_color }).then(
+        ? playForcedRoll({ dice, themeColor: style?.body_color, designId: style?.design_id || undefined }).then(
             () => undefined,
             () => undefined,
           )

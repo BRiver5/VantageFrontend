@@ -16,6 +16,7 @@ import { useAuth } from '../auth/AuthContext'
 import { FaceCropper, FaceImage } from '../characters/FacePortrait'
 import { formatPortrait, parsePortrait, type FaceCrop } from '../characters/portrait'
 import { initDiceAudio, playDropsForRoll, setDiceVolume } from '../dice/diceSounds'
+import MyDiceSets from '../dice/design/MyDiceSets'
 import { useDeviceSettings } from '../settings/settings'
 import { openSettings } from '../settings/open'
 import { useBothEditions } from '../characters/useNames'
@@ -441,6 +442,7 @@ export default function ProfilePage() {
               ))}
             </ul>
           </div>
+          <MyDiceSets />
           <Volume />
         </section>
       </div>

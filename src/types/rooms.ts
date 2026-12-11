@@ -196,6 +196,7 @@ export interface DiceStyle {
   body_color: string
   accent_color: string
   number_color: string
+  design_id?: string
 }
 
 export interface DiceRollEvent extends RolledDice {

@@ -280,6 +280,21 @@ export default function DiceRoller() {
   colorRef.current = bodyColor
   const materialRef = useRef(material)
   materialRef.current = material
+  // свой набор из конструктора /dice: им катятся все свои броски
+  const designRef = useRef<string>('')
+  designRef.current = prefDice?.design_id || ''
+
+  /** тема и цвет броска: набор из конструктора, если он есть и загрузился, иначе материал */
+  const rollTheme = useCallback(async (box: DiceBoxType, designId: string | undefined, fallbackColor: string) => {
+    if (designId) {
+      const { designRollTheme } = await import('./design/rollTheme')
+      const d = await designRollTheme(designId)
+      const ok = d && (await box.loadTheme(d.theme).then(() => true, () => false))
+      if (d && ok) return { theme: d.theme, themeColor: d.color }
+    }
+    await box.loadTheme(materialRef.current).catch(() => undefined)
+    return { theme: materialRef.current, themeColor: fallbackColor }
+  }, [])
 
   // цвета профиля: цифры и отблеск — у материалов, корпус — цвет каждого броска
   useEffect(() => {
@@ -350,8 +365,7 @@ export default function DiceRoller() {
         setExternalActive(true)
         try {
           await box.updateConfig({ scale: DEFAULT_SCALE })
-          await box.loadTheme(materialRef.current).catch(() => undefined)
-          const results = await box.roll(notation, { theme: materialRef.current, themeColor: colorRef.current })
+          const results = await box.roll(notation, await rollTheme(box, designRef.current, colorRef.current))
           return results.map((r) => r.value)
         } finally {
           // кости задерживаются на сцене, чтобы игрок увидел грани
@@ -362,14 +376,14 @@ export default function DiceRoller() {
           }, 4000)
         }
       }),
-    [ensureBox, clear3DDice],
+    [ensureBox, clear3DDice, rollTheme],
   )
 
   // бросок с заранее известными значениями (комнаты): кубики падают на значения сервера
   const forcedSeed = useRef(0)
   useEffect(
     () =>
-      registerForcedRoller(async ({ dice, themeColor }) => {
+      registerForcedRoller(async ({ dice, themeColor, designId }) => {
         await ensureBox()
         const box = boxRef.current
         if (!box) throw new Error('Кости недоступны')
@@ -391,8 +405,8 @@ export default function DiceRoller() {
           // сколько тел создаст библиотека: d100 — это две кости
           const { armForcedReplay } = await import('./forcedFaces')
           armForcedReplay(dice.reduce((n, d) => n + (d.sides === 100 ? 2 : 1), 0))
-          await box.loadTheme(materialRef.current).catch(() => undefined)
-          const results = await box.roll(notation, { theme: materialRef.current, themeColor: ownColor(materialRef.current) ? colorRef.current : themeColor || colorRef.current })
+          const fallback = ownColor(materialRef.current) ? colorRef.current : themeColor || colorRef.current
+          const results = await box.roll(notation, await rollTheme(box, designId, fallback))
           return results.map((r) => r.value)
         } finally {
           diceClearTimer.current = setTimeout(() => {
@@ -402,7 +416,7 @@ export default function DiceRoller() {
           }, 4000)
         }
       }),
-    [ensureBox, clear3DDice],
+    [ensureBox, clear3DDice, rollTheme],
   )
 
   useEffect(() => () => clearDiceTimer(), [clearDiceTimer])
@@ -465,8 +479,7 @@ export default function DiceRoller() {
     setRevealClash(m)
     try {
       await box.updateConfig({ scale: DEFAULT_SCALE })
-      await box.loadTheme(materialRef.current).catch(() => undefined)
-      const dice = await box.roll('2d20', { theme: materialRef.current, themeColor: colorRef.current }).then(mapRollResults)
+      const dice = await box.roll('2d20', await rollTheme(box, designRef.current, colorRef.current)).then(mapRollResults)
       setRollResults(dice)
       setPhase('reveal')
     } catch (e) {
@@ -496,8 +509,7 @@ export default function DiceRoller() {
     const scale = totalDice <= 10 ? DEFAULT_SCALE : Math.max(3, DEFAULT_SCALE * Math.sqrt(10 / totalDice))
     try {
       await box.updateConfig({ scale })
-      await box.loadTheme(materialRef.current).catch(() => undefined)
-      const dice = await box.roll(active.map((t) => `${pool[t]}d${t}`), { theme: materialRef.current, themeColor: colorRef.current }).then(mapRollResults)
+      const dice = await box.roll(active.map((t) => `${pool[t]}d${t}`), await rollTheme(box, designRef.current, colorRef.current)).then(mapRollResults)
       setRollResults(dice)
       setPhase('reveal')
     } catch (e) {

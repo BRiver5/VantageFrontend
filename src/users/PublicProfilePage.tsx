@@ -32,6 +32,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useBothEditions } from '../characters/useNames'
 import { HeroBanner } from '../pages/CharactersPage'
 import { HbRows } from '../homebrew/rows'
+import PublicDiceSets from '../dice/design/PublicDiceSets'
 import { PostItem, confirmDeletePost } from '../homebrew/posts'
 import { Die, presetName, userDiceColors } from '../dice/DieGlyph'
 import { getDiceMaterial, isMaterial, materialInfo } from '../dice/diceMaterial'
@@ -299,6 +300,7 @@ export default function PublicProfilePage() {
             </p>
           )}
           {look.dice && <DiceSet dice={look.dice} />}
+          <PublicDiceSets nickname={user.nickname} name={user.display_name || undefined} />
           {isMe && !draft && (
             <div className="pv-own">
               <button type="button" className="cmty-btn" onClick={() => setDraft({ ...saved, bio: user.bio })}>

@@ -1,0 +1,1096 @@
+/* ============================================================
+   Стол алхимика — конструктор кубиков (/dice).
+   Стол тёмного ореха в свете свечи; слева кубик в латунном кольце,
+   по центру грань на пергаменте, справа — настройки на коже.
+   Компонент: src/dice/workbench/WorkbenchPage.tsx. Префикс: dw-
+   ============================================================ */
+
+.dw-page {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  flex-direction: column;
+  color: var(--parchment);
+  font-size: 0.86rem;
+  /* стол: тёмные доски, волокна, стыки; свет свечей по краям */
+  background:
+    radial-gradient(ellipse 34% 40% at 6% 92%, rgb(255 150 60 / 0.22), transparent 70%),
+    radial-gradient(ellipse 30% 36% at 97% 8%, rgb(255 160 70 / 0.16), transparent 70%),
+    radial-gradient(ellipse 60% 55% at 50% 48%, rgb(255 180 100 / 0.07), transparent 75%),
+    radial-gradient(ellipse 120% 90% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.7)),
+    repeating-linear-gradient(180deg, transparent 0 186px, rgb(0 0 0 / 0.55) 186px 188px, rgb(255 210 150 / 0.05) 188px 189px, transparent 189px 190px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='700'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0035 0.11' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.025 0 0 0 0 0.01 1.4 0 0 0 -0.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #3a2515, #2a1a0f 55%, #20140b);
+  background-size:
+    auto,
+    auto,
+    auto,
+    auto,
+    auto,
+    700px 700px,
+    auto;
+}
+/* дыхание свечей */
+.dw-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 22% 28% at 4% 96%, rgb(255 170 70 / 0.16), transparent 70%),
+    radial-gradient(ellipse 18% 24% at 99% 4%, rgb(255 170 70 / 0.12), transparent 70%);
+  animation: dw-flicker 5s ease-in-out infinite;
+}
+@keyframes dw-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  23% {
+    opacity: 0.72;
+  }
+  41% {
+    opacity: 0.95;
+  }
+  67% {
+    opacity: 0.78;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dw-page::before {
+    animation: none;
+  }
+}
+.dw-page > * {
+  position: relative;
+}
+
+/* ---------- верх ---------- */
+.dw-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.22);
+  background: linear-gradient(180deg, rgb(20 13 8 / 0.85), rgb(20 13 8 / 0.55));
+}
+.dw-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gold-3);
+  text-decoration: none;
+  padding: 4px 6px;
+}
+.dw-back:hover {
+  color: var(--gold-4);
+}
+.dw-name {
+  flex: 0 1 320px;
+  min-width: 120px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  color: var(--gold-4);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  padding: 2px 4px;
+}
+.dw-name:hover,
+.dw-name:focus {
+  border-bottom-color: rgb(var(--gold-2-rgb) / 0.5);
+  outline: none;
+}
+.dw-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.dw-top-actions > button:not(.dw-icon):not(.dw-link),
+.dw-right button.dw-btn {
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
+  background: rgb(0 0 0 / 0.25);
+  color: var(--parchment);
+  padding: 5px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.dw-top-actions > button:hover:not(:disabled) {
+  border-color: var(--gold-3);
+  color: var(--gold-4);
+}
+.dw-top-actions > button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.dw-top-actions > .dw-primary {
+  background: linear-gradient(180deg, #b48a3a, #7d5c22) !important;
+  border-color: #d9b061 !important;
+  color: #1c1207 !important;
+  font-weight: 600;
+}
+.dw-status {
+  color: var(--gold-3);
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.dw-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.dw-icon:hover:not(:disabled) {
+  background: rgb(var(--gold-2-rgb) / 0.15);
+  color: var(--gold-4);
+}
+.dw-icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.dw-link {
+  border: 0;
+  background: none;
+  padding: 0 2px;
+  color: var(--gold-3);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  font: inherit;
+}
+.dw-link:hover {
+  color: var(--gold-4);
+}
+
+/* ---------- раскладка ---------- */
+.dw-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, 30%) minmax(420px, 1fr) minmax(290px, 330px);
+  gap: 14px;
+  padding: 14px;
+}
+
+/* ---------- слева: кубик ---------- */
+.dw-left {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  align-items: center;
+}
+.dw-orb {
+  position: relative;
+  width: min(100%, 420px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 16px;
+  background: radial-gradient(circle at 50% 42%, rgb(255 190 110 / 0.12), transparent 60%), radial-gradient(circle, #1b120c 0 60%, #0e0906 100%);
+  box-shadow:
+    0 0 0 2px #6e5022,
+    0 0 0 7px #b08a43,
+    0 0 0 9px #5a3f17,
+    0 18px 40px rgb(0 0 0 / 0.6),
+    inset 0 0 40px rgb(0 0 0 / 0.8);
+}
+/* деления астролябии по ободу */
+.dw-orb::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgb(var(--gold-3-rgb) / 0.55) 0 0.6deg, transparent 0.6deg 7.5deg);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 9px), #000 calc(100% - 8px));
+  pointer-events: none;
+}
+.dw-preview-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 50%;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+}
+.dw-preview-canvas:active {
+  cursor: grabbing;
+}
+
+.dw-dice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.dw-dice button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 7px 3px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: rgb(var(--parchment-rgb) / 0.7);
+  cursor: pointer;
+  font-size: 0.75rem;
+}
+.dw-dice button:hover {
+  color: var(--gold-4);
+}
+.dw-dice button.is-on {
+  border-color: rgb(var(--gold-2-rgb) / 0.55);
+  background: rgb(var(--gold-2-rgb) / 0.12);
+  color: var(--gold-4);
+}
+.dw-left-rows {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* переключатель под кубиком (форма) — плашкой, как было */
+.dw-choice {
+  display: inline-flex;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.dw-choice button {
+  border: 0;
+  background: transparent;
+  color: rgb(var(--parchment-rgb) / 0.75);
+  padding: 4px 12px;
+  cursor: pointer;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.dw-choice button + button {
+  border-left: 1px solid rgb(var(--gold-2-rgb) / 0.22);
+}
+.dw-choice button.is-on {
+  background: rgb(var(--gold-2-rgb) / 0.3);
+  color: var(--gold-4);
+}
+
+.dw-mine {
+  width: 100%;
+  max-width: 420px;
+}
+.dw-mine h4,
+.dw-right h4 {
+  margin: 10px 0 4px;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--gold-3-rgb) / 0.7);
+  font-weight: 600;
+}
+.dw-mine ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dw-mine li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.1);
+}
+.dw-mine li button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 2px 0;
+  text-align: left;
+}
+.dw-mine li.is-on button:first-child {
+  color: var(--gold-4);
+}
+.dw-mine em {
+  color: var(--gold-3);
+  font-style: normal;
+  font-size: 0.78rem;
+}
+.dw-set-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+}
+
+/* ---------- центр: грань ---------- */
+.dw-center {
+  display: flex;
+  gap: 10px;
+  min-height: 0;
+}
+.dw-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #3a2716, #24170d);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.25),
+    0 6px 18px rgb(0 0 0 / 0.5);
+  align-self: flex-start;
+}
+.dw-rail button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: rgb(var(--parchment-rgb) / 0.75);
+  cursor: pointer;
+}
+.dw-rail button:hover {
+  color: var(--gold-4);
+  background: rgb(var(--gold-2-rgb) / 0.12);
+}
+.dw-rail button.is-on {
+  color: #1c1207;
+  background: linear-gradient(180deg, #d9b061, #9c7330);
+}
+
+.dw-board-area {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dw-face-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 6px;
+  flex-wrap: wrap;
+}
+.dw-face-head .dw-icon {
+  color: rgb(var(--parchment-rgb) / 0.6);
+}
+.dw-face-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  color: var(--gold-4);
+  min-width: 150px;
+  text-align: center;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+}
+.dw-face-title small {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  color: rgb(var(--parchment-rgb) / 0.45);
+  text-shadow: none;
+}
+.dw-scope {
+  display: inline-flex;
+  gap: 16px;
+  margin-left: auto;
+  padding-right: 6px;
+}
+.dw-scope button {
+  border: 0;
+  background: none;
+  padding: 4px 0 3px;
+  color: rgb(var(--parchment-rgb) / 0.5);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.86rem;
+  border-bottom: 1px solid transparent;
+}
+.dw-scope button:hover {
+  color: var(--parchment);
+}
+.dw-scope button.is-on {
+  color: var(--gold-4);
+  border-bottom-color: rgb(var(--gold-3-rgb) / 0.7);
+}
+
+/* круглая доска в бронзовом ободе */
+.dw-board-slot {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.dw-board {
+  position: relative;
+  width: calc(min(100cqw, 100cqh) - 36px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* своя доска: вертикальные планки темнее стола, пятно света от свечи */
+  background:
+    radial-gradient(circle at 46% 40%, rgb(255 185 100 / 0.24), transparent 55%), radial-gradient(circle, transparent 55%, rgb(0 0 0 / 0.65)),
+    repeating-linear-gradient(90deg, transparent 0 19.7%, rgb(0 0 0 / 0.65) 19.7% 20%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.12 0.004' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0.03 0 0 0 0 0.015 0 0 0 0 0.005 1.5 0 0 0 -0.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E"),
+    linear-gradient(90deg, #2a1a0f, #34210f 30%, #261709 60%, #2f1d10);
+  background-size:
+    auto,
+    auto,
+    auto,
+    520px 520px,
+    auto;
+  box-shadow:
+    0 0 0 2px #24160b,
+    0 0 0 13px #6e4b20,
+    0 0 0 15px #2a1a0c,
+    0 24px 50px rgb(0 0 0 / 0.7),
+    inset 0 0 30px rgb(0 0 0 / 0.75);
+}
+/* металлический отлив обода */
+.dw-board::before {
+  content: '';
+  position: absolute;
+  inset: -13px;
+  border-radius: 50%;
+  background: conic-gradient(from 200deg, #5c3c16, #d9ad5e 12%, #7a5321 26%, #b98a40 40%, #4f3312 55%, #c99a4c 70%, #6d481b 84%, #5c3c16);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 11px), #000 calc(100% - 10px), #000 calc(100% - 1px), transparent);
+  mask: radial-gradient(closest-side, transparent calc(100% - 11px), #000 calc(100% - 10px), #000 calc(100% - 1px), transparent);
+  pointer-events: none;
+}
+/* бисер по внутренней кромке */
+.dw-board::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgb(232 190 110 / 0.55) 0 0.9deg, transparent 0.9deg 4deg);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  pointer-events: none;
+}
+.dw-board .dw-face-wrap {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+/* застёжки по сторонам света */
+.dw-clasp {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #f0c878, #8a5f24 60%, #4b2f0f);
+  box-shadow:
+    0 0 0 2px #24160b,
+    0 3px 6px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+}
+.dw-clasp::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  background: radial-gradient(circle at 35% 35%, #fff0c8, #b27e33 70%);
+  border-radius: 50%;
+}
+.dw-clasp.is-n {
+  left: 50%;
+  top: -7px;
+}
+.dw-clasp.is-s {
+  left: 50%;
+  top: calc(100% + 7px);
+}
+.dw-clasp.is-e {
+  left: calc(100% + 7px);
+  top: 50%;
+}
+.dw-clasp.is-w {
+  left: -7px;
+  top: 50%;
+}
+
+.dw-face-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  touch-action: none;
+}
+.dw-face-wrap canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.dw-face-wrap.is-brush canvas,
+.dw-face-wrap.is-glyph canvas,
+.dw-face-wrap.is-eraser canvas,
+.dw-face-wrap.is-shape canvas {
+  cursor: crosshair;
+}
+
+/* ---------- справа: настройки ----------
+   Тёмная кожа под рукой: строки без рамок, слова вместо кнопок-плашек,
+   тонкие латунные ползунки, краски — круглыми каплями. */
+.dw-right {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  border-radius: 10px;
+  /* старая карта: тёмный картон, двойная позолоченная рамка */
+  background:
+    radial-gradient(ellipse 90% 50% at 50% 0%, rgb(255 190 120 / 0.07), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.75 0 0 0 0 0.5 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #23170f, #170f0a);
+  box-shadow:
+    0 0 0 1px #0d0805,
+    0 0 0 2px rgb(var(--gold-2-rgb) / 0.35),
+    0 18px 40px rgb(0 0 0 / 0.65);
+}
+.dw-right::before,
+.dw-right::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border-radius: 6px;
+}
+.dw-right::before {
+  inset: 7px;
+  border: 1px solid rgb(var(--gold-3-rgb) / 0.45);
+}
+.dw-right::after {
+  inset: 11px;
+  border: 1px solid rgb(var(--gold-3-rgb) / 0.16);
+}
+.dw-right-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 12px 6px 12px 12px;
+  padding: 4px 12px 14px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--gold-2-rgb) / 0.25) transparent;
+}
+.dw-right-scroll > section + section {
+  margin-top: 18px;
+  padding-top: 4px;
+  border-top: 1px solid rgb(var(--parchment-rgb) / 0.07);
+}
+.dw-right h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 10px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--gold-4);
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
+}
+/* заголовок карты: тонкие линии, гаснущие к краям */
+.dw-right h3::before,
+.dw-right h3::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--gold-3-rgb) / 0.4));
+}
+.dw-right h3::after {
+  background: linear-gradient(90deg, rgb(var(--gold-3-rgb) / 0.4), transparent);
+}
+.dw-right h4 {
+  margin: 12px 0 6px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(var(--parchment-rgb) / 0.4);
+}
+.dw-row {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 10px;
+  align-items: center;
+  min-height: 30px;
+  padding: 2px 0;
+}
+.dw-row-label {
+  color: rgb(var(--parchment-rgb) / 0.5);
+  font-size: 0.8rem;
+}
+.dw-row-value {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.dw-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* слова-переключатели вместо плашек */
+.dw-right .dw-choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.dw-right .dw-choice button {
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  color: rgb(var(--parchment-rgb) / 0.5);
+  font: inherit;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dw-right .dw-choice button + button {
+  border-left: 0;
+}
+.dw-right .dw-choice button:hover {
+  color: var(--parchment);
+}
+.dw-right .dw-choice button.is-on {
+  background: none;
+  color: var(--gold-4);
+  border-bottom-color: rgb(var(--gold-3-rgb) / 0.7);
+}
+
+/* ползунок: нить и латунная шляпка */
+.dw-slider {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 110px;
+}
+.dw-slider input {
+  flex: 1;
+  min-width: 60px;
+  height: 18px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.dw-slider input::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, rgb(var(--gold-3-rgb) / 0.75) var(--v), rgb(var(--parchment-rgb) / 0.14) var(--v));
+}
+.dw-slider input::-moz-range-track {
+  height: 2px;
+  background: rgb(var(--parchment-rgb) / 0.14);
+}
+.dw-slider input::-moz-range-progress {
+  height: 2px;
+  background: rgb(var(--gold-3-rgb) / 0.75);
+}
+.dw-slider input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3d58c, #a77b2f 70%);
+  box-shadow:
+    0 0 0 1px #2a1a0c,
+    0 1px 3px rgb(0 0 0 / 0.6);
+}
+.dw-slider input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3d58c, #a77b2f 70%);
+  box-shadow:
+    0 0 0 1px #2a1a0c,
+    0 1px 3px rgb(0 0 0 / 0.6);
+}
+.dw-slider input:focus-visible {
+  outline: none;
+}
+.dw-slider input:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 1px #2a1a0c,
+    0 0 0 4px rgb(var(--gold-3-rgb) / 0.3);
+}
+.dw-slider output {
+  min-width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--parchment-rgb) / 0.45);
+  font-size: 0.75rem;
+}
+
+/* выпадающий список: просто слово с чертой */
+.dw-right select {
+  max-width: 100%;
+  padding: 2px 18px 2px 0;
+  border: 0;
+  border-bottom: 1px solid rgb(var(--parchment-rgb) / 0.18);
+  border-radius: 0;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23bfa874' stroke-width='1.3'/%3E%3C/svg%3E")
+    no-repeat right 2px center;
+  color: var(--parchment);
+  font: inherit;
+  font-size: 0.84rem;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.dw-right select:focus-visible {
+  outline: none;
+  border-bottom-color: var(--gold-3);
+}
+.dw-right option {
+  background: #1b130d;
+}
+
+/* флажок: маленькая латунная клетка */
+.dw-right input[type='checkbox'],
+.dw-left input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  border: 1px solid rgb(var(--gold-3-rgb) / 0.55);
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+}
+.dw-right input[type='checkbox']:checked,
+.dw-left input[type='checkbox']:checked {
+  background: #c9a14f;
+  border-color: #c9a14f;
+}
+.dw-right input[type='checkbox']:checked::after,
+.dw-left input[type='checkbox']:checked::after {
+  content: '';
+  width: 7px;
+  height: 4px;
+  margin-top: -2px;
+  border: solid #1c1207;
+  border-width: 0 0 1.5px 1.5px;
+  transform: rotate(-45deg);
+}
+
+/* краски: капли */
+.dw-right input[type='color'],
+.dw-top input[type='color'] {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.6),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12);
+}
+.dw-right input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.dw-right input[type='color']::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+.dw-right input[type='color']::-moz-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+.dw-paint {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 0 4px;
+}
+.dw-paint-stops {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.dw-swatch {
+  display: inline-grid;
+  border-radius: 50%;
+  outline: 1px solid transparent;
+  outline-offset: 2px;
+}
+.dw-swatch.is-on {
+  outline-color: rgb(var(--gold-3-rgb) / 0.8);
+}
+.dw-pigments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.dw-pigments button {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.55),
+    inset 0 -2px 3px rgb(0 0 0 / 0.25);
+  transition: transform 0.1s;
+}
+.dw-pigments button:hover {
+  transform: scale(1.2);
+}
+.dw-pigments button.is-on {
+  box-shadow:
+    0 0 0 1px #1b130d,
+    0 0 0 2px rgb(var(--gold-3-rgb) / 0.9);
+}
+
+/* проба кисти */
+.dw-proof {
+  display: block;
+  filter: saturate(0.9);
+  width: 100%;
+  height: 64px;
+  margin: 0 0 10px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
+}
+
+/* фигуры: силуэты без плиток */
+.dw-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+  gap: 2px;
+  padding: 2px 0 10px;
+}
+.dw-grid button {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}
+.dw-grid button:hover {
+  background: rgb(var(--parchment-rgb) / 0.05);
+}
+.dw-grid button.is-on {
+  background: rgb(var(--gold-2-rgb) / 0.1);
+}
+
+/* узоры: образцы и подписи */
+.dw-patterns section + section {
+  margin-top: 2px;
+}
+.dw-pattern-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 4px 6px;
+}
+.dw-pattern-list button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 2px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: rgb(var(--parchment-rgb) / 0.6);
+  font-size: 0.7rem;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+.dw-pattern-list button:hover {
+  color: var(--parchment);
+  background: rgb(var(--parchment-rgb) / 0.04);
+}
+
+/* шрифты: строки, образец крупно */
+.dw-fonts {
+  display: flex;
+  flex-direction: column;
+  max-height: 300px;
+  overflow: auto;
+  margin: 4px 0 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--gold-2-rgb) / 0.25) transparent;
+}
+.dw-fonts button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 2px;
+  border: 0;
+  border-bottom: 1px solid rgb(var(--parchment-rgb) / 0.06);
+  background: none;
+  color: rgb(var(--parchment-rgb) / 0.75);
+  text-align: left;
+  cursor: pointer;
+}
+.dw-fonts button:hover {
+  color: var(--parchment);
+}
+.dw-fonts button.is-on {
+  color: var(--gold-4);
+}
+.dw-font-sample {
+  white-space: nowrap;
+  line-height: 1.2;
+  overflow: hidden;
+}
+.dw-font-name {
+  flex: none;
+  font-size: 0.7rem;
+  color: rgb(var(--parchment-rgb) / 0.38);
+}
+.dw-fonts button.is-on .dw-font-name {
+  color: rgb(var(--gold-3-rgb) / 0.8);
+}
+
+/* слои: строки, действия — при наведении */
+.dw-layers ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dw-layers li {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-height: 28px;
+  padding: 0 0 0 2px;
+  border-radius: 3px;
+}
+.dw-layers li:hover {
+  background: rgb(var(--parchment-rgb) / 0.04);
+}
+.dw-layers li.is-on {
+  background: rgb(var(--gold-2-rgb) / 0.1);
+}
+.dw-layer-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: rgb(var(--parchment-rgb) / 0.8);
+  font: inherit;
+  font-size: 0.84rem;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.dw-layers li.is-on .dw-layer-name {
+  color: var(--gold-4);
+}
+.dw-layer-name em {
+  color: rgb(var(--parchment-rgb) / 0.4);
+  font-style: normal;
+  font-size: 0.74rem;
+}
+.dw-layer-swatch {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(var(--parchment-rgb) / 0.25);
+}
+.dw-layers .dw-icon {
+  width: 24px;
+  height: 24px;
+  color: rgb(var(--parchment-rgb) / 0.5);
+  opacity: 0;
+}
+.dw-layers li:hover .dw-icon,
+.dw-layers li.is-on .dw-icon,
+.dw-layers .dw-icon:focus-visible {
+  opacity: 1;
+}
+.dw-right .dw-link {
+  font-size: 0.8rem;
+}
+
+/* ---------- узкие экраны: друг под другом ---------- */
+@media (max-width: 1100px) {
+  .dw-page {
+    overflow: auto;
+  }
+  .dw-main {
+    grid-template-columns: 1fr;
+  }
+  .dw-orb {
+    width: min(100%, 340px);
+  }
+  .dw-center {
+    min-height: 70vh;
+  }
+  .dw-top {
+    flex-wrap: wrap;
+  }
+}
+
+/* широкая строка: подпись сверху, поле во всю ширину */
+.dw-row.is-wide {
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding-top: 6px;
+}
+.dw-row.is-wide .dw-paint .dw-choice {
+  margin-bottom: 2px;
+}
+
+.dw-mine-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  font-size: 0.78rem;
+  color: rgb(var(--parchment-rgb) / 0.55);
+}
+.dw-mine-actions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
