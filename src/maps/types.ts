@@ -89,6 +89,21 @@ export interface MapObject {
   /** качается на ветру */
   sway?: boolean
   shadow?: 'auto' | 'none'
+  /** объект светит сам (факел, лампа): свет — его свойство, ходит и пропадает вместе с ним */
+  light?: ObjectLight | null
+}
+
+/** Свет объекта: центр — сам объект, этаж — его этаж */
+export interface ObjectLight {
+  enabled: boolean
+  bright_ft: number
+  dim_ft: number
+  color?: string | null
+  /** дрожит, как огонь */
+  flicker: boolean
+  animation?: LightAnimation
+  /** высота огня над полом, фт */
+  elevation_ft?: number
 }
 
 /** Действие на объекте: «Открыть», «Обыскать», «Потянуть рычаг». Игроку — без check и сценария */

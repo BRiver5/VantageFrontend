@@ -18,6 +18,9 @@ const BIOME_PREFIX: Record<TextureUse, string[]> = {
 }
 const LIB_KINDS: Record<TextureUse, string[]> = { path: ['terrain', 'wall_texture'], span: ['wall_texture'], wall: ['wall_texture'], ground: ['terrain', 'material'], decor: ['decor'] }
 
+/** полоса стены, а не заглушка торца («…_end»): заметно длиннее, чем высота */
+export const isStrip = (a: Pick<Asset, 'width_px' | 'height_px'>) => !a.width_px || !a.height_px || a.width_px / a.height_px >= 3.5
+
 /** у пути выбрана текстура земли (не полоса): рисуется кистью в земле, есть «Ширина края» */
 export const groundTexture = (key: string | null | undefined): boolean => !!key && /^(terrain|patterns|materials)\//.test(key)
 
@@ -44,7 +47,9 @@ export function useTextureOptions(use: TextureUse, biome: BiomeSet | null, activ
     let live = true
     const t = setTimeout(() => {
       const kinds = LIB_KINDS[use]
-      void Promise.all(kinds.map((kind) => searchAssets({ kind, q, limit: 60 }))).then((rs) => live && setLib(rs.flatMap((r) => r.items)))
+      // стены без поиска — из «Стены / …» (иначе первыми идут линии и заборы), и только полосы, без торцевых заглушек
+      const reqs = use === 'wall' && !q ? [searchAssets({ kind: 'wall_texture', category: 'Стены', limit: 120 })] : kinds.map((kind) => searchAssets({ kind, q, limit: 60 }))
+      void Promise.all(reqs).then((rs) => live && setLib(rs.flatMap((r) => r.items).filter((a) => use !== 'wall' || isStrip(a))))
     }, 250)
     return () => {
       live = false

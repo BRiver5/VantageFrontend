@@ -1,9 +1,9 @@
 /**
- * Пол помещения — всплывашка по ПКМ внутри замкнутой стены с флагом «Помещение»: быстрые подборки
+ * Пол пространства — всплывашка из колеса пространства (ПКМ внутри замкнутых стен): быстрые подборки
  * (доски, паркет, камень, плитка, пещера), поиск по текстурам земли, размер плитки, «без пола».
- * Время и погода (обычное ПКМ-меню) — ссылкой снизу.
+ * Назад к колесу пространства — ссылкой снизу.
  */
-import { Sun } from 'lucide-react'
+import { CircleDot } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { assetThumb, assetTitle, searchAssets, type Asset } from '../maps/assets'
 import { DockSlider } from './dockParts'
@@ -17,7 +17,7 @@ type Props = {
   onPick: (v: string | null) => void
   onTile: (v: number) => void
   onClose: () => void
-  /** открыть обычное меню времени и погоды */
+  /** вернуться к колесу пространства */
   onRadial: () => void
 }
 
@@ -54,7 +54,15 @@ export function FloorPicker({ at, value, tile, onPick, onTile, onClose, onRadial
         <header>
           <h2>Пол помещения</h2>
         </header>
-        <input className="se-search" type="search" value={q} placeholder="Поиск текстуры" aria-label="Поиск текстуры пола" onChange={(e) => setQ(e.target.value)} autoFocus />
+        <input
+          className="se-search"
+          type="search"
+          value={q}
+          placeholder="Поиск текстуры"
+          aria-label="Поиск текстуры пола"
+          onChange={(e) => setQ(e.target.value)}
+          autoFocus
+        />
         <div className="se-chips">
           {QUICK.map((x) => (
             <button key={x} type="button" className={`se-chip${q === x ? ' is-on' : ''}`} onClick={() => setQ(x)}>
@@ -67,7 +75,15 @@ export function FloorPicker({ at, value, tile, onPick, onTile, onClose, onRadial
             <span className="se-tex-none" />
           </button>
           {list.map((a) => (
-            <button key={a.id} type="button" role="radio" aria-checked={a.id === value} className={`se-tile${a.id === value ? ' is-on' : ''}`} title={assetTitle(a)} onClick={() => onPick(a.id)}>
+            <button
+              key={a.id}
+              type="button"
+              role="radio"
+              aria-checked={a.id === value}
+              className={`se-tile${a.id === value ? ' is-on' : ''}`}
+              title={assetTitle(a)}
+              onClick={() => onPick(a.id)}
+            >
               <img src={assetThumb(a)} alt="" loading="lazy" />
             </button>
           ))}
@@ -76,7 +92,7 @@ export function FloorPicker({ at, value, tile, onPick, onTile, onClose, onRadial
         </div>
         <DockSlider label="Плитка" value={tile} min={32} max={1024} step={8} onChange={onTile} show={(v) => `${v}px`} />
         <button type="button" className="se-floor-radial" onClick={onRadial}>
-          <Sun aria-hidden="true" /> Время и погода…
+          <CircleDot aria-hidden="true" /> Назад к пространству
         </button>
       </section>
     </>

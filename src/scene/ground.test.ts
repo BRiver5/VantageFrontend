@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blurField } from './ground'
+import { blurField, halfWidths, pathField, resample } from './ground'
 
 describe('blurField', () => {
   it('сохраняет сумму и размывает точку симметрично', () => {
@@ -20,5 +20,26 @@ describe('blurField', () => {
     for (let y = 0; y < w; y++) src[y * w] = 1 // левый столбец
     const out = blurField(src, w, w, 2, true)
     expect(out[3 * w + 1]).toBeCloseTo(out[3 * w + w - 1], 6)
+  })
+})
+
+describe('поле пути', () => {
+  const stroke = { poly: [{ x: 0, y: 50 }, { x: 400, y: 50 }], closed: false, width: 40, soft: 8 }
+  it('середина — 1, номинальный край ≈ 0,5, снаружи — 0', () => {
+    const f = pathField([stroke], 100, 25, 0.25)
+    const at = (x: number, y: number) => f[Math.floor(y * 0.25) * 100 + Math.floor(x * 0.25)]
+    expect(at(200, 50)).toBe(1)
+    expect(at(200, 90)).toBe(0)
+    expect(at(200, 2)).toBe(0)
+    // у оси грунт, в 30 px — уже трава
+    expect(at(200, 34)).toBeGreaterThan(0.3)
+  })
+  it('концы сужаются', () => {
+    const pts = resample(stroke.poly, 10)
+    const hw = halfWidths(pts, false, 40)
+    expect(hw[0]).toBeLessThan(hw[Math.floor(hw.length / 2)] * 0.7)
+    expect(hw[hw.length - 1]).toBeLessThan(hw[Math.floor(hw.length / 2)] * 0.7)
+    // замкнутый — без сужения
+    expect(Math.min(...halfWidths(pts, true, 40))).toBeGreaterThan(20 * 0.8)
   })
 })

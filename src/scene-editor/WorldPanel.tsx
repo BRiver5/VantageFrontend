@@ -1,6 +1,7 @@
 /** Мир: биом (с подменой ассетов по ключу), земля и мировой свет, ветер, тени. */
 import { useEffect, useState } from 'react'
 import { listBiomes, loadBiome, type BiomeInfo, type BiomeSet } from '../scene/biome'
+import { DEFAULT_WIND_ANGLE } from '../scene/sway'
 import type { MapScene, SceneWorld } from '../scene/types'
 import { Color, Range } from './fields'
 import { TexturePicker } from './TexturePicker'
@@ -57,8 +58,22 @@ export function WorldPanel({ scene, biome, onScene, onBiome, flash }: Props) {
       {!list.length && <p className="se-hint">Паки биомов не найдены в библиотеке</p>}
 
       <h4 className="se-h">Земля</h4>
-      <TexturePicker use="ground" label="Текстура" value={scene.ground.base ?? biome?.ground} biome={biome} onChange={(v) => onScene((s) => ({ ...s, ground: { ...s.ground, base: v } }))} />
-      <Range label="Размер плитки" value={scene.ground.tile_px} min={64} max={4096} step={16} unit="px" onChange={(v) => onScene((s) => ({ ...s, ground: { ...s.ground, tile_px: v } }))} />
+      <TexturePicker
+        use="ground"
+        label="Текстура"
+        value={scene.ground.base ?? biome?.ground}
+        biome={biome}
+        onChange={(v) => onScene((s) => ({ ...s, ground: { ...s.ground, base: v } }))}
+      />
+      <Range
+        label="Размер плитки"
+        value={scene.ground.tile_px}
+        min={64}
+        max={4096}
+        step={16}
+        unit="px"
+        onChange={(v) => onScene((s) => ({ ...s, ground: { ...s.ground, tile_px: v } }))}
+      />
       <Color label="Оттенок" value={scene.ground.tint} onChange={(v) => onScene((s) => ({ ...s, ground: { ...s.ground, tint: v } }))} />
 
       <h4 className="se-h">Свет мира</h4>
@@ -70,6 +85,7 @@ export function WorldPanel({ scene, biome, onScene, onBiome, flash }: Props) {
       <Range label="Угол теней" value={w.shadow_angle} min={0} max={360} step={5} unit="°" onChange={(v) => setWorld({ shadow_angle: v })} />
       <Range label="Длина теней" value={w.shadow_length} min={0} max={3} step={0.05} onChange={(v) => setWorld({ shadow_length: v })} />
       <Range label="Ветер" value={w.wind_strength} min={0} max={2} step={0.05} onChange={(v) => setWorld({ wind_strength: v })} />
+      <Range label="Куда дует" value={w.wind_angle ?? DEFAULT_WIND_ANGLE} min={0} max={360} step={5} unit="°" onChange={(v) => setWorld({ wind_angle: v })} />
     </div>
   )
 }

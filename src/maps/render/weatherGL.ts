@@ -255,7 +255,7 @@ export class WeatherGL {
 
   /** маска — только когда поменялись крыши, зоны или сетка (не при каждом шаге жетона) */
   private syncMask(m: BattleMap, rect: { x: number; y: number; w: number; h: number }) {
-    const key = [m.layers, m.zones, m.weather_masks, m.grid]
+    const key = [m.layers, m.zones, m.weather_masks, m.grid, m.scene?.interiors]
     if (this.mask && key.every((k, i) => k === this.maskKey[i])) return
     this.maskKey = key
     const gl = this.gl!

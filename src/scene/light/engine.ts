@@ -16,6 +16,8 @@ import { animationOf, DARK_FROM, DIM_FROM, lightActive, lightFrame, seedOf, type
 import type { MapViewer } from '../../maps/render/types'
 import { blockersAt, eyeHeight, lineBlocked, occludersOf, type Occluder, type OccluderKind } from './occluders'
 import { visibilityPolygon, type Seg } from './visibility'
+import { interiorRank } from '../interiors'
+import { allLights } from '../../maps/objectLight'
 
 /** дальность обзора жетона, px: дальше — граница экрана всё равно */
 export const SIGHT_RANGE = 3000
@@ -68,7 +70,7 @@ export function litSources(m: BattleMap, d: number, pos: ReadonlyMap<string, Pt>
   const ppf = pxPerFt(m.grid)
   const occ = occludersOf(m)
   const out: Lit[] = []
-  for (const l of m.lights) {
+  for (const l of allLights(m)) {
     if (!lightActive(l, d)) continue
     const at = lightOrigin(m, l, pos)
     if (!at) continue
@@ -113,7 +115,8 @@ export function levelAt(m: BattleMap, srcs: readonly Lit[], p: Pt, z: number, d:
   const occ = occludersOf(m)
   const zz = z + 2.5
   if (srcs.some((s) => s.negative && covers(s, p, occ, zz))) return 0
-  let level = ambientRank(m.ambient?.level, d)
+  // в помещении окружение не ярче света снаружи сквозь окна (interior_rank сервера)
+  let level = Math.min(ambientRank(m.ambient?.level, d), interiorRank(m.scene, p)) as 0 | 1 | 2
   for (const s of srcs) {
     if (s.negative || level === 2) continue
     if (covers(s, p, occ, zz)) level = Math.max(level, Math.hypot(p.x - s.at.x, p.y - s.at.y) <= s.rb0 + 1e-6 ? 2 : 1) as 0 | 1 | 2

@@ -68,7 +68,7 @@ export interface SceneEditOverlay {
   points: { p: Pt; hot?: boolean }[]
   handles: { from: Pt; to: Pt }[]
   /** рамки выбранных объектов (повёрнутые): центр, размер, угол в градусах */
-  frames: { x: number; y: number; w: number; h: number; rotation: number; rotate?: { handle: Pt; base: Pt } }[]
+  frames: { x: number; y: number; w: number; h: number; rotation: number; rotate?: { handle: Pt; base: Pt }; corners?: Pt[] }[]
   /** куда встанет кисть / объект под курсором */
   cursor?: { p: Pt; r: number } | null
   /** точки пересечения стен (ромбики) */
@@ -77,6 +77,14 @@ export interface SceneEditOverlay {
   danger?: { polys: Pt[][]; width: number } | null
   /** вырезанные куски: пунктир и плюс «вернуть» */
   cuts?: { polys: Pt[][]; plus: Pt; hot?: boolean }[]
+  /** помещения: штриховка и контур; hot — выбранное или под курсором */
+  areas?: { poly: Pt[]; hot?: boolean }[]
+  /** режим «Рельеф»: белые контуры уровней (отрезки x0,y0,x1,y1) и метки с высотой в футах */
+  relief?: { segs: Float32Array; labels: { x: number; y: number; h: number }[] } | null
+  /** призрак ставимого объекта под курсором: картинка, центр, размер, угол в градусах */
+  ghost?: { url: string; x: number; y: number; w: number; h: number; rotation: number } | null
+  /** белый контур по силуэту объекта (открыто его колесо) */
+  outline?: { url: string; x: number; y: number; w: number; h: number; rotation: number; flip?: boolean } | null
 }
 
 export interface MapViewer {
@@ -90,6 +98,8 @@ export interface MapViewer {
 export interface MapCanvasHandle {
   /** экран → карта */
   toMap: (clientX: number, clientY: number) => Pt
+  /** карта → экран (clientX/clientY) */
+  toClient: (p: Pt) => Pt
   centerOn: (p: Pt) => void
   ping: (p: Pt, color?: string, kind?: PingKind) => void
   /** плавно перевести камеру в точку; zoom — масштаб камеры (как у мастера) */

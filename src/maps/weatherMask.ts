@@ -77,7 +77,17 @@ function addShape(out: WeatherMasks, shape: MapZone['shape'], map: BattleMap) {
 }
 
 export function buildWeatherMasks(map: BattleMap): WeatherMasks {
-  const out: WeatherMasks = { rects: [], polys: [], circles: [], cells: new Set(), cellPx: map.grid.cell_px, kind: map.grid.kind, ox: map.grid.offset_x, oy: map.grid.offset_y, empty: true }
+  const out: WeatherMasks = {
+    rects: [],
+    polys: [],
+    circles: [],
+    cells: new Set(),
+    cellPx: map.grid.cell_px,
+    kind: map.grid.kind,
+    ox: map.grid.offset_x,
+    oy: map.grid.offset_y,
+    empty: true,
+  }
   for (const l of map.layers) {
     if (l.kind !== 'roof' || l.w <= 0 || l.h <= 0) continue
     const a = ((l.rotation ?? 0) * Math.PI) / 180
@@ -85,6 +95,9 @@ export function buildWeatherMasks(map: BattleMap): WeatherMasks {
   }
   for (const z of map.zones) if (z.no_weather && z.enabled !== false) addShape(out, z.shape, map)
   for (const s of map.weather_masks ?? []) addShape(out, s, map)
+  // помещения сцены под крышей: дождь и снег внутрь не попадают
+  for (const r of map.scene?.interiors ?? [])
+    if (r.points.length > 2 && r.roof !== false) addShape(out, { kind: 'polygon', points: r.points } as MapZone['shape'], map)
   out.empty = !out.rects.length && !out.polys.length && !out.circles.length && !out.cells.size
   return out
 }

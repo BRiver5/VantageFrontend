@@ -73,4 +73,20 @@ describe('пресеты россыпи', () => {
     const trees = all.filter((o) => o.biome_key?.startsWith('objects/trees')).length
     expect(trees).toBeLessThan(first.filter((o) => o.biome_key?.startsWith('objects/trees')).length * 4 + 4)
   })
+
+  it('валуны: крупный камень библиотеки, мелкие кучкой вокруг', () => {
+    seed = 9
+    const withRocks = { assets: { ...biome.assets, 'lib/boulder_stone_36': asset('B', 2.4), 'lib/rock_dirt_05': asset('m', 0.9) } } as unknown as BiomeSet
+    const boulders = PRESETS.find((p) => p.id === 'boulders')!
+    const out = scatterPreset({ x: 0, y: 0 }, 500, boulders, withRocks, [], 70, 1, rnd)
+    const big = out.filter((o) => o.biome_key?.startsWith('lib/boulder'))
+    const small = out.filter((o) => /rock/.test(o.biome_key ?? ''))
+    expect(big.length).toBeGreaterThan(0)
+    expect(small.length).toBeGreaterThan(0)
+    // каждый мелкий камень — у какого-нибудь валуна
+    for (const o of small) expect(Math.min(...big.map((b) => Math.hypot(b.x - o.x, b.y - o.y)))).toBeLessThan(70 * 2.4 * 1.6 * 2.2)
+    // повторный мазок досыпает только недостающее
+    const again = scatterPreset({ x: 0, y: 0 }, 500, boulders, withRocks, out, 70, 1, rnd)
+    expect(again.filter((o) => o.biome_key?.startsWith('lib/boulder')).length).toBeLessThanOrEqual(1)
+  })
 })

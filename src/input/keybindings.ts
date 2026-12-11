@@ -69,6 +69,8 @@ export const ACTIONS = [
   { id: 'map.tool.wall', label: 'Инструмент: стена', category: 'scene-editor', defaults: ['W'] },
   { id: 'map.tool.path', label: 'Инструмент: путь, мост, лестница', category: 'scene-editor', defaults: ['P'] },
   { id: 'map.tool.relief', label: 'Инструмент: рельеф (кисть высот, утёсы)', category: 'scene-editor', defaults: ['U'] },
+  { id: 'map.tool.water', label: 'Инструмент: вода (кисть озёр и рек)', category: 'scene-editor', defaults: ['G'] },
+  { id: 'map.tool.room', label: 'Инструмент: помещения (клик внутри стен)', category: 'scene-editor', defaults: ['F'] },
   { id: 'map.tool.world', label: 'Инструмент: мир и биом', category: 'scene-editor', defaults: ['B'] },
   { id: 'map.tool.door', label: 'Инструмент: дверь', category: 'scene-editor', defaults: ['D'] },
   { id: 'map.tool.window', label: 'Инструмент: окно', category: 'scene-editor', defaults: ['N'] },

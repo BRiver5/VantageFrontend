@@ -63,9 +63,11 @@ describe('sceneOps', () => {
   it('россыпь', () => {
     let i = 0
     const seq = [0.1, 0.5, 0.2, 0.9, 0.3, 0.4]
-    const out = scatter({ x: 100, y: 100 }, 50, 2, [['objects/tree_1', asset('t')]], 70, () => seq[i++ % seq.length])
+    const out = scatter({ x: 100, y: 100 }, 300, 2, [['objects/tree_1', asset('t')]], 70, () => seq[i++ % seq.length])
     expect(out).toHaveLength(2)
-    for (const o of out) expect(Math.hypot(o.x - 100, o.y - 100)).toBeLessThanOrEqual(51)
+    for (const o of out) expect(Math.hypot(o.x - 100, o.y - 100)).toBeLessThanOrEqual(301)
+    // повторный мазок по тому же месту: уже стоят два — больше не ставит
+    expect(scatter({ x: 100, y: 100 }, 300, 2, [['objects/tree_1', asset('t')]], 70, () => seq[i++ % seq.length], null, out)).toHaveLength(0)
     expect(out[0]).toMatchObject({ biome_key: 'objects/tree_1', sway: true, w: 140 })
   })
 

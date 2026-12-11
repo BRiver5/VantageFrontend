@@ -36,13 +36,13 @@ describe('дорога через рельеф', () => {
     expect(c.map((x) => x.kind)).toEqual(['stairs', 'stairs'])
   })
 
-  it('спуск к югу — лестница длиной со стенку на нижней стороне', () => {
+  it('спуск к югу — лестница по уступу на высокой стороне', () => {
     const f = reliefField([st(0, 200, 1000, 200, 200, 20)], 1000, 1000, 4)
     const [s] = crossings([{ x: 500, y: 100 }, { x: 500, y: 900 }], f, opts)
     expect(s.kind).toBe('stairs')
-    // край на y=400 (s = 300), стенка 20 фт × 7 px = 140 px ниже
-    expect(s.d1 - 300).toBeGreaterThan(120)
-    expect(300 - s.d0).toBeLessThan(40)
+    // край на y=400 (s = 300); уступ 20 фт: 20 × 7 × 0.25 = 35 px, у южного края × 1.25, плюс запас
+    expect(300 - s.d0).toBeGreaterThan(45)
+    expect(s.d1 - 300).toBeLessThan(40)
   })
 
   it('ровная дорога — ничего', () => {

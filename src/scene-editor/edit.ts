@@ -3,6 +3,7 @@ import { assetImage, assetTitle, type Asset } from '../maps/assets'
 import { cellCenter, cellOf, dist, pointInPolygon } from '../maps/geometry'
 import { gridSize, isHex } from '../maps/hex'
 import type { BattleMap, MapObject, MapToken, Pt } from '../maps/types'
+import { isPlant } from '../scene/sway'
 import { uid } from './batch'
 import { segDist, zonePoly } from './geometry'
 import type { Brush, Tool } from './types'
@@ -27,9 +28,16 @@ export const hitAt = (map: BattleMap, p: Pt): string | null => {
   if (t) return t.id
   const it = map.items.find((x) => !x.locked && !x.carried_by && dist(x, p) < near)
   if (it) return it.id
-  const o = [...map.objects].sort((a, b) => a.z - b.z || a.y - b.y).reverse().find((x) => !x.locked && objectHit(x, p))
+  const o = [...map.objects]
+    .sort((a, b) => a.z - b.z || a.y - b.y)
+    .reverse()
+    .find((x) => !x.locked && objectHit(x, p))
   if (o) return o.id
-  const w = map.walls.filter((x) => !x.locked).map((x) => ({ x, d: segDist(p, x.a, x.b) })).filter((x) => x.d < near * 0.6).sort((a, b) => a.d - b.d)[0]
+  const w = map.walls
+    .filter((x) => !x.locked)
+    .map((x) => ({ x, d: segDist(p, x.a, x.b) }))
+    .filter((x) => x.d < near * 0.6)
+    .sort((a, b) => a.d - b.d)[0]
   if (w) return w.x.id
   const z = [...map.zones].reverse().find((x) => !x.locked && pointInPolygon(p, zonePoly(x, map)))
   return z?.id ?? null
@@ -54,7 +62,27 @@ export const assetPlacement = (g: Grid, a: Asset, p: Pt): { apply: (m: BattleMap
   if (a.kind === 'map_background') {
     const ratio = (a.height_px ?? 1) / (a.width_px ?? 1)
     const W = gridSize(g).w
-    return { apply: (m) => ({ ...m, layers: [...m.layers.filter((l) => l.kind !== 'background'), { id: uid('bg'), asset_id: a.id, image_url: url, x: g.offset_x, y: g.offset_y, w: W, h: Math.round(W * ratio), rotation: 0, z: 0, kind: 'background', opacity: 1 }] }) }
+    return {
+      apply: (m) => ({
+        ...m,
+        layers: [
+          ...m.layers.filter((l) => l.kind !== 'background'),
+          {
+            id: uid('bg'),
+            asset_id: a.id,
+            image_url: url,
+            x: g.offset_x,
+            y: g.offset_y,
+            w: W,
+            h: Math.round(W * ratio),
+            rotation: 0,
+            z: 0,
+            kind: 'background',
+            opacity: 1,
+          },
+        ],
+      }),
+    }
   }
   if (a.kind === 'terrain') {
     // плитка пола — квадрат клетки (на шестиугольниках — квадрат cell_px вокруг центра)
@@ -62,11 +90,34 @@ export const assetPlacement = (g: Grid, a: Asset, p: Pt): { apply: (m: BattleMap
     const cc = cellCenter(g, c, r)
     const x = cc.x - g.cell_px / 2
     const y = cc.y - g.cell_px / 2
-    return { apply: (m) => ({ ...m, layers: [...m.layers.filter((l) => !(l.kind === 'floor' && l.x === x && l.y === y)), { id: uid('fl'), asset_id: a.id, image_url: url, x, y, w: g.cell_px, h: g.cell_px, rotation: 0, z: 1, kind: 'floor', opacity: 1 }] }) }
+    return {
+      apply: (m) => ({
+        ...m,
+        layers: [
+          ...m.layers.filter((l) => !(l.kind === 'floor' && l.x === x && l.y === y)),
+          { id: uid('fl'), asset_id: a.id, image_url: url, x, y, w: g.cell_px, h: g.cell_px, rotation: 0, z: 1, kind: 'floor', opacity: 1 },
+        ],
+      }),
+    }
   }
   if (a.kind === 'token') {
     const at = snapCell(g, p, w, w)
-    const t: MapToken = { id: uid('t'), asset_id: a.id, image_url: url, label: assetTitle(a), x: at.x, y: at.y, elevation_ft: 0, size: w, rotation: 0, vision_mode: 'normal', senses: {}, flying: false, hidden: true, side: 'enemies' }
+    const t: MapToken = {
+      id: uid('t'),
+      asset_id: a.id,
+      image_url: url,
+      label: assetTitle(a),
+      x: at.x,
+      y: at.y,
+      elevation_ft: 0,
+      size: w,
+      rotation: 0,
+      vision_mode: 'normal',
+      senses: {},
+      flying: false,
+      hidden: true,
+      side: 'enemies',
+    }
     return { apply: (m) => ({ ...m, tokens: [...m.tokens, t] }), select: t.id }
   }
   const at = snapCell(g, p, w, h)
@@ -92,13 +143,19 @@ export const assetPlacement = (g: Grid, a: Asset, p: Pt): { apply: (m: BattleMap
     container: false,
     interactions: [],
     hidden: false,
+    sway: isPlant(`${a.title.en ?? ''} ${a.title.ru ?? ''} ${a.category}`),
   }
   return { apply: (m) => ({ ...m, objects: [...m.objects, o] }), select: o.id }
 }
 
 /** кисть рельефа по клетке key */
 export const paintTerrain = (m: BattleMap, key: string, brush: Brush, add: boolean): BattleMap => {
-  const tr = { elevation: { ...(m.terrain?.elevation ?? {}) }, difficult: [...(m.terrain?.difficult ?? [])], water: [...(m.terrain?.water ?? [])], climbable: [...(m.terrain?.climbable ?? [])] }
+  const tr = {
+    elevation: { ...(m.terrain?.elevation ?? {}) },
+    difficult: [...(m.terrain?.difficult ?? [])],
+    water: [...(m.terrain?.water ?? [])],
+    climbable: [...(m.terrain?.climbable ?? [])],
+  }
   if (brush === 'up' || brush === 'down') {
     const v = (tr.elevation[key] ?? 0) + (brush === 'up' ? 5 : -5)
     if (v === 0) delete tr.elevation[key]
@@ -119,7 +176,10 @@ export const dragTo = (m: BattleMap, g: Grid, d: { id: string; kind: 'token' | '
     return { ...m, tokens: m.tokens.map((t) => (t.id === d.id ? { ...t, ...(free ? raw : snapCell(g, p, t.size, t.size)) } : t)) }
   }
   if (d.kind === 'object') {
-    return { ...m, objects: m.objects.map((o) => (o.id === d.id ? { ...o, ...(free ? raw : snapCell(g, p, Math.round(o.w / g.cell_px), Math.round(o.h / g.cell_px))) } : o)) }
+    return {
+      ...m,
+      objects: m.objects.map((o) => (o.id === d.id ? { ...o, ...(free ? raw : snapCell(g, p, Math.round(o.w / g.cell_px), Math.round(o.h / g.cell_px))) } : o)),
+    }
   }
   if (d.kind === 'item') return { ...m, items: m.items.map((i) => (i.id === d.id ? { ...i, ...raw } : i)) }
   return { ...m, lights: m.lights.map((l) => (l.id === d.id ? { ...l, ...raw } : l)) }
@@ -143,13 +203,17 @@ export const toolTip = (tool: Tool, mode?: string) =>
           ? 'Клики — углы зоны, Enter — замкнуть; один клик и Enter — круг 10 фт.'
           : tool === 'relief'
             ? 'Ведите кистью — новый ярус или высота из панели снизу; Shift — стереть (до 0); [ ] — размер кисти'
-          : tool === 'rules'
-            ? 'Ведите по клеткам; числа — высота пола в футах'
-            : tool === 'object'
-              ? 'Клик — поставить выбранный ассет; Shift — по сетке; кисть и ассеты — в панели снизу'
-              : tool === 'item'
-                ? 'Клик — положить находку; в контейнер — кликом по сундуку'
-                : null
+            : tool === 'water'
+              ? 'Ведите кистью — вода; Shift — суша (стереть); [ ] — размер кисти'
+              : tool === 'room'
+                ? 'Клик внутри замкнутых стен — помещение: солнце туда не светит, только свой свет. Клик по помещению — выбрать, Delete — убрать'
+                : tool === 'rules'
+                  ? 'Ведите по клеткам; числа — высота пола в футах'
+                  : tool === 'object'
+                    ? 'Клик — поставить выбранный ассет; Shift — по сетке; кисть и ассеты — в панели снизу'
+                    : tool === 'item'
+                      ? 'Клик — положить находку; в контейнер — кликом по сундуку'
+                      : null
 
 /** копия выбранного рядом (Ctrl+D) */
 export const duplicateNear = (m: BattleMap, sel: string): BattleMap => {

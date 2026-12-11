@@ -4,6 +4,7 @@
  */
 import type { BattleMap, MapObject, Pt } from '../maps/types'
 import type { BiomeAsset, BiomeSet } from '../scene/biome'
+import { isPlant } from '../scene/sway'
 import { circlePoints, flatten, nearest, rectPoints, simplify, smoothHandles } from '../scene/spline'
 import { emptyScene, type MapScene, type PathSegment, type ScenePath, type ScenePoint, type SceneWall, type WallShape } from '../scene/types'
 import { uid } from './batch'
@@ -137,7 +138,15 @@ export function shapePoints(shape: WallShape, raw: Pt[], eps = 6): { points: Sce
 export type WallDefaults = Pick<SceneWall, 'texture' | 'width' | 'tint' | 'decor' | 'blocks' | 'height_ft' | 'room'>
 export type PathDefaults = Pick<ScenePath, 'texture' | 'width' | 'edge_soft' | 'opacity'>
 
-export const WALL_DEFAULTS: WallDefaults = { texture: null, width: 24, tint: null, decor: [], blocks: { move: true, sight: true, light: true, sound: true }, height_ft: 10, room: false }
+export const WALL_DEFAULTS: WallDefaults = {
+  texture: null,
+  width: 24,
+  tint: null,
+  decor: [],
+  blocks: { move: true, sight: true, light: true, sound: true },
+  height_ft: 10,
+  room: false,
+}
 export const PATH_DEFAULTS: PathDefaults = { texture: null, width: 100, edge_soft: 0.8, opacity: 1 }
 
 export function newWall(d: WallDefaults, shape: WallShape, points: ScenePoint[], closed: boolean, level: string | null): SceneWall {
@@ -216,14 +225,18 @@ export function objectFromBiome(key: string, a: BiomeAsset, p: Pt, cell: number,
     interactions: [],
     hidden: false,
     biome_key: key,
-    sway: tree,
+    sway: isPlant(`${key} ${a.title.ru ?? ''} ${a.title.en ?? ''} ${a.category}`),
     shadow: 'auto',
     scale: 1,
     ...extra,
   }
 }
 
-/** Россыпь: count объектов из picks в круге радиуса r, случайный поворот и размер. rnd — для тестов. */
+/**
+ * Россыпь: до count объектов из picks в круге радиуса r, случайный поворот и размер.
+ * Уже стоящие в круге объекты тех же ассетов засчитываются, новые не ставятся
+ * вплотную к соседям, поэтому повторный мазок не наслаивает кучу. rnd — для тестов.
+ */
 export function scatter(
   center: Pt,
   r: number,
@@ -232,18 +245,30 @@ export function scatter(
   cell: number,
   rnd: () => number = Math.random,
   bounds: { x0: number; y0: number; x1: number; y1: number } | null = null,
+  existing: readonly MapObject[] = [],
 ): MapObject[] {
   if (!picks.length) return []
+  const rad = (o: MapObject) => (Math.max(o.w, o.h) * (o.scale ?? 1)) / 2
+  const keys = new Set(picks.map(([k]) => k))
+  const near = existing.filter((o) => Math.hypot(o.x - center.x, o.y - center.y) < r + rad(o) + cell * 2)
+  const have = near.filter((o) => o.biome_key && keys.has(o.biome_key) && Math.hypot(o.x - center.x, o.y - center.y) <= r).length
+  const placed = [...near]
   const out: MapObject[] = []
-  for (let i = 0; i < count; i++) {
+  for (let n = count - have, tries = n * 8; n > 0 && tries > 0; tries--) {
     const ang = rnd() * Math.PI * 2
     const d = Math.sqrt(rnd()) * r
     const [key, a] = picks[Math.floor(rnd() * picks.length)]
-    const o = objectFromBiome(key, a, { x: center.x + Math.cos(ang) * d, y: center.y + Math.sin(ang) * d }, cell, { rotation: Math.round(rnd() * 360), scale: Math.round((0.85 + rnd() * 0.3) * 100) / 100 })
+    const o = objectFromBiome(key, a, { x: center.x + Math.cos(ang) * d, y: center.y + Math.sin(ang) * d }, cell, {
+      rotation: Math.round(rnd() * 360),
+      scale: Math.round((0.85 + rnd() * 0.3) * 100) / 100,
+    })
     // за край карты не ставим: центр внутри, крона свешивается не больше чем наполовину
     const half = (Math.min(o.w, o.h) * (o.scale ?? 1)) / 4
     if (bounds && (o.x < bounds.x0 + half || o.x > bounds.x1 - half || o.y < bounds.y0 + half || o.y > bounds.y1 - half)) continue
+    if (placed.some((q) => Math.hypot(q.x - o.x, q.y - o.y) < 0.7 * (rad(o) + rad(q)))) continue
+    placed.push(o)
     out.push(o)
+    n--
   }
   return out
 }
@@ -289,7 +314,9 @@ export function transformObjects(m: BattleMap, ids: readonly string[], drot: num
   return {
     ...m,
     objects: m.objects.map((o) =>
-      has.has(o.id) ? { ...o, rotation: (((o.rotation + drot) % 360) + 360) % 360, scale: Math.max(0.1, Math.min(20, Math.round((o.scale ?? 1) * kscale * 100) / 100)) } : o,
+      has.has(o.id)
+        ? { ...o, rotation: (((o.rotation + drot) % 360) + 360) % 360, scale: Math.max(0.1, Math.min(20, Math.round((o.scale ?? 1) * kscale * 100) / 100)) }
+        : o,
     ),
   }
 }

@@ -76,6 +76,8 @@ export interface SceneWorld {
   indirect: number
   sky_intensity: number
   wind_strength: number
+  /** куда дует ветер, градусы (как shadow_angle: 0 — вправо, 90 — вниз); нет — DEFAULT_WIND_ANGLE */
+  wind_angle?: number
   shadow_angle: number
   shadow_length: number
 }
@@ -94,9 +96,50 @@ export interface MapScene {
   walls_art: SceneWall[]
   world: SceneWorld
   height_map_url?: string | null
-  water?: Record<string, unknown> | null
+  /** вода: мазки кисти (озёра, реки, болота) с волнами; на сервере — свободный словарь */
+  water?: SceneWater | null
   /** рельеф: мазки кисти высот, утёсы и склоны */
   relief?: SceneRelief | null
+  /** помещения под крышей: солнце и небо туда не светят, погоды нет — только свои источники света */
+  interiors?: SceneInterior[]
+}
+
+/** Помещение: контур пространства внутри стен (заливка по клику), до осей стен. */
+/**
+ * Пространство внутри стен (заливка по клику): пол и крыша. Под крышей (roof не false) солнце, небо
+ * и погода внутрь не попадают; без крыши — двор, только пол.
+ */
+export interface SceneInterior {
+  id: string
+  points: Pt[]
+  /** сколько света снаружи попадает внутрь (окна, щели): 0 — темнота, 1 — как снаружи */
+  light: number
+  level_id?: string | null
+  /** под крышей; нет поля — да (помещения, сделанные до пола) */
+  roof?: boolean
+  /** пол: id ассета или ключ биома тайлящейся текстуры; пусто — без пола */
+  floor?: string | null
+  floor_tile_px?: number
+  name?: string | null
+}
+
+/** Мазок кисти воды: круг radius вдоль точек; erase — стереть воду (суша). */
+export interface WaterStroke {
+  id: string
+  points: ScenePoint[]
+  radius: number
+  erase?: boolean
+}
+
+export type WaterStyle = 'lake' | 'sea' | 'swamp' | 'river'
+
+export interface SceneWater {
+  strokes: WaterStroke[]
+  style?: WaterStyle
+  /** сила волн 0..1 */
+  waves?: number
+  /** камни в воде: плотность 0..1 (нет — по умолчанию, 0 — без камней) */
+  rocks?: number
 }
 
 /**
@@ -114,9 +157,9 @@ export interface ReliefStroke {
 
 export interface SceneRelief {
   strokes: ReliefStroke[]
-  /** стенка утёса: полоса (wall_texture, mode=path) — id ассета или ключ биома */
+  /** камень обрывов: палитра `ink:*` (scene/relief INK_CLIFFS); старые id полос рисуются палитрой по умолчанию */
   cliff?: string | null
-  /** длина стенки на фут высоты, доля px на фут: 1 — как в жизни сверху под углом 45° */
+  /** ширина уступа у края: доля px на фут на фут перепада (см. ledgePx) */
   face?: number
   /** стиль мостов и лестниц через рельеф: id ассета (полоса или цельная картинка); пусто — по умолчанию */
   bridge?: string | null

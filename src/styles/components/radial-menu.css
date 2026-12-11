@@ -11,6 +11,8 @@
 .rm-sector.is-on { color: #10302c; }
 .rm-dot { fill: #c9902a; pointer-events: none; }
 .rm-sector svg { pointer-events: none; }
+.rm-sector.is-off { cursor: default; opacity: 0.45; }
+.rm-sector.is-off:hover > path { fill: #efe4cc; }
 
 .rm-dial { cursor: grab; }
 .rm-dial.is-drag { cursor: grabbing; }

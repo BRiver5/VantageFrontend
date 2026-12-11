@@ -95,6 +95,8 @@ void main() {
   float nearN = near + fbm(w / 160.0 + 31.0) * 0.22 + fbm(w / 45.0 + 5.0) * 0.1;
   float band = smoothstep(0.1, 0.6, nearN) * (0.35 + 0.65 * smoothstep(-0.35, 0.45, fbm(w / 110.0 + 11.0)));
   grass *= mix(vec3(1.0), vec3(1.10, 1.06, 0.88), band * uLight);
+  // трава чуть блеклее: часть насыщенности долой, тона приподнять — как на рисованных картах
+  grass = mix(vec3(dot(grass, vec3(0.3, 0.55, 0.15))), grass, 0.8) * 1.03 + 0.012;
 
   vec3 col = grass;
   if (uHasDirt > 0.5) {
@@ -186,11 +188,11 @@ export function groundMesh(t: GroundTextures, p: GroundParams): Mesh<MeshGeometr
         uHasDetail: { value: t.detail ? 1 : 0, type: 'f32' },
         uHasDirt: { value: t.dirt ? 1 : 0, type: 'f32' },
         uSharp: { value: p.sharp ?? 0.03, type: 'f32' },
-        uWobble: { value: p.wobble ?? 0.65, type: 'f32' },
+        uWobble: { value: p.wobble ?? 0.5, type: 'f32' },
         uLight: { value: p.light ?? 1, type: 'f32' },
         uDark: { value: p.dark ?? 0.85, type: 'f32' },
         uShade: { value: p.shade ?? 0.1, type: 'f32' },
-        uGrain: { value: p.grain ?? 0.16, type: 'f32' },
+        uGrain: { value: p.grain ?? 0.12, type: 'f32' },
       },
     },
   })
@@ -260,14 +262,6 @@ function fieldToCanvas(v: Float32Array, w: number, h: number): HTMLCanvasElement
   return c
 }
 
-/** Красный канал холста → поле 0..1. */
-function canvasToField(ctx: CanvasRenderingContext2D, w: number, h: number): Float32Array {
-  const d = ctx.getImageData(0, 0, w, h).data
-  const v = new Float32Array(w * h)
-  for (let i = 0, o = 0; i < v.length; i++, o += 4) v[i] = d[o] / 255
-  return v
-}
-
 /**
  * «Высота» травы для смешивания: штрихи травинок = яркость − размытая яркость (high-pass), 0,5 — ровно.
  * Размытие по кругу (плитка бесшовная). Результат — в красном канале.
@@ -290,6 +284,92 @@ export function heightCanvas(src: CanvasImageSource, srcW: number, srcH: number,
 
 export type FieldStroke = { poly: Pt[]; closed: boolean; width: number; soft: number }
 
+/** Гладкий одномерный шум −1..1 (вдоль пути) */
+function noise1(x: number, seed: number): number {
+  const h = (n: number) => {
+    const v = Math.sin((n + seed * 57.31) * 127.1) * 43758.5453
+    return (v - Math.floor(v)) * 2 - 1
+  }
+  const i = Math.floor(x)
+  const f = x - i
+  const u = f * f * (3 - 2 * f)
+  return h(i) + (h(i + 1) - h(i)) * u
+}
+
+/** Ломаная с шагом не больше step (ширина пути меняется и на длинных прямых) */
+export function resample(poly: readonly Pt[], step: number): Pt[] {
+  const out: Pt[] = poly.length ? [poly[0]] : []
+  for (let i = 1; i < poly.length; i++) {
+    const a = poly[i - 1]
+    const b = poly[i]
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step))
+    for (let k = 1; k <= n; k++) out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n })
+  }
+  return out
+}
+
+/**
+ * Полуширина пути в каждой точке: тропа живая — ширина плавно гуляет (±12 %),
+ * открытые концы сужаются и сходят на нет, а не обрываются круглой кляксой.
+ */
+export function halfWidths(pts: readonly Pt[], closed: boolean, width: number): number[] {
+  const acc = [0]
+  for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y))
+  const L = acc[acc.length - 1]
+  const seed = pts.length ? (pts[0].x * 0.0131 + pts[0].y * 0.0071) % 97 : 0
+  const taper = Math.max(1, Math.min(width * 0.9, L / 3))
+  return acc.map((d) => {
+    let h = (width / 2) * (1 + 0.12 * noise1(d / (width * 2.5 + 1), seed) + 0.05 * noise1(d / (width * 0.7 + 1), seed + 3.7))
+    if (!closed) {
+      const e = Math.min(1, Math.min(d, L - d) / taper)
+      h *= 0.55 + 0.45 * Math.sqrt(e)
+    }
+    return h
+  })
+}
+
+/**
+ * Поле кисти путей на сетке W×H (scale — клеток сетки на пиксель карты):
+ * 1 ближе (полуширина − мягкость) к оси, 0 дальше (полуширина + мягкость), линейно между,
+ * 0,5 — номинальный край. Считается по расстоянию до оси — без ступеней и размытия.
+ */
+export function pathField(strokes: readonly FieldStroke[], W: number, H: number, scale: number): Float32Array {
+  const out = new Float32Array(W * H)
+  for (const s of strokes) {
+    if (s.poly.length < 2) continue
+    const base = s.closed ? [...s.poly, s.poly[0]] : s.poly
+    const pts = resample(base, Math.max(4, s.width * 0.35))
+    const hw = halfWidths(pts, s.closed, s.width)
+    const soft = Math.max(1, s.soft)
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1]
+      const b = pts[i]
+      const ha = hw[i - 1]
+      const hb = hw[i]
+      const reach = Math.max(ha, hb) + soft
+      const tx0 = Math.max(0, Math.floor((Math.min(a.x, b.x) - reach) * scale))
+      const tx1 = Math.min(W - 1, Math.ceil((Math.max(a.x, b.x) + reach) * scale))
+      const ty0 = Math.max(0, Math.floor((Math.min(a.y, b.y) - reach) * scale))
+      const ty1 = Math.min(H - 1, Math.ceil((Math.max(a.y, b.y) + reach) * scale))
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const l2 = dx * dx + dy * dy
+      for (let ty = ty0; ty <= ty1; ty++) {
+        const py = (ty + 0.5) / scale
+        for (let tx = tx0; tx <= tx1; tx++) {
+          const px = (tx + 0.5) / scale
+          const t = l2 > 0 ? Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / l2)) : 0
+          const d = Math.hypot(px - a.x - dx * t, py - a.y - dy * t)
+          const v = 0.5 - (d - (ha + (hb - ha) * t)) / (2 * soft)
+          const j = ty * W + tx
+          if (v > out[j]) out[j] = v > 1 ? 1 : v
+        }
+      }
+    }
+  }
+  return out
+}
+
 /**
  * Поля путей на маленьком холсте: field — мягкая кисть (0,5 на номинальном краю),
  * near — широкое размытие для осветления травы и отсутствия тёмных пятен у дорог.
@@ -300,58 +380,12 @@ export function fieldCanvases(strokes: FieldStroke[], mapW: number, mapH: number
   const scale = Math.min(0.25, 1024 / Math.max(mapW, mapH, 1))
   const W = Math.max(1, Math.ceil(mapW * scale))
   const H = Math.max(1, Math.ceil(mapH * scale))
-  const canvas = () => {
-    const c = document.createElement('canvas')
-    c.width = W
-    c.height = H
-    const ctx = c.getContext('2d', { willReadFrequently: true })!
-    ctx.fillStyle = '#000'
-    ctx.fillRect(0, 0, W, H)
-    ctx.globalCompositeOperation = 'lighten'
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
-    return ctx
-  }
-  const line = (ctx: CanvasRenderingContext2D, s: FieldStroke) => {
-    ctx.beginPath()
-    s.poly.forEach((p, i) => (i ? ctx.lineTo(p.x * scale, p.y * scale) : ctx.moveTo(p.x * scale, p.y * scale)))
-    if (s.closed) ctx.closePath()
-    ctx.stroke()
-  }
   const live = strokes.filter((s) => s.poly.length >= 2)
-  // поле кисти — профиль по расстоянию до оси: 1 ближе (ширина/2 − мягкость), 0 дальше (ширина/2 + мягкость),
-  // линейно между ними. Ступени — линии убывающей ширины всё ярче, лёгкое размытие сглаживает ступени.
-  const STEPS = 24
-  const f = canvas()
-  let stepBlur = 0.5
-  for (const s of live) {
-    const soft = Math.max(1, s.soft)
-    stepBlur = Math.max(stepBlur, ((soft * 2) / STEPS) * scale)
-    for (let i = 1; i <= STEPS; i++) {
-      const v = i / STEPS
-      const lw = s.width + 2 * soft - 4 * soft * v
-      if (lw <= 0) break
-      const g = Math.round(v * 255)
-      f.strokeStyle = `rgb(${g},${g},${g})`
-      f.lineWidth = Math.max(1, lw * scale)
-      line(f, s)
-    }
-    // узкий путь при большой мягкости: середина всё равно 1
-    if (s.width <= 2 * soft) {
-      f.strokeStyle = '#fff'
-      f.lineWidth = Math.max(1, s.width * 0.25 * scale)
-      line(f, s)
-    }
-  }
-  const field = blurField(canvasToField(f, W, H), W, H, stepBlur)
+  const field = pathField(live, W, H, scale)
   // near: у каждого пути своё широкое размытие, вместе — максимум
   const near = new Float32Array(W * H)
   for (const s of live) {
-    const n = canvas()
-    n.strokeStyle = '#fff'
-    n.lineWidth = Math.max(1, (s.width + s.soft) * scale)
-    line(n, s)
-    const b = blurField(canvasToField(n, W, H), W, H, (60 + s.width * 0.35) * scale)
+    const b = blurField(pathField([{ ...s, soft: Math.max(1, s.soft * 0.5) }], W, H, scale), W, H, (60 + s.width * 0.35) * scale)
     for (let i = 0; i < near.length; i++) if (b[i] > near[i]) near[i] = b[i]
   }
   return { field: fieldToCanvas(field, W, H), near: fieldToCanvas(near, W, H), scale }

@@ -1,38 +1,19 @@
 /**
- * Ассеты в правой панели под настройками «Объектов»: «Биом» — объекты текущего набора биома (с ключом: при смене биома подменяются),
- * «Библиотека» — поиск по всем ассетам. Клик — выбрать для постановки, Ctrl+клик — добавить в россыпь,
- * перетаскивание — сразу на карту.
+ * Ассеты в нижней панели «Объектов» — компактно: строка поиска, кнопка «Каталог» и лента плиток.
+ * Лента показывает недавние, избранное или объекты биома (с ключом: при смене биома подменяются, по группам);
+ * при наборе текста — сразу находки по биому и библиотеке. Всё остальное — разделы библиотеки, подборки
+ * «по атмосфере», крупные плитки с подписями — в большом окне каталога (AssetCatalog), оно открывается
+ * поверх редактора с тем же запросом. Клик — выбрать, Ctrl+клик — в россыпь, перетащить — на карту.
  */
-import { useEffect, useMemo, useState } from 'react'
-import { assetThumb, assetTitle, searchAssets, type Asset } from '../maps/assets'
+import { Clock, LayoutGrid, Search, Star, X } from 'lucide-react'
+import { useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { BiomeSet } from '../scene/biome'
-import { pickId, SCENE_ASSET_MIME, type Pick } from './pick'
-
-/** группа по имени файла: «objects/rock_stone_03» → «rock stone» */
-const groupOf = (key: string) =>
-  (key.split('/').pop() ?? key)
-    .replace(/[_-]?\d+[a-z]?$/i, '')
-    .replace(/_/g, ' ')
-    .trim() || 'прочее'
-
-const GROUP_RU: Record<string, string> = {
-  bush: 'Кусты',
-  trees: 'Деревья',
-  tree: 'Деревья',
-  'dead tree': 'Сухие деревья',
-  'tree shadow': 'Тени деревьев',
-  fern: 'Папоротники',
-  grass: 'Трава',
-  plant: 'Растения',
-  'rock stone': 'Камни',
-  rock: 'Камни',
-  'crop carrots': 'Грядки',
-  flower: 'Цветы',
-  flowers: 'Цветы',
-  mushroom: 'Грибы',
-  log: 'Брёвна',
-  stump: 'Пни',
-}
+import { AssetCatalog, type CatalogView } from './AssetCatalog'
+import { biomeHits, biomeObjects, biomePick, groupLabel, groupOf, libPick, useLibrary } from './assetData'
+import { rememberAsset, useFavs, useRecent } from './assetPrefs'
+import { AssetTile } from './AssetTile'
+import { pickId, type Pick } from './pick'
 
 type Props = {
   biome: BiomeSet | null
@@ -42,112 +23,179 @@ type Props = {
   onScatter: (list: Pick[]) => void
 }
 
+type Strip = 'recent' | 'fav' | 'biome'
+
 export function AssetBrowser({ biome, picked, onPick, scatterSet, onScatter }: Props) {
-  const [tab, setTab] = useState<'biome' | 'library'>('biome')
+  const recent = useRecent()
+  const favs = useFavs()
+  const [strip, setStrip] = useState<Strip>(() => (recent.length ? 'recent' : 'biome'))
   const [group, setGroup] = useState<string | null>(null)
   const [q, setQ] = useState('')
-  const [lib, setLib] = useState<Asset[]>([])
-  const [busy, setBusy] = useState(false)
+  const [catalog, setCatalog] = useState(false)
+  const [view, setView] = useState<CatalogView>({ kind: 'vibe', id: 'forest' })
+  const root = useRef<HTMLElement>(null)
+  const input = useRef<HTMLInputElement>(null)
 
-  const objects = useMemo(
-    () =>
-      Object.entries(biome?.assets ?? {})
-        .filter(([k, a]) => a.kind === 'decor' && k.startsWith('objects/'))
-        .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true })),
-    [biome],
-  )
+  const objects = useMemo(() => biomeObjects(biome), [biome])
   const groups = useMemo(() => {
     const m = new Map<string, number>()
     for (const [k] of objects) m.set(groupOf(k), (m.get(groupOf(k)) ?? 0) + 1)
     return [...m.entries()].sort((a, b) => b[1] - a[1])
   }, [objects])
-  const shown = objects.filter(([k, a]) => (!group || groupOf(k) === group) && (!q || `${k} ${a.title.ru ?? ''} ${a.title.en ?? ''}`.toLowerCase().includes(q.toLowerCase())))
 
-  useEffect(() => {
-    if (tab !== 'library') return
-    let live = true
-    setBusy(true)
-    const t = setTimeout(() => {
-      void searchAssets({ kind: 'decor', q, limit: 80 }).then(
-        (r) => live && (setLib(r.items), setBusy(false)),
-        () => live && setBusy(false),
-      )
-    }, 250)
-    return () => {
-      live = false
-      clearTimeout(t)
-    }
-  }, [tab, q])
+  const searching = q.trim().length > 0
+  const { items, busy, more, loadMore, terms } = useLibrary(q, undefined, searching && !catalog)
 
   const scatterIds = new Set(scatterSet.map(pickId))
-  const choose = (p: Pick, e: React.MouseEvent) => {
-    if (e.ctrlKey || e.metaKey) {
+  const favIds = new Set(favs.map(pickId))
+  const choose = (p: Pick, e: React.MouseEvent | null) => {
+    if (e && (e.ctrlKey || e.metaKey)) {
       const id = pickId(p)
       onScatter(scatterIds.has(id) ? scatterSet.filter((x) => pickId(x) !== id) : [...scatterSet, p])
       return
     }
-    onPick(picked && pickId(picked) === pickId(p) ? null : p)
-  }
-  const tile = (p: Pick, title: string, thumb: string) => {
-    const id = pickId(p)
-    const on = picked && pickId(picked) === id
-    return (
-      <button
-        key={id}
-        type="button"
-        className={`se-asset${on ? ' is-on' : ''}${scatterIds.has(id) ? ' is-scatter' : ''}`}
-        title={`${title}\nCtrl+клик — в россыпь`}
-        draggable
-        onDragStart={(e) => e.dataTransfer.setData(SCENE_ASSET_MIME, JSON.stringify(p))}
-        onClick={(e) => choose(p, e)}
-      >
-        <img src={thumb} alt="" loading="lazy" />
-      </button>
-    )
+    const off = !!picked && pickId(picked) === pickId(p)
+    if (!off) rememberAsset(p)
+    onPick(off ? null : p)
   }
 
+  let list: Pick[]
+  let empty: string
+  if (searching) {
+    const ids = new Set(objects.map(([, a]) => a.id))
+    list = [...biomeHits(objects, terms).map(biomePick), ...items.filter((a) => !ids.has(a.id)).map(libPick)]
+    empty = busy ? 'Ищем…' : 'Ничего не нашлось — откройте каталог'
+  } else if (strip === 'recent') {
+    list = recent
+    empty = 'Здесь появится то, что вы ставили — или откройте каталог'
+  } else if (strip === 'fav') {
+    list = favs
+    empty = 'Отмечайте ассеты звёздочкой в каталоге'
+  } else {
+    list = objects.filter(([k]) => !group || groupOf(k) === group).map(biomePick)
+    empty = biome ? 'Пусто' : 'Набор биома загружается или недоступен'
+  }
+
+  const openCatalog = () => setCatalog(true)
+  const shell = root.current?.closest('.se-shell')
+  const onWheel = (e: React.WheelEvent<HTMLElement>) => Math.abs(e.deltaY) > Math.abs(e.deltaX) && (e.currentTarget.scrollLeft += e.deltaY)
+
   return (
-    <section className="se-assets" aria-label="Ассеты" data-tour="map-editor-assets">
+    <section ref={root} className="se-assets" aria-label="Ассеты" data-tour="map-editor-assets">
       <header className="se-assets-head">
-        <nav className="se-tabs">
-          <button type="button" className={tab === 'biome' ? 'is-on' : ''} onClick={() => setTab('biome')}>
-            Биом{biome ? `: ${biome.label}` : ''}
-          </button>
-          <button type="button" className={tab === 'library' ? 'is-on' : ''} onClick={() => setTab('library')}>
-            Библиотека
-          </button>
-        </nav>
-        <input className="se-search" type="search" placeholder="Поиск" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Поиск ассетов" />
+        <label className="se-search-box">
+          <Search className="se-search-ico" aria-hidden="true" />
+          <input
+            ref={input}
+            className="se-search"
+            type="text"
+            placeholder="Найти объект…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.stopPropagation()
+                if (q) setQ('')
+                else e.currentTarget.blur()
+              } else if (e.key === 'Enter' && list[0]) {
+                choose(list[0], null)
+                e.currentTarget.blur()
+              }
+            }}
+            aria-label="Поиск ассетов"
+          />
+          {q && (
+            <button type="button" className="se-search-x" onClick={() => (setQ(''), input.current?.focus())} title="Очистить (Esc)" aria-label="Очистить поиск">
+              <X aria-hidden="true" />
+            </button>
+          )}
+        </label>
+        <button
+          type="button"
+          className="se-bbtn se-cat-open"
+          onClick={openCatalog}
+          title="Большой каталог: разделы библиотеки, подборки по атмосфере, крупные плитки"
+        >
+          <LayoutGrid aria-hidden="true" /> Каталог
+        </button>
         {scatterSet.length > 0 && (
           <button type="button" className="se-chip is-on" onClick={() => onScatter([])} title="Очистить набор россыпи">
             Россыпь: {scatterSet.length} ×
           </button>
         )}
       </header>
-      {tab === 'biome' && (
-        <>
-          <div className="se-chips">
-            <button type="button" className={`se-chip${group === null ? ' is-on' : ''}`} onClick={() => setGroup(null)}>
-              Все
+      <div className="se-chips" onWheel={onWheel}>
+        {searching ? (
+          <>
+            <span className="se-found">{busy && !list.length ? 'Ищем…' : `Найдено: ${list.length}${more ? '+' : ''}`}</span>
+            <button type="button" className="se-chip" onClick={openCatalog}>
+              Все находки в каталоге →
             </button>
-            {groups.map(([g, n]) => (
-              <button key={g} type="button" className={`se-chip${group === g ? ' is-on' : ''}`} onClick={() => setGroup(group === g ? null : g)}>
-                {GROUP_RU[g] ?? g} <small>{n}</small>
-              </button>
-            ))}
-          </div>
-          <div className="se-asset-grid">
-            {!biome && <p className="se-hint">Набор биома загружается или недоступен</p>}
-            {shown.map(([k, a]) => tile({ from: 'biome', key: k, asset: a }, a.title.ru || a.title.en || k, a.urls.medium || a.urls.original))}
-          </div>
-        </>
-      )}
-      {tab === 'library' && (
-        <div className="se-asset-grid">
-          {busy && !lib.length && <p className="se-hint">Ищем…</p>}
-          {lib.map((a) => tile({ from: 'library', asset: a }, assetTitle(a), assetThumb(a)))}
-        </div>
-      )}
+          </>
+        ) : (
+          <>
+            <button type="button" className={`se-chip${strip === 'recent' ? ' is-on' : ''}`} onClick={() => setStrip('recent')} title="Что ставили последним">
+              <Clock aria-hidden="true" /> Недавние
+            </button>
+            <button type="button" className={`se-chip${strip === 'fav' ? ' is-on' : ''}`} onClick={() => setStrip('fav')}>
+              <Star aria-hidden="true" /> Избранное
+            </button>
+            <button type="button" className={`se-chip${strip === 'biome' && !group ? ' is-on' : ''}`} onClick={() => (setStrip('biome'), setGroup(null))}>
+              {biome ? biome.label : 'Биом'}
+            </button>
+            {strip === 'biome' &&
+              groups.map(([g, n]) => (
+                <button key={g} type="button" className={`se-chip is-group${group === g ? ' is-on' : ''}`} onClick={() => setGroup(group === g ? null : g)}>
+                  {groupLabel(g)} <small>{n}</small>
+                </button>
+              ))}
+          </>
+        )}
+      </div>
+      <div
+        className="se-asset-grid"
+        onWheel={onWheel}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          if (searching && el.scrollLeft + el.clientWidth > el.scrollWidth - 240) loadMore()
+        }}
+      >
+        {!list.length && <p className="se-hint">{empty}</p>}
+        {list.map((p) => (
+          <AssetTile
+            key={pickId(p)}
+            p={p}
+            on={!!picked && pickId(picked) === pickId(p)}
+            scatter={scatterIds.has(pickId(p))}
+            fav={favIds.has(pickId(p))}
+            onChoose={choose}
+            onDrag={rememberAsset}
+          />
+        ))}
+        {!searching && (
+          <button type="button" className="se-asset se-asset-more" onClick={openCatalog} title="Открыть каталог">
+            <LayoutGrid aria-hidden="true" />
+            <span>Ещё</span>
+          </button>
+        )}
+      </div>
+      {catalog &&
+        shell &&
+        createPortal(
+          <AssetCatalog
+            biome={biome}
+            picked={picked}
+            onPick={onPick}
+            scatterSet={scatterSet}
+            onScatter={onScatter}
+            query={q}
+            setQuery={setQ}
+            view={view}
+            setView={setView}
+            onClose={() => setCatalog(false)}
+          />,
+          shell,
+        )}
     </section>
   )
 }

@@ -10,7 +10,7 @@
  * честного тумана (fog.honest) это только вид: данные приходят все.
  */
 import { loadPresets, presetOf, VfxEngine } from './vfx'
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, type PointerEvent as RPointerEvent } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, type PointerEvent as RPointerEvent, type WheelEvent as RWheelEvent } from 'react'
 import { pxPerFt } from './geometry'
 import { gridSize } from './hex'
 import type { BattleMap, MapToken, Pt } from './types'
@@ -20,6 +20,7 @@ import { drawGrid, drawLayers, drawObjects, drawTerrain } from './render/backgro
 import { eyeSights, inSight } from '../scene/light/engine'
 import { drawLighting } from '../scene/light/lightmap'
 import { darknessAt, darknessMoving, lightsAnimating, serverNow } from './render/lighting'
+import { allLights } from './objectLight'
 import { drawFloats } from './render/floats'
 import { doorAt, tokenAt } from './render/hit'
 import { drawCarriedItems, drawFloorItems } from './render/items'
@@ -56,12 +57,17 @@ type Props = {
   /** картинка жетона: портрет героя, существо, ассет */
   artOf: (t: MapToken) => string | null
   onPointer?: (kind: 'down' | 'move' | 'up', p: Pt, e: RPointerEvent) => boolean | void
+  /** колёсико: true — съедено инструментом (поворот), камера не масштабируется */
+  onWheelTool?: (e: RWheelEvent) => boolean
   onToken?: (t: MapToken, e: RPointerEvent) => void
   onDoor?: (wallId: string) => void
   className?: string
 }
 
-export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({ map, viewer, overlays, artOf, onPointer, onToken, onDoor, className }, ref) {
+export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
+  { map, viewer, overlays, artOf, onPointer, onWheelTool, onToken, onDoor, className },
+  ref,
+) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const dark = useRef<HTMLCanvasElement | null>(null)
   // fitted — карта и размер холста, под которые вписана; touched — человек двигал камеру сам
@@ -174,6 +180,11 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       const v = cam.current
       return { x: (cx - r.left - v.x) / v.k, y: (cy - r.top - v.y) / v.k }
     },
+    toClient: (p) => {
+      const r = canvas.current!.getBoundingClientRect()
+      const v = cam.current
+      return { x: r.left + v.x + p.x * v.k, y: r.top + v.y + p.y * v.k }
+    },
     centerOn: (p) => {
       const c = canvas.current!
       cam.current.x = c.clientWidth / 2 - p.x * cam.current.k
@@ -230,7 +241,22 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
         for (let i = 0; i < n; i++) {
           const a = Math.random() * Math.PI * 2
           const s = Math.random() * spread
-          fx.current.parts.push({ x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: 500 + Math.random() * 600, size: 2 + Math.random() * 4, rot: 0, spin: 0, gravity: 0, ramp: [pal[Math.floor(Math.random() * pal.length)]], alpha: [1, 0], blend: 'lighter', sprite: 'spark' })
+          fx.current.parts.push({
+            x: p.x,
+            y: p.y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s,
+            life: 0,
+            max: 500 + Math.random() * 600,
+            size: 2 + Math.random() * 4,
+            rot: 0,
+            spin: 0,
+            gravity: 0,
+            ramp: [pal[Math.floor(Math.random() * pal.length)]],
+            alpha: [1, 0],
+            blend: 'lighter',
+            sprite: 'spark',
+          })
         }
       }
       // путь снаряда или луча
@@ -252,7 +278,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
         const p = at(t.combatant_id)
         if (!p) continue
         burst(p, t.hit || !t.saved ? 26 : 10, 90)
-        const color = t.healed ? '#6fe39a' : v.presentation?.damage_number?.color ?? pal[2]
+        const color = t.healed ? '#6fe39a' : (v.presentation?.damage_number?.color ?? pal[2])
         const text = t.healed ? `+${t.healed}` : t.damage > 0 ? `−${t.damage}` : t.saved ? 'спас' : 'мимо'
         floats.current.push({ x: p.x, y: p.y - 30, text, color, life: 0 })
       }
@@ -276,15 +302,27 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       const c = canvas.current
       if (!c) return
       const zoneFx = props.current.map.zones.some((z) => z.enabled && z.vfx_preset)
-      const busy = (props.current.overlays?.ruler?.threats.length ?? 0) > 0 || zoneFx || fx.current.busy || (props.current.overlays?.reachItems?.length ?? 0) > 0 || anim.current.size > 0 || pings.current.length > 0 || !!flight.current || floats.current.length > 0 || Object.keys(props.current.overlays?.drags ?? {}).length > 0
+      const busy =
+        (props.current.overlays?.ruler?.threats.length ?? 0) > 0 ||
+        zoneFx ||
+        fx.current.busy ||
+        (props.current.overlays?.reachItems?.length ?? 0) > 0 ||
+        anim.current.size > 0 ||
+        pings.current.length > 0 ||
+        !!flight.current ||
+        floats.current.length > 0 ||
+        Object.keys(props.current.overlays?.drags ?? {}).length > 0
       // анимированный свет и переход темноты сцены — каждый кадр (в щадящем режиме свет стоит)
       const amb = props.current.map.ambient
       const sNow = serverNow()
-      const flick = darknessMoving(amb, sNow) || (!lightsStill() && lightsAnimating(props.current.map.lights, darknessAt(amb, sNow)))
+      const flick = darknessMoving(amb, sNow) || (!lightsStill() && lightsAnimating(allLights(props.current.map), darknessAt(amb, sNow)))
       // кольцо хода бежит по кругу, пока движение не отключено
       const turning = !!props.current.overlays?.turn && !prefersReducedMotion()
       // погода и живые состояния на жетонах (пульс, огонь, рябь) — каждый кадр; в режиме производительности погоды нет
-      const living = (!perf && WeatherGL.active(props.current.map)) || (!!props.current.overlays?.looksLive && !isPingCalm()) || (!perf && !lightsStill() && !!scene.current?.animating)
+      const living =
+        (!perf && WeatherGL.active(props.current.map)) ||
+        (!!props.current.overlays?.looksLive && !isPingCalm()) ||
+        (!perf && !lightsStill() && !!scene.current?.animating)
       if (!dirty.current && !busy && !flick && !turning && !living) return
       dirty.current = false
       const { map: m, viewer: vw, overlays: ov = {}, artOf: art } = props.current
@@ -304,7 +342,13 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       const fitKey = `${m.id}:${Math.round(W / 40)}x${Math.round(H / 40)}`
       if (W > 0 && (cam.current.fitted.split(':')[0] !== m.id || (!cam.current.touched && cam.current.fitted !== fitKey))) {
         const k = Math.min(W / mapW, H / mapH) * 0.95
-        cam.current = { k, x: (W - mapW * k) / 2, y: (H - mapH * k) / 2, fitted: fitKey, touched: cam.current.fitted.split(':')[0] === m.id && cam.current.touched }
+        cam.current = {
+          k,
+          x: (W - mapW * k) / 2,
+          y: (H - mapH * k) / 2,
+          fitted: fitKey,
+          touched: cam.current.fitted.split(':')[0] === m.id && cam.current.touched,
+        }
       }
       // перелёт к пингу «сюда»: 600 мс с замедлением, при reduced-motion — сразу
       const fl = flight.current
@@ -401,7 +445,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       if (!perf) weather.current!.draw(ctx, m, v, W, H, dt, isPingCalm())
 
       // свет и обзор: карта освещённости умножается на кадр (переоткрывает ctx.save камеры — с той же тряской)
-      drawLighting(ctx, c, dark, m, vw, { x: v.x + sh.x, y: v.y + sh.y, k: v.k }, dpr, pos, now, sights, img)
+      drawLighting(ctx, c, dark, m, vw, { x: v.x + sh.x, y: v.y + sh.y, k: v.k }, dpr, pos, now, sights, img, sr?.sunShadow ?? null)
 
       // p2/layers: «видна всегда» — поверх тумана
       if (ov.notes?.length) drawNotes(ctx, ov.notes, v, { aboveFog: true, selected: ov.layerSelected, isDm: vw.isDm })
@@ -441,6 +485,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas({
       className={`mp-canvas${className ? ` ${className}` : ''}`}
       onContextMenu={(e) => e.preventDefault()}
       onWheel={(e) => {
+        if (onWheelTool?.(e)) return
         const v = cam.current
         const r = canvas.current!.getBoundingClientRect()
         const mx = e.clientX - r.left

@@ -1,12 +1,11 @@
 /**
- * Нижняя панель кисти высот: слева режим, в середине размер, высота и длина стенки,
- * справа лента стенок утёса (полосы из набора биома и библиотеки «утёс»).
+ * Нижняя панель кисти высот: слева режим, в середине размер, высота и ширина уступа,
+ * справа палитры камня (рисованные обрывы, вид сверху).
  */
 import { ArrowDownToLine, ArrowUpToLine, Equal, Layers } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { assetThumb, assetTitle, searchAssets, type Asset } from '../maps/assets'
-import { isCliffStrip, type BiomeSet } from '../scene/biome'
-import { DEFAULT_CLIFF, DEFAULT_FACE } from '../scene/relief'
+import { DEFAULT_CLIFF, DEFAULT_FACE, INK, INK_CLIFFS, inkCliff, type InkCliff } from '../scene/relief'
 import type { ReliefStroke } from '../scene/types'
 import { DockMore, DockSlider, ModeBtn, wheelSideways } from './dockParts'
 import { DEFAULT_BRIDGE, DEFAULT_STAIRS } from '../scene/crossings'
@@ -28,7 +27,6 @@ type Props = {
   setCliff: (v: string) => void
   face: number | undefined
   setFace: (v: number) => void
-  biome: BiomeSet | null
   /** стиль мостов и лестниц через рельеф (id ассета) */
   bridge: string | null | undefined
   setBridge: (v: string) => void
@@ -62,11 +60,15 @@ function SpanRibbon({ label, list, value, onChange, wide }: { label: string; lis
   )
 }
 
-let cache: Promise<Asset[]> | null = null
-const cliffAssets = () => (cache ??= searchAssets({ kind: 'wall_texture', q: 'утёс', limit: 60 }).then((r) => r.items, () => ((cache = null), [])))
+/** превью палитры, как край сверху: площадка, тонкая кромка, уступ подушками, толстый контур, тень на траве */
+const inkThumb = (c: InkCliff) =>
+  [
+    `radial-gradient(circle at 30% 62%, transparent 0 9px, ${INK}aa 9px 10px, transparent 10px)`,
+    `radial-gradient(circle at 75% 62%, transparent 0 11px, ${INK}aa 11px 12px, transparent 12px)`,
+    `linear-gradient(180deg, ${c.rim > 0 ? c.top : '#7c9a55'} 0 44%, ${INK} 44% 47%, ${c.rock} 47%, ${c.dark} 70%, ${INK} 70% 76%, #3f5f2b 76% 84%, #6f9447 84%)`,
+  ].join(', ')
 
-export function ReliefDock({ brush, setBrush, cliff, setCliff, face, setFace, biome, bridge, setBridge, stairs, setStairs }: Props) {
-  const [lib, setLib] = useState<Asset[]>([])
+export function ReliefDock({ brush, setBrush, cliff, setCliff, face, setFace, bridge, setBridge, stairs, setStairs }: Props) {
   const [span, setSpan] = useState<{ bridges: Opt[]; stairs: Opt[] }>({ bridges: [], stairs: [] })
   useEffect(() => {
     let live = true
@@ -75,20 +77,8 @@ export function ReliefDock({ brush, setBrush, cliff, setCliff, face, setFace, bi
       live = false
     }
   }, [])
-  useEffect(() => {
-    let live = true
-    void cliffAssets().then((a) => live && setLib(a))
-    return () => {
-      live = false
-    }
-  }, [])
-  const opts = useMemo(() => {
-    const own = Object.entries(biome?.assets ?? {})
-      .filter(([k]) => isCliffStrip(k))
-      .map(([k, a]) => ({ value: k, title: a.title.ru || a.title.en || k, thumb: a.urls.medium || a.urls.original }))
-    return [...own, ...lib.map((a) => ({ value: a.id, title: assetTitle(a), thumb: assetThumb(a) }))]
-  }, [biome, lib])
-  const cur = cliff ?? DEFAULT_CLIFF
+  // старые ключи (полосы из библиотеки) рисуются палитрой по умолчанию — её и подсветить
+  const cur = inkCliff(cliff || DEFAULT_CLIFF).id
   return (
     <div className="se-bar" role="toolbar" aria-label="Рельеф">
       <span className="se-bar-title">Рельеф</span>
@@ -114,13 +104,13 @@ export function ReliefDock({ brush, setBrush, cliff, setCliff, face, setFace, bi
             onChange={(e) => Number.isFinite(+e.target.value) && setBrush({ ...brush, height_ft: Math.max(-200, Math.min(500, +e.target.value)) })}
           />
         </label>
-        <DockSlider label="Стенка" value={face ?? DEFAULT_FACE} min={0.2} max={1.2} step={0.05} show={(v) => `${Math.round(v * 100)}%`} onChange={setFace} title="Длина стенки утёса к югу" />
+        <DockSlider label="Уступ" value={face ?? DEFAULT_FACE} min={0.2} max={1.2} step={0.05} show={(v) => `${Math.round(v * 100)}%`} onChange={setFace} title="Ширина каменного уступа у края (у южных краёв — шире)" />
       </div>
       <i className="se-bar-sep" />
-      <div className="se-ribbon" onWheel={wheelSideways} role="radiogroup" aria-label="Стенка утёса">
-        {opts.map((o) => (
-          <button key={o.value} type="button" role="radio" aria-checked={o.value === cur} className={`se-tile is-wide${o.value === cur ? ' is-on' : ''}`} title={o.title} onClick={() => setCliff(o.value)}>
-            <img src={o.thumb} alt="" loading="lazy" />
+      <div className="se-ribbon" onWheel={wheelSideways} role="radiogroup" aria-label="Камень обрывов">
+        {INK_CLIFFS.map((c) => (
+          <button key={c.id} type="button" role="radio" aria-checked={c.id === cur} className={`se-tile is-wide${c.id === cur ? ' is-on' : ''}`} title={c.label} onClick={() => setCliff(c.id)}>
+            <span className="se-tex-none" style={{ background: inkThumb(c), backgroundClip: 'border-box' }} />
           </button>
         ))}
       </div>

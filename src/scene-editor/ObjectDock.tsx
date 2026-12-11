@@ -3,14 +3,14 @@
  * размер кисти и плотность; справа лента ассетов биома и библиотеки (клик — выбрать, Ctrl+клик — в свой
  * набор, перетащить — сразу на карту).
  */
-import { Grid3x3, Hand, Mountain, Shrub, Sparkles, Trees, TreeDeciduous } from 'lucide-react'
+import { Grid3x3, Hand, Mountain, Shrub, Sparkles, Stone, Trees, TreeDeciduous } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { BiomeSet } from '../scene/biome'
 import { DockSlider, ModeBtn } from './dockParts'
 import { PRESETS, presetLayersIn } from './scatterPresets'
 import type { ObjectSettings } from './types'
 
-const ICONS: Record<string, typeof Trees> = { grove: TreeDeciduous, forest: Trees, edge: Shrub, rocks: Mountain }
+const ICONS: Record<string, typeof Trees> = { grove: TreeDeciduous, forest: Trees, edge: Shrub, rocks: Mountain, boulders: Stone }
 
 type Props = {
   obj: ObjectSettings

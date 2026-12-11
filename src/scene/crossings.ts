@@ -11,7 +11,7 @@
  *   утёса — лестница длиной со стенку на нижней стороне; на север и вбок — короткая.
  */
 import type { Pt } from '../maps/types'
-import { heightAt, type ReliefField } from './relief'
+import { heightAt, ledgePx, type ReliefField } from './relief'
 import { cumulative, sampleAt } from './spline'
 
 /** перепад, с которого низина под мостом — уже низина, футы */
@@ -76,7 +76,7 @@ export interface CrossingOpts {
   /** px на клетку и на фут */
   cell: number
   ppf: number
-  /** длина стенки утёса на фут, px */
+  /** ширина уступа на фут перепада (face·ppf), px — см. ledgePx */
   facePx: number
   /** самый длинный мост, px */
   maxSpan?: number
@@ -118,11 +118,12 @@ export function crossings(poly: readonly Pt[], f: ReliefField, o: CrossingOpts):
     const dir = sampleAt(poly as Pt[], acc, Math.min(total, Math.max(0, at))).angle
     const down = hi.h > lo.h ? 1 : -1
     const dy = Math.sin(dir) * down
-    const short = o.cell * 0.45
-    // спуск к югу: лестница покрывает стенку утёса на нижней стороне
-    const face = dy > 0.2 ? Math.min(o.cell * 8, (drop * o.facePx) / Math.max(0.35, dy)) : short
-    const d0 = down > 0 ? at - short : at - face
-    const d1 = down > 0 ? at + face : at + short
+    const short = o.cell * 0.3
+    // вид сверху: уступ лежит на высокой стороне у края (у южных краёв шире) — лестница покрывает его
+    // и чуть выходит на низину
+    const band = ledgePx(drop, o.facePx, dy) + o.cell * 0.15
+    const d0 = down > 0 ? at - band : at - short
+    const d1 = down > 0 ? at + short : at + band
     out.push({ kind: 'stairs', d0: Math.max(0, d0), d1: Math.min(total, d1), deck: Math.max(hi.h, lo.h), ground: Math.min(hi.h, lo.h) })
   }
   return out.sort((x, y) => x.d0 - y.d0)

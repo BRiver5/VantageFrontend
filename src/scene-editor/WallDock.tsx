@@ -5,7 +5,8 @@
 import { Circle, Ghost, PenLine, Slash, Square } from 'lucide-react'
 import type { BiomeSet } from '../scene/biome'
 import { Check, Color, Range } from './fields'
-import { DockMore, DockSlider, ModeBtn, TexRibbon } from './dockParts'
+import { DockMore, DockSlider, ModeBtn } from './dockParts'
+import { WallLibrary } from './WallLibrary'
 import type { WallDefaults } from './sceneOps'
 import { TexturePicker } from './TexturePicker'
 import type { WallMode } from './types'
@@ -39,7 +40,7 @@ export function WallDock({ mode, setMode, wall, setWall, biome }: Props) {
       {mode !== 'game' && (
         <>
           <i className="se-bar-sep" />
-          <TexRibbon use="wall" label="Текстура стены" value={wall.texture} onChange={(v) => setWall({ ...wall, texture: v })} biome={biome} noneTitle="Без текстуры — цветом" />
+          <WallLibrary value={wall.texture} onChange={(v) => setWall({ ...wall, texture: v })} biome={biome} />
           <i className="se-bar-sep" />
           <div className="se-dsliders">
             <DockSlider label="Толщина" value={wall.width} min={2} max={200} onChange={(v) => setWall({ ...wall, width: v })} />

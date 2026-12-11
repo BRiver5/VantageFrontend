@@ -58,6 +58,7 @@ export function useMapDoc(roomId: string, mapId: string) {
     setState('saving')
     try {
       let next = base
+      let warn: string | null = null
       // сцену /edit не меняет: её берём свою, а не из ответа — иначе поля, которых сервер не знает
       // (рельеф до деплоя схемы), пропадают после первой же правки объектов
       if (batch) next = { ...(await editMap(roomId, mapId, { ...batch, revision: base.revision })), scene: base.scene }
@@ -69,7 +70,8 @@ export function useMapDoc(roomId: string, mapId: string) {
         const r = await patchMap(roomId, mapId, { scene: cur.scene, revision: next.revision } as Partial<BattleMap>)
         next = { ...next, scene: cur.scene, walls: r.walls, revision: r.revision }
         // сервер вернул сцену без рельефа — он его не хранит (старая схема): предупредить, а не молча потерять
-        if (cur.scene?.relief?.strokes.length && r.scene && !r.scene.relief) setError('Сервер не сохраняет рельеф: нужна новая версия сервера. До неё рельеф живёт только в этой вкладке')
+        if (cur.scene?.relief?.strokes.length && r.scene && !r.scene.relief) warn = 'Сервер не сохраняет рельеф: нужна новая версия сервера. До неё рельеф живёт только в этой вкладке'
+        if (cur.scene?.interiors?.length && r.scene && !r.scene.interiors) warn = 'Сервер не сохраняет помещения: нужна новая версия сервера. До неё они живут только в этой вкладке'
       }
       saved.current = next
       // пока сохраняли, могли ещё править: их оставим, revision — свежий
@@ -77,7 +79,7 @@ export function useMapDoc(roomId: string, mapId: string) {
       const derived = next.walls.filter((w) => w.source_id)
       setMap((m) => (m === cur ? next : m && { ...m, revision: next.revision, walls: [...m.walls.filter((w) => !w.source_id), ...derived] }))
       setState((s) => (s === 'saving' ? 'saved' : s))
-      setError(null)
+      setError(warn)
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         try {

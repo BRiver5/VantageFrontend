@@ -2,7 +2,7 @@ import type { BattleMap, EditKind } from '../maps/types'
 
 /** Инструменты редактора сцены. object — ассеты и россыпь, wall — стены-сплайны и игровые стены, path — дороги с мостами
  * и лестницами, world — биом, земля и мировой свет, rules — кисть правил местности (высота пола, сложная, вода, лазание) */
-export type Tool = 'select' | 'object' | 'wall' | 'path' | 'relief' | 'door' | 'window' | 'light' | 'token' | 'zone' | 'item' | 'note' | 'sound' | 'rules' | 'world'
+export type Tool = 'select' | 'object' | 'wall' | 'path' | 'relief' | 'water' | 'room' | 'door' | 'window' | 'light' | 'token' | 'zone' | 'item' | 'note' | 'sound' | 'rules' | 'world'
 
 /** Режим рисования стены: сплайн сцены (free/line/rect/circle) или голая игровая стена без картинки */
 export type WallMode = 'free' | 'line' | 'rect' | 'circle' | 'game'

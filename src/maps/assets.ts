@@ -33,7 +33,7 @@ export const assetTitle = (a: Asset) => a.title.ru || a.title.en || 'Без на
 export const assetImage = (a: Asset) => a.urls.animated || a.urls.original
 export const assetThumb = (a: Asset) => a.urls.medium || a.urls.original
 
-export async function searchAssets(q: { kind?: string; q?: string; category?: string; tags?: string; offset?: number; limit?: number }): Promise<{ total: number; items: Asset[] }> {
+export async function searchAssets(q: { kind?: string; q?: string; category?: string; style?: string; tags?: string; offset?: number; limit?: number }): Promise<{ total: number; items: Asset[] }> {
   const p = new URLSearchParams()
   for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== '') p.set(k, String(v))
   const r = await request<{ total: number; items: Asset[] }>(`/assets?${p}`, { auth: 'optional' })

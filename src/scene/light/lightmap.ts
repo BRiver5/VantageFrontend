@@ -4,11 +4,17 @@
  *
  * 1. Окружение: цвет мирового света сцены × яркость, к ночи — в синеву
  *    (темнота сцены, уровень карты). Мастеру — не темнее 45 %.
+ *    Тени от солнца (маска из SceneRenderer) затемняют только окружение, поэтому
+ *    свет источников поверх их заливает: у факела на закате — одна тень.
+ *    Помещения (scene.interiors): вместо окружения — темнота с долей света снаружи.
  * 2. Источники складываются (lighter): яркая зона — полный свет, дальше
  *    спад к краю тусклой; цвет — от белого к цвету источника по силе цвета.
  * 3. Тьма (negative) закрашивает чёрным поверх света.
  * 4. Туман игрока: неисследованное — чёрное, исследованное — приглушённое,
  *    свет и тёмное зрение — только в обзоре своих жетонов.
+ *
+ * 5. В полной темноте цвета нет: где темно (сцена или помещение под крышей), кадр
+ *    обесцвечивается (saturation), свет источников возвращает цвет в своём круге.
  *
  * Цветные и анимированные источники ещё подсвечивают карту узором (screen) до
  * умножения — видно и днём.
@@ -23,7 +29,7 @@ import type { BattleMap, MapGrid, Pt } from '../../maps/types'
 import { pxPerFt } from '../../maps/geometry'
 import { animationOf, darknessAt, exploredRects, hueShift, noteServerTime, sceneShade, serverNow, shadeColor } from '../../maps/render/lighting'
 import type { MapViewer, View } from '../../maps/render/types'
-import { DEFAULT_WORLD, type SceneWorld } from '../types'
+import { DEFAULT_WORLD, type SceneInterior, type SceneWorld } from '../types'
 import { litSources, type Lit, type Sight } from './engine'
 import { shadowMask, type ImageOf } from './objectShadows'
 
@@ -53,6 +59,24 @@ export function worldLight(world: SceneWorld | null | undefined): RGB {
   const k = w.light_intensity * (0.75 + 0.25 * w.sky_intensity)
   const lift = Math.max(0, w.indirect - 0.5) * 0.12 * 255
   return c.map((v) => clamp255(v * k + lift)) as RGB
+}
+
+/** Тени от солнца: маска в мировых координатах (w×h) и сила тени */
+export interface SunShadow {
+  canvas: CanvasImageSource
+  w: number
+  h: number
+  alpha: number
+}
+
+/**
+ * Окружение в помещении: снаружи сквозь окна приходит доля light, остальное — темнота.
+ * Мастеру (dmCap) — не темнее, чем позволяет его потолок, чтобы видеть, что рисует.
+ */
+export function indoorColor(world: SceneWorld | null | undefined, shade: number, d: number, light: number, dmCap: number | null): RGB {
+  let k = 1 - (1 - Math.max(0, Math.min(1, shade))) * Math.max(0, Math.min(1, light))
+  if (dmCap != null) k = Math.min(k, dmCap + 0.15)
+  return mix(worldLight(world), shadeColor(Math.max(d, 0.6)), k)
 }
 
 /** Цвет окружения: дневной свет, уходящий в цвет ночи на долю shade */
@@ -112,7 +136,15 @@ const scratch: { c: HTMLCanvasElement | null } = { c: null }
  * на экране, вычитаем маску теней, складываем в карту (lighter). Тень убирает
  * свет только этого источника — соседний её подсвечивает.
  */
-function shadedSpot(x: CanvasRenderingContext2D, lm: HTMLCanvasElement, s: Lit, rgb: RGB, mask: NonNullable<ReturnType<typeof shadowMask>>, v: View, dpr: number) {
+function shadedSpot(
+  x: CanvasRenderingContext2D,
+  lm: HTMLCanvasElement,
+  s: Lit,
+  rgb: RGB,
+  mask: NonNullable<ReturnType<typeof shadowMask>>,
+  v: View,
+  dpr: number,
+) {
   const R = Math.max(s.R, mask.size / 2)
   const k = v.k * dpr
   const x0 = Math.max(0, Math.floor((s.at.x - R) * k + v.x * dpr))
@@ -195,7 +227,28 @@ function drawGlows(ctx: CanvasRenderingContext2D, list: Lit[]) {
 
 const BIG = 1e6
 
-export function drawLighting(ctx: CanvasRenderingContext2D, c: HTMLCanvasElement, buf: { current: HTMLCanvasElement | null }, m: BattleMap, vw: MapViewer, v: View, dpr: number, pos: Map<string, Pt>, now: number, sights: Sight[] | null = null, img?: ImageOf) {
+/** насколько темнота обесцвечивает: 0 — цветное, 1 — чёрно-белое; начинается в глубоких сумерках */
+export function grayOf(shade: number): number {
+  const t = Math.max(0, Math.min(1, (shade - 0.55) / 0.35))
+  return t * t * (3 - 2 * t)
+}
+
+const grayBuf: { c: HTMLCanvasElement | null } = { c: null }
+
+export function drawLighting(
+  ctx: CanvasRenderingContext2D,
+  c: HTMLCanvasElement,
+  buf: { current: HTMLCanvasElement | null },
+  m: BattleMap,
+  vw: MapViewer,
+  v: View,
+  dpr: number,
+  pos: Map<string, Pt>,
+  now: number,
+  sights: Sight[] | null = null,
+  img?: ImageOf,
+  sun: SunShadow | null = null,
+) {
   noteServerTime(m, m.server_time)
   const d = darknessAt(m.ambient, serverNow())
   const dmFree = vw.isDm && !vw.asPlayer
@@ -208,7 +261,9 @@ export function drawLighting(ctx: CanvasRenderingContext2D, c: HTMLCanvasElement
   const glows = lights.filter((s) => s.l.color || animationOf(s.l) !== 'none')
   if (glows.length) drawGlows(ctx, glows)
   const white = amb.every((x) => x >= 254)
-  if (white && !sights && !darks.length) return
+  const rooms: SceneInterior[] = (m.scene?.interiors ?? []).filter((r) => r.points.length >= 3 && r.roof !== false)
+  const sunOn = !!sun && sun.alpha > 0.01
+  if (white && !sights && !darks.length && !rooms.length && !sunOn) return
 
   if (!buf.current) buf.current = document.createElement('canvas')
   const lm = buf.current
@@ -226,9 +281,34 @@ export function drawLighting(ctx: CanvasRenderingContext2D, c: HTMLCanvasElement
   x.translate(v.x, v.y)
   x.scale(v.k, v.k)
 
+  // солнечные тени ложатся на окружение, помещения его заменяют — источники света добавятся поверх
+  const outdoors = () => {
+    if (sun && sunOn) {
+      x.save()
+      x.globalAlpha = sun.alpha
+      x.imageSmoothingEnabled = true
+      x.drawImage(sun.canvas, 0, 0, sun.w, sun.h)
+      x.restore()
+    }
+    for (const r of rooms) {
+      x.fillStyle = css(indoorColor(m.scene?.world, shade, d, r.light, dmFree ? DM_SHADE_MAX : null))
+      polyPath(x, r.points)
+      x.fill()
+    }
+  }
+  const roomsPath = () => {
+    x.beginPath()
+    for (const r of rooms) polyPath(x, r.points, false)
+  }
+
   const addLights = () => {
-    if (white) return
+    // днём снаружи свет источников не виден — только в помещениях
+    if (white && !rooms.length) return
     x.save()
+    if (white) {
+      roomsPath()
+      x.clip()
+    }
     x.globalCompositeOperation = 'lighter'
     for (const s of lights) {
       const mask = img ? shadowMask(m, s, img) : null
@@ -238,8 +318,10 @@ export function drawLighting(ctx: CanvasRenderingContext2D, c: HTMLCanvasElement
     x.restore()
   }
 
-  if (!sights) addLights()
-  else {
+  if (!sights) {
+    outdoors()
+    addLights()
+  } else {
     // исследованное — приглушённо (но не светлее окружения): карта видна, жетонов и предметов там нет
     const cells = m.fog?.explored
     if (cells?.length) {
@@ -254,6 +336,7 @@ export function drawLighting(ctx: CanvasRenderingContext2D, c: HTMLCanvasElement
     x.clip()
     x.fillStyle = css(amb)
     x.fillRect(-BIG, -BIG, BIG * 2, BIG * 2)
+    outdoors()
     addLights()
     const ppf = pxPerFt(m.grid)
     for (const { t, p, pts } of sights) {
@@ -282,6 +365,38 @@ export function drawLighting(ctx: CanvasRenderingContext2D, c: HTMLCanvasElement
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.globalCompositeOperation = 'multiply'
   ctx.drawImage(lm, 0, 0)
+  // полная темнота — чёрно-белая; по настоящей темноте (и мастеру), свет возвращает цвет
+  const gOut = grayOf(shadeRaw)
+  const gRooms = rooms.map((r) => grayOf(1 - (1 - Math.max(0, Math.min(1, shadeRaw))) * Math.max(0, Math.min(1, r.light))))
+  if (gOut > 0.01 || gRooms.some((g) => g > 0.01)) {
+    const gm = (grayBuf.c ??= document.createElement('canvas'))
+    if (gm.width !== c.width || gm.height !== c.height) {
+      gm.width = c.width
+      gm.height = c.height
+    }
+    const y = gm.getContext('2d')!
+    y.setTransform(1, 0, 0, 1, 0, 0)
+    y.globalCompositeOperation = 'source-over'
+    y.clearRect(0, 0, gm.width, gm.height)
+    y.fillStyle = `rgba(128, 128, 128, ${gOut})`
+    if (gOut > 0) y.fillRect(0, 0, gm.width, gm.height)
+    y.setTransform(dpr, 0, 0, dpr, 0, 0)
+    y.translate(v.x, v.y)
+    y.scale(v.k, v.k)
+    rooms.forEach((r, i) => {
+      y.save()
+      polyPath(y, r.points)
+      y.clip()
+      y.clearRect(-BIG, -BIG, BIG * 2, BIG * 2)
+      y.fillStyle = `rgba(128, 128, 128, ${gRooms[i]})`
+      y.fillRect(-BIG, -BIG, BIG * 2, BIG * 2)
+      y.restore()
+    })
+    y.globalCompositeOperation = 'destination-out'
+    for (const s of lights) spot(y, s, [0, 0, 0], 1)
+    ctx.globalCompositeOperation = 'saturation'
+    ctx.drawImage(gm, 0, 0)
+  }
   // серо-синий оттенок тёмного зрения: в темноте цвет уходит
   if (sights && sights.some((s) => s.t.senses?.darkvision) && shade > 0.4) {
     ctx.globalCompositeOperation = 'color'

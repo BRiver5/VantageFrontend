@@ -4,21 +4,48 @@
  * рисует его в свой 2D-холст под сеткой, жетонами и туманом — камера и тряска совпадают сами.
  *
  * sync() пересобирает дерево, когда сцена, объекты или биом поменялись (по ссылкам);
- * render() ставит камеру и рисует кадр. Ветер (sway) двигает объекты каждый кадр.
+ * render() ставит камеру и рисует кадр. Ветер (sway.ts) гнёт кроны деревьев каждый кадр.
  */
-import { AlphaFilter, Application, Assets, Container, Graphics, Matrix, Mesh, MeshGeometry, RenderTexture, Sprite, Texture, TilingSprite, type Shader } from 'pixi.js'
+import { Application, Assets, Container, Graphics, Matrix, Mesh, MeshGeometry, RenderTexture, Sprite, Texture, TilingSprite, type Shader } from 'pixi.js'
 import type { BattleMap, MapObject, Pt } from '../maps/types'
 import { gridSize } from '../maps/hex'
 import { cellsPerTile, defaultDirt, resolveRef, type BiomeSet, type Resolved } from './biome'
 import { fieldCanvases, groundMesh, heightCanvas, type FieldStroke } from './ground'
-import { DEFAULT_CLIFF, DEFAULT_FACE, fieldCanvas, heightAt, reliefField, reliefMesh, type ReliefField } from './relief'
+import {
+  DEFAULT_CLIFF,
+  DEFAULT_FACE,
+  FALL_FOAM_PX,
+  fallMesh,
+  fieldCanvas,
+  heightAt,
+  reliefField,
+  reliefMesh,
+  type ReliefField,
+  type ReliefParams,
+} from './relief'
 import { chordOf, crossings, DEFAULT_BRIDGE, DEFAULT_STAIRS, stairSteps, type Chord } from './crossings'
 import { cumulative, flatten, sampleAt, slice, strip } from './spline'
+import {
+  bankCanvas,
+  DEFAULT_ROCKS,
+  isWater,
+  ringCanvas,
+  rockGraphics,
+  sceneWater,
+  setWaterTime,
+  WATER_LOOKS,
+  WATER_RANGE,
+  waterCanvas,
+  waterField,
+  waterMesh,
+  waterRocks,
+  type WaterField,
+  type WaterRock,
+} from './water'
+import { DEFAULT_WIND_ANGLE, isPlant, leaflessTree, setSwayTime, swayMesh } from './sway'
 import type { MapScene, ScenePath, SceneWall } from './types'
 
 export type SceneView = { x: number; y: number; k: number }
-
-type Swaying = { sprite: Sprite; base: number; phase: number }
 
 /**
  * В разработке картинки сервера (…/media/…) берём через прокси Vite с того же адреса: сервер разрешает
@@ -36,7 +63,10 @@ export function textureUrl(url: string, dev = import.meta.env.DEV, origin = type
 
 /** Средний цвет по видимым пикселям (вес — альфа). Пустая/прозрачная картинка → null. */
 export function meanColor(rgba: ArrayLike<number>): number | null {
-  let r = 0, g = 0, b = 0, n = 0
+  let r = 0,
+    g = 0,
+    b = 0,
+    n = 0
   for (let i = 0; i + 3 < rgba.length; i += 4) {
     const a = rgba[i + 3] / 255
     r += rgba[i] * a
@@ -187,6 +217,13 @@ export class SceneRenderer {
   private root = new Container()
   private ground = new Container()
   private images = new Container()
+  /** вода: над землёй, под путями (брод) и рельефом (утёсы над водой) */
+  private water = new Container()
+  private waterMemo: { strokes: unknown; size: string; field: WaterField; tex: Texture; bank: Texture | null } | null = null
+  /** камни в воде и поле кругов вокруг них и объектов в воде; ключ — вода, плотность, рельеф, объекты */
+  private ringMemo: { key: unknown[]; rocks: WaterRock[]; tex: Texture | null } | null = null
+  /** меши воды, которым каждый кадр двигаем время */
+  private waterLive: Mesh<MeshGeometry, Shader>[] = []
   private paths = new Container()
   /** полы помещений: внутри замкнутых стен с флагом room — над путями и рельефом (дом на холме), под тенями и стенами */
   private floors = new Container()
@@ -196,10 +233,19 @@ export class SceneRenderer {
   /** поле высот: пересчёт только при смене мазков или размера карты */
   private reliefMemo: { strokes: unknown; size: string; field: ReliefField; tex: Texture } | null = null
   private reliefRt: RenderTexture | null = null
+  /** карта водопадов (рельеф × вода): пересчёт при смене мазков рельефа или воды, ширины уступа, размера */
+  private fallMemo: { key: unknown[]; rt: RenderTexture; box: { x0: number; y0: number; x1: number; y1: number } } | null = null
+  /** тени от солнца: в кадр не рисуются — запекаются в sunShadow для карты освещённости */
   private shadows = new Container()
   private objects = new Container()
   private walls = new Container()
-  private swaying: Swaying[] = []
+  /** деревья на ветру (меши sway.ts); время — общее, ставится в render() */
+  private swaying: Mesh<MeshGeometry, Shader>[] = []
+  /**
+   * Силуэты качающихся крон для запекания теней — уменьшенные: крона на ветру всегда их перекрывает,
+   * иначе под ней, где тень вырезана по силуэту в покое, проступают светлые пробелы.
+   */
+  private swayRest: Sprite[] = []
   private textures = new Map<string, Texture>()
   /** средний цвет текстуры — подложка под полупрозрачную землю (как цвет фона в Dungeondraft) */
   private means = new Map<string, number | null>()
@@ -216,6 +262,12 @@ export class SceneRenderer {
   private key: { scene?: MapScene; objects?: MapObject[]; layers?: BattleMap['layers']; biome?: BiomeSet | null; size?: string; isDm?: boolean } = {}
   private gen = 0
   private wind = 0
+  /**
+   * Тени от солнца в мировых координатах (чёрное с альфой, размер карты w×h) и их сила. Кладёт их
+   * карта освещённости: затемняет окружающий свет, а свет источников поверх заливает тень, — у
+   * факела на закате одна тень, а не две. Внутри помещений солнечных теней нет вовсе.
+   */
+  sunShadow: { canvas: HTMLCanvasElement; w: number; h: number; alpha: number } | null = null
   /** вызывается, когда догрузилась текстура: надо перерисовать кадр */
   onChange: () => void = () => {}
 
@@ -224,7 +276,7 @@ export class SceneRenderer {
   }
 
   get animating(): boolean {
-    return this.wind > 0 && this.swaying.length > 0
+    return (this.wind > 0 && this.swaying.length > 0) || this.waterLive.length > 0
   }
 
   init(): Promise<void> {
@@ -232,9 +284,23 @@ export class SceneRenderer {
       const app = new Application()
       await app.init({ width: 4, height: 4, backgroundAlpha: 0, antialias: true, preserveDrawingBuffer: true, autoStart: false, preference: 'webgl' })
       app.ticker.stop()
-      this.root.addChild(this.ground, this.images, this.paths, this.relief, this.crossings, this.floors, this.shadows, this.objects, this.walls)
+      this.root.addChild(this.ground, this.images, this.water, this.paths, this.relief, this.crossings, this.floors, this.shadows, this.objects, this.walls)
+      this.shadows.visible = false
       app.stage.addChild(this.root)
       this.app = app
+      // контекст WebGL потерян и восстановлен (сон Mac, смена видеокарты, нехватка памяти): картинки Pixi
+      // догрузит сам, а посчитанное в текстуры-рендеры (рельеф) приходит пустым — пересобрать сцену
+      app.renderer.runners.contextChange.add({
+        contextChange: () => {
+          this.reliefRt = null
+          this.reliefMemo = null
+          this.waterMemo = null
+          this.fallMemo = null
+          this.ringMemo = null
+          this.invalidate()
+          this.onChange()
+        },
+      })
     })()
     return this.ready
   }
@@ -271,7 +337,16 @@ export class SceneRenderer {
   private ref(ref: string | null | undefined, biome: BiomeSet | null): Resolved | null {
     if (!ref) return null
     const b = biome?.assets[ref]
-    if (b) return { url: b.urls.original, tile_px: b.data?.tile_px, cells: cellsPerTile(b.data), strip_h: b.data?.strip_h, w: b.w, h: b.h, strip: !!(ref.startsWith('paths/') || b.data?.mode === 'path' || b.data?.strip_h) }
+    if (b)
+      return {
+        url: b.urls.original,
+        tile_px: b.data?.tile_px,
+        cells: cellsPerTile(b.data),
+        strip_h: b.data?.strip_h,
+        w: b.w,
+        h: b.h,
+        strip: !!(ref.startsWith('paths/') || b.data?.mode === 'path' || b.data?.strip_h),
+      }
     const k = `${biome?.id ?? ''}|${ref}`
     if (this.resolved.has(k)) return this.resolved.get(k) ?? null
     if (!this.refs.has(k)) {
@@ -299,26 +374,81 @@ export class SceneRenderer {
     if (!force && rest && k.scene && onlyWorldChanged(k.scene, sc)) {
       this.key = { ...k, scene: sc }
       this.gen++
-      for (const c of [this.relief, this.crossings, this.shadows, this.objects]) for (const ch of c.removeChildren()) ch.destroy()
-      this.swaying = []
-      this.buildRelief(map, sc, biome)
+      for (const c of [this.water, this.relief, this.crossings, this.shadows, this.objects]) for (const ch of c.removeChildren()) ch.destroy()
+      this.dropSway()
+      this.buildWater(map, sc)
+      this.buildRelief(map, sc)
       this.buildCrossings(map, sc, biome)
       this.buildObjects(map, sc, isDm)
+      this.bakeShadows(map, sc)
       return
     }
     this.key = { scene: map.scene, objects: map.objects, layers: map.layers, biome, size, isDm }
     this.gen++
-    for (const c of [this.ground, this.images, this.paths, this.relief, this.crossings, this.floors, this.shadows, this.objects, this.walls]) for (const ch of c.removeChildren()) ch.destroy()
-    this.swaying = []
+    for (const c of [this.ground, this.images, this.water, this.paths, this.relief, this.crossings, this.floors, this.shadows, this.objects, this.walls])
+      for (const ch of c.removeChildren()) ch.destroy()
+    this.dropSway()
     const paths = [...sc.paths].sort((a, b) => a.z - b.z)
-    this.buildGround(map, sc, biome, paths.filter((p) => this.isSplat(p, biome)))
+    this.buildGround(
+      map,
+      sc,
+      biome,
+      paths.filter((p) => this.isSplat(p, biome)),
+    )
     this.buildImages(map)
+    this.buildWater(map, sc)
     for (const p of paths) this.buildPath(p, biome, map.grid.cell_px)
-    this.buildRelief(map, sc, biome)
+    this.buildRelief(map, sc)
     this.buildCrossings(map, sc, biome)
     this.buildFloors(sc, biome)
     this.buildObjects(map, sc, isDm)
     for (const w of [...sc.walls_art].sort((a, b) => a.z - b.z)) this.buildWall(w, biome)
+    this.bakeShadows(map, sc)
+  }
+
+  /**
+   * Запечь тени от солнца в маску размером с карту (не больше 1536 px по стороне): тени, затем объекты
+   * и стены стирают свою часть — на себя они тень не бросают, как и раньше, когда тени лежали под ними.
+   */
+  private bakeShadows(map: BattleMap, sc: MapScene) {
+    const app = this.app
+    const alpha = 0.32 * Math.min(1, sc.world.light_intensity)
+    if (!app || !this.shadows.children.length || alpha <= 0.01) {
+      this.sunShadow = null
+      return
+    }
+    const { w, h } = this.mapSize(map)
+    const rt = RenderTexture.create({ width: w, height: h, resolution: Math.min(1, 1536 / Math.max(w, h)) })
+    const vis = this.root.children.map((c) => c.visible)
+    const at = { x: this.root.position.x, y: this.root.position.y, k: this.root.scale.x }
+    for (const c of this.root.children) c.visible = c === this.shadows || c === this.objects || c === this.walls
+    this.objects.blendMode = 'erase'
+    for (const m of this.swaying) m.visible = false
+    if (this.swayRest.length) this.objects.addChild(...this.swayRest)
+    this.walls.blendMode = 'erase'
+    this.root.position.set(0, 0)
+    this.root.scale.set(1)
+    try {
+      app.renderer.render({ container: this.root, target: rt, clear: true })
+      this.sunShadow = { canvas: app.renderer.extract.canvas({ target: rt }) as HTMLCanvasElement, w, h, alpha }
+    } catch {
+      this.sunShadow = null
+    } finally {
+      this.root.children.forEach((c, i) => (c.visible = vis[i]))
+      this.objects.blendMode = 'normal'
+      for (const m of this.swaying) m.visible = true
+      for (const r of this.swayRest) this.objects.removeChild(r)
+      this.walls.blendMode = 'normal'
+      this.root.position.set(at.x, at.y)
+      this.root.scale.set(at.k)
+      rt.destroy(true)
+    }
+  }
+
+  private dropSway() {
+    this.swaying = []
+    for (const r of this.swayRest) r.destroy()
+    this.swayRest = []
   }
 
   /** Перезапросить сборку после загрузки (текстуры, ссылки). */
@@ -399,8 +529,9 @@ export class SceneRenderer {
       poly: flatten(p.points, p.closed),
       closed: p.closed,
       width: p.width,
-      // «ширина края»: доля ширины пути, на которой грунт рвётся травинками
-      soft: Math.max(4, p.width * (0.12 + 0.5 * Math.min(1, Math.max(0, p.edge_soft)))),
+      // «ширина края»: доля ширины пути, на которой грунт рвётся травинками (узкая —
+      // иначе край расползается брызгами и островками травы посреди грунта)
+      soft: Math.max(3, p.width * (0.05 + 0.2 * Math.min(1, Math.max(0, p.edge_soft)))),
     }))
     const fc = fieldCanvases(strokes, g.w, g.h)
     if (!fc) return null
@@ -432,7 +563,7 @@ export class SceneRenderer {
    * Рельеф: утёсы из мазков кисти высот. Шейдер дорогой (лучи по полю), поэтому
    * считается один раз в текстуру размером с карту; кадр рисует готовую картинку.
    */
-  private buildRelief(map: BattleMap, sc: MapScene, biome: BiomeSet | null) {
+  private buildRelief(map: BattleMap, sc: MapScene) {
     const strokes = sc.relief?.strokes ?? []
     if (!strokes.length || !this.app) {
       this.dropRelief()
@@ -440,26 +571,7 @@ export class SceneRenderer {
     }
     const memo = this.fieldOf(map, sc)!
     const { w, h } = this.mapSize(map)
-    // стенка утёса: ждём текстуру (догрузится — onChange пересоберёт); не нашлась — камень шумом
-    const cliffKey = sc.relief?.cliff ?? DEFAULT_CLIFF
-    const res = this.ref(cliffKey, biome)
-    const cliff = res ? this.texture(res.url) : null
-    if (res && !cliff && !this.failed.has(res.url)) return
-    if (!res && !this.resolved.has(`${biome?.id ?? ''}|${cliffKey}`) && !biome?.assets[cliffKey]) return
-    const world = sc.world
-    const ppf = map.grid.cell_px / Math.max(1, map.grid.feet_per_cell || 5)
-    const ang = (world.shadow_angle * Math.PI) / 180
-    const mesh = reliefMesh(memo.tex, {
-      mapW: w,
-      mapH: h,
-      field: memo.field,
-      ppf,
-      face: sc.relief?.face ?? DEFAULT_FACE,
-      cliff,
-      sun: { x: Math.cos(ang), y: Math.sin(ang) },
-      shadowK: world.shadow_length > 0 ? ppf * world.shadow_length * 0.5 : 0,
-      shadowA: 0.32 * Math.min(1, world.light_intensity),
-    })
+    const mesh = reliefMesh(memo.tex, this.reliefParams(map, sc, memo.field))
     const res2 = Math.min(1, 4096 / Math.max(w, h))
     if (!this.reliefRt || this.reliefRt.width !== w || this.reliefRt.height !== h || this.reliefRt.source.resolution !== res2) {
       this.reliefRt?.destroy(true)
@@ -468,6 +580,148 @@ export class SceneRenderer {
     this.app.renderer.render({ container: mesh, target: this.reliefRt, clear: true })
     mesh.destroy()
     this.relief.addChild(new Sprite(this.reliefRt))
+  }
+
+  /** Параметры шейдера рельефа: размер, ширина уступа, палитра, солнце, вода сцены */
+  private reliefParams(map: BattleMap, sc: MapScene, field: ReliefField): ReliefParams {
+    const { w, h } = this.mapSize(map)
+    const world = sc.world
+    const ppf = map.grid.cell_px / Math.max(1, map.grid.feet_per_cell || 5)
+    const ang = (world.shadow_angle * Math.PI) / 180
+    const wm = sceneWater(sc.water) ? this.waterMemo : null
+    return {
+      mapW: w,
+      mapH: h,
+      field,
+      ppf,
+      face: sc.relief?.face ?? DEFAULT_FACE,
+      style: sc.relief?.cliff || DEFAULT_CLIFF,
+      sun: { x: Math.cos(ang), y: Math.sin(ang) },
+      shadowK: world.shadow_length > 0 ? ppf * world.shadow_length * 0.5 : 0,
+      shadowA: 0.4 * Math.min(1, world.light_intensity),
+      water: wm ? { tex: wm.tex, w: wm.field.gw * wm.field.texel, h: wm.field.gh * wm.field.texel, range: WATER_RANGE } : null,
+    }
+  }
+
+  /**
+   * Водопады: где вода лежит на уступе рельефа — падение, у подножия — пена. Считается шейдером рельефа
+   * раз в текстуру размером с рамку воды (не больше 2048 px по стороне); водный шейдер её только анимирует.
+   */
+  private buildFalls(map: BattleMap, sc: MapScene, wm: NonNullable<SceneRenderer['waterMemo']>) {
+    const relief = this.fieldOf(map, sc)
+    const box = wm.field.box
+    if (!relief || !box || !this.app) {
+      this.dropFalls()
+      return null
+    }
+    const key = [relief.strokes, wm.strokes, wm.size, sc.relief?.face ?? DEFAULT_FACE]
+    const m = this.fallMemo
+    if (!m || m.key.length !== key.length || m.key.some((k, i) => k !== key[i])) {
+      this.dropFalls()
+      const bw = box.x1 - box.x0
+      const bh = box.y1 - box.y0
+      const rt = RenderTexture.create({ width: bw, height: bh, resolution: Math.min(1, 2048 / Math.max(bw, bh)) })
+      const mesh = fallMesh(relief.tex, this.reliefParams(map, sc, relief.field), box)
+      this.app.renderer.render({ container: mesh, target: rt, clear: true })
+      mesh.destroy()
+      this.fallMemo = { key, rt, box }
+    }
+    return { tex: this.fallMemo!.rt, box: this.fallMemo!.box, foam: FALL_FOAM_PX }
+  }
+
+  private dropFalls() {
+    this.fallMemo?.rt.destroy(true)
+    this.fallMemo = null
+  }
+
+  /** Вода из мазков: поле расстояний до берега (кэш по мазкам и размеру), меш с волнами */
+  private buildWater(map: BattleMap, sc: MapScene) {
+    this.waterLive = []
+    const wt = sceneWater(sc.water)
+    if (!wt) {
+      this.waterMemo?.tex.destroy(true)
+      this.waterMemo?.bank?.destroy(true)
+      this.waterMemo = null
+      this.dropFalls()
+      this.dropRings()
+      return
+    }
+    const { w, h } = this.mapSize(map)
+    const sizeKey = `${w}x${h}`
+    let memo = this.waterMemo
+    if (!memo || memo.strokes !== wt.strokes || memo.size !== sizeKey) {
+      memo?.tex.destroy(true)
+      memo?.bank?.destroy(true)
+      const field = waterField(wt.strokes, w, h)
+      const tex = Texture.from(waterCanvas(field))
+      tex.source.scaleMode = 'linear'
+      const bc = bankCanvas(field)
+      const bank = bc ? Texture.from(bc) : null
+      if (bank) bank.source.scaleMode = 'linear'
+      memo = this.waterMemo = { strokes: wt.strokes, size: sizeKey, field, tex, bank }
+    }
+    const world = sc.world
+    const ang = (world.shadow_angle * Math.PI) / 180
+    const sun = { x: Math.cos(ang), y: Math.sin(ang) }
+    const rings = this.buildRings(map, sc, memo, wt.rocks ?? DEFAULT_ROCKS)
+    const mesh = waterMesh(memo.tex, {
+      field: memo.field,
+      bank: memo.bank,
+      rings: rings.tex,
+      fall: this.buildFalls(map, sc, memo),
+      look: WATER_LOOKS[wt.style ?? 'lake'] ?? WATER_LOOKS.lake,
+      waves: wt.waves ?? 1,
+      sun,
+      light: Math.min(1, world.light_intensity) * (world.shadow_length > 0 ? 1 : 0.35),
+    })
+    if (!mesh) return
+    this.water.addChild(mesh)
+    this.waterLive.push(mesh)
+    if (rings.rocks.length) this.water.addChild(rockGraphics(rings.rocks, sun))
+  }
+
+  /**
+   * Камни в воде (сами раскладываются по плотности, не у края рельефа — там водопады) и поле кругов
+   * на воде вокруг них и вокруг объектов, чей центр стоит в воде.
+   */
+  private buildRings(map: BattleMap, sc: MapScene, wm: NonNullable<SceneRenderer['waterMemo']>, density: number) {
+    const key = [wm.strokes, wm.size, density, sc.relief?.strokes, map.objects, map.grid.cell_px]
+    const old = this.ringMemo
+    if (old && old.key.length === key.length && old.key.every((v, i) => v === key[i])) return old
+    old?.tex?.destroy(true)
+    const relief = this.fieldOf(map, sc)?.field
+    const cell = map.grid.cell_px
+    const avoid = relief
+      ? (x: number, y: number) => {
+          const h = heightAt(relief, { x, y })
+          const R = cell * 0.9
+          for (const [dx, dy] of [
+            [R, 0],
+            [-R, 0],
+            [0, R],
+            [0, -R],
+            [R * 0.7, R * 0.7],
+            [-R * 0.7, R * 0.7],
+            [R * 0.7, -R * 0.7],
+            [-R * 0.7, -R * 0.7],
+          ])
+            if (heightAt(relief, { x: x + dx, y: y + dy }) !== h) return true
+          return false
+        }
+      : undefined
+    const rocks = waterRocks(wm.field, density, cell, avoid)
+    const sources: { x: number; y: number; r: number }[] = [...rocks]
+    for (const o of map.objects) if (isWater(wm.field, o)) sources.push({ x: o.x, y: o.y, r: Math.min(o.w, o.h) * (o.scale ?? 1) * 0.42 })
+    const rc = ringCanvas(wm.field, sources)
+    const tex = rc ? Texture.from(rc) : null
+    if (tex) tex.source.scaleMode = 'linear'
+    this.ringMemo = { key, rocks, tex }
+    return this.ringMemo
+  }
+
+  private dropRings() {
+    this.ringMemo?.tex?.destroy(true)
+    this.ringMemo = null
   }
 
   private mapSize(map: BattleMap) {
@@ -596,6 +850,7 @@ export class SceneRenderer {
   }
 
   private dropRelief() {
+    this.dropFalls()
     this.reliefMemo?.tex.destroy(true)
     this.reliefMemo = null
     this.reliefRt?.destroy(true)
@@ -642,6 +897,20 @@ export class SceneRenderer {
 
   /** Пол помещения: контур замкнутой стены залит тайлящейся текстурой, плитка — floor_tile_px. */
   private buildFloors(sc: MapScene, biome: BiomeSet | null) {
+    // пол пространства внутри стен (scene.interiors) — под полами замкнутых стен-«помещений»
+    for (const it of sc.interiors ?? []) {
+      if (!it.floor || it.points.length < 3) continue
+      const res = this.ref(it.floor, biome)
+      const tex = res ? this.texture(res.url) : null
+      if (!tex) continue
+      const tile = it.floor_tile_px ?? 256
+      const g = new Graphics()
+      g.poly(
+        it.points.flatMap((q) => [q.x, q.y]),
+        true,
+      ).fill({ texture: tex, color: 0xffffff, matrix: new Matrix().scale(tile / tex.width, tile / tex.height), textureSpace: 'global' })
+      this.floors.addChild(g)
+    }
     for (const w of [...sc.walls_art].sort((a, b) => a.z - b.z)) {
       if (!w.room || !w.floor || !w.closed) continue
       const res = this.ref(w.floor, biome)
@@ -650,7 +919,10 @@ export class SceneRenderer {
       if (!tex || poly.length < 3) continue
       const tile = w.floor_tile_px ?? 256
       const g = new Graphics()
-      g.poly(poly.flatMap((q) => [q.x, q.y]), true).fill({ texture: tex, color: 0xffffff, matrix: new Matrix().scale(tile / tex.width, tile / tex.height), textureSpace: 'global' })
+      g.poly(
+        poly.flatMap((q) => [q.x, q.y]),
+        true,
+      ).fill({ texture: tex, color: 0xffffff, matrix: new Matrix().scale(tile / tex.width, tile / tex.height), textureSpace: 'global' })
       this.floors.addChild(g)
     }
   }
@@ -734,21 +1006,11 @@ export class SceneRenderer {
       const nx = -Math.sin(angle) * (width / 2)
       const ny = Math.cos(angle) * (width / 2)
       const shade = 0xb8b2a4 - Math.round((i / count) * 0x30) * 0x010101
-      g.moveTo(p.x + nx, p.y + ny).lineTo(p.x - nx, p.y - ny).stroke({ width: (len / count) * 0.86, color: shade })
+      g.moveTo(p.x + nx, p.y + ny)
+        .lineTo(p.x - nx, p.y - ny)
+        .stroke({ width: (len / count) * 0.86, color: shade })
     }
     return g
-  }
-
-  /**
-   * Тени — один слой: всё рисуется непрозрачным чёрным, прозрачность общая (фильтр),
-   * поэтому перекрытые тени стены и дерева не темнеют вдвое.
-   */
-  private shadowAlpha(w: MapScene['world']) {
-    const alpha = 0.32 * Math.min(1, w.light_intensity)
-    const f = this.shadows.filters
-    const have = Array.isArray(f) ? (f[0] as AlphaFilter | undefined) : undefined
-    if (have) have.alpha = alpha
-    else this.shadows.filters = [new AlphaFilter({ alpha })]
   }
 
   /** Тени стен-сплайнов от солнца: длина — по высоте стены. */
@@ -783,10 +1045,11 @@ export class SceneRenderer {
 
   private buildObjects(map: BattleMap, sc: MapScene, isDm: boolean) {
     const w = sc.world
-    this.shadowAlpha(w)
     this.buildWallShadows(sc, map.grid.cell_px / Math.max(1, map.grid.feet_per_cell || 5))
     const ang = (w.shadow_angle * Math.PI) / 180
     const objs = map.objects.filter((o) => isDm || !o.hidden).sort((a, b) => a.z - b.z || a.y - b.y)
+    const wa = ((w.wind_angle ?? DEFAULT_WIND_ANGLE) * Math.PI) / 180
+    const wind = { x: Math.cos(wa), y: Math.sin(wa) }
     for (const o of objs) {
       const tex = o.image_url ? this.texture(o.image_url) : null
       const scale = o.scale ?? 1
@@ -815,12 +1078,49 @@ export class SceneRenderer {
         s.tint = 0x000000
         this.shadows.addChild(s)
       }
-      const s = make()
+      const rot = (o.rotation * Math.PI) / 180
+      const s: Sprite | Mesh<MeshGeometry, Shader> =
+        // качаются только растения: флаг мог остаться у мебели со старых карт («деревянный» стол)
+        o.sway && w.wind_strength > 0 && isPlant(`${o.name} ${o.biome_key ?? ''}`)
+          ? swayMesh(tex, {
+              w: sw,
+              h: sh,
+              x: o.x,
+              y: o.y,
+              rotation: rot,
+              flip: !!o.flip_x,
+              wind,
+              strength: w.wind_strength,
+              leaf: leaflessTree(o.name) ? 0.25 : 1,
+            })
+          : make()
+      if (s instanceof Mesh) {
+        s.rotation = rot
+        if (o.flip_x) s.scale.x = -1
+        this.swaying.push(s)
+        // крона всегда чуть наклонена по ветру и ходит вокруг наклона (sway.ts): силуэт для теней сдвинут
+        // на средний наклон и вырезан ступенями — середина целиком, к краю всё слабее: качаясь, крона
+        // не открывает резких светлых пробелов, а её собственный край затеняется мягко
+        const ws = Math.sqrt(w.wind_strength)
+        const R = Math.min(sw, sh) / 2
+        for (const [shrink, alpha] of [
+          [0.24, 1],
+          [0.15, 0.45],
+          [0.07, 0.45],
+          [0, 0.4],
+        ]) {
+          const rest = make()
+          const k = 1 - Math.min(0.3, shrink * ws)
+          rest.position.set(o.x + wind.x * R * 0.035 * ws, o.y + wind.y * R * 0.035 * ws)
+          rest.scale.set(rest.scale.x * k, rest.scale.y * k)
+          rest.alpha = alpha
+          this.swayRest.push(rest)
+        }
+      }
       s.position.set(o.x, o.y)
       if (o.tint) s.tint = hex(o.tint)
       if (o.hidden) s.alpha = 0.5
       this.objects.addChild(s)
-      if (o.sway) this.swaying.push({ sprite: s, base: s.rotation, phase: (o.x * 0.013 + o.y * 0.007) % (Math.PI * 2) })
     }
     this.wind = w.wind_strength
   }
@@ -885,10 +1185,8 @@ export class SceneRenderer {
     if (app.renderer.width !== pw || app.renderer.height !== ph || app.renderer.resolution !== dpr) app.renderer.resize(pw, ph, dpr)
     this.root.position.set(view.x, view.y)
     this.root.scale.set(view.k)
-    if (!still && this.wind > 0) {
-      const amp = 0.035 * this.wind
-      for (const s of this.swaying) s.sprite.rotation = s.base + Math.sin(now / 900 + s.phase) * amp
-    }
+    if (!still && this.wind > 0) setSwayTime(now / 1000)
+    if (!still) for (const m of this.waterLive) setWaterTime(m, now / 1000)
     app.render()
     return app.canvas as HTMLCanvasElement
   }

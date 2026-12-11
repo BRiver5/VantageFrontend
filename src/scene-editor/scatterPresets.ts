@@ -5,10 +5,12 @@
  * на 10 клеток площади, разброс размера и «расталкивание»: новый объект не ставится
  * ближе K·(r1 + r2) к соседу. Мелочь (кусты, трава) может заходить под край кроны —
  * у неё своё K для деревьев. Учитываются и уже стоящие объекты, поэтому повторная
- * протяжка по засаженному месту не переполняет его, а дозаполняет пустоты.
+ * протяжка по засаженному месту не переполняет его, а дозаполняет пустоты:
+ * мазок досыпает только недостающее до плотности слоя в круге кисти.
  *
  * Ассеты слоя — из набора биома по ключу («objects/trees_14d», «objects/rock_stone_07»)
- * и размеру следа в клетках.
+ * и размеру следа в клетках; валуны — камни библиотеки («lib/boulder_stone_36»,
+ * см. libraryRocks.ts). Слой с near ложится кучкой вокруг объектов другого слоя.
  */
 import type { MapObject, Pt } from '../maps/types'
 import type { BiomeAsset, BiomeSet } from '../scene/biome'
@@ -28,6 +30,8 @@ export interface ScatterLayer {
   /** расталкивание с деревьями (мелочь заходит под край кроны) */
   under?: number
   scale: [number, number]
+  /** кучкой вокруг объектов слоя layer: центр на расстоянии dist·(r1 + r2) */
+  near?: { layer: string; dist: [number, number] }
 }
 
 export interface ScatterPreset {
@@ -43,6 +47,8 @@ const ROCK = /^objects\/rock/
 const BUSH = /^objects\/bush/
 const FERN = /^objects\/(fern|plant)/
 const GRASS = /^objects\/grass/
+const BOULDER = /^lib\/boulder_/
+const ROCK_ANY = /^(objects\/rock|lib\/rock_)/
 
 export const PRESETS: ScatterPreset[] = [
   {
@@ -50,11 +56,12 @@ export const PRESETS: ScatterPreset[] = [
     label: 'Роща',
     hint: 'Редкие деревья, валуны и кусты, между ними поляна',
     layers: [
-      { id: 'tree', match: TREE, minCells: 1.6, maxCells: 4.5, density: 0.9, spacing: 1.05, scale: [0.85, 1.15] },
-      { id: 'boulder', match: ROCK, minCells: 0.8, density: 0.45, spacing: 1.2, under: 0.9, scale: [0.8, 1.2] },
-      { id: 'bush', match: BUSH, density: 1.0, spacing: 1.1, under: 0.55, scale: [0.8, 1.2] },
-      { id: 'pebble', match: ROCK, maxCells: 0.8, density: 0.8, spacing: 1.3, under: 0.7, scale: [0.8, 1.2] },
-      { id: 'grass', match: GRASS, density: 1.2, spacing: 1.0, under: 0.5, scale: [0.8, 1.2] },
+      { id: 'tree', match: TREE, minCells: 1.6, maxCells: 4.5, density: 0.55, spacing: 1.1, scale: [0.85, 1.15] },
+      { id: 'big', match: BOULDER, density: 0.06, spacing: 1.3, under: 0.9, scale: [0.9, 1.3] },
+      { id: 'boulder', match: ROCK, minCells: 0.8, density: 0.25, spacing: 1.2, under: 0.9, scale: [0.8, 1.2] },
+      { id: 'bush', match: BUSH, density: 0.6, spacing: 1.15, under: 0.55, scale: [0.8, 1.2] },
+      { id: 'pebble', match: ROCK, maxCells: 0.8, density: 0.45, spacing: 1.3, under: 0.7, scale: [0.8, 1.2] },
+      { id: 'grass', match: GRASS, density: 0.7, spacing: 1.1, under: 0.5, scale: [0.8, 1.2] },
     ],
   },
   {
@@ -62,11 +69,12 @@ export const PRESETS: ScatterPreset[] = [
     label: 'Лес',
     hint: 'Густые кроны внахлёст, папоротник и кусты в подлеске, редкие камни и сухостой',
     layers: [
-      { id: 'tree', match: TREE, minCells: 2, density: 2.6, spacing: 0.55, scale: [0.9, 1.25] },
-      { id: 'dead', match: DEAD, density: 0.12, spacing: 0.8, under: 0.6, scale: [0.85, 1.1] },
-      { id: 'boulder', match: ROCK, minCells: 0.8, density: 0.2, spacing: 1.2, under: 0.75, scale: [0.8, 1.15] },
-      { id: 'bush', match: BUSH, density: 1.4, spacing: 0.9, under: 0.45, scale: [0.85, 1.2] },
-      { id: 'fern', match: FERN, density: 2.4, spacing: 0.9, under: 0.4, scale: [0.8, 1.2] },
+      { id: 'tree', match: TREE, minCells: 2, density: 1.8, spacing: 0.6, scale: [0.9, 1.25] },
+      { id: 'dead', match: DEAD, density: 0.08, spacing: 0.8, under: 0.6, scale: [0.85, 1.1] },
+      { id: 'big', match: BOULDER, density: 0.04, spacing: 1.2, under: 0.75, scale: [0.8, 1.2] },
+      { id: 'boulder', match: ROCK, minCells: 0.8, density: 0.12, spacing: 1.2, under: 0.75, scale: [0.8, 1.15] },
+      { id: 'bush', match: BUSH, density: 0.8, spacing: 0.95, under: 0.45, scale: [0.85, 1.2] },
+      { id: 'fern', match: FERN, density: 1.4, spacing: 0.95, under: 0.4, scale: [0.8, 1.2] },
     ],
   },
   {
@@ -74,10 +82,10 @@ export const PRESETS: ScatterPreset[] = [
     label: 'Опушка',
     hint: 'Кусты и папоротник, пара молодых деревьев: край леса и живые изгороди',
     layers: [
-      { id: 'tree', match: TREE, maxCells: 3, density: 0.4, spacing: 1.0, scale: [0.75, 1.0] },
-      { id: 'bush', match: BUSH, density: 2.4, spacing: 0.85, under: 0.5, scale: [0.85, 1.25] },
-      { id: 'fern', match: FERN, density: 2.0, spacing: 0.9, under: 0.45, scale: [0.8, 1.2] },
-      { id: 'grass', match: GRASS, density: 1.2, spacing: 1.0, under: 0.5, scale: [0.8, 1.2] },
+      { id: 'tree', match: TREE, maxCells: 3, density: 0.25, spacing: 1.0, scale: [0.75, 1.0] },
+      { id: 'bush', match: BUSH, density: 1.4, spacing: 0.9, under: 0.5, scale: [0.85, 1.25] },
+      { id: 'fern', match: FERN, density: 1.2, spacing: 0.95, under: 0.45, scale: [0.8, 1.2] },
+      { id: 'grass', match: GRASS, density: 0.7, spacing: 1.1, under: 0.5, scale: [0.8, 1.2] },
     ],
   },
   {
@@ -85,9 +93,21 @@ export const PRESETS: ScatterPreset[] = [
     label: 'Камни',
     hint: 'Валуны и галька в траве: каменистая поляна, осыпь у утёса',
     layers: [
-      { id: 'boulder', match: ROCK, minCells: 0.8, density: 1.1, spacing: 1.0, scale: [0.8, 1.3] },
-      { id: 'pebble', match: ROCK, maxCells: 0.8, density: 2.2, spacing: 1.1, under: 0.8, scale: [0.7, 1.2] },
-      { id: 'grass', match: GRASS, density: 1.0, spacing: 1.0, under: 0.6, scale: [0.8, 1.2] },
+      { id: 'big', match: BOULDER, density: 0.15, spacing: 1.1, scale: [0.85, 1.3] },
+      { id: 'boulder', match: ROCK, minCells: 0.8, density: 0.6, spacing: 1.05, scale: [0.8, 1.3] },
+      { id: 'pebble', match: ROCK, maxCells: 0.8, density: 1.2, spacing: 1.15, under: 0.8, scale: [0.7, 1.2] },
+      { id: 'grass', match: GRASS, density: 0.6, spacing: 1.1, under: 0.6, scale: [0.8, 1.2] },
+    ],
+  },
+  {
+    id: 'boulders',
+    label: 'Валуны',
+    hint: 'Крупные валуны в 2–4 клетки, вокруг каждого камни поменьше и галька',
+    layers: [
+      { id: 'big', match: BOULDER, density: 0.3, spacing: 1.15, scale: [1.0, 1.6] },
+      { id: 'boulder', match: ROCK_ANY, minCells: 0.8, density: 0.7, spacing: 0.75, near: { layer: 'big', dist: [0.8, 1.25] }, scale: [0.7, 1.15] },
+      { id: 'pebble', match: ROCK_ANY, maxCells: 0.8, density: 1.0, spacing: 1.0, near: { layer: 'big', dist: [0.9, 2.2] }, scale: [0.7, 1.2] },
+      { id: 'grass', match: GRASS, density: 0.5, spacing: 1.1, under: 0.6, scale: [0.8, 1.2] },
     ],
   },
 ]
@@ -117,6 +137,13 @@ function distToPoly(p: Pt, poly: readonly Pt[]): number {
     best = Math.min(best, Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t))
   }
   return best
+}
+
+/** уже стоящий объект относится к слою: ключ и размер следа без масштаба */
+const inLayer = (o: MapObject, l: ScatterLayer, cell: number) => {
+  if (!o.biome_key || !l.match.test(o.biome_key)) return false
+  const c = Math.max(o.w, o.h) / cell
+  return c >= (l.minCells ?? 0) - 0.05 && c <= (l.maxCells ?? Infinity) + 0.05
 }
 
 const radiusOf = (o: Pick<MapObject, 'w' | 'h' | 'scale'>) => (Math.max(o.w, o.h) * (o.scale ?? 1)) / 2
@@ -160,15 +187,28 @@ export function scatterPreset(
     const pool = layerPool(biome, l)
     if (!pool.length) continue
     const want = (area * l.density * density) / 10
-    let n = Math.floor(want) + (rnd() < want - Math.floor(want) ? 1 : 0)
+    // уже есть в круге — досыпаем только недостающее
+    const have = near.filter((o) => inLayer(o, l, cell) && Math.hypot(o.x - center.x, o.y - center.y) <= r).length
+    let n = Math.floor(want) + (rnd() < want - Math.floor(want) ? 1 : 0) - have
+    const nearL = l.near ? preset.layers.find((x) => x.id === l.near!.layer) : undefined
+    const anchors = nearL ? placed.filter(({ o, layer }) => (layer ? layer === nearL : inLayer(o, nearL, cell)) && Math.hypot(o.x - center.x, o.y - center.y) <= r + radiusOf(o)).map(({ o }) => o) : []
     for (let tries = n * 10; n > 0 && tries > 0; tries--) {
-      const ang = rnd() * Math.PI * 2
-      const d = Math.sqrt(rnd()) * r
-      const p = { x: center.x + Math.cos(ang) * d, y: center.y + Math.sin(ang) * d }
       const [key, a] = pool[Math.floor(rnd() * pool.length)]
       const scale = Math.round((l.scale[0] + rnd() * (l.scale[1] - l.scale[0])) * 100) / 100
-      const o = objectFromBiome(key, a, p, cell, { rotation: Math.round(rnd() * 360), scale, flip_x: rnd() < 0.5 })
+      const o = objectFromBiome(key, a, center, cell, { rotation: Math.round(rnd() * 360), scale, flip_x: rnd() < 0.5 })
       const ri = radiusOf(o)
+      const ang = rnd() * Math.PI * 2
+      if (anchors.length) {
+        // кучкой: у случайного валуна, вплотную к нему
+        const q = anchors[Math.floor(rnd() * anchors.length)]
+        const d = (l.near!.dist[0] + rnd() * (l.near!.dist[1] - l.near!.dist[0])) * (ri + radiusOf(q))
+        o.x = Math.round(q.x + Math.cos(ang) * d)
+        o.y = Math.round(q.y + Math.sin(ang) * d)
+      } else {
+        const d = Math.sqrt(rnd()) * r
+        o.x = Math.round(center.x + Math.cos(ang) * d)
+        o.y = Math.round(center.y + Math.sin(ang) * d)
+      }
       if (!inBounds(o, bounds, ri * 0.5)) continue
       // на дорогу не сажаем: ствол и камень — в стороне, мелочь может заходить на кромку
       if (avoid.some((a) => distToPoly(o, a.poly) < a.half + ri * (l.id === 'grass' || l.id === 'fern' ? 0 : 0.45))) continue
