@@ -31,6 +31,7 @@ import { animationOf, darknessAt, exploredRects, hueShift, noteServerTime, scene
 import type { MapViewer, View } from '../../maps/render/types'
 import { DEFAULT_WORLD, type SceneInterior, type SceneWorld } from '../types'
 import { litSources, type Lit, type Sight } from './engine'
+import { openingPatches, type OpeningPatch } from './openingLight'
 import { shadowMask, type ImageOf } from './objectShadows'
 
 /** сколько темноты остаётся над исследованным, но не видимым сейчас */
@@ -84,10 +85,29 @@ export function ambientColor(world: SceneWorld | null | undefined, shade: number
   return mix(worldLight(world), shadeColor(d), Math.max(0, Math.min(1, shade)))
 }
 
-/** Цвет источника в карте освещённости: от белого к его цвету по силе цвета (переливы chroma — в подсветке) */
-export function lightColor(l: Pick<Lit['l'], 'color' | 'color_intensity'>): RGB {
+/** огонь: факел, свеча, камин — анимация «факел» или просто дрожит */
+export function isFlame(l: Partial<Pick<Lit['l'], 'animation' | 'flicker'>>): boolean {
+  const a = l.animation ?? 'none'
+  return a === 'torch' || (a === 'none' && !!l.flicker)
+}
+
+/** тёплое пламя по умолчанию — янтарное, если цвет не задан */
+const FLAME: RGB = [255, 150, 70]
+
+/**
+ * Цвет источника в карте освещённости: от белого к его цвету по силе цвета (переливы chroma — в подсветке).
+ * Огонь почти не белеет: сердцевина янтарная, а не белая с налётом.
+ */
+export function lightColor(l: Pick<Lit['l'], 'color' | 'color_intensity'> & Partial<Pick<Lit['l'], 'animation' | 'flicker'>>): RGB {
+  const ci = Math.max(0, Math.min(1, l.color_intensity ?? 0.5))
+  if (isFlame(l)) return mix([255, 255, 255], l.color ? parseHex(l.color) : FLAME, 0.6 + 0.4 * ci)
   if (!l.color) return [255, 255, 255]
-  return mix([255, 255, 255], parseHex(l.color), Math.max(0, Math.min(1, (l.color_intensity ?? 0.5) * 0.8)))
+  return mix([255, 255, 255], parseHex(l.color), Math.min(1, (l.color_intensity ?? 0.5) * 0.8))
+}
+
+/** край огня: тот же оттенок, но гуще и бурее — мягкое тёплое свечение вместо белого пятна */
+function ember([r, g, b]: RGB): RGB {
+  return [r, g * 0.72, b * 0.42].map(clamp255) as RGB
 }
 
 /* ---------- пути ---------- */
@@ -115,12 +135,23 @@ function polyPath(x: CanvasRenderingContext2D, pts: readonly Pt[], fresh = true)
 }
 
 /** Пятно источника: полный свет до яркого радиуса, спад до края тусклого */
-function spot(x: CanvasRenderingContext2D, s: Lit, rgb: RGB, a: number) {
+function spot(x: CanvasRenderingContext2D, s: Lit, rgb: RGB, a: number, warm = false) {
   const R = Math.max(1, s.R)
   const gr = x.createRadialGradient(s.at.x, s.at.y, 0, s.at.x, s.at.y, R)
-  gr.addColorStop(0, css(rgb, a))
-  gr.addColorStop(Math.min(0.98, s.rb / R), css(rgb, a))
-  gr.addColorStop(1, css(rgb, 0))
+  const rb = Math.min(0.98, s.rb / R)
+  if (warm) {
+    // огонь: яркое — чуть приглушено, тусклое уходит в бурое и гаснет плавно
+    const e = ember(rgb)
+    gr.addColorStop(0, css(rgb, a))
+    gr.addColorStop(rb * 0.6, css(rgb, a * 0.92))
+    gr.addColorStop(rb, css(mix(rgb, e, 0.5), a * 0.78))
+    gr.addColorStop(rb + (1 - rb) * 0.5, css(e, a * 0.38))
+    gr.addColorStop(1, css(e, 0))
+  } else {
+    gr.addColorStop(0, css(rgb, a))
+    gr.addColorStop(rb, css(rgb, a))
+    gr.addColorStop(1, css(rgb, 0))
+  }
   x.fillStyle = gr
   x.save()
   polyPath(x, s.pts)
@@ -162,14 +193,14 @@ function shadedSpot(
   y.globalCompositeOperation = 'source-over'
   y.clearRect(0, 0, x1 - x0, y1 - y0)
   y.setTransform(k, 0, 0, k, v.x * dpr - x0, v.y * dpr - y0)
-  spot(y, s, rgb, s.fr.alpha)
+  spot(y, s, rgb, s.fr.alpha, isFlame(s.l))
   y.globalCompositeOperation = 'destination-out'
   y.imageSmoothingEnabled = true
   y.imageSmoothingQuality = 'high'
   y.drawImage(mask.canvas, mask.x, mask.y, mask.size, mask.size)
   x.save()
   x.setTransform(1, 0, 0, 1, 0, 0)
-  x.globalCompositeOperation = 'lighter'
+  x.globalCompositeOperation = isFlame(s.l) ? 'lighten' : 'lighter'
   x.drawImage(t, 0, 0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0)
   x.restore()
 }
@@ -181,7 +212,9 @@ function drawGlows(ctx: CanvasRenderingContext2D, list: Lit[]) {
   ctx.globalCompositeOperation = 'screen'
   for (const s of list) {
     const kind = animationOf(s.l)
-    const color = hueShift(s.l.color || '#ffd27a', s.fr.hue)
+    // огонь подсвечивает густым бурым янтарём: screen светлым цветом белит картинку
+    const flame = isFlame(s.l)
+    const color = flame ? css(ember(parseHex(s.l.color, FLAME)).map((c) => clamp255(c * 0.8)) as RGB) : hueShift(s.l.color || '#ffd27a', s.fr.hue)
     const R = Math.max(1, s.R)
     ctx.save()
     polyPath(ctx, s.pts)
@@ -235,6 +268,22 @@ export function grayOf(shade: number): number {
 
 const grayBuf: { c: HTMLCanvasElement | null } = { c: null }
 
+/** пятно света из проёма: от ближнего края к дальнему гаснет; только внутри своего помещения */
+function drawPatch(x: CanvasRenderingContext2D, pt: OpeningPatch, rgb: RGB, op: GlobalCompositeOperation) {
+  x.save()
+  polyPath(x, pt.room.points)
+  x.clip()
+  const gr = x.createLinearGradient(pt.near.x, pt.near.y, pt.far.x, pt.far.y)
+  gr.addColorStop(0, css(rgb, pt.strength))
+  gr.addColorStop(0.6, css(rgb, pt.strength * (1 - pt.fade * 0.45)))
+  gr.addColorStop(1, css(rgb, pt.strength * (1 - pt.fade)))
+  x.globalCompositeOperation = op
+  x.fillStyle = gr
+  polyPath(x, pt.poly)
+  x.fill()
+  x.restore()
+}
+
 export function drawLighting(
   ctx: CanvasRenderingContext2D,
   c: HTMLCanvasElement,
@@ -263,6 +312,14 @@ export function drawLighting(
   const white = amb.every((x) => x >= 254)
   const rooms: SceneInterior[] = (m.scene?.interiors ?? []).filter((r) => r.points.length >= 3 && r.roof !== false)
   const sunOn = !!sun && sun.alpha > 0.01
+  const patches = openingPatches(
+    m.scene,
+    rooms,
+    m.scene?.world?.shadow_angle ?? 135,
+    sunOn ? Math.min(1, sun.alpha) : 0,
+    m.scene?.world?.shadow_length ?? 0,
+    pxPerFt(m.grid),
+  )
   if (white && !sights && !darks.length && !rooms.length && !sunOn) return
 
   if (!buf.current) buf.current = document.createElement('canvas')
@@ -295,6 +352,8 @@ export function drawLighting(
       polyPath(x, r.points)
       x.fill()
     }
+    // свет снаружи через открытые двери и окна: не ярче, чем снаружи (lighten)
+    for (const pt of patches) drawPatch(x, pt, amb, 'lighten')
   }
   const roomsPath = () => {
     x.beginPath()
@@ -309,11 +368,12 @@ export function drawLighting(
       roomsPath()
       x.clip()
     }
-    x.globalCompositeOperation = 'lighter'
     for (const s of lights) {
+      // огонь — по максимуму, а не сложением: десяток свечей и факелов не выжигает янтарь в белое
+      x.globalCompositeOperation = isFlame(s.l) ? 'lighten' : 'lighter'
       const mask = img ? shadowMask(m, s, img) : null
       if (mask) shadedSpot(x, lm, s, lightColor(s.l), mask, v, dpr)
-      else spot(x, s, lightColor(s.l), s.fr.alpha)
+      else spot(x, s, lightColor(s.l), s.fr.alpha, isFlame(s.l))
     }
     x.restore()
   }
@@ -394,6 +454,7 @@ export function drawLighting(
     })
     y.globalCompositeOperation = 'destination-out'
     for (const s of lights) spot(y, s, [0, 0, 0], 1)
+    for (const pt of patches) drawPatch(y, pt, [0, 0, 0], 'destination-out')
     ctx.globalCompositeOperation = 'saturation'
     ctx.drawImage(gm, 0, 0)
   }

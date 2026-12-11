@@ -312,7 +312,7 @@ export function resample(poly: readonly Pt[], step: number): Pt[] {
  * Полуширина пути в каждой точке: тропа живая — ширина плавно гуляет (±12 %),
  * открытые концы сужаются и сходят на нет, а не обрываются круглой кляксой.
  */
-export function halfWidths(pts: readonly Pt[], closed: boolean, width: number): number[] {
+export function halfWidths(pts: readonly Pt[], closed: boolean, width: number, open: { start: boolean; end: boolean } = { start: true, end: true }): number[] {
   const acc = [0]
   for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y))
   const L = acc[acc.length - 1]
@@ -321,7 +321,8 @@ export function halfWidths(pts: readonly Pt[], closed: boolean, width: number): 
   return acc.map((d) => {
     let h = (width / 2) * (1 + 0.12 * noise1(d / (width * 2.5 + 1), seed) + 0.05 * noise1(d / (width * 0.7 + 1), seed + 3.7))
     if (!closed) {
-      const e = Math.min(1, Math.min(d, L - d) / taper)
+      // конец, уходящий за край карты, не сужается: его обрезает край
+      const e = Math.min(1, Math.min(open.start ? d : Infinity, open.end ? L - d : Infinity) / taper)
       h *= 0.55 + 0.45 * Math.sqrt(e)
     }
     return h
@@ -337,9 +338,29 @@ export function pathField(strokes: readonly FieldStroke[], W: number, H: number,
   const out = new Float32Array(W * H)
   for (const s of strokes) {
     if (s.poly.length < 2) continue
-    const base = s.closed ? [...s.poly, s.poly[0]] : s.poly
+    const mapW = W / scale
+    const mapH = H / scale
+    const atEdge = (p: Pt) => Math.min(p.x, p.y, mapW - p.x, mapH - p.y) <= s.width
+    let base = s.closed ? [...s.poly, s.poly[0]] : s.poly
+    const ends = { start: true, end: true }
+    if (!s.closed) {
+      // концы у края карты — продолжаем за край по касательной, чтобы не было скруглённой кляксы
+      const reach = s.width * 1.5 + s.soft
+      const out = (p: Pt, q: Pt): Pt => {
+        const l = Math.hypot(p.x - q.x, p.y - q.y) || 1
+        return { x: p.x + ((p.x - q.x) / l) * reach, y: p.y + ((p.y - q.y) / l) * reach }
+      }
+      if (atEdge(base[0])) {
+        ends.start = false
+        base = [out(base[0], base[1]), ...base]
+      }
+      if (atEdge(base[base.length - 1])) {
+        ends.end = false
+        base = [...base, out(base[base.length - 1], base[base.length - 2])]
+      }
+    }
     const pts = resample(base, Math.max(4, s.width * 0.35))
-    const hw = halfWidths(pts, s.closed, s.width)
+    const hw = halfWidths(pts, s.closed, s.width, ends)
     const soft = Math.max(1, s.soft)
     for (let i = 1; i < pts.length; i++) {
       const a = pts[i - 1]

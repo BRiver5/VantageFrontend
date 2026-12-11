@@ -39,9 +39,9 @@ export function allLights(m: Pick<BattleMap, 'lights' | 'objects'>): MapLight[] 
 }
 
 const OFF = /незажж|потух|погас|сломан|unlit|broken|extinguish/
-const FLAME_RU = ['факел', 'свеч', 'канделябр', 'жаровн', 'костер', 'костёр', 'кострищ', 'лампад']
+const FLAME_RU = ['факел', 'свеч', 'канделябр', 'жаровн', 'костер', 'костёр', 'кострищ', 'лампад', 'камин', 'очаг']
 const STEADY_RU = ['ламп', 'фонар', 'светильник', 'люстр', 'бра']
-const FLAME_EN = ['torch', 'candle', 'candelabra', 'candlestick', 'brazier', 'campfire', 'bonfire']
+const FLAME_EN = ['torch', 'candle', 'candelabra', 'candlestick', 'brazier', 'campfire', 'bonfire', 'fireplace', 'hearth']
 const STEADY_EN = ['lamp', 'lantern', 'chandelier', 'sconce', 'lamppost']
 
 /** 'flame' — пламя, 'steady' — ровный свет, null — по названию не светит */
@@ -63,7 +63,7 @@ export function lightKind(text: string): 'flame' | 'steady' | null {
 /** свет по умолчанию: яркий 5 фт, тусклый ещё 15; огонь дрожит */
 export function defaultLight(flame: boolean): ObjectLight {
   return flame
-    ? { enabled: true, bright_ft: 5, dim_ft: 15, color: '#ffb45e', flicker: true, animation: 'torch' }
+    ? { enabled: true, bright_ft: 5, dim_ft: 15, color: '#ff9a48', flicker: true, animation: 'torch' }
     : { enabled: true, bright_ft: 5, dim_ft: 15, color: '#ffd88a', flicker: false, animation: 'none' }
 }
 

@@ -166,4 +166,15 @@ describe('lightmap colors', () => {
     expect(lightColor({ color: '#ff0000', color_intensity: 1.25 })).toEqual([255, 0, 0])
     expect(parseHex('nope', [1, 2, 3])).toEqual([1, 2, 3])
   })
+
+  it('огонь тёплый: янтарный, а не белый с налётом', () => {
+    const [r, g, b] = lightColor({ color: '#ff9a48', animation: 'torch', flicker: true })
+    expect(r).toBe(255)
+    expect(g).toBeLessThan(190)
+    expect(b).toBeLessThan(130)
+    // без цвета огонь всё равно тёплый
+    expect(lightColor({ color: null, flicker: true })[2]).toBeLessThan(140)
+    // обычная лампа по-прежнему почти белая
+    expect(lightColor({ color: '#ff9a48' })[2]).toBeGreaterThan(150)
+  })
 })

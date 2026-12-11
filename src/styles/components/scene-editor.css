@@ -423,7 +423,21 @@
 .se-floor-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; max-height: 210px; overflow-y: auto; padding: 2px; }
 .se-floor-grid .se-tile { width: 100%; height: auto; aspect-ratio: 1; }
 .se-floor-grid .se-hint { grid-column: 1 / -1; }
+/* двери и окна — широкие и плоские: три в ряд, картинка целиком */
+.se-portal-grid { grid-template-columns: repeat(3, 1fr); max-height: 260px; }
+.se-portal-grid .se-tile { aspect-ratio: 2 / 1; }
+.se-portal-grid .se-tile img { width: 100%; height: 100%; object-fit: contain; }
 .se-floor .se-dslider { grid-template-columns: 60px 1fr 52px; }
 .se-floor-radial { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 2px 0; border: 0; background: none; color: var(--se-dim); font: 12px var(--font-body, sans-serif); cursor: pointer; }
 .se-floor-radial:hover { color: var(--se-gold-hi); }
 .se-floor-radial svg { width: 14px; height: 14px; }
+
+/* обстановка помещения: принять / убрать / ещё раз — у контура, ходит за камерой */
+.se-fillbar {
+  position: fixed; left: 0; top: 0; z-index: 30; display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 11px;
+  border-radius: 3px; background: var(--se-stone); box-shadow: var(--se-frame); color: var(--se-ink); white-space: nowrap; pointer-events: auto;
+}
+.se-fillbar-label { margin-right: 4px; font: 600 12px/1 var(--font-body, sans-serif); color: var(--se-gold-hi); }
+.se-fillbar .se-spin { animation: se-fill-spin 0.9s linear infinite; }
+@keyframes se-fill-spin { to { transform: rotate(360deg); } }
+.se-bar-note { max-width: 230px; font: 11px/1.35 var(--font-body, sans-serif); color: var(--se-dim); }

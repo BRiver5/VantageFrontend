@@ -85,6 +85,8 @@ export interface SceneEditOverlay {
   ghost?: { url: string; x: number; y: number; w: number; h: number; rotation: number } | null
   /** белый контур по силуэту объекта (открыто его колесо) */
   outline?: { url: string; x: number; y: number; w: number; h: number; rotation: number; flip?: boolean } | null
+  /** помещение под пресетом «помещение» (белый контур); pending — обставлено, ждёт «принять / убрать» */
+  room?: { poly: Pt[]; pending?: boolean } | null
 }
 
 export interface MapViewer {

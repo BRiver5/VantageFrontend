@@ -49,7 +49,7 @@ import {
   type SceneWall,
   type WaterStroke,
 } from '../scene/types'
-import { blockersOf, enclosedArea, interiorAt, INTERIOR_LIGHT } from '../scene/interiors'
+import { blockersOf, enclosedArea, interiorAt, INTERIOR_LIGHT, pointInPolygon, rebakeInteriors } from '../scene/interiors'
 import { gridSize } from '../maps/hex'
 import { WATER_BRUSH, WaterDock, type WaterBrush } from './WaterDock'
 import { DEFAULT_ROCKS } from '../scene/water'
@@ -60,6 +60,11 @@ import { PathDock, RulesDock, TokenDock } from './ToolDocks'
 import { SeWindow } from './SeWindow'
 import { SpaceWheel } from './SpaceWheel'
 import { ObjectWheel } from './ObjectWheel'
+import { OpeningWheel, WallWheel } from './OpeningWheels'
+import { PortalPicker } from './PortalPicker'
+import { defaultPortal } from './portals'
+import { rebuildWalls } from '../scene/sceneWalls'
+import { addOpening, moveOpening, openingAt, patchOpening, removeOpening, syncTwins } from '../scene/openings'
 import { SIZE as WHEEL_SIZE } from './wheelGeom'
 import { overlayImage } from '../maps/render/sceneEdit'
 import { isPlant } from '../scene/sway'
@@ -71,6 +76,8 @@ import { RELIEF_BRUSH, ReliefDock, type ReliefBrush } from './ReliefDock'
 import { ObjectDock } from './ObjectDock'
 import { loadLibraryRocks, withLibraryRocks, type LibraryRocks } from './libraryRocks'
 import { mapBounds, PRESETS, presetLayersIn, scatterPreset } from './scatterPresets'
+import { furnishRoom, ROOM_PRESETS, roomOpenings } from './furnish'
+import { RoomFillBar } from './RoomFillBar'
 import { SCENE_ASSET_MIME, type Pick } from './pick'
 import { errText, uid } from './batch'
 import { bringUp, sendDown, settleNewObjects } from './layering'
@@ -150,13 +157,35 @@ type Drag =
   | { kind: 'relief'; raw: Pt[]; erase: boolean }
   /** мазок кисти воды; erase — суша */
   | { kind: 'water'; raw: Pt[]; erase: boolean }
+  /** дверь/окно тянут вдоль стены (может перейти на соседнюю) */
+  | { kind: 'opening'; wallId: string; slotId: string; moved: boolean; from: Pt }
 
 /** вырезы стен — правила «кусок на/внутри другой стены»: после любой правки пересчитываем, чтобы шли за стенами */
 function fixCuts(m: BattleMap): BattleMap {
   const s = m.scene
   if (!s?.walls_art?.length) return m
-  const w = resolveCuts(s.walls_art)
+  const w = syncTwins(resolveCuts(s.walls_art))
   return w.every((x, i) => x === s.walls_art[i]) ? m : withScene(m, (sc) => ({ ...sc, walls_art: w }))
+}
+
+/**
+ * Игровые стены из стен сцены — сразу, не дожидаясь сервера (он пересоберёт так же): открытая дверь
+ * пропускает свет и обзор, перенесённая стена загораживает на новом месте.
+ */
+function syncGameWalls(prev: BattleMap, next: BattleMap): BattleMap {
+  if (!next.scene || prev.scene?.walls_art === next.scene.walls_art) return next
+  return { ...next, walls: rebuildWalls(next.walls, next.scene) }
+}
+
+/** стены поменялись — перезапечь помещения (пол, темнота под крышей): контуры заново заливкой */
+function rebakeRooms(prev: BattleMap, next: BattleMap): BattleMap {
+  const a = prev.scene
+  const b = next.scene
+  if (!a || !b || !b.interiors?.length) return next
+  if (a.walls_art === b.walls_art && prev.walls === next.walls) return next
+  const size = gridSize(next.grid)
+  const sc = rebakeInteriors(a, b, next.walls, size.w + next.grid.offset_x, size.h + next.grid.offset_y)
+  return sc === b ? next : { ...next, scene: sc }
 }
 
 /** инструменты, которые рисуют живую сцену: без неё (карта из картинки) им нечего делать */
@@ -170,14 +199,20 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
   const { map, setMap, undo, redo, state, setState, error, setError, change: changeAll, save, patchProps } = doc
   const [level, setLevel] = useState<string | null>(null)
   const change = useCallback(
-    (fn: (m: BattleMap) => BattleMap) => changeAll((m) => settleNewObjects(m, stampLevel(m, fixCuts(fn(m)), level))),
+    (fn: (m: BattleMap) => BattleMap) => changeAll((m) => rebakeRooms(m, syncGameWalls(m, settleNewObjects(m, stampLevel(m, fixCuts(fn(m)), level))))),
     [changeAll, level],
   )
+  /** карта до протяжки: при отпускании мыши перезапекаем помещения от неё (во время протяжки — дорого) */
+  const liveStart = useRef<BattleMap | null>(null)
   /** правка во время протяжки: первая — со стеком отмены, дальше — без */
   const live = useCallback(
     (fn: (m: BattleMap) => BattleMap, first: boolean) => {
-      if (first) return change(fn)
-      setMap((m) => (m ? settleNewObjects(m, stampLevel(m, fixCuts(fn(m)), level)) : m))
+      if (first)
+        return change((m) => {
+          liveStart.current = m
+          return fn(m)
+        })
+      setMap((m) => (m ? syncGameWalls(m, settleNewObjects(m, stampLevel(m, fixCuts(fn(m)), level))) : m))
       setState('dirty')
     },
     [change, setMap, setState, level],
@@ -189,8 +224,17 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
   /** ПКМ внутри помещения: выбор пола этой стены */
   /** колесо пространства (ПКМ внутри замкнутых стен) и выбор пола для него */
   const [spaceMenu, setSpaceMenu] = useState<{ x: number; y: number; t: SpaceTarget } | null>(null)
+  /** пресет «помещение»: помещение под курсором и обставленное, ждущее «принять / убрать / ещё раз» */
+  const [roomHover, setRoomHover] = useState<Pt[] | null>(null)
+  const roomProbe = useRef<{ p: Pt; t: number } | null>(null)
+  const [fill, setFill] = useState<{ ids: string[]; poly: Pt[]; seed: number; preset: string; busy: boolean } | null>(null)
   /** ПКМ по объекту: колесо его свойств */
   const [objMenu, setObjMenu] = useState<{ x: number; y: number; id: string } | null>(null)
+  /** ПКМ по стене — что встроить; по двери/окну — его колесо */
+  const [wallMenu, setWallMenu] = useState<{ x: number; y: number; wallId: string; p: Pt } | null>(null)
+  const [openMenu, setOpenMenu] = useState<{ x: number; y: number; wallId: string; slotId: string } | null>(null)
+  /** выбор двери/окна из библиотеки (из колеса проёма) */
+  const [portalPop, setPortalPop] = useState<{ x: number; y: number; wallId: string; slotId: string } | null>(null)
   /** картинка для контура объекта догрузилась — перерисовать наложение */
   const [outlineReady, setOutlineReady] = useState(0)
   const [floorPop, setFloorPop] = useState<{ x: number; y: number; t: SpaceTarget } | null>(null)
@@ -504,8 +548,10 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
         width: tool === 'path' ? pathDef.width : wallDef.width,
       })
     }
-    if (tool === 'object' && obj.scatter && hover) out.cursor = { p: hover, r: obj.radius }
-    if (tool === 'object' && !obj.scatter && pick && hover) out.ghost = ghostOf(pick, hover)
+    if (fill) out.room = { poly: fill.poly, pending: true }
+    else if (tool === 'object' && obj.room && roomHover) out.room = { poly: roomHover }
+    if (tool === 'object' && obj.scatter && !obj.room && hover) out.cursor = { p: hover, r: obj.radius }
+    if (tool === 'object' && !obj.scatter && !obj.room && pick && hover) out.ghost = ghostOf(pick, hover)
     const menuObj = objMenu ? view.objects.find((o) => o.id === objMenu.id) : undefined
     if (menuObj) {
       const k = menuObj.scale ?? 1
@@ -567,6 +613,9 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
     obj.snap,
     objMenu,
     outlineReady,
+    fill,
+    roomHover,
+    obj.room,
   ])
 
   const viewer = useMemo(() => ({ isDm: !eyes, eyes: eyes ? [eyes] : [], asPlayer: !!eyes }), [eyes])
@@ -827,6 +876,47 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
       first,
     )
   }
+  /**
+   * Обставить помещение пресетом: раскладка по правилам шаблона, одной правкой (отмена — целиком).
+   * replace — что поставили прошлой попыткой («ещё раз» заменяет её).
+   */
+  const runFill = async (poly: Pt[], seed: number, replace: string[]) => {
+    const preset = ROOM_PRESETS.find((x) => x.id === obj.room) ?? ROOM_PRESETS.find((x) => x.id === fill?.preset)
+    if (!preset) return
+    setFill((f) => (replace.length && f ? { ...f, busy: true } : { ids: [], poly, seed, preset: preset.id, busy: true }))
+    const drop = new Set(replace)
+    const blocked = (view?.objects ?? [])
+      .filter((o) => !drop.has(o.id) && (level == null || o.level_id == null || o.level_id === level) && pointInPolygon(o, poly))
+      .map((o) => ({ x: o.x, y: o.y, w: o.w * (o.scale ?? 1), h: o.h * (o.scale ?? 1), rot: o.rotation ?? 0 }))
+    const room = { poly, openings: roomOpenings(scene, poly, level, g.cell_px), blocked }
+    let res: Awaited<ReturnType<typeof furnishRoom>>
+    try {
+      res = await furnishRoom(preset, room, g.cell_px, seed, level)
+    } catch {
+      res = { objects: [], missing: [] }
+    }
+    if (!res.objects.length) {
+      setFill(replace.length ? (f) => (f ? { ...f, busy: false } : f) : null)
+      flash('Не нашлось ассетов: мебель таверны — из паков библиотеки, они видны только вошедшим')
+      return
+    }
+    const ids = res.objects.map((o) => o.id)
+    change((m) => ({ ...m, objects: [...m.objects.filter((o) => !drop.has(o.id)), ...res.objects] }))
+    setFill({ ids, poly, seed, preset: preset.id, busy: false })
+    if (res.missing.length) {
+      const RU: Record<string, string> = { bar: 'барной стойки', table: 'столов', chair: 'стульев', fireplace: 'камина' }
+      flash(`В библиотеке нет ${res.missing.map((r) => RU[r] ?? r).join(', ')} — расставлено без них`)
+    }
+  }
+  const acceptFill = () => setFill(null)
+  const rejectFill = () => {
+    if (!fill) return
+    const drop = new Set(fill.ids)
+    change((m) => ({ ...m, objects: m.objects.filter((o) => !drop.has(o.id)) }))
+    setFill(null)
+  }
+  const retryFill = () => fill && !fill.busy && void runFill(fill.poly, fill.seed + 1 + Math.floor(Math.random() * 1000), fill.ids)
+
   const forgetSpace = (t: SpaceTarget) => {
     change((m) =>
       withScene(m, (sc) => ({
@@ -860,6 +950,17 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
   }
 
   const onPointer = (kind: 'down' | 'move' | 'up', p: Pt, e: React.PointerEvent): boolean | void => {
+    const out = onPointerTool(kind, p, e)
+    // отпустили после протяжки (стену двигали, тянули точки) — перезапечь помещения
+    if (kind === 'up' && liveStart.current) {
+      const base = liveStart.current
+      liveStart.current = null
+      setMap((m) => (m ? rebakeRooms(base, m) : m))
+    }
+    return out
+  }
+
+  const onPointerTool = (kind: 'down' | 'move' | 'up', p: Pt, e: React.PointerEvent): boolean | void => {
     const free = e.shiftKey
     const layered = lay.pointer(kind, p, e)
     if (layered !== undefined) {
@@ -867,13 +968,27 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
       return layered
     }
     if (kind === 'down' && e.button === 2) {
-      // объект под курсором — его колесо; иначе пространство в стенах; иначе время и погода
+      // ПКМ — всегда к выбору; дверь/окно — его колесо, объект — его, стена — что встроить,
+      // пространство в стенах — его, иначе время и погода
+      if (tool !== 'select') setTool('select')
+      const op = openingAt(view.scene, p, level, tol)
+      if (op) {
+        setSel(op.wall.id)
+        setOpenMenu({ x: e.clientX, y: e.clientY, wallId: op.wall.id, slotId: op.slot.id })
+        return true
+      }
       const hitObj = hitAt({ ...view, walls: [], lights: [], tokens: [], items: [], zones: [] }, p)
       if (hitObj) {
         setSel(hitObj)
         const o = view.objects.find((x) => x.id === hitObj)!
         setObjMenu({ ...wheelBeside(o, e), id: hitObj })
         if (o.image_url) overlayImage(textureUrl(o.image_url), () => setOutlineReady((n) => n + 1))
+        return true
+      }
+      const wallHit = hitSpline(view.scene, p, tol, level)
+      if (wallHit?.kind === 'wall') {
+        setSel(wallHit.id)
+        setWallMenu({ x: e.clientX, y: e.clientY, wallId: wallHit.id, p })
         return true
       }
       const t = spaceAt(p)
@@ -1031,6 +1146,25 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
       setDraft((dr) => (dr.length && dist(dr[dr.length - 1], q) < 2 ? dr : [...dr, q]))
       return
     }
+    if (tool === 'object' && obj.room) {
+      if (kind === 'move') {
+        // помещение под курсором: заливку считаем не на каждое движение (дорого на больших картах)
+        if (roomHover && pointInPolygon(p, roomHover)) return
+        const now = performance.now()
+        const pr = roomProbe.current
+        if (pr && now - pr.t < 90 && dist(pr.p, p) < g.cell_px * 0.5) return
+        roomProbe.current = { p, t: now }
+        setRoomHover(spaceAt(p)?.poly ?? null)
+        return
+      }
+      if (kind === 'down') return e.button === 0
+      if (kind === 'up' && e.button === 0) {
+        const t = spaceAt(p)
+        if (!t) return flash('Здесь нет помещения: наведите внутрь замкнутых стен')
+        void runFill(t.poly, Math.floor(Math.random() * 1e9), [])
+      }
+      return
+    }
     if (tool === 'object') {
       if (kind === 'down') {
         if (e.button !== 0) return false
@@ -1176,6 +1310,12 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
         drag.current = { kind: 'resize', id: ob.id, moved: false, start: ob, from: p }
         return true
       }
+      // дверь или окно: держать и тянуть — вдоль стены, щелчок — выбрать стену
+      const op = openingAt(view.scene, p, level, tol)
+      if (op) {
+        drag.current = { kind: 'opening', wallId: op.wall.id, slotId: op.slot.id, moved: false, from: p }
+        return true
+      }
       // пересечения стен: плюс — вернуть вырезанный кусок, красный кусок — убрать
       const piece: WallPiece | null = cuts ? (plusAt(cuts, p, plusR) ?? pieceAt(cuts, p, 4 / zoomK)) : null
       if (cuts && piece) {
@@ -1204,6 +1344,30 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
       const moving = (e.shiftKey ? [...new Set([...next, id])] : next).filter((x) => !map.walls.some((w) => w.id === x) && !map.zones.some((z) => z.id === x))
       drag.current = moving.length ? { kind: 'move', ids: moving, last: p, from: p, moved: false } : null
       return true
+    }
+    if (kind === 'move' && d?.kind === 'opening') {
+      if (!d.moved && dist(d.from, p) * k < 3) return
+      const first = !d.moved
+      d.moved = true
+      const reach = g ? g.cell_px * 1.5 : 60
+      live(
+        (m) =>
+          withScene(m, (sc) => {
+            const r = moveOpening(sc, d.wallId, d.slotId, p, level, reach)
+            d.wallId = r.wallId
+            return r.scene
+          }),
+        first,
+      )
+      return
+    }
+    if (kind === 'up' && d?.kind === 'opening') {
+      drag.current = null
+      if (!d.moved) {
+        setSel(d.wallId)
+        setPicked([d.wallId])
+      }
+      return
     }
     if (kind === 'move' && d?.kind === 'ring') {
       const first = !d.moved
@@ -1513,6 +1677,83 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
             onClose={() => setRadial(null)}
           />
         )}
+        {wallMenu && (
+          <WallWheel
+            at={wallMenu}
+            onAdd={(kind) => {
+              const { wallId, p } = wallMenu
+              const width = g ? (g.cell_px / g.feet_per_cell) * 5 : 50
+              const id = uid('door')
+              const sc = scene && addOpening(scene, wallId, p, kind, width, id)
+              setWallMenu(null)
+              if (!sc) return flash('Здесь не помещается: мало прямой стены или мешает другой проём')
+              change((m) => withScene(m, () => sc))
+              if (kind === 'gap') return
+              setOpenMenu({ x: wallMenu.x, y: wallMenu.y, wallId, slotId: id })
+              // настоящая дверь/окно из библиотеки, если есть (без новой точки отмены)
+              void defaultPortal(kind).then(
+                (asset) =>
+                  asset &&
+                  live(
+                    (m) =>
+                      withScene(m, (x) => {
+                        const w = x.walls_art.find((y) => y.doors.some((d) => d.id === id))
+                        return w ? patchOpening(x, w.id, id, { asset }) : x
+                      }),
+                    false,
+                  ),
+              )
+            }}
+            onProps={() => {
+              setSel(wallMenu.wallId)
+              setPicked([wallMenu.wallId])
+              setInspect(true)
+              setWallMenu(null)
+            }}
+            onClose={() => setWallMenu(null)}
+          />
+        )}
+        {openMenu &&
+          (() => {
+            const w = scene?.walls_art.find((x) => x.id === openMenu.wallId)
+            const slot = w?.doors.find((x) => x.id === openMenu.slotId)
+            if (!w || !slot) return null
+            return (
+              <OpeningWheel
+                at={openMenu}
+                slot={slot}
+                onPatch={(patch) => change((m) => withScene(m, (sc) => patchOpening(sc, w.id, slot.id, patch)))}
+                onRemove={() => {
+                  change((m) => withScene(m, (sc) => removeOpening(sc, w.id, slot.id)))
+                  setOpenMenu(null)
+                }}
+                onLibrary={() => {
+                  setPortalPop(openMenu)
+                  setOpenMenu(null)
+                }}
+                onClose={() => setOpenMenu(null)}
+              />
+            )
+          })()}
+        {portalPop &&
+          (() => {
+            const w = scene?.walls_art.find((x) => x.id === portalPop.wallId)
+            const slot = w?.doors.find((x) => x.id === portalPop.slotId)
+            if (!w || !slot || slot.kind === 'gap') return null
+            return (
+              <PortalPicker
+                at={portalPop}
+                kind={slot.kind}
+                value={slot.asset}
+                onPick={(asset) => change((m) => withScene(m, (sc) => patchOpening(sc, w.id, slot.id, { asset })))}
+                onBack={() => {
+                  setOpenMenu(portalPop)
+                  setPortalPop(null)
+                }}
+                onClose={() => setPortalPop(null)}
+              />
+            )
+          })()}
         {objMenu &&
           (() => {
             const o = map.objects.find((x) => x.id === objMenu.id)
@@ -1534,6 +1775,17 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
               />
             )
           })()}
+        {fill && (
+          <RoomFillBar
+            canvas={canvas}
+            poly={fill.poly}
+            label={`${ROOM_PRESETS.find((x) => x.id === fill.preset)?.label ?? 'Обстановка'} · ${fill.ids.length}`}
+            busy={fill.busy}
+            onAccept={acceptFill}
+            onReject={rejectFill}
+            onRetry={retryFill}
+          />
+        )}
         {spaceMenu &&
           (() => {
             const { t } = spaceMenu

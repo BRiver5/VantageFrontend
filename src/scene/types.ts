@@ -45,6 +45,14 @@ export interface DoorSlot {
   from_t: number
   to_t: number
   kind: 'door' | 'window' | 'gap'
+  /** вид: дверь — wood, iron, double, bars; окно — glass, shutters, bars, slit (см. scene/openings.ts) */
+  style?: string | null
+  /** открыта (дверь — и для игры: сервер ставит так игровую дверь; окно — створки/ставни) */
+  open?: boolean
+  /** в какую сторону открывается: 1 — влево от направления стены, −1 — вправо */
+  swing?: 1 | -1
+  /** картинка из библиотеки (портал пака: id ассета); нет — рисуется сама по style */
+  asset?: string | null
 }
 
 export type WallShape = 'free' | 'line' | 'rect' | 'circle'

@@ -8,7 +8,7 @@
  */
 import type { MapWall, Pt } from '../maps/types'
 import { cumulative, flatten, simplify, slice } from './spline'
-import type { MapScene, SceneInterior } from './types'
+import type { MapScene, SceneInterior, SceneWall } from './types'
 
 /** Ломаная, которая не пускает заливку: стена с полутолщиной */
 export interface Blocker {
@@ -205,4 +205,92 @@ export function interiorRank(scene: MapScene | null | undefined, p: Pt): 0 | 1 |
     if (r < best) best = r
   }
   return best
+}
+
+/** точка внутри многоугольника: центр тяжести, если он внутри, иначе — первая внутренняя из сетки по рамке */
+export function innerPoint(poly: readonly Pt[]): Pt | null {
+  if (poly.length < 3) return null
+  const inside = (p: Pt) => polyContains(poly, p)
+  const c = { x: poly.reduce((s, q) => s + q.x, 0) / poly.length, y: poly.reduce((s, q) => s + q.y, 0) / poly.length }
+  if (inside(c)) return c
+  const xs = poly.map((q) => q.x)
+  const ys = poly.map((q) => q.y)
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  for (let n = 4; n <= 32; n *= 2)
+    for (let i = 1; i < n; i++)
+      for (let j = 1; j < n; j++) {
+        const p = { x: x0 + ((x1 - x0) * i) / n, y: y0 + ((y1 - y0) * j) / n }
+        if (inside(p)) return p
+      }
+  return null
+}
+
+/** стена сдвинута целиком: на сколько (все точки на одно смещение); иначе null */
+function shiftOf(a: SceneWall, b: SceneWall): Pt | null {
+  if (a.points.length !== b.points.length || !a.points.length) return null
+  const dx = b.points[0].x - a.points[0].x
+  const dy = b.points[0].y - a.points[0].y
+  return a.points.every((p, i) => Math.abs(b.points[i].x - p.x - dx) < 0.01 && Math.abs(b.points[i].y - p.y - dy) < 0.01) ? { x: dx, y: dy } : null
+}
+
+/**
+ * Перезапечь помещения после правки стен: контур каждого заново заливкой от его точки. Стену
+ * перенесли целиком и помещение было внутри неё — точка едет вместе со стеной. Не замкнулось —
+ * контур прежний. Без изменений — та же сцена.
+ */
+export function rebakeInteriors(prev: MapScene, next: MapScene, walls: readonly MapWall[], mapW: number, mapH: number): MapScene {
+  const list = next.interiors ?? []
+  if (!list.length) return next
+  if (shapeKey(prev, walls) === shapeKey(next, walls)) return next
+  const before = new Map(prev.walls_art.map((w) => [w.id, w]))
+  const moved: { wall: SceneWall; poly: Pt[]; shift: Pt | null }[] = []
+  for (const w of next.walls_art) {
+    const old = before.get(w.id)
+    if (old && old !== w && JSON.stringify(old.points) !== JSON.stringify(w.points))
+      moved.push({ wall: old, poly: old.closed ? flatten(old.points, true) : [], shift: shiftOf(old, w) })
+  }
+  const blockersBy = new Map<string | null, Blocker[]>()
+  let changed = false
+  const out = list.map((it) => {
+    const seed = innerPoint(it.points)
+    if (!seed) return it
+    // помещение внутри перенесённой замкнутой стены — его точка едет с ней
+    const carrier = moved.find((m) => m.shift && m.poly.length > 2 && polyContains(m.poly, seed))
+    const tries = carrier?.shift ? [{ x: seed.x + carrier.shift.x, y: seed.y + carrier.shift.y }, seed] : [seed]
+    const lv = it.level_id ?? null
+    let bl = blockersBy.get(lv)
+    if (!bl) blockersBy.set(lv, (bl = blockersOf(next, walls, lv)))
+    for (const p of tries) {
+      const poly = enclosedArea(bl, mapW, mapH, p)
+      if (!poly) continue
+      if (JSON.stringify(poly) === JSON.stringify(it.points)) return it
+      changed = true
+      return { ...it, points: poly }
+    }
+    return it
+  })
+  return changed ? { ...next, interiors: out } : next
+}
+
+/** что влияет на заливку: форма стен и проломы (стиль дверей — нет) */
+const shapeKeys = new WeakMap<SceneWall[], string>()
+function shapeKey(sc: MapScene, walls: readonly MapWall[]): string {
+  let k = shapeKeys.get(sc.walls_art)
+  if (k == null) {
+    k = JSON.stringify(
+      sc.walls_art.map((w) => [w.points, w.closed, w.width, w.level_id ?? null, w.doors.filter((d) => d.kind === 'gap').map((d) => [d.from_t, d.to_t])]),
+    )
+    shapeKeys.set(sc.walls_art, k)
+  }
+  return k + JSON.stringify(walls.filter((w) => !w.source_id && w.kind !== 'terrain').map((w) => [w.a, w.b, w.blocks?.move, w.blocks?.sight]))
+}
+
+function polyContains(poly: readonly Pt[], p: Pt): boolean {
+  let r = false
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i]
+    const b = poly[j]
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) r = !r
+  }
+  return r
 }

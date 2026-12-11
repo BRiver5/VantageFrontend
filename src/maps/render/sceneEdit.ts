@@ -351,6 +351,27 @@ export function drawSceneEdit(ctx: CanvasRenderingContext2D, ov: SceneEditOverla
   }
   if (ov.ghost) drawGhost(ctx, ov.ghost, px)
   if (ov.outline) drawOutline(ctx, ov.outline, v.k)
+  if (ov.room && ov.room.poly.length > 2) {
+    // помещение под пресетом «помещение»: белый контур с тёмной каймой; ждёт решения — с лёгкой заливкой
+    const r = ov.room
+    ctx.save()
+    ctx.beginPath()
+    r.poly.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
+    ctx.closePath()
+    if (r.pending) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)'
+      ctx.fill()
+    }
+    ctx.lineJoin = 'round'
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)'
+    ctx.lineWidth = 5 * px
+    ctx.stroke()
+    ctx.strokeStyle = '#ffffff'
+    ctx.lineWidth = 2.2 * px
+    ctx.setLineDash(r.pending ? [10 * px, 6 * px] : [])
+    ctx.stroke()
+    ctx.restore()
+  }
   if (ov.cursor) {
     ctx.beginPath()
     ctx.arc(ov.cursor.p.x, ov.cursor.p.y, ov.cursor.r, 0, Math.PI * 2)

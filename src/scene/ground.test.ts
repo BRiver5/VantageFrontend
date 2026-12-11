@@ -24,7 +24,15 @@ describe('blurField', () => {
 })
 
 describe('поле пути', () => {
-  const stroke = { poly: [{ x: 0, y: 50 }, { x: 400, y: 50 }], closed: false, width: 40, soft: 8 }
+  const stroke = {
+    poly: [
+      { x: 0, y: 50 },
+      { x: 400, y: 50 },
+    ],
+    closed: false,
+    width: 40,
+    soft: 8,
+  }
   it('середина — 1, номинальный край ≈ 0,5, снаружи — 0', () => {
     const f = pathField([stroke], 100, 25, 0.25)
     const at = (x: number, y: number) => f[Math.floor(y * 0.25) * 100 + Math.floor(x * 0.25)]
@@ -41,5 +49,30 @@ describe('поле пути', () => {
     expect(hw[hw.length - 1]).toBeLessThan(hw[Math.floor(hw.length / 2)] * 0.7)
     // замкнутый — без сужения
     expect(Math.min(...halfWidths(pts, true, 40))).toBeGreaterThan(20 * 0.8)
+  })
+  it('конец у края карты не сужается и не обрывается кляксой', () => {
+    // путь от середины к правому краю карты 400×100
+    const f = pathField(
+      [
+        {
+          ...stroke,
+          poly: [
+            { x: 100, y: 50 },
+            { x: 400, y: 50 },
+          ],
+        },
+      ],
+      100,
+      25,
+      0.25,
+    )
+    const at = (x: number, y: number) => f[Math.floor(y * 0.25) * 100 + Math.floor(x * 0.25)]
+    // у самого края полоса той же ширины, что в середине
+    expect(at(396, 34)).toBeCloseTo(at(250, 34), 1)
+    // свободный конец всё ещё сужается
+    expect(at(104, 34)).toBeLessThan(at(250, 34))
+    const pts = resample(stroke.poly, 10)
+    const hw = halfWidths(pts, false, 40, { start: true, end: false })
+    expect(hw[hw.length - 1]).toBeGreaterThan(20 * 0.8)
   })
 })

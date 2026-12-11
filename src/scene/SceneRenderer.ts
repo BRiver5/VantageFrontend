@@ -43,7 +43,9 @@ import {
   type WaterRock,
 } from './water'
 import { DEFAULT_WIND_ANGLE, isPlant, leaflessTree, setSwayTime, swayMesh } from './sway'
-import type { MapScene, ScenePath, SceneWall } from './types'
+import { drawOpening } from './openingArt'
+import { isOwn, slotGeom, solidBands } from './openings'
+import type { DoorSlot, MapScene, ScenePath, SceneWall } from './types'
 
 export type SceneView = { x: number; y: number; k: number }
 
@@ -239,6 +241,9 @@ export class SceneRenderer {
   private shadows = new Container()
   private objects = new Container()
   private walls = new Container()
+  /** земля, вода, пути, рельеф, мосты, полы и тени — в пределах карты (за край не вылезают) */
+  private clip = new Container()
+  private clipMask = new Graphics()
   /** деревья на ветру (меши sway.ts); время — общее, ставится в render() */
   private swaying: Mesh<MeshGeometry, Shader>[] = []
   /**
@@ -284,7 +289,9 @@ export class SceneRenderer {
       const app = new Application()
       await app.init({ width: 4, height: 4, backgroundAlpha: 0, antialias: true, preserveDrawingBuffer: true, autoStart: false, preference: 'webgl' })
       app.ticker.stop()
-      this.root.addChild(this.ground, this.images, this.water, this.paths, this.relief, this.crossings, this.floors, this.shadows, this.objects, this.walls)
+      this.clip.addChild(this.ground, this.images, this.water, this.paths, this.relief, this.crossings, this.floors, this.shadows)
+      this.clip.mask = this.clipMask
+      this.root.addChild(this.clip, this.objects, this.walls, this.clipMask)
       this.shadows.visible = false
       app.stage.addChild(this.root)
       this.app = app
@@ -385,6 +392,8 @@ export class SceneRenderer {
     }
     this.key = { scene: map.scene, objects: map.objects, layers: map.layers, biome, size, isDm }
     this.gen++
+    const bounds = this.mapSize(map)
+    this.clipMask.clear().rect(0, 0, bounds.w, bounds.h).fill({ color: 0xffffff })
     for (const c of [this.ground, this.images, this.water, this.paths, this.relief, this.crossings, this.floors, this.shadows, this.objects, this.walls])
       for (const ch of c.removeChildren()) ch.destroy()
     this.dropSway()
@@ -419,9 +428,10 @@ export class SceneRenderer {
     }
     const { w, h } = this.mapSize(map)
     const rt = RenderTexture.create({ width: w, height: h, resolution: Math.min(1, 1536 / Math.max(w, h)) })
-    const vis = this.root.children.map((c) => c.visible)
+    const layers = [this.ground, this.images, this.water, this.paths, this.relief, this.crossings, this.floors, this.shadows, this.objects, this.walls]
+    const vis = layers.map((c) => c.visible)
     const at = { x: this.root.position.x, y: this.root.position.y, k: this.root.scale.x }
-    for (const c of this.root.children) c.visible = c === this.shadows || c === this.objects || c === this.walls
+    for (const c of layers) c.visible = c === this.shadows || c === this.objects || c === this.walls
     this.objects.blendMode = 'erase'
     for (const m of this.swaying) m.visible = false
     if (this.swayRest.length) this.objects.addChild(...this.swayRest)
@@ -434,7 +444,7 @@ export class SceneRenderer {
     } catch {
       this.sunShadow = null
     } finally {
-      this.root.children.forEach((c, i) => (c.visible = vis[i]))
+      layers.forEach((c, i) => (c.visible = vis[i]))
       this.objects.blendMode = 'normal'
       for (const m of this.swaying) m.visible = true
       for (const r of this.swayRest) this.objects.removeChild(r)
@@ -1038,6 +1048,44 @@ export class SceneRenderer {
           any = true
         }
       }
+      // над дверью перемычка, у окна кладка под и над ним: их тень — полоса поодаль от стены, от
+      // высоты низа до высоты верха; дальний край тени идёт ровно по всей стене
+      const per = len / hft
+      for (const slot of wall.doors) {
+        const bands = solidBands(slot, hft)
+        if (!bands.length) continue
+        const part = slice(poly, acc, Math.min(slot.from_t, slot.to_t) * total, Math.max(slot.from_t, slot.to_t) * total)
+        for (const [h0, h1] of bands) {
+          const o = { x: Math.cos(ang) * h0 * per, y: Math.sin(ang) * h0 * per }
+          const span = { x: Math.cos(ang) * (h1 - h0) * per, y: Math.sin(ang) * (h1 - h0) * per }
+          for (const q of wallShadow(
+            part.map((v) => ({ x: v.x + o.x, y: v.y + o.y })),
+            wall.width,
+            span,
+          )) {
+            g.poly(q.flatMap((v) => [v.x, v.y])).fill({ color: 0x000000 })
+            any = true
+          }
+        }
+      }
+    }
+    // помещение под крышей — тень от всего здания (крыша на высоте его стен): солнце не проходит
+    // насквозь через открытые двери и окна
+    for (const room of sc.interiors ?? []) {
+      if (room.roof === false || room.points.length < 3) continue
+      const lv = room.level_id ?? null
+      const hft = Math.max(0, ...sc.walls_art.filter((x) => (x.level_id ?? null) === lv).map((x) => x.height_ft ?? 10)) || 10
+      const len = hft * ppf * w.shadow_length * 0.5
+      const d = { x: Math.cos(ang) * len, y: Math.sin(ang) * len }
+      const pts = room.points
+      g.poly(pts.flatMap((v) => [v.x, v.y])).fill({ color: 0x000000 })
+      g.poly(pts.flatMap((v) => [v.x + d.x, v.y + d.y])).fill({ color: 0x000000 })
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i]
+        const q = pts[(i + 1) % pts.length]
+        g.poly([p.x, p.y, q.x, q.y, q.x + d.x, q.y + d.y, p.x + d.x, p.y + d.y]).fill({ color: 0x000000 })
+      }
+      any = true
     }
     if (any) this.shadows.addChild(g)
     else g.destroy()
@@ -1173,7 +1221,58 @@ export class SceneRenderer {
         box.addChild(sp)
       }
     }
+    // двери и окна поверх стены (близнецы и проломы — просто дыры)
+    for (const d of wall.doors) {
+      if (!isOwn(d)) continue
+      // картинка из библиотеки (портал пака); пока грузится или нет — нарисованная
+      const art = (d.asset && d.kind !== 'gap' ? this.portal(wall, d, biome) : null) ?? drawOpening(wall, d)
+      if (art) box.addChild(art)
+    }
     this.walls.addChild(box)
+  }
+
+  /**
+   * Дверь/окно картинкой пака: портал Dungeondraft рисуется сверху поперёк стены, ширина картинки —
+   * проём с косяками. Открытая дверь — полотно повёрнуто на петле на 90° (в сторону swing).
+   */
+  private portal(wall: SceneWall, d: DoorSlot, biome: BiomeSet | null): Container | null {
+    const r = this.ref(d.asset, biome)
+    const tex = r ? this.texture(r.url) : null
+    if (!tex || !tex.width) return null
+    const { a, b } = slotGeom(wall, d)
+    const L = Math.hypot(b.x - a.x, b.y - a.y)
+    if (L < 2) return null
+    const ang = Math.atan2(b.y - a.y, b.x - a.x)
+    const s = d.swing ?? 1
+    const box = new Container()
+    const sp = new Sprite(tex)
+    const aspect = tex.height / tex.width
+    if (d.kind === 'door' && d.open) {
+      // полотно от петли, без косяков: на длину проёма
+      sp.anchor.set(0, 0.5)
+      sp.width = L
+      sp.height = L * aspect
+      if (s < 0) sp.scale.y *= -1
+      sp.position.set(a.x, a.y)
+      sp.rotation = ang + (s * Math.PI) / 2
+      const arc = new Graphics()
+      const a0 = ang
+      const a1 = ang + (s * Math.PI) / 2
+      arc
+        .moveTo(a.x + Math.cos(a0) * L, a.y + Math.sin(a0) * L)
+        .arc(a.x, a.y, L, a0, a1, s < 0)
+        .stroke({ width: Math.max(0.6, wall.width * 0.05), color: 0xf2e6c8, alpha: 0.3 })
+      box.addChild(arc, sp)
+      return box
+    }
+    sp.anchor.set(0.5)
+    sp.width = L * 1.2
+    sp.height = L * 1.2 * aspect
+    if (s < 0) sp.scale.y *= -1
+    sp.position.set((a.x + b.x) / 2, (a.y + b.y) / 2)
+    sp.rotation = ang
+    box.addChild(sp)
+    return box
   }
 
   /** Нарисовать кадр с камерой view в холст W×H (CSS-пиксели) с плотностью dpr. */
