@@ -1,14 +1,29 @@
-/** Избранное: всё отмеченное звёздочкой, по разделам справочника, и подборки поверх него */
-import { useState } from 'react'
-import type { MouseEvent } from 'react'
+/**
+ * Избранное: всё отмеченное звёздочкой и подборки поверх него. Слева подборки и разделы строками
+ * (раздел — фильтр), справа записи строками по разделам справочника. ?c= — подборка, ?k= — раздел.
+ */
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Check, Link2, Pencil, Plus, Search, Star, Trash2, X } from 'lucide-react'
+import { Search, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { plural } from '../lib/plural'
 import { CollectionPicker } from './CollectionPicker'
-import { FavoriteGroups } from './FavoriteGroups'
+import { FavoriteGroups, groupFavorites } from './FavoriteGroups'
+import { childrenOf, countDescendants, isInside, pathTo } from './folders'
+import { Crumbs, FolderRows, FolderTree, NewFolder } from './FolderTree'
 import { FavoriteStar } from './FavoriteStar'
-import { createCollection, patchCollection, removeCollection, toggleInCollection, useFavorites, type Favorite, type FavoriteCollection } from './store'
+import { favoriteKind } from './kinds'
+import { moveCollection, patchCollection, removeCollection, toggleInCollection, useFavorites, type Favorite, type FavoriteCollection } from './store'
+
+const OPEN_KEY = 'vantage.favorites.open'
+function readOpen(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]') as unknown
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
 
 const countLabel = (n: number) => `${n} ${plural(n, ['запись', 'записи', 'записей'])}`
 
@@ -21,14 +36,35 @@ export default function FavoritesPage() {
   const [params, setParams] = useSearchParams()
   const [q, setQ] = useState('')
   const active = collections.find((c) => c.id === params.get('c')) ?? null
-  const shown = active ? active.items : items
+  const scope = active ? active.items : items
+  const kinds = useMemo(() => groupFavorites(scope), [scope])
+  const kind = kinds.some((g) => g.kind === params.get('k')) ? params.get('k') : null
+  const shown = kind ? scope.filter((f) => (kind === '_other' ? !favoriteKind(f.kind) : f.kind === kind)) : scope
 
+  const [opened, setOpened] = useState<string[]>(readOpen)
+  const openSet = useMemo(() => new Set([...opened, ...(active ? pathTo(collections, active.id).map((c) => c.id) : [])]), [opened, active, collections])
+  const toggleOpen = (id: string) => {
+    const next = openSet.has(id) ? [...openSet].filter((x) => x !== id) : [...openSet, id]
+    setOpened(next)
+    try {
+      localStorage.setItem(OPEN_KEY, JSON.stringify(next))
+    } catch {
+      /* приватный режим */
+    }
+  }
+
+  const go = (c: string | null, k: string | null) => {
+    const next: Record<string, string> = {}
+    if (c) next.c = c
+    if (k) next.k = k
+    setParams(next, { replace: true })
+  }
   const pick = (id: string | null) => {
-    setParams(id ? { c: id } : {}, { replace: true })
+    go(id, null)
     setQ('')
   }
 
-  const cardActions = (f: Favorite) => (
+  const rowActions = (f: Favorite) => (
     <>
       <CollectionPicker compact target={{ kind: f.kind, refId: f.ref_id, meta: { title: f.title, subtitle: f.subtitle, image: f.image } }} />
       {active && (
@@ -37,11 +73,7 @@ export default function FavoritesPage() {
           className="fav-star is-compact fav-uncollect"
           aria-label="Убрать из подборки"
           title="Убрать из подборки (звёздочка останется)"
-          onClick={(e: MouseEvent) => {
-            e.preventDefault()
-            e.stopPropagation()
-            void toggleInCollection(active.id, f.kind, f.ref_id, f)
-          }}
+          onClick={() => void toggleInCollection(active.id, f.kind, f.ref_id, f)}
         >
           <X aria-hidden="true" />
         </button>
@@ -50,109 +82,81 @@ export default function FavoritesPage() {
     </>
   )
 
+  const rail = collectionsReady || kinds.length > 1
   return (
     <section className="fav-page">
-      <header className="it-head">
-        <h1 className="section-title gold-text">Избранное</h1>
-        <p className="it-sub">
-          {items.length ? `${countLabel(items.length)} со звёздочкой` : 'Отмечайте звёздочкой заклинания, монстров и предметы — они соберутся здесь'}
-        </p>
+      <header className="fav-head">
+        <h1>Избранное</h1>
+        {items.length > 0 && <span className="fav-count">{countLabel(items.length)}</span>}
+        {scope.length > 6 && (
+          <label className="fav-find">
+            <Search aria-hidden="true" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={active ? 'Найти в подборке' : 'Найти'} aria-label="Поиск в избранном" />
+          </label>
+        )}
       </header>
 
       {ready && !user && (
-        <p className="fav-note">
-          Сейчас избранное хранится в этом браузере. <Link to="/login">Войдите</Link> — и оно будет одним на телефоне и компьютере, а записи можно будет раскладывать по подборкам.
+        <p className="fav-guest">
+          Избранное хранится в этом браузере. <Link to="/login">Войдите</Link>, чтобы оно было на всех устройствах и раскладывалось по подборкам.
         </p>
       )}
-      {error && <p className="fav-note is-error">{error}</p>}
+      {error && <p className="fav-guest is-error">{error}</p>}
 
-      {collectionsReady && (
-        <CollectionTabs collections={collections} active={active} total={items.length} onPick={pick} />
-      )}
-      {active && <CollectionBar key={active.id} col={active} onDeleted={() => pick(null)} />}
+      <div className={`fav-layout${rail ? '' : ' is-single'}`}>
+        {rail && (
+          <aside className="fav-rail">
+            {collectionsReady && (
+              <FolderTree cols={collections} active={active?.id ?? null} total={items.length} open={openSet} onToggle={toggleOpen} onPick={pick} />
+            )}
+            {kinds.length > 1 && (
+              <nav aria-label="Разделы" className="fav-kinds">
+                <h3>Разделы</h3>
+                <ul>
+                  {kinds.map((g) => (
+                    <li key={g.kind}>
+                      <button
+                        type="button"
+                        className={kind === g.kind ? 'is-on' : undefined}
+                        aria-pressed={kind === g.kind}
+                        onClick={() => go(active?.id ?? null, kind === g.kind ? null : g.kind)}
+                      >
+                        <span>{g.label}</span>
+                        <small>{g.items.length}</small>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
+          </aside>
+        )}
 
-      {shown.length > 6 && (
-        <label className="it-search fav-search">
-          <Search aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={active ? 'Найти в подборке' : 'Найти в избранном'} aria-label="Поиск в избранном" />
-        </label>
-      )}
-
-      {loading && !items.length && <p className="it-note">Загружаем…</p>}
-
-      {!loading && !shown.length && (
-        <div className="it-empty">
-          <Star aria-hidden="true" />
-          {active ? (
-            <p>В подборке пока пусто. Откройте запись и нажмите значок подборки рядом со звёздочкой — или разложите записи из «Всего избранного».</p>
-          ) : (
-            <p>
-              Пока пусто. Откройте <Link to="/spells">заклинание</Link> или <Link to="/bestiary">монстра</Link> и нажмите «В избранное».
+        <div className="fav-main">
+          {active && <Crumbs cols={collections} id={active.id} onPick={pick} />}
+          {active && <CollectionBar key={active.id} col={active} cols={collections} onPick={pick} />}
+          {collectionsReady && !kind && !q.trim() && <FolderRows cols={collections} parent={active?.id ?? null} onPick={pick} />}
+          {loading && !items.length && <p className="fav-empty">Загружаем…</p>}
+          {!loading && !shown.length && !(active && childrenOf(collections, active.id).length) && (
+            <p className="fav-empty">
+              {active ? (
+                'В папке пусто. Перетащите сюда записи или папки — или добавьте значком папки рядом со звёздочкой.'
+              ) : (
+                <>
+                  Пусто. Звёздочка есть у каждого <Link to="/spells">заклинания</Link>, <Link to="/bestiary">монстра</Link> и <Link to="/items">предмета</Link>.
+                </>
+              )}
             </p>
           )}
+          <FavoriteGroups items={shown} q={q} actions={rowActions} dragFrom={collectionsReady ? (active?.id ?? null) : undefined} />
         </div>
-      )}
-
-      <FavoriteGroups items={shown} q={q} actions={cardActions} />
+      </div>
     </section>
   )
 }
 
-/** «Всё избранное» и подборки вкладками; последняя — «+ Подборка» */
-function CollectionTabs({ collections, active, total, onPick }: { collections: FavoriteCollection[]; active: FavoriteCollection | null; total: number; onPick: (id: string | null) => void }) {
-  const [adding, setAdding] = useState(false)
-  const [name, setName] = useState('')
-  const create = async () => {
-    const n = name.trim()
-    if (!n) return
-    const col = await createCollection(n)
-    if (col) {
-      setName('')
-      setAdding(false)
-      onPick(col.id)
-    }
-  }
-  return (
-    <div className="fav-tabs">
-      <div className="it-seg hb-tabs" role="tablist" aria-label="Подборки">
-        <button type="button" role="tab" aria-selected={!active} className={!active ? 'is-on' : undefined} onClick={() => onPick(null)}>
-          Всё избранное <small>{total}</small>
-        </button>
-        {collections.map((c) => (
-          <button key={c.id} type="button" role="tab" aria-selected={active?.id === c.id} className={active?.id === c.id ? 'is-on' : undefined} onClick={() => onPick(c.id)}>
-            {c.shared && <Link2 aria-label="доступна по ссылке" />}
-            {c.name} <small>{c.items.length}</small>
-          </button>
-        ))}
-        {!adding && (
-          <button type="button" onClick={() => setAdding(true)} title="Новая подборка">
-            <Plus aria-hidden="true" /> Подборка
-          </button>
-        )}
-      </div>
-      {adding && (
-        <form
-          className="fav-inline-form"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void create()
-          }}
-        >
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Например, «Монстры для 3-й главы»" aria-label="Название подборки" />
-          <button type="submit" className="it-btn is-main" disabled={!name.trim()}>
-            Создать
-          </button>
-          <button type="button" className="it-btn" onClick={() => setAdding(false)}>
-            Отмена
-          </button>
-        </form>
-      )}
-    </div>
-  )
-}
-
-/** Подборка: переименовать, открыть по ссылке, удалить */
-function CollectionBar({ col, onDeleted }: { col: FavoriteCollection; onDeleted: () => void }) {
+/** Папка: открыть по ссылке, новая внутри, переименовать, переложить, удалить */
+function CollectionBar({ col, cols, onPick }: { col: FavoriteCollection; cols: FavoriteCollection[]; onPick: (id: string | null) => void }) {
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(col.name)
   const [copied, setCopied] = useState(false)
@@ -172,11 +176,15 @@ function CollectionBar({ col, onDeleted }: { col: FavoriteCollection; onDeleted:
     }
   }
   const remove = () => {
-    if (window.confirm(`Удалить подборку «${col.name}»? Записи останутся в избранном.`)) {
+    const inner = countDescendants(cols, col.id)
+    const note = inner ? ' Вложенные папки поднимутся на её место.' : ''
+    if (window.confirm(`Удалить папку «${col.name}»? Записи останутся в избранном.${note}`)) {
       void removeCollection(col.id)
-      onDeleted()
+      onPick(col.parent_id ?? null)
     }
   }
+  // переложить без мыши (телефон): все папки, кроме этой и вложенных в неё
+  const targets = flatTree(cols).filter((t) => !isInside(cols, t.col.id, col.id))
 
   return (
     <div className="fav-col-bar">
@@ -189,12 +197,12 @@ function CollectionBar({ col, onDeleted }: { col: FavoriteCollection; onDeleted:
           }}
         >
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-label="Название подборки" />
-          <button type="submit" className="it-btn is-main" disabled={!name.trim()}>
-            <Check aria-hidden="true" /> Сохранить
+          <button type="submit" className="fav-text-btn" disabled={!name.trim()}>
+            Сохранить
           </button>
           <button
             type="button"
-            className="it-btn"
+            className="fav-text-btn"
             onClick={() => {
               setName(col.name)
               setEditing(false)
@@ -204,30 +212,45 @@ function CollectionBar({ col, onDeleted }: { col: FavoriteCollection; onDeleted:
           </button>
         </form>
       ) : (
-        <h2 className="fav-col-name">
-          {col.name} <small>{countLabel(col.items.length)}</small>
-        </h2>
+        <h2 className="fav-col-name">{col.name}</h2>
       )}
       <div className="fav-col-actions">
         <label className="fav-col-share">
           <input type="checkbox" checked={col.shared} onChange={(e) => void patchCollection(col.id, { shared: e.target.checked })} />
-          Доступна по ссылке
+          По ссылке
         </label>
         {col.shared && (
-          <button type="button" className="it-btn" onClick={() => void copyLink()}>
-            <Link2 aria-hidden="true" /> {copied ? 'Ссылка скопирована' : 'Скопировать ссылку'}
+          <button type="button" className="fav-text-btn" onClick={() => void copyLink()} title="Кто откроет ссылку, сможет сохранить копию подборки к себе">
+            {copied ? 'Скопировано' : 'Скопировать ссылку'}
           </button>
         )}
+        <NewFolder parent={col.id} onCreated={onPick} label="Папка внутри" className="fav-text-btn" />
         {!editing && (
-          <button type="button" className="it-btn" onClick={() => setEditing(true)}>
-            <Pencil aria-hidden="true" /> Переименовать
+          <button type="button" className="fav-text-btn" onClick={() => setEditing(true)}>
+            Переименовать
           </button>
         )}
-        <button type="button" className="it-btn" onClick={remove}>
-          <Trash2 aria-hidden="true" /> Удалить
+        <label className="fav-move">
+          <span>Переложить в</span>
+          <select value={col.parent_id ?? ''} onChange={(e) => void moveCollection(col.id, e.target.value || null, 'in')} aria-label="Переложить в папку">
+            <option value="">корень</option>
+            {targets.map((t) => (
+              <option key={t.col.id} value={t.col.id}>
+                {'\u2003'.repeat(t.depth)}
+                {t.col.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" className="fav-text-btn is-danger" onClick={remove}>
+          Удалить
         </button>
       </div>
-      {col.shared && <p className="it-note fav-col-hint">Кто откроет ссылку, увидит подборку и сможет сохранить её копию к себе. Снимите галочку — ссылка перестанет работать.</p>}
     </div>
   )
+}
+
+/** Все папки по порядку дерева, с глубиной — для списка «Переложить в» */
+function flatTree(cols: FavoriteCollection[], parent: string | null = null, depth = 0): { col: FavoriteCollection; depth: number }[] {
+  return childrenOf(cols, parent).flatMap((c) => [{ col: c, depth }, ...flatTree(cols, c.id, depth + 1)])
 }

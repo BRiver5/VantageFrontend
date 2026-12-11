@@ -448,7 +448,7 @@
 
 /* ---------- избранное ---------- */
 
-.fav-page { max-width: 1180px; margin-inline: auto; }
+.fav-page { margin-inline: auto; }
 
 .fav-note {
   margin: 0 auto var(--space-4);
@@ -465,51 +465,124 @@
 .fav-note a:hover { color: var(--gold-4); }
 .fav-note.is-error { border-color: rgb(224 112 112 / 0.45); background: rgb(224 112 112 / 0.1); color: var(--danger-soft); }
 
-.fav-search { max-width: 420px; margin: 0 auto var(--space-5); }
+/* шапка: заголовок, счёт, поиск справа — без орнамента */
+.fav-page { max-width: 1120px; }
+.fav-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 26px; padding-bottom: 16px; border-bottom: 1px solid rgb(var(--parchment-rgb) / 0.08); }
+.fav-head h1 { margin: 0; color: var(--parchment); font-family: var(--font-display); font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 600; line-height: 1.1; }
+.fav-count { color: var(--text-dim); font-size: 0.9rem; }
+.fav-find { position: relative; display: flex; align-items: center; width: min(300px, 100%); margin-left: auto; align-self: center; }
+.fav-find svg { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--text-dim); pointer-events: none; }
+.fav-page .fav-find input { width: 100%; padding: 7px 10px 7px 32px; font-size: 0.92rem; }
+.fav-guest { margin: -10px 0 22px; color: var(--text-dim); font-size: 0.9rem; }
+.fav-guest.is-error { color: var(--danger-soft); }
+.fav-desc { max-width: 70ch; margin: -10px 0 18px; color: var(--text); line-height: 1.55; white-space: pre-line; }
+.fav-guest a, .fav-empty a, .fav-col-cta a { color: var(--gold-3); text-decoration: underline; text-underline-offset: 3px; }
+.fav-guest a:hover, .fav-empty a:hover, .fav-col-cta a:hover { color: var(--gold-4); }
 
-.fav-group + .fav-group { margin-top: var(--space-6); }
-.fav-group-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 var(--space-3);
-  padding-bottom: 6px;
-  border-bottom: 1px solid transparent;
-  border-image: linear-gradient(90deg, rgb(var(--gold-2-rgb) / 0.55), transparent) 1;
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--gold-3);
-}
-.fav-group-title svg { width: 20px; height: 20px; color: var(--accent); }
-.fav-group-title small { margin-left: 2px; font-family: var(--font-body); font-size: 0.8rem; font-weight: 400; color: var(--text-muted); }
+/* слева подборки и разделы строками, справа записи */
+.fav-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; align-items: start; }
+.fav-layout.is-single { grid-template-columns: minmax(0, 1fr); }
+.fav-rail { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 26px; }
+.fav-rail h3, .fav-group-title { margin: 0 0 6px; color: var(--text-dim); font-family: var(--font-body); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+.fav-rail ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.fav-kinds li button { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-left: -10px; width: calc(100% + 10px); padding: 6px 10px; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.95rem; text-align: left; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
+.fav-kinds li button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav-kinds li button small, .fav-node small { flex: none; color: var(--text-dim); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.fav-kinds li button:hover { background: rgb(var(--gold-2-rgb) / 0.06); color: var(--parchment); }
+.fav-kinds li button.is-on { background: rgb(var(--gold-2-rgb) / 0.09); color: var(--gold-4); }
 
-.fav-grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: var(--space-2);
+/* дерево папок */
+.fav-tree ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.fav-tree { margin-left: -10px; }
+.fav-tree h3 { margin-left: 10px; }
+.fav-node { display: flex; align-items: center; gap: 2px; width: 100%; min-height: 32px; padding: 0 8px 0 4px; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.95rem; text-align: left; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, box-shadow 0.1s ease; }
+button.fav-node { gap: 8px; padding-left: 10px; }
+.fav-node[draggable='true'] { cursor: grab; }
+.fav-node:hover { background: rgb(var(--gold-2-rgb) / 0.06); color: var(--parchment); }
+.fav-node.is-on { background: rgb(var(--gold-2-rgb) / 0.1); color: var(--gold-4); }
+.fav-node-chev { display: grid; place-items: center; flex: none; width: 20px; height: 24px; padding: 0; border: 0; background: none; color: var(--text-dim); cursor: pointer; }
+.fav-node-chev svg { width: 14px; height: 14px; transition: transform 0.15s ease; }
+.fav-node-chev.is-open svg { transform: rotate(90deg); }
+.fav-node-chev:hover { color: var(--gold-3); }
+.fav-node-main { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: inherit; }
+.fav-node-ico { display: grid; place-items: center; flex: none; }
+.fav-node-ico svg { width: 16px; height: 16px; color: var(--gold-2); stroke-width: 1.7; }
+.fav-node.is-on .fav-node-ico svg { color: var(--gold-3); }
+.fav-node-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav-node-shared { flex: none; width: 13px; height: 13px; color: var(--text-dim); }
+.fav-add { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 0.88rem; cursor: pointer; }
+.fav-add svg { width: 14px; height: 14px; }
+.fav-add:hover { color: var(--gold-3); }
+.fav-tree .fav-new { padding: 3px 0 3px 10px; }
+
+/* куда бросить: внутрь — подсветка, рядом — черта сверху или снизу */
+.is-drop-in { background: rgb(var(--gold-2-rgb) / 0.16) !important; box-shadow: inset 0 0 0 1px rgb(var(--gold-3-rgb) / 0.6); color: var(--gold-4); }
+.is-drop-before { box-shadow: inset 0 2px 0 var(--gold-3); }
+.is-drop-after { box-shadow: inset 0 -2px 0 var(--gold-3); }
+.fav-rows li[draggable='true'] { cursor: grab; }
+.fav-rows li[draggable='true']:active { cursor: grabbing; }
+
+/* путь к папке */
+.fav-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin: -6px 0 6px; }
+.fav-crumb { padding: 2px 4px; margin-left: -4px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 0.86rem; cursor: pointer; }
+.fav-crumb:hover { color: var(--gold-3); }
+.fav-crumb-sep { width: 13px; height: 13px; color: var(--text-dim); opacity: 0.6; }
+
+/* строки-папки в списке */
+button.fav-row { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.fav-row-pic.is-folder svg { color: var(--gold-3); }
+.fav-move { display: inline-flex; align-items: baseline; gap: 6px; color: var(--text-muted); font-size: 0.88rem; }
+.fav-move select { max-width: 180px; padding: 2px 4px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: rgb(var(--bg-0-rgb) / 0.6); color: var(--text); font: inherit; font-size: 0.86rem; }
+.fav-col-actions .fav-new input { width: 200px; }
+.fav-new { padding: 3px 0; }
+.fav-page .fav-new input { width: 100%; padding: 5px 8px; font-size: 0.92rem; }
+
+/* подборка: имя и действия словами */
+.fav-col-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 22px; }
+.fav-col-name { margin: 0 6px 0 0; color: var(--parchment); font-family: var(--font-display); font-size: 1.45rem; font-weight: 600; }
+.fav-col-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+.fav-col-share { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.88rem; cursor: pointer; }
+.fav-text-btn { padding: 0; border: 0; background: none; color: var(--gold-3); font: inherit; font-size: 0.88rem; cursor: pointer; }
+.fav-text-btn:hover:not(:disabled) { color: var(--gold-4); }
+.fav-text-btn:disabled { opacity: 0.45; cursor: default; }
+.fav-text-btn.is-danger { color: #e3a197; }
+.fav-text-btn svg { width: 14px; height: 14px; vertical-align: -2px; }
+button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
+.fav-inline-form { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; }
+.fav-col-cta { margin: -8px 0 22px; color: var(--text-dim); font-size: 0.92rem; }
+
+/* записи: строки, как таблица */
+.fav-group + .fav-group { margin-top: 30px; }
+.fav-group-title small { margin-left: 6px; letter-spacing: 0; }
+.fav-rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid rgb(var(--parchment-rgb) / 0.08); }
+.fav-rows li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid rgb(var(--parchment-rgb) / 0.08); }
+.fav-row { display: grid; flex: 1; grid-template-columns: 34px minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center; gap: 14px; min-width: 0; padding: 7px 6px; color: var(--text); text-decoration: none; transition: background 0.15s ease; }
+.fav-row b { overflow: hidden; color: var(--parchment); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; transition: color 0.15s ease; }
+.fav-row small { overflow: hidden; color: var(--text-dim); font-size: 0.86rem; text-overflow: ellipsis; white-space: nowrap; }
+.fav-row:hover b, .fav-row:focus-visible b { color: var(--gold-4); }
+.fav-row:focus-visible { outline: none; background: rgb(var(--gold-2-rgb) / 0.06); }
+.fav-rows li:hover { background: rgb(var(--gold-2-rgb) / 0.04); }
+.fav-row-pic { display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 3px; background: rgb(var(--bg-2-rgb) / 0.9); }
+.fav-row-pic img { width: 100%; height: 100%; object-fit: cover; }
+.fav-row-pic svg { width: 17px; height: 17px; color: var(--gold-2); stroke-width: 1.6; }
+.fav-row-actions { display: inline-flex; flex: none; align-items: center; gap: 2px; padding-right: 4px; }
+.fav-row-actions .fav-star.is-compact { margin-left: 0; }
+.fav-row-actions .fav-pick-btn, .fav-row-actions .fav-uncollect { opacity: 0; transition: opacity 0.15s ease; }
+.fav-rows li:hover .fav-row-actions > *, .fav-row-actions .fav-pick-btn:focus-visible, .fav-row-actions .fav-uncollect:focus-visible, .fav-row-actions .fav-pick-btn[aria-expanded='true'] { opacity: 1; }
+.fav-empty { margin: 4px 0; color: var(--text-muted); font-size: 0.95rem; }
+
+@media (max-width: 760px) {
+  .fav-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .fav-rail { position: static; gap: 10px; }
+  .fav-rail h3 { display: none; }
+  .fav-kinds ul { flex-direction: row; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .fav-kinds li button { width: auto; margin: 0; white-space: nowrap; }
+  .fav-tree { margin-left: 0; }
+  .fav-find { width: 100%; margin-left: 0; }
+  .fav-row { grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 0; }
+  .fav-row-pic { grid-row: span 2; }
+  .fav-row-actions .fav-pick-btn, .fav-row-actions .fav-uncollect { opacity: 1; }
 }
-.fav-card {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  height: 100%;
-  padding: 8px 8px 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: rgb(var(--bg-1-rgb) / 0.85);
-  color: var(--text);
-  text-decoration: none;
-  transition: border-color var(--dur-fast), background var(--dur-fast);
-}
-.fav-card:hover { border-color: rgb(var(--gold-2-rgb) / 0.45); background: rgb(var(--bg-3-rgb) / 0.6); }
-.fav-card:hover .it-result-text b { color: var(--gold-4); }
-.fav-card:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.fav-card .it-result-text small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
 /* ---------- звёздочка «в избранное» ---------- */
 
@@ -558,13 +631,6 @@
 /* ---------- подборки избранного ---------- */
 
 .fav-star-group { display: inline-flex; align-items: center; gap: 6px; }
-.fav-card-actions { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; flex: none; }
-.fav-card-actions .fav-star.is-compact { margin-left: 0; }
-.fav-card-actions .fav-pick-btn.is-compact,
-.fav-card-actions .fav-uncollect { opacity: 0.55; }
-.fav-card:hover .fav-card-actions .fav-star,
-.fav-card-actions .fav-star:focus-visible,
-.fav-card-actions .fav-pick-btn[aria-expanded='true'] { opacity: 1; }
 .fav-pick-btn:not(.is-compact) { padding: 5px 9px; }
 
 .fav-pick { position: relative; display: inline-flex; }
@@ -640,20 +706,6 @@
 .fav-pick-new button svg { width: 16px; height: 16px; }
 .fav-pick-all { display: block; margin: 8px 6px 2px; color: var(--gold-3); font-size: 0.82rem; text-decoration: underline; text-underline-offset: 2px; }
 .fav-pick-all:hover { color: var(--gold-4); }
-
-.fav-tabs { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
-.fav-tabs .hb-tabs { justify-content: center; }
-.fav-tabs .hb-tabs svg { width: 14px; height: 14px; }
-.fav-inline-form { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); width: min(560px, 100%); }
-
-.fav-col-bar { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); margin: 0 auto var(--space-5); text-align: center; }
-.fav-col-name { margin: 0; font-family: var(--font-display); font-size: 1.4rem; color: var(--gold-3); }
-.fav-col-name small { margin-left: 6px; font-family: var(--font-body); font-size: 0.82rem; font-weight: 400; color: var(--text-muted); }
-.fav-col-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2); }
-.fav-col-share { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.88rem; cursor: pointer; }
-.fav-col-hint { max-width: 560px; }
-.fav-col-cta { display: flex; justify-content: center; margin-bottom: var(--space-5); }
-.fav-none { text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .fav-star svg,

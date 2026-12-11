@@ -20,10 +20,12 @@ import {
   putCollectionItem,
   putFavorite,
   updateCollection,
+  type CollectionPatch,
   type Favorite,
   type FavoriteCollection,
   type FavoriteMeta,
 } from '../api/userContent'
+import { planMove, type Place } from './folders'
 
 export type { Favorite, FavoriteCollection, FavoriteMeta }
 
@@ -149,10 +151,14 @@ function starLocally(favs: Favorite[]) {
   if (fresh.length) emit({ items: [...fresh, ...state.items] })
 }
 
-/** Новая подборка; first — сразу положить запись (из меню звёздочки). Возвращает подборку или null */
-export async function createCollection(name: string, first?: { kind: string; refId: string; meta: FavoriteMeta }): Promise<FavoriteCollection | null> {
+/** Новая подборка (папка); first — сразу положить запись (из меню звёздочки), parentId — в какую папку */
+export async function createCollection(
+  name: string,
+  first?: { kind: string; refId: string; meta: FavoriteMeta },
+  parentId: string | null = null,
+): Promise<FavoriteCollection | null> {
   try {
-    const col = await apiCreateCollection(name, first ? [{ kind: first.kind, ref_id: first.refId, ...first.meta }] : [])
+    const col = await apiCreateCollection(name, first ? [{ kind: first.kind, ref_id: first.refId, ...first.meta }] : [], parentId)
     emit({ collections: [...state.collections, col], error: null })
     starLocally(col.items)
     return col
@@ -162,7 +168,7 @@ export async function createCollection(name: string, first?: { kind: string; ref
   }
 }
 
-export async function patchCollection(id: string, patch: { name?: string; description?: string; shared?: boolean }): Promise<boolean> {
+export async function patchCollection(id: string, patch: CollectionPatch): Promise<boolean> {
   const before = state.collections
   emit({ collections: before.map((c) => (c.id === id ? { ...c, ...patch } : c)), error: null })
   try {
@@ -176,7 +182,12 @@ export async function patchCollection(id: string, patch: { name?: string; descri
 
 export async function removeCollection(id: string): Promise<void> {
   const before = state.collections
-  emit({ collections: before.filter((c) => c.id !== id), error: null })
+  const gone = before.find((c) => c.id === id)
+  // вложенные папки поднимаются на место удалённой — сервер делает то же
+  emit({
+    collections: before.filter((c) => c.id !== id).map((c) => (c.parent_id === id ? { ...c, parent_id: gone?.parent_id ?? null } : c)),
+    error: null,
+  })
   try {
     await deleteCollection(id)
   } catch (e) {
@@ -200,6 +211,52 @@ export async function toggleInCollection(id: string, kind: string, refId: string
     else await deleteCollectionItem(id, kind, refId)
   } catch (e) {
     emit({ collections: beforeCols, items: beforeItems, error: errText(e, 'Не удалось изменить подборку') })
+  }
+}
+
+/**
+ * Перетащить папку id на target (null — в корень) в место place: внутрь или рядом.
+ * false — так нельзя (в саму себя) или сервер отказал.
+ */
+export async function moveCollection(id: string, target: string | null, place: Place): Promise<boolean> {
+  const move = planMove(state.collections, id, target, place)
+  if (!move) return false
+  const before = state.collections
+  const fix = new Map(move.renumber.map((r) => [r.id, r.position]))
+  emit({
+    collections: before.map((c) =>
+      c.id === id ? { ...c, parent_id: move.parent, position: move.position } : fix.has(c.id) ? { ...c, position: fix.get(c.id) } : c,
+    ),
+    error: null,
+  })
+  try {
+    await Promise.all(move.renumber.map((r) => updateCollection(r.id, { position: r.position })))
+    replaceCollection(await updateCollection(id, { parent_id: move.parent, position: move.position }))
+    return true
+  } catch (e) {
+    emit({ collections: before, error: errText(e, 'Не удалось переложить папку') })
+    return false
+  }
+}
+
+/**
+ * Перетащить запись в папку to. from — папка, откуда тащили: из неё запись уходит (перенос),
+ * если не copy. to = null — «вынуть» из from в общее избранное (звёздочка остаётся).
+ */
+export async function moveFavorite(fav: Favorite, from: string | null, to: string | null, copy = false): Promise<void> {
+  if (from === to) return
+  const beforeCols = state.collections
+  const beforeItems = state.items
+  let cols = to ? withCollectionItem(beforeCols, to, { ...fav, added_at: new Date().toISOString() }) : beforeCols
+  const leave = from && !copy
+  if (leave) cols = withoutCollectionItem(cols, fav.kind, fav.ref_id, from)
+  emit({ collections: cols, items: isFavorite(fav.kind, fav.ref_id) ? beforeItems : [fav, ...beforeItems], error: null })
+  const meta = { title: fav.title, subtitle: fav.subtitle, image: fav.image }
+  try {
+    if (to) await putCollectionItem(to, fav.kind, fav.ref_id, meta)
+    if (leave) await deleteCollectionItem(from, fav.kind, fav.ref_id)
+  } catch (e) {
+    emit({ collections: beforeCols, items: beforeItems, error: errText(e, 'Не удалось переложить запись') })
   }
 }
 
