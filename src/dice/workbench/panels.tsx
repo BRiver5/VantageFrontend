@@ -720,6 +720,15 @@ export function NumbersPanel({ design, die, onChange }: { design: DiceDesign; di
           <input type="checkbox" checked={style.mark69} onChange={(e) => set({ mark69: e.target.checked })} aria-label="Черта под 6 и 9" />
         </Row>
       )}
+      <Row label="Крит без числа">
+        <input
+          type="checkbox"
+          checked={!!style.blankTop}
+          onChange={(e) => set({ blankTop: e.target.checked })}
+          aria-label="Старшая грань без числа (кроме d4)"
+          title="Старшая грань без числа (кроме d4)"
+        />
+      </Row>
     </>
   )
 }

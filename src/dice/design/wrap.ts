@@ -18,6 +18,15 @@ export interface WrapFrame {
   u: V3
   n: V3
   s: number
+  /** старшая грань кубика: направление на её центр, ось «вправо», угловой радиус вписанной окружности (из loadModels) */
+  top?: WrapAnchor
+}
+export interface WrapAnchor {
+  n: V3
+  r: V3
+  ang: number
+  /** числа на старшей грани нет */
+  blank?: boolean
 }
 
 export const WRAP_IDS = [
@@ -36,6 +45,9 @@ export const WRAP_IDS = [
   'wrap-circuit',
   'wrap-glass',
   'wrap-glass-lead',
+  'wrap-kraken',
+  'wrap-kraken-hatch',
+  'wrap-kraken-eye',
 ] as const
 export type WrapId = (typeof WRAP_IDS)[number]
 export const isWrap = (id: string): id is WrapId => (WRAP_IDS as readonly string[]).includes(id)
@@ -856,12 +868,125 @@ function glassLead(seed: number, u: number): Item[] {
   })
 }
 
+/* ---------- око бездны ---------- */
+/**
+ * Щупальца, расходящиеся из одной точки, и глаз в этой точке (как спрут, глядящий из глубины).
+ * Три слоя с одним seed и одной толщиной ложатся друг на друга:
+ *  'body'  — ступица и щупальца, присоски — кольца-вырезы (сквозь них светится корпус);
+ *  'hatch' — тонкие продольные штрихи по щупальцам, как на гравюре;
+ *  'eye'   — глаз: белок миндалиной, радужка темнее (умножение), зрачок-щель — вырез до ступицы.
+ */
+function kraken(seed: number, density: number, u: number, part: 'body' | 'hatch' | 'eye', top?: WrapAnchor): Item[] {
+  const rand = rng(seed)
+  const nz = noise1(seed ^ 0x4d4d)
+  const out: Item[] = []
+  let tick = 0
+  // со старшей гранью: один глаз ровно в её центре, по размеру грани, щупальца — через весь кубик
+  const anchored = !!top
+  const hubFree = 0.15 * u
+  // со старшей гранью навстречу из глубины тянутся щупальца с обратной стороны — без глаза
+  const sites = top ? [top.n, mul(top.n, -1)] : spread(rand, density)
+  let site = -1
+  for (const c of sites) {
+    site++
+    const back = anchored && site === 1
+    const [e1, e2] = basis(c)
+    const spin = rand() * 6.28
+    // глаз лежит вдоль горизонтали старшей грани — вровень с числом
+    const look = top ? norm(sub(top.r, mul(c, dot(top.r, c)))) : norm(add(mul(e1, Math.cos(spin)), mul(e2, Math.sin(spin))))
+    const hub = top ? top.ang * (back ? 0.2 : 0.6) : hubFree
+    if (part === 'body' && !back) out.push(item([], [ringAt(c, look, () => hub * 1.05, 1, 40)]))
+    if (part === 'eye' && !back) {
+      // оси глаза в касательной плоскости: x — вдоль разреза, y — поперёк
+      const ey = cross(c, look)
+      const P = (x: number, y: number) => at(c, look, ey, x, y)
+      const A = hub * 1.25
+      const B = hub * 0.6
+      const ring = (f: (t: number) => [number, number], n: number, sign: 1 | -1 = 1): Ring => ({
+        pts: Array.from({ length: n }, (_, i) => P(...f((i / n) * Math.PI * 2))),
+        sign,
+      })
+      // миндалина: острые уголки, веки — степенные дуги
+      const almond = ring((t) => {
+        const x = Math.cos(t)
+        return [x * A, Math.sign(Math.sin(t)) * B * (1 - x * x) ** 0.8]
+      }, 72)
+      const circle = (r: number, sign: 1 | -1 = 1) => ring((t) => [Math.cos(t) * r, Math.sin(t) * r], 40, sign)
+      // зрачок — вертикальная щель
+      // на старшей грани с числом зрачок круглый — в нём стоит число; иначе — щель
+      const slit = (sign: 1 | -1) =>
+        anchored && !top?.blank ? ring((t) => [Math.cos(t) * B * 0.5, Math.sin(t) * B * 0.5], 30, sign) : ring((t) => [Math.cos(t) * B * 0.16, Math.sin(t) * B * 0.78], 30, sign)
+      out.push(item([], [almond, slit(-1)]))
+      // радужка темнее белка, по краю — ещё более тёмный ободок
+      out.push(item([], [circle(B * 0.82), slit(-1)], true))
+      out.push(item([], [circle(B * 0.82), circle(B * 0.66, -1)], true))
+      // блик
+      out.push(item([], [ring((t) => [B * 0.3 + Math.cos(t) * B * 0.1, B * 0.3 + Math.sin(t) * B * 0.1], 14)]))
+      continue
+    }
+    if (part === 'eye') continue
+    const n = back ? 6 : anchored ? 12 : 8
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + (rand() - 0.5) * 0.4
+      const dir = norm(add(mul(e1, Math.cos(a)), mul(e2, Math.sin(a))))
+      const t = new Turtle(norm(add(c, mul(dir, hub * 0.6))), dir)
+      const len = back ? 1.0 + rand() * 0.5 : anchored ? 2.1 + rand() * 0.8 : (0.8 + rand() * 0.7) * (0.55 + 0.45 * u)
+      const ds = 0.01
+      const steps = Math.ceil(len / ds)
+      const curlFrom = anchored ? 0.7 + rand() * 0.15 : 0.45 + rand() * 0.2
+      const dirTurn = k % 2 ? 1 : -1
+      const w0 = (0.05 + rand() * 0.015) * u * (back ? 0.55 : anchored ? 0.9 : 1)
+      let pts: V3[] = []
+      let ws: number[] = []
+      let rings: Ring[] = []
+      const strands: V3[][] = [[], []]
+      const flush = () => {
+        if (part === 'body' && pts.length > 1) out.push(item([{ pts, w: ws }], rings))
+        pts = pts.slice(-1)
+        ws = ws.slice(-1)
+        rings = []
+      }
+      for (let i = 0; i <= steps; i++) {
+        const f = i / steps
+        const w = w0 * (1 - f) ** 0.75 + 0.0015 * u
+        pts.push(t.p)
+        ws.push(w)
+        // присоски по внутренней стороне изгиба: светлые кольца
+        if (part === 'body' && i % 6 === 3 && f > 0.06 && f < 0.93) {
+          const q = norm(add(t.p, mul(t.side(), dirTurn * w * 0.5)))
+          const r = w * 0.34
+          rings.push(ringAt(q, t.h, () => r, -1, 14), ringAt(q, t.h, () => r * 0.55, 1, 12))
+        }
+        if (part === 'hatch' && f < 0.85) {
+          // две пряди штриховки по внешней стороне, сходятся к кончику
+          strands[0].push(norm(add(t.p, mul(t.side(), -dirTurn * w * 0.55))))
+          strands[1].push(norm(add(t.p, mul(t.side(), -dirTurn * w * 0.2))))
+        }
+        if (pts.length > 24) flush()
+        const curl = f > curlFrom ? ((f - curlFrom) / (1 - curlFrom)) ** 1.3 : 0
+        t.turn((nz(tick++ * 0.04) - 0.5) * (anchored ? 0.05 : 0.1) + dirTurn * curl * 0.3)
+        t.step(ds * (1 - curl * 0.6))
+      }
+      flush()
+      if (part === 'hatch')
+        for (const st of strands)
+          for (let i = 0; i < st.length - 1; i += 24) {
+            const seg = st.slice(i, i + 25)
+            out.push(item([{ pts: seg, w: seg.map(() => 0.0022 * u) }], []))
+          }
+    }
+  }
+  return out
+}
+
 /* ---------- кэш ---------- */
 const cache = new Map<string, Item[]>()
-function geometry(layer: PatternLayer): Item[] {
+function geometry(layer: PatternLayer, top?: WrapAnchor): Item[] {
   const d = Math.max(1, Math.round(layer.density))
   const u = layer.width / 0.05
-  const key = `${layer.pattern}|${layer.seed}|${d}|${u}|${layer.rot}`
+  // «око бездны» встаёт на старшую грань — у каждого кубика своя раскладка
+  const anchor = layer.pattern.startsWith('wrap-kraken') ? top : undefined
+  const key = `${layer.pattern}|${layer.seed}|${d}|${u}|${layer.rot}|${anchor ? anchor.n.map((x) => x.toFixed(4)).join(',') + (anchor.blank ? 'b' : '') : ''}`
   let items = cache.get(key)
   if (items) return items
   switch (layer.pattern as WrapId) {
@@ -910,10 +1035,19 @@ function geometry(layer: PatternLayer): Item[] {
     case 'wrap-glass-lead':
       items = glassLead(layer.seed, u)
       break
+    case 'wrap-kraken':
+      items = kraken(layer.seed, d, u, 'body', anchor)
+      break
+    case 'wrap-kraken-hatch':
+      items = kraken(layer.seed, d, u, 'hatch', anchor)
+      break
+    case 'wrap-kraken-eye':
+      items = kraken(layer.seed, d, u, 'eye', anchor)
+      break
     default:
       items = []
   }
-  if (layer.rot) {
+  if (layer.rot && !anchor) {
     // поворот всего рисунка вокруг оси z
     const a = (layer.rot * Math.PI) / 180
     const c = Math.cos(a)
@@ -942,7 +1076,7 @@ const area = (q: P2[]) => q.reduce((s, a, i) => s + a[0] * q[(i + 1) % q.length]
 
 /** Нарисовать узор-обёртку на грани. Контекст: координаты грани, обрезан по ней, краска выставлена */
 export function drawWrap(g: CanvasRenderingContext2D, layer: PatternLayer, poly: P2[], frame?: WrapFrame) {
-  const items = geometry(layer)
+  const items = geometry(layer, frame?.top)
   const f = frame ?? fallback(items)
   const h = dot(f.n, f.o)
   if (h <= 0) return

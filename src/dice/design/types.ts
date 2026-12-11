@@ -141,6 +141,9 @@ export const PATTERN_IDS = [
   'artificer-gear',
   'wrap-glass',
   'wrap-glass-lead',
+  'wrap-kraken',
+  'wrap-kraken-hatch',
+  'wrap-kraken-eye',
 ] as const
 export type PatternId = (typeof PATTERN_IDS)[number]
 
@@ -175,6 +178,8 @@ export interface NumberStyle {
   engrave: boolean
   /** 6 и 9 подчёркиваются */
   mark69: boolean
+  /** на старшей грани (крит) числа нет — там рисунок, например глаз «ока бездны»; у d4 число остаётся */
+  blankTop?: boolean
   /** нарисованные от руки знаки: значение → мазки */
   custom: Record<string, StrokeLayer[]>
 }

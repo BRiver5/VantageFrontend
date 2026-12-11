@@ -186,38 +186,6 @@ function monk(): DiceDesign {
   return d
 }
 
-/** Пакт бездны (колдун): фиолетовая тьма, потусторонний зелёный, глаза в углах, круг договора на двадцатке */
-function warlock(): DiceDesign {
-  const base = defaultDesign()
-  const d: DiceDesign = {
-    ...base,
-    name: 'Пакт бездны',
-    body: {
-      kind: 'radial',
-      x: 0,
-      y: 0,
-      r: 1.6,
-      stops: [
-        { at: 0, color: '#7c3fd6' },
-        { at: 0.45, color: '#2d0d52' },
-        { at: 1, color: '#06030c' },
-      ],
-    },
-    edge: '#0a0612',
-    finish: 'gloss',
-    numbers: { ...defaultNumbers(), font: 'uncial', paint: solid('#9dffc8'), outline: { color: '#06030c', width: 0.07 }, size: 1.05 },
-    layers: [
-      pattern('stone-flecks', '#b38cff', { width: 0.022, density: 1, seed: 13, opacity: 0.4 }),
-      // щупальца из бездны обвивают кубик через грани, сквозь присоски видно свечение
-      pattern('wrap-tentacles', '#220c40', { width: 0.06, density: 4, seed: 21 }),
-      pattern('warlock-eyes', '#6dffb0', { width: 0.035, density: 2, inset: 0.05, opacity: 0.9 }),
-    ],
-  }
-  d.dice.d8 = { ...d.dice.d8, shape: 'crystal' }
-  d.dice.d20 = { ...d.dice.d20, faces: { '20': [pattern('arcane-circle', '#6dffb0', { width: 0.028, density: 2, inset: 0.02 })] } }
-  return d
-}
-
 /** Щит и сталь (воин): тёмная сталь, на каждой грани алый щит с латунной каймой, мечи на двадцатке */
 function fighter(): DiceDesign {
   const base = defaultDesign()
@@ -390,6 +358,33 @@ function artificer(): DiceDesign {
   return d
 }
 
+/**
+ * Око бездны (колдун): туман зелёного леса — от почти чёрного к бирюзе, — из глубины
+ * расходятся чёрные щупальца с бледными присосками и гравюрной штриховкой, в центре — глаз
+ */
+function warlockEye(): DiceDesign {
+  const base = defaultDesign()
+  // глаз встаёт в центр старшей грани каждого кубика, щупальца от него — через весь кубик
+  const kr = { width: 0.1, density: 1, seed: 228 }
+  const d: DiceDesign = {
+    ...base,
+    name: 'Око бездны',
+    body: radial(['#2c665a', '#13302a', '#020306'], -0.1, 0.3, 1.6),
+    edge: '#020306',
+    finish: 'satin',
+    numbers: { ...defaultNumbers(), font: 'im-fell', paint: solid('#cfe6dc'), outline: { color: '#020306', width: 0.1 }, size: 1.06, blankTop: true },
+    layers: [
+      // туман: широкие бледные полосы и брызги туши, как на акварели
+      pattern('wrap-smoke', '#448a7a', { width: 0.35, density: 3, seed: 9, opacity: 0.18 }),
+      pattern('stone-flecks', '#020306', { width: 0.018, density: 2, seed: 19, opacity: 0.55 }),
+      pattern('wrap-kraken', '#030605', { ...kr }),
+      pattern('wrap-kraken-hatch', '#284c45', { ...kr, opacity: 0.9 }),
+      pattern('wrap-kraken-eye', '#a9d8c6', { ...kr }),
+    ],
+  }
+  return d
+}
+
 /** Жидкий хром: все кубики полые, зеркальный металл, числа — чёрная эмаль */
 function liquidChrome(): DiceDesign {
   const base = defaultDesign()
@@ -423,7 +418,7 @@ export const PRESETS: { id: string; title: string; make: () => DiceDesign; admin
   { id: 'bard', title: 'Вишнёвая баллада', make: bard },
   { id: 'rogue', title: 'Тень в переулке', make: rogue },
   { id: 'monk', title: 'Путь ладони', make: monk },
-  { id: 'warlock', title: 'Пакт бездны', make: warlock },
+  { id: 'warlock', title: 'Око бездны', make: warlockEye },
   { id: 'fighter', title: 'Щит и сталь', make: fighter },
   { id: 'druid', title: 'Сердце рощи', make: druid },
   { id: 'cleric', title: 'Свет веры', make: cleric },

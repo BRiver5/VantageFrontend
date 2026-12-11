@@ -47,6 +47,8 @@ export interface FaceLayout {
   sym?: number
   /** положение грани в пространстве: по нему узоры «через грани» проецируются со сферы */
   frame?: WrapFrame
+  /** старшая грань кубика (отмечает loadModels) */
+  top?: boolean
 }
 export interface DieLayout {
   die: DieKind
@@ -65,7 +67,30 @@ export interface Models {
   hollow?: ModelFile
 }
 
-const fetchModel = (name: string) => fetch(`/assets/dice/${name}.json`).then((r) => (r.ok ? (r.json() as Promise<ModelFile>) : Promise.reject(new Error(name))))
+const fetchModel = (name: string) =>
+  fetch(`/assets/dice/${name}.json`)
+    .then((r) => (r.ok ? (r.json() as Promise<ModelFile>) : Promise.reject(new Error(name))))
+    .then(markTop)
+
+/**
+ * Старшая грань каждого кубика (у d100 — «00», значение 0): её положение кладём в рамку каждой
+ * грани, чтобы узоры через грани могли встать на неё (глаз «ока бездны» — в центр старшей грани).
+ */
+function markTop(file: ModelFile): ModelFile {
+  for (const layout of Object.values(file.vantageLayout.dice)) {
+    const rank = (v: number) => (layout.die === 'd100' && v === 0 ? 100 : v)
+    const top = layout.faces.reduce((a, b) => (rank(b.value) > rank(a.value) ? b : a), layout.faces[0])
+    const t = top?.frame
+    if (!t) continue
+    const h = t.n[0] * t.o[0] + t.n[1] * t.o[1] + t.n[2] * t.o[2]
+    // направление на центр грани (у «воздушных змеев» d10 нормаль через него не проходит)
+    const l = Math.hypot(...t.o)
+    const anchor = { n: t.o.map((x) => x / l) as [number, number, number], r: t.r, ang: Math.atan(t.s / h) }
+    for (const f of layout.faces) if (f.frame) f.frame.top = anchor
+    top.top = true
+  }
+  return file
+}
 let modelsJob: Promise<Models> | null = null
 let hollowJob: Promise<ModelFile> | null = null
 let hollowFile: ModelFile | undefined
@@ -467,9 +492,12 @@ export function drawFace(g: Ctx, design: DiceDesign, die: DieKind, face: FaceLay
   }
   const layers = [...design.layers, ...design.dice[die].layers, ...(design.dice[die].faces[String(face.value)] ?? [])]
   const body = bodyOf(design, die)
-  for (const layer of layers) drawLayer(g, layer, poly, opts.pass, body, face.frame)
-  if (!opts.noNumbers) {
-    const style = numbersOf(design, die)
+  const style = numbersOf(design, die)
+  // крит без числа: узорам через грани сообщаем об этом (у глаза тогда зрачок-щель, а не место под число)
+  const blank = !!style.blankTop && die !== 'd4'
+  const frame = blank && face.frame?.top ? { ...face.frame, top: { ...face.frame.top, blank: true } } : face.frame
+  for (const layer of layers) drawLayer(g, layer, poly, opts.pass, body, frame)
+  if (!opts.noNumbers && !(blank && face.top)) {
     for (const label of face.labels) drawLabel(g, label, style, poly, opts.k, die, opts.pass, opts.editor)
   }
   g.restore()

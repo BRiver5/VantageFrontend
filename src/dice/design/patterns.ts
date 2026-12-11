@@ -55,6 +55,9 @@ export const PATTERN_INFO: Record<PatternId, { title: string; group: string }> =
   'artificer-gear': { title: 'Шестерня', group: 'Классы' },
   'wrap-glass': { title: 'Витраж: стёкла (плотность — группа 1–3)', group: 'Через грани' },
   'wrap-glass-lead': { title: 'Витраж: свинцовые перемычки', group: 'Через грани' },
+  'wrap-kraken': { title: 'Око бездны: щупальца', group: 'Через грани' },
+  'wrap-kraken-hatch': { title: 'Око бездны: штриховка', group: 'Через грани' },
+  'wrap-kraken-eye': { title: 'Око бездны: глаз', group: 'Через грани' },
 }
 
 type Ctx = CanvasRenderingContext2D

@@ -154,6 +154,7 @@ function numbers(v: unknown): NumberStyle {
     size: num(n.size, 0.2, 3, 1),
     engrave: n.engrave === true,
     mark69: n.mark69 !== false,
+    ...(n.blankTop === true ? { blankTop: true } : {}),
     custom,
   }
 }
