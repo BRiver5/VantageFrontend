@@ -1,23 +1,40 @@
 /** Дизайны кубиков на сервере (/dice-designs) и черновик в браузере */
 import { request } from '../../api/http'
+import type { CharacterVisibility } from '../../types/auth'
 import { sanitizeDesign } from './sanitize'
 import type { DiceDesign } from './types'
+
+/** Кто видит набор — как у героев: только вы (кроме активного: его видят в комнате), по ссылке, ещё и в профиле */
+export type DesignVisibility = CharacterVisibility
 
 export interface DesignRecord {
   id: string
   owner_id: string
   name: string
   data: DiceDesign
-  /** показывается в профиле сообщества */
+  visibility: DesignVisibility
+  /** показывается в профиле сообщества (visibility === 'public') */
   public: boolean
+  /** можно забрать копию из чужого профиля; у копий официальных наборов — никогда */
+  copyable: boolean
   /** id официального набора со страницы справочника, из которого сделана копия */
   origin?: string
   created_at: string
   updated_at: string
 }
 
-type RawRecord = Omit<DesignRecord, 'data' | 'public'> & { data: unknown; public?: boolean }
-const fix = (r: RawRecord): DesignRecord => ({ ...r, public: !!r.public, data: sanitizeDesign(r.data) })
+type RawRecord = Omit<DesignRecord, 'data' | 'public' | 'visibility' | 'copyable'> & {
+  data: unknown
+  public?: boolean
+  visibility?: DesignVisibility
+  copyable?: boolean
+}
+const fix = (r: RawRecord): DesignRecord => {
+  // старый сервер: только флаг public
+  // набор класса (origin) — всегда публичный
+  const visibility = r.origin ? 'public' : (r.visibility ?? (r.public ? 'public' : 'unlisted'))
+  return { ...r, visibility, public: visibility === 'public', copyable: r.copyable !== false && !r.origin, data: sanitizeDesign(r.data) }
+}
 
 export const listDesigns = () => request<{ items: RawRecord[] }>('/dice-designs', { auth: true }).then((r) => r.items.map(fix))
 
@@ -27,8 +44,18 @@ export const createDesign = (design: DiceDesign) =>
 export const updateDesign = (id: string, design: DiceDesign) =>
   request<RawRecord>(`/dice-designs/${id}`, { method: 'PUT', body: { name: design.name, data: design }, auth: true }).then(fix)
 
-export const setDesignPublic = (id: string, value: boolean) =>
-  request<RawRecord>(`/dice-designs/${id}`, { method: 'PUT', body: { public: value }, auth: true }).then(fix)
+/**
+ * Принял ли сервер смену доступа. Сервер старой версии молча выкидывает незнакомые поля
+ * (visibility, copyable) и отвечает прежним — тогда галочка просто «отскакивала» бы назад.
+ */
+export const accessApplied = (rec: DesignRecord, access: { visibility?: DesignVisibility; copyable?: boolean }) =>
+  (access.visibility === undefined || rec.visibility === access.visibility) && (access.copyable === undefined || rec.copyable === access.copyable)
+
+export const ACCESS_NOT_SAVED = 'Сервер не сохранил изменение: похоже, он ещё старой версии и не знает про видимость наборов'
+
+/** Видимость и «можно забирать» */
+export const setDesignAccess = (id: string, access: { visibility?: DesignVisibility; copyable?: boolean }) =>
+  request<RawRecord>(`/dice-designs/${id}`, { method: 'PUT', body: access, auth: true }).then(fix)
 
 /** Наборы, которые пользователь вынес в профиль, и id того, которым он бросает */
 export const listPublicDesigns = (nickname: string) =>
@@ -44,7 +71,8 @@ const cache = new Map<string, Promise<DesignRecord | null>>()
 export function fetchDesign(id: string): Promise<DesignRecord | null> {
   let p = cache.get(id)
   if (!p) {
-    p = request<RawRecord>(`/dice-designs/${id}`)
+    // с токеном, если он есть: свой закрытый набор владельцу отдаётся
+    p = request<RawRecord>(`/dice-designs/${id}`, { auth: 'optional' })
       .then(fix)
       .catch(() => null)
     cache.set(id, p)

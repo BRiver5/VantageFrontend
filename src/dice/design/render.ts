@@ -400,15 +400,32 @@ function drawLayer(g: Ctx, layer: Layer, poly: P2[], pass: FacePass, body: Paint
 }
 
 /** Число на грани: шрифтом, точками или своим рисунком */
+/**
+ * Градиент цифры — по самому знаку, а не по грани: каждая цифра переливается целиком.
+ * Строится в системе знака (y вниз), unit — сколько единиц этой системы в единице грани.
+ */
+function glyphPaint(g: Ctx, paint: Paint, size: number, unit: number): string | CanvasGradient {
+  if (paint.kind === 'solid') return paint.color
+  const R = size * 0.6 * unit
+  let grad: CanvasGradient
+  if (paint.kind === 'linear') {
+    // угол задан в координатах грани (y вверх)
+    const a = (paint.angle * Math.PI) / 180
+    grad = g.createLinearGradient(-Math.cos(a) * R, Math.sin(a) * R, Math.cos(a) * R, -Math.sin(a) * R)
+  } else grad = g.createRadialGradient(paint.x * R, -paint.y * R, 0, paint.x * R, -paint.y * R, Math.max(0.01, paint.r * R))
+  for (const s of paint.stops) grad.addColorStop(Math.min(1, Math.max(0, s.at)), s.color)
+  return grad
+}
+
 function drawLabel(g: Ctx, label: FaceLabel, style: NumberStyle, poly: P2[], k: number, die: DieKind, pass: FacePass, editor = false) {
   if (pass === 'height' && !style.engrave) return
   const tens = die === 'd100'
-  const color = pass !== 'color' ? '#000' : paintStyle(g, style.paint, poly)
   g.save()
   g.translate(label.x, label.y)
   g.scale(1, -1) // дальше y вниз, как у текста
   g.rotate(label.a)
   const size = label.s * style.size
+  const color = pass !== 'color' ? '#000' : glyphPaint(g, style.paint, size, 1)
   if (style.system === 'pips') {
     const { pts, r } = pipLayout(label.text, tens)
     g.fillStyle = color
@@ -452,6 +469,7 @@ function drawText(g: Ctx, text: string, style: NumberStyle, size: number, k: num
   const maxW = Math.min(bounds(poly).w * 0.8, 1.75 * Math.max(1, size)) * k
   const w = g.measureText(text).width
   if (w > maxW) g.scale(maxW / w, maxW / w)
+  if (pass === 'color' && style.paint.kind !== 'solid') g.fillStyle = glyphPaint(g, style.paint, size, k)
   // в карте высот обводки нет (гравируется только сам знак), в маске эмали она — тоже эмаль
   if (style.outline && pass !== 'height') {
     g.lineWidth = style.outline.width * k
@@ -536,33 +554,39 @@ const CHROME_DIFFUSE = 0.12
 /** Отражение эмали (слоёв и чисел на хроме): чуть-чуть, как у глянцевой краски */
 const ENAMEL_SHINE = '#262626'
 
-/** Весь атлас набора: грани всех кубиков в их ячейках */
-export async function renderAtlas(design: DiceDesign, models: Models, only?: DieKind[]): Promise<Atlas> {
+/**
+ * Весь атлас набора: грани всех кубиков в их ячейках.
+ * scale — во сколько раз крупнее рисовать (UV те же, относительные): полка в профиле рисует d20 вдвое
+ * чётче и вырезает его клетки (atlasCells), броскам хватает обычного размера.
+ */
+export async function renderAtlas(design: DiceDesign, models: Models, only?: DieKind[], scale = 1): Promise<Atlas> {
   await loadDesignFonts(design)
   const info = models.solid.vantageLayout.atlas
+  const S = scale
+  const size = info.size * S
   const color = document.createElement('canvas')
-  color.width = color.height = info.size
+  color.width = color.height = size
   const g = color.getContext('2d')
   if (!g) throw new Error('canvas')
   const engraved = hasEngraving(design)
   const chrome = design.finish === 'chrome'
   const enamel = chrome ? document.createElement('canvas') : null
   const e = enamel?.getContext('2d') ?? null
-  if (enamel) enamel.width = enamel.height = info.size
+  if (enamel) enamel.width = enamel.height = size
   const height = engraved ? document.createElement('canvas') : null
   const h = height?.getContext('2d', { willReadFrequently: true }) ?? null
-  if (height) height.width = height.height = info.size
-  if (h) ((h.fillStyle = '#fff'), h.fillRect(0, 0, info.size, info.size))
+  if (height) height.width = height.height = size
+  if (h) ((h.fillStyle = '#fff'), h.fillRect(0, 0, size, size))
 
   // пустая ячейка — скосы рёбер и концы кристаллов: цвет рёбер
-  const [bx, by, bw, bh] = info.blank
+  const [bx, by, bw, bh] = info.blank.map((v) => v * S)
   g.fillStyle = design.edge
   g.fillRect(bx, by, bw, bh)
   for (const die of Object.keys(design.dice) as DieKind[]) {
     if (only && !only.includes(die)) continue
     const layout = layoutOf(models, die, design.dice[die].shape)
     for (const face of layout.faces) {
-      const [x, y, w, hh] = face.rect
+      const [x, y, w, hh] = face.rect.map((v) => v * S)
       // полая форма: вокруг круглого медальона — кромка цвета рёбер
       if (layout.shape === 'hollow') {
         g.fillStyle = design.edge
@@ -576,8 +600,8 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
         if (!ctx) continue
         ctx.save()
         ctx.translate(x + w / 2, y + hh / 2)
-        ctx.scale(face.k, -face.k)
-        drawFace(ctx, design, die, face, { pass, k: face.k })
+        ctx.scale(face.k * S, -face.k * S)
+        drawFace(ctx, design, die, face, { pass, k: face.k * S })
         ctx.restore()
       }
     }
@@ -594,10 +618,10 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
   if (h && height) {
     // чуть размытая высота — у впадин пологие стенки, а не лесенка пикселей
     const blurred = document.createElement('canvas')
-    blurred.width = blurred.height = info.size
+    blurred.width = blurred.height = size
     const bg = blurred.getContext('2d', { willReadFrequently: true })
     if (bg) {
-      bg.filter = 'blur(1.2px)'
+      bg.filter = `blur(${1.2 * S}px)`
       bg.drawImage(height, 0, 0)
       soft = bg
     }
@@ -606,7 +630,7 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
   if (enamel) {
     // отражение: цвет металла там, где нет эмали; под эмалью — почти чёрное
     metal = document.createElement('canvas')
-    metal.width = metal.height = info.size
+    metal.width = metal.height = size
     const m = metal.getContext('2d')
     if (m) {
       m.drawImage(color, 0, 0)
@@ -614,21 +638,21 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
       m.drawImage(enamel, 0, 0)
       m.globalCompositeOperation = 'destination-over'
       m.fillStyle = ENAMEL_SHINE
-      m.fillRect(0, 0, info.size, info.size)
+      m.fillRect(0, 0, size, size)
     }
     // рассеянный цвет металла приглушаем, эмаль оставляем как есть
     const dim = document.createElement('canvas')
-    dim.width = dim.height = info.size
+    dim.width = dim.height = size
     const dg = dim.getContext('2d')
     if (dg) {
       dg.fillStyle = `rgba(0,0,0,${1 - CHROME_DIFFUSE})`
-      dg.fillRect(0, 0, info.size, info.size)
+      dg.fillRect(0, 0, size, size)
       dg.globalCompositeOperation = 'destination-out'
       dg.drawImage(enamel, 0, 0)
       g.drawImage(dim, 0, 0)
     }
   }
-  return { color, normal: height && soft ? normalMap(soft, info.size) : null, metal }
+  return { color, normal: height && soft ? normalMap(soft, size) : null, metal }
 }
 
 /** Карта нормалей из карты высот (Собель) */

@@ -4,16 +4,15 @@
  * Это один элемент поверх раскладки: он летит между двумя местами-«гнёздами» (data-die-slot),
  * поэтому 3D-сцена не создаётся заново и кубик продолжает крутиться в полёте.
  */
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import type { ProfileDice } from '../api'
 import type { UserMe } from '../types/auth'
 import { Die, presetName, userDiceColors } from '../dice/DieGlyph'
 import { getDiceMaterial, isMaterial, materialInfo } from '../dice/diceMaterial'
 import { fetchDesign, listPublicDesigns, type DesignRecord } from '../dice/design/api'
-import { downloadDce } from '../dice/design/dce'
-import DesignThumb from '../dice/design/DesignThumb'
 import MyDiceSets from '../dice/design/MyDiceSets'
+import DiceCollection from './DiceCollection'
 
 // Babylon тяжёлый: грузится, только когда у человека есть свой набор
 const DesignSpin = lazy(() => import('../dice/design/DesignSpin'))
@@ -27,14 +26,18 @@ export interface ProfileDiceState {
   waiting: boolean
   /** обычная кость: у владельца — из его настроек, у гостя — снимок из профиля */
   plain: ProfileDice | null
-  /** наборы, вынесенные в профиль */
+  /** наборы, вынесенные в профиль (публичные и наборы классов) */
   sets: DesignRecord[]
+  /** перечитать публичные наборы (свои поменяли видимость) */
+  reload: () => void
 }
 
 export function useProfileDice(nickname: string, me: UserMe | null, isMe: boolean, shown: ProfileDice | null): ProfileDiceState {
   const [pub, setPub] = useState<{ items: DesignRecord[]; activeId: string | null } | null>(null)
   // набор вместе с id, которым его спрашивали: null в rec — набора нет (удалён), кость будет обычной
   const [got, setGot] = useState<{ id: string; rec: DesignRecord | null } | null>(null)
+  const [tick, setTick] = useState(0)
+  const reload = useCallback(() => setTick((t) => t + 1), [])
 
   useEffect(() => {
     let alive = true
@@ -44,7 +47,7 @@ export function useProfileDice(nickname: string, me: UserMe | null, isMe: boolea
     return () => {
       alive = false
     }
-  }, [nickname])
+  }, [nickname, tick])
 
   // свой — из /auth/me: сменил набор во вкладке — кость меняется сразу
   const activeId = (isMe ? me?.preferences?.dice?.design_id : pub?.activeId) || ''
@@ -62,7 +65,7 @@ export function useProfileDice(nickname: string, me: UserMe | null, isMe: boolea
   const design = activeId && got?.id === activeId ? got.rec : null
   const waiting = !!activeId && got?.id !== activeId
   const plain = isMe ? { ...userDiceColors(me?.preferences?.dice), material: getDiceMaterial() } : shown
-  return { design, waiting, plain, sets: pub?.items ?? [] }
+  return { design, waiting, plain, sets: pub?.items ?? [], reload }
 }
 
 export const hasDie = (d: ProfileDiceState) => !!(d.design || d.waiting || d.plain)
@@ -200,36 +203,12 @@ export function DiceTab({ dice, isMe, nickname, name }: { dice: ProfileDiceState
             <b className="pf-dw-name">{dieName(dice)}</b>
             <small>{d ? 'свой набор из редактора кубиков' : 'обычные кости'}</small>
             {d && isMe && <Link to={`/dice?design=${d.id}`}>Править в редакторе кубиков</Link>}
-            {d && !isMe && <Link to={`/dice?design=${d.id}`}>Открыть копию в редакторе кубиков</Link>}
+            {d && !isMe && d.copyable && <Link to={`/dice?design=${d.id}`}>Открыть копию в редакторе кубиков</Link>}
             {!d && isMe && <Link to="/dice">Нарисовать свои в редакторе кубиков</Link>}
           </div>
         </div>
       )}
-      {isMe ? <MyDiceSets /> : <PublicSets sets={dice.sets} activeId={d?.id ?? null} nickname={nickname} name={name} />}
-    </div>
-  )
-}
-
-function PublicSets({ sets, activeId, nickname, name }: { sets: DesignRecord[]; activeId: string | null; nickname: string; name?: string }) {
-  if (!sets.length) return null
-  return (
-    <div className="pf-sets">
-      <span className="pf-materials-title">Наборы</span>
-      <ul>
-        {sets.map((r) => (
-          <li key={r.id} className={r.id === activeId ? 'is-on' : undefined}>
-            <DesignThumb design={r.data} size={40} />
-            <Link to={`/dice?design=${r.id}`} className="pf-set-name" title="Открыть копию в редакторе кубиков">
-              {r.name}
-            </Link>
-            {r.id === activeId && <span className="pf-set-active">бросает этим</span>}
-            <Link to={`/dice?design=${r.id}`}>на стол</Link>
-            <button type="button" onClick={() => void downloadDce(r.data, { nickname, name })} title="Скачать файлом .dce">
-              .dce
-            </button>
-          </li>
-        ))}
-      </ul>
+      {isMe ? <MyDiceSets onChanged={dice.reload} /> : <DiceCollection sets={dice.sets} activeId={d?.id ?? null} nickname={nickname} name={name} />}
     </div>
   )
 }

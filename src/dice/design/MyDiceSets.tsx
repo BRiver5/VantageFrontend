@@ -1,12 +1,14 @@
-/** Свои наборы кубиков в профиле: бросать, показывать в профиле сообщества, файлы .dce */
+/** Свои наборы кубиков в профиле витриной: крутить и листать; бросать, видимость, файлы .dce */
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
-import { createDesign, listDesigns, setDesignPublic, type DesignRecord } from './api'
+import { ACCESS_NOT_SAVED, accessApplied, createDesign, listDesigns, setDesignAccess, type DesignRecord, type DesignVisibility } from './api'
+import DesignAccess from './DesignAccess'
 import { DceError, decodeDce, downloadDce, pickDceFile } from './dce'
-import DesignThumb from './DesignThumb'
+import DiceShelf from './DiceShelf'
 
-export default function MyDiceSets() {
+/** onChanged — после смены видимости или нового набора (профиль обновляет коллекцию) */
+export default function MyDiceSets({ onChanged }: { onChanged?: () => void } = {}) {
   const { user, updateMe } = useAuth()
   const [sets, setSets] = useState<DesignRecord[] | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -32,46 +34,55 @@ export default function MyDiceSets() {
       const dce = await decodeDce(file)
       await createDesign(dce.design)
       refresh()
+      onChanged?.()
       say(`Набор «${dce.name}» добавлен`)
     } catch (e) {
       say(e instanceof DceError ? e.message : 'Не удалось добавить набор')
     }
   }
 
-  const togglePublic = async (r: DesignRecord) => {
-    const next = await setDesignPublic(r.id, !r.public).catch(() => null)
-    if (next) setSets((list) => list?.map((x) => (x.id === next.id ? next : x)) ?? null)
+  const changeAccess = async (r: DesignRecord, access: { visibility?: DesignVisibility; copyable?: boolean }) => {
+    const next = await setDesignAccess(r.id, access).catch(() => null)
+    if (next) {
+      setSets((list) => list?.map((x) => (x.id === next.id ? next : x)) ?? null)
+      if (!accessApplied(next, access)) say(ACCESS_NOT_SAVED)
+      onChanged?.()
+    } else say('Не удалось изменить')
   }
 
   const author = user ? { nickname: user.nickname, name: user.display_name || undefined } : null
 
   return (
     <div className="pf-sets">
-      <span className="pf-materials-title">Свои наборы</span>
+      <span className="pf-materials-title">
+        Коллекция кубиков {sets && sets.length > 0 && <small>{sets.length}</small>}
+      </span>
       {sets && sets.length > 0 && (
-        <ul>
-          {sets.map((r) => (
-            <li key={r.id} className={r.id === active ? 'is-on' : undefined}>
-              <DesignThumb design={r.data} size={40} />
-              <Link to={`/dice?design=${r.id}`} className="pf-set-name">
-                {r.name}
-              </Link>
+        <DiceShelf
+          items={sets}
+          startId={active}
+          label="Мои наборы кубиков"
+          info={(r) => (
+            <span className="shelf-row">
+              {r.origin && <span className="shelf-tag">набор класса</span>}
               {r.id === active ? (
-                <span className="pf-set-active">бросаю этим</span>
+                <span className="shelf-tag is-gold">бросаю этим</span>
               ) : (
-                <button type="button" onClick={() => void updateMe({ preferences: { dice: { design_id: r.id } } })}>
-                  бросать
+                <button type="button" className="shelf-btn" onClick={() => void updateMe({ preferences: { dice: { design_id: r.id } } })}>
+                  Бросать этим
                 </button>
               )}
-              <label title="Показывать в профиле сообщества">
-                <input type="checkbox" checked={r.public} onChange={() => void togglePublic(r)} /> в профиле
-              </label>
-              <button type="button" onClick={() => void downloadDce(r.data, author)} title="Скачать файлом .dce">
-                .dce
-              </button>
-            </li>
-          ))}
-        </ul>
+              <DesignAccess rec={r} onChange={(a) => void changeAccess(r, a)} />
+              <Link to={`/dice?design=${r.id}`}>Править</Link>
+              {/* набор с сайта файлом не уносится — иначе его раздали бы мимо страницы, где он выдаётся */}
+              {!r.origin && (
+                <button type="button" onClick={() => void downloadDce(r.data, author)} title="Скачать файлом .dce">
+                  .dce
+                </button>
+              )}
+            </span>
+          )}
+        />
       )}
       {sets && sets.length === 0 && <p className="pf-sets-empty">Нарисуйте свои кубики в редакторе кубиков или откройте чужой файл .dce.</p>}
       <p className="pf-sets-actions">

@@ -1,10 +1,12 @@
 /**
  * 3D-превью кубика на редакторе кубиков: Babylon напрямую (не dice-box), та же модель
  * и тот же атлас, что у брошенных кубиков. Вращение мышью, автоповорот, клик по
- * грани выбирает её в редакторе; выбранная грань поворачивается к зрителю.
+ * грани выбирает её в редакторе; выбранная грань встаёт к зрителю ровно, числом вверх.
+ * Свет привязан к камере: ключевой всегда слева сверху, с какой стороны ни смотри.
  */
 import { useEffect, useRef } from 'react'
 import { ArcRotateCamera, Color4, DirectionalLight, EnamelPlugin, Engine, HemisphericLight, Mesh, Scene, StandardMaterial, Texture, Vector3, VertexData } from './babylon'
+import { faceBasis, faceToView, viewDir } from './orient'
 import { canvasUrl, layoutOf, modelFileOf, renderAtlas, type Models } from '../design/render'
 import { ENAMEL_SHADER, applyFinish, type MatLike } from '../design/theme'
 import type { DiceDesign, DieKind } from '../design/types'
@@ -22,6 +24,10 @@ interface Props {
   /** скорость автоповорота, которую меняет снаружи анимация (рад/с); без неё — 0.35 */
   spinRef?: { current: number }
 }
+
+/** Откуда смотрит камера по умолчанию: спереди и чуть сверху */
+const VIEW_ALPHA = -Math.PI / 2
+const VIEW_BETA = 1.32
 
 interface MeshJson {
   name: string
@@ -47,7 +53,7 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
     const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: false, alpha: true }, true)
     const scene = new Scene(engine)
     scene.clearColor = new Color4(0, 0, 0, 0)
-    const camera = new ArcRotateCamera('cam', -Math.PI / 2.4, 1.05, 0.55, Vector3.Zero(), scene)
+    const camera = new ArcRotateCamera('cam', VIEW_ALPHA, VIEW_BETA, 0.55, Vector3.Zero(), scene)
     camera.minZ = 0.01
     camera.fov = 0.6
     camera.lowerRadiusLimit = 0.3
@@ -64,14 +70,22 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
       camera.autoRotationBehavior.idleRotationSpeed = 0.35
       camera.autoRotationBehavior.idleRotationWaitTime = 2500
     }
-    const hemi = new HemisphericLight('h', new Vector3(0.2, 1, -0.3), scene)
-    hemi.intensity = 0.55
-    const sun = new DirectionalLight('d', new Vector3(-0.6, -1, 0.8), scene)
-    sun.intensity = 0.9
-    // тёплая свеча сбоку
-    const candle = new DirectionalLight('c', new Vector3(1, -0.2, -0.6), scene)
+    // свет в системе камеры (x — вправо, y — вверх, z — от зрителя): поворачивается вместе со взглядом,
+    // поэтому кубик освещён слева сверху с любой стороны, а не тёмен наполовину
+    const hemi = new HemisphericLight('h', new Vector3(0, 1, 0), scene)
+    hemi.intensity = 0.5
+    hemi.groundColor.set(0.2, 0.16, 0.14)
+    const sun = new DirectionalLight('d', new Vector3(0, -1, 0), scene)
+    sun.intensity = 0.95
+    // тёплая свеча справа снизу — подсвечивает теневую сторону
+    const candle = new DirectionalLight('c', new Vector3(-1, 0, 0), scene)
     candle.diffuse.set(1, 0.72, 0.42)
-    candle.intensity = 0.35
+    candle.intensity = 0.3
+    scene.onBeforeRenderObservable.add(() => {
+      hemi.direction = camera.getDirection(new Vector3(-0.35, 1, -0.45))
+      sun.direction = camera.getDirection(new Vector3(0.55, -0.7, 0.55))
+      candle.direction = camera.getDirection(new Vector3(-0.9, 0.25, 0.5))
+    })
     const mat = new StandardMaterial('die', scene)
     new EnamelPlugin(mat, ENAMEL_SHADER)
     const tex = new Texture('/assets/themes/blank.png', scene, false, true)
@@ -181,22 +195,17 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
     s.camera.autoRotationBehavior.idleRotationSpeed = autoRotate ? 0.35 : 0
   }, [autoRotate])
 
-  // выбранную грань — к зрителю (если не крутится сам)
+  // выбранная грань — к зрителю, ровно: число стоит вертикально (кубик поворачиваем, камеру возвращаем)
   useEffect(() => {
     const s = sceneRef.current
-    if (!s?.mesh || autoRotate) return
-    const ranges = rangesRef.current
-    if (face >= ranges.length) return
-    const start = ranges.slice(0, face).reduce((a, b) => a + b, 0)
-    const idx = s.mesh.getIndices()
-    const nrm = s.mesh.getVerticesData('normal')
-    if (!idx || !nrm) return
-    const v = idx[start * 3]
-    const n = new Vector3(nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2])
-    // камера смотрит из точки radius·(cos α sin β, cos β, sin α sin β)
-    s.camera.alpha = Math.atan2(n.z, n.x)
-    s.camera.beta = Math.max(0.05, Math.min(Math.PI - 0.05, Math.acos(Math.max(-1, Math.min(1, n.y)))))
-  }, [face, autoRotate, die, shape])
+    if (!s?.mesh) return
+    const basis = faceBasis(s.mesh, layoutOf(models, die, shape).faces, rangesRef.current, face)
+    if (!basis) return
+    const [n, up] = basis
+    s.mesh.rotationQuaternion = faceToView(n, up, viewDir(VIEW_ALPHA, VIEW_BETA))
+    s.camera.alpha = VIEW_ALPHA
+    s.camera.beta = VIEW_BETA
+  }, [models, face, die, shape])
 
   return <canvas ref={canvasRef} className="dw-preview-canvas" aria-label="Кубик в 3D: потяните, чтобы повернуть" />
 }

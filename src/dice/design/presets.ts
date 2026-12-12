@@ -415,6 +415,67 @@ function monk(): DiceDesign {
   return d
 }
 
+/** Золотые цифры: металлические полосы бликов, как у литого золота */
+const goldNumbers = (): DiceDesign['numbers']['paint'] => ({
+  kind: 'linear',
+  angle: 90,
+  stops: [
+    { at: 0, color: '#7a4c0e' },
+    { at: 0.28, color: '#d9a237' },
+    { at: 0.5, color: '#fff1b8' },
+    { at: 0.62, color: '#f0c357' },
+    { at: 0.85, color: '#a8701a' },
+    { at: 1, color: '#e8bd5a' },
+  ],
+})
+
+/**
+ * Феникс (тестовый): тёмно-алая «смола», из глубины каждой грани светится жар,
+ * по всему кубику пламя языками к криту, золотые цифры; на крите вместо числа — золотой феникс
+ */
+function phoenix(): DiceDesign {
+  const base = defaultDesign()
+  const fire = { density: 2, seed: 29 }
+  const d: DiceDesign = {
+    ...base,
+    name: 'Феникс',
+    body: {
+      kind: 'radial',
+      x: 0,
+      y: 0,
+      r: 1.15,
+      stops: [
+        { at: 0, color: '#ffb23d' },
+        { at: 0.22, color: '#f05a12' },
+        { at: 0.5, color: '#a3100a' },
+        { at: 0.78, color: '#4d0306' },
+        { at: 1, color: '#240104' },
+      ],
+    },
+    edge: '#5e0507',
+    finish: 'gloss',
+    numbers: { ...defaultNumbers(), font: 'cinzel', paint: goldNumbers(), outline: { color: '#1e0203', width: 0.1 }, size: 1.12, blankTop: true },
+    layers: [
+      // пламя слоями одного seed: тёмная кромка (самая длинная), алый, оранжевый, жёлтая сердцевина у основания
+      pattern('wrap-flames', '#3a0204', { ...fire, width: 0.17, opacity: 0.55, blend: 'multiply' }),
+      pattern('wrap-flames', '#e8260c', { ...fire, width: 0.12, opacity: 0.8 }),
+      pattern('wrap-flames', '#ff7d12', { ...fire, width: 0.075, opacity: 0.9, blend: 'screen' }),
+      pattern('wrap-flames', '#ffd65c', { ...fire, width: 0.035, blend: 'screen' }),
+      // искры
+      pattern('stone-flecks', '#ffe7a0', { width: 0.014, density: 2, seed: 33, opacity: 0.9, blend: 'screen' }),
+    ],
+  }
+  const crit = () => [
+    {
+      ...pattern('phoenix-crest', '#d9a237', { width: 0.022, density: 1 }),
+      paint: { kind: 'radial', x: 0, y: 0.3, r: 1.1, stops: [{ at: 0, color: '#fff3c4' }, { at: 0.45, color: '#efc055' }, { at: 1, color: '#9c6416' }] },
+    } as PatternLayer,
+  ]
+  for (const [k, v] of [['d6', '6'], ['d8', '8'], ['d10', '10'], ['d12', '12'], ['d20', '20'], ['d100', '0']] as const)
+    d.dice[k] = { ...d.dice[k], faces: { [v]: crit() } }
+  return d
+}
+
 /** Жидкий хром: все кубики полые, зеркальный металл, числа — чёрная эмаль */
 function liquidChrome(): DiceDesign {
   const base = defaultDesign()
@@ -442,7 +503,7 @@ function liquidChrome(): DiceDesign {
 }
 
 /** admin — заготовка только для администратора (в ней хром и полые кубики) */
-export const PRESETS: { id: string; title: string; make: () => DiceDesign; admin?: boolean }[] = [
+export const PRESETS: { id: string; title: string; make: () => DiceDesign; admin?: boolean; secret?: boolean }[] = [
   { id: 'barbarian', title: 'Ярость варвара', make: barbarian },
   { id: 'wizard', title: 'Аркана волшебника', make: wizard },
   { id: 'bard', title: 'Вишнёвая баллада', make: bard },
@@ -458,4 +519,6 @@ export const PRESETS: { id: string; title: string; make: () => DiceDesign; admin
   { id: 'artificer', title: 'Механизм изобретателя', make: artificer },
   { id: 'liquid-chrome', title: 'Жидкий хром', make: liquidChrome, admin: true },
   { id: 'sakura', title: 'Сакура', make: sakura, admin: true },
+  // секретный: в редакторе не показывается никому, даже админу
+  { id: 'phoenix', title: 'Феникс', make: phoenix, secret: true },
 ]

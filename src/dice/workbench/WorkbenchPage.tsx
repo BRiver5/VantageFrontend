@@ -26,10 +26,13 @@ import {
 import { Link, useSearchParams } from 'react-router-dom'
 import { PRESETS } from '../design/presets'
 import { DceError, decodeDce, downloadDce, pickDceFile } from '../design/dce'
+import DesignAccess from '../design/DesignAccess'
 import { useAuth } from '../../auth/AuthContext'
 import { DieImage } from '../diceAssets'
 import { ApiError } from '../../api/http'
 import {
+  ACCESS_NOT_SAVED,
+  accessApplied,
   createDesign,
   deleteDesign,
   fetchDesign,
@@ -37,9 +40,10 @@ import {
   loadDraft,
   rememberDesign,
   saveDraft,
-  setDesignPublic,
+  setDesignAccess,
   updateDesign,
   type DesignRecord,
+  type DesignVisibility,
 } from '../design/api'
 import { layoutOf, loadModels, paintColor, type Models } from '../design/render'
 import { DIE_KINDS, bodyOf, defaultDesign, solid, usesHollow, type DiceDesign, type DieKind, type Layer, type PatternLayer } from '../design/types'
@@ -226,7 +230,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
   const [params, setParams] = useSearchParams()
   const presetParam = params.get('preset')
   useEffect(() => {
-    const p = import.meta.env.DEV ? PRESETS.find((x) => x.id === presetParam && (admin || !x.admin)) : undefined
+    const p = import.meta.env.DEV ? PRESETS.find((x) => x.id === presetParam && !x.secret && (admin || !x.admin)) : undefined
     if (!p) return
     fromPreset(p.make)
     setParams({}, { replace: true })
@@ -241,6 +245,8 @@ function Workbench({ models: initialModels }: { models: Models }) {
     void fetchDesign(designParam).then((rec) => {
       if (!rec) return flash('Набор по ссылке не найден')
       if (user && rec.owner_id === user.id) return open(rec)
+      // автор запретил забирать (или это набор с сайта): копию не открываем
+      if (!rec.copyable) return flash(`«${rec.name}» забрать нельзя — автор закрыл копирование`)
       history.reset(rec.data)
       setDesignId(null)
       setSelected(null)
@@ -262,8 +268,12 @@ function Workbench({ models: initialModels }: { models: Models }) {
       flash(e instanceof DceError ? e.message : 'Не удалось прочитать файл')
     }
   }
+  // набор с сайта файлом не уносится — иначе его раздали бы мимо страницы, где он выдаётся
+  const fromSite = !!mine.find((r) => r.id === designId)?.origin
   const exportFile = () =>
-    void downloadDce(design, user ? { nickname: user.nickname, name: user.display_name || undefined } : null).catch(() => flash('Не удалось собрать файл'))
+    fromSite
+      ? flash('Набор с сайта нельзя скачать файлом')
+      : void downloadDce(design, user ? { nickname: user.nickname, name: user.display_name || undefined } : null).catch(() => flash('Не удалось собрать файл'))
   // перетащить .dce на стол
   useEffect(() => {
     const over = (e: DragEvent) => {
@@ -290,11 +300,13 @@ function Workbench({ models: initialModels }: { models: Models }) {
       () => flash(url),
     )
   }
-  const togglePublic = async (rec: DesignRecord) => {
-    const next = await setDesignPublic(rec.id, !rec.public).catch(() => null)
+  const changeAccess = async (rec: DesignRecord, access: { visibility?: DesignVisibility; copyable?: boolean }) => {
+    const next = await setDesignAccess(rec.id, access).catch(() => null)
     if (!next) return flash('Не удалось изменить')
     setMine((list) => list.map((r) => (r.id === next.id ? next : r)))
-    flash(next.public ? 'Набор виден в вашем профиле' : 'Набор убран из профиля')
+    if (!accessApplied(next, access)) return flash(ACCESS_NOT_SAVED)
+    if (access.visibility) flash(next.public ? 'Набор виден в вашем профиле' : next.visibility === 'private' ? 'Набор видите только вы' : 'Набор открывается по ссылке')
+    else flash(next.copyable ? 'Другие смогут забрать копию' : 'Забрать копию больше нельзя')
   }
 
   const remove = async (rec: DesignRecord) => {
@@ -435,7 +447,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
         <div className="dw-mine">
           <h4>Заготовки</h4>
           <ul>
-            {PRESETS.filter((p) => admin || !p.admin).map((p) => (
+            {PRESETS.filter((p) => !p.secret && (admin || !p.admin)).map((p) => (
               <li key={p.id}>
                 <button type="button" onClick={() => fromPreset(p.make)}>
                   <span className="dw-set-swatch" style={{ background: paintCss(p.make().body) }} />
@@ -458,9 +470,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
                   {r.id === activeId && <em> · мои кубики</em>}
                 </button>
                 <span className="dw-mine-actions">
-                  <label title="Показывать набор в профиле сообщества">
-                    <input type="checkbox" checked={r.public} onChange={() => void togglePublic(r)} /> в профиле
-                  </label>
+                  <DesignAccess rec={r} onChange={(a) => void changeAccess(r, a)} />
                   <button type="button" className="dw-link" onClick={() => void shareLink(r)}>
                     ссылка
                   </button>

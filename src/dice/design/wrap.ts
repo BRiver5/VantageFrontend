@@ -52,6 +52,8 @@ export const WRAP_IDS = [
   'wrap-frieze-trim',
   'wrap-frieze-pearls',
   'wrap-frieze-suns',
+  'wrap-flames',
+  'wrap-feathers',
 ] as const
 export type WrapId = (typeof WRAP_IDS)[number]
 export const isWrap = (id: string): id is WrapId => (WRAP_IDS as readonly string[]).includes(id)
@@ -1032,13 +1034,118 @@ function frieze(seed: number, u: number, part: 'band' | 'trim' | 'pearls' | 'sun
   return out
 }
 
+/* ---------- пламя ---------- */
+/**
+ * Огонь по всему кубику: языки поднимаются к старшей грани (без неё — к полюсу из seed),
+ * извиваются всё сильнее к кончику, отпускают отростки.
+ * Раскладка и форма пути зависят только от seed и плотности; width задаёт толщину и длину
+ * (длина ~ √толщины). Слои одного seed ложатся друг в друга, как настоящее пламя:
+ * широкий тёмно-красный — самый длинный, жёлтая сердцевина — узкая и короткая, у основания.
+ */
+function flames(seed: number, density: number, u: number, top?: WrapAnchor): Item[] {
+  const rand = rng(seed)
+  const out: Item[] = []
+  const pole = top ? top.n : randDir(rand)
+  // на старшей грани — эмблема: языки только лижут её края
+  const stopAt = top ? Math.cos(top.ang * 0.8) : 2
+  const lenK = Math.min(1.25, Math.sqrt(u / 2.4))
+  const ds = 0.008
+  const tongue = (tr: () => number, t: Turtle, len: number, w0: number, depth: number) => {
+    // все случайные числа — заранее: у слоёв разной длины путь совпадает
+    const ph = tr() * Math.PI * 2
+    const freq = 0.16 + tr() * 0.1
+    const amp = 0.05 + tr() * 0.05
+    const fork = depth === 0 && tr() < 0.7 ? 0.2 + tr() * 0.3 : -1
+    const forkSide = tr() < 0.5 ? -1 : 1
+    const forkTurn = 0.35 + tr() * 0.25
+    const forkLen = 0.35 + tr() * 0.3
+    const forkSeed = Math.floor(tr() * 1e9)
+    const steps = Math.max(2, Math.ceil((len * lenK) / ds))
+    let pts: V3[] = [t.p]
+    let ws: number[] = [w0 * u * 0.45]
+    for (let i = 1; i <= steps; i++) {
+      const f = i / steps
+      const s = (i * ds) / len
+      const up = sub(pole, mul(t.p, dot(pole, t.p)))
+      const err = Math.atan2(dot(up, t.side()), dot(up, t.h))
+      t.turn(err * 0.06 + Math.sin(i * freq + ph) * amp * (0.25 + s))
+      t.step(ds)
+      if (dot(t.p, pole) > stopAt) break
+      pts.push(t.p)
+      ws.push(w0 * u * (0.45 + 0.55 * Math.min(1, f * 4)) * (1 - f) ** 1.1)
+      if (fork > 0 && i === Math.round((fork * len) / ds)) {
+        const c = t.clone()
+        c.turn(forkSide * forkTurn)
+        tongue(rng(forkSeed), c, len * forkLen, w0 * 0.6, 1)
+      }
+      if (pts.length > 22) {
+        out.push(item([{ pts, w: ws }], []))
+        pts = pts.slice(-1)
+        ws = ws.slice(-1)
+      }
+    }
+    if (pts.length > 1) out.push(item([{ pts, w: ws }], []))
+  }
+  for (const p of spread(rand, 40 + density * 16)) {
+    const tr = rng(Math.floor(rand() * 1e9))
+    const t = new Turtle(p, randDir(tr))
+    const up = sub(pole, mul(t.p, dot(pole, t.p)))
+    if (Math.hypot(...up) > 1e-3) t.h = norm(up)
+    t.turn((tr() - 0.5) * 0.7)
+    tongue(tr, t, 0.3 + tr() * 0.35, 0.03 + tr() * 0.02, 0)
+  }
+  return out
+}
+
+/* ---------- перья ---------- */
+/**
+ * Перья феникса: изогнутый стержень и бородки, к кончику бородки длиннее и рвутся языками пламени.
+ */
+function feathers(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const out: Item[] = []
+  for (const p of spread(rand, 2 + density * 2)) {
+    const t = new Turtle(p, randDir(rand))
+    const len = 0.8 + rand() * 0.5
+    const ds = 0.012
+    const steps = Math.ceil(len / ds)
+    const bend = (rand() < 0.5 ? -1 : 1) * (0.006 + rand() * 0.006)
+    const shaft: V3[] = []
+    const sw: number[] = []
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps
+      shaft.push(t.p)
+      sw.push(0.006 * u * (1 - f * 0.8))
+      // бородки с двух сторон, наклонены к кончику
+      if (i > 2 && i % 2 === 0) {
+        const vane = 0.06 + 0.12 * Math.sin(Math.PI * Math.min(1, f * 1.1)) ** 0.7 + (f > 0.75 ? (f - 0.75) * 0.5 : 0)
+        for (const side of [1, -1]) {
+          if (rand() < 0.06) continue // разрыв опахала
+          const back = side * (0.55 + rand() * 0.15)
+          const d1 = norm(add(mul(t.h, Math.cos(back)), mul(t.side(), Math.sin(back))))
+          const d2 = norm(add(mul(t.h, Math.cos(back * 0.6)), mul(t.side(), Math.sin(back * 0.6))))
+          const l = vane * (0.85 + rand() * 0.3)
+          const a = t.p
+          const b = norm(add(a, mul(d1, l * 0.5)))
+          const c = norm(add(b, mul(d2, l * 0.5)))
+          out.push(item([{ pts: [a, b, c], w: [0.0055 * u, 0.0045 * u, 0.0012 * u] }], []))
+        }
+      }
+      t.turn(bend)
+      t.step(ds)
+    }
+    for (let i = 0; i < shaft.length - 1; i += 20) out.push(item([{ pts: shaft.slice(i, i + 21), w: sw.slice(i, i + 21) }], []))
+  }
+  return out
+}
+
 /* ---------- кэш ---------- */
 const cache = new Map<string, Item[]>()
 function geometry(layer: PatternLayer, top?: WrapAnchor): Item[] {
   const d = Math.max(1, Math.round(layer.density))
   const u = layer.width / 0.05
   // «око бездны» встаёт на старшую грань — у каждого кубика своя раскладка
-  const anchor = layer.pattern.startsWith('wrap-kraken') || layer.pattern.startsWith('wrap-frieze') ? top : undefined
+  const anchor = layer.pattern.startsWith('wrap-kraken') || layer.pattern.startsWith('wrap-frieze') || layer.pattern === 'wrap-flames' ? top : undefined
   const key = `${layer.pattern}|${layer.seed}|${d}|${u}|${layer.rot}|${anchor ? anchor.n.map((x) => x.toFixed(4)).join(',') + (anchor.blank ? 'b' : '') : ''}`
   let items = cache.get(key)
   if (items) return items
@@ -1108,6 +1215,12 @@ function geometry(layer: PatternLayer, top?: WrapAnchor): Item[] {
       break
     case 'wrap-frieze-suns':
       items = frieze(layer.seed, u, 'suns', anchor)
+      break
+    case 'wrap-flames':
+      items = flames(layer.seed, d, u, anchor)
+      break
+    case 'wrap-feathers':
+      items = feathers(layer.seed, d, u)
       break
     default:
       items = []
