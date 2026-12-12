@@ -190,5 +190,36 @@
 .me-beasts button { width: 100%; padding: 5px 9px; border: 0; border-radius: 8px; background: rgba(200, 73, 60, 0.12); color: inherit; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
 .me-beasts button:hover { background: rgba(200, 73, 60, 0.25); }
 .me-beasts button i { font-style: normal; opacity: 0.55; }
+/* атмосфера: слои фона и сохранённые наборы */
+.ra-h { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(var(--gold-2-rgb) / 0.85); }
+.ra-h > svg { width: 14px; height: 14px; }
+.ra-h input[type='range'] { width: 80px; margin-left: auto; accent-color: #f5d06a; }
+.ra-h .tb-linkbtn { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.ra-atmo { display: flex; flex-direction: column; gap: 6px; }
+.ra-mixes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ra-mix { display: inline-flex; }
+.ra-mix > button:first-child { padding: 4px 11px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
+.ra-mix > button:first-child.is-on { background: rgba(245, 208, 106, 0.2); color: #f5d06a; box-shadow: inset 0 0 0 1px rgba(245, 208, 106, 0.4); }
+.ra-layers { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ra-layer { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); }
+.ra-layer.is-muted { opacity: 0.5; }
+.ra-layer-kind { display: inline-flex; color: #f5d06a; }
+.ra-layer-kind svg { width: 14px; height: 14px; }
+.ra-layer-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ra-layer input[type='range'] { width: 84px; accent-color: #f5d06a; }
+.ra-every { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; opacity: 0.8; }
+.ra-every input { width: 38px; padding: 1px 3px; border: 0; border-radius: 5px; background: rgba(255, 255, 255, 0.07); color: inherit; font: inherit; font-size: 11px; text-align: right; }
+.ra-mix-save { display: flex; flex-wrap: wrap; gap: 10px; }
+.ra-mix-save .tb-linkbtn { display: inline-flex; align-items: center; gap: 4px; }
+.ra-mix-save .tb-linkbtn svg { width: 12px; height: 12px; }
+.ra-mix-save form { display: flex; flex: 1; gap: 4px; }
+.ra-mix-save input { flex: 1; min-width: 0; padding: 4px 9px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-size: 12px; }
+.ra-credits ul { margin: 4px 0 0; padding: 0 0 0 14px; font-size: 11px; line-height: 1.45; opacity: 0.85; }
+.ra-credits a { color: #f5d06a; }
+.ra-pop .ra-credits { max-width: 260px; }
+/* личные громкости у игрока: по шинам */
+.ra-pop--buses { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px 12px; border-radius: 12px; }
+.ra-bus { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ra-bus input { width: 100px; accent-color: #f5d06a; }
 .ra-upload { cursor: pointer; }
 .ra-upload.is-busy { opacity: 0.5; cursor: wait; }

@@ -25,9 +25,13 @@ export type DeviceSettings = {
   performance: boolean
   /** предел кадров в секунду для карты; 0 — без предела */
   maxFps: number
-  /** музыка и звуки комнаты («Громкость у меня») */
+  /** музыка, которую включает мастер («Громкость у меня») */
   musicVolume: number
-  /** фон карты: звуки местности (вдобавок к громкости музыки) */
+  /** атмосфера комнаты: слои фона (дождь, таверна, гром) */
+  atmosphereVolume: number
+  /** звуковые эффекты мастера (кнопки саундборда) */
+  sfxVolume: number
+  /** фон карты: звуки местности */
   ambienceVolume: number
   /** звуки интерфейса: кубики */
   interfaceVolume: number
@@ -40,6 +44,8 @@ export const DEVICE_DEFAULTS: Readonly<DeviceSettings> = Object.freeze({
   performance: false,
   maxFps: 0,
   musicVolume: 0.8,
+  atmosphereVolume: 0.8,
+  sfxVolume: 0.8,
   ambienceVolume: 1,
   interfaceVolume: 0.5,
   partyHudOpen: true,
@@ -130,6 +136,8 @@ export function sanitizeDevice(raw: unknown): DeviceSettings {
     performance: bool(o.performance, d.performance),
     maxFps: fps > 0 && fps < 10 ? 10 : Math.round(fps),
     musicVolume: num(o.musicVolume, d.musicVolume, 0, 1),
+    atmosphereVolume: num(o.atmosphereVolume, d.atmosphereVolume, 0, 1),
+    sfxVolume: num(o.sfxVolume, d.sfxVolume, 0, 1),
     ambienceVolume: num(o.ambienceVolume, d.ambienceVolume, 0, 1),
     interfaceVolume: num(o.interfaceVolume, d.interfaceVolume, 0, 1),
     partyHudOpen: bool(o.partyHudOpen, d.partyHudOpen),

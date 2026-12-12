@@ -10,7 +10,7 @@ import { pxPerFt } from '../geometry'
 import type { BattleMap, Pt } from '../types'
 import type { MapSound } from '../layers/types'
 import { AmbientMixer } from './mixer'
-import { ambienceVolume, onVolumeChange, roomVolume, setAmbienceVolume } from './prefs'
+import { ambienceVolume, onVolumeChange, setAmbienceVolume } from './prefs'
 import { emitterVolume, mapDarkness } from './volume'
 
 export function MapSoundsPlayer({ map, sounds, listener, isDm, listening, onListening }: { map: BattleMap; sounds: readonly MapSound[]; listener: () => Pt | null; isDm: boolean; listening?: boolean; onListening?: (v: boolean) => void }) {
@@ -38,7 +38,7 @@ export function MapSoundsPlayer({ map, sounds, listener, isDm, listening, onList
     const tick = () => {
       const { map: m, sounds: list, listener: where } = live.current
       const at = where()
-      const personal = roomVolume() * ambienceVolume()
+      const personal = ambienceVolume()
       const dark = mapDarkness(m.ambient?.level)
       const ppf = pxPerFt(m.grid)
       const levels = new Map<string, { url: string; volume: number }>()

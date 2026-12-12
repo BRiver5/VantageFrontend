@@ -72,6 +72,19 @@ export interface SoundboardPad {
   url: string
   icon: string | null
 }
+/** Слой фона: петля или случайный одиночный звук раз в every_min…every_max секунд */
+export interface AmbientLayer {
+  id: string
+  name: string
+  url: string
+  asset_id?: string | null
+  mode: 'loop' | 'random'
+  volume: number
+  every_min: number
+  every_max: number
+  muted: boolean
+  started_at: string | null
+}
 export interface RoomAudioState {
   tracks: AudioTrack[]
   pads: SoundboardPad[]
@@ -80,6 +93,11 @@ export interface RoomAudioState {
   position_sec: number
   started_at: string | null
   volume: number
+  /** у старых комнат полей ниже может не быть */
+  layers?: AmbientLayer[]
+  ambience_volume?: number
+  mix_id?: string | null
+  seed?: number
 }
 
 export interface Room {

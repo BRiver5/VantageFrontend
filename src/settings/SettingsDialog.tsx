@@ -152,10 +152,24 @@ function SettingsPanel({ room }: { room?: ReactNode }) {
     },
     {
       key: 'music',
-      label: 'Музыка и звуки комнаты',
-      hint: 'Ваша громкость того, что включает мастер',
-      keywords: 'звук громкость музыка саундборд',
-      node: <Slider label="Музыка и звуки комнаты" hint="Ваша громкость того, что включает мастер" value={device.musicVolume} onChange={(v) => setDeviceSettings({ musicVolume: v })} />,
+      label: 'Музыка',
+      hint: 'Ваша громкость музыки, которую включает мастер',
+      keywords: 'звук громкость музыка',
+      node: <Slider label="Музыка" hint="Ваша громкость музыки, которую включает мастер" value={device.musicVolume} onChange={(v) => setDeviceSettings({ musicVolume: v })} />,
+    },
+    {
+      key: 'atmosphere',
+      label: 'Атмосфера',
+      hint: 'Фон комнаты: дождь, ветер, таверна, гром',
+      keywords: 'звук громкость атмосфера фон дождь эмбиент',
+      node: <Slider label="Атмосфера" hint="Фон комнаты: дождь, ветер, таверна, гром" value={device.atmosphereVolume} onChange={(v) => setDeviceSettings({ atmosphereVolume: v })} />,
+    },
+    {
+      key: 'sfx',
+      label: 'Звуковые эффекты',
+      hint: 'Кнопки саундборда мастера: дверь, вой волка, взрыв',
+      keywords: 'звук громкость эффекты саундборд',
+      node: <Slider label="Звуковые эффекты" hint="Кнопки саундборда мастера: дверь, вой волка, взрыв" value={device.sfxVolume} onChange={(v) => setDeviceSettings({ sfxVolume: v })} />,
     },
     {
       key: 'ambience',

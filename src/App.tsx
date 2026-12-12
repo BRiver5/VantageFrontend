@@ -26,6 +26,7 @@ const DiceWorkbenchPage = lazy(() => import('./dice/workbench/WorkbenchPage'))
 const SpellCardsPage = lazy(() => import('./print/SpellCardsPage'))
 // демо сцены — только в разработке: в сборку для сайта не попадает
 const DemoScenePage = import.meta.env.DEV ? lazy(() => import('./scene/DemoScenePage')) : null
+const DemoSoundPage = import.meta.env.DEV ? lazy(() => import('./rooms/audio/DemoSoundPage')) : null
 import CharacterEditorPage from './pages/CharacterEditorPage'
 import CharactersPage from './pages/CharactersPage'
 import RoomsPage from './pages/RoomsPage'
@@ -87,6 +88,7 @@ export default function App() {
         <RouteReadyGate>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            {DemoSoundPage && <Route path="/demo/sound" element={<Suspense fallback={<p className="status-line">Готовим звук…</p>}><DemoSoundPage /></Suspense>} />}
             {DemoScenePage && <Route path="/demo/scene" element={<Suspense fallback={<p className="status-line">Готовим сцену…</p>}><DemoScenePage /></Suspense>} />}
             <Route path="/classes" element={<ClassesPage />}>
               <Route index element={null} />
