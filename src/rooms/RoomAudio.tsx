@@ -12,7 +12,7 @@
  * Пульт мастера (виджет дашборда «Звуки»): атмосфера, музыка, кнопки эффектов, поиск.
  */
 import { useEffect, useRef, useState } from 'react'
-import { AudioLines, Check, CloudRain, Music2, Pause, Pencil, Play, Plus, Save, Search, Shuffle, Square, Trash2, Upload, Volume2, VolumeX, Waves, X, Zap } from 'lucide-react'
+import { AudioLines, Check, CloudRain, Link2, Link2Off, Music2, Pause, Pencil, Play, Plus, Save, Search, Shuffle, Square, Trash2, Upload, Volume2, VolumeX, Waves, X, Zap } from 'lucide-react'
 import { searchAssets, assetTitle, uploadAsset, getAttribution, type Asset, type AssetCredit } from '../maps/assets'
 import type { AmbientLayer, RoomAudioState } from '../types/rooms'
 import { useRoom, useRoomEvents } from './RoomProvider'
@@ -21,7 +21,6 @@ import {
   createSoundMix,
   deleteSoundMix,
   getAudio,
-  listSoundMixes,
   patchLayer,
   playAudio,
   playSfx,
@@ -34,6 +33,9 @@ import {
 } from './roomsApi'
 import { setDeviceSettings, useDeviceSettings, type DeviceSettings } from '../settings/settings'
 import { AtmosphereEngine } from './audio/atmosphere'
+import { applyMix, duckPref, playPad, setDuckPref, soundMixes, toLayerInput as toInput, toMixLayer } from './audio/actions'
+import { writeSlotDrag } from '../hotbar/source'
+import { patchMap } from '../maps/api'
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 
@@ -50,6 +52,11 @@ export function RoomAudioPlayer() {
   const [open, setOpen] = useState(false)
   const engine = useRef<AtmosphereEngine | null>(null)
   const nextFade = useRef(1.5) // первое включение при входе — мягко
+  const musicDuck = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const stateRef = useRef(state)
+  stateRef.current = state
+  const localRef = useRef(local)
+  localRef.current = local
 
   useEffect(() => {
     const e = new AtmosphereEngine(() => Date.now() + offset.current)
@@ -73,7 +80,7 @@ export function RoomAudioPlayer() {
   }, [roomId])
 
   useRoomEvents((msg) => {
-    const p = msg.payload as { server_time?: string; url?: string; volume?: number; fade_sec?: number; layer_id?: string }
+    const p = msg.payload as { server_time?: string; url?: string; volume?: number; fade_sec?: number; layer_id?: string; duck?: boolean }
     if (msg.type.startsWith('audio.') && p.server_time && (!msg.ts || Date.now() - Date.parse(msg.ts) < 5000)) offset.current = Date.parse(p.server_time) - Date.now()
     if (msg.type === 'audio.ambience' && typeof p.fade_sec === 'number') nextFade.current = p.fade_sec
     if (msg.type === 'audio.layer' && p.layer_id && typeof p.volume === 'number') engine.current?.live(p.layer_id, p.volume)
@@ -81,6 +88,18 @@ export function RoomAudioPlayer() {
       const a = new Audio(p.url)
       a.volume = clamp01((p.volume ?? 1) * device.sfxVolume)
       a.play().catch(() => setMusicBlocked(true))
+      // приглушить фон и музыку на время эффекта (длительность — когда файл скажет её сам)
+      if (p.duck !== false && device.sfxVolume > 0) {
+        let done = false
+        const go = (sec: number) => {
+          if (done) return
+          done = true
+          engine.current?.duck(sec)
+          duckMusic(sec)
+        }
+        a.addEventListener('loadedmetadata', () => go(Number.isFinite(a.duration) ? a.duration : 1.5))
+        setTimeout(() => go(1.5), 400)
+      }
     }
   })
 
@@ -93,6 +112,16 @@ export function RoomAudioPlayer() {
   }, [layers, seed])
   const atmoBus = (state?.ambience_volume ?? 1) * device.atmosphereVolume
   useEffect(() => engine.current?.setBus(atmoBus), [atmoBus])
+
+  // музыка на время эффекта: вполовину и обратно
+  const duckMusic = (sec: number) => {
+    const el = cur.current?.el
+    if (!el || el.paused) return
+    const vol = clamp01((state?.volume ?? 1) * local)
+    fade(el, vol * 0.5, 120)
+    if (musicDuck.current) clearTimeout(musicDuck.current)
+    musicDuck.current = setTimeout(() => cur.current?.el === el && fade(el, clamp01((stateRef.current?.volume ?? 1) * localRef.current), 800), (0.12 + Math.min(8, Math.max(0.3, sec))) * 1000)
+  }
 
   // музыка: применить состояние
   useEffect(() => {
@@ -220,29 +249,6 @@ function fade(el: HTMLAudioElement, to: number, ms: number, stop = false) {
 
 /* ---------- пульт мастера ---------- */
 
-/** слой с ассетом уходит как asset_id: адрес файла сервер подставит сам (домен хранилища может смениться) */
-const toInput = (l: AmbientLayer | SoundMix['layers'][number]): LayerInput => ({
-  id: l.id,
-  name: l.name,
-  ...(l.asset_id ? { asset_id: l.asset_id } : { url: l.url }),
-  mode: l.mode,
-  volume: l.volume,
-  every_min: l.every_min,
-  every_max: l.every_max,
-  muted: 'muted' in l ? l.muted : false,
-})
-
-const toMixLayer = (l: AmbientLayer): SoundMix['layers'][number] => ({
-  id: l.id,
-  name: l.name,
-  url: l.url,
-  asset_id: l.asset_id ?? null,
-  mode: l.mode,
-  volume: l.volume,
-  every_min: l.every_min,
-  every_max: l.every_max,
-})
-
 export function SoundboardPanel() {
   const { data, roomId } = useRoom()
   const a: RoomAudioState | undefined = data?.room.audio
@@ -253,6 +259,7 @@ export function SoundboardPanel() {
   const [err, setErr] = useState<string | null>(null)
   const [editPads, setEditPads] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [duck, setDuck] = useState(duckPref)
 
   useEffect(() => {
     let on = true
@@ -318,11 +325,20 @@ export function SoundboardPanel() {
 
       <h4 className="ra-h">
         <Zap aria-hidden="true" /> Эффекты
+        <label className="ra-duck" title="На время эффекта фон и музыка у всех тише вдвое">
+          <input type="checkbox" checked={duck} onChange={(e) => (setDuckPref(e.target.checked), setDuck(e.target.checked))} /> приглушать фон
+        </label>
       </h4>
       <div className="ra-pads">
         {a.pads.map((p) => (
           <span key={p.id} className="ra-pad">
-            <button type="button" onClick={() => run(() => playSfx(roomId, { pad_id: p.id }))}>
+            <button
+              type="button"
+              onClick={() => run(() => playPad(roomId, p.id))}
+              draggable
+              onDragStart={(e) => writeSlotDrag(e.dataTransfer, { kind: 'sfx', ref: p.id, label: p.label })}
+              title="Перетащите на панель быстрых действий — звук по клавише"
+            >
               <Zap aria-hidden="true" /> {p.label}
             </button>
             {editPads && (
@@ -370,7 +386,7 @@ export function SoundboardPanel() {
               ) : (
                 <>
                   {kind === 'sfx' && (
-                    <button type="button" className="sc-iconbtn" onClick={() => run(() => playSfx(roomId, { asset_id: x.id }))} aria-label="Проиграть всем" title="Проиграть всем">
+                    <button type="button" className="sc-iconbtn" onClick={() => run(() => playSfx(roomId, { asset_id: x.id, duck }))} aria-label="Проиграть всем" title="Проиграть всем">
                       <Play aria-hidden="true" />
                     </button>
                   )}
@@ -441,22 +457,32 @@ export function SoundboardPanel() {
 /* ---------- атмосфера ---------- */
 
 function AtmosphereSection({ roomId, audio: a, run }: { roomId: string; audio: RoomAudioState; run: (fn: () => Promise<unknown>) => void }) {
+  const { data } = useRoom()
+  const map = data?.activeMap ?? null
+  const bound = map?.audio?.atmosphere ?? null
   const [mixes, setMixes] = useState<SoundMix[]>([])
   const [editMixes, setEditMixes] = useState(false)
   const [naming, setNaming] = useState<string | null>(null)
   const layers = a.layers ?? []
   const active = mixes.find((m) => m.id === a.mix_id)
 
-  const reload = () =>
-    listSoundMixes().then(
-      (r) => setMixes(r.items),
-      () => setMixes([]),
-    )
+  const reload = (fresh = true) => soundMixes(fresh).then(setMixes)
   useEffect(() => {
-    void reload()
+    void reload(false)
   }, [])
 
-  const apply = (m: SoundMix) => run(() => putAmbience(roomId, { layers: m.layers.map(toInput), fade_sec: 4, mix_id: m.id }))
+  const apply = (m: SoundMix) => run(() => applyMix(roomId, m))
+  /** привязать звучащие слои к карте на столе: «Положить на стол» включит их всем сама */
+  const bind = (on: boolean) =>
+    map &&
+    run(() =>
+      patchMap(roomId, map.id, {
+        audio: {
+          ...(map.audio ?? { music: [], ambience: [], soundboard: [], volume: 0.8 }),
+          atmosphere: on ? { mix_id: a.mix_id ?? null, title: active?.title ?? 'Своя атмосфера', layers: layers.map(toMixLayer), auto: true } : null,
+        },
+      }),
+    )
   const saveNew = (title: string) =>
     run(async () => {
       const m = await createSoundMix({ title, icon: null, layers: layers.map(toMixLayer) })
@@ -464,7 +490,7 @@ function AtmosphereSection({ roomId, audio: a, run }: { roomId: string; audio: R
       await reload()
       await putAmbience(roomId, { layers: layers.map(toInput), fade_sec: 0, mix_id: m.id })
     })
-  const saveActive = () => active && run(() => updateSoundMix(active.id, { title: active.title, icon: active.icon, layers: layers.map(toMixLayer) }).then(reload))
+  const saveActive = () => active && run(() => updateSoundMix(active.id, { title: active.title, icon: active.icon, layers: layers.map(toMixLayer) }).then(() => reload()))
   const putLayers = (next: AmbientLayer[], fade = 1) => run(() => putAmbience(roomId, { layers: next.map(toInput), fade_sec: fade, mix_id: a.mix_id ?? null }))
 
   return (
@@ -496,7 +522,14 @@ function AtmosphereSection({ roomId, audio: a, run }: { roomId: string; audio: R
         <div className="ra-mixes">
           {mixes.map((m) => (
             <span key={m.id} className="ra-mix">
-              <button type="button" className={m.id === a.mix_id ? 'is-on' : ''} onClick={() => apply(m)} title={m.layers.map((l) => l.name).join(', ')}>
+              <button
+                type="button"
+                className={m.id === a.mix_id ? 'is-on' : ''}
+                onClick={() => apply(m)}
+                title={`${m.layers.map((l) => l.name).join(', ')}\nПеретащите на панель быстрых действий — атмосфера по клавише`}
+                draggable
+                onDragStart={(e) => writeSlotDrag(e.dataTransfer, { kind: 'ambience', ref: m.id, label: m.title })}
+              >
                 {m.title}
               </button>
               {editMixes && m.mine && (
@@ -505,7 +538,7 @@ function AtmosphereSection({ roomId, audio: a, run }: { roomId: string; audio: R
                   className="ra-pad-x"
                   aria-label={`Удалить атмосферу ${m.title}`}
                   onClick={() => {
-                    if (window.confirm(`Удалить атмосферу «${m.title}»?`)) run(() => deleteSoundMix(m.id).then(reload))
+                    if (window.confirm(`Удалить атмосферу «${m.title}»?`)) run(() => deleteSoundMix(m.id).then(() => reload()))
                   }}
                 >
                   <Trash2 aria-hidden="true" />
@@ -538,6 +571,35 @@ function AtmosphereSection({ roomId, audio: a, run }: { roomId: string; audio: R
       )}
 
       <SoundCredits layers={layers} />
+
+      {map && (bound || layers.length > 0) && (
+        <div className="ra-bind">
+          {bound ? (
+            <>
+              <span title="Когда карту кладут на стол, атмосфера включается всем сама">
+                <Link2 aria-hidden="true" /> «{map.name}» звучит как «{bound.title}»
+              </span>
+              {a.mix_id !== bound.mix_id && (
+                <button type="button" className="tb-linkbtn" onClick={() => run(() => putAmbience(roomId, { layers: bound.layers.map(toInput), fade_sec: 4, mix_id: bound.mix_id }))}>
+                  включить
+                </button>
+              )}
+              {layers.length > 0 && (
+                <button type="button" className="tb-linkbtn" onClick={() => bind(true)} title="Привязать то, что звучит сейчас">
+                  заменить на текущую
+                </button>
+              )}
+              <button type="button" className="tb-linkbtn" onClick={() => bind(false)}>
+                <Link2Off aria-hidden="true" /> отвязать
+              </button>
+            </>
+          ) : (
+            <button type="button" className="tb-linkbtn" onClick={() => bind(true)} title="Когда карту кладут на стол, эта атмосфера включится всем сама">
+              <Link2 aria-hidden="true" /> привязать к карте «{map.name}»
+            </button>
+          )}
+        </div>
+      )}
 
       {layers.length > 0 && (
         <div className="ra-mix-save">

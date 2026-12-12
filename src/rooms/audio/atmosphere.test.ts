@@ -187,6 +187,24 @@ describe('AtmosphereEngine', () => {
     e.dispose()
   })
 
+  it('ducks the bus during an effect and comes back', async () => {
+    const ramps: number[] = []
+    const orig = FakeParam.prototype.linearRampToValueAtTime
+    FakeParam.prototype.linearRampToValueAtTime = function (v: number) {
+      ramps.push(v)
+      this.value = v
+    }
+    const e = new AtmosphereEngine(() => now)
+    e.sync([layer('rain', 'https://x/rain.ogg')], 1, 0)
+    await flush()
+    ramps.length = 0
+    e.duck(2)
+    // вниз до половины, затем обратно к 1
+    expect(ramps).toEqual([0.5, 1])
+    FakeParam.prototype.linearRampToValueAtTime = orig
+    e.dispose()
+  })
+
   it('a muted random layer stays silent', async () => {
     const e = new AtmosphereEngine(() => now)
     e.sync([layer('thunder', 'https://x/thunder.ogg', { mode: 'random', muted: true })], 42, 0)

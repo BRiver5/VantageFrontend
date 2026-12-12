@@ -217,6 +217,11 @@
 .ra-credits ul { margin: 4px 0 0; padding: 0 0 0 14px; font-size: 11px; line-height: 1.45; opacity: 0.85; }
 .ra-credits a { color: #f5d06a; }
 .ra-pop .ra-credits { max-width: 260px; }
+.ra-bind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 12px; }
+.ra-bind > span, .ra-bind .tb-linkbtn { display: inline-flex; align-items: center; gap: 4px; }
+.ra-bind svg { width: 12px; height: 12px; }
+.ra-duck { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; cursor: pointer; }
+.ra-duck input { accent-color: #f5d06a; }
 /* личные громкости у игрока: по шинам */
 .ra-pop--buses { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px 12px; border-radius: 12px; }
 .ra-bus { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

@@ -6,23 +6,40 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, Clapperboard, ExternalLink, Hexagon, Pause, Play, Ruler, ScrollText, Skull, Swords, Table2, UserRound } from 'lucide-react'
+import { AudioLines, BookOpen, Clapperboard, CloudRain, ExternalLink, Hexagon, Pause, Play, Ruler, ScrollText, Skull, Swords, Table2, UserRound, VolumeX } from 'lucide-react'
 import { emitRoomCommand } from '../commands'
 import { canTogglePause, isPausedStatus, nextPauseStatus } from '../pause'
 import { useRoom } from '../RoomProvider'
 import { listNotes, setRoomStatus } from '../roomsApi'
 import { openPopout } from '../../popout/store'
+import { applyMix, playPad, silence, soundMixes } from '../audio/actions'
+import type { SoundMix } from '../roomsApi'
 import { onPaletteOpen, setPaletteCommands, type PaletteCommand } from '../../search/paletteCommands'
 
 const ACT = 'Действия'
 const DM = 'Мастер'
 const PAGES = 'Статьи'
 const HEROES = 'Герои'
+const SOUND = 'Звук'
 
 export function RoomCommands() {
   const { roomId, data, isDm } = useRoom()
   const navigate = useNavigate()
   const [dmNotes, setDmNotes] = useState<{ id: string; title: string; folder: string | null }[]>([])
+  const [mixes, setMixes] = useState<SoundMix[]>([])
+
+  // атмосферы мастера: свежие при каждом открытии палитры
+  useEffect(() => {
+    if (!isDm) return
+    let alive = true
+    const load = (fresh: boolean) => void soundMixes(fresh).then((list) => alive && setMixes(list))
+    load(false)
+    const off = onPaletteOpen(() => load(true))
+    return () => {
+      alive = false
+      off()
+    }
+  }, [isDm])
 
   // страницы кодекса мастера: свежие при каждом открытии палитры
   useEffect(() => {
@@ -47,6 +64,7 @@ export function RoomCommands() {
   const hasMap = !!data?.activeMap
   const shared = data?.sharedNotes
   const characters = data?.characters
+  const audio = data?.room.audio
 
   const list = useMemo<PaletteCommand[]>(() => {
     const out: PaletteCommand[] = []
@@ -84,6 +102,23 @@ export function RoomCommands() {
           },
         })
       }
+      for (const m of mixes) {
+        out.push({
+          id: `sound.mix.${m.id}`,
+          group: SOUND,
+          label: `Атмосфера: ${m.title}`,
+          icon: CloudRain,
+          hint: audio?.mix_id === m.id ? 'звучит' : m.mine ? 'своя' : undefined,
+          keywords: ['звук', 'фон', 'атмосфера', 'эмбиент', ...m.layers.map((l) => l.name)],
+          run: () => void applyMix(roomId, m).catch(() => undefined),
+        })
+      }
+      if (audio?.layers?.length) {
+        out.push({ id: 'sound.silence', group: SOUND, label: 'Атмосфера: тишина', icon: VolumeX, keywords: ['звук', 'выключить фон', 'стоп'], run: () => void silence(roomId).catch(() => undefined) })
+      }
+      for (const p of audio?.pads ?? []) {
+        out.push({ id: `sound.pad.${p.id}`, group: SOUND, label: `Звук: ${p.label}`, icon: AudioLines, keywords: ['эффект', 'саундборд', 'sfx'], run: () => void playPad(roomId, p.id).catch(() => undefined) })
+      }
       for (const c of characters ?? []) {
         out.push({ id: `hero.${c.id}`, group: HEROES, label: `Лист: ${c.name}`, icon: UserRound, run: () => navigate(`/rooms/${roomId}?hero=${c.id}`) })
       }
@@ -101,7 +136,7 @@ export function RoomCommands() {
       })
     }
     return out
-  }, [mine, inCombat, hasMap, isDm, status, characters, dmNotes, shared, navigate, roomId])
+  }, [mine, inCombat, hasMap, isDm, status, characters, dmNotes, shared, navigate, roomId, mixes, audio])
 
   useEffect(() => {
     setPaletteCommands(list)

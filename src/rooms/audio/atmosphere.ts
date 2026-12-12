@@ -45,6 +45,9 @@ const parseTs = (s: string | null | undefined) => (s ? Date.parse(s.endsWith('Z'
 export class AtmosphereEngine {
   private ctx: AudioContext | null = null
   private bus: GainNode | null = null
+  /** приглушение на время эффекта мастера: после шины, чтобы не спорить с её громкостью */
+  private duckNode: GainNode | null = null
+  private duckLevel = 1
   private voices = new Map<string, Voice>()
   private buffers = new Map<string, Promise<AudioBuffer | null>>()
   private timer: ReturnType<typeof setInterval> | null = null
@@ -68,7 +71,10 @@ export class AtmosphereEngine {
     this.ctx = new Ctor()
     this.bus = this.ctx.createGain()
     this.bus.gain.value = this.busLevel
-    this.bus.connect(this.ctx.destination)
+    this.duckNode = this.ctx.createGain()
+    this.duckNode.gain.value = 1
+    this.bus.connect(this.duckNode)
+    this.duckNode.connect(this.ctx.destination)
     if (this.ctx.state === 'suspended') this.setBlocked(true)
     return this.ctx
   }
@@ -120,8 +126,36 @@ export class AtmosphereEngine {
   }
 
   private elVolume(v: Voice) {
-    return Math.max(0, Math.min(1, v.level * this.busLevel))
+    return Math.max(0, Math.min(1, v.level * this.busLevel * this.duckLevel))
   }
+
+  /**
+   * Приглушить фон на время эффекта: −6 дБ за 0,12 с, держать holdSec, вернуть за 0,8 с.
+   * Новый эффект во время приглушения продлевает его, а не складывается.
+   */
+  duck(holdSec: number, depth = 0.5) {
+    const hold = Math.max(0.3, Math.min(8, holdSec))
+    if (this.duckNode && this.ctx) {
+      const g = this.duckNode.gain
+      const t = this.ctx.currentTime
+      g.cancelScheduledValues(t)
+      g.setValueAtTime(g.value, t)
+      g.linearRampToValueAtTime(depth, t + 0.12)
+      g.setValueAtTime(depth, t + 0.12 + hold)
+      g.linearRampToValueAtTime(1, t + 0.12 + hold + 0.8)
+    }
+    // слои через <audio> (длинные и без CORS) — громкостью элементов
+    const els = [...this.voices.values()].filter((v) => v.el)
+    if (!els.length) return
+    this.duckLevel = depth
+    for (const v of els) fadeEl(v.el!, this.elVolume(v), 120)
+    if (this.duckTimer) clearTimeout(this.duckTimer)
+    this.duckTimer = setTimeout(() => {
+      this.duckLevel = 1
+      for (const v of this.voices.values()) if (v.el) fadeEl(v.el, this.elVolume(v), 800)
+    }, (0.12 + hold) * 1000)
+  }
+  private duckTimer: ReturnType<typeof setTimeout> | null = null
 
   private target(layer: AmbientLayer) {
     return layer.muted ? 0 : Math.max(0, Math.min(1, layer.volume))
@@ -285,6 +319,7 @@ export class AtmosphereEngine {
   dispose() {
     this.disposed = true
     if (this.timer) clearInterval(this.timer)
+    if (this.duckTimer) clearTimeout(this.duckTimer)
     for (const [id, v] of this.voices) this.kill(id, v, 0)
     this.voices.clear()
     const ctx = this.ctx

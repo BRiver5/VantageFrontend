@@ -424,4 +424,4 @@ export const createSoundMix = (body: SoundMixInput) => request<SoundMix>('/sound
 export const updateSoundMix = (mixId: string, body: SoundMixInput) => request<SoundMix>(`/sound-mixes/${mixId}`, { method: 'PUT', body, auth: true })
 export const deleteSoundMix = (mixId: string) => request<void>(`/sound-mixes/${mixId}`, { method: 'DELETE', auth: true })
 
-export const playSfx = (id: string, body: { asset_id?: string; url?: string; pad_id?: string; volume?: number }) => post<unknown>(r(id, '/audio/sfx'), body)
+export const playSfx = (id: string, body: { asset_id?: string; url?: string; pad_id?: string; volume?: number; duck?: boolean }) => post<unknown>(r(id, '/audio/sfx'), body)

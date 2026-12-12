@@ -351,7 +351,14 @@ export interface BattleMap {
   triggers?: MapTrigger[]
   spawns?: SpawnCycle[]
   variables?: Record<string, unknown>
-  audio?: { music: string[]; ambience: string[]; soundboard: string[]; volume: number }
+  audio?: {
+    music: string[]
+    ambience: string[]
+    soundboard: string[]
+    volume: number
+    /** атмосфера карты: снимок слоёв, включается всем, когда карту кладут на стол (auto) */
+    atmosphere?: MapAtmosphere | null
+  }
   rules?: { high_ground_advantage: boolean; high_ground_min_ft?: number; pickup_costs: string }
   /** погода сцены: частицы поверх карты (нет — ясно) */
   weather?: MapWeather
@@ -457,4 +464,11 @@ export interface MapVfx {
   polygon?: [number, number][]
   path?: [number, number][]
   targets?: { combatant_id: string; hit: boolean; saved: boolean; damage: number; types: string[]; healed?: number }[]
+}
+
+export interface MapAtmosphere {
+  mix_id: string | null
+  title: string
+  layers: { id: string; name: string; url: string; asset_id?: string | null; mode: 'loop' | 'random'; volume: number; every_min: number; every_max: number }[]
+  auto: boolean
 }
