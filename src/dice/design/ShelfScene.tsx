@@ -23,8 +23,8 @@ import {
   VertexData,
 } from '../workbench/babylon'
 import { faceBasis, faceToView, viewDir } from '../workbench/orient'
-import { canvasUrl, layoutOf, loadDesignFonts, loadModels, modelFileOf, renderAtlas } from './render'
-import { ENAMEL_SHADER, applyFinish, type MatLike } from './theme'
+import { canvasUrl, coreCell, layoutOf, loadDesignFonts, loadModels, modelFileOf, renderAtlas, dieMesh } from './render'
+import { CORE_VERTEX, ENAMEL_SHADER, applyFinish, type MatLike } from './theme'
 import type { DiceDesign } from './types'
 
 export interface ShelfItem {
@@ -74,9 +74,21 @@ type Rect = [number, number, number, number]
  * Так грань на полке — 340 px вместо 170, а памяти уходит как на один обычный атлас.
  */
 function packD20(sources: (HTMLCanvasElement | null)[], cells: Rect[], atlasSize: number, uvs: number[]) {
-  const c = cells[0][2] * SHARP
-  const cols = Math.floor(PACK / c)
-  const dest = cells.map((_, j): [number, number] => [(j % cols) * c, Math.floor(j / cols) * c])
+  // рядами: клетки граней одного размера, картинка хрусталя — вдвое больше
+  let x = 0
+  let y = 0
+  let row = 0
+  const dest = cells.map(([, , w, h]): [number, number] => {
+    if (x + w * SHARP > PACK) {
+      x = 0
+      y += row
+      row = 0
+    }
+    const at: [number, number] = [x, y]
+    x += w * SHARP
+    row = Math.max(row, h * SHARP)
+    return at
+  })
   const out = sources.map((src) => {
     if (!src) return null
     const cv = document.createElement('canvas')
@@ -88,15 +100,19 @@ function packD20(sources: (HTMLCanvasElement | null)[], cells: Rect[], atlasSize
   // текстура перевёрнута по высоте (invertY): y на холсте = (1 − v) · размер
   const next = uvs.slice()
   for (let k = 0; k < uvs.length; k += 2) {
-    const px = uvs[k] * atlasSize
+    // пометка картинки хрусталя — сдвиг u на 2 или 4 (theme.ts → CORE_VERTEX): сохраняем её
+    const mark = uvs[k] > 1.5 ? Math.floor(uvs[k] / 2) * 2 : 0
+    // осколки-переливы (u ≥ 6): текстуру не берут, их UV — данные для шейдера, не трогаем
+    if (mark >= 6) continue
+    const px = (uvs[k] - mark) * atlasSize
     const py = (1 - uvs[k + 1]) * atlasSize
     let j = cells.findIndex(([x, y, w, h]) => px >= x - 0.5 && px <= x + w + 0.5 && py >= y - 0.5 && py <= y + h + 0.5)
     if (j < 0) j = cells.length - 1
     const [x, y] = cells[j]
-    next[k] = (dest[j][0] + (px - x) * SHARP) / PACK
+    next[k] = (dest[j][0] + (px - x) * SHARP) / PACK + mark
     next[k + 1] = 1 - (dest[j][1] + (py - y) * SHARP) / PACK
   }
-  return { color: out[0], normal: out[1], metal: out[2], uvs: next }
+  return { color: out[0], normal: out[1], metal: out[2], glow: out[3], uvs: next }
 }
 
 /** Доска: тёплое дерево с волокнами */
@@ -235,7 +251,7 @@ export default function ShelfScene({ items, selected, onSelect }: Props) {
           shadow.rotation.set(Math.PI / 2, 0, 0)
           shadow.position.set(i * spacing, -R + 0.001, 0)
           const mat = new StandardMaterial(`m${i}`, scene)
-          new EnamelPlugin(mat, ENAMEL_SHADER)
+          new EnamelPlugin(mat, ENAMEL_SHADER, CORE_VERTEX)
           slots.push({ node, shadow, mat, lift: 0, yaw: baseYaw, baseYaw, tilt: (((i * 104729) % 100) / 100 - 0.5) * 0.12 })
         }
         // кубики — по одному: полка наполняется, пока рисуются атласы
@@ -251,13 +267,17 @@ export default function ShelfScene({ items, selected, onSelect }: Props) {
           const atlas = await renderAtlas(design, models, ['d20'], SHARP)
           if (!alive) return
           const info = models.solid.vantageLayout.atlas
-          const packed = packD20([atlas.color, atlas.normal, atlas.metal], [...faces.map((f) => f.rect), info.blank], info.size, json.uvs)
+          // хрусталь: пластинка с картинкой внутри и её клетка атласа
+          const { mesh: data, coreTris } = dieMesh(json, models, design, 'd20')
+          const cells: Rect[] = [...faces.map((f) => f.rect), info.blank]
+          if (coreTris) cells.push(coreCell(models, design))
+          const packed = packD20([atlas.color, atlas.normal, atlas.metal, atlas.glow], cells, info.size, data.uvs)
           const mesh = new Mesh(`d20-${i}`, scene)
           const vd = new VertexData()
-          vd.positions = json.positions
-          vd.normals = json.normals
+          vd.positions = data.positions
+          vd.normals = data.normals
           vd.uvs = packed.uvs
-          vd.indices = json.indices
+          vd.indices = data.indices
           vd.applyToMesh(mesh)
           const slot = slots[i]
           mesh.material = slot.mat
@@ -265,7 +285,7 @@ export default function ShelfScene({ items, selected, onSelect }: Props) {
           mesh.metadata = i
           // старшая грань — к зрителю, числом вверх
           const top = faces.reduce((b, f, k) => (f.value > faces[b].value ? k : b), 0)
-          const basis = faceBasis(mesh, faces, faces.map((f) => f.tris ?? f.poly.length), top)
+          const basis = faceBasis(mesh, faces, faces.map((f) => f.tris ?? f.poly.length), top, coreTris)
           if (basis) mesh.rotationQuaternion = faceToView(basis[0], basis[1], toCam)
           const tex = (u: string) => {
             const t = new Texture(u, scene, false, true, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, '.png')
@@ -276,8 +296,9 @@ export default function ShelfScene({ items, selected, onSelect }: Props) {
           if (packed.color) slot.mat.diffuseTexture = tex(await canvasUrl(packed.color))
           if (packed.normal) slot.mat.bumpTexture = tex(await canvasUrl(packed.normal))
           const metal = packed.metal ? await canvasUrl(packed.metal) : null
+          const glow = packed.glow ? await canvasUrl(packed.glow) : null
           if (!alive) return
-          applyFinish(slot.mat as unknown as MatLike, design.finish, scene, metal)
+          applyFinish(slot.mat as unknown as MatLike, design.finish, scene, { metal, glow })
         }
       })()
       return () => {

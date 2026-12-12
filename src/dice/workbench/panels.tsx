@@ -4,28 +4,37 @@ import { ChevronDown, ChevronUp, Eye, EyeOff, Trash2 } from 'lucide-react'
 import { DICE_FONTS, diceFont, fontCss, loadDiceFont } from '../design/fonts'
 import { polyPath, type P2 } from '../design/geom'
 import { SYSTEM_TITLES, glyphText } from '../design/numbers'
-import { drawPattern, PATTERN_INFO } from '../design/patterns'
+import { drawPattern, PATTERN_INFO, SPECIAL_PATTERNS } from '../design/patterns'
 import { drawStroke, paintColor, shapePath } from '../design/render'
 import {
+  BEVEL_DEFAULT,
+  BEVEL_MAX,
   BLEND_MODES,
+  CLARITY_DEFAULT,
+  LABEL_MAX,
+  LOCKED_FINISHES,
   NUMBER_SYSTEMS,
   PATTERN_IDS,
   SHAPES,
   defaultNumbers,
+  isGlassy,
   numbersOf,
   shapeAllowed,
   solid,
   uid,
+  type DiceCore,
   type DiceDesign,
   type DieKind,
   type DieShape,
   type Finish,
   type Layer,
+  type Material,
   type NumberStyle,
   type Paint,
   type PatternId,
   type PatternLayer,
   type ShapeKind,
+  type ShapeLayer,
   type Brush,
 } from '../design/types'
 import type { Symmetry, ToolOpts } from './FaceCanvas'
@@ -221,19 +230,40 @@ const BLEND_TITLES: Record<(typeof BLEND_MODES)[number], string> = {
   lighter: 'Сложение',
 }
 
+const MATERIAL_TITLES: [Material, string][] = [
+  ['paint', 'Краска'],
+  ['metal', 'Металл'],
+  ['glow', 'Свечение'],
+]
+const MATERIAL_HINT = 'Металл блестит и отражает, тонируется краской (золотая краска — золото). Свечение светится своей краской, видно и в темноте.'
+
+/** Материал слоя или чисел */
+function MaterialRow({ value, onChange }: { value: Material; onChange: (m: Material) => void }) {
+  return (
+    <Row label="Материал" wide>
+      <span title={MATERIAL_HINT}>
+        <Choice value={value} options={MATERIAL_TITLES} onChange={onChange} />
+      </span>
+    </Row>
+  )
+}
+
 function LayerCommon({
   mode,
   blend,
   opacity,
+  material,
   onChange,
 }: {
   mode: Layer['mode']
   blend: Layer['blend']
   opacity: number
-  onChange: (p: Partial<Pick<Layer, 'mode' | 'blend' | 'opacity'>>) => void
+  material: Material
+  onChange: (p: Partial<Pick<Layer, 'mode' | 'blend' | 'opacity' | 'material'>>) => void
 }) {
   return (
     <>
+      <MaterialRow value={material} onChange={(m) => onChange({ material: m })} />
       <Row label="Нанести">
         <Choice
           value={mode}
@@ -352,7 +382,7 @@ export function BrushOptions({
               {b.mix && <input type="color" value={b.mix} onChange={(e) => setBrush({ mix: e.target.value })} aria-label="Второй цвет мазка" />}
             </span>
           </Row>
-          <LayerCommon mode={opts.mode} blend={opts.blend} opacity={opts.opacity} onChange={set} />
+          <LayerCommon mode={opts.mode} blend={opts.blend} opacity={opts.opacity} material={opts.material} onChange={set} />
         </>
       )}
       <SymmetryRow value={opts.symmetry} onChange={(symmetry) => set({ symmetry })} />
@@ -392,8 +422,8 @@ function BrushProof({ brush, ground, eraser }: { brush: Brush; ground: string; e
       [-half, 0.6],
     ]
     const stroke = { id: 'proof', t: 'stroke' as const, mode: 'paint' as const, blend: 'source-over' as const, opacity: 1, brush, pts }
-    if (eraser) drawStroke(g, { ...stroke, brush: { ...brush, noise: 0, paint: solid('#e9dcbc') } }, poly, false)
-    else drawStroke(g, stroke, poly, false)
+    if (eraser) drawStroke(g, { ...stroke, brush: { ...brush, noise: 0, paint: solid('#e9dcbc') } }, poly, null)
+    else drawStroke(g, stroke, poly, null)
   }, [brush, ground, eraser])
   return <canvas ref={ref} className="dw-proof" aria-hidden="true" />
 }
@@ -419,7 +449,7 @@ export function ShapeOptions({ opts, set }: { opts: ToolOpts; set: (o: Partial<T
     <>
       <ShapeGrid value={opts.shape} onChange={(shape) => set({ shape })} />
       <FillStroke fill={opts.fill} stroke={opts.stroke} onChange={set} />
-      <LayerCommon mode={opts.mode} blend={opts.blend} opacity={opts.opacity} onChange={set} />
+      <LayerCommon mode={opts.mode} blend={opts.blend} opacity={opts.opacity} material={opts.material} onChange={set} />
       <SymmetryRow value={opts.symmetry} onChange={(symmetry) => set({ symmetry })} />
     </>
   )
@@ -465,7 +495,15 @@ function FillStroke({
 /* ---------- свойства выбранного слоя ---------- */
 
 export function LayerProps({ layer, onChange }: { layer: Layer; onChange: (l: Layer, commit: boolean) => void }) {
-  const common = <LayerCommon mode={layer.mode} blend={layer.blend} opacity={layer.opacity} onChange={(p) => onChange({ ...layer, ...p } as Layer, true)} />
+  const common = (
+    <LayerCommon
+      mode={layer.mode}
+      blend={layer.blend}
+      opacity={layer.opacity}
+      material={layer.material ?? 'paint'}
+      onChange={(p) => onChange({ ...layer, ...p } as Layer, true)}
+    />
+  )
   if (layer.t === 'shape') {
     return (
       <>
@@ -518,7 +556,7 @@ function PatternProps({ layer, onChange }: { layer: PatternLayer; onChange: (l: 
     <>
       <Row label="Узор">
         <select value={layer.pattern} onChange={(e) => set({ pattern: e.target.value as PatternId })}>
-          {PATTERN_IDS.map((id) => (
+          {PATTERN_IDS.filter((id) => id === layer.pattern || !SPECIAL_PATTERNS.has(id)).map((id) => (
             <option key={id} value={id}>
               {PATTERN_INFO[id].group} · {PATTERN_INFO[id].title}
             </option>
@@ -545,7 +583,7 @@ function PatternProps({ layer, onChange }: { layer: PatternLayer; onChange: (l: 
           Перемешать
         </button>
       </Row>
-      <LayerCommon mode={layer.mode} blend={layer.blend} opacity={layer.opacity} onChange={(p) => set(p)} />
+      <LayerCommon mode={layer.mode} blend={layer.blend} opacity={layer.opacity} material={layer.material ?? 'paint'} onChange={(p) => set(p)} />
     </>
   )
 }
@@ -557,15 +595,16 @@ const SAMPLE: P2[] = Array.from({ length: 6 }, (_, i) => {
   return [Math.cos(a) * 1.15, Math.sin(a) * 1.15]
 })
 
-export function PatternsPanel({ onAdd }: { onAdd: (layer: PatternLayer) => void }) {
-  const groups = [...new Set(PATTERN_IDS.map((id) => PATTERN_INFO[id].group))]
+export function PatternsPanel({ onAdd, only }: { onAdd: (layer: PatternLayer) => void; only?: (id: PatternId) => boolean }) {
+  const ids = PATTERN_IDS.filter((id) => !SPECIAL_PATTERNS.has(id) && (!only || only(id)))
+  const groups = [...new Set(ids.map((id) => PATTERN_INFO[id].group))]
   return (
     <div className="dw-patterns">
       {groups.map((group) => (
         <section key={group}>
           <h4>{group}</h4>
           <div className="dw-pattern-list">
-            {PATTERN_IDS.filter((id) => PATTERN_INFO[id].group === group).map((id) => (
+            {ids.filter((id) => PATTERN_INFO[id].group === group).map((id) => (
               <button key={id} type="button" onClick={() => onAdd(newPattern(id))} title={PATTERN_INFO[id].title}>
                 <Mini
                   size={64}
@@ -614,7 +653,18 @@ export function newPattern(pattern: PatternId): PatternLayer {
 
 /* ---------- числа ---------- */
 
-export function NumbersPanel({ design, die, onChange }: { design: DiceDesign; die: DieKind; onChange: (d: DiceDesign) => void }) {
+export function NumbersPanel({
+  design,
+  die,
+  face,
+  onChange,
+}: {
+  design: DiceDesign
+  die: DieKind
+  /** значение выбранной грани: для своего слова на ней */
+  face?: number
+  onChange: (d: DiceDesign) => void
+}) {
   const own = !!design.dice[die].numbers
   const style = numbersOf(design, die)
   const [, tick] = useState(0)
@@ -641,13 +691,14 @@ export function NumbersPanel({ design, die, onChange }: { design: DiceDesign; di
             ['all', 'Всех'],
             ['die', `Только ${die}`],
           ]}
-          onChange={(v) =>
+          onChange={(v) => {
+            if (v === 'all' && own && !window.confirm(`У ${die} свои настройки чисел — они заменятся общими для набора. Продолжить?`)) return
             onChange(
               v === 'die'
                 ? { ...design, dice: { ...design.dice, [die]: { ...design.dice[die], numbers: { ...design.numbers } } } }
                 : { ...design, dice: { ...design.dice, [die]: { ...design.dice[die], numbers: null } } },
             )
-          }
+          }}
         />
       </Row>
       <Row label="Знаки">
@@ -688,6 +739,7 @@ export function NumbersPanel({ design, die, onChange }: { design: DiceDesign; di
       <Row label="Краска" wide>
         <PaintPicker value={style.paint} onChange={(paint) => set({ paint })} />
       </Row>
+      <MaterialRow value={style.material ?? 'paint'} onChange={(material) => set({ material })} />
       <Row label="Обводка">
         <span className="dw-inline">
           <input
@@ -720,6 +772,9 @@ export function NumbersPanel({ design, die, onChange }: { design: DiceDesign; di
           <input type="checkbox" checked={style.mark69} onChange={(e) => set({ mark69: e.target.checked })} aria-label="Черта под 6 и 9" />
         </Row>
       )}
+      {face !== undefined && face >= 0 && (
+        <FaceWord design={design} die={die} value={face} onChange={onChange} />
+      )}
       <Row label="Крит без числа">
         <input
           type="checkbox"
@@ -733,6 +788,36 @@ export function NumbersPanel({ design, die, onChange }: { design: DiceDesign; di
   )
 }
 
+/** Своё слово на грани вместо числа (у d4 — во всех углах, где стоит это число) */
+function FaceWord({ design, die, value, onChange }: { design: DiceDesign; die: DieKind; value: number; onChange: (d: DiceDesign) => void }) {
+  const key = String(value)
+  const labels = design.dice[die].labels ?? {}
+  const shown = die === 'd100' ? String(value).padStart(2, '0') : key
+  const setWord = (text: string) => {
+    const next = { ...labels }
+    const t = [...text].slice(0, LABEL_MAX).join('')
+    if (t.trim()) next[key] = t
+    else delete next[key]
+    const dieDesign = { ...design.dice[die] }
+    if (Object.keys(next).length) dieDesign.labels = next
+    else delete dieDesign.labels
+    onChange({ ...design, dice: { ...design.dice, [die]: dieDesign } })
+  }
+  return (
+    <Row label={`Текст на грани ${shown}`}>
+      <input
+        type="text"
+        value={labels[key] ?? ''}
+        maxLength={LABEL_MAX}
+        placeholder={shown}
+        onChange={(e) => setWord(e.target.value)}
+        aria-label={`Своё слово вместо числа ${shown}`}
+        title="Своё слово вместо числа — например «КРИТ» на 20. Пусто — обычное число. Бросок читается как прежде."
+      />
+    </Row>
+  )
+}
+
 /* ---------- корпус ---------- */
 
 const FINISH_TITLES: [Finish, string][] = [
@@ -741,6 +826,10 @@ const FINISH_TITLES: [Finish, string][] = [
   ['gloss', 'Глянец'],
   ['metal', 'Металл'],
   ['chrome', 'Хром'],
+  ['pearl', 'Перламутр'],
+  ['glitter', 'Блёстки'],
+  ['glass', 'Хрусталь'],
+  ['frost', 'Матовое стекло'],
 ]
 
 /**
@@ -748,12 +837,26 @@ const FINISH_TITLES: [Finish, string][] = [
  * а не инструмент для всех. Уже выбранное значение показывается и остальным — иначе
  * открытый чужой набор выглядел бы так, будто отделка не выбрана.
  */
-const ADMIN_FINISHES: readonly Finish[] = ['chrome']
+const ADMIN_FINISHES = LOCKED_FINISHES
 const ADMIN_SHAPES: readonly DieShape[] = ['hollow']
 
-export function BodyPanel({ design, die, onChange, admin }: { design: DiceDesign; die: DieKind; onChange: (d: DiceDesign) => void; admin: boolean }) {
+export function BodyPanel({
+  design,
+  die,
+  onChange,
+  admin,
+  onEditCore,
+}: {
+  design: DiceDesign
+  die: DieKind
+  onChange: (d: DiceDesign) => void
+  admin: boolean
+  /** перейти к рисованию на картинке внутри */
+  onEditCore: () => void
+}) {
   const own = !!design.dice[die].body
   const body = design.dice[die].body ?? design.body
+  const glass = isGlassy(design.finish)
   return (
     <>
       <Row label="Для кубиков">
@@ -763,10 +866,13 @@ export function BodyPanel({ design, die, onChange, admin }: { design: DiceDesign
             ['all', 'Всех'],
             ['die', `Только ${die}`],
           ]}
-          onChange={(v) => onChange({ ...design, dice: { ...design.dice, [die]: { ...design.dice[die], body: v === 'die' ? design.body : null } } })}
+          onChange={(v) => {
+            if (v === 'all' && own && !window.confirm(`У ${die} свой корпус — он заменится общим для набора. Продолжить?`)) return
+            onChange({ ...design, dice: { ...design.dice, [die]: { ...design.dice[die], body: v === 'die' ? design.body : null } } })
+          }}
         />
       </Row>
-      <Row label="Корпус" wide>
+      <Row label={glass ? 'Цвет хрусталя' : 'Корпус'} wide>
         <PaintPicker
           value={body}
           onChange={(p) => onChange(own ? { ...design, dice: { ...design.dice, [die]: { ...design.dice[die], body: p } } } : { ...design, body: p })}
@@ -775,6 +881,16 @@ export function BodyPanel({ design, die, onChange, admin }: { design: DiceDesign
       <Row label="Рёбра">
         <input type="color" value={design.edge} onChange={(e) => onChange({ ...design, edge: e.target.value })} aria-label="Цвет рёбер" />
       </Row>
+      <Row label="Скругление рёбер">
+        <Slider
+          value={design.bevel ?? BEVEL_DEFAULT}
+          min={0}
+          max={BEVEL_MAX}
+          step={0.05}
+          onChange={(bevel) => onChange({ ...design, bevel })}
+          format={(v) => (v < 0.03 ? 'острые' : `${Math.round(v * 100)}%`)}
+        />
+      </Row>
       <Row label="Отделка">
         <Choice
           value={design.finish}
@@ -782,7 +898,98 @@ export function BodyPanel({ design, die, onChange, admin }: { design: DiceDesign
           onChange={(finish) => onChange({ ...design, finish })}
         />
       </Row>
+      {glass && (
+        <>
+          <Row label="Прозрачность">
+            <Slider
+              value={design.clarity ?? CLARITY_DEFAULT}
+              min={0}
+              max={1}
+              onChange={(clarity) => onChange({ ...design, clarity })}
+              format={(v) => `${Math.round(v * 100)}%`}
+            />
+          </Row>
+          <CorePanel design={design} onChange={onChange} onEdit={onEditCore} />
+        </>
+      )}
     </>
+  )
+}
+
+/* ---------- картинка внутри хрусталя ---------- */
+
+function newCoreShape(shape: ShapeKind): ShapeLayer {
+  return {
+    id: uid(),
+    t: 'shape',
+    shape,
+    x: 0,
+    y: 0,
+    w: 1.3,
+    h: 1.3,
+    rot: 0,
+    param: shape === 'star' ? 5 : undefined,
+    fill: solid('#ffd27a'),
+    stroke: null,
+    mode: 'paint',
+    blend: 'source-over',
+    opacity: 1,
+  }
+}
+
+/**
+ * Картинка внутри хрусталя: рисовать на ней (холст переходит к ней — все инструменты, слои в списке
+ * «Картинка внутри»), добавить готовый узор или фигуру; её размер, свечение и куда она смотрит.
+ */
+function CorePanel({ design, onChange, onEdit }: { design: DiceDesign; onChange: (d: DiceDesign) => void; onEdit: () => void }) {
+  const core: DiceCore = design.core ?? { layers: [], size: 0.8, glow: null }
+  const [adding, setAdding] = useState<'pattern' | 'shape' | null>(null)
+  const set = (p: Partial<DiceCore>) => onChange({ ...design, core: { ...core, ...p } })
+  const add = (l: Layer) => {
+    set({ layers: [...core.layers, l] })
+    setAdding(null)
+    onEdit()
+  }
+  return (
+    <div className="dw-core">
+      <h4>Картинка внутри</h4>
+      <Row label="Рисунок">
+        <button type="button" className="dw-link" onClick={onEdit}>
+          {core.layers.length ? `Рисовать на ней · слоёв: ${core.layers.length}` : 'Нарисовать'}
+        </button>
+      </Row>
+      <Row label="Добавить">
+        <Choice
+          value={adding ?? ('none' as const)}
+          options={[
+            ['pattern', 'Узор'],
+            ['shape', 'Фигуру'],
+          ]}
+          onChange={(v) => setAdding(adding === v ? null : (v as 'pattern' | 'shape'))}
+        />
+      </Row>
+      {adding === 'pattern' && <PatternsPanel onAdd={add} only={(id) => !id.startsWith('wrap-')} />}
+      {adding === 'shape' && <ShapeGrid value={'none' as ShapeKind} onChange={(shape) => add(newCoreShape(shape))} />}
+      <Row label="Смотрит">
+        <Choice
+          value={core.facing ?? 'top'}
+          options={[
+            ['top', 'Сквозь крит'],
+            ['camera', 'Всегда на зрителя'],
+          ]}
+          onChange={(facing) => set({ facing })}
+        />
+      </Row>
+      <Row label="Размер">
+        <Slider value={core.size} min={0.2} max={1.2} onChange={(size) => set({ size })} format={(v) => `${Math.round(v * 100)}%`} />
+      </Row>
+      <Row label="Свечение">
+        <span className="dw-inline">
+          <input type="checkbox" checked={!!core.glow} onChange={(e) => set({ glow: e.target.checked ? '#ff9a3c' : null })} aria-label="Свечение" />
+          {core.glow && <input type="color" value={core.glow} onChange={(e) => set({ glow: e.target.value })} aria-label="Цвет свечения" />}
+        </span>
+      </Row>
+    </div>
   )
 }
 
@@ -854,8 +1061,9 @@ export function LayersPanel({
   onMove: (r: LayerRef, d: number) => void
   onDelete: (r: LayerRef) => void
 }) {
-  const scopes: Scope[] = ['face', 'die', 'set']
-  const title = (s: Scope) => (s === 'face' ? `Грань ${place.face}` : s === 'die' ? `Все грани ${place.die}` : SCOPE_TITLES.set)
+  // на картинке внутри — только её слои
+  const scopes: Scope[] = place.scope === 'core' ? ['core'] : ['face', 'die', 'set']
+  const title = (s: Scope) => (s === 'face' ? `Грань ${place.face}` : s === 'die' ? `Все грани ${place.die}` : SCOPE_TITLES[s])
   return (
     <div className="dw-layers">
       {scopes.map((scope) => {

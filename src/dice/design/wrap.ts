@@ -54,6 +54,7 @@ export const WRAP_IDS = [
   'wrap-frieze-suns',
   'wrap-flames',
   'wrap-feathers',
+  'wrap-marble',
 ] as const
 export type WrapId = (typeof WRAP_IDS)[number]
 export const isWrap = (id: string): id is WrapId => (WRAP_IDS as readonly string[]).includes(id)
@@ -1140,6 +1141,44 @@ function feathers(seed: number, density: number, u: number): Item[] {
 }
 
 /* ---------- кэш ---------- */
+/* ---------- мрамор ---------- */
+/**
+ * Прожилки мрамора: длинные плавно блуждающие жилы через весь кубик — то толще, то тоньше,
+ * с ответвлениями, и между ними тонкие волосяные трещинки. Камень — цвет корпуса, жилы — краска слоя
+ * (два слоя: широкий бледный под узким ярким — жила с ореолом).
+ */
+function marble(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const nz = noise1(seed ^ 0x5a5a)
+  const nw = noise1(seed ^ 0x1f1f)
+  const out: Item[] = []
+  let tick = 0
+  const vein = (t: Turtle, len: number, w0: number, depth: number, bend: number) => {
+    const ds = 0.01
+    const steps = Math.ceil(len / ds)
+    const pts: V3[] = []
+    const w: number[] = []
+    const from = tick
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps
+      pts.push(t.p)
+      // толщина «дышит» вдоль жилы и сходит на нет к концам
+      w.push(w0 * (0.25 + 0.75 * nw((tick - from) * 0.05 + seed % 97)) * Math.sin(Math.PI * Math.min(1, f * 1.05 + 0.02)) ** 0.5)
+      t.turn((nz(tick++ * 0.035) - 0.5) * bend)
+      t.step(ds)
+      if (depth > 0 && i > 8 && i < steps - 8 && rand() < 0.014) {
+        const b = t.clone()
+        b.turn((rand() < 0.5 ? -1 : 1) * (0.35 + rand() * 0.5))
+        vein(b, len * (0.2 + rand() * 0.3), w0 * 0.55, depth - 1, bend * 1.5)
+      }
+    }
+    for (let i = 0; i < pts.length - 1; i += 30) out.push(item([{ pts: pts.slice(i, i + 31), w: w.slice(i, i + 31) }], []))
+  }
+  for (const start of spread(rand, 2 + density)) vein(new Turtle(start, randDir(rand)), 1.8 + rand() * 1.4, 0.011 * u, 2, 0.05)
+  for (const start of spread(rand, 3 + density * 2)) vein(new Turtle(start, randDir(rand)), 0.5 + rand() * 0.7, 0.0028 * u, 0, 0.09)
+  return out
+}
+
 const cache = new Map<string, Item[]>()
 function geometry(layer: PatternLayer, top?: WrapAnchor): Item[] {
   const d = Math.max(1, Math.round(layer.density))
@@ -1221,6 +1260,9 @@ function geometry(layer: PatternLayer, top?: WrapAnchor): Item[] {
       break
     case 'wrap-feathers':
       items = feathers(layer.seed, d, u)
+      break
+    case 'wrap-marble':
+      items = marble(layer.seed, d, u)
       break
     default:
       items = []

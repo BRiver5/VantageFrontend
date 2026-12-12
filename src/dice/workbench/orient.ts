@@ -34,10 +34,11 @@ export function faceToView(n: V, up: V, toCam: V): Quaternion {
  * Нормаль грани (по мешу: первый её треугольник) и верх её числа (по рамке грани).
  * ranges — сколько треугольников у каждой грани: в генераторе грани идут первыми, по порядку.
  */
-export function faceBasis(mesh: Mesh, faces: FaceLayout[], ranges: number[], face: number): [V, V] | null {
+export function faceBasis(mesh: Mesh, faces: FaceLayout[], ranges: number[], face: number, offset = 0): [V, V] | null {
   const f = faces[face]
   if (!f) return null
-  const start = ranges.slice(0, face).reduce((x, y) => x + y, 0)
+  // offset — треугольники перед гранями (пластинка внутри хрусталя)
+  const start = offset + ranges.slice(0, face).reduce((x, y) => x + y, 0)
   const idx = mesh.getIndices()
   const nrm = mesh.getVerticesData('normal')
   if (!idx || !nrm) return null

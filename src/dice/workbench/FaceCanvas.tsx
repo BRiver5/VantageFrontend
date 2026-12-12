@@ -5,8 +5,8 @@
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { polyPath, type P2 } from '../design/geom'
-import { drawFace, hasEngraving, loadDesignFonts, shapePath, type FaceLayout } from '../design/render'
-import { numbersOf, uid, type Brush, type DiceDesign, type DieKind, type Layer, type ShapeLayer, type StrokeLayer } from '../design/types'
+import { drawFace, hasEngraving, loadDesignFonts, paintCore, shapePath, type FaceLayout } from '../design/render'
+import { numbersOf, uid, type Brush, type DiceDesign, type DieKind, type Layer, type Material, type ShapeLayer, type StrokeLayer } from '../design/types'
 import type { LayerRef, Place } from './state'
 import { findLayer, layersAt, updateLayer, withLayers } from './state'
 
@@ -18,6 +18,8 @@ export interface ToolOpts {
   mode: Layer['mode']
   blend: Layer['blend']
   opacity: number
+  /** материал новых слоёв: краска, металл, свечение */
+  material: Material
   shape: ShapeLayer['shape']
   fill: ShapeLayer['fill']
   stroke: ShapeLayer['stroke']
@@ -169,8 +171,33 @@ export default function FaceCanvas({ design, die, face, tool, opts, place, selec
     polyPath(g, face.poly)
     g.fill()
     g.restore()
-    drawFace(g, shown, die, face, { pass: 'color', k: kv * dpr, editor: true })
-    if (hasEngraving(shown)) {
+    const core = place.scope === 'core'
+    if (core) {
+      // картинка внутри хрусталя: тёмное стекло, на нём — рисунок (ластик вырезает его до прозрачности,
+      // поэтому рисунок — на отдельном холсте); круг — та часть, что видна в кубике
+      g.fillStyle = '#16141c'
+      g.beginPath()
+      polyPath(g, face.poly)
+      g.fill()
+      const off = document.createElement('canvas')
+      off.width = c.width
+      off.height = c.height
+      const o = off.getContext('2d')
+      if (o) {
+        o.setTransform(dpr, 0, 0, dpr, 0, 0)
+        o.translate(size.w / 2, size.h / 2)
+        o.scale(kv, -kv)
+        o.beginPath()
+        polyPath(o, face.poly)
+        o.clip()
+        paintCore(o, shown)
+        g.save()
+        g.setTransform(1, 0, 0, 1, 0, 0)
+        g.drawImage(off, 0, 0)
+        g.restore()
+      }
+    } else drawFace(g, shown, die, face, { pass: 'color', k: kv * dpr, editor: true })
+    if (!core && hasEngraving(shown)) {
       // впадины в 2D: затеняем по карте высот
       const off = document.createElement('canvas')
       off.width = c.width
@@ -272,7 +299,7 @@ export default function FaceCanvas({ design, die, face, tool, opts, place, selec
       g.setLineDash([])
     }
     g.restore()
-  }, [shown, size, kv, dpr, die, face, selected, tool, fontsTick])
+  }, [shown, size, kv, dpr, die, face, selected, tool, fontsTick, place.scope])
 
   const toFace = (e: ReactPointerEvent): P2 => {
     const r = canvasRef.current!.getBoundingClientRect()
@@ -294,6 +321,7 @@ export default function FaceCanvas({ design, die, face, tool, opts, place, selec
           mode: tool === 'eraser' ? 'paint' : opts.mode,
           blend: opts.blend,
           opacity: tool === 'eraser' ? 1 : opts.opacity,
+          ...(tool === 'brush' && opts.material !== 'paint' ? { material: opts.material } : {}),
           brush,
           pts: [[x, y, pressure(e)]],
           ...(tool === 'eraser' ? { erase: true } : {}),
@@ -319,6 +347,7 @@ export default function FaceCanvas({ design, die, face, tool, opts, place, selec
           mode: opts.mode,
           blend: opts.blend,
           opacity: opts.opacity,
+          ...(opts.material !== 'paint' ? { material: opts.material } : {}),
           param: defaultParam(opts.shape),
         },
       })

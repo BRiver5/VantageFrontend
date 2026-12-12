@@ -16,7 +16,7 @@ import type DiceBoxType from '@3d-dice/dice-box'
 import DiceResultOverlay from './DiceResultOverlay'
 import { critClass, DIE_TYPES, type DieResult, type DieType } from './DiceShapeIcons'
 import { initDiceAudio, playDropsForRoll } from './diceSounds'
-import { getRoomRollHandler, registerDiceRoller, registerForcedRoller, useRoomRollVisibilities, type RoomRollVisibility } from './diceControl'
+import { getRoomRollHandler, registerDesignPreviewRoller, registerDiceRoller, registerForcedRoller, useRoomRollVisibilities, type RoomRollVisibility } from './diceControl'
 import { FORCEABLE_SIDES, forcedRollId } from './forcedIds'
 import { DieImage } from './diceAssets'
 import { useAuth } from '../auth/AuthContext'
@@ -269,6 +269,8 @@ export default function DiceRoller() {
   const [revealClash, setRevealClash] = useState<'adv' | 'dis' | null>(null)
   // бросок из кода (лист, комната): сцена видна, но оверлей результата не нужен
   const [externalActive, setExternalActive] = useState(false)
+  // пробный бросок из редактора /dice: сцена поверх полноэкранной страницы редактора
+  const [overPage, setOverPage] = useState(false)
 
   const prefDice = user?.preferences?.dice
   // материал: из профиля, если сервер его хранит, иначе выбор в этом браузере
@@ -292,6 +294,13 @@ export default function DiceRoller() {
       const ok = d && (await box.loadTheme(d.theme).then(() => true, () => false))
       if (d && ok) return { theme: d.theme, themeColor: d.color }
     }
+    // ничего не выбрано (обычные кубики с цветом по умолчанию) — базовый набор Vantage
+    if (materialRef.current === 'vantage' && fallbackColor === THEME_BODY) {
+      const [{ baseSet, BASE_SET_VERSION }, { prepareDesignTheme }] = await Promise.all([import('./design/baseSet'), import('./design/theme')])
+      const base = baseSet()
+      const theme = await prepareDesignTheme('vantage-base', base, BASE_SET_VERSION).catch(() => null)
+      if (theme && (await box.loadTheme(theme).then(() => true, () => false))) return { theme, themeColor: base.edge }
+    }
     await box.loadTheme(materialRef.current).catch(() => undefined)
     return { theme: materialRef.current, themeColor: fallbackColor }
   }, [])
@@ -313,6 +322,7 @@ export default function DiceRoller() {
     clearDiceTimer()
     boxRef.current?.clear()
     setExternalActive(false)
+    setOverPage(false)
   }, [clearDiceTimer])
 
   // бокс поднимается по первому открытию меню или по первому броску из кода
@@ -377,6 +387,37 @@ export default function DiceRoller() {
         }
       }),
     [ensureBox, clear3DDice, rollTheme],
+  )
+
+  // пробный бросок из редактора кубиков: несохранённый дизайн своей временной темой
+  useEffect(
+    () =>
+      registerDesignPreviewRoller(async (notation, design) => {
+        await ensureBox()
+        const box = boxRef.current
+        if (!box) throw new Error('Кости недоступны')
+        const { prepareDraftTheme } = await import('./design/theme')
+        const theme = await prepareDraftTheme(design)
+        await box.loadTheme(theme)
+        initDiceAudio()
+        playDropsForRoll(Array.isArray(notation) ? notation.length : parseInt(notation, 10) || 1)
+        clear3DDice()
+        setExternalActive(true)
+        setOverPage(true)
+        try {
+          await box.updateConfig({ scale: DEFAULT_SCALE })
+          const results = await box.roll(notation, { theme, themeColor: design.edge })
+          return results.map((r) => r.value)
+        } finally {
+          diceClearTimer.current = setTimeout(() => {
+            boxRef.current?.clear()
+            setExternalActive(false)
+            diceClearTimer.current = null
+            setOverPage(false)
+          }, 5000)
+        }
+      }),
+    [ensureBox, clear3DDice],
   )
 
   // бросок с заранее известными значениями (комнаты): кубики падают на значения сервера
@@ -554,7 +595,7 @@ export default function DiceRoller() {
 
   return (
     <>
-      <div id="dice-box-stage" className={`dice-stage${phase !== 'idle' || externalActive ? ' is-active' : ''}`} aria-hidden={phase === 'idle' && !externalActive} />
+      <div id="dice-box-stage" className={`dice-stage${phase !== 'idle' || externalActive ? ' is-active' : ''}${overPage ? ' is-over-page' : ''}`} aria-hidden={phase === 'idle' && !externalActive} />
 
       {phase === 'reveal' && rollResults.length > 0 && <DiceResultOverlay dice={rollResults} clash={revealClash} onClose={closeReveal} />}
 

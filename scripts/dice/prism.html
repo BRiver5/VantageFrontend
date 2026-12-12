@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <title>Призма — превью секретного набора</title>
+    <style>
+      html, body { margin: 0; min-height: 100%; background: radial-gradient(circle at 50% 40%, #34353a, #17181b 75%); }
+      #root { display: grid; grid-template-columns: repeat(var(--cols, 4), var(--cell, 300px)); gap: 6px; justify-content: center; padding: 16px; }
+      #root > div { width: var(--cell, 300px); height: var(--cell, 300px); position: relative; }
+      .dice-spin, .dice-spin > * { display: block; width: 100%; height: 100%; }
+      canvas { width: 100% !important; height: 100% !important; display: block; }
+    </style>
+  </head>
+  <body>
+    <!--
+      Секретный набор «Призма» (presets.ts → prism) не виден ни в редакторе, ни в заготовках —
+      только здесь, на localhost: http://localhost:5191/scripts/dice/prism.html
+      Бросок: http://localhost:5191/scripts/dice/roll.html?preset=prism&n=1d4%2B1d6%2B1d8%2B1d10%2B1d12%2B1d20%2B1d100
+    -->
+    <div id="root"></div>
+    <script type="module">
+      import React from 'react'
+      import { createRoot } from 'react-dom/client'
+      import DesignSpin from '/src/dice/design/DesignSpin.tsx'
+      import { PRESETS } from '/src/dice/design/presets.ts'
+      const q = new URLSearchParams(location.search)
+      const d = PRESETS.find((p) => p.id === (q.get('preset') || 'prism')).make()
+      if (q.has('cell')) document.documentElement.style.setProperty('--cell', q.get('cell') + 'px')
+      if (q.has('cols')) document.documentElement.style.setProperty('--cols', q.get('cols'))
+      const dice = (q.get('dice') || 'd20,d12,d4,d10,d6,d8,d100').split(',')
+      createRoot(document.getElementById('root')).render(
+        React.createElement(React.Fragment, null, dice.map((k) => React.createElement('div', { key: k }, React.createElement(DesignSpin, { design: d, die: k })))),
+      )
+    </script>
+  </body>
+</html>

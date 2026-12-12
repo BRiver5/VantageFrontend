@@ -65,8 +65,17 @@ export const PATTERN_INFO: Record<PatternId, { title: string; group: string }> =
   'monk-wheel': { title: 'Колесо дхармы', group: 'Классы' },
   'wrap-flames': { title: 'Пламя', group: 'Через грани' },
   'wrap-feathers': { title: 'Перья феникса', group: 'Через грани' },
+  'wrap-marble': { title: 'Прожилки мрамора', group: 'Через грани' },
   'phoenix-crest': { title: 'Феникс', group: 'Стихии' },
+  'dragon-eye': { title: 'Глаз дракона', group: 'Стихии' },
 }
+
+/**
+ * Узоры особых наборов: рисуются у наборов, где они есть, но в редакторе их не предложить —
+ * такой набор нельзя просто повторить. Слой с таким узором (в копии набора) остаётся как есть.
+ * Узоры будущих особых наборов — сюда же.
+ */
+export const SPECIAL_PATTERNS: ReadonlySet<PatternId> = new Set<PatternId>(['wrap-flames', 'wrap-feathers', 'phoenix-crest', 'dragon-eye'])
 
 type Ctx = CanvasRenderingContext2D
 
@@ -419,6 +428,111 @@ function drawPhoenix(g: Ctx, layer: PatternLayer, r: number, w: number) {
       g.fill()
     }
   }
+}
+
+/**
+ * Глаз дракона — шар в смоле (набор «Глаз дракона»): тёмное кольцо, радужка из сотен волокон —
+ * фиолет, синь и розовый, — светлый отблеск на ней, вертикальный зрачок-щель. Края затенены, сверху
+ * слева блик: картинка всегда повёрнута к зрителю (core.facing = 'camera'), и плоский круг читается
+ * как шар. Цвета свои, краска слоя не нужна.
+ */
+function drawDragonEye(g: Ctx, r: number, rand: () => number) {
+  g.save()
+  g.beginPath()
+  g.arc(0, 0, r, 0, Math.PI * 2)
+  g.clip()
+  // основа радужки: к зрачку — малиново-розовая, к краю — глубокий фиолет и синь
+  const base = g.createRadialGradient(0, 0, 0, 0, 0, r)
+  base.addColorStop(0, '#e05ad8')
+  base.addColorStop(0.3, '#9a3fd6')
+  base.addColorStop(0.62, '#4b2bb8')
+  base.addColorStop(0.85, '#1d1a6e')
+  base.addColorStop(1, '#07061a')
+  g.fillStyle = base
+  g.fillRect(-r, -r, 2 * r, 2 * r)
+  // облака в глубине радужки: мягкие пятна синего, фиолета и розового
+  const clouds = ['rgba(80, 140, 255, ', 'rgba(170, 90, 255, ', 'rgba(255, 110, 220, ', 'rgba(40, 20, 120, ']
+  for (let i = 0; i < 70; i++) {
+    const a = rand() * Math.PI * 2
+    const rr = r * (0.15 + rand() * 0.75)
+    const x = Math.cos(a) * rr
+    const y = Math.sin(a) * rr
+    const s = r * (0.08 + rand() * 0.22)
+    const c = clouds[Math.floor(rand() * clouds.length)]
+    const spot = g.createRadialGradient(x, y, 0, x, y, s)
+    spot.addColorStop(0, `${c}${(0.25 + rand() * 0.3).toFixed(2)})`)
+    spot.addColorStop(1, `${c}0)`)
+    g.fillStyle = spot
+    g.fillRect(x - s, y - s, 2 * s, 2 * s)
+  }
+  // волокна: от зрачка к краю, изогнутые, разной длины и цвета
+  const fibers = ['#ff8af0', '#c77dff', '#7b6dff', '#4fa8ff', '#2f6bff', '#f2c6ff', '#5a2bd0']
+  g.lineCap = 'round'
+  for (let i = 0; i < 620; i++) {
+    const a = rand() * Math.PI * 2
+    const r0 = r * (0.1 + rand() * 0.4)
+    const r1 = r0 + r * (0.12 + rand() * 0.45)
+    const bend = (rand() - 0.5) * 0.7
+    const am = a + bend
+    g.strokeStyle = fibers[Math.floor(rand() * fibers.length)]
+    g.globalAlpha = 0.1 + rand() * 0.3
+    g.lineWidth = r * (0.004 + rand() * 0.012)
+    g.beginPath()
+    g.moveTo(Math.cos(a) * r0, Math.sin(a) * r0)
+    g.quadraticCurveTo(Math.cos(am) * (r0 + r1) * 0.5, Math.sin(am) * (r0 + r1) * 0.5, Math.cos(a + bend * 1.6) * r1, Math.sin(a + bend * 1.6) * r1)
+    g.stroke()
+  }
+  // крапинки по радужке
+  for (let i = 0; i < 140; i++) {
+    const a = rand() * Math.PI * 2
+    const rr = r * (0.2 + rand() * 0.7)
+    g.globalAlpha = 0.25 + rand() * 0.4
+    g.fillStyle = rand() < 0.5 ? '#ffd6ff' : '#8fd0ff'
+    g.beginPath()
+    g.arc(Math.cos(a) * rr, Math.sin(a) * rr, r * (0.004 + rand() * 0.01), 0, Math.PI * 2)
+    g.fill()
+  }
+  g.globalAlpha = 1
+  // светлый отблеск на радужке справа от зрачка (как свет в смоле)
+  const sheen = g.createRadialGradient(r * 0.28, r * 0.05, 0, r * 0.28, r * 0.05, r * 0.55)
+  sheen.addColorStop(0, 'rgba(255, 235, 255, 0.55)')
+  sheen.addColorStop(0.5, 'rgba(220, 180, 255, 0.18)')
+  sheen.addColorStop(1, 'rgba(220, 180, 255, 0)')
+  g.fillStyle = sheen
+  g.fillRect(-r, -r, 2 * r, 2 * r)
+  // зрачок-щель: тень вокруг, потом сама щель
+  const slit = (w: number, h: number) => {
+    g.beginPath()
+    g.moveTo(0, h)
+    g.bezierCurveTo(w, h * 0.45, w, -h * 0.45, 0, -h)
+    g.bezierCurveTo(-w, -h * 0.45, -w, h * 0.45, 0, h)
+    g.closePath()
+  }
+  g.fillStyle = 'rgba(10, 0, 25, 0.45)'
+  slit(r * 0.2, r * 0.98)
+  g.fill()
+  g.fillStyle = '#030208'
+  slit(r * 0.12, r * 0.92)
+  g.fill()
+  // объём шара: затенение к краю и тёмное кольцо-лимб
+  const shade = g.createRadialGradient(-r * 0.15, r * 0.15, r * 0.35, 0, 0, r)
+  shade.addColorStop(0, 'rgba(0, 0, 0, 0)')
+  shade.addColorStop(0.75, 'rgba(6, 2, 20, 0.35)')
+  shade.addColorStop(0.93, 'rgba(4, 1, 14, 0.85)')
+  shade.addColorStop(1, 'rgba(2, 0, 8, 1)')
+  g.fillStyle = shade
+  g.fillRect(-r, -r, 2 * r, 2 * r)
+  // блики: мягкий и острый, сверху слева
+  const soft = g.createRadialGradient(-r * 0.38, r * 0.45, 0, -r * 0.38, r * 0.45, r * 0.42)
+  soft.addColorStop(0, 'rgba(255, 255, 255, 0.35)')
+  soft.addColorStop(1, 'rgba(255, 255, 255, 0)')
+  g.fillStyle = soft
+  g.fillRect(-r, -r, 2 * r, 2 * r)
+  g.fillStyle = 'rgba(255, 255, 255, 0.85)'
+  g.beginPath()
+  g.ellipse(-r * 0.4, r * 0.5, r * 0.1, r * 0.055, 0.6, 0, Math.PI * 2)
+  g.fill()
+  g.restore()
 }
 
 export function drawPattern(g: Ctx, layer: PatternLayer, poly: P2[], frame?: WrapFrame) {
@@ -1170,6 +1284,10 @@ export function drawPattern(g: Ctx, layer: PatternLayer, poly: P2[], frame?: Wra
     }
     case 'phoenix-crest': {
       drawPhoenix(g, layer, inradius(edge) * 1.02, w)
+      break
+    }
+    case 'dragon-eye': {
+      drawDragonEye(g, inradius(edge), rand)
       break
     }
     case 'stone-flecks': {

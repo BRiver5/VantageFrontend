@@ -6,9 +6,10 @@
 import { MaterialPluginBase } from '@babylonjs/core/Materials/materialPluginBase'
 
 export class EnamelPlugin extends MaterialPluginBase {
-  constructor(material, code) {
+  constructor(material, code, vertex) {
     super(material, 'VantageEnamel', 200, undefined, true, true)
     this.code = code
+    this.vertex = vertex
   }
 
   getClassName() {
@@ -16,6 +17,10 @@ export class EnamelPlugin extends MaterialPluginBase {
   }
 
   getCustomCode(shaderType) {
-    return shaderType === 'fragment' ? { CUSTOM_FRAGMENT_BEFORE_FOG: this.code } : null
+    if (shaderType === 'fragment') return { CUSTOM_FRAGMENT_BEFORE_FOG: this.code }
+    // картинка внутри хрусталя, повёрнутая к камере (design/theme.ts → CORE_VERTEX).
+    // Ключ — всегда: точки вставки Babylon собирает ещё в конструкторе базового класса,
+    // когда this.vertex не задан; без ключа точка не попадёт в список и код не вставится
+    return { CUSTOM_VERTEX_UPDATE_WORLDPOS: this.vertex ?? '' }
   }
 }

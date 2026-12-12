@@ -476,6 +476,119 @@ function phoenix(): DiceDesign {
   return d
 }
 
+/**
+ * Хрусталь (тестовый): прозрачный голубоватый корпус, видны дальние грани, белые цифры;
+ * внутри — золотой феникс со свечением, параллельно критовой грани (на крите числа нет —
+ * выпал крит, и феникс смотрит сквозь верхнюю грань)
+ */
+function crystalHeart(): DiceDesign {
+  const base = defaultDesign()
+  return {
+    ...base,
+    name: 'Хрусталь',
+    body: radial(['#f2f8ff', '#bcd6f5', '#7fa7dc'], -0.2, 0.35, 1.5),
+    edge: '#d6e8ff',
+    finish: 'glass',
+    clarity: 0.8,
+    bevel: 0.5,
+    numbers: {
+      ...defaultNumbers(),
+      font: 'cinzel',
+      paint: { kind: 'linear', angle: 90, stops: [{ at: 0, color: '#c9d8f0' }, { at: 0.55, color: '#ffffff' }, { at: 1, color: '#e4eeff' }] },
+      outline: { color: '#16243d', width: 0.07 },
+      size: 1.05,
+      blankTop: true,
+    },
+    layers: [pattern('stone-flecks', '#ffffff', { width: 0.012, density: 2, seed: 11, opacity: 0.45 })],
+    core: {
+      size: 0.9,
+      glow: '#ff9a3c',
+      layers: [
+        {
+          ...pattern('phoenix-crest', '#d9a237', { width: 0.022, density: 1 }),
+          paint: { kind: 'radial', x: 0, y: 0.3, r: 1.1, stops: [{ at: 0, color: '#fff3c4' }, { at: 0.45, color: '#efc055' }, { at: 1, color: '#9c6416' }] },
+        } as PatternLayer,
+      ],
+    },
+  }
+}
+
+/**
+ * «Призма» — секретный легендарный набор (за сложное достижение): гранёный, как алмаз, хрусталь
+ * с дымчато-оливковым отливом, внутри — сотни осколков голографической фольги (shards.ts), которые
+ * переливаются изумрудом, бирюзой и золотом при каждом повороте. Рёбра острые, числа — медь.
+ */
+function prism(): DiceDesign {
+  const base = defaultDesign()
+  return {
+    ...base,
+    name: 'Призма',
+    body: radial(['#5d6a2c', '#2f3a1a', '#141a0c'], -0.1, 0.25, 1.6),
+    edge: '#9fb26a',
+    finish: 'glass',
+    clarity: 0.62,
+    bevel: 0.12,
+    shards: { count: 520, size: 0.24, seed: 20261212 },
+    numbers: {
+      ...defaultNumbers(),
+      font: 'cinzel',
+      paint: {
+        kind: 'linear',
+        angle: 100,
+        stops: [
+          { at: 0, color: '#f3b383' },
+          { at: 0.45, color: '#c87543' },
+          { at: 1, color: '#7d3d1c' },
+        ],
+      },
+      outline: { color: '#3b1a09', width: 0.035 },
+      size: 1.08,
+      engrave: false,
+    },
+    layers: [],
+  }
+}
+
+/**
+ * «Глаз дракона» — секретный: прозрачный фиолетовый хрусталь с острыми рёбрами, внутри —
+ * глаз-шар с вертикальным зрачком, который всегда смотрит на зрителя (core.facing = 'camera');
+ * числа — светло-голубые с перламутром.
+ */
+function dragonEye(): DiceDesign {
+  const base = defaultDesign()
+  return {
+    ...base,
+    name: 'Глаз дракона',
+    body: radial(['#b77cff', '#7a34d6', '#3d1590'], -0.1, 0.3, 1.5),
+    edge: '#e2c4ff',
+    finish: 'glass',
+    clarity: 0.84,
+    bevel: 0.12,
+    numbers: {
+      ...defaultNumbers(),
+      font: 'cinzel',
+      paint: {
+        kind: 'linear',
+        angle: 95,
+        stops: [
+          { at: 0, color: '#d6f4ff' },
+          { at: 0.5, color: '#7cc8ff' },
+          { at: 1, color: '#3a7fe6' },
+        ],
+      },
+      outline: { color: '#14215a', width: 0.04 },
+      size: 1.05,
+    },
+    layers: [],
+    core: {
+      size: 0.95,
+      glow: null,
+      facing: 'camera',
+      layers: [pattern('dragon-eye', '#9a3fd6', { seed: 1717, density: 1 })],
+    },
+  }
+}
+
 /** Жидкий хром: все кубики полые, зеркальный металл, числа — чёрная эмаль */
 function liquidChrome(): DiceDesign {
   const base = defaultDesign()
@@ -521,4 +634,7 @@ export const PRESETS: { id: string; title: string; make: () => DiceDesign; admin
   { id: 'sakura', title: 'Сакура', make: sakura, admin: true },
   // секретный: в редакторе не показывается никому, даже админу
   { id: 'phoenix', title: 'Феникс', make: phoenix, secret: true },
+  { id: 'prism', title: 'Призма', make: prism, secret: true },
+  { id: 'dragon-eye', title: 'Глаз дракона', make: dragonEye, secret: true },
+  { id: 'crystal', title: 'Хрусталь', make: crystalHeart, admin: true },
 ]

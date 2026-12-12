@@ -1,3 +1,4 @@
+import { keyOf } from '../input/keybindings'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
@@ -388,13 +389,13 @@ export default function ReaderPage() {
       if (mod && (e.key === '=' || e.key === '+')) zoomBy(1.1)
       else if (mod && e.key === '-') zoomBy(1 / 1.1)
       else if (mod && e.key === '0') applyMode(effectiveMode)
-      else if (mod && e.key.toLowerCase() === 'f') (document.querySelector('.reader-search input') as HTMLInputElement | null)?.focus()
+      else if (mod && keyOf(e) === 'f') (document.querySelector('.reader-search input') as HTMLInputElement | null)?.focus()
       else if (typing) return
       else if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey && effectiveMode !== 'scroll')) next()
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey && effectiveMode !== 'scroll')) prev()
       else if (e.key === 'Home') goTo(1)
       else if (e.key === 'End') goTo(pages)
-      else if (e.key.toLowerCase() === 'f' && !mod) toggleFullscreen()
+      else if (keyOf(e) === 'f' && !mod) toggleFullscreen()
       else return
       e.preventDefault()
     }

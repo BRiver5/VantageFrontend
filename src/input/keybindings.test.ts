@@ -7,6 +7,7 @@ import {
   comboFromEvent,
   conflicts,
   isOverridden,
+  keyOf,
   loadOverrides,
   matches,
   normalizeCombo,
@@ -120,8 +121,18 @@ describe('matches', () => {
     expect(matches(key('Enter'), 'review.send')).toBe(false)
   })
 
-  it('клавиша сравнивается по e.key: другая раскладка — другая клавиша', () => {
+  it('клавиша сравнивается по e.key: другая раскладка без физической клавиши — другая клавиша', () => {
     expect(matches(key('я', { ctrlKey: true }), 'map.undo')).toBe(false)
+  })
+
+  it('русская раскладка: буква берётся с физической клавиши (Ctrl+Я = Ctrl+Z)', () => {
+    expect(matches(key('я', { ctrlKey: true, code: 'KeyZ' }), 'map.undo')).toBe(true)
+    expect(matches(key('Я', { ctrlKey: true, shiftKey: true, code: 'KeyZ' }), 'map.undo')).toBe(false)
+    expect(keyOf({ key: 'х', code: 'BracketLeft' })).toBe('[')
+    expect(keyOf({ key: '1', code: 'Digit1' })).toBe('1')
+    // латиница остаётся как напечатана (Dvorak)
+    expect(keyOf({ key: 'z', code: 'KeySlash' })).toBe('z')
+    expect(comboFromEvent({ key: 'я', code: 'KeyZ', ctrlKey: true, metaKey: false, shiftKey: false, altKey: false })).toBe('Ctrl+Z')
   })
 
   it('неизвестное действие — false', () => {

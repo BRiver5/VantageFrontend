@@ -7,6 +7,7 @@
  * второй сцены и без оверлея результата лотка.
  */
 import { useSyncExternalStore } from 'react'
+import type { DiceDesign } from './design/types'
 
 type Roller = (notation: string) => Promise<number[]>
 
@@ -41,6 +42,31 @@ export async function rollDice(notation: string): Promise<number[]> {
   setRolling(true)
   try {
     return await roller(notation)
+  } finally {
+    setRolling(false)
+  }
+}
+
+/* ---------- пробный бросок из редактора кубиков ---------- */
+
+type DesignRoller = (notation: string | string[], design: DiceDesign) => Promise<number[]>
+let designRoller: DesignRoller | null = null
+
+/** Вызывается из DiceRoller; возвращает отписку */
+export function registerDesignPreviewRoller(fn: DesignRoller): () => void {
+  designRoller = fn
+  return () => {
+    if (designRoller === fn) designRoller = null
+  }
+}
+
+/** Бросить кубики несохранённого дизайна (редактор /dice): настоящая сцена бросков, тот же вид, что в игре */
+export async function rollDesignPreview(notation: string | string[], design: DiceDesign): Promise<number[]> {
+  if (!designRoller) throw new Error('Кости недоступны')
+  if (rolling) throw new Error('Кости уже катятся')
+  setRolling(true)
+  try {
+    return await designRoller(notation, design)
   } finally {
     setRolling(false)
   }

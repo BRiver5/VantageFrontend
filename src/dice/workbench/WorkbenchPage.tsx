@@ -20,11 +20,14 @@ import {
   PenLine,
   Redo2,
   Shapes,
+  Share2,
   Sparkles,
+  Trash2,
   Undo2,
 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { PRESETS } from '../design/presets'
+import { baseSet } from '../design/baseSet'
 import { DceError, decodeDce, downloadDce, pickDceFile } from '../design/dce'
 import DesignAccess from '../design/DesignAccess'
 import { useAuth } from '../../auth/AuthContext'
@@ -45,10 +48,13 @@ import {
   type DesignRecord,
   type DesignVisibility,
 } from '../design/api'
-import { layoutOf, loadModels, paintColor, type Models } from '../design/render'
-import { DIE_KINDS, bodyOf, defaultDesign, solid, usesHollow, type DiceDesign, type DieKind, type Layer, type PatternLayer } from '../design/types'
+import { CORE_EXTENT, coreDisc, layoutOf, loadModels, paintColor, type FaceLayout, type Models } from '../design/render'
+import { DIE_KINDS, bodyOf, isGlassy, isLockedFinish, solid, usesHollow, type DiceDesign, type DieKind, type Layer, type PatternLayer } from '../design/types'
 import FaceCanvas, { type Tool, type ToolOpts } from './FaceCanvas'
+import { keyOf } from '../../input/keybindings'
 import Preview3D from './Preview3D'
+import { STAGES, STAGE_TITLES, type Stage } from './stage'
+import { rollDesignPreview } from '../diceControl'
 import { BodyPanel, BrushOptions, LayerPlaceRow, LayerProps, LayersPanel, NumbersPanel, PatternsPanel, ShapeOptions, ShapeSwitch, paintCss } from './panels'
 import {
   SCOPE_TITLES,
@@ -63,6 +69,8 @@ import {
   type LayerRef,
   type Place,
   type Scope,
+  copyDieDesign,
+  ownDesignParts,
 } from './state'
 
 type Panel = 'tool' | 'patterns' | 'numbers' | 'body'
@@ -102,6 +110,7 @@ const DEFAULT_OPTS: ToolOpts = {
   fill: null,
   stroke: { paint: solid('#d8b25a'), width: 0.06 },
   symmetry: 'none',
+  material: 'paint',
 }
 
 export default function WorkbenchPage() {
@@ -117,10 +126,20 @@ export default function WorkbenchPage() {
   return <Workbench models={models} />
 }
 
+const STAGE_KEY = 'vantage-dice-stage'
+const readStage = (): Stage => {
+  try {
+    const v = localStorage.getItem(STAGE_KEY)
+    return (STAGES as readonly string[]).includes(v ?? '') ? (v as Stage) : 'studio'
+  } catch {
+    return 'studio'
+  }
+}
+
 function Workbench({ models: initialModels }: { models: Models }) {
   const { user, updateMe } = useAuth()
   const draft = useMemo(() => loadDraft(), [])
-  const history = useHistory(draft?.design ?? defaultDesign())
+  const history = useHistory(draft?.design ?? baseSet())
   const { design, set } = history
   // полые формы грузятся, когда впервые понадобились (выбрали форму, открыли такой набор)
   const [models, setModels] = useState(initialModels)
@@ -131,7 +150,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
   const [designId, setDesignId] = useState<string | null>(draft?.id ?? null)
   const [die, setDie] = useState<DieKind>('d20')
   const [faceIndex, setFaceIndex] = useState(() => {
-    const faces = layoutOf(models, 'd20', (draft?.design ?? defaultDesign()).dice.d20.shape).faces
+    const faces = layoutOf(models, 'd20', (draft?.design ?? baseSet()).dice.d20.shape).faces
     return faces.reduce((best, f, i) => (f.value > faces[best].value ? i : best), 0)
   })
   const [scope, setScope] = useState<Scope>('die')
@@ -140,6 +159,16 @@ function Workbench({ models: initialModels }: { models: Models }) {
   const [opts, setOpts] = useState<ToolOpts>(DEFAULT_OPTS)
   const [selected, setSelected] = useState<LayerRef | null>(null)
   const [autoRotate, setAutoRotate] = useState(true)
+  const [stage, setStage] = useState<Stage>(readStage)
+  useEffect(() => {
+    try {
+      localStorage.setItem(STAGE_KEY, stage)
+    } catch {
+      /* без хранилища — до перезагрузки */
+    }
+  }, [stage])
+  // перенос оформления: на какие кубики (по умолчанию — на все остальные)
+  const [copyTo, setCopyTo] = useState<DieKind[] | null>(null)
   const [mine, setMine] = useState<DesignRecord[]>([])
   const [status, setStatus] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -157,7 +186,27 @@ function Workbench({ models: initialModels }: { models: Models }) {
   )
   const orderPos = Math.max(0, order.indexOf(faceIndex))
   const stepFace = (d: number) => (setFaceIndex(order[(orderPos + d + order.length) % order.length]), setSelected(null))
-  const place: Place = { scope, die, face: face.value }
+  // картинка внутри — только у хрусталя; холст тогда показывает её круг (виден в кубике именно он)
+  const glass = isGlassy(design.finish)
+  const sc: Scope = scope === 'core' && !glass ? 'die' : scope
+  const inCore = sc === 'core'
+  const coreFace = useMemo((): FaceLayout | null => {
+    if (!inCore) return null
+    const disc = coreDisc(models, design, die)
+    const r = disc ? (CORE_EXTENT * disc.radius) / disc.half : 1
+    const poly = Array.from({ length: 64 }, (_, i): [number, number] => [Math.cos((i / 64) * Math.PI * 2) * r, Math.sin((i / 64) * Math.PI * 2) * r])
+    return { value: -1, rect: [0, 0, 0, 0], k: 1, poly, labels: [], sym: 6 }
+    // от дизайна нужны только форма кубика и размер картинки
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inCore, models, die, design.dice[die].shape, design.core?.size])
+  const canvasFace = coreFace ?? face
+  const place: Place = { scope: sc, die, face: canvasFace.value }
+  const editCore = () => {
+    setScope('core')
+    setSelected(null)
+    if (tool === 'glyph') setTool('brush')
+    setPanel('tool')
+  }
   const activeId = user?.preferences?.dice?.design_id || null
   // хром и полые кубики — только у администратора (panels.tsx: ADMIN_FINISHES, ADMIN_SHAPES)
   const admin = user?.role === 'admin'
@@ -214,7 +263,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
   }
 
   const create = () => {
-    history.reset(defaultDesign())
+    history.reset(baseSet())
     setDesignId(null)
     setSelected(null)
   }
@@ -247,7 +296,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
       if (user && rec.owner_id === user.id) return open(rec)
       // автор запретил забирать (или это набор с сайта): копию не открываем
       if (!rec.copyable) return flash(`«${rec.name}» забрать нельзя — автор закрыл копирование`)
-      history.reset(rec.data)
+      history.reset(unlocked(rec.data))
       setDesignId(null)
       setSelected(null)
       flash('Открыта копия чужого набора — сохраните, чтобы он стал вашим')
@@ -255,12 +304,22 @@ function Workbench({ models: initialModels }: { models: Models }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [designParam])
 
+  /**
+   * Чужой набор (копия по ссылке, файл .dce): закрытые отделки (хрусталь, матовое стекло, хром)
+   * у не-администратора сменяются глянцем — их выдают за достижения, а не копированием.
+   */
+  const unlocked = (d: DiceDesign): DiceDesign => {
+    if (admin || !isLockedFinish(d.finish)) return d
+    setTimeout(() => flash('Эта отделка пока недоступна — набор открыт с глянцем'), 3600)
+    return { ...d, finish: 'gloss' }
+  }
+
   /* ---------- файлы .dce ---------- */
   const importFile = async (file: File | null) => {
     if (!file) return
     try {
       const dce = await decodeDce(file)
-      history.reset(dce.design)
+      history.reset(unlocked(dce.design))
       setDesignId(null)
       setSelected(null)
       flash(dce.author ? `Открыт «${dce.name}» от @${dce.author.nickname} — сохраните, чтобы он стал вашим` : `Открыт «${dce.name}»`)
@@ -332,11 +391,13 @@ function Workbench({ models: initialModels }: { models: Models }) {
       const t = e.target as HTMLElement
       if (t.closest('input, textarea, select, [contenteditable]')) return
       const mod = e.metaKey || e.ctrlKey
-      if (mod && e.key.toLowerCase() === 'z') {
+      // и на русской раскладке: Ctrl+Я = Ctrl+Z, Х = [
+      const k = keyOf(e)
+      if (mod && k === 'z') {
         e.preventDefault()
         return e.shiftKey ? history.redo() : history.undo()
       }
-      if (mod && e.key.toLowerCase() === 'y') return (e.preventDefault(), history.redo())
+      if (mod && k === 'y') return (e.preventDefault(), history.redo())
       if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
         e.preventDefault()
         set(removeLayer(design, selected))
@@ -344,10 +405,10 @@ function Workbench({ models: initialModels }: { models: Models }) {
         return
       }
       if (mod) return
-      const hit = RAIL.find((r) => r.key.toLowerCase() === e.key.toLowerCase())
+      const hit = RAIL.find((r) => r.key.toLowerCase() === k)
       if (hit) pickTool(hit.id)
-      if (e.key === '[') setOpts((o) => ({ ...o, brush: { ...o.brush, size: Math.max(0.02, o.brush.size * 0.8) } }))
-      if (e.key === ']') setOpts((o) => ({ ...o, brush: { ...o.brush, size: Math.min(1, o.brush.size * 1.25) } }))
+      if (k === '[') setOpts((o) => ({ ...o, brush: { ...o.brush, size: Math.max(0.02, o.brush.size * 0.8) } }))
+      if (k === ']') setOpts((o) => ({ ...o, brush: { ...o.brush, size: Math.min(1, o.brush.size * 1.25) } }))
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -365,6 +426,27 @@ function Workbench({ models: initialModels }: { models: Models }) {
     const faces = layoutOf(models, d, design.dice[d].shape).faces
     setFaceIndex(faces.reduce((best, f, i) => (f.value > faces[best].value ? i : best), 0))
     setSelected(null)
+  }
+
+  /** Пробный бросок несохранённого набора на настоящий стол */
+  const tryRoll = (notation: string | string[]) => {
+    rollDesignPreview(notation, design).catch((e: unknown) => flash(e instanceof Error ? e.message : 'Не удалось бросить'))
+  }
+  // у каких из выбранных кубиков уже своё оформление (оно заменится)
+  const copyOwn = (copyTo ?? []).map((d) => [d, ownDesignParts(design.dice[d])] as const).filter(([, p]) => p.length)
+  const copyDesign = () => {
+    if (!copyTo?.length) return
+    if (
+      copyOwn.length &&
+      !window.confirm(
+        `У этих кубиков уже своё оформление, оно будет заменено оформлением ${die}:\n${copyOwn.map(([d, p]) => `${d}: ${p.join(', ')}`).join('\n')}\n\nПеренести? (Отменить можно Ctrl+Z)`,
+      )
+    )
+      return
+    const values = (d: DieKind) => layoutOf(models, d, design.dice[d].shape).faces.map((f) => f.value)
+    set(copyDieDesign(design, die, copyTo, values))
+    flash(`Оформление ${die} перенесено: ${copyTo.join(', ')}`)
+    setCopyTo(null)
   }
 
   const railActive = panel === 'tool' ? tool : panel
@@ -429,12 +511,23 @@ function Workbench({ models: initialModels }: { models: Models }) {
   const diceChooser = (
     <>
       <div className="dw-dice" role="tablist" aria-label="Кубик набора">
-        {DIE_KINDS.map((d) => (
-          <button key={d} type="button" role="tab" aria-selected={d === die} className={d === die ? 'is-on' : ''} onClick={() => changeDie(d)}>
-            <DieImage type={Number(d.slice(1)) as 4} size={30} />
-            <span>{d}</span>
-          </button>
-        ))}
+        {DIE_KINDS.map((d) => {
+          const own = ownDesignParts(design.dice[d])
+          return (
+            <button
+              key={d}
+              type="button"
+              role="tab"
+              aria-selected={d === die}
+              className={`${d === die ? 'is-on' : ''}${own.length ? ' has-own' : ''}`}
+              title={own.length ? `У ${d} своё оформление: ${own.join(', ')}` : undefined}
+              onClick={() => changeDie(d)}
+            >
+              <DieImage type={Number(d.slice(1)) as 4} size={30} />
+              <span>{d}</span>
+            </button>
+          )
+        })}
       </div>
       <div className="dw-left-rows">
         <ShapeSwitch design={design} die={die} admin={admin} onChange={(d) => (set(d), setFaceIndex(0))} />
@@ -442,22 +535,65 @@ function Workbench({ models: initialModels }: { models: Models }) {
           <input type="checkbox" checked={autoRotate} onChange={(e) => setAutoRotate(e.target.checked)} />
           Вращать сам
         </label>
-      </div>
-      {import.meta.env.DEV && (
-        <div className="dw-mine">
-          <h4>Заготовки</h4>
-          <ul>
-            {PRESETS.filter((p) => !p.secret && (admin || !p.admin)).map((p) => (
-              <li key={p.id}>
-                <button type="button" onClick={() => fromPreset(p.make)}>
-                  <span className="dw-set-swatch" style={{ background: paintCss(p.make().body) }} />
-                  {p.title}
-                </button>
-              </li>
+        <label className="dw-inline">
+          Свет
+          <select value={stage} onChange={(e) => setStage(e.target.value as Stage)} aria-label="Свет и фон превью">
+            {STAGES.map((s) => (
+              <option key={s} value={s}>
+                {STAGE_TITLES[s]}
+              </option>
             ))}
-          </ul>
-        </div>
-      )}
+          </select>
+        </label>
+      </div>
+      <div className="dw-try" role="group" aria-label="Пробный бросок">
+        <button type="button" onClick={() => tryRoll(`1${die}`)} title="Бросить этот кубик на стол — как в игре">
+          <Dices size={15} /> Бросить {die}
+        </button>
+        <button type="button" onClick={() => tryRoll(DIE_KINDS.map((d) => `1${d}`))} title="Бросить весь набор">
+          Весь набор
+        </button>
+      </div>
+      <div className="dw-copy">
+        <button type="button" className="dw-link" aria-expanded={!!copyTo} onClick={() => setCopyTo((c) => (c ? null : DIE_KINDS.filter((d) => d !== die)))}>
+          Перенести оформление {die}…
+        </button>
+        {copyTo && (
+          <div className="dw-copy-box">
+            <p>Корпус, числа, форма, слои и слова на гранях {die} заменят оформление выбранных кубиков:</p>
+            <div className="dw-copy-dice">
+              {DIE_KINDS.filter((d) => d !== die).map((d) => (
+                <label key={d} className={`dw-inline${ownDesignParts(design.dice[d]).length ? ' has-own' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={copyTo.includes(d)}
+                    onChange={(e) => setCopyTo((c) => (c ? (e.target.checked ? [...c, d] : c.filter((x) => x !== d)) : c))}
+                  />
+                  {d}
+                </label>
+              ))}
+            </div>
+            {copyOwn.length > 0 && (
+              <p className="dw-copy-warn" role="alert">
+                Уже своё оформление, будет заменено:
+                {copyOwn.map(([d, p]) => (
+                  <span key={d}>
+                    <b>{d}</b> — {p.join(', ')}
+                  </span>
+                ))}
+              </p>
+            )}
+            <span className="dw-inline">
+              <button type="button" className="dw-primary" disabled={!copyTo.length} onClick={copyDesign}>
+                Перенести
+              </button>
+              <button type="button" className="dw-link" onClick={() => setCopyTo(null)}>
+                Отмена
+              </button>
+            </span>
+          </div>
+        )}
+      </div>
       {user && mine.length > 0 && (
         <div className="dw-mine">
           <h4>Мои наборы</h4>
@@ -471,11 +607,14 @@ function Workbench({ models: initialModels }: { models: Models }) {
                 </button>
                 <span className="dw-mine-actions">
                   <DesignAccess rec={r} onChange={(a) => void changeAccess(r, a)} />
-                  <button type="button" className="dw-link" onClick={() => void shareLink(r)}>
-                    ссылка
-                  </button>
-                  <button type="button" className="dw-link" onClick={() => void remove(r)}>
-                    удалить
+                  {/* закрытый набор по ссылке никому не откроется — копировать нечего */}
+                  {r.visibility !== 'private' && (
+                    <button type="button" className="dw-icon dw-mine-icon" onClick={() => void shareLink(r)} title="Скопировать ссылку на набор" aria-label="Скопировать ссылку на набор">
+                      <Share2 size={15} />
+                    </button>
+                  )}
+                  <button type="button" className="dw-icon dw-mine-icon is-danger" onClick={() => void remove(r)} title="Удалить набор" aria-label="Удалить набор">
+                    <Trash2 size={15} />
                   </button>
                 </span>
               </li>
@@ -487,23 +626,50 @@ function Workbench({ models: initialModels }: { models: Models }) {
   )
   const faceHead = (
     <div className="dw-face-head">
-      <button type="button" className="dw-icon" onClick={() => stepFace(-1)} aria-label="Предыдущая грань">
-        <ChevronLeft size={18} />
-      </button>
+      {!inCore && (
+        <button type="button" className="dw-icon" onClick={() => stepFace(-1)} aria-label="Предыдущая грань">
+          <ChevronLeft size={18} />
+        </button>
+      )}
       <span className="dw-face-title">
-        Грань {face.labels.map((l) => l.text).join(' · ')}
-        <small>
-          {' '}
-          {orderPos + 1} из {layout.faces.length}
-        </small>
+        {inCore ? (
+          'Картинка внутри'
+        ) : (
+          <>
+            Грань {face.labels.map((l) => l.text).join(' · ')}
+            <small>
+              {' '}
+              {orderPos + 1} из {layout.faces.length}
+            </small>
+          </>
+        )}
       </span>
-      <button type="button" className="dw-icon" onClick={() => stepFace(1)} aria-label="Следующая грань">
-        <ChevronRight size={18} />
-      </button>
+      {!inCore && (
+        <button type="button" className="dw-icon" onClick={() => stepFace(1)} aria-label="Следующая грань">
+          <ChevronRight size={18} />
+        </button>
+      )}
       <span className="dw-scope" role="radiogroup" aria-label="Рисовать на">
-        {(['face', 'die', 'set'] as Scope[]).map((s) => (
-          <button key={s} type="button" role="radio" aria-checked={scope === s} className={scope === s ? 'is-on' : ''} onClick={() => setScope(s)}>
-            {phone ? (s === 'face' ? 'Грань' : s === 'die' ? `Все ${die}` : 'Набор') : s === 'die' ? `${SCOPE_TITLES.die} ${die}` : SCOPE_TITLES[s]}
+        {(glass ? ['face', 'die', 'set', 'core'] : ['face', 'die', 'set']).map((s) => (
+          <button
+            key={s}
+            type="button"
+            role="radio"
+            aria-checked={sc === s}
+            className={sc === s ? 'is-on' : ''}
+            onClick={() => (s === 'core' ? editCore() : (setScope(s as Scope), inCore && setSelected(null)))}
+          >
+            {phone
+              ? s === 'face'
+                ? 'Грань'
+                : s === 'die'
+                  ? `Все ${die}`
+                  : s === 'set'
+                    ? 'Набор'
+                    : 'Внутри'
+              : s === 'die'
+                ? `${SCOPE_TITLES.die} ${die}`
+                : SCOPE_TITLES[s as Scope]}
           </button>
         ))}
       </span>
@@ -515,8 +681,8 @@ function Workbench({ models: initialModels }: { models: Models }) {
         <FaceCanvas
           design={design}
           die={die}
-          face={face}
-          tool={tool}
+          face={canvasFace}
+          tool={inCore && tool === 'glyph' ? 'brush' : tool}
           opts={opts}
           place={place}
           selected={selected}
@@ -535,6 +701,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
       {panel === 'tool' && tool === 'select' && selLayer && selected && (
         <section>
           <h3>Слой</h3>
+          {selected.place.scope !== 'core' && (
           <LayerPlaceRow
             place={place}
             scope={selected.place.scope}
@@ -544,6 +711,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
               setSelected(moved.ref)
             }}
           />
+          )}
           <LayerProps
             layer={selLayer}
             onChange={(l: Layer, commit) =>
@@ -586,7 +754,8 @@ function Workbench({ models: initialModels }: { models: Models }) {
       {panel === 'patterns' && (
         <section>
           <h3>Узоры</h3>
-          <PatternsPanel onAdd={addPattern} />
+          {/* узоры «через грани» живут на гранях — внутри у картинки граней нет */}
+          <PatternsPanel onAdd={addPattern} only={inCore ? (id) => !id.startsWith('wrap-') : undefined} />
           {selLayer?.t === 'pattern' && selected && (
             <LayerProps
               layer={selLayer}
@@ -603,13 +772,13 @@ function Workbench({ models: initialModels }: { models: Models }) {
       {panel === 'numbers' && (
         <section>
           <h3>Числа</h3>
-          <NumbersPanel design={design} die={die} onChange={set} />
+          <NumbersPanel design={design} die={die} face={inCore ? undefined : face.value} onChange={set} />
         </section>
       )}
       {panel === 'body' && (
         <section>
           <h3>Корпус</h3>
-          <BodyPanel design={design} die={die} admin={admin} onChange={set} />
+          <BodyPanel design={design} die={die} admin={admin} onChange={set} onEditCore={editCore} />
         </section>
       )}
       <section>
@@ -635,6 +804,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
         die={die}
         face={faceIndex}
         autoRotate={autoRotate}
+        stage={stage}
         onPickFace={(i) => (setFaceIndex(i), setSelected(null), setOrbBig(false))}
       />
     )
@@ -771,6 +941,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
               die={die}
               face={faceIndex}
               autoRotate={autoRotate}
+              stage={stage}
               onPickFace={(i) => (setFaceIndex(i), setSelected(null))}
             />
           </div>

@@ -7,9 +7,10 @@
 import { useEffect, useRef } from 'react'
 import { ArcRotateCamera, Color4, DirectionalLight, EnamelPlugin, Engine, HemisphericLight, Mesh, Scene, StandardMaterial, Texture, Vector3, VertexData } from './babylon'
 import { faceBasis, faceToView, viewDir } from './orient'
-import { canvasUrl, layoutOf, modelFileOf, renderAtlas, type Models } from '../design/render'
-import { ENAMEL_SHADER, applyFinish, type MatLike } from '../design/theme'
-import type { DiceDesign, DieKind } from '../design/types'
+import { canvasUrl, layoutOf, modelFileOf, renderAtlas, dieMesh, type Models } from '../design/render'
+import { CORE_VERTEX, ENAMEL_SHADER, applyFinish, type MatLike } from '../design/theme'
+import { isGlassy, type DiceDesign, type DieKind } from '../design/types'
+import { LIGHTS, type Stage } from './stage'
 
 interface Props {
   models: Models
@@ -23,6 +24,8 @@ interface Props {
   showcase?: boolean
   /** скорость автоповорота, которую меняет снаружи анимация (рад/с); без неё — 0.35 */
   spinRef?: { current: number }
+  /** свет и фон; по умолчанию — студия */
+  stage?: Stage
 }
 
 /** Откуда смотрит камера по умолчанию: спереди и чуть сверху */
@@ -37,13 +40,31 @@ interface MeshJson {
   indices: number[]
 }
 
-export default function Preview3D({ models, design, die, face, autoRotate, onPickFace, showcase, spinRef }: Props) {
+interface Lamps {
+  hemi: HemisphericLight
+  sun: DirectionalLight
+  candle: DirectionalLight
+}
+
+export default function Preview3D({ models, design, die, face, autoRotate, onPickFace, showcase, spinRef, stage = 'studio' }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const sceneRef = useRef<{ scene: Scene; camera: ArcRotateCamera; mat: StandardMaterial; mesh: Mesh | null; tex: Texture; bump: Texture | null } | null>(null)
+  const sceneRef = useRef<{
+    scene: Scene
+    camera: ArcRotateCamera
+    mat: StandardMaterial
+    mesh: Mesh | null
+    tex: Texture
+    bump: Texture | null
+    lamps: Lamps
+  } | null>(null)
   const pickRef = useRef(onPickFace)
   pickRef.current = onPickFace
   const rangesRef = useRef<number[]>([])
+  // сколько треугольников перед гранями (пластинка внутри хрусталя)
+  const offsetRef = useRef(0)
   const shape = design.dice[die].shape
+  // форма модели зависит и от скругления рёбер, и от пластинки внутри хрусталя
+  const coreKey = `${isGlassy(design.finish) && design.core ? `core${design.core.size}${design.core.facing ?? ''}` : ''}|bevel${design.bevel ?? 1}`
 
   // сцена — один раз
   useEffect(() => {
@@ -87,16 +108,17 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
       candle.direction = camera.getDirection(new Vector3(-0.9, 0.25, 0.5))
     })
     const mat = new StandardMaterial('die', scene)
-    new EnamelPlugin(mat, ENAMEL_SHADER)
+    new EnamelPlugin(mat, ENAMEL_SHADER, CORE_VERTEX)
     const tex = new Texture('/assets/themes/blank.png', scene, false, true)
     mat.diffuseTexture = tex
-    sceneRef.current = { scene, camera, mat, mesh: null, tex, bump: null }
+    sceneRef.current = { scene, camera, mat, mesh: null, tex, bump: null, lamps: { hemi, sun, candle } }
     scene.onPointerObservable.add((info) => {
       // 2 = POINTERTAP: щелчок без перетаскивания
       if (info.type !== 2 || !info.pickInfo?.hit) return
       const tri = info.pickInfo.faceId
       const ranges = rangesRef.current
-      let start = 0
+      let start = offsetRef.current
+      if (tri < start) return
       for (let i = 0; i < ranges.length; i++) {
         if (tri < start + ranges[i]) return pickRef.current(i)
         start += ranges[i]
@@ -128,10 +150,12 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
     s.mesh?.dispose()
     const mesh = new Mesh(die, s.scene)
     const vd = new VertexData()
-    vd.positions = json.positions
-    vd.normals = json.normals
-    vd.uvs = json.uvs
-    vd.indices = json.indices
+    const { mesh: data, coreTris } = dieMesh(json, models, design, die)
+    offsetRef.current = coreTris
+    vd.positions = data.positions
+    vd.normals = data.normals
+    vd.uvs = data.uvs
+    vd.indices = data.indices
     vd.applyToMesh(mesh)
     mesh.material = s.mat
     s.mesh = mesh
@@ -139,7 +163,8 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
     // у полой — сколько записано в раскладке (треугольники медальона)
     rangesRef.current = layoutOf(models, die, shape).faces.map((f) => f.tris ?? f.poly.length)
     s.camera.radius = shape === 'crystal' ? 0.62 : die === 'd20' || die === 'd12' ? 0.5 : 0.45
-  }, [models, die, shape])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- от дизайна модели нужны только скругление и пластинка (coreKey), слои меняют лишь текстуру
+  }, [models, die, shape, coreKey])
 
   // текстура: только кубик на экране, с задержкой при правках
   useEffect(() => {
@@ -179,15 +204,32 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
         s.bump = null
       }
       const metalUrl = atlas.metal ? await canvasUrl(atlas.metal) : null
+      const glowUrl = atlas.glow ? await canvasUrl(atlas.glow) : null
       if (cancelled) return
-      applyFinish(s.mat as unknown as MatLike, design.finish, s.scene, metalUrl)
-      if (metalUrl) setTimeout(() => URL.revokeObjectURL(metalUrl), 2000)
+      applyFinish(s.mat as unknown as MatLike, design.finish, s.scene, { metal: metalUrl, glow: glowUrl })
+      for (const u of [metalUrl, glowUrl]) if (u) setTimeout(() => URL.revokeObjectURL(u), 2000)
     }, 140)
     return () => {
       cancelled = true
       clearTimeout(t)
     }
   }, [design, models, die])
+
+  // свет сцены
+  useEffect(() => {
+    const s = sceneRef.current
+    if (!s) return
+    const l = LIGHTS[stage]
+    const { hemi, sun, candle } = s.lamps
+    hemi.intensity = l.hemi
+    hemi.diffuse.set(...l.sky)
+    hemi.groundColor.set(...l.ground)
+    sun.intensity = l.sun
+    sun.diffuse.set(...l.sunColor)
+    sun.specular.set(...l.sunColor)
+    candle.intensity = l.candle
+    candle.diffuse.set(...l.candleColor)
+  }, [stage])
 
   useEffect(() => {
     const s = sceneRef.current
@@ -199,13 +241,13 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
   useEffect(() => {
     const s = sceneRef.current
     if (!s?.mesh) return
-    const basis = faceBasis(s.mesh, layoutOf(models, die, shape).faces, rangesRef.current, face)
+    const basis = faceBasis(s.mesh, layoutOf(models, die, shape).faces, rangesRef.current, face, offsetRef.current)
     if (!basis) return
     const [n, up] = basis
     s.mesh.rotationQuaternion = faceToView(n, up, viewDir(VIEW_ALPHA, VIEW_BETA))
     s.camera.alpha = VIEW_ALPHA
     s.camera.beta = VIEW_BETA
-  }, [models, face, die, shape])
+  }, [models, face, die, shape, coreKey])
 
-  return <canvas ref={canvasRef} className="dw-preview-canvas" aria-label="Кубик в 3D: потяните, чтобы повернуть" />
+  return <canvas ref={canvasRef} className={`dw-preview-canvas is-${stage}`} aria-label="Кубик в 3D: потяните, чтобы повернуть" />
 }

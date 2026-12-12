@@ -4,7 +4,8 @@
  *
  * Сочетание пишем строкой: 'Ctrl+Z', 'Ctrl+Shift+Z', 'Escape', 'Delete', '/'.
  * Ctrl означает и Ctrl, и ⌘ на маке. Клавиша сравнивается по e.key без учёта
- * регистра. Shift у одиночных знаков препинания ('/', '?') не учитывается:
+ * регистра; если клавиша напечатала не латиницу (русская раскладка), берётся
+ * латинская буква той же физической клавиши (e.code): Ctrl+Я — это Ctrl+Z. Shift у одиночных знаков препинания ('/', '?') не учитывается:
  * на разных раскладках они набираются по-разному.
  *
  * Обычно лишний модификатор мешает: 'Ctrl+Z' не сработает на Ctrl+Shift+Z.
@@ -134,6 +135,8 @@ export interface Combo {
 /** То, что нужно от события: подходит и DOM KeyboardEvent, и React-событие */
 export interface KeyLike {
   key: string
+  /** физическая клавиша: 'KeyZ', 'BracketLeft' — для раскладок не на латинице */
+  code?: string
   ctrlKey: boolean
   metaKey: boolean
   shiftKey: boolean
@@ -158,6 +161,34 @@ const normKey = (k: string) => {
 }
 
 const MODIFIER_KEYS = new Set(['control', 'shift', 'alt', 'meta', 'os'])
+
+/** Знаки на физических клавишах (латинская раскладка) */
+const CODE_SYMBOLS: Record<string, string> = {
+  BracketLeft: '[',
+  BracketRight: ']',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  Backquote: '`',
+  Minus: '-',
+  Equal: '=',
+  Backslash: '\\',
+}
+
+/**
+ * Клавиша нажатия в нижнем регистре. На раскладке не на латинице (русской) буквы и скобки
+ * берутся с физической клавиши, как на латинской: Ctrl+Я → 'z', Х → '['. Так горячие клавиши
+ * работают, не переключая раскладку. Латиница (в том числе Dvorak) остаётся как напечатана.
+ */
+export function keyOf(e: Pick<KeyLike, 'key' | 'code'>): string {
+  const key = normKey(e.key)
+  if (key.length !== 1 || key.charCodeAt(0) < 128 || !e.code) return key
+  if (/^Key[A-Z]$/.test(e.code)) return e.code.slice(3).toLowerCase()
+  if (/^Digit[0-9]$/.test(e.code)) return e.code.slice(5)
+  return CODE_SYMBOLS[e.code] ?? key
+}
 
 export function parseCombo(text: string): Combo | null {
   const raw = text.trim()
@@ -197,7 +228,7 @@ export const normalizeCombo = (text: string): string | null => {
 
 /** Сочетание из нажатия — для окна переназначения; null, пока нажат только модификатор */
 export function comboFromEvent(e: KeyLike): string | null {
-  const key = normKey(e.key)
+  const key = keyOf(e)
   if (MODIFIER_KEYS.has(key)) return null
   return formatCombo({ ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey, alt: e.altKey, key })
 }
@@ -206,7 +237,7 @@ export function comboFromEvent(e: KeyLike): string | null {
 const isSymbol = (k: string) => k.length === 1 && k !== ' ' && !/[\p{L}\p{N}]/u.test(k)
 
 export function comboMatches(e: KeyLike, c: Combo, loose = false): boolean {
-  if (normKey(e.key) !== c.key) return false
+  if (keyOf(e) !== c.key && normKey(e.key) !== c.key) return false
   const ctrl = e.ctrlKey || e.metaKey
   if (c.ctrl && !ctrl) return false
   if (c.alt && !e.altKey) return false

@@ -24,6 +24,8 @@
       if (q.has('preset')) {
         const { PRESETS } = await import('/src/dice/design/presets.ts')
         const d = PRESETS.find((p) => p.id === q.get('preset')).make()
+        // хрусталь: картинка внутри «сквозь крит» или лицом к камере (?facing=camera)
+        if (q.has('facing') && d.core) d.core.facing = q.get('facing')
         theme = await prepareDesignTheme('preset', d, String(Date.now()))
         color = d.edge
       } else if (q.has('design')) {

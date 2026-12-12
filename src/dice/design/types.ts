@@ -48,11 +48,20 @@ export const BLEND_MODES = [
 ] as const
 export type BlendMode = (typeof BLEND_MODES)[number]
 
+/**
+ * Материал слоя или чисел: краска (как корпус), металл (блестит и отражает, тонируется краской
+ * слоя — золотой градиент даёт золото), свечение (светится краской слоя, видно и в темноте)
+ */
+export const MATERIALS = ['paint', 'metal', 'glow'] as const
+export type Material = (typeof MATERIALS)[number]
+
 interface LayerBase {
   id: string
   mode: LayerMode
   blend: BlendMode
   opacity: number
+  /** по умолчанию — краска */
+  material?: Material
   /** скрыт в редакторе */
   hidden?: boolean
 }
@@ -151,7 +160,9 @@ export const PATTERN_IDS = [
   'monk-wheel',
   'wrap-flames',
   'wrap-feathers',
+  'wrap-marble',
   'phoenix-crest',
+  'dragon-eye',
 ] as const
 export type PatternId = (typeof PATTERN_IDS)[number]
 
@@ -190,10 +201,18 @@ export interface NumberStyle {
   blankTop?: boolean
   /** нарисованные от руки знаки: значение → мазки */
   custom: Record<string, StrokeLayer[]>
+  /** по умолчанию — краска */
+  material?: Material
 }
 
-export const FINISHES = ['matte', 'satin', 'gloss', 'metal', 'chrome'] as const
-/** chrome — зеркало: корпус отражает всё вокруг (цвет корпуса тонирует отражение), числа и слои — эмаль */
+export const FINISHES = ['matte', 'satin', 'gloss', 'metal', 'chrome', 'glass', 'pearl', 'glitter', 'frost'] as const
+/**
+ * pearl — перламутр: к краям граней переливается пастельной радугой.
+ * glitter — блёстки в смоле: мелкие искры вспыхивают при повороте.
+ * frost — матовое стекло: полупрозрачное, мягкое, как лёд (картинка внутри видна смутно).
+ * chrome — зеркало: корпус отражает всё вокруг (цвет корпуса тонирует отражение), числа и слои — эмаль.
+ * glass — хрусталь: корпус прозрачный (видно дальние грани и картинку внутри — core), числа и слои плотные.
+ */
 export type Finish = (typeof FINISHES)[number]
 
 export interface DieDesign {
@@ -206,7 +225,48 @@ export interface DieDesign {
   layers: Layer[]
   /** слои на одну грань: значение грани → слои */
   faces: Record<string, Layer[]>
+  /** свои слова вместо числа: значение грани → текст (например «КРИТ» на 20) */
+  labels?: Record<string, string>
 }
+
+/** Сколько знаков в своём слове на грани */
+export const LABEL_MAX = 12
+/**
+ * Отделки не для всех: хром — витрина, хрусталь и матовое стекло будут наградой за достижения.
+ * Пока их выбирает только администратор; в чужом наборе или файле .dce у остальных они
+ * сменяются глянцем (lockFinish).
+ */
+export const LOCKED_FINISHES: readonly Finish[] = ['chrome', 'glass', 'frost']
+export const isLockedFinish = (f: Finish) => LOCKED_FINISHES.includes(f)
+
+/** Прозрачные отделки: корпус пропускает свет, внутри видно картинку и осколки */
+export const isGlassy = (f: Finish) => f === 'glass' || f === 'frost'
+
+/**
+ * Картинка внутри хрустального кубика: пластинка в центре, параллельная старшей грани
+ * (выпал крит — картинка видна сквозь верхнюю грань). Рисуется слоями, как грань: квадрат ±1.
+ */
+export interface DiceCore {
+  layers: Layer[]
+  /** размер относительно вписанного радиуса кубика */
+  size: number
+  /** свечение вокруг картинки; null — без него */
+  glow: string | null
+  /** top — параллельно старшей грани (по умолчанию), camera — всегда лицом к зрителю */
+  facing?: CoreFacing
+}
+/**
+ * Переливы внутри хрусталя (осколки голографической фольги) — только у особых наборов,
+ * в редакторе настройки нет. count — сколько осколков, size — их размер относительно
+ * вписанного радиуса кубика, seed — их раскладка.
+ */
+export interface DiceShards {
+  count: number
+  size: number
+  seed: number
+}
+export const CORE_FACINGS = ['top', 'camera'] as const
+export type CoreFacing = (typeof CORE_FACINGS)[number]
 
 export interface DiceDesign {
   v: 1
@@ -220,7 +280,21 @@ export interface DiceDesign {
   /** слои на все грани всех кубиков */
   layers: Layer[]
   dice: Record<DieKind, DieDesign>
+  /** картинка внутри (видна только у хрусталя) */
+  core?: DiceCore | null
+  /** скругление рёбер: 0 — острые, 1 — как у моделей (по умолчанию), до 3 — мягкие */
+  bevel?: number
+  /** прозрачность хрусталя: 0 — дымчатый, 1 — чистый, как вода */
+  clarity?: number
+  /** переливающиеся осколки внутри хрусталя (особые наборы) */
+  shards?: DiceShards | null
 }
+
+/** Скругление рёбер: по умолчанию — как собраны модели */
+export const BEVEL_DEFAULT = 1
+export const BEVEL_MAX = 3
+/** Прозрачность хрусталя по умолчанию */
+export const CLARITY_DEFAULT = 0.75
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
 

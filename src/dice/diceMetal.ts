@@ -239,6 +239,48 @@ export function chromeStudio(): string {
   return chromeUrl
 }
 
+let pearlUrl: string | null = null
+/**
+ * Окружение для перламутра: светлая студия, по кругу переливается пастельная радуга
+ * (розовый → персик → мята → голубой → сирень). Отражается оно по Френелю — к краям граней,
+ * поэтому в лоб кубик своего цвета, а по краям переливается, как раковина.
+ */
+export function pearlStudio(): string {
+  if (pearlUrl) return pearlUrl
+  const W = 1024
+  const H = 512
+  const c = document.createElement('canvas')
+  c.width = W
+  c.height = H
+  const g = c.getContext('2d')
+  if (!g) return ''
+  const hue = g.createLinearGradient(0, 0, W, 0)
+  const stops = ['#ffc9de', '#ffe0c2', '#d9ffe4', '#c7ecff', '#e2d1ff', '#ffd1ef', '#fff0c9', '#c9fff1', '#d0d9ff', '#ffc9de']
+  stops.forEach((col, i) => hue.addColorStop(i / (stops.length - 1), col))
+  g.fillStyle = hue
+  g.fillRect(0, 0, W, H)
+  // к низу темнее: блик сверху, а не со всех сторон
+  const shade = g.createLinearGradient(0, 0, 0, H)
+  shade.addColorStop(0, 'rgba(255,255,255,0.35)')
+  shade.addColorStop(0.45, 'rgba(255,255,255,0)')
+  shade.addColorStop(0.55, 'rgba(40,36,48,0.25)')
+  shade.addColorStop(1, 'rgba(20,18,26,0.7)')
+  g.fillStyle = shade
+  g.fillRect(0, 0, W, H)
+  // мягкие софтбоксы: на перламутре блики размытые
+  g.filter = 'blur(14px)'
+  g.fillStyle = 'rgba(255,255,255,0.85)'
+  for (const [x, y, w, h] of [
+    [0.06, 0.1, 0.1, 0.18],
+    [0.42, 0.06, 0.12, 0.14],
+    [0.78, 0.12, 0.08, 0.2],
+  ])
+    g.fillRect(x * W, y * H, w * W, h * H)
+  g.filter = 'none'
+  pearlUrl = c.toDataURL('image/jpeg', 0.9)
+  return pearlUrl
+}
+
 /** Превратить материалы темы в полированное серебро; повторный вызов ничего не делает */
 export function applyMetal(scene: Scene): void {
   for (const variant of ['light', 'dark'] as const) {

@@ -62,12 +62,14 @@ export class HemisphericLight {
   constructor(name: string, direction: Vector3, scene: Scene)
   intensity: number
   direction: Vector3
+  diffuse: Color3
   groundColor: Color3
 }
 export class DirectionalLight {
   constructor(name: string, direction: Vector3, scene: Scene)
   intensity: number
   diffuse: Color3
+  specular: Color3
   direction: Vector3
 }
 export class Texture {
@@ -93,10 +95,11 @@ export class StandardMaterial {
   bumpTexture: Texture | null
   reflectionTexture: Texture | null
   specularTexture: Texture | null
+  emissiveTexture: Texture | null
 }
 /** Свой код во фрагментный шейдер материала (перед туманом) */
 export class EnamelPlugin {
-  constructor(material: StandardMaterial, code: string)
+  constructor(material: StandardMaterial, code: string, vertex?: string)
 }
 export class TransformNode {
   constructor(name: string, scene: Scene)

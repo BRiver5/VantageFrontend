@@ -226,6 +226,99 @@
 .dw-preview-canvas:active {
   cursor: grabbing;
 }
+/* свет и фон превью (Preview3D → stage): студия — фон астролябии */
+.dw-preview-canvas.is-table {
+  background:
+    radial-gradient(circle at 50% 30%, rgb(255 214 150 / 0.28), transparent 55%),
+    repeating-linear-gradient(8deg, #4a2c17 0 7px, #55331b 7px 11px, #432713 11px 19px);
+}
+.dw-preview-canvas.is-dark {
+  background: radial-gradient(circle at 72% 62%, rgb(255 150 70 / 0.12), transparent 45%), #050406;
+}
+.dw-preview-canvas.is-sun {
+  background: radial-gradient(circle at 40% 25%, #fffdf2, #cfe6ff 55%, #8fb6dc 100%);
+}
+
+/* пробный бросок и перенос оформления — под выбором кубика */
+.dw-try {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.dw-try button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.4);
+  background: rgb(0 0 0 / 0.25);
+  color: var(--parchment);
+  padding: 5px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.dw-try button:hover {
+  border-color: var(--gold-3);
+  color: var(--gold-4);
+}
+.dw-copy {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  font-size: 0.85rem;
+}
+.dw-copy-box {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.25);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dw-copy-box p {
+  margin: 0;
+  color: rgb(var(--parchment-rgb) / 0.75);
+}
+/* кубик со своим оформлением: точка у вкладки и у галочки переноса */
+.dw-dice button.has-own span::after,
+.dw-copy-dice .has-own::after {
+  content: '';
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 3px;
+  vertical-align: super;
+  border-radius: 50%;
+  background: #e0a040;
+}
+.dw-copy-warn {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-left: 2px solid #e0a040;
+  background: rgb(224 160 64 / 0.1);
+  color: #f0d6a8 !important;
+}
+.dw-copy-dice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.dw-copy-box .dw-primary {
+  background: linear-gradient(180deg, #b48a3a, #7d5c22);
+  border: 1px solid #d9b061;
+  color: #fff8e6;
+  padding: 4px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.dw-copy-box .dw-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
 .dw-dice {
   display: flex;
@@ -750,7 +843,8 @@
 }
 
 /* выпадающий список: просто слово с чертой */
-.dw-right select {
+.dw-right select,
+.dw-left-rows select {
   max-width: 100%;
   padding: 2px 18px 2px 0;
   border: 0;
@@ -766,11 +860,28 @@
   -webkit-appearance: none;
   cursor: pointer;
 }
-.dw-right select:focus-visible {
+.dw-right select:focus-visible,
+.dw-left-rows select:focus-visible,
+.dw-right input[type='text']:focus-visible {
   outline: none;
   border-bottom-color: var(--gold-3);
 }
-.dw-right option {
+/* своё слово на грани: строка с чертой, как выпадающий список */
+.dw-right input[type='text'] {
+  width: 100%;
+  padding: 2px 0;
+  border: 0;
+  border-bottom: 1px solid rgb(var(--parchment-rgb) / 0.18);
+  background: transparent;
+  color: var(--parchment);
+  font: inherit;
+  font-size: 0.84rem;
+}
+.dw-right input[type='text']::placeholder {
+  color: rgb(var(--parchment-rgb) / 0.35);
+}
+.dw-right option,
+.dw-left-rows option {
   background: #1b130d;
 }
 
@@ -983,6 +1094,17 @@
   color: rgb(var(--gold-3-rgb) / 0.8);
 }
 
+/* картинка внутри хрусталя — отдельный блок в панели корпуса */
+.dw-core {
+  margin-top: 14px;
+  padding-top: 4px;
+  border-top: 1px solid rgb(var(--gold-3-rgb) / 0.18);
+}
+.dw-core .dw-patterns {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
 /* слои: строки, действия — при наведении */
 .dw-layers ol {
   list-style: none;
@@ -1093,6 +1215,18 @@
   align-items: center;
   gap: 5px;
   cursor: pointer;
+}
+.dw-mine-actions .dw-mine-icon {
+  width: 26px;
+  height: 26px;
+  color: rgb(var(--parchment-rgb) / 0.6);
+}
+.dw-mine-actions .dw-mine-icon + .dw-mine-icon {
+  margin-left: -6px;
+}
+.dw-mine-actions .dw-mine-icon.is-danger:hover {
+  background: rgb(200 60 50 / 0.18);
+  color: #f08a7a;
 }
 
 /* ============================================================

@@ -1,10 +1,10 @@
 /** Состояние редактора кубиков: история правок и слои по областям (набор / кубик / грань) */
 import { useCallback, useRef, useState } from 'react'
-import type { DiceDesign, DieKind, Layer } from '../design/types'
+import { shapeAllowed, uid, type DiceDesign, type DieDesign, type DieKind, type Layer } from '../design/types'
 
-/** Куда кладётся слой: на весь набор, на все грани кубика или на одну грань */
-export type Scope = 'set' | 'die' | 'face'
-export const SCOPE_TITLES: Record<Scope, string> = { set: 'Весь набор', die: 'Все грани', face: 'Эта грань' }
+/** Куда кладётся слой: на весь набор, на все грани кубика, на одну грань или на картинку внутри хрусталя */
+export type Scope = 'set' | 'die' | 'face' | 'core'
+export const SCOPE_TITLES: Record<Scope, string> = { set: 'Весь набор', die: 'Все грани', face: 'Эта грань', core: 'Картинка внутри' }
 
 export interface Place {
   scope: Scope
@@ -14,16 +14,65 @@ export interface Place {
 }
 
 export function layersAt(d: DiceDesign, p: Place): Layer[] {
+  if (p.scope === 'core') return d.core?.layers ?? []
   if (p.scope === 'set') return d.layers
   if (p.scope === 'die') return d.dice[p.die].layers
   return d.dice[p.die].faces[String(p.face)] ?? []
 }
 
 export function withLayers(d: DiceDesign, p: Place, layers: Layer[]): DiceDesign {
+  if (p.scope === 'core') return { ...d, core: { ...(d.core ?? { size: 0.8, glow: null }), layers } }
   if (p.scope === 'set') return { ...d, layers }
   const die = d.dice[p.die]
   if (p.scope === 'die') return { ...d, dice: { ...d.dice, [p.die]: { ...die, layers } } }
   return { ...d, dice: { ...d.dice, [p.die]: { ...die, faces: { ...die.faces, [String(p.face)]: layers } } } }
+}
+
+/**
+ * Что у кубика своего (не общего для набора): по этому списку редактор предупреждает,
+ * прежде чем перенос оформления или переключатель «Для кубиков: Всех» это заменит.
+ */
+export function ownDesignParts(d: DieDesign): string[] {
+  const parts: string[] = []
+  if (d.shape !== 'solid') parts.push('форма')
+  if (d.body) parts.push('корпус')
+  if (d.numbers) parts.push('числа')
+  if (d.layers.length) parts.push('слои')
+  if (Object.values(d.faces).some((ls) => ls.length)) parts.push('рисунки на гранях')
+  if (d.labels && Object.keys(d.labels).length) parts.push('слова на гранях')
+  return parts
+}
+
+/** Копия слоёв с новыми id: у копий своя жизнь (выбор, правка) */
+const cloneLayers = (ls: Layer[]): Layer[] => ls.map((l) => ({ ...structuredClone(l), id: uid() }))
+
+/**
+ * Перенести оформление одного кубика на другие: форма (если у того кубика она бывает), свой корпус,
+ * свои числа, слои «все грани», слои отдельных граней и свои слова на гранях — по совпадающим
+ * значениям граней (values — какие значения есть у кубика). Прежнее оформление целей заменяется.
+ */
+export function copyDieDesign(d: DiceDesign, from: DieKind, to: DieKind[], values: (die: DieKind) => number[]): DiceDesign {
+  const src = d.dice[from]
+  const dice = { ...d.dice }
+  for (const die of to) {
+    if (die === from) continue
+    const target = d.dice[die]
+    const has = new Set(values(die).map(String))
+    const faces: DieDesign['faces'] = {}
+    for (const [v, ls] of Object.entries(src.faces)) if (has.has(v) && ls.length) faces[v] = cloneLayers(ls)
+    const labels: Record<string, string> = {}
+    for (const [v, t] of Object.entries(src.labels ?? {})) if (has.has(v)) labels[v] = t
+    const next: DieDesign = {
+      shape: shapeAllowed(die, src.shape) ? src.shape : target.shape,
+      numbers: src.numbers ? structuredClone(src.numbers) : null,
+      body: src.body ? structuredClone(src.body) : null,
+      layers: cloneLayers(src.layers),
+      faces,
+    }
+    if (Object.keys(labels).length) next.labels = labels
+    dice[die] = next
+  }
+  return { ...d, dice }
 }
 
 export interface LayerRef {

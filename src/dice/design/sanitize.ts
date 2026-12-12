@@ -5,7 +5,13 @@
  * числа — конечные и в разумных пределах, массивы — ограниченной длины.
  */
 import {
+  BEVEL_DEFAULT,
+  LABEL_MAX,
+  type Material,
+  BEVEL_MAX,
   BLEND_MODES,
+  CLARITY_DEFAULT,
+  CORE_FACINGS,
   DIE_KINDS,
   FINISHES,
   NUMBER_SYSTEMS,
@@ -16,6 +22,7 @@ import {
   emptyDie,
   shapeAllowed,
   uid,
+  type CoreFacing,
   type DiceDesign,
   type DieDesign,
   type Finish,
@@ -65,6 +72,7 @@ function base(l: Raw) {
     blend: oneOf(l.blend, BLEND_MODES, 'source-over'),
     opacity: num(l.opacity, 0, 1, 1),
     ...(l.hidden === true ? { hidden: true } : {}),
+    ...(l.material === 'metal' || l.material === 'glow' ? { material: l.material as Material } : {}),
   }
 }
 
@@ -155,6 +163,7 @@ function numbers(v: unknown): NumberStyle {
     engrave: n.engrave === true,
     mark69: n.mark69 !== false,
     ...(n.blankTop === true ? { blankTop: true } : {}),
+    ...(n.material === 'metal' || n.material === 'glow' ? { material: n.material as Material } : {}),
     custom,
   }
 }
@@ -168,12 +177,24 @@ function die(v: unknown, kind: (typeof DIE_KINDS)[number]): DieDesign {
     const l = layers(list)
     if (l.length) faces[k] = l
   }
+  const labels: Record<string, string> = {}
+  for (const [k, t] of Object.entries(obj(d.labels) ?? {}).slice(0, MAX_FACES)) {
+    if (!/^[0-9]{1,3}$/.test(k) || typeof t !== 'string') continue
+    // без управляющих символов; пустое слово — число как обычно
+    const text = [...t]
+      .filter((ch) => ch >= ' ' && ch !== '\u007f')
+      .join('')
+      .trim()
+    const word = [...text].slice(0, LABEL_MAX).join('')
+    if (word) labels[k] = word
+  }
   return {
     shape: shapeAllowed(kind, d.shape) ? d.shape : 'solid',
     numbers: d.numbers ? numbers(d.numbers) : null,
     body: d.body ? paint(d.body, defaultDesign().body) : null,
     layers: layers(d.layers),
     faces,
+    ...(Object.keys(labels).length ? { labels } : {}),
   }
 }
 
@@ -192,5 +213,32 @@ export function sanitizeDesign(raw: unknown): DiceDesign {
     numbers: numbers(d.numbers),
     layers: layers(d.layers),
     dice: Object.fromEntries(DIE_KINDS.map((k) => [k, die(dice[k], k)])) as DiceDesign['dice'],
+    core: core(d.core),
+    bevel: num(d.bevel, 0, BEVEL_MAX, BEVEL_DEFAULT),
+    clarity: num(d.clarity, 0, 1, CLARITY_DEFAULT),
+    shards: shards(d.shards),
+  }
+}
+
+/** Переливы внутри хрусталя */
+function shards(v: unknown): DiceDesign['shards'] {
+  const s = obj(v)
+  if (!s) return null
+  const count = Math.round(num(s.count, 0, 400, 0))
+  if (!count) return null
+  return { count, size: num(s.size, 0.05, 0.8, 0.3), seed: Math.round(num(s.seed, 0, 2 ** 31, 1)) }
+}
+
+/** Картинка внутри хрусталя */
+function core(v: unknown): DiceDesign['core'] {
+  const c = obj(v)
+  if (!c) return null
+  const list = layers(c.layers)
+  if (!list.length && !c.glow) return null
+  return {
+    layers: list,
+    size: num(c.size, 0.2, 1.2, 0.8),
+    glow: c.glow ? color(c.glow, '#ffb347') : null,
+    facing: oneOf<CoreFacing>(c.facing, CORE_FACINGS, 'top'),
   }
 }

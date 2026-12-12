@@ -9,16 +9,23 @@
 import { bounds, noise1, polyPath, rng, type P2 } from './geom'
 import { diceFont, fontCss, loadDiceFont } from './fonts'
 import { glyphText, needsMark, pipLayout } from './numbers'
+import { withEdges } from './edges'
+import { prependShards } from './shards'
 import { drawPattern } from './patterns'
+import { FINISH } from './finish'
 import type { WrapFrame } from './wrap'
 import {
+  CLARITY_DEFAULT,
+  DIE_KINDS,
   bodyOf,
+  isGlassy,
   numbersOf,
   usesHollow,
   type DiceDesign,
   type DieKind,
   type DieShape,
   type Layer,
+  type Material,
   type NumberStyle,
   type Paint,
   type ShapeLayer,
@@ -214,20 +221,21 @@ export function shapePath(s: Pick<ShapeLayer, 'shape' | 'w' | 'h' | 'param'>): P
 
 const isOpenShape = (s: ShapeLayer['shape']) => s === 'line' || s === 'arc'
 
-function drawShape(g: Ctx, s: ShapeLayer, poly: P2[], heightPass: boolean) {
+/** ink — рисовать одним цветом (проходы-маски), null — своей краской */
+function drawShape(g: Ctx, s: ShapeLayer, poly: P2[], ink: string | null) {
   g.save()
   g.translate(s.x, s.y)
   g.rotate((s.rot * Math.PI) / 180)
   const path = shapePath(s)
   if (s.fill && !isOpenShape(s.shape)) {
-    g.fillStyle = heightPass ? '#000' : paintStyle(g, s.fill, poly)
+    g.fillStyle = ink ?? paintStyle(g, s.fill, poly)
     g.fill(path, 'evenodd')
   }
   if (s.stroke || isOpenShape(s.shape)) {
     g.lineWidth = s.stroke?.width ?? 0.06
     g.lineJoin = 'round'
     g.lineCap = 'round'
-    g.strokeStyle = heightPass ? '#000' : paintStyle(g, s.stroke?.paint ?? s.fill ?? { kind: 'solid', color: '#fff' }, poly)
+    g.strokeStyle = ink ?? paintStyle(g, s.stroke?.paint ?? s.fill ?? { kind: 'solid', color: '#fff' }, poly)
     g.stroke(path)
   }
   g.restore()
@@ -295,10 +303,10 @@ function addSegment(path: Path2D, a: SP, b: SP, ra: number, rb: number) {
   path.closePath()
 }
 
-export function drawStroke(g: Ctx, s: StrokeLayer, poly: P2[], heightPass: boolean, body?: Paint) {
+/** ink — весь мазок одним цветом (проходы-маски), null — краской кисти (ластик — краской корпуса body) */
+export function drawStroke(g: Ctx, s: StrokeLayer, poly: P2[], ink: string | null, body?: Paint) {
   const { brush, pts } = s
   if (pts.length === 0) return
-  const ink = heightPass ? (s.erase ? '#fff' : '#000') : null
   const style = ink ?? paintStyle(g, s.erase && body ? body : brush.paint, poly)
   const base = paintColor(brush.paint)
   // длина пути — для перехода во второй цвет
@@ -374,24 +382,43 @@ export function drawStroke(g: Ctx, s: StrokeLayer, poly: P2[], heightPass: boole
 
 /**
  * Проходы рисования: color — цвет; height — высота (гравировка тёмным по белому);
- * enamel — маска эмали для хрома: всё нарисованное поверх корпуса (слои, числа)
- * непрозрачным по прозрачному, ластик стирает.
+ * enamel — маска эмали для хрома: всё нарисованное поверх корпуса (слои и числа, кроме
+ * металла) непрозрачным по прозрачному, ластик стирает;
+ * metal / glow — слои и числа из этого материала своей краской, всё прочее поверх них
+ * вырезает их (по альфе — маска, по цвету — оттенок металла или цвет свечения).
  */
-export type FacePass = 'color' | 'height' | 'enamel'
+export type FacePass = 'color' | 'height' | 'enamel' | 'metal' | 'glow'
 
-function drawLayer(g: Ctx, layer: Layer, poly: P2[], pass: FacePass, body: Paint, frame?: WrapFrame) {
+/** Как слой или число рисуется в проходе: краской, одним цветом, вырезом или никак */
+type How = 'paint' | 'ink' | 'cut' | 'skip'
+function howIn(pass: FacePass, material: Material, erase: boolean, engrave: boolean): How {
+  switch (pass) {
+    case 'color':
+      return 'paint'
+    case 'height':
+      return engrave || erase ? 'ink' : 'skip'
+    case 'enamel':
+      return erase || material === 'metal' ? 'cut' : 'ink'
+    default:
+      return !erase && material === pass ? 'paint' : 'cut'
+  }
+}
+
+/** cut — ластик вырезает до прозрачности (картинка внутри хрусталя), а не возвращает корпус */
+function drawLayer(g: Ctx, layer: Layer, poly: P2[], pass: FacePass, body: Paint, frame?: WrapFrame, cut = false) {
   if (layer.hidden) return
-  const ink = pass !== 'color'
-  const erase = layer.t === 'stroke' && layer.erase
-  if (pass === 'height' && layer.mode !== 'engrave' && !erase) return
+  const erase = layer.t === 'stroke' && !!layer.erase
+  const how = howIn(pass, layer.material ?? 'paint', erase, layer.mode === 'engrave')
+  if (how === 'skip') return
+  const ink = how === 'paint' ? null : pass === 'height' && erase ? '#fff' : '#000'
   g.save()
   g.globalAlpha = layer.opacity
-  if (!ink && !erase) g.globalCompositeOperation = layer.blend
-  if (pass === 'enamel' && erase) g.globalCompositeOperation = 'destination-out'
+  if (pass === 'color' && !erase) g.globalCompositeOperation = layer.blend
+  if (how === 'cut' || (cut && erase)) g.globalCompositeOperation = 'destination-out'
   if (layer.t === 'shape') drawShape(g, layer, poly, ink)
   else if (layer.t === 'stroke') drawStroke(g, layer, poly, ink, body)
   else {
-    const style = ink ? '#000' : paintStyle(g, layer.paint, poly)
+    const style = ink ?? paintStyle(g, layer.paint, poly)
     g.fillStyle = style
     g.strokeStyle = style
     drawPattern(g, layer, poly, frame)
@@ -417,16 +444,23 @@ function glyphPaint(g: Ctx, paint: Paint, size: number, unit: number): string | 
   return grad
 }
 
-function drawLabel(g: Ctx, label: FaceLabel, style: NumberStyle, poly: P2[], k: number, die: DieKind, pass: FacePass, editor = false) {
-  if (pass === 'height' && !style.engrave) return
+/** word — своё слово вместо числа (DieDesign.labels): шрифтом набора, ужатое по ширине грани */
+function drawLabel(g: Ctx, label: FaceLabel, style: NumberStyle, poly: P2[], k: number, die: DieKind, pass: FacePass, editor = false, word?: string) {
+  const how = howIn(pass, style.material ?? 'paint', false, style.engrave)
+  if (how === 'skip') return
   const tens = die === 'd100'
   g.save()
   g.translate(label.x, label.y)
   g.scale(1, -1) // дальше y вниз, как у текста
   g.rotate(label.a)
+  if (how === 'cut') g.globalCompositeOperation = 'destination-out'
   const size = label.s * style.size
-  const color = pass !== 'color' ? '#000' : glyphPaint(g, style.paint, size, 1)
-  if (style.system === 'pips') {
+  const color = how !== 'paint' ? '#000' : glyphPaint(g, style.paint, size, 1)
+  const text = { how, pass, die }
+  if (word) {
+    g.fillStyle = color
+    drawText(g, word, style, size, k, poly, text, true)
+  } else if (style.system === 'pips') {
     const { pts, r } = pipLayout(label.text, tens)
     g.fillStyle = color
     for (const [x, y] of pts) {
@@ -439,16 +473,16 @@ function drawLabel(g: Ctx, label: FaceLabel, style: NumberStyle, poly: P2[], k: 
     if (strokes?.length) {
       g.scale(size, -size) // свои знаки нарисованы в координатах грани (y вверх)
       // цвет — текущий цвет чисел, а не тот, каким знак рисовали
-      for (const s of strokes) drawStroke(g, { ...s, brush: { ...s.brush, paint: style.paint } }, poly, pass !== 'color')
+      for (const s of strokes) drawStroke(g, { ...s, brush: { ...s.brush, paint: style.paint } }, poly, how === 'paint' ? null : '#000')
     } else {
       // ещё не нарисованный знак: на кубике — обычной цифрой, на столе — бледной подсказкой
       g.fillStyle = color
       if (editor) g.globalAlpha = 0.35
-      drawText(g, label.text, style, size, k, poly, pass)
+      drawText(g, label.text, style, size, k, poly, text)
     }
   } else {
     g.fillStyle = color
-    drawText(g, glyphText(style.system, label.text, tens) ?? label.text, style, size, k, poly, pass)
+    drawText(g, glyphText(style.system, label.text, tens) ?? label.text, style, size, k, poly, text)
     if (needsMark(style.system, label.text) && style.mark69) {
       g.fillRect(-0.3 * size, 0.5 * size, 0.6 * size, 0.08 * size)
     }
@@ -456,9 +490,13 @@ function drawLabel(g: Ctx, label: FaceLabel, style: NumberStyle, poly: P2[], k: 
   g.restore()
 }
 
-/** Текст в пикселях атласа: canvas плохо рисует шрифт меньше пикселя */
-function drawText(g: Ctx, text: string, style: NumberStyle, size: number, k: number, poly: P2[], pass: FacePass) {
-  const font = style.system === 'runes' ? diceFont('runic') : diceFont(style.font)
+/**
+ * Текст в пикселях атласа: canvas плохо рисует шрифт меньше пикселя.
+ * word — своё слово: всегда шрифтом набора и ужимается по ширине всей грани.
+ */
+function drawText(g: Ctx, text: string, style: NumberStyle, size: number, k: number, poly: P2[], at: { how: How; pass: FacePass; die: DieKind }, word = false) {
+  const { how, pass } = at
+  const font = style.system === 'runes' && !word ? diceFont('runic') : diceFont(style.font)
   const px = Math.max(4, size * 1.05 * (font.scale ?? 1) * k)
   g.save()
   g.scale(1 / k, 1 / k)
@@ -466,14 +504,15 @@ function drawText(g: Ctx, text: string, style: NumberStyle, size: number, k: num
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   // длинные подписи (римские, «100») сжимаются по ширине грани
-  const maxW = Math.min(bounds(poly).w * 0.8, 1.75 * Math.max(1, size)) * k
+  // слово — в пределах вписанного круга грани (единица — его радиус), у d4 — в своём углу
+  const maxW = (word ? (at.die === 'd4' ? 0.95 : 1.6) : Math.min(bounds(poly).w * 0.8, 1.75 * Math.max(1, size))) * k
   const w = g.measureText(text).width
   if (w > maxW) g.scale(maxW / w, maxW / w)
-  if (pass === 'color' && style.paint.kind !== 'solid') g.fillStyle = glyphPaint(g, style.paint, size, k)
-  // в карте высот обводки нет (гравируется только сам знак), в маске эмали она — тоже эмаль
+  if (how === 'paint' && style.paint.kind !== 'solid') g.fillStyle = glyphPaint(g, style.paint, size, k)
+  // в карте высот обводки нет (гравируется только сам знак), в масках она — часть числа
   if (style.outline && pass !== 'height') {
     g.lineWidth = style.outline.width * k
-    g.strokeStyle = pass === 'enamel' ? '#000' : style.outline.color
+    g.strokeStyle = how === 'paint' ? style.outline.color : '#000'
     g.lineJoin = 'round'
     g.strokeText(text, 0, px * 0.04)
   }
@@ -482,7 +521,7 @@ function drawText(g: Ctx, text: string, style: NumberStyle, size: number, k: num
 }
 
 export interface FaceDrawOpts {
-  /** что рисуем: цвет, высоту (гравировку) или маску эмали */
+  /** что рисуем: цвет, высоту (гравировку), маску эмали или маски материалов */
   pass: FacePass
   /** пикселей на единицу грани (для текста) */
   k: number
@@ -501,7 +540,10 @@ export function drawFace(g: Ctx, design: DiceDesign, die: DieKind, face: FaceLay
   g.clip()
   if (opts.pass === 'color') {
     g.fillStyle = paintStyle(g, bodyOf(design, die), poly)
+    // хрусталь: корпус полупрозрачный, слои и числа поверх — плотные
+    if (isGlassy(design.finish)) g.globalAlpha = glassBody(design)
     g.fillRect(-50, -50, 100, 100)
+    g.globalAlpha = 1
   } else if (opts.pass === 'height') {
     g.fillStyle = '#fff'
     g.fillRect(-50, -50, 100, 100)
@@ -515,8 +557,16 @@ export function drawFace(g: Ctx, design: DiceDesign, die: DieKind, face: FaceLay
   const blank = !!style.blankTop && die !== 'd4'
   const frame = blank && face.frame?.top ? { ...face.frame, top: { ...face.frame.top, blank: true } } : face.frame
   for (const layer of layers) drawLayer(g, layer, poly, opts.pass, body, frame)
-  if (!opts.noNumbers && !(blank && face.top)) {
-    for (const label of face.labels) drawLabel(g, label, style, poly, opts.k, die, opts.pass, opts.editor)
+  // свои слова: у d4 — по числу в каждом углу, у остальных — по значению грани
+  const words = design.dice[die].labels
+  const wordOf = (label: FaceLabel) => words?.[die === 'd4' ? label.text : String(face.value)]
+  if (!opts.noNumbers) {
+    for (const label of face.labels) {
+      const word = wordOf(label)
+      // крит без числа пуст, только если на нём нет своего слова
+      if (blank && face.top && !word) continue
+      drawLabel(g, label, style, poly, opts.k, die, opts.pass, opts.editor, word)
+    }
   }
   g.restore()
 }
@@ -539,20 +589,217 @@ export async function loadDesignFonts(design: DiceDesign): Promise<void> {
 
 export interface Atlas {
   color: HTMLCanvasElement
-  /** карта нормалей (если есть гравировка) */
+  /** карта нормалей (если есть гравировка, блёстки или матовое стекло) */
   normal: HTMLCanvasElement | null
   /**
-   * хром: карта отражения (specularTexture) — металл цветом корпуса/рёбер (им тонируется
-   * отражение), эмаль (слои и числа) — почти чёрная. В цветовой карте металл при этом затемнён:
-   * цвет металла даёт отражение, а не рассеянный свет.
+   * Карта материала (specularTexture): rgb — сила и цвет блика (им же тонируется отражение),
+   * alpha — доля отражения окружения. Металл — цветом своей краски, alpha 1; остальное — как
+   * корпус отделки (у хрома слои и числа — эмаль, почти не отражают). В цветовой карте металл
+   * затемнён: его цвет даёт отражение, а не рассеянный свет. Только у хрома и у дизайнов
+   * со слоями или числами из металла.
    */
   metal: HTMLCanvasElement | null
+  /** Карта свечения (emissiveTexture): светящиеся слои и числа своим цветом, остальное чёрное */
+  glow: HTMLCanvasElement | null
+}
+
+/** Есть ли в дизайне слои или числа из этого материала */
+export function usesMaterial(design: DiceDesign, material: Material): boolean {
+  const any = (ls: Layer[]) => ls.some((l) => l.material === material && !l.hidden)
+  if (design.numbers.material === material || any(design.layers)) return true
+  return Object.values(design.dice).some((d) => d.numbers?.material === material || any(d.layers) || Object.values(d.faces).some(any))
 }
 
 /** Доля рассеянного света у хрома: остальное — отражение */
 const CHROME_DIFFUSE = 0.12
+/** Рассеянный свет металлических слоёв на других отделках */
+const METAL_DIFFUSE = 0.45
+/** Рассеянный свет под свечением: цвет даёт само свечение, иначе на свету оно выгорает в белое */
+const GLOW_DIFFUSE = 0.45
 /** Отражение эмали (слоёв и чисел на хроме): чуть-чуть, как у глянцевой краски */
 const ENAMEL_SHINE = '#262626'
+
+/* ---------- хрусталь: картинка внутри ---------- */
+
+/**
+ * Прозрачность корпуса и рёбер хрусталя (альфа атласа): чем чище хрусталь, тем меньше краски
+ * в корпусе. Остальное — блики и отражения по краям (Френель, theme.ts): так стекло и выглядит.
+ */
+const glassBody = (d: DiceDesign) => (d.finish === 'frost' ? 0.3 : 0.03) + (1 - (d.clarity ?? CLARITY_DEFAULT)) * 0.5
+const glassEdge = (d: DiceDesign) => Math.min(1, glassBody(d) * 1.6 + 0.12)
+
+type Rect = [number, number, number, number]
+
+/**
+ * Клетка атласа под картинку внутри хрусталя: свободный квадрат 2×2 клетки (не занятый
+ * гранями кубиков этого набора и клеткой рёбер). Одна и та же для атласа и для модели (withCore).
+ */
+export function coreCell(models: Models, design: DiceDesign): Rect {
+  const { cell, grid, blank } = models.solid.vantageLayout.atlas
+  const used = new Set<string>()
+  const mark = ([x, y, w, h]: number[]) => {
+    for (let cx = Math.floor(x / cell); cx < Math.ceil((x + w) / cell); cx++)
+      for (let cy = Math.floor(y / cell); cy < Math.ceil((y + h) / cell); cy++) used.add(`${cx},${cy}`)
+  }
+  mark(blank)
+  for (const die of DIE_KINDS) for (const f of layoutOf(models, die, design.dice[die].shape).faces) mark(f.rect)
+  const free = (cx: number, cy: number) => !used.has(`${cx},${cy}`)
+  for (let cy = grid - 2; cy >= 0; cy--)
+    for (let cx = grid - 2; cx >= 0; cx--) if (free(cx, cy) && free(cx + 1, cy) && free(cx, cy + 1) && free(cx + 1, cy + 1)) return [cx * cell, cy * cell, cell * 2, cell * 2]
+  for (let cy = grid - 1; cy >= 0; cy--) for (let cx = grid - 1; cx >= 0; cx--) if (free(cx, cy)) return [cx * cell, cy * cell, cell, cell]
+  return [0, 0, cell, cell]
+}
+
+const rgba = (hex: string, a: number) => {
+  const m = /^#?([0-9a-f]{6})/i.exec(hex)
+  const n = m ? parseInt(m[1], 16) : 0xffb347
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`
+}
+
+/** Квадрат картинки внутри: рисунок занимает ±1, клетка атласа — ±CORE_EXTENT */
+const CORE_SQUARE: P2[] = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+]
+export const CORE_EXTENT = 1.1
+
+/**
+ * Картинка внутри: свечение и слои (координаты как у грани, контекст уже в них).
+ * Ластик вырезает до прозрачности. Рисует и атлас, и холст редактора.
+ */
+export function paintCore(g: Ctx, design: DiceDesign) {
+  const core = design.core
+  if (!core) return
+  if (core.glow) {
+    const glow = g.createRadialGradient(0, 0, 0, 0, 0, 1.08)
+    glow.addColorStop(0, rgba(core.glow, 0.75))
+    glow.addColorStop(0.45, rgba(core.glow, 0.32))
+    glow.addColorStop(1, rgba(core.glow, 0))
+    g.fillStyle = glow
+    g.fillRect(-CORE_EXTENT, -CORE_EXTENT, CORE_EXTENT * 2, CORE_EXTENT * 2)
+  }
+  for (const layer of core.layers) drawLayer(g, layer, CORE_SQUARE, 'color', design.body, undefined, true)
+}
+
+/** Картинка внутри в клетке атласа */
+function drawCore(g: Ctx, design: DiceDesign, [x, y, w, h]: Rect) {
+  if (!design.core) return
+  g.save()
+  g.beginPath()
+  g.rect(x, y, w, h)
+  g.clip()
+  g.clearRect(x, y, w, h)
+  g.translate(x + w / 2, y + h / 2)
+  const k = w / 2 / CORE_EXTENT
+  g.scale(k, -k)
+  paintCore(g, design)
+  g.restore()
+}
+
+/**
+ * Пластинка картинки у кубика: половина клетки рисунка (±CORE_EXTENT) в единицах модели и радиус
+ * круга. Круг вписан в шар внутри кубика — ни под каким углом не выступает из граней.
+ */
+export function coreDisc(models: Models, design: DiceDesign, die: DieKind) {
+  const faces = layoutOf(models, die, design.dice[die].shape).faces
+  const top = faces.find((f) => f.top) ?? faces.reduce((a, b) => (b.value > a.value ? b : a), faces[0])
+  const fr = top?.frame
+  if (!fr || !design.core) return null
+  const half = design.core.size * Math.hypot(...fr.o) * 0.95
+  // вписанный шар: ближайшая к центру плоскость грани (скругление рёбер его не меняет)
+  const inner = Math.min(...faces.map((f) => (f.frame ? Math.abs(f.frame.n[0] * f.frame.o[0] + f.frame.n[1] * f.frame.o[1] + f.frame.n[2] * f.frame.o[2]) : Infinity)))
+  return { top, half, radius: Math.min(half, inner * 0.94) }
+}
+
+export interface MeshData {
+  positions: number[]
+  normals: number[]
+  uvs: number[]
+  indices: number[]
+}
+
+/** Сколько сторон у круглой пластинки картинки */
+const CORE_SIDES = 32
+
+/**
+ * Модель хрустального кубика с картинкой внутри: в центре — круглая двусторонняя пластинка.
+ * Круг вписан в шар внутри кубика, поэтому ни под каким углом не выступает из граней.
+ * facing 'top' — пластинка параллельна старшей грани, верх картинки — как у числа этой грани;
+ * 'camera' — в модели только смещения вершин, к зрителю её поворачивает шейдер (theme.ts → CORE_VERTEX).
+ * Вершины пластинки помечены сдвигом u на 2 ('top') или 4 ('camera'): по нему шейдер берёт её
+ * прозрачность только из рисунка. Текстура — coreCell атласа.
+ * Пластинка идёт в модели первой: дальние грани рисуются в отдельном проходе раньше неё,
+ * ближние — после, и картинка оказывается между ними. coreTris — сколько треугольников добавлено
+ * (грани кубика сдвигаются на столько же — это нужно знать щелчку по грани).
+ */
+export function withCore<T extends MeshData>(json: T, models: Models, design: DiceDesign, die: DieKind): { mesh: T; coreTris: number } {
+  if (!isGlassy(design.finish) || !design.core) return { mesh: json, coreTris: 0 }
+  const disc = coreDisc(models, design, die)
+  const fr = disc?.top.frame
+  if (!disc || !fr) return { mesh: json, coreTris: 0 }
+  const { top, half, radius } = disc
+  const camera = design.core.facing === 'camera'
+  const a = top.labels.length === 1 ? top.labels[0].a : 0
+  const R = camera ? [1, 0, 0] : fr.r.map((v, i) => v * Math.cos(a) - fr.u[i] * Math.sin(a))
+  const U = camera ? [0, 1, 0] : fr.r.map((v, i) => v * Math.sin(a) + fr.u[i] * Math.cos(a))
+  const N = camera ? [0, 0, -1] : fr.n
+  const [cx, cy, cw, ch] = coreCell(models, design)
+  const size = models.solid.vantageLayout.atlas.size
+  const mark = camera ? 4 : 2
+  // текстура перевёрнута по высоте (invertY): v = 1 − y / размер
+  const vert = (sx: number, sy: number) => ({
+    p: [0, 1, 2].map((i) => R[i] * sx + U[i] * sy),
+    uv: [(cx + (0.5 + sx / half / 2) * cw) / size + mark, 1 - (cy + (0.5 - sy / half / 2) * ch) / size],
+  })
+  const q = [vert(0, 0)]
+  for (let k = 0; k < CORE_SIDES; k++) {
+    const t = (k / CORE_SIDES) * Math.PI * 2
+    q.push(vert(Math.cos(t) * radius, Math.sin(t) * radius))
+  }
+  // обход треугольников — как у граней самой модели (лицевая сторона смотрит наружу)
+  const P = json.positions
+  const [i0, i1, i2] = json.indices
+  const sub = (j: number, k: number) => [0, 1, 2].map((t) => P[j * 3 + t] - P[k * 3 + t])
+  const cr = (u: number[], v: number[]) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+  const dot = (u: number[], v: number[]) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2]
+  const nModel = [json.normals[i0 * 3], json.normals[i0 * 3 + 1], json.normals[i0 * 3 + 2]]
+  const sModel = Math.sign(dot(cr(sub(i1, i0), sub(i2, i0)), nModel)) || 1
+  const qv = (j: number) => [0, 1, 2].map((t) => q[j].p[t] - q[0].p[t])
+  const sQuad = Math.sign(dot(cr(qv(1), qv(2)), N)) || 1
+  const tris: number[] = []
+  for (let k = 1; k <= CORE_SIDES; k++) {
+    const n = (k % CORE_SIDES) + 1
+    tris.push(...(sQuad === sModel ? [0, k, n] : [0, n, k]))
+  }
+  const count = q.length
+  const mesh = {
+    ...json,
+    positions: [...q.flatMap((c) => c.p), ...json.positions],
+    normals: [...q.flatMap(() => [N[0], N[1], N[2]]), ...json.normals],
+    uvs: [...q.flatMap((c) => c.uv), ...json.uvs],
+    indices: [...tris, ...json.indices.map((i) => i + count)],
+  }
+  return { mesh, coreTris: CORE_SIDES }
+}
+
+/**
+ * Модель кубика по дизайну: скругление рёбер (у полых форм его нет) и картинка внутри хрусталя.
+ * Треугольники граней сдвинуты на coreTris (пластинка идёт первой).
+ */
+export function dieMesh<T extends MeshData>(json: T, models: Models, design: DiceDesign, die: DieKind): { mesh: T; coreTris: number } {
+  const hollow = design.dice[die].shape === 'hollow'
+  const shaped = hollow ? json : withEdges(json, design.bevel)
+  const core = withCore(shaped, models, design, die)
+  if (hollow || !isGlassy(design.finish) || !design.shards?.count) return core
+  // осколки — перед пластинкой картинки: обе вещи внутри, грани рисуются после них
+  const faces = layoutOf(models, die, design.dice[die].shape).faces
+  const planes = faces.flatMap((f) => (f.frame ? [{ n: f.frame.n, d: f.frame.n[0] * f.frame.o[0] + f.frame.n[1] * f.frame.o[1] + f.frame.n[2] * f.frame.o[2] }] : []))
+  const inner = Math.min(...planes.map((p) => Math.abs(p.d)))
+  const sh = prependShards(core.mesh, planes, inner, design.shards)
+  return { mesh: sh.mesh, coreTris: core.coreTris + sh.tris }
+}
 
 /**
  * Весь атлас набора: грани всех кубиков в их ячейках.
@@ -566,22 +813,31 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
   const size = info.size * S
   const color = document.createElement('canvas')
   color.width = color.height = size
-  const g = color.getContext('2d')
+  const g = color.getContext('2d', { willReadFrequently: design.finish === 'glitter' })
   if (!g) throw new Error('canvas')
   const engraved = hasEngraving(design)
   const chrome = design.finish === 'chrome'
-  const enamel = chrome ? document.createElement('canvas') : null
-  const e = enamel?.getContext('2d') ?? null
-  if (enamel) enamel.width = enamel.height = size
-  const height = engraved ? document.createElement('canvas') : null
-  const h = height?.getContext('2d', { willReadFrequently: true }) ?? null
-  if (height) height.width = height.height = size
+  const glassy = isGlassy(design.finish)
+  const layer = (on: boolean) => {
+    if (!on) return [null, null] as const
+    const c = document.createElement('canvas')
+    c.width = c.height = size
+    return [c, c.getContext('2d', { willReadFrequently: true })] as const
+  }
+  const [enamel, e] = layer(chrome)
+  // металл у хрома и так металл: эмаль его не закрывает
+  const [metalMask, mm] = layer(!chrome && usesMaterial(design, 'metal'))
+  const [glowMask, gm] = layer(usesMaterial(design, 'glow'))
+  const [height, h] = layer(engraved)
   if (h) ((h.fillStyle = '#fff'), h.fillRect(0, 0, size, size))
 
   // пустая ячейка — скосы рёбер и концы кристаллов: цвет рёбер
   const [bx, by, bw, bh] = info.blank.map((v) => v * S)
   g.fillStyle = design.edge
+  if (glassy) g.globalAlpha = glassEdge(design)
   g.fillRect(bx, by, bw, bh)
+  g.globalAlpha = 1
+  if (glassy && design.core) drawCore(g, design, coreCell(models, design).map((v) => v * S) as Rect)
   for (const die of Object.keys(design.dice) as DieKind[]) {
     if (only && !only.includes(die)) continue
     const layout = layoutOf(models, die, design.dice[die].shape)
@@ -596,6 +852,8 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
         [g, 'color'],
         [h, 'height'],
         [e, 'enamel'],
+        [mm, 'metal'],
+        [gm, 'glow'],
       ] as const) {
         if (!ctx) continue
         ctx.save()
@@ -626,33 +884,125 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
       soft = bg
     }
   }
+  /** Затемнить цветовую карту там, где маска (по её альфе): оставить долю keep */
+  const dimUnder = (mask: HTMLCanvasElement, keep: number, invert = false) => {
+    const dim = document.createElement('canvas')
+    dim.width = dim.height = size
+    const dg = dim.getContext('2d')
+    if (!dg) return
+    dg.fillStyle = `rgba(0,0,0,${1 - keep})`
+    dg.fillRect(0, 0, size, size)
+    dg.globalCompositeOperation = invert ? 'destination-out' : 'destination-in'
+    dg.drawImage(mask, 0, 0)
+    g.drawImage(dim, 0, 0)
+  }
   let metal: HTMLCanvasElement | null = null
-  if (enamel) {
-    // отражение: цвет металла там, где нет эмали; под эмалью — почти чёрное
+  if (enamel || metalMask) {
     metal = document.createElement('canvas')
     metal.width = metal.height = size
     const m = metal.getContext('2d')
-    if (m) {
+    if (m && enamel) {
+      // хром: отражение цвета металла там, где нет эмали; под эмалью — почти чёрное
       m.drawImage(color, 0, 0)
       m.globalCompositeOperation = 'destination-out'
       m.drawImage(enamel, 0, 0)
       m.globalCompositeOperation = 'destination-over'
       m.fillStyle = ENAMEL_SHINE
       m.fillRect(0, 0, size, size)
+    } else if (m && metalMask) {
+      // корпус — блик и отражение своей отделки, металл — своей краской и полным отражением
+      const f = FINISH[design.finish]
+      const spec = Math.round(f.specular * 255)
+      m.fillStyle = `rgba(${spec},${spec},${spec},${Math.min(1, f.reflection / Math.max(f.specular, 0.01))})`
+      m.fillRect(0, 0, size, size)
+      m.drawImage(metalMask, 0, 0)
     }
     // рассеянный цвет металла приглушаем, эмаль оставляем как есть
-    const dim = document.createElement('canvas')
-    dim.width = dim.height = size
-    const dg = dim.getContext('2d')
-    if (dg) {
-      dg.fillStyle = `rgba(0,0,0,${1 - CHROME_DIFFUSE})`
-      dg.fillRect(0, 0, size, size)
-      dg.globalCompositeOperation = 'destination-out'
-      dg.drawImage(enamel, 0, 0)
-      g.drawImage(dim, 0, 0)
+    if (enamel) dimUnder(enamel, CHROME_DIFFUSE, true)
+    if (metalMask) dimUnder(metalMask, METAL_DIFFUSE)
+  }
+  let glow: HTMLCanvasElement | null = null
+  if (glowMask) {
+    dimUnder(glowMask, GLOW_DIFFUSE)
+    // свечение берёт только цвет: полупрозрачное (края, слабый слой) — по чёрному, иначе вспыхнет целиком
+    glow = document.createElement('canvas')
+    glow.width = glow.height = size
+    const gg = glow.getContext('2d')
+    if (gg) {
+      gg.fillStyle = '#000'
+      gg.fillRect(0, 0, size, size)
+      gg.drawImage(glowMask, 0, 0)
     }
   }
-  return { color, normal: height && soft ? normalMap(soft, size) : null, metal }
+  const grain = design.finish === 'glitter' || design.finish === 'frost' ? design.finish : null
+  let normal = height && soft ? normalMap(soft, size) : null
+  if (grain) normal = grainNormals(normal, size, grain, S, g)
+  return { color, normal, metal, glow }
+}
+
+/**
+ * Зерно на поверхности поверх карты нормалей (или плоской): блёстки — редкие крупинки
+ * с сильным случайным наклоном (вспыхивают узким бликом, каждая под своим углом), в цвете
+ * они чуть светлее; матовое стекло — мелкая частая рябь, рассеивает блик и отражение.
+ */
+function grainNormals(base: HTMLCanvasElement | null, size: number, kind: 'glitter' | 'frost', S: number, color: Ctx): HTMLCanvasElement {
+  const out = document.createElement('canvas')
+  out.width = out.height = size
+  const o = out.getContext('2d', { willReadFrequently: true })
+  if (!o) return out
+  if (base) o.drawImage(base, 0, 0)
+  else {
+    o.fillStyle = 'rgb(128,128,255)'
+    o.fillRect(0, 0, size, size)
+  }
+  const img = o.getImageData(0, 0, size, size)
+  const d = img.data
+  const rand = rng(kind === 'glitter' ? 70707 : 31313)
+  const put = (i: number, nx: number, ny: number) => {
+    const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny))
+    // смешать с тем, что было (гравировка не пропадает)
+    const bx = d[i] / 127.5 - 1
+    const by = d[i + 1] / 127.5 - 1
+    const bz = d[i + 2] / 127.5 - 1
+    let x = bx + nx
+    let y = by + ny
+    let z = bz * nz
+    const l = Math.hypot(x, y, z) || 1
+    x /= l
+    y /= l
+    z /= l
+    d[i] = (x * 0.5 + 0.5) * 255
+    d[i + 1] = (y * 0.5 + 0.5) * 255
+    d[i + 2] = (z * 0.5 + 0.5) * 255
+  }
+  if (kind === 'frost') {
+    for (let i = 0; i < d.length; i += 4) put(i, (rand() - 0.5) * 0.35, (rand() - 0.5) * 0.35)
+  } else {
+    // крупинка — квадратик 2×2 (на полке вдвое крупнее), одна нормаль на всю крупинку
+    const px = Math.max(2, Math.round(2 * S))
+    const count = Math.round((size * size) / (px * px) / 7)
+    const col = color.getImageData(0, 0, size, size)
+    const c = col.data
+    for (let n = 0; n < count; n++) {
+      const x0 = Math.floor(rand() * (size - px))
+      const y0 = Math.floor(rand() * (size - px))
+      const a = rand() * Math.PI * 2
+      const t = 0.25 + rand() * 0.55
+      const nx = Math.cos(a) * t
+      const ny = Math.sin(a) * t
+      // каждая десятая крупинка заметна и без блика: чуть светлее корпуса
+      const lift = n % 10 === 0 ? 0.18 : 0
+      for (let yy = 0; yy < px; yy++)
+        for (let xx = 0; xx < px; xx++) {
+          const i = ((y0 + yy) * size + x0 + xx) * 4
+          put(i, nx, ny)
+          if (lift) for (let k = 0; k < 3; k++) c[i + k] += (255 - c[i + k]) * lift
+        }
+    }
+    color.putImageData(col, 0, 0)
+  }
+  o.putImageData(img, 0, 0)
+  return out
 }
 
 /** Карта нормалей из карты высот (Собель) */
