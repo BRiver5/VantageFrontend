@@ -184,9 +184,31 @@ export interface RollOpts {
   starts: string
   /** «ещё похожих на это» */
   like: string
+  /** выдуманные имена латиницей */
+  latin: boolean
 }
 
-export const DEFAULT_OPTS: RollOpts = { gender: 'any', family: true, length: 'any', starts: '', like: '' }
+export const DEFAULT_OPTS: RollOpts = { gender: 'any', family: true, length: 'any', starts: '', like: '', latin: false }
+
+const LATIN_KEY = 'vtt.namegen.latin'
+
+/** Латиница запоминается: кто пишет имена латиницей, хочет её во всех генераторах */
+function readLatin(): boolean {
+  try {
+    return localStorage.getItem(LATIN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeLatin(on: boolean) {
+  try {
+    if (on) localStorage.setItem(LATIN_KEY, '1')
+    else localStorage.removeItem(LATIN_KEY)
+  } catch {
+    /* приватный режим — просто не запомним */
+  }
+}
 
 export interface NameBatch {
   items: Generated[]
@@ -200,7 +222,7 @@ export interface NameBatch {
  * местах), смена настроек — тоже. Прошлые списки уходят в историю.
  */
 export function useNameRoll(genId: string | null, initial: Partial<RollOpts> = {}) {
-  const [opts, setOpts] = useState<RollOpts>({ ...DEFAULT_OPTS, ...initial })
+  const [opts, setOpts] = useState<RollOpts>({ ...DEFAULT_OPTS, latin: readLatin(), ...initial })
   const [pinned, setPinned] = useState<string[]>([])
   const [batch, setBatch] = useState<NameBatch | null>(null)
   const [busy, setBusy] = useState(false)
@@ -404,6 +426,23 @@ export function NameFilters({ roll }: { roll: NameRoll }) {
         )}
       </label>
     </>
+  )
+}
+
+/** Галочка «Латиницей» — у генераторов, которые выдумывают имена */
+export function LatinCheck({ roll }: { roll: NameRoll }) {
+  return (
+    <label className="gen-check" title="Выдуманные имена латиницей: Skiatrax вместо Скиатракс. Титулы и прозвища остаются русскими">
+      <input
+        type="checkbox"
+        checked={roll.opts.latin}
+        onChange={(e) => {
+          writeLatin(e.target.checked)
+          roll.change({ latin: e.target.checked })
+        }}
+      />
+      Латиницей
+    </label>
   )
 }
 

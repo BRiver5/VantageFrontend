@@ -62,7 +62,9 @@ import {
   type NamegenCategory,
   type SetMeta,
   type ThemeMeta,
+  type VariantSet,
 } from '../api/namegen'
+import { countLabel } from '../lib/plural'
 import {
   BATCH_SIZE,
   CopiedNote,
@@ -70,6 +72,7 @@ import {
   GENDERS,
   HistoryList,
   HotkeysNote,
+  LatinCheck,
   NameFilters,
   NameRows,
   Seg,
@@ -85,7 +88,7 @@ import {
   type RollOpts,
 } from './generators/kit'
 import { GoodsList } from './generators/GoodsList'
-import { GenBackdrop } from './generators/GenBackdrop'
+import { BannerArt, useBannerArt } from './generators/GenBackdrop'
 import type { LengthChoice } from '../api/namegen'
 
 type Preset = SetMeta & { icon: LucideIcon }
@@ -94,6 +97,40 @@ const SET_ICONS: Record<string, LucideIcon> = { npc: UserRound, tavern: Beer, sh
 
 /** Готовые наборы со своей страницей — сервер присылает их в каталоге */
 const presetsOf = (catalog: NamegenCatalog | null): Preset[] => (catalog?.sets ?? []).map((s) => ({ ...s, icon: SET_ICONS[s.id] ?? Sparkles }))
+
+/* ---------- варианты одного генератора ---------- */
+
+interface Variants {
+  setOf: (g: GeneratorMeta) => VariantSet | undefined
+  /** не главный в своём наборе: в каталоге отдельной карточкой не показывается */
+  hidden: (g: GeneratorMeta) => boolean
+  /** генераторы, которые видны карточками */
+  visible: GeneratorMeta[]
+}
+
+const variantsCache = new WeakMap<NamegenCatalog, Variants>()
+
+/** Окрасы драконов, ветви эльфов и т. п.: в каталоге — одна карточка, на странице генератора — переключатель */
+function variantsOf(catalog: NamegenCatalog): Variants {
+  const hit = variantsCache.get(catalog)
+  if (hit) return hit
+  const sets = new Map((catalog.variants ?? []).map((v) => [v.id, v]))
+  const setOf = (g: GeneratorMeta) => (g.variant_of ? sets.get(g.variant_of) : undefined)
+  const hidden = (g: GeneratorMeta) => {
+    const v = setOf(g)
+    return !!v && v.members[0]?.id !== g.id
+  }
+  const out = { setOf, hidden, visible: catalog.generators.filter((g) => !hidden(g)) }
+  variantsCache.set(catalog, out)
+  return out
+}
+
+/** Как показать генератор карточкой: главный в наборе — под именем набора и с числом вариантов */
+function cardOf(catalog: NamegenCatalog, g: GeneratorMeta): { title: string; description: string; kicker?: string } {
+  const v = variantsOf(catalog).setOf(g)
+  if (!v || v.members[0]?.id !== g.id) return { title: g.title, description: g.description }
+  return { title: v.title, description: v.description || g.description, kicker: `${v.label}: ${countLabel(v.members.length, ['вариант', 'варианта', 'вариантов'])}` }
+}
 
 /* ---------- избранное и недавние ---------- */
 
@@ -202,7 +239,9 @@ export default function GeneratorsPage() {
 
   useEffect(() => {
     if (genId) rememberRecent(genId)
-    window.scrollTo({ top: 0 })
+    // переключение варианта (окрас дракона) остаётся на месте — это та же страница
+    if (!(location.state as { keepScroll?: boolean } | null)?.keepScroll) window.scrollTo({ top: 0 })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [genId])
 
   // поиск — в верхней панели, общей для каталога и страницы генератора
@@ -231,11 +270,10 @@ export default function GeneratorsPage() {
 
   return (
     <section className="it-page gen-page">
-      <GenBackdrop keys={[genId, cat, 'hub']} />
       {catalog.state === 'ok' && <GenNav catalog={catalog.data} cat={cat} favs={fav.favs} query={query} onQuery={onQuery} />}
       {preset ? (
         <div className="gen-view">
-          <ViewHead title={preset.title} kicker="Готовый набор" id={preset.id} fav={fav} />
+          <ViewHead title={preset.title} kicker="Готовый набор" id={preset.id} fav={fav} artKeys={[preset.id, 'hub']} />
           <SetGen key={preset.id} meta={preset} themes={catalog.state === 'ok' ? catalog.data.themes : []} />
         </div>
       ) : catalog.state === 'loading' ? (
@@ -268,10 +306,12 @@ interface Crumb {
   to: string
 }
 
-function ViewHead({ title, kicker, id, fav, description, crumbs = [] }: { title: string; kicker?: string; id: string; fav: Fav; description?: string; crumbs?: Crumb[] }) {
+function ViewHead({ title, kicker, id, fav, description, crumbs = [], artKeys = [] }: { title: string; kicker?: string; id: string; fav: Fav; description?: string; crumbs?: Crumb[]; artKeys?: (string | null | undefined)[] }) {
   const on = fav.isFav(id)
+  const art = useBannerArt(artKeys)
   return (
-    <header className="gen-view-head">
+    <header className={`gen-view-head${art ? ' gen-has-art' : ''}`}>
+      <BannerArt art={art} />
       <nav className="gen-crumbs" aria-label="Путь">
         <Link to={HUB} className="gen-back">
           <ArrowLeft aria-hidden="true" /> Генераторы
@@ -361,13 +401,15 @@ interface TreeSection {
 /** Разделы → категории → подгруппы в порядке каталога; неизвестная категория попадает в последний раздел */
 function useTree(catalog: NamegenCatalog): TreeSection[] {
   return useMemo(() => {
+    // считаются карточки: варианты одного генератора (окрасы драконов) — одна
+    const { visible } = variantsOf(catalog)
     const cats = catalog.categories
-      .filter((c) => c.count)
       .map((c): TreeCat => {
         const counts = new Map<string, number>()
-        for (const g of catalog.generators) if (g.category === c.id) counts.set(g.group, (counts.get(g.group) ?? 0) + 1)
-        return { ...c, groups: [...counts].map(([title, count]) => ({ title, count })) }
+        for (const g of visible) if (g.category === c.id) counts.set(g.group, (counts.get(g.group) ?? 0) + 1)
+        return { ...c, count: [...counts.values()].reduce((n, x) => n + x, 0), groups: [...counts].map(([title, count]) => ({ title, count })) }
       })
+      .filter((c) => c.count)
     const known = new Set(SECTIONS.flatMap((s) => s.cats))
     const rest = cats.filter((c) => !known.has(c.id))
     return SECTIONS.map((s, i) => {
@@ -538,7 +580,7 @@ function GenNav({ catalog, cat, favs, query, onQuery }: { catalog: NamegenCatalo
         <Link to={HUB} className={`gen-nav-home${!cat && location.pathname === HUB ? ' is-on' : ''}`} title="Обзор всех разделов">
           <LayoutGrid aria-hidden="true" />
           <span className="gold-text">Генераторы</span>
-          <small>{catalog.generators.length.toLocaleString('ru-RU')}</small>
+          <small>{variantsOf(catalog).visible.length.toLocaleString('ru-RU')}</small>
         </Link>
         <NavPeek
           to={hubUrl('favs')}
@@ -654,10 +696,27 @@ function Hub({ fav, catalog, query, onQuery }: { fav: Fav; catalog: NamegenCatal
   if (searching) {
     // порядок — как прислал сервер: самые похожие первыми
     const byId = new Map(catalog.generators.map((g) => [g.id, g]))
-    const list = (found ?? []).map((id) => byId.get(id)).filter((g): g is GeneratorMeta => !!g)
+    // из набора вариантов — одна карточка: та, что нашлась лучше всех («красный дракон» → красный)
+    const { setOf } = variantsOf(catalog)
+    const takenSets = new Set<string>()
+    const list = (found ?? [])
+      .map((id) => byId.get(id))
+      .filter((g): g is GeneratorMeta => {
+        if (!g) return false
+        const v = setOf(g)
+        if (!v) return true
+        if (takenSets.has(v.id)) return false
+        takenSets.add(v.id)
+        return true
+      })
     const where = (g: GeneratorMeta) => {
       const c = cats.find((x) => x.id === g.category)
       return [c?.label ?? g.category, g.group].filter(Boolean).join(' · ')
+    }
+    const searchCard = (g: GeneratorMeta) => {
+      const v = setOf(g)
+      const m = v?.members.find((x) => x.id === g.id)
+      return v && m ? { title: v.title, kicker: `${where(g)} · ${v.label}: ${m.label.toLowerCase()}` } : { title: g.title, kicker: where(g) }
     }
     return (
       <div className={`gen-body${busy ? ' is-busy' : ''}`}>
@@ -672,7 +731,7 @@ function Hub({ fav, catalog, query, onQuery }: { fav: Fav; catalog: NamegenCatal
         ) : list.length ? (
           <div className="gen-grid">
             {list.map((d) => (
-              <GenCard key={d.id} id={d.id} title={d.title} description={d.description} kicker={where(d)} fav={fav} />
+              <GenCard key={d.id} id={d.id} {...searchCard(d)} description={d.description} fav={fav} />
             ))}
           </div>
         ) : (
@@ -746,16 +805,18 @@ function Shelves({ list, cats, fav, empty }: { list: GeneratorMeta[]; cats: Tree
 /** Категория: шапка, вкладки подгрупп и карточки-«пробники» выбранной подгруппы — всё на одном экране */
 function CategoryView({ cat, catalog, group, fav, section }: { cat: TreeCat; catalog: NamegenCatalog; group: string | null; fav: Fav; section?: TreeSection }) {
   const current = cat.groups.find((g) => g.title === group) ?? cat.groups[0]
-  const items = catalog.generators.filter((g) => g.category === cat.id && g.group === current?.title)
+  const items = variantsOf(catalog).visible.filter((g) => g.category === cat.id && g.group === current?.title)
   // «Бросить все»: новый номер — каждая карточка подгруппы берёт свежие примеры; в другой подгруппе счёт с нуля
   const groupKey = `${cat.id}:${current?.title ?? ''}`
   const [tick, setTick] = useState({ key: '', n: 0 })
   const rollAll = () => setTick((t) => ({ key: groupKey, n: t.key === groupKey ? t.n + 1 : 1 }))
   const rollTick = tick.key === groupKey ? tick.n : 0
   useRollHotkeys({ roll: rollAll, row: () => undefined })
+  const art = useBannerArt([cat.id, 'hub'])
   return (
     <div className="gen-body">
-      <header className="gen-cat-head">
+      <header className={`gen-cat-head${art ? ' gen-has-art' : ''}`}>
+        <BannerArt art={art} />
         <span className="gen-cat-icon">
           <CatIcon id={cat.id} />
         </span>
@@ -801,7 +862,7 @@ function CategoryView({ cat, catalog, group, fav, section }: { cat: TreeCat; cat
       </div>
       <div className="gen-grid">
         {items.map((d) => (
-          <GenCard key={d.id} id={d.id} title={d.title} description={d.description} fav={fav} rollTick={rollTick} />
+          <GenCard key={d.id} id={d.id} {...cardOf(catalog, d)} fav={fav} rollTick={rollTick} />
         ))}
       </div>
     </div>
@@ -812,9 +873,11 @@ function CategoryView({ cat, catalog, group, fav, section }: { cat: TreeCat; cat
  *  поэтому страница не растёт, сколько бы пользователь ни сохранил */
 function Overview({ tree, catalog }: { tree: TreeSection[]; catalog: NamegenCatalog }) {
   const presets = presetsOf(catalog)
+  const art = useBannerArt(['hub'])
   return (
     <div className="gen-body">
-      <nav className="gen-preset-strip" aria-label="Готовые наборы">
+      <nav className={`gen-preset-strip${art ? ' gen-has-art' : ''}`} aria-label="Готовые наборы">
+        <BannerArt art={art} />
         <span className="gen-preset-strip-title">
           <Sparkles aria-hidden="true" /> Готовые наборы
         </span>
@@ -880,8 +943,9 @@ const SAMPLE_COUNT = 3
 
 /** «Травы: «Забудь-трава», «Ведьмин корень».» → короткая подсказка и примеры из описания */
 function splitDescription(d: string): { hint: string; examples: string[] } {
-  const examples = [...d.matchAll(/«([^«»]+)»/g)].map((m) => m[1].trim()).filter(Boolean)
+  // примеры — только в кавычках после двоеточия: «…с дворянским «фон»» — не пример имени, а пояснение
   const colon = d.indexOf(':')
+  const examples = colon > 0 ? [...d.slice(colon).matchAll(/«([^«»]+)»/g)].map((m) => m[1].trim()).filter(Boolean) : []
   const hint = examples.length && colon > 0 ? d.slice(0, colon) : d.replace(/[.;]\s*$/, '')
   return { hint, examples: examples.slice(0, SAMPLE_COUNT) }
 }
@@ -996,7 +1060,7 @@ function GenCard({ id, title, description, kicker, fav, rollTick = 0, samples = 
 
 const LENGTH_KEYS: LengthChoice[] = ['any', 'short', 'medium', 'long']
 
-/** Настройки и зерно из ссылки «Поделиться»: ?seed=…&gender=…&len=…&starts=…&like=…&family=0 */
+/** Настройки и зерно из ссылки «Поделиться»: ?seed=…&gender=…&len=…&starts=…&like=…&family=0&latin=1 */
 function optsFromLink(p: URLSearchParams): { opts: RollOpts; seed?: number; names?: string[] } {
   const gender = p.get('gender')
   const len = p.get('len') as LengthChoice | null
@@ -1006,6 +1070,7 @@ function optsFromLink(p: URLSearchParams): { opts: RollOpts; seed?: number; name
     length: len && LENGTH_KEYS.includes(len) ? len : 'any',
     starts: (p.get('starts') ?? '').slice(0, 1),
     like: (p.get('like') ?? '').slice(0, 120),
+    latin: p.get('latin') === '1',
   }
   const seed = Number(p.get('seed'))
   const names = p.get('names')
@@ -1027,6 +1092,7 @@ function shareLink(id: string, roll: ReturnType<typeof useNameRoll>): string {
     if (b.opts.length !== 'any') p.set('len', b.opts.length)
     if (b.opts.starts) p.set('starts', b.opts.starts)
     if (b.opts.like) p.set('like', b.opts.like)
+    if (b.opts.latin) p.set('latin', '1')
   } else if (b) {
     p.set('names', b.items.map((n) => n.text).join('|'))
   }
@@ -1037,13 +1103,20 @@ function GeneratorView({ def, fav, catalog }: { def: GeneratorMeta; fav: Fav; ca
   const [params, setParams] = useSearchParams()
   const roll = useNameRoll(def.id)
   const { copied, copy } = useCopy()
+  const variants = variantsOf(catalog)
+  const vset = variants.setOf(def)
+  const prevId = useRef<string | null>(null)
 
-  // другой генератор — новый список с нуля; ссылка «Поделиться» задаёт настройки и зерно
+  // другой генератор — новый список с нуля; ссылка «Поделиться» задаёт настройки и зерно;
+  // другой вариант того же генератора (окрас дракона) — с теми же настройками
   useEffect(() => {
+    const prev = prevId.current
+    prevId.current = def.id
+    const sameSet = !!prev && !!vset?.members.some((m) => m.id === prev)
     const link = optsFromLink(params)
     const fromLink = link.seed != null || !!link.names
     if (link.names) roll.show(link.names.map((text) => ({ text })))
-    else roll.reset(fromLink ? link.opts : { ...DEFAULT_OPTS, gender: roll.opts.gender }, link.seed)
+    else roll.reset(fromLink ? link.opts : sameSet ? roll.opts : { ...DEFAULT_OPTS, gender: roll.opts.gender, latin: roll.opts.latin }, link.seed)
     // адрес снова чистый: дальше списки уже свои
     if (fromLink) setParams({}, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1055,22 +1128,37 @@ function GeneratorView({ def, fav, catalog }: { def: GeneratorMeta; fav: Fav; ca
     row: (i) => items[i] && copy(items[i].text, `Скопировано: ${items[i].text}`),
   })
 
-  const similar = catalog.generators.filter((g) => g.id !== def.id && g.category === def.category && g.group === def.group).slice(0, 8)
+  const similar = variants.visible.filter((g) => g.id !== def.id && (!vset || g.variant_of !== vset.id) && g.category === def.category && g.group === def.group).slice(0, 8)
   const categoryLabel = catalog.categories.find((c) => c.id === def.category)?.label ?? def.category
   const allPinned = roll.pinned.length >= BATCH_SIZE
 
   return (
     <>
       <ViewHead
-        title={def.title}
+        title={vset ? vset.title : def.title}
         id={def.id}
         fav={fav}
-        description={def.description}
+        artKeys={[def.id, def.category, 'hub']}
         crumbs={[{ label: categoryLabel, to: hubUrl(def.category) }, ...(def.group ? [{ label: def.group, to: hubUrl(def.category, def.group) }] : [])]}
       />
 
       <div className="gen-view-layout">
         <div className="gen-card">
+          {vset && (
+            <div className="gen-variants">
+              <span className="gen-variants-label">{vset.label}</span>
+              <div className="gen-chips" role="radiogroup" aria-label={vset.label}>
+                {vset.members.map((m) => {
+                  const on = m.id === def.id
+                  return (
+                    <Link key={m.id} to={`${HUB}/${m.id}`} replace state={{ keepScroll: true }} role="radio" aria-checked={on} className={`gen-chip${on ? ' is-on' : ''}`}>
+                      {m.label}
+                    </Link>
+                  )
+                })}
+              </div>
+            </div>
+          )}
           <div className="gen-opts-row">
             {def.gendered && <Seg value={roll.opts.gender} options={GENDERS} label="Пол" onChange={(gender) => roll.change({ gender })} />}
             <NameFilters roll={roll} />
@@ -1080,6 +1168,7 @@ function GeneratorView({ def, fav, catalog }: { def: GeneratorMeta; fav: Fav; ca
                 {def.family_label}
               </label>
             )}
+            {def.latin && <LatinCheck roll={roll} />}
           </div>
 
           {roll.failed && !roll.batch ? (
@@ -1124,7 +1213,7 @@ function GeneratorView({ def, fav, catalog }: { def: GeneratorMeta; fav: Fav; ca
                 {similar.map((g) => (
                   <li key={g.id}>
                     <Link to={`${HUB}/${g.id}`}>
-                      {g.title} <ChevronRight aria-hidden="true" />
+                      {cardOf(catalog, g).title} <ChevronRight aria-hidden="true" />
                     </Link>
                   </li>
                 ))}

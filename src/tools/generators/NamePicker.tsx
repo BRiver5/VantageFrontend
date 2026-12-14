@@ -9,7 +9,7 @@ import { Dices, ExternalLink, Loader2, Search, Sparkles, X } from 'lucide-react'
 import { Corners } from '../../ornaments'
 import { useFocusTrap } from '../../ui/focusTrap'
 import { getNamegenCatalog, searchGenerators, type GeneratorMeta, type NamegenCatalog } from '../../api/namegen'
-import { BATCH_SIZE, CopiedNote, GENDERS, HotkeysNote, NameFilters, NameRows, Seg, ShortNote, useNameRoll, useRollHotkeys } from './kit'
+import { BATCH_SIZE, CopiedNote, GENDERS, HotkeysNote, LatinCheck, NameFilters, NameRows, Seg, ShortNote, useNameRoll, useRollHotkeys } from './kit'
 
 /** Категории, где генераторы дают имена людей и народов */
 const NAME_CATEGORIES = ['races', 'real', 'characters']
@@ -187,6 +187,7 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
                     {def.family_label}
                   </label>
                 )}
+                {def.latin && <LatinCheck roll={roll} />}
               </div>
             )}
 

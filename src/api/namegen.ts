@@ -24,6 +24,21 @@ export interface GeneratorMeta {
   gendered: boolean
   /** подпись галочки «фамилия / прозвище»; null — у генератора её нет */
   family_label: string | null
+  /** имя выдумывается — его можно получить латиницей (Skiatrax вместо Скиатракс) */
+  latin?: boolean
+  /** id набора вариантов, в который входит генератор (окрасы драконов, ветви эльфов); null — сам по себе */
+  variant_of?: string | null
+}
+
+/** Варианты одного генератора: в каталоге — одна карточка, на странице — переключатель */
+export interface VariantSet {
+  id: string
+  title: string
+  /** подпись переключателя: «Окрас», «Ветвь» */
+  label: string
+  description: string
+  /** первый — главный: его карточку и показывают в каталоге */
+  members: { id: string; label: string }[]
 }
 
 export interface PeopleOption {
@@ -61,6 +76,8 @@ export interface ThemeMeta {
 export interface NamegenCatalog {
   categories: NamegenCategory[]
   generators: GeneratorMeta[]
+  /** нет у старого сервера */
+  variants?: VariantSet[]
   peoples: PeopleOption[]
   sets: SetMeta[]
   themes: ThemeMeta[]
@@ -100,6 +117,8 @@ export interface GenerateOpts {
   exclude?: string[]
   /** зерно: с ним тот же запрос даёт те же результаты */
   seed?: number
+  /** выдуманные имена латиницей (если генератор их выдумывает) */
+  latin?: boolean
 }
 
 export interface GenerateResult {
