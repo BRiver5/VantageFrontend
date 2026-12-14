@@ -7,10 +7,11 @@
 import { useEffect, useRef } from 'react'
 import { ArcRotateCamera, Color4, DirectionalLight, EnamelPlugin, Engine, HemisphericLight, Mesh, Scene, StandardMaterial, Texture, Vector3, VertexData } from './babylon'
 import { faceBasis, faceToView, viewDir } from './orient'
-import { canvasUrl, layoutOf, modelFileOf, renderAtlas, dieMesh, type Models } from '../design/render'
+import { canvasUrl, layoutOf, modelFileOf, packDie, packUvs, renderAtlas, dieMesh, type Models, type Packing } from '../design/render'
 import { CORE_VERTEX, ENAMEL_SHADER, applyFinish, type MatLike } from '../design/theme'
 import { isGlassy, type DiceDesign, type DieKind } from '../design/types'
 import { LIGHTS, type Stage } from './stage'
+import { loopWhileVisible } from './visibleLoop'
 
 interface Props {
   models: Models
@@ -62,6 +63,8 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
   const rangesRef = useRef<number[]>([])
   // сколько треугольников перед гранями (пластинка внутри хрусталя)
   const offsetRef = useRef(0)
+  // клетки кубика плотно на маленьком холсте: атлас целиком рисовать незачем
+  const packRef = useRef<Packing | null>(null)
   const shape = design.dice[die].shape
   // форма модели зависит и от скругления рёбер, и от пластинки внутри хрусталя
   const coreKey = `${isGlassy(design.finish) && design.core ? `core${design.core.size}${design.core.facing ?? ''}` : ''}|bevel${design.bevel ?? 1}`
@@ -128,10 +131,11 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
       scene.onBeforeRenderObservable.add(() => {
         if (camera.autoRotationBehavior) camera.autoRotationBehavior.idleRotationSpeed = spinRef.current
       })
-    engine.runRenderLoop(() => scene.render())
+    const loop = loopWhileVisible(engine, canvas, () => scene.render())
     const resize = new ResizeObserver(() => engine.resize())
     resize.observe(canvas)
     return () => {
+      loop.stop()
       resize.disconnect()
       canvas.removeEventListener('wheel', stopScroll)
       engine.dispose()
@@ -152,9 +156,11 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
     const vd = new VertexData()
     const { mesh: data, coreTris } = dieMesh(json, models, design, die)
     offsetRef.current = coreTris
+    const pack = packDie(models, design, die)
+    packRef.current = pack
     vd.positions = data.positions
     vd.normals = data.normals
-    vd.uvs = data.uvs
+    vd.uvs = packUvs(data.uvs, pack)
     vd.indices = data.indices
     vd.applyToMesh(mesh)
     mesh.material = s.mat
@@ -172,7 +178,7 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
     if (!s) return
     let cancelled = false
     const t = setTimeout(async () => {
-      const atlas = await renderAtlas(design, models, [die])
+      const atlas = await renderAtlas(design, models, [die], 1, packRef.current ?? undefined)
       if (cancelled) return
       const url = await canvasUrl(atlas.color)
       s.tex.updateURL(url, null, () => setTimeout(() => URL.revokeObjectURL(url), 1000), '.png')

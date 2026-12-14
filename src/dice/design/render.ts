@@ -650,7 +650,71 @@ export function coreCell(models: Models, design: DiceDesign): Rect {
   return [0, 0, cell, cell]
 }
 
-const rgba = (hex: string, a: number) => {
+/**
+ * Плотная укладка клеток одного кубика: его грани, клетка рёбер и картинка хрусталя рядами
+ * на маленьком холсте вместо целого атласа. Атлас набора — 2048² (на полке 4096²), а клетки
+ * одного d20 — седьмая часть: рисовать и считать рельеф по всему атласу — секунды впустую.
+ */
+export interface Packing {
+  /** сторона холста, px */
+  size: number
+  /** масштаб клеток относительно атласа */
+  S: number
+  /** сторона атласа модели (единицы UV) */
+  atlas: number
+  /** клетки в атласе и их место на холсте */
+  cells: Rect[]
+  dest: [number, number][]
+  /** номер клетки рёбер (сразу за гранями) */
+  edge: number
+}
+
+export function packDie(models: Models, design: DiceDesign, die: DieKind, S = 1): Packing {
+  const info = models.solid.vantageLayout.atlas
+  const faces = layoutOf(models, die, design.dice[die].shape).faces
+  const cells: Rect[] = [...faces.map((f) => f.rect), info.blank]
+  if (isGlassy(design.finish) && design.core) cells.push(coreCell(models, design))
+  const full = info.size * S
+  for (let size = 256; ; size *= 2) {
+    let x = 0
+    let y = 0
+    let row = 0
+    const dest = cells.map(([, , w, h]): [number, number] => {
+      if (x + w * S > size) {
+        x = 0
+        y += row
+        row = 0
+      }
+      const at: [number, number] = [x, y]
+      x += w * S
+      row = Math.max(row, h * S)
+      return at
+    })
+    if (y + row <= size || size >= full) return { size, S, atlas: info.size, cells, dest, edge: faces.length }
+  }
+}
+
+/** UV модели под укладку (текстура перевёрнута по высоте: y на холсте = (1 − v) · размер) */
+export function packUvs(uvs: number[], p: Packing): number[] {
+  const next = uvs.slice()
+  for (let k = 0; k < uvs.length; k += 2) {
+    // пометка картинки хрусталя — сдвиг u на 2 или 4 (theme.ts → CORE_VERTEX): сохраняем её
+    const mark = uvs[k] > 1.5 ? Math.floor(uvs[k] / 2) * 2 : 0
+    // осколки-переливы (u ≥ 6): текстуру не берут, их UV — данные для шейдера, не трогаем
+    if (mark >= 6) continue
+    const px = (uvs[k] - mark) * p.atlas
+    const py = (1 - uvs[k + 1]) * p.atlas
+    let j = p.cells.findIndex(([x, y, w, h]) => px >= x - 0.5 && px <= x + w + 0.5 && py >= y - 0.5 && py <= y + h + 0.5)
+    // вне своих клеток — только скосы рёбер: их цвет в клетке рёбер
+    if (j < 0) j = p.edge
+    const [x, y] = p.cells[j]
+    next[k] = (p.dest[j][0] + (px - x) * p.S) / p.size + mark
+    next[k + 1] = 1 - (p.dest[j][1] + (py - y) * p.S) / p.size
+  }
+  return next
+}
+
+const rgba =(hex: string, a: number) => {
   const m = /^#?([0-9a-f]{6})/i.exec(hex)
   const n = m ? parseInt(m[1], 16) : 0xffb347
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`
@@ -806,11 +870,17 @@ export function dieMesh<T extends MeshData>(json: T, models: Models, design: Dic
  * scale — во сколько раз крупнее рисовать (UV те же, относительные): полка в профиле рисует d20 вдвое
  * чётче и вырезает его клетки (atlasCells), броскам хватает обычного размера.
  */
-export async function renderAtlas(design: DiceDesign, models: Models, only?: DieKind[], scale = 1): Promise<Atlas> {
+export async function renderAtlas(design: DiceDesign, models: Models, only?: DieKind[], scale = 1, pack?: Packing): Promise<Atlas> {
   await loadDesignFonts(design)
   const info = models.solid.vantageLayout.atlas
-  const S = scale
-  const size = info.size * S
+  const S = pack ? pack.S : scale
+  const size = pack ? pack.size : info.size * S
+  /** где клетка атласа на холсте; с укладкой — только клетки из неё */
+  const at = (r: Rect): Rect | null => {
+    if (!pack) return r.map((v) => v * S) as Rect
+    const j = pack.cells.findIndex((c) => c[0] === r[0] && c[1] === r[1] && c[2] === r[2] && c[3] === r[3])
+    return j < 0 ? null : [pack.dest[j][0], pack.dest[j][1], r[2] * S, r[3] * S]
+  }
   const color = document.createElement('canvas')
   color.width = color.height = size
   const g = color.getContext('2d', { willReadFrequently: design.finish === 'glitter' })
@@ -832,17 +902,20 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
   if (h) ((h.fillStyle = '#fff'), h.fillRect(0, 0, size, size))
 
   // пустая ячейка — скосы рёбер и концы кристаллов: цвет рёбер
-  const [bx, by, bw, bh] = info.blank.map((v) => v * S)
+  const blank = at(info.blank)
   g.fillStyle = design.edge
   if (glassy) g.globalAlpha = glassEdge(design)
-  g.fillRect(bx, by, bw, bh)
+  if (blank) g.fillRect(...blank)
   g.globalAlpha = 1
-  if (glassy && design.core) drawCore(g, design, coreCell(models, design).map((v) => v * S) as Rect)
+  const core = glassy && design.core ? at(coreCell(models, design)) : null
+  if (core) drawCore(g, design, core)
   for (const die of Object.keys(design.dice) as DieKind[]) {
     if (only && !only.includes(die)) continue
     const layout = layoutOf(models, die, design.dice[die].shape)
     for (const face of layout.faces) {
-      const [x, y, w, hh] = face.rect.map((v) => v * S)
+      const place = at(face.rect)
+      if (!place) continue
+      const [x, y, w, hh] = place
       // полая форма: вокруг круглого медальона — кромка цвета рёбер
       if (layout.shape === 'hollow') {
         g.fillStyle = design.edge
@@ -857,6 +930,12 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
       ] as const) {
         if (!ctx) continue
         ctx.save()
+        if (pack) {
+          // соседи в укладке другие, чем в атласе: рисунок за краем клетки не должен на них залезать
+          ctx.beginPath()
+          ctx.rect(x, y, w, hh)
+          ctx.clip()
+        }
         ctx.translate(x + w / 2, y + hh / 2)
         ctx.scale(face.k * S, -face.k * S)
         drawFace(ctx, design, die, face, { pass, k: face.k * S })

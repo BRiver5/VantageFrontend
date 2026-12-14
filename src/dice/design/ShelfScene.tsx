@@ -23,7 +23,8 @@ import {
   VertexData,
 } from '../workbench/babylon'
 import { faceBasis, faceToView, viewDir } from '../workbench/orient'
-import { canvasUrl, coreCell, layoutOf, loadDesignFonts, loadModels, modelFileOf, renderAtlas, dieMesh } from './render'
+import { loopWhileVisible } from '../workbench/visibleLoop'
+import { canvasUrl, layoutOf, loadDesignFonts, loadModels, modelFileOf, packDie, packUvs, renderAtlas, dieMesh } from './render'
 import { CORE_VERTEX, ENAMEL_SHADER, applyFinish, type MatLike } from './theme'
 import type { DiceDesign } from './types'
 
@@ -61,59 +62,8 @@ interface Slot {
   tilt: number
 }
 
-/** Во сколько раз чётче, чем у брошенных кубиков, рисуются грани на полке */
+/** Во сколько раз чётче, чем у брошенных кубиков, рисуются грани на полке: 340 px вместо 170 */
 const SHARP = 2
-/** Текстура кубика на полке: только его клетки, плотно */
-const PACK = 2048
-
-type Rect = [number, number, number, number]
-
-/**
- * Вырезать из крупного атласа (масштаб SHARP) клетки граней d20 и пустую клетку рёбер,
- * уложить их плотно в текстуру PACK×PACK и пересчитать UV модели под новую укладку.
- * Так грань на полке — 340 px вместо 170, а памяти уходит как на один обычный атлас.
- */
-function packD20(sources: (HTMLCanvasElement | null)[], cells: Rect[], atlasSize: number, uvs: number[]) {
-  // рядами: клетки граней одного размера, картинка хрусталя — вдвое больше
-  let x = 0
-  let y = 0
-  let row = 0
-  const dest = cells.map(([, , w, h]): [number, number] => {
-    if (x + w * SHARP > PACK) {
-      x = 0
-      y += row
-      row = 0
-    }
-    const at: [number, number] = [x, y]
-    x += w * SHARP
-    row = Math.max(row, h * SHARP)
-    return at
-  })
-  const out = sources.map((src) => {
-    if (!src) return null
-    const cv = document.createElement('canvas')
-    cv.width = cv.height = PACK
-    const g = cv.getContext('2d')
-    cells.forEach(([x, y, w, h], j) => g?.drawImage(src, x * SHARP, y * SHARP, w * SHARP, h * SHARP, dest[j][0], dest[j][1], w * SHARP, h * SHARP))
-    return cv
-  })
-  // текстура перевёрнута по высоте (invertY): y на холсте = (1 − v) · размер
-  const next = uvs.slice()
-  for (let k = 0; k < uvs.length; k += 2) {
-    // пометка картинки хрусталя — сдвиг u на 2 или 4 (theme.ts → CORE_VERTEX): сохраняем её
-    const mark = uvs[k] > 1.5 ? Math.floor(uvs[k] / 2) * 2 : 0
-    // осколки-переливы (u ≥ 6): текстуру не берут, их UV — данные для шейдера, не трогаем
-    if (mark >= 6) continue
-    const px = (uvs[k] - mark) * atlasSize
-    const py = (1 - uvs[k + 1]) * atlasSize
-    let j = cells.findIndex(([x, y, w, h]) => px >= x - 0.5 && px <= x + w + 0.5 && py >= y - 0.5 && py <= y + h + 0.5)
-    if (j < 0) j = cells.length - 1
-    const [x, y] = cells[j]
-    next[k] = (dest[j][0] + (px - x) * SHARP) / PACK + mark
-    next[k + 1] = 1 - (dest[j][1] + (py - y) * SHARP) / PACK
-  }
-  return { color: out[0], normal: out[1], metal: out[2], glow: out[3], uvs: next }
-}
 
 /** Доска: тёплое дерево с волокнами */
 function woodCanvas(): HTMLCanvasElement {
@@ -169,7 +119,7 @@ export default function ShelfScene({ items, selected, onSelect }: Props) {
   sel.current = selected
   const pick = useRef(onSelect)
   pick.current = onSelect
-  const world = useRef<{ scene: Scene; build: (items: ShelfItem[]) => () => void } | null>(null)
+  const world = useRef<{ scene: Scene; build: (items: ShelfItem[]) => () => void; wake: () => void } | null>(null)
 
   // сцена — один раз
   useEffect(() => {
@@ -262,21 +212,18 @@ export default function ShelfScene({ items, selected, onSelect }: Props) {
           if (!alive) return
           const json = (modelFileOf(models, shape).meshes.find((m) => m.name === 'd20') ?? models.solid.meshes.find((m) => m.name === 'd20')) as unknown as MeshJson | undefined
           if (!json) continue
-          // грани — вдвое чётче, чем у броска; текстура — только клетки d20
+          // грани — вдвое чётче, чем у броска; текстура — только клетки d20, плотно
           const faces = layoutOf(models, 'd20', shape).faces
-          const atlas = await renderAtlas(design, models, ['d20'], SHARP)
+          const pack = packDie(models, design, 'd20', SHARP)
+          const packed = await renderAtlas(design, models, ['d20'], SHARP, pack)
           if (!alive) return
-          const info = models.solid.vantageLayout.atlas
-          // хрусталь: пластинка с картинкой внутри и её клетка атласа
+          // хрусталь: пластинка с картинкой внутри
           const { mesh: data, coreTris } = dieMesh(json, models, design, 'd20')
-          const cells: Rect[] = [...faces.map((f) => f.rect), info.blank]
-          if (coreTris) cells.push(coreCell(models, design))
-          const packed = packD20([atlas.color, atlas.normal, atlas.metal, atlas.glow], cells, info.size, data.uvs)
           const mesh = new Mesh(`d20-${i}`, scene)
           const vd = new VertexData()
           vd.positions = data.positions
           vd.normals = data.normals
-          vd.uvs = packed.uvs
+          vd.uvs = packUvs(data.uvs, pack)
           vd.indices = data.indices
           vd.applyToMesh(mesh)
           const slot = slots[i]
@@ -305,7 +252,8 @@ export default function ShelfScene({ items, selected, onSelect }: Props) {
         alive = false
       }
     }
-    world.current = { scene, build }
+    const loop = loopWhileVisible(engine, canvas, () => scene.render())
+    world.current = { scene, build, wake: () => loop.wake() }
 
     // выбор кубика: щелчок без перетаскивания
     scene.onPointerObservable.add((info) => {
@@ -369,10 +317,10 @@ export default function ShelfScene({ items, selected, onSelect }: Props) {
         s.shadow.visibility = 1 - e * 0.7
       }
     })
-    engine.runRenderLoop(() => scene.render())
     const resize = new ResizeObserver(() => engine.resize())
     resize.observe(canvas)
     return () => {
+      loop.stop()
       resize.disconnect()
       canvas.removeEventListener('pointerdown', down)
       window.removeEventListener('pointermove', move)
@@ -381,6 +329,9 @@ export default function ShelfScene({ items, selected, onSelect }: Props) {
       world.current = null
     }
   }, [])
+
+  // выбрали другой кубик: подлёт и проезд камеры — на полной частоте экрана
+  useEffect(() => world.current?.wake(), [selected])
 
   // наборы на полке
   const key = items.map((i) => i.id).join('|')

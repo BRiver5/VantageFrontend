@@ -23,6 +23,7 @@ export class Color4 {
 export class Engine {
   constructor(canvas: HTMLCanvasElement, antialias?: boolean, options?: Record<string, unknown>, adaptToDeviceRatio?: boolean)
   runRenderLoop(fn: () => void): void
+  stopRenderLoop(fn?: () => void): void
   getRenderWidth(): number
   getRenderHeight(): number
   resize(): void
