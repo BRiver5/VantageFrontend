@@ -215,9 +215,13 @@ a.user-link:hover, a.user-link:focus-visible { color: var(--gold-4); text-decora
 .dk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 0; font-size: 0.86rem; }
 .dk-acts a, .dk-acts button { padding: 0; border: 0; background: none; color: var(--gold-3); font: inherit; text-decoration: none; cursor: pointer; }
 .dk-acts a:hover, .dk-acts button:hover { color: var(--gold-4); }
-.dk-acts .dice-access { font-size: inherit; }
-.dk-lock { display: inline-flex; align-items: center; gap: 5px; color: var(--text-dim); }
-.dk-lock svg { width: 13px; height: 13px; }
+.dk-props { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 4px 18px; margin: 6px 0 0; font-size: 0.84rem; }
+.dk-props dt { color: var(--text-dim); }
+.dk-props dd { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
+.dk-props button { padding: 0; border: 0; background: none; color: var(--text-dim); font: inherit; cursor: pointer; transition: color 0.15s; }
+.dk-props button:hover { color: var(--text); }
+.dk-props button[aria-checked='true'] { color: var(--gold-3); cursor: default; }
+.dk-props span { color: var(--text); }
 .dk-note { margin: 0; color: var(--text-dim); font-size: 0.84rem; }
 .dk-case, .dk-all { display: flex; flex-direction: column; gap: 12px; }
 .dk-case h3, .dk-all h3 { margin: 0; }
@@ -259,6 +263,7 @@ a.user-link:hover, a.user-link:focus-visible { color: var(--gold-4); text-decora
   .pf-dw-info { align-items: center; text-align: center; }
   .pf-dw-stage { width: 230px; height: 230px; }
   .pf-dw-now .dk-acts { justify-content: center; }
+  .pf-dw-now .dk-props { justify-content: center; text-align: left; }
   .dk-case ol { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
   .dk-case li { flex: 0 0 118px; scroll-snap-align: start; }
 }

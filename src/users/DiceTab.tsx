@@ -5,16 +5,56 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { EyeOff, Lock } from 'lucide-react'
+import { EyeOff } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
-import { ACCESS_NOT_SAVED, accessApplied, createDesign, listDesigns, setDesignAccess, setDesignPortrait, type DesignRecord, type DesignVisibility } from '../dice/design/api'
-import DesignAccess from '../dice/design/DesignAccess'
+import {
+  ACCESS_NOT_SAVED,
+  accessApplied,
+  createDesign,
+  listDesigns,
+  setDesignAccess,
+  setDesignPortrait,
+  type DesignRecord,
+  type DesignVisibility,
+} from '../dice/design/api'
 import { DceError, decodeDce, downloadDce, pickDceFile } from '../dice/design/dce'
 import { needsPortrait } from '../dice/design/portraitUrl'
 import SetPortrait from '../dice/design/SetPortrait'
 import { hasDie, type ProfileDiceState } from './ProfileDice'
 
 export const SHOWCASE_MAX = 5
+
+const SEEN: [DesignVisibility, string][] = [
+  ['private', 'Только я'],
+  ['unlisted', 'По ссылке'],
+  ['public', 'Все'],
+]
+const COPY: [boolean, string][] = [
+  [false, 'Нельзя'],
+  [true, 'Можно'],
+]
+
+/** Строка выбора из нескольких слов: выбранное золотом, без рамок и выпадашек */
+function Choice<T>({ label, value, options, onPick }: { label: string; value: T; options: [T, string][]; onPick?: (v: T) => void }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd role="radiogroup" aria-label={label}>
+        {options
+          .filter(([v]) => onPick || v === value)
+          .map(([v, text]) =>
+            onPick ? (
+              <button key={text} type="button" role="radio" aria-checked={v === value} onClick={() => v !== value && onPick(v)}>
+                {text}
+              </button>
+            ) : (
+              <span key={text}>{text}</span>
+            ),
+          )}
+      </dd>
+    </>
+  )
+}
 
 interface Props {
   dice: ProfileDiceState
@@ -45,7 +85,10 @@ export function DiceTab({ dice, isMe, nickname, name }: Props) {
   useEffect(refresh, [refresh])
 
   // у старых своих наборов снимка нет: снимаем по одному, пока владелец смотрит вкладку
-  const missing = (mine ?? []).filter(needsPortrait).map((r) => r.id).join('|')
+  const missing = (mine ?? [])
+    .filter(needsPortrait)
+    .map((r) => r.id)
+    .join('|')
   useEffect(() => {
     if (!missing) return
     let alive = true
@@ -128,12 +171,6 @@ export function DiceTab({ dice, isMe, nickname, name }: Props) {
                     Бросать этим
                   </button>
                 )}
-                {isMe && cur.visibility === 'public' && (onShowcase || showcase.length < SHOWCASE_MAX) && (
-                  <button type="button" onClick={() => setShowcase(onShowcase ? showcase.filter((r) => r !== cur) : [...showcase, cur])}>
-                    {onShowcase ? 'Убрать с витрины' : 'На витрину'}
-                  </button>
-                )}
-                {isMe && <DesignAccess rec={cur} onChange={(a) => void changeAccess(cur, a)} />}
                 {isMe && <Link to={`/dice?design=${cur.id}`}>Править</Link>}
                 {!isMe && cur.copyable && <Link to={`/dice?design=${cur.id}`}>Открыть копию в редакторе</Link>}
                 {/* набор с сайта файлом не уносится — его выдают на странице класса */}
@@ -142,12 +179,29 @@ export function DiceTab({ dice, isMe, nickname, name }: Props) {
                     Скачать .dce
                   </button>
                 )}
-                {!isMe && !cur.copyable && (
-                  <span className="dk-lock">
-                    <Lock aria-hidden="true" /> {cur.origin ? 'набор класса' : 'не забрать'}
-                  </span>
+                {isMe && cur.visibility === 'public' && (onShowcase || showcase.length < SHOWCASE_MAX) && (
+                  <button type="button" onClick={() => setShowcase(onShowcase ? showcase.filter((r) => r !== cur) : [...showcase, cur])}>
+                    {onShowcase ? 'Убрать с витрины' : 'На витрину'}
+                  </button>
                 )}
               </span>
+            )}
+            {isMe && cur && (
+              <dl className="dk-props">
+                {/* наборы классов всегда видны всем, а копию выдают только на странице класса */}
+                <Choice
+                  label="Видят"
+                  value={cur.visibility}
+                  options={SEEN}
+                  onPick={cur.origin ? undefined : (v) => void changeAccess(cur, { visibility: v })}
+                />
+                <Choice
+                  label="Копии"
+                  value={!cur.origin && cur.copyable}
+                  options={COPY}
+                  onPick={cur.origin ? undefined : (v) => void changeAccess(cur, { copyable: v })}
+                />
+              </dl>
             )}
           </div>
         </div>
