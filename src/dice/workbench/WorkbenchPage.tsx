@@ -20,7 +20,6 @@ import {
   PenLine,
   Redo2,
   Shapes,
-  Share2,
   Sparkles,
   Trash2,
   Undo2,
@@ -29,7 +28,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { PRESETS } from '../design/presets'
 import { baseSet } from '../design/baseSet'
 import { DceError, decodeDce, downloadDce, pickDceFile } from '../design/dce'
-import DesignAccess from '../design/DesignAccess'
+import AccessRows from '../design/AccessRows'
 import { useAuth } from '../../auth/AuthContext'
 import { DieImage } from '../diceAssets'
 import { ApiError } from '../../api/http'
@@ -225,6 +224,16 @@ function Workbench({ models: initialModels }: { models: Models }) {
       .catch(() => setMine([]))
   }, [user])
   useEffect(refreshMine, [refreshMine])
+  // набор класса не правится: если черновик остался от него — начинаем новый
+  const draftIsClass = !!designId && !!mine.find((r) => r.id === designId)?.origin
+  useEffect(() => {
+    if (!draftIsClass) return
+    history.reset(baseSet())
+    setDesignId(null)
+    setSelected(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftIsClass])
+  const own = mine.filter((r) => !r.origin)
 
   const flash = (text: string) => {
     setStatus(text)
@@ -300,7 +309,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
     setParams({}, { replace: true })
     void fetchDesign(designParam).then((rec) => {
       if (!rec) return flash('Набор по ссылке не найден')
-      if (user && rec.owner_id === user.id) return open(rec)
+      if (user && rec.owner_id === user.id) return rec.origin ? flash(`«${rec.name}» — набор класса, его нельзя изменить`) : open(rec)
       // автор запретил забирать (или это набор с сайта): копию не открываем
       if (!rec.copyable) return flash(`«${rec.name}» забрать нельзя — автор закрыл копирование`)
       history.reset(unlocked(rec.data))
@@ -592,29 +601,37 @@ function Workbench({ models: initialModels }: { models: Models }) {
           </div>
         )}
       </div>
-      {user && mine.length > 0 && (
+      {user && own.length > 0 && (
         <div className="dw-mine">
           <h4>Мои наборы</h4>
           <ul>
-            {mine.map((r) => (
+            {own.map((r) => (
               <li key={r.id} className={r.id === designId ? 'is-on' : ''}>
-                <button type="button" onClick={() => open(r)}>
-                  <span className="dw-set-swatch" style={{ background: paintCss(r.data.body) }} />
-                  {r.name}
-                  {r.id === activeId && <em> · мои кубики</em>}
-                </button>
-                <span className="dw-mine-actions">
-                  <DesignAccess rec={r} onChange={(a) => void changeAccess(r, a)} />
-                  {/* закрытый набор по ссылке никому не откроется — копировать нечего */}
-                  {r.visibility !== 'private' && (
-                    <button type="button" className="dw-icon dw-mine-icon" onClick={() => void shareLink(r)} title="Скопировать ссылку на набор" aria-label="Скопировать ссылку на набор">
-                      <Share2 size={15} />
-                    </button>
-                  )}
-                  <button type="button" className="dw-icon dw-mine-icon is-danger" onClick={() => void remove(r)} title="Удалить набор" aria-label="Удалить набор">
+                <div className="dw-mine-row">
+                  <button type="button" onClick={() => open(r)} aria-current={r.id === designId || undefined}>
+                    <span className="dw-set-swatch" style={{ background: paintCss(r.data.body) }} />
+                    {r.name}
+                    {r.id === activeId && <em>бросаю</em>}
+                  </button>
+                  <button type="button" className="dw-icon dw-mine-icon" onClick={() => void remove(r)} title="Удалить набор" aria-label={`Удалить набор «${r.name}»`}>
                     <Trash2 size={15} />
                   </button>
-                </span>
+                </div>
+                {r.id === designId && (
+                  <AccessRows rec={r} onChange={(a) => void changeAccess(r, a)}>
+                    {/* закрытый набор по ссылке никому не откроется — копировать нечего */}
+                    {r.visibility !== 'private' && (
+                      <>
+                        <dt>Ссылка</dt>
+                        <dd>
+                          <button type="button" className="is-act" onClick={() => void shareLink(r)}>
+                            Скопировать
+                          </button>
+                        </dd>
+                      </>
+                    )}
+                  </AccessRows>
+                )}
               </li>
             ))}
           </ul>

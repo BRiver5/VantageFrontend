@@ -143,14 +143,6 @@
 
 /* объём: блик сверху и тень снизу поверх текстуры */
 
-.dice-access-lock { display: inline-flex; align-items: center; gap: 4px; color: var(--text-dim); font-size: 0.78rem; white-space: nowrap; }
-.dice-access-lock svg { width: 13px; height: 13px; }
-/* доступ к своему набору: кто видит и можно ли забрать */
-.dice-access { display: inline-flex; align-items: center; gap: 10px; flex: none; font-size: 0.78rem; }
-.dice-access label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
-.dice-access-vis svg { width: 14px; height: 14px; color: var(--gold-3); }
-.dice-access select { padding: 1px 2px; border: 1px solid rgb(var(--parchment-rgb) / 0.15); border-radius: 4px; background: var(--bg-2); color: var(--text); font: inherit; font-size: 0.78rem; }
-.dice-access-vis.is-fixed { display: inline-flex; align-items: center; gap: 4px; color: var(--text); white-space: nowrap; }
 
 
 
@@ -215,13 +207,13 @@ a.user-link:hover, a.user-link:focus-visible { color: var(--gold-4); text-decora
 .dk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 0; font-size: 0.86rem; }
 .dk-acts a, .dk-acts button { padding: 0; border: 0; background: none; color: var(--gold-3); font: inherit; text-decoration: none; cursor: pointer; }
 .dk-acts a:hover, .dk-acts button:hover { color: var(--gold-4); }
-.dk-props { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 4px 18px; margin: 6px 0 0; font-size: 0.84rem; }
-.dk-props dt { color: var(--text-dim); }
-.dk-props dd { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
-.dk-props button { padding: 0; border: 0; background: none; color: var(--text-dim); font: inherit; cursor: pointer; transition: color 0.15s; }
-.dk-props button:hover { color: var(--text); }
-.dk-props button[aria-checked='true'] { color: var(--gold-3); cursor: default; }
-.dk-props span { color: var(--text); }
+.dice-props { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 4px 18px; margin: 6px 0 0; font-size: 0.84rem; }
+.dice-props dt { color: var(--text-dim); }
+.dice-props dd { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
+.dice-props button { padding: 0; border: 0; background: none; color: var(--text-dim); font: inherit; cursor: pointer; transition: color 0.15s; }
+.dice-props button:hover { color: var(--text); }
+.dice-props button[aria-checked='true'] { color: var(--gold-3); cursor: default; }
+.dice-props span { color: var(--text); }
 .dk-note { margin: 0; color: var(--text-dim); font-size: 0.84rem; }
 .dk-case, .dk-all { display: flex; flex-direction: column; gap: 12px; }
 .dk-case h3, .dk-all h3 { margin: 0; }
@@ -263,7 +255,7 @@ a.user-link:hover, a.user-link:focus-visible { color: var(--gold-4); text-decora
   .pf-dw-info { align-items: center; text-align: center; }
   .pf-dw-stage { width: 230px; height: 230px; }
   .pf-dw-now .dk-acts { justify-content: center; }
-  .pf-dw-now .dk-props { justify-content: center; text-align: left; }
+  .pf-dw-now .dice-props { justify-content: center; text-align: left; }
   .dk-case ol { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
   .dk-case li { flex: 0 0 118px; scroll-snap-align: start; }
 }

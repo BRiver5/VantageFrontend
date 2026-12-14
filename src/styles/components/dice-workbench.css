@@ -398,17 +398,21 @@
   padding: 0;
 }
 .dw-mine li {
+  padding: 3px 0;
+  border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.1);
+}
+.dw-mine-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 3px 0;
-  border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.1);
 }
-.dw-mine li button:first-child {
+.dw-mine-row > button:first-child {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   border: 0;
   background: none;
   color: inherit;
@@ -416,13 +420,25 @@
   padding: 2px 0;
   text-align: left;
 }
-.dw-mine li.is-on button:first-child {
+.dw-mine li.is-on .dw-mine-row > button:first-child {
   color: var(--gold-4);
 }
 .dw-mine em {
-  color: var(--gold-3);
+  margin-left: auto;
+  color: rgb(var(--parchment-rgb) / 0.5);
   font-style: normal;
   font-size: 0.78rem;
+}
+.dw-mine .dice-props {
+  margin: 4px 0 6px 24px;
+  font-size: 0.8rem;
+}
+.dice-props button.is-act {
+  color: var(--gold-3);
+  cursor: pointer;
+}
+.dice-props button.is-act:hover {
+  color: var(--gold-4);
 }
 .dw-set-swatch {
   width: 16px;
@@ -1202,29 +1218,13 @@
   margin-bottom: 2px;
 }
 
-.dw-mine-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+.dw-mine-icon {
   flex: none;
-  font-size: 0.78rem;
-  color: rgb(var(--parchment-rgb) / 0.55);
-}
-.dw-mine-actions label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-}
-.dw-mine-actions .dw-mine-icon {
   width: 26px;
   height: 26px;
-  color: rgb(var(--parchment-rgb) / 0.6);
+  color: rgb(var(--parchment-rgb) / 0.35);
 }
-.dw-mine-actions .dw-mine-icon + .dw-mine-icon {
-  margin-left: -6px;
-}
-.dw-mine-actions .dw-mine-icon.is-danger:hover {
+.dw-mine-icon:hover {
   background: rgb(200 60 50 / 0.18);
   color: #f08a7a;
 }

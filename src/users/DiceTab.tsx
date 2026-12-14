@@ -20,41 +20,10 @@ import {
 import { DceError, decodeDce, downloadDce, pickDceFile } from '../dice/design/dce'
 import { needsPortrait } from '../dice/design/portraitUrl'
 import SetPortrait from '../dice/design/SetPortrait'
+import AccessRows from '../dice/design/AccessRows'
 import { hasDie, type ProfileDiceState } from './ProfileDice'
 
 export const SHOWCASE_MAX = 5
-
-const SEEN: [DesignVisibility, string][] = [
-  ['private', 'Только я'],
-  ['unlisted', 'По ссылке'],
-  ['public', 'Все'],
-]
-const COPY: [boolean, string][] = [
-  [false, 'Нельзя'],
-  [true, 'Можно'],
-]
-
-/** Строка выбора из нескольких слов: выбранное золотом, без рамок и выпадашек */
-function Choice<T>({ label, value, options, onPick }: { label: string; value: T; options: [T, string][]; onPick?: (v: T) => void }) {
-  return (
-    <>
-      <dt>{label}</dt>
-      <dd role="radiogroup" aria-label={label}>
-        {options
-          .filter(([v]) => onPick || v === value)
-          .map(([v, text]) =>
-            onPick ? (
-              <button key={text} type="button" role="radio" aria-checked={v === value} onClick={() => v !== value && onPick(v)}>
-                {text}
-              </button>
-            ) : (
-              <span key={text}>{text}</span>
-            ),
-          )}
-      </dd>
-    </>
-  )
-}
 
 interface Props {
   dice: ProfileDiceState
@@ -171,7 +140,7 @@ export function DiceTab({ dice, isMe, nickname, name }: Props) {
                     Бросать этим
                   </button>
                 )}
-                {isMe && <Link to={`/dice?design=${cur.id}`}>Править</Link>}
+                {isMe && !cur.origin && <Link to={`/dice?design=${cur.id}`}>Править</Link>}
                 {!isMe && cur.copyable && <Link to={`/dice?design=${cur.id}`}>Открыть копию в редакторе</Link>}
                 {/* набор с сайта файлом не уносится — его выдают на странице класса */}
                 {(isMe ? !cur.origin : cur.copyable) && (
@@ -186,23 +155,7 @@ export function DiceTab({ dice, isMe, nickname, name }: Props) {
                 )}
               </span>
             )}
-            {isMe && cur && (
-              <dl className="dk-props">
-                {/* наборы классов всегда видны всем, а копию выдают только на странице класса */}
-                <Choice
-                  label="Видят"
-                  value={cur.visibility}
-                  options={SEEN}
-                  onPick={cur.origin ? undefined : (v) => void changeAccess(cur, { visibility: v })}
-                />
-                <Choice
-                  label="Копии"
-                  value={!cur.origin && cur.copyable}
-                  options={COPY}
-                  onPick={cur.origin ? undefined : (v) => void changeAccess(cur, { copyable: v })}
-                />
-              </dl>
-            )}
+            {isMe && cur && <AccessRows rec={cur} onChange={(a) => void changeAccess(cur, a)} />}
           </div>
         </div>
       )}
