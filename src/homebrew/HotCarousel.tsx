@@ -66,7 +66,7 @@ export function HotCarousel({ title, kinds, className }: { title?: string; kinds
       {title && (
         <header className="sec-head">
           <h2>{title}</h2>
-          <Link to="/homebrew">Вся лента</Link>
+          <Link to="/feed">Вся лента</Link>
         </header>
       )}
       <div className={`hot-viewport${edge.start ? ' at-start' : ''}${edge.end ? ' at-end' : ''}`}>

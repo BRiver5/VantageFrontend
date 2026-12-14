@@ -54,7 +54,7 @@ import GeneratorsPage from './tools/GeneratorsPage'
 import FavoritesPage from './favorites/FavoritesPage'
 import CollectionPage from './favorites/CollectionPage'
 import { FavoritesSync } from './favorites/FavoriteStar'
-import HomebrewPage from './homebrew/HomebrewPage'
+import WorkshopPage, { FeedPage } from './homebrew/HomebrewPage'
 import HomebrewEditPage from './homebrew/HomebrewEditPage'
 import HomebrewViewPage from './homebrew/HomebrewViewPage'
 import PostPage from './homebrew/PostPage'
@@ -116,7 +116,8 @@ export default function App() {
             <Route path="/tools/generators/:genId" element={<GeneratorsPage />} />
             <Route path="/favorites" element={<FavoritesPage />} />
             <Route path="/collections/:id" element={<CollectionPage />} />
-            <Route path="/homebrew" element={<HomebrewPage />} />
+            <Route path="/feed" element={<FeedPage />} />
+            <Route path="/homebrew" element={<WorkshopPage />} />
             <Route path="/homebrew/new/:kind" element={<HomebrewEditPage />} />
             <Route path="/homebrew/:id/edit" element={<HomebrewEditPage />} />
             <Route path="/homebrew/:id/map" element={<Suspense fallback={<p className="status-line">Открываю редактор карты…</p>}><MapPainterPage /></Suspense>} />

@@ -33,7 +33,7 @@ export default function PostPage() {
 
   return (
     <section className="post-page">
-      <Link to="/homebrew" className="back-link">
+      <Link to="/feed" className="back-link">
         <ArrowLeft aria-hidden="true" /> Лента
       </Link>
       {error ? (
@@ -51,7 +51,7 @@ export default function PostPage() {
             onChange={setP}
             onDelete={(x) =>
               void confirmDeletePost(x).then(
-                (ok) => ok && navigate('/homebrew', { replace: true }),
+                (ok) => ok && navigate('/feed', { replace: true }),
                 (e: unknown) => setError(e instanceof Error ? e.message : 'Не получилось'),
               )
             }

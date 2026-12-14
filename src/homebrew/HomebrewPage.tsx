@@ -5,7 +5,7 @@
  * Мастерская (?tab=mine) — свой рабочий стол: таблица своих записей. Раздел, вид и сортировка — в адресе.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ChevronDown, Heart, LayoutGrid, List, Loader2, LogIn, Search, ServerCrash, Undo2, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import {
@@ -27,7 +27,7 @@ import { imageVariant } from '../api/media'
 import { Img } from '../media'
 import { addToTracker } from '../tools/trackerBridge'
 import { UserLink } from '../users/UserLink'
-import { CreateMenu, ForgeDeck } from './CreateMenu'
+import { CreateList, CreateMenu } from './CreateMenu'
 import { HbSlot, type CardActions } from './browse'
 import { worldStats } from './browseText'
 import { HotCarousel } from './HotCarousel'
@@ -71,11 +71,37 @@ interface Toast {
   undo?: () => void
 }
 
-export default function HomebrewPage() {
+/** /feed — лента сообщества и разделы опубликованного */
+export function FeedPage() {
+  return <HomebrewPage scope="community" />
+}
+
+/** Старые адреса ленты: /homebrew?s=…, ?sort=, ?view=, ?tag= — теперь /feed */
+const FEED_PARAMS = ['s', 'kind', 'sort', 'view', 'tag', 'from']
+
+/** /homebrew — Мастерская: только своё. Лента — отдельная страница /feed */
+export default function WorkshopPage() {
   const { user, ready } = useAuth()
+  const [params] = useSearchParams()
+  const tab = params.get('tab')
+  if (tab !== 'mine' && tab !== 'published' && FEED_PARAMS.some((k) => params.has(k))) return <Navigate to={`/feed?${params}`} replace />
+  if (!ready) return null
+  if (!user)
+    return (
+      <section className="hb-page cmty is-work">
+        <h1 className="cmty-title">Мастерская</h1>
+        <p className="cmty-empty">
+          <Link to="/login">Войдите</Link>, чтобы собирать своих монстров, предметы, книги и миры.
+        </p>
+      </section>
+    )
+  return <HomebrewPage scope="mine" />
+}
+
+function HomebrewPage({ scope }: { scope: Scope }) {
+  const { ready } = useAuth()
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab')
-  const scope: Scope = user && (tab === 'mine' || tab === 'published') ? 'mine' : 'community'
   // старые ссылки: ?kind=creature, ?s=hero, ?s=all
   const raw = params.get('s') === 'hero' ? 'subclass' : (params.get('s') ?? params.get('kind'))
   const section: SectionId = raw && KIND_IDS.has(raw) ? (raw as SectionId) : 'feed'
@@ -128,7 +154,7 @@ export default function HomebrewPage() {
           )}
           <span className="cmty-bar-end">
             {mine ? (
-              <span className="cmty-sort" role="radiogroup" aria-label="Состояние">
+              <span className="cmty-sort" role="radiogroup" aria-label="Состояние" data-tour="ws-status">
                 {(
                   [
                     ['all', 'Все'],
@@ -142,7 +168,7 @@ export default function HomebrewPage() {
                     role="radio"
                     aria-checked={status === id}
                     className={status === id ? 'is-on' : undefined}
-                    onClick={() => setParam({ st: id === 'all' ? null : id, pub: null, tab: 'mine' })}
+                    onClick={() => setParam({ st: id === 'all' ? null : id, pub: null, tab: null })}
                   >
                     {label}
                   </button>
@@ -198,8 +224,8 @@ export default function HomebrewPage() {
             {mine && (
               <>
                 <CreateMenu />
-                <Link to="/homebrew" className="cmty-btn is-quiet">
-                  Сообщество
+                <Link to="/feed" className="cmty-btn is-quiet">
+                  Лента
                 </Link>
               </>
             )}
@@ -555,7 +581,7 @@ function MyLibrary({ q, section, status, onToast }: { q: string; section: Sectio
   if (!items.length)
     return (
       <div className="ws-start">
-        <ForgeDeck autoFocus />
+        <CreateList autoFocus />
       </div>
     )
 
@@ -762,7 +788,7 @@ function Aside() {
         {user ? (
           <>
             <CreateMenu />
-            <Link to="/homebrew?tab=mine" className="cmty-btn">
+            <Link to="/homebrew" className="cmty-btn">
               Мастерская
             </Link>
           </>

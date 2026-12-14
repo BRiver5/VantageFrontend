@@ -6,14 +6,14 @@
    ============================================================ */
 
 /* оттенок вида записи: знак, рамка, свет */
-:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card.is-homebrew, .hb-view, .hb-edit) { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
-:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-creature { --kind: #e0806e; --kind-rgb: 224 128 110; }
-:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-spell { --kind: #b79cf0; --kind-rgb: 183 156 240; }
-:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-item { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
-:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit):is(.is-race, .is-background) { --kind: #7fc4c9; --kind-rgb: 127 196 201; }
-:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit):is(.is-subclass, .is-feat) { --kind: #7fa6e8; --kind-rgb: 127 166 232; }
-:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-book { --kind: #e9c98a; --kind-rgb: 233 201 138; }
-:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .forge-card, .forge-caption, .kb-card, .hb-view, .hb-edit).is-setting { --kind: #93cf8c; --kind-rgb: 147 207 140; }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card.is-homebrew, .hb-view, .hb-edit) { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card, .hb-view, .hb-edit).is-creature { --kind: #e0806e; --kind-rgb: 224 128 110; }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card, .hb-view, .hb-edit).is-spell { --kind: #b79cf0; --kind-rgb: 183 156 240; }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card, .hb-view, .hb-edit).is-item { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card, .hb-view, .hb-edit):is(.is-race, .is-background) { --kind: #7fc4c9; --kind-rgb: 127 196 201; }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card, .hb-view, .hb-edit):is(.is-subclass, .is-feat) { --kind: #7fa6e8; --kind-rgb: 127 166 232; }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card, .hb-view, .hb-edit).is-book { --kind: #e9c98a; --kind-rgb: 233 201 138; }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card, .hb-view, .hb-edit).is-setting { --kind: #93cf8c; --kind-rgb: 147 207 140; }
 
 /* ---------- страница ---------- */
 
@@ -264,8 +264,6 @@
 /* гравировки без коробки: общие поля .hb-page здесь не нужны */
 .hb-page .o-search input,
 .hb-page .o-search input:focus { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.hb-page .forge-name input { padding: 6px 4px 10px; border: 0; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.4); border-radius: 0; background: transparent; }
-.hb-page .forge-name input:focus { border-color: var(--gold-3); box-shadow: 0 10px 14px -12px rgb(var(--gold-3-rgb) / 0.9); }
 
 /* «нравится»: сердце и число, без подложки */
 .hb-like {
@@ -295,142 +293,6 @@
 .hb-like.is-compact svg { width: 14px; height: 14px; filter: drop-shadow(0 1px 4px rgb(var(--black-rgb))); }
 .hb-post-foot .hb-like { font-family: var(--font-body); font-size: 0.9rem; }
 
-/* ---------- колода «Создать» ---------- */
-
-.forge { display: flex; flex-direction: column; align-items: center; gap: 30px; }
-.forge-name { display: flex; align-items: center; gap: 14px; width: min(680px, 100%); }
-.forge-name .o-flourish { flex: 0 1 150px; }
-.forge-name input { flex: 1 1 340px; }
-.forge-name input {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 4px 10px;
-  border: 0;
-  border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.4);
-  border-radius: 0;
-  background: transparent;
-  color: var(--parchment);
-  font-family: var(--font-display);
-  font-size: 1.55rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-align: center;
-  outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-.forge-name input::placeholder { color: rgb(var(--text-rgb) / 0.28); font-style: italic; font-weight: 600; }
-.forge-name input:focus { border-color: var(--gold-3); box-shadow: 0 10px 14px -12px rgb(var(--gold-3-rgb) / 0.9); }
-
-.forge-deck { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 26px 44px; }
-.forge-group { display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 100%; min-width: 0; }
-.forge-group-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  color: var(--text-muted);
-  font-family: var(--font-body);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-}
-.forge-group-title::before,
-.forge-group-title::after { content: ''; width: 34px; height: 1px; background: linear-gradient(90deg, transparent, rgb(var(--gold-2-rgb) / 0.55)); }
-.forge-group-title::after { transform: scaleX(-1); }
-.forge-row { display: flex; gap: 16px; padding-bottom: 18px; }
-
-.forge-card {
-  --w: 122px;
-  position: relative;
-  isolation: isolate;
-  width: var(--w);
-  aspect-ratio: 200 / 312;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--kind);
-  cursor: pointer;
-  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.forge-card .o-archframe { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 16px rgb(var(--black-rgb) / 0.6)); }
-.o-archframe-glow { opacity: 0.45; transition: opacity 0.3s ease; }
-/* луч света снизу и пьедестал */
-.forge-card::before {
-  content: '';
-  position: absolute;
-  left: 14%;
-  right: 14%;
-  bottom: 2%;
-  z-index: -1;
-  height: 130%;
-  background: linear-gradient(to top, rgb(var(--kind-rgb) / 0.42), rgb(var(--kind-rgb) / 0.08) 60%, transparent);
-  filter: blur(10px);
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-.forge-card::after {
-  content: '';
-  position: absolute;
-  left: -12%;
-  right: -12%;
-  bottom: -18px;
-  z-index: -1;
-  height: 24px;
-  background: radial-gradient(ellipse at center, rgb(var(--kind-rgb) / 0.75), rgb(var(--kind-rgb) / 0.15) 45%, transparent 70%);
-  opacity: 0.3;
-  transition: opacity 0.35s ease;
-}
-.forge-card-icon { position: absolute; left: 50%; top: 45%; display: grid; place-items: center; width: 42%; aspect-ratio: 1; transform: translate(-50%, -50%); transition: transform 0.3s ease; }
-.forge-card-icon svg { width: 100%; height: 100%; stroke-width: 1.15; filter: drop-shadow(0 0 10px rgb(var(--kind-rgb) / 0.65)); }
-.forge-card-name {
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  bottom: 14%;
-  color: var(--parchment);
-  font-family: var(--font-display);
-  font-size: 0.98rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  line-height: 1.05;
-  text-align: center;
-}
-.forge-card.is-background .forge-card-name,
-.forge-card.is-spell .forge-card-name { font-size: 0.86rem; letter-spacing: 0; }
-.forge-card-key { position: absolute; left: 50%; bottom: -1.6%; transform: translate(-50%, 50%); color: var(--gold-3); font-size: 0.6rem; font-weight: 700; line-height: 1; }
-.forge-card:hover,
-.forge-card.is-active { transform: translateY(-12px); }
-.forge-card:is(:hover, .is-active) .o-archframe-glow { opacity: 1; }
-.forge-card:is(:hover, .is-active)::before { opacity: 1; }
-.forge-card:is(:hover, .is-active)::after { opacity: 1; }
-.forge-card:is(:hover, .is-active) .forge-card-icon { transform: translate(-50%, -50%) scale(1.08); }
-.forge-card:focus-visible { outline: none; }
-.forge-card:focus-visible .forge-card-name { text-decoration: underline; text-underline-offset: 4px; }
-
-.forge-caption { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 52px; margin: 0; text-align: center; }
-.forge-caption b { color: var(--kind); font-family: var(--font-display); font-size: 1.35rem; letter-spacing: 0.05em; text-shadow: 0 0 18px rgb(var(--kind-rgb) / 0.45); }
-.forge-caption span { color: var(--text-dim); font-style: italic; }
-
-/* окно колоды: без коробки — карты висят над затемнением */
-.forge-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-modal, 100);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  place-items: safe center;
-  padding: 24px;
-  overflow: auto;
-  background: radial-gradient(ellipse at 50% 45%, rgb(var(--bg-1-rgb) / 0.9), rgb(var(--black-rgb) / 0.95) 75%);
-  backdrop-filter: blur(5px);
-  animation: forge-fade 0.22s ease-out;
-}
-.forge-dialog { position: relative; width: min(1220px, 100%); display: flex; flex-direction: column; gap: 26px; padding: 20px 8px; animation: forge-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.forge-close { position: absolute; top: 0; right: 0; }
-@keyframes forge-fade { from { opacity: 0; } }
-@keyframes forge-rise { from { opacity: 0; transform: translateY(16px); } }
-
 /* ---------- пустая Мастерская ---------- */
 
 .ws-start { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: var(--space-4) 0 var(--space-6); text-align: center; }
@@ -448,23 +310,8 @@
   .ws-bar { flex-wrap: wrap; gap: 12px 16px; }
   .ws-tabs { flex: 1 1 100%; }
   .ws-search { flex: 1 1 0; }
-  .forge-card { --w: 96px; }
-  .forge-card-name { font-size: 0.82rem; }
-  .forge-row { flex-wrap: wrap; justify-content: center; gap: 22px 10px; }
-  .forge-dialog { padding-top: 44px; }
-  .forge-overlay { padding: 12px; }
-  .forge-deck { width: 100%; }
-  .forge-name .o-flourish { display: none; }
-  .forge-dialog .o-title-sub { display: none; }
-  .forge-deck { gap: 18px 24px; }
-  .forge-name input { font-size: 1.2rem; }
 }
-@media (max-width: 420px) {
-  .forge-card { --w: 84px; }
-  .forge-card-name { font-size: 0.74rem; }
-  .forge-card.is-background .forge-card-name,
-  .forge-card.is-spell .forge-card-name { font-size: 0.68rem; }
-}
+
 @media (max-width: 640px) {
   .ws-sections { gap: 2px 18px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .ws-sections > button { flex: none; }
@@ -477,7 +324,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hb-world-banner-art, .hb-tile-art img, .hb-book-cover-art, .forge-card, .forge-overlay, .forge-dialog { transition: none; animation: none; }
+  .hb-world-banner-art, .hb-tile-art img, .hb-book-cover-art { transition: none; animation: none; }
 }
 
 /* ---------- галерея картинок ---------- */

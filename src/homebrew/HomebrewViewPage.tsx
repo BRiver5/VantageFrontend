@@ -82,8 +82,8 @@ export default function HomebrewViewPage() {
   if (error && !h)
     return (
       <section className="hb-page">
-        <Link to="/homebrew" className="back-link">
-          <ArrowLeft aria-hidden="true" /> Сообщество
+        <Link to="/feed" className="back-link">
+          <ArrowLeft aria-hidden="true" /> Лента
         </Link>
         <div className="it-empty">
           <Lock aria-hidden="true" />
@@ -95,8 +95,8 @@ export default function HomebrewViewPage() {
 
   const frame: DetailFrame = {
     back: (
-      <Link to={h.is_mine ? '/homebrew?tab=mine' : '/homebrew'} className="back-link">
-        <ArrowLeft aria-hidden="true" /> {h.is_mine ? 'Мастерская' : 'Сообщество'}
+      <Link to={h.is_mine ? '/homebrew' : '/feed'} className="back-link">
+        <ArrowLeft aria-hidden="true" /> {h.is_mine ? 'Мастерская' : 'Лента'}
       </Link>
     ),
     reviews:
@@ -253,7 +253,7 @@ function RecordAside({ h, onChange }: { h: Homebrew; onChange: (h: Homebrew) => 
     if (!window.confirm(`Удалить «${h.name}»? Вернуть не получится.`)) return
     void run(async () => {
       await deleteHomebrew(h.id)
-      navigate('/homebrew?tab=mine', { replace: true })
+      navigate('/homebrew', { replace: true })
     })
   }
   const copyToMine = () =>

@@ -11,7 +11,7 @@ import { ContinueRoom } from '../../rooms/ContinueRoom'
 import { RecentStrip } from '../../recent/RecentList'
 import { LootBar } from './LootChips'
 import { BookHive } from './BookHive'
-import { HotCarousel } from '../../homebrew/HotCarousel'
+import { PostsTeaser } from '../../homebrew/PostsTeaser'
 import { LangFilter, useLangFilter } from '../../books/bookLang'
 import { BASIC_ID, CORE_RULES_ART, type Realm, SettingsCarousel } from './SettingsCarousel'
 
@@ -90,7 +90,7 @@ export function HomePage() {
             <PlayTile signedIn={!!user} />
           </div>
         </nav>
-        <HotCarousel className="home-hot" />
+        <PostsTeaser className="home-hot" />
         <ContinueRoom />
         <RecentStrip />
       </section>
