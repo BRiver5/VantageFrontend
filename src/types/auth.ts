@@ -6,7 +6,7 @@ export type DicePreferences = {
   body_color: string
   accent_color: string
   number_color: string
-  /** выбранный дизайн со редактора кубиков (/dice); пусто — обычные кубики. У старых ответов сервера поля нет */
+  /** выбранный дизайн со редактора кубиков (/dice); пусто — базовый набор Vantage. У старых ответов сервера поля нет */
   design_id?: string
 }
 
@@ -50,7 +50,7 @@ export type ProfileLook = {
   dice?: ProfileDice | null
 }
 
-/** Набор костей в профиле: цвет корпуса, цифр и материал 3D-кубиков (dice/diceMaterial.ts) */
+/** «Показывать мой набор» в профиле: старый снимок цветов кости, теперь только флаг (null — не показывать) */
 export type ProfileDice = { body: string; number: string; material: string }
 
 export const DEFAULT_PROFILE_LOOK: ProfileLook = { cover_url: null, cover_y: 50, accent: 'gold', title: '', roles: [], pinned: [], about: '', about_image: null, dice: null }

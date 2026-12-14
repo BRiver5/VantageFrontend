@@ -83,8 +83,6 @@ export interface ForcedDie {
 }
 export interface ForcedRoll {
   dice: ForcedDie[]
-  /** цвет корпуса бросившего; цвет цифр и акцент в текстуре темы, на бросок не меняются */
-  themeColor?: string
   /** набор кубиков бросившего (конструктор /dice) */
   designId?: string
 }

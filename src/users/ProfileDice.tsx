@@ -8,33 +8,46 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { Link } from 'react-router-dom'
 import type { ProfileDice } from '../api'
 import type { UserMe } from '../types/auth'
-import { Die, presetName, userDiceColors } from '../dice/DieGlyph'
-import { getDiceMaterial, isMaterial, materialInfo } from '../dice/diceMaterial'
 import { fetchDesign, listPublicDesigns, type DesignRecord } from '../dice/design/api'
+import { baseSet } from '../dice/design/baseSet'
+import type { DiceDesign } from '../dice/design/types'
 import MyDiceSets from '../dice/design/MyDiceSets'
 import DiceCollection from './DiceCollection'
 
-// Babylon тяжёлый: грузится, только когда у человека есть свой набор
+// Babylon тяжёлый: отдельным куском
 const DesignSpin = lazy(() => import('../dice/design/DesignSpin'))
 
 export type DieSlot = 'side' | 'tab'
 
+/** Набор, которым человек бросает: свой из редактора или базовый Vantage */
+export interface ShownSet {
+  /** id своего набора; у базового — null */
+  id: string | null
+  name: string
+  data: DiceDesign
+  copyable: boolean
+}
+
 export interface ProfileDiceState {
-  /** набор, которым бросает (null — обычные кубики или ещё грузится) */
-  design: DesignRecord | null
+  /** что показать (null — ещё грузится или человек кость не показывает) */
+  shown: ShownSet | null
   /** id набора есть, а сам набор ещё не пришёл */
   waiting: boolean
-  /** обычная кость: у владельца — из его настроек, у гостя — снимок из профиля */
-  plain: ProfileDice | null
   /** наборы, вынесенные в профиль (публичные и наборы классов) */
   sets: DesignRecord[]
   /** перечитать публичные наборы (свои поменяли видимость) */
   reload: () => void
 }
 
+const VANTAGE: ShownSet = { id: null, name: 'Vantage', data: baseSet(), copyable: false }
+
+/**
+ * Кость профиля. Свой профиль — всегда: свой набор или базовый Vantage.
+ * Чужой — его набор, а без набора базовый, только если он включил «Показывать мой набор» (shown).
+ */
 export function useProfileDice(nickname: string, me: UserMe | null, isMe: boolean, shown: ProfileDice | null): ProfileDiceState {
   const [pub, setPub] = useState<{ items: DesignRecord[]; activeId: string | null } | null>(null)
-  // набор вместе с id, которым его спрашивали: null в rec — набора нет (удалён), кость будет обычной
+  // набор вместе с id, которым его спрашивали: null в rec — набора нет (удалён)
   const [got, setGot] = useState<{ id: string; rec: DesignRecord | null } | null>(null)
   const [tick, setTick] = useState(0)
   const reload = useCallback(() => setTick((t) => t + 1), [])
@@ -62,25 +75,17 @@ export function useProfileDice(nickname: string, me: UserMe | null, isMe: boolea
     }
   }, [activeId])
 
-  const design = activeId && got?.id === activeId ? got.rec : null
   const waiting = !!activeId && got?.id !== activeId
-  const plain = isMe ? { ...userDiceColors(me?.preferences?.dice), material: getDiceMaterial() } : shown
-  return { design, waiting, plain, sets: pub?.items ?? [], reload }
+  const own = activeId && got?.id === activeId ? got.rec : null
+  const fallback = isMe || !!shown ? VANTAGE : null
+  const set: ShownSet | null = waiting ? null : own ? { id: own.id, name: own.name, data: own.data, copyable: own.copyable } : fallback
+  return { shown: set, waiting, sets: pub?.items ?? [], reload }
 }
 
-export const hasDie = (d: ProfileDiceState) => !!(d.design || d.waiting || d.plain)
+export const hasDie = (d: ProfileDiceState) => !!(d.shown || d.waiting)
 
-function plainLabel(dice: ProfileDice) {
-  const mat = isMaterial(dice.material) ? materialInfo(dice.material) : undefined
-  return mat && mat.paint === 'none' ? mat.label : (presetName(dice) ?? 'Свои цвета')
-}
-
-/** Подпись кости: имя набора или обычные кости */
-function dieName(d: ProfileDiceState) {
-  if (d.design) return d.design.name
-  if (d.waiting) return '…'
-  return d.plain ? plainLabel(d.plain) : ''
-}
+/** Подпись кости: имя набора */
+const dieName = (d: ProfileDiceState) => d.shown?.name ?? '…'
 
 /* ---------- гнездо в левой колонке ---------- */
 
@@ -91,7 +96,6 @@ export function SideDie({ dice, away, onOpen }: { dice: ProfileDiceState; away: 
       <div className="pv-die-slot" data-die-slot="side" />
       <button type="button" className="pv-die-name" onClick={onOpen} tabIndex={away ? -1 : 0}>
         <b>{dieName(dice)}</b>
-        <small>{dice.design ? 'свой набор' : 'обычные кости'}</small>
       </button>
     </div>
   )
@@ -115,8 +119,7 @@ export function FlyingDie({ at, dice }: { at: DieSlot; dice: ProfileDiceState })
   const ref = useRef<HTMLDivElement>(null)
   const box = useRef<Box | null>(null)
   const flying = useRef(false)
-  const designId = dice.design?.id
-  const hasPlain = !!dice.plain
+  const shownKey = dice.shown ? (dice.shown.id ?? 'base') : ''
 
   useLayoutEffect(() => {
     const el = ref.current
@@ -169,21 +172,17 @@ export function FlyingDie({ at, dice }: { at: DieSlot; dice: ProfileDiceState })
       ro.disconnect()
       window.removeEventListener('resize', follow)
     }
-  }, [at, designId, dice.waiting, hasPlain])
+  }, [at, shownKey, dice.waiting])
 
   if (!hasDie(dice)) return null
-  const mat = dice.plain && isMaterial(dice.plain.material) ? materialInfo(dice.plain.material) : undefined
-  const glow = dice.design ? 'var(--gold-3)' : mat?.paint === 'all' || !mat ? dice.plain?.number : (mat.numbers ?? dice.plain?.number)
   return (
-    <div ref={ref} className={`pv-flyer is-${at}`} style={{ '--glow': glow ?? 'var(--gold-3)' } as CSSProperties}>
-      {dice.design ? (
+    <div ref={ref} className={`pv-flyer is-${at}`} style={{ '--glow': 'var(--gold-3)' } as CSSProperties}>
+      {dice.shown ? (
         <Suspense fallback={<span className="dice-spin is-wait" aria-hidden="true" />}>
-          <DesignSpin design={dice.design.data} />
+          <DesignSpin design={dice.shown.data} />
         </Suspense>
-      ) : dice.waiting || !dice.plain ? (
-        <span className="dice-spin is-wait" aria-hidden="true" />
       ) : (
-        <Die c={dice.plain} spin mat={mat} />
+        <span className="dice-spin is-wait" aria-hidden="true" />
       )}
     </div>
   )
@@ -192,7 +191,7 @@ export function FlyingDie({ at, dice }: { at: DieSlot; dice: ProfileDiceState })
 /* ---------- вкладка «Кости» ---------- */
 
 export function DiceTab({ dice, isMe, nickname, name }: { dice: ProfileDiceState; isMe: boolean; nickname: string; name?: string }) {
-  const d = dice.design
+  const d = dice.shown
   return (
     <div className="pf-dw">
       {hasDie(dice) && (
@@ -201,10 +200,8 @@ export function DiceTab({ dice, isMe, nickname, name }: { dice: ProfileDiceState
           <div className="pf-dw-info">
             <span className="pf-materials-title">{isMe ? 'Сейчас бросаю' : 'Сейчас бросает'}</span>
             <b className="pf-dw-name">{dieName(dice)}</b>
-            <small>{d ? 'свой набор из редактора кубиков' : 'обычные кости'}</small>
-            {d && isMe && <Link to={`/dice?design=${d.id}`}>Править в редакторе кубиков</Link>}
-            {d && !isMe && d.copyable && <Link to={`/dice?design=${d.id}`}>Открыть копию в редакторе кубиков</Link>}
-            {!d && isMe && <Link to="/dice">Нарисовать свои в редакторе кубиков</Link>}
+            {d?.id && isMe && <Link to={`/dice?design=${d.id}`}>Править в редакторе кубиков</Link>}
+            {d?.id && !isMe && d.copyable && <Link to={`/dice?design=${d.id}`}>Открыть копию в редакторе кубиков</Link>}
           </div>
         </div>
       )}

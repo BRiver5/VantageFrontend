@@ -1819,10 +1819,6 @@
   overflow-wrap: anywhere;
 }
 
-.pv-studio .pf-die {
-  filter: none;
-}
-
 /* оформление */
 .pv-studio {
   display: flex;

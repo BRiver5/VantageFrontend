@@ -497,15 +497,6 @@ function Workbench({ models: initialModels }: { models: Models }) {
       >
         {designId && designId === activeId ? 'Это мои кубики' : 'Бросать эти кубики'}
       </button>
-      {activeId && (
-        <button
-          type="button"
-          className="dw-link"
-          onClick={() => void updateMe({ preferences: { dice: { design_id: '' } } }).then(() => flash('Вернули обычные кубики'))}
-        >
-          Обычные кубики
-        </button>
-      )}
     </>
   )
   const diceChooser = (

@@ -90,11 +90,6 @@ export default function MyDiceSets({ onChanged }: { onChanged?: () => void } = {
         <button type="button" onClick={() => void importFile()}>
           Открыть .dce
         </button>
-        {active && (
-          <button type="button" onClick={() => void updateMe({ preferences: { dice: { design_id: '' } } })}>
-            Обычные кубики
-          </button>
-        )}
       </p>
       {note && (
         <p className="pf-sets-note" role="status">

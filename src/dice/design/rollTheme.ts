@@ -8,7 +8,7 @@ export interface RollTheme {
   color: string
 }
 
-/** null — дизайна нет или он не загрузился: катим обычные кубики */
+/** null — дизайна нет или он не загрузился: катим базовый набор Vantage */
 export async function designRollTheme(id: string | null | undefined): Promise<RollTheme | null> {
   if (!id) return null
   const rec = await fetchDesign(id)

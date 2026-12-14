@@ -7,7 +7,7 @@
  * формы — как выбрано в дизайне) отдаёт перехват fetch, файлов на сервере нет.
  * Текстуры рисуются в браузере, когда библиотека создала материалы темы.
  */
-import { chromeStudio, pearlStudio, studio } from '../diceMetal'
+import { chromeStudio, pearlStudio, studio } from './studio'
 import { FINISH } from './finish'
 import { canvasUrl, dieMesh, loadModels, modelFileOf, renderAtlas, type MeshData, type Models } from './render'
 import { DIE_KINDS, isGlassy, type DiceDesign, type Finish } from './types'

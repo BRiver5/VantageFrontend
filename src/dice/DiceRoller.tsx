@@ -9,7 +9,6 @@
  *
  * Цвета и громкость настраиваются в профиле.
  */
-import { isMaterial, materialColor, ownColor, useDiceMaterial, type DiceMaterial } from './diceMaterial'
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Eye, EyeOff, Ghost, Minus, Plus, ScrollText } from 'lucide-react'
 import type DiceBoxType from '@3d-dice/dice-box'
@@ -76,13 +75,6 @@ function clashOutcome(dice: DieResult[], mod: 'adv' | 'dis') {
 }
 
 const mapRollResults = (raw: { sides: number | string; value: number }[]): DieResult[] => raw.map((d) => ({ sides: parseSides(d.sides), value: d.value }))
-
-/** «Обычные» кубики профиля (или ничего не настроено): корпус темы */
-function bodyColorOf(prefs: { body_color: string; accent_color: string; number_color: string } | undefined): string {
-  if (!prefs) return THEME_BODY
-  const serverDefault = prefs.body_color === '#1a1a2e' && prefs.number_color === '#ffffff' && prefs.accent_color === '#e94560'
-  return serverDefault ? THEME_BODY : prefs.body_color
-}
 
 /* ---------- кнопка, которую на телефоне можно смахнуть ---------- */
 
@@ -272,44 +264,26 @@ export default function DiceRoller() {
   // пробный бросок из редактора /dice: сцена поверх полноэкранной страницы редактора
   const [overPage, setOverPage] = useState(false)
 
-  const prefDice = user?.preferences?.dice
-  // материал: из профиля, если сервер его хранит, иначе выбор в этом браузере
-  const localMaterial = useDiceMaterial()
-  const prefMaterial = (prefDice as { material?: unknown } | undefined)?.material
-  const material: DiceMaterial = isMaterial(prefMaterial) ? prefMaterial : localMaterial
-  const bodyColor = materialColor(material, bodyColorOf(prefDice))
-  const colorRef = useRef(bodyColor)
-  colorRef.current = bodyColor
-  const materialRef = useRef(material)
-  materialRef.current = material
-  // свой набор из конструктора /dice: им катятся все свои броски
+  // свой набор из редактора кубиков: им катятся все свои броски
   const designRef = useRef<string>('')
-  designRef.current = prefDice?.design_id || ''
+  designRef.current = user?.preferences?.dice?.design_id || ''
 
-  /** тема и цвет броска: набор из конструктора, если он есть и загрузился, иначе материал */
-  const rollTheme = useCallback(async (box: DiceBoxType, designId: string | undefined, fallbackColor: string) => {
+  /** тема броска: свой набор, если он есть и загрузился, иначе базовый набор Vantage */
+  const rollTheme = useCallback(async (box: DiceBoxType, designId: string | undefined) => {
     if (designId) {
       const { designRollTheme } = await import('./design/rollTheme')
       const d = await designRollTheme(designId)
       const ok = d && (await box.loadTheme(d.theme).then(() => true, () => false))
       if (d && ok) return { theme: d.theme, themeColor: d.color }
     }
-    // ничего не выбрано (обычные кубики с цветом по умолчанию) — базовый набор Vantage
-    if (materialRef.current === 'vantage' && fallbackColor === THEME_BODY) {
-      const [{ baseSet, BASE_SET_VERSION }, { prepareDesignTheme }] = await Promise.all([import('./design/baseSet'), import('./design/theme')])
-      const base = baseSet()
-      const theme = await prepareDesignTheme('vantage-base', base, BASE_SET_VERSION).catch(() => null)
-      if (theme && (await box.loadTheme(theme).then(() => true, () => false))) return { theme, themeColor: base.edge }
-    }
-    await box.loadTheme(materialRef.current).catch(() => undefined)
-    return { theme: materialRef.current, themeColor: fallbackColor }
+    const [{ baseSet, BASE_SET_VERSION }, { prepareDesignTheme }] = await Promise.all([import('./design/baseSet'), import('./design/theme')])
+    const base = baseSet()
+    const theme = await prepareDesignTheme('vantage-base', base, BASE_SET_VERSION).catch(() => null)
+    if (theme && (await box.loadTheme(theme).then(() => true, () => false))) return { theme, themeColor: base.edge }
+    // набор не собрался (нет WebGL-холста, сбой сети) — исходная тема библиотеки
+    await box.loadTheme('vantage').catch(() => undefined)
+    return { theme: 'vantage', themeColor: THEME_BODY }
   }, [])
-
-  // цвета профиля: цифры и отблеск — у материалов, корпус — цвет каждого броска
-  useEffect(() => {
-    if (!prefDice) return
-    void import('./diceStyle').then(({ applyDiceStyle }) => applyDiceStyle(prefDice))
-  }, [prefDice])
 
   const clearDiceTimer = useCallback(() => {
     if (diceClearTimer.current) {
@@ -333,7 +307,7 @@ export default function DiceRoller() {
       // перехват чтения граней: кубики комнат падают на значения сервера
       const { installForcedFaces } = await import('./forcedFaces')
       installForcedFaces()
-      // сцена нужна, чтобы перекрасить цифры и отблеск под профиль
+      // сцена нужна наборам из редактора (свой атлас) и серебру (свой металл)
       const { hookDiceScene } = await import('./diceStyle')
       hookDiceScene()
       const box = new DiceBox({
@@ -375,7 +349,7 @@ export default function DiceRoller() {
         setExternalActive(true)
         try {
           await box.updateConfig({ scale: DEFAULT_SCALE })
-          const results = await box.roll(notation, await rollTheme(box, designRef.current, colorRef.current))
+          const results = await box.roll(notation, await rollTheme(box, designRef.current))
           return results.map((r) => r.value)
         } finally {
           // кости задерживаются на сцене, чтобы игрок увидел грани
@@ -424,7 +398,7 @@ export default function DiceRoller() {
   const forcedSeed = useRef(0)
   useEffect(
     () =>
-      registerForcedRoller(async ({ dice, themeColor, designId }) => {
+      registerForcedRoller(async ({ dice, designId }) => {
         await ensureBox()
         const box = boxRef.current
         if (!box) throw new Error('Кости недоступны')
@@ -440,14 +414,13 @@ export default function DiceRoller() {
             qty: 1,
             sides: d.sides,
             ...(FORCEABLE_SIDES.has(d.sides) ? { rollId: forcedRollId(d.value, `${seed}x${i}`) } : {}),
-            // бонусная кость (Благословение, Порча) — цветная на любом материале: у готовых текстур цвет не меняется
+            // бонусная кость (Благословение, Порча) — своим цветом поверх любого набора
             ...(d.color ? { themeColor: d.color, theme: 'vantage' } : {}),
           }))
           // сколько тел создаст библиотека: d100 — это две кости
           const { armForcedReplay } = await import('./forcedFaces')
           armForcedReplay(dice.reduce((n, d) => n + (d.sides === 100 ? 2 : 1), 0))
-          const fallback = ownColor(materialRef.current) ? colorRef.current : themeColor || colorRef.current
-          const results = await box.roll(notation, await rollTheme(box, designId, fallback))
+          const results = await box.roll(notation, await rollTheme(box, designId))
           return results.map((r) => r.value)
         } finally {
           diceClearTimer.current = setTimeout(() => {
@@ -520,7 +493,7 @@ export default function DiceRoller() {
     setRevealClash(m)
     try {
       await box.updateConfig({ scale: DEFAULT_SCALE })
-      const dice = await box.roll('2d20', await rollTheme(box, designRef.current, colorRef.current)).then(mapRollResults)
+      const dice = await box.roll('2d20', await rollTheme(box, designRef.current)).then(mapRollResults)
       setRollResults(dice)
       setPhase('reveal')
     } catch (e) {
@@ -550,7 +523,7 @@ export default function DiceRoller() {
     const scale = totalDice <= 10 ? DEFAULT_SCALE : Math.max(3, DEFAULT_SCALE * Math.sqrt(10 / totalDice))
     try {
       await box.updateConfig({ scale })
-      const dice = await box.roll(active.map((t) => `${pool[t]}d${t}`), await rollTheme(box, designRef.current, colorRef.current)).then(mapRollResults)
+      const dice = await box.roll(active.map((t) => `${pool[t]}d${t}`), await rollTheme(box, designRef.current)).then(mapRollResults)
       setRollResults(dice)
       setPhase('reveal')
     } catch (e) {

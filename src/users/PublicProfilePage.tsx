@@ -35,8 +35,6 @@ import { useBothEditions } from '../characters/useNames'
 import { HeroBanner } from '../pages/CharactersPage'
 import { HbRows } from '../homebrew/rows'
 import { PostItem, confirmDeletePost } from '../homebrew/posts'
-import { Die, userDiceColors } from '../dice/DieGlyph'
-import { getDiceMaterial, isMaterial, materialInfo } from '../dice/diceMaterial'
 import { Img } from '../media'
 import { Stars } from '../reviews/Reviews'
 import { commentTargetHref, getUserComments, type UserComment } from '../reviews/api'
@@ -355,7 +353,6 @@ export default function PublicProfilePage() {
               setDraft={setDraft}
               onCancel={() => setDraft(null)}
               onSave={save}
-              myDice={myDice(me?.preferences?.dice)}
               onDice={() => {
                 setDraft(null)
                 setTab('dice')
@@ -369,10 +366,11 @@ export default function PublicProfilePage() {
   )
 }
 
-/** Свой набор костей сейчас: цвета из настроек профиля, материал — из этого браузера */
-function myDice(prefs: Parameters<typeof userDiceColors>[0]): ProfileDice {
-  return { ...userDiceColors(prefs), material: getDiceMaterial() }
-}
+/**
+ * «Показывать мой набор»: сервер хранит в профиле снимок кости (было — цвета обычных кубиков).
+ * Теперь это только флаг: показывается набор, которым человек бросает, или базовый Vantage.
+ */
+const SHOW_DICE: ProfileDice = { body: '#efd486', number: '#fffaf0', material: 'vantage' }
 
 function PinToggle({ on, full, onClick }: { on: boolean; full: boolean; onClick: () => void }) {
   return (
@@ -428,15 +426,12 @@ function Studio({
   setDraft,
   onCancel,
   onSave,
-  myDice,
   onDice,
 }: {
   draft: Draft
   setDraft: (fn: (d: Draft | null) => Draft | null) => void
   onCancel: () => void
   onSave: () => Promise<void>
-  /** свой набор костей сейчас — его и показываем в профиле */
-  myDice: ProfileDice
   /** перейти на вкладку «Кости» */
   onDice: () => void
 }) {
@@ -535,10 +530,9 @@ function Studio({
         <span>Кости</span>
         <span className="pv-studio-row">
           <label className="pv-check">
-            <input type="checkbox" checked={!!draft.dice} onChange={(e) => patch({ dice: e.target.checked ? myDice : null })} />
+            <input type="checkbox" checked={!!draft.dice} onChange={(e) => patch({ dice: e.target.checked ? SHOW_DICE : null })} />
             Показывать мой набор
           </label>
-          {draft.dice && <Die c={myDice} size={40} mat={isMaterial(myDice.material) ? materialInfo(myDice.material) : undefined} />}
           <button type="button" className="cmty-btn is-quiet" onClick={onDice}>
             Настроить кости
           </button>
