@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Bug, Dices, DoorOpen, FlaskConical, GraduationCap, LibraryBig, LogIn, Menu, Plus, ScrollText, Search, Settings, Star, X } from 'lucide-react'
+import { Bug, Dices, DoorOpen, FlaskConical, GraduationCap, LibraryBig, LogIn, Menu, Newspaper, Plus, ScrollText, Search, Settings, Star, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { VantageLogo } from '../ornaments'
@@ -105,6 +105,7 @@ function RailEdition() {
 const MAIN: NavItem[] = [
   { to: '/characters', label: 'Персонажи', icon: ScrollText },
   { to: '/rooms', label: 'Комнаты', icon: DoorOpen },
+  { to: '/feed', label: 'Лента', icon: Newspaper },
   { to: '/homebrew', label: 'Мастерская', icon: FlaskConical },
   { to: '/library', label: 'Библиотека', icon: LibraryBig },
   { to: '/favorites', label: 'Избранное', icon: Star },

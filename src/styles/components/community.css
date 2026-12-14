@@ -3032,6 +3032,10 @@ span.pg-cell {
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
 }
+/* без картинки текст занимает её место */
+.pt:not(:has(.pt-pic)) .pt-text {
+  -webkit-line-clamp: 11;
+}
 .pt-att {
   overflow: hidden;
   color: var(--text-muted);

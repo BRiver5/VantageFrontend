@@ -18,7 +18,7 @@ export const KIND_ICON: Record<HomebrewKind, LucideIcon> = {
 /** Одна строка под пунктом меню «Создать»: зачем это мастеру */
 export const KIND_HINT: Record<HomebrewKind, string> = {
   creature: 'Статблок — сразу в трекер инициативы',
-  item: 'Артефакт, который найдут игроки',
+  item: 'Добыча для игроков',
   spell: 'Для волшебника или злодея',
   race: 'Народ для конструктора героя',
   subclass: 'Особенности по уровням',
