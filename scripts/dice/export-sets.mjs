@@ -5,7 +5,7 @@
  *   node scripts/dice/export-sets.mjs bard rogue      — только эти наборы
  *   node scripts/dice/export-sets.mjs                 — все из SETS
  *
- * Страницы — id классов обеих редакций (2014 и 2024) из /api/classes.
+ * Страницы — id классов обеих редакций (2014 и 2024) из /api/classes; у классов только из 2014 — один id.
  * Перезапуск перезаписывает файл набора (id слоёв меняются — это нормально).
  */
 import fs from 'node:fs'
@@ -30,6 +30,10 @@ const SETS = {
   ranger: { id: 'ranger-wild-trail', pages: classes('d2fe2dd0-37cc-4cf6-b5dd-3ee78e4ba544', 'b2913da0-763c-4e29-adad-91e87a510e11') },
   sorcerer: { id: 'sorcerer-wild-spark', pages: classes('7389ad9d-a2ed-477a-a84d-2aa380a0ac2b', '8d384f2b-aa0c-4d4e-a851-7cf7e765fd52') },
   artificer: { id: 'artificer-mechanism', pages: classes('fef6a764-55ae-44f6-9c81-6134011abb59', '0f989890-d22a-4c2f-a910-f7d14d5a43d9') },
+  // классы только из 2014
+  'blood-hunter': { id: 'blood-hunter-blood-oath', pages: classes('6e9eda64-a02c-43c9-996c-16aea09fa468') },
+  alchemist: { id: 'alchemist-poison-flask', pages: classes('e5be5eb0-d64b-474d-a3d0-4b2be00055bf') },
+  'undying-soul': { id: 'undying-soul-wisp', pages: classes('c8091053-b9e5-4ce4-9b48-e623989d963f') },
 }
 
 // presets.ts — TypeScript с импортами без расширений: грузим его тем же Vite, что и сайт

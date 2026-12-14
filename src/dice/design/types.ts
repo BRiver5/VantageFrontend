@@ -163,6 +163,12 @@ export const PATTERN_IDS = [
   'wrap-marble',
   'phoenix-crest',
   'dragon-eye',
+  'wrap-blood',
+  'wrap-bubbles',
+  'wrap-wisps',
+  'hunter-moon',
+  'alch-sigil',
+  'soul-flames',
 ] as const
 export type PatternId = (typeof PATTERN_IDS)[number]
 

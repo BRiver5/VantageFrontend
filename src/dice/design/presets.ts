@@ -616,6 +616,63 @@ function liquidChrome(): DiceDesign {
 }
 
 /** admin — заготовка только для администратора (в ней хром и полые кубики) */
+/** Клятва крови (кровавый охотник): матовая запёкшаяся кровь, брызги и потёки через грани, кровавый полумесяц на двадцатке */
+function bloodHunter(): DiceDesign {
+  const base = defaultDesign()
+  const d: DiceDesign = {
+    ...base,
+    name: 'Клятва крови',
+    body: radial(['#9a1a1f', '#560a0f', '#1a0305']),
+    edge: '#1a0305',
+    finish: 'matte',
+    numbers: { ...defaultNumbers(), font: 'im-fell', paint: solid('#efe1c8'), outline: { color: '#1a0305', width: 0.08 }, size: 1.04 },
+    layers: [
+      // тёмная запёкшаяся кровь поверх корпуса
+      pattern('wrap-blood', '#2a0407', { width: 0.06, density: 2, seed: 41, opacity: 0.85 }),
+      pattern('wrap-blood', '#c3242a', { width: 0.035, density: 1, seed: 17, opacity: 0.9 }),
+    ],
+  }
+  d.dice.d20 = { ...d.dice.d20, faces: { '20': [pattern('hunter-moon', '#d8323a', { width: 0.03, density: 3, seed: 5 })] } }
+  return d
+}
+
+/** Ядовитая колба (алхимик): кислотная зелень, пузыри зелья поднимаются через грани, знаки стихий на двадцатке */
+function alchemist(): DiceDesign {
+  const base = defaultDesign()
+  const d: DiceDesign = {
+    ...base,
+    name: 'Ядовитая колба',
+    body: radial(['#74c21f', '#2a6310', '#081a04']),
+    edge: '#0d2606',
+    finish: 'matte',
+    numbers: { ...defaultNumbers(), font: 'metamorphous', paint: solid('#f3ffd6'), outline: { color: '#0b1d05', width: 0.08 }, size: 1.02 },
+    layers: [
+      pattern('wrap-bubbles', '#d4ff7a', { width: 0.09, density: 2, seed: 8, opacity: 0.8 }),
+    ],
+  }
+  d.dice.d20 = { ...d.dice.d20, faces: { '20': [pattern('alch-sigil', '#e4ff9c', { width: 0.045, density: 2 })] } }
+  return d
+}
+
+/** Блуждающий огонёк (неупокоенная душа): холодная голубизна в ночную синь, души-огоньки с хвостами, венец огоньков на двадцатке */
+function undyingSoul(): DiceDesign {
+  const base = defaultDesign()
+  const d: DiceDesign = {
+    ...base,
+    name: 'Блуждающий огонёк',
+    body: radial(['#62c9ec', '#1f5a99', '#071233']),
+    edge: '#071233',
+    finish: 'matte',
+    numbers: { ...defaultNumbers(), font: 'cormorant', paint: solid('#eefcff'), outline: { color: '#06112a', width: 0.08 }, size: 1.04 },
+    layers: [
+      pattern('wrap-smoke', '#9fe6ff', { width: 0.2, density: 2, seed: 12, opacity: 0.18 }),
+      pattern('wrap-wisps', '#c9f4ff', { width: 0.05, density: 2, seed: 6, opacity: 0.85 }),
+    ],
+  }
+  d.dice.d20 = { ...d.dice.d20, faces: { '20': [pattern('soul-flames', '#d8f7ff', { width: 0.03, density: 1 })] } }
+  return d
+}
+
 export const PRESETS: { id: string; title: string; make: () => DiceDesign; admin?: boolean; secret?: boolean }[] = [
   { id: 'barbarian', title: 'Ярость варвара', make: barbarian },
   { id: 'wizard', title: 'Аркана волшебника', make: wizard },
@@ -630,6 +687,9 @@ export const PRESETS: { id: string; title: string; make: () => DiceDesign; admin
   { id: 'ranger', title: 'Тропа следопыта', make: ranger },
   { id: 'sorcerer', title: 'Дикая искра', make: sorcerer },
   { id: 'artificer', title: 'Механизм изобретателя', make: artificer },
+  { id: 'blood-hunter', title: 'Клятва крови', make: bloodHunter },
+  { id: 'alchemist', title: 'Ядовитая колба', make: alchemist },
+  { id: 'undying-soul', title: 'Блуждающий огонёк', make: undyingSoul },
   { id: 'liquid-chrome', title: 'Жидкий хром', make: liquidChrome, admin: true },
   { id: 'sakura', title: 'Сакура', make: sakura, admin: true },
   // секретный: в редакторе не показывается никому, даже админу

@@ -55,6 +55,9 @@ export const WRAP_IDS = [
   'wrap-flames',
   'wrap-feathers',
   'wrap-marble',
+  'wrap-blood',
+  'wrap-bubbles',
+  'wrap-wisps',
 ] as const
 export type WrapId = (typeof WRAP_IDS)[number]
 export const isWrap = (id: string): id is WrapId => (WRAP_IDS as readonly string[]).includes(id)
@@ -1179,6 +1182,132 @@ function marble(seed: number, density: number, u: number): Item[] {
   return out
 }
 
+/* ---------- кровь ---------- */
+/**
+ * Брызги крови: рваная клякса, капли-спутники вокруг и потёки — все стекают к одному «низу» (полюс по seed).
+ */
+function blood(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const out: Item[] = []
+  const down = randDir(rand)
+  const k = Math.sqrt(u)
+  for (const p of spread(rand, 3 + density * 2)) {
+    const r = (0.1 + rand() * 0.08) * k
+    const [e1, e2] = basis(p)
+    // клякса: круг с неровными «лепестками»-выплесками
+    const lobes = 5 + Math.floor(rand() * 4)
+    const ph = rand() * Math.PI * 2
+    const jag = Array.from({ length: lobes }, () => 0.15 + rand() * 0.45)
+    out.push(
+      item(
+        [],
+        [
+          ringAt(
+            p,
+            e1,
+            (phi) => {
+              const f = (((phi + ph) / (Math.PI * 2)) * lobes) % lobes
+              const i = Math.floor(f)
+              const t = f - i
+              const bump = jag[i] * Math.sin(Math.PI * t) ** 6
+              return r * (0.8 + bump + 0.06 * Math.sin(phi * 11 + ph))
+            },
+            1,
+            96,
+          ),
+        ],
+      ),
+    )
+    // капли-спутники: мелкие точки на продолжении выплесков
+    const drops: Ring[] = []
+    for (let i = 0; i < 4 + density * 2; i++) {
+      const a = rand() * Math.PI * 2
+      const dist = r * (1.25 + rand() * 1.1)
+      const q = at(p, e1, e2, Math.cos(a) * dist, Math.sin(a) * dist)
+      const dr = r * (0.05 + rand() ** 2 * 0.16)
+      drops.push(ringAt(q, e1, () => dr, 1, 12))
+    }
+    out.push(item([], drops))
+    // потёки вниз: сужаются к середине и набухают каплей на конце
+    const runs = Math.floor(rand() * 1.8)
+    for (let j = 0; j < runs; j++) {
+      const t = new Turtle(p, down)
+      t.turn((rand() - 0.5) * 1.1)
+      t.step(r * 0.55)
+      const len = r * (0.9 + rand() * 1.3)
+      const ds = 0.008
+      const steps = Math.max(3, Math.ceil(len / ds))
+      const w0 = r * (0.22 + rand() * 0.1)
+      const pts: V3[] = []
+      const w: number[] = []
+      for (let i = 0; i <= steps; i++) {
+        const f = i / steps
+        pts.push(t.p)
+        w.push(w0 * (1 - 0.45 * Math.sin(Math.PI * Math.min(1, f * 1.1))))
+        const fall = sub(down, mul(t.p, dot(down, t.p)))
+        t.turn(Math.atan2(dot(fall, t.side()), dot(fall, t.h)) * 0.15)
+        t.step(ds)
+      }
+      out.push(item([{ pts, w }], [ringAt(t.p, t.h, () => w0 * 1.5, 1, 14)]))
+    }
+  }
+  return out
+}
+
+/* ---------- пузыри ---------- */
+/** Пузыри зелья: кольца разного размера с бликом-серпом, крупные реже; мелкая взвесь точками */
+function bubbles(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const out: Item[] = []
+  const k = Math.sqrt(u)
+  for (const p of spread(rand, 14 + density * 10)) {
+    const r = (0.025 + rand() ** 2.2 * 0.09) * k
+    const [e1, e2] = basis(p)
+    const wall = Math.max(0.12, Math.min(0.24, 0.006 / r))
+    const rings: Ring[] = [ringAt(p, e1, () => r, 1, 36), ringAt(p, e1, () => r * (1 - wall), -1, 36)]
+    // блик: серп у верхнего левого края пузыря
+    const hq = at(p, e1, e2, -r * 0.38, r * 0.38)
+    rings.push(ringAt(hq, e1, () => r * 0.2, 1, 14))
+    out.push(item([], rings))
+  }
+  for (const p of spread(rand, 20 + density * 12)) {
+    const dr = (0.004 + rand() * 0.007) * k
+    out.push(item([], [ringAt(p, basis(p)[0], () => dr, 1, 8)]))
+  }
+  return out
+}
+
+/* ---------- блуждающие огоньки ---------- */
+/** Души-огоньки: круглая голова и длинный хвост, который тает и закручивается, как дымок */
+function wisps(seed: number, density: number, u: number): Item[] {
+  const rand = rng(seed)
+  const nz = noise1(seed ^ 0x6b6b)
+  const out: Item[] = []
+  const k = Math.sqrt(u)
+  let tick = 0
+  for (const p of spread(rand, 4 + density * 3)) {
+    const r = (0.04 + rand() * 0.035) * k
+    const t = new Turtle(p, randDir(rand))
+    const len = r * (5 + rand() * 4)
+    const ds = 0.008
+    const steps = Math.ceil(len / ds)
+    const dir = rand() < 0.5 ? -1 : 1
+    const pts: V3[] = []
+    const w: number[] = []
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps
+      pts.push(t.p)
+      w.push(r * (1 - f) ** 1.3 * (0.95 + 0.1 * Math.sin(f * 14)))
+      // к концу хвост закручивается
+      t.turn((nz(tick++ * 0.06) - 0.5) * 0.1 + dir * f ** 2 * 0.22)
+      t.step(ds)
+    }
+    for (let i = 0; i < pts.length - 1; i += 30) out.push(item([{ pts: pts.slice(i, i + 31), w: w.slice(i, i + 31) }], []))
+    out.push(item([], [ringAt(p, basis(p)[0], () => r * 1.05, 1, 24)]))
+  }
+  return out
+}
+
 const cache = new Map<string, Item[]>()
 function geometry(layer: PatternLayer, top?: WrapAnchor): Item[] {
   const d = Math.max(1, Math.round(layer.density))
@@ -1263,6 +1392,15 @@ function geometry(layer: PatternLayer, top?: WrapAnchor): Item[] {
       break
     case 'wrap-marble':
       items = marble(layer.seed, d, u)
+      break
+    case 'wrap-blood':
+      items = blood(layer.seed, d, u)
+      break
+    case 'wrap-bubbles':
+      items = bubbles(layer.seed, d, u)
+      break
+    case 'wrap-wisps':
+      items = wisps(layer.seed, d, u)
       break
     default:
       items = []

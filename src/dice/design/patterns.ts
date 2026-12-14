@@ -1,6 +1,7 @@
 /**
  * Узоры: ар-деко, модерн, дварфийские, эльфийские, варварские и магические мотивы, вкрапления камня,
- * мотивы классов (ноты барда, кинжалы плута, энсо монаха, глаза колдуна, заклёпки и клинки воина).
+ * мотивы классов (ноты барда, кинжалы плута, энсо монаха, глаза колдуна, заклёпки и клинки воина,
+ * полумесяц кровавого охотника, знаки стихий алхимика, огоньки неупокоенной души).
  * Рисуются процедурно в координатах грани (y вверх, единица — вписанный радиус)
  * и следуют её контуру: рамки повторяют форму грани, орнамент встаёт по углам.
  * Контекст уже обрезан по грани и настроен (цвет, толщина) — здесь только пути.
@@ -68,6 +69,12 @@ export const PATTERN_INFO: Record<PatternId, { title: string; group: string }> =
   'wrap-marble': { title: 'Прожилки мрамора', group: 'Через грани' },
   'phoenix-crest': { title: 'Феникс', group: 'Стихии' },
   'dragon-eye': { title: 'Глаз дракона', group: 'Стихии' },
+  'wrap-blood': { title: 'Брызги крови', group: 'Через грани' },
+  'wrap-bubbles': { title: 'Пузыри зелья', group: 'Через грани' },
+  'wrap-wisps': { title: 'Блуждающие огоньки', group: 'Через грани' },
+  'hunter-moon': { title: 'Кровавый полумесяц', group: 'Классы' },
+  'alch-sigil': { title: 'Знаки стихий', group: 'Классы' },
+  'soul-flames': { title: 'Венец огоньков', group: 'Классы' },
 }
 
 /**
@@ -1288,6 +1295,117 @@ export function drawPattern(g: Ctx, layer: PatternLayer, poly: P2[], frame?: Wra
     }
     case 'dragon-eye': {
       drawDragonEye(g, inradius(edge), rand)
+      break
+    }
+    case 'hunter-moon': {
+      // кровавый полумесяц под числом: толстый снизу серп, с его нижнего края стекают капли
+      const ri = inradius(edge)
+      const R = ri * 0.8
+      const p = new Path2D()
+      p.arc(0, 0, R, 0, Math.PI * 2)
+      p.closePath()
+      p.moveTo(R * 0.82, R * 0.26)
+      p.arc(0, R * 0.26, R * 0.82, 0, Math.PI * 2)
+      p.closePath()
+      g.fill(p, 'evenodd')
+      const drips = 1 + d
+      for (let i = 0; i < drips; i++) {
+        const x = ((i + 0.5) / drips - 0.5) * R * 0.9 + (rand() - 0.5) * R * 0.12
+        const top = -Math.sqrt(Math.max(0, R * R - x * x)) + w * 0.5
+        const len = R * (0.08 + rand() * 0.12)
+        const ww = Math.max(w * 0.9, R * 0.06)
+        g.beginPath()
+        g.moveTo(x - ww, top + ww)
+        g.quadraticCurveTo(x - ww * 0.6, top - len * 0.5, x - ww * 0.45, top - len)
+        g.lineTo(x + ww * 0.45, top - len)
+        g.quadraticCurveTo(x + ww * 0.6, top - len * 0.5, x + ww, top + ww)
+        g.closePath()
+        g.fill()
+        g.beginPath()
+        g.arc(x, top - len, ww * 1.15, 0, Math.PI * 2)
+        g.fill()
+      }
+      break
+    }
+    case 'alch-sigil': {
+      // алхимический круг: двойное кольцо, на нём четыре знака стихий (огонь, вода, воздух, земля), между ними точки
+      const ri = inradius(edge)
+      const R = ri * 0.76
+      const s = R * 0.2
+      // кольца с разрывами там, где стоят знаки
+      for (const [rr, lw] of [
+        [R, w],
+        [R * 0.88, w * 0.5],
+      ] as const) {
+        const gg = Math.asin(Math.min(1, (s * 1.05) / rr))
+        g.lineWidth = lw
+        for (let q = 0; q < 4; q++) {
+          g.beginPath()
+          g.arc(0, 0, rr, (q * Math.PI) / 2 + gg, ((q + 1) * Math.PI) / 2 - gg)
+          g.stroke()
+        }
+      }
+      const glyphs: [number, boolean, boolean][] = [
+        [Math.PI / 2, true, false],
+        [0, true, true],
+        [-Math.PI / 2, false, false],
+        [Math.PI, false, true],
+      ]
+      for (const [a, up, bar] of glyphs) {
+        const cx = Math.cos(a) * R
+        const cy = Math.sin(a) * R
+        const k = up ? 1 : -1
+        const tri: P2[] = [
+          [cx, cy + k * s],
+          [cx - s * 0.87, cy - k * s * 0.5],
+          [cx + s * 0.87, cy - k * s * 0.5],
+        ]
+        g.lineWidth = w * 0.8
+        g.beginPath()
+        tri.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)))
+        g.closePath()
+        g.stroke()
+        if (bar) {
+          g.beginPath()
+          g.moveTo(cx - s * 0.75, cy + k * s * 0.1)
+          g.lineTo(cx + s * 0.75, cy + k * s * 0.1)
+          g.stroke()
+        }
+      }
+      for (let i = 0; i < 4 * d; i++) {
+        const a = Math.PI / 4 + (i / (4 * d)) * Math.PI * 2
+        if (d > 1 && i % d !== Math.floor(d / 2)) continue
+        g.beginPath()
+        g.arc(Math.cos(a) * R, Math.sin(a) * R, w * 1.3, 0, Math.PI * 2)
+        g.fill()
+      }
+      break
+    }
+    case 'soul-flames': {
+      // венец холодных огоньков вокруг числа: капли пламени смотрят наружу, кончики загнуты в одну сторону
+      const ri = inradius(edge)
+      const R = ri * 0.66
+      const n = 5 + d * 2
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + Math.PI / 2
+        const s = ri * (0.24 + (i % 2 ? 0 : 0.07))
+        g.save()
+        g.translate(Math.cos(a) * R, Math.sin(a) * R)
+        g.rotate(a - Math.PI / 2)
+        const b = s * 0.42
+        g.beginPath()
+        g.moveTo(s * 0.28, s * 1.05)
+        g.bezierCurveTo(s * 0.05, s * 0.7, b * 1.2, s * 0.45, b, 0)
+        g.arc(0, 0, b, 0, Math.PI, true)
+        g.bezierCurveTo(-b, s * 0.5, s * 0.2, s * 0.6, s * 0.28, s * 1.05)
+        g.closePath()
+        // сердцевина пустая — огонёк светится краем
+        g.moveTo(b * 0.45, 0)
+        g.arc(0, 0, b * 0.45, 0, Math.PI * 2)
+        g.closePath()
+        g.fill('evenodd')
+        g.restore()
+      }
       break
     }
     case 'stone-flecks': {
