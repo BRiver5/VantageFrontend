@@ -5,14 +5,11 @@
  * поэтому 3D-сцена не создаётся заново и кубик продолжает крутиться в полёте.
  */
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
 import type { ProfileDice } from '../api'
 import type { UserMe } from '../types/auth'
 import { fetchDesign, listPublicDesigns, type DesignRecord } from '../dice/design/api'
 import { baseSet } from '../dice/design/baseSet'
 import type { DiceDesign } from '../dice/design/types'
-import MyDiceSets from '../dice/design/MyDiceSets'
-import DiceCollection from './DiceCollection'
 
 // Babylon тяжёлый: отдельным куском
 const DesignSpin = lazy(() => import('../dice/design/DesignSpin'))
@@ -35,6 +32,13 @@ export interface ProfileDiceState {
   waiting: boolean
   /** наборы, вынесенные в профиль (публичные и наборы классов) */
   sets: DesignRecord[]
+  /** витрина: id наборов по порядку владельца; пусто — он её не собирал */
+  showcase: string[]
+  /** id набора, которым бросает */
+  activeId: string | null
+  /** набор, который рассматривают на вкладке (кликнули в витрине или коллекции) */
+  picked: ShownSet | null
+  pick: (rec: DesignRecord | null) => void
   /** перечитать публичные наборы (свои поменяли видимость) */
   reload: () => void
 }
@@ -46,7 +50,9 @@ const VANTAGE: ShownSet = { id: null, name: 'Vantage', data: baseSet(), copyable
  * Чужой — его набор, а без набора базовый, только если он включил «Показывать мой набор» (shown).
  */
 export function useProfileDice(nickname: string, me: UserMe | null, isMe: boolean, shown: ProfileDice | null): ProfileDiceState {
-  const [pub, setPub] = useState<{ items: DesignRecord[]; activeId: string | null } | null>(null)
+  const [pub, setPub] = useState<{ items: DesignRecord[]; activeId: string | null; showcase: string[] } | null>(null)
+  const [picked, setPicked] = useState<ShownSet | null>(null)
+  const pick = useCallback((rec: DesignRecord | null) => setPicked(rec ? asShown(rec) : null), [])
   // набор вместе с id, которым его спрашивали: null в rec — набора нет (удалён)
   const [got, setGot] = useState<{ id: string; rec: DesignRecord | null } | null>(null)
   const [tick, setTick] = useState(0)
@@ -56,7 +62,7 @@ export function useProfileDice(nickname: string, me: UserMe | null, isMe: boolea
     let alive = true
     listPublicDesigns(nickname)
       .then((d) => alive && setPub(d))
-      .catch(() => alive && setPub({ items: [], activeId: null }))
+      .catch(() => alive && setPub({ items: [], activeId: null, showcase: [] }))
     return () => {
       alive = false
     }
@@ -78,9 +84,11 @@ export function useProfileDice(nickname: string, me: UserMe | null, isMe: boolea
   const waiting = !!activeId && got?.id !== activeId
   const own = activeId && got?.id === activeId ? got.rec : null
   const fallback = isMe || !!shown ? VANTAGE : null
-  const set: ShownSet | null = waiting ? null : own ? { id: own.id, name: own.name, data: own.data, copyable: own.copyable } : fallback
-  return { shown: set, waiting, sets: pub?.items ?? [], reload }
+  const set: ShownSet | null = waiting ? null : own ? asShown(own) : fallback
+  return { shown: set, waiting, sets: pub?.items ?? [], showcase: pub?.showcase ?? [], activeId: activeId || null, picked, pick, reload }
 }
+
+const asShown = (r: DesignRecord): ShownSet => ({ id: r.id, name: r.name, data: r.data, copyable: r.copyable })
 
 export const hasDie = (d: ProfileDiceState) => !!(d.shown || d.waiting)
 
@@ -119,7 +127,9 @@ export function FlyingDie({ at, dice }: { at: DieSlot; dice: ProfileDiceState })
   const ref = useRef<HTMLDivElement>(null)
   const box = useRef<Box | null>(null)
   const flying = useRef(false)
-  const shownKey = dice.shown ? (dice.shown.id ?? 'base') : ''
+  // на вкладке кость показывает набор, который рассматривают; в колонке — тот, которым бросает
+  const set = at === 'tab' && dice.picked ? dice.picked : dice.shown
+  const shownKey = set ? (set.id ?? 'base') : ''
 
   useLayoutEffect(() => {
     const el = ref.current
@@ -177,35 +187,13 @@ export function FlyingDie({ at, dice }: { at: DieSlot; dice: ProfileDiceState })
   if (!hasDie(dice)) return null
   return (
     <div ref={ref} className={`pv-flyer is-${at}`} style={{ '--glow': 'var(--gold-3)' } as CSSProperties}>
-      {dice.shown ? (
+      {set ? (
         <Suspense fallback={<span className="dice-spin is-wait" aria-hidden="true" />}>
-          <DesignSpin design={dice.shown.data} />
+          <DesignSpin design={set.data} />
         </Suspense>
       ) : (
         <span className="dice-spin is-wait" aria-hidden="true" />
       )}
-    </div>
-  )
-}
-
-/* ---------- вкладка «Кости» ---------- */
-
-export function DiceTab({ dice, isMe, nickname, name }: { dice: ProfileDiceState; isMe: boolean; nickname: string; name?: string }) {
-  const d = dice.shown
-  return (
-    <div className="pf-dw">
-      {hasDie(dice) && (
-        <div className="pf-dw-now">
-          <div className="pf-dw-stage" data-die-slot="tab" />
-          <div className="pf-dw-info">
-            <span className="pf-materials-title">{isMe ? 'Сейчас бросаю' : 'Сейчас бросает'}</span>
-            <b className="pf-dw-name">{dieName(dice)}</b>
-            {d?.id && isMe && <Link to={`/dice?design=${d.id}`}>Править в редакторе кубиков</Link>}
-            {d?.id && !isMe && d.copyable && <Link to={`/dice?design=${d.id}`}>Открыть копию в редакторе кубиков</Link>}
-          </div>
-        </div>
-      )}
-      {isMe ? <MyDiceSets onChanged={dice.reload} /> : <DiceCollection sets={dice.sets} activeId={d?.id ?? null} nickname={nickname} name={name} />}
     </div>
   )
 }

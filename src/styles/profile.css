@@ -143,22 +143,8 @@
 
 /* объём: блик сверху и тень снизу поверх текстуры */
 
-.pf-sets { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; max-width: 420px; }
-.pf-sets > .pf-materials-title { text-align: center; }
-.pf-sets ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.pf-sets li { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgb(var(--parchment-rgb) / 0.08); font-size: 0.84rem; color: var(--text-dim); }
-.pf-sets li .dice-thumb { flex: none; }
-.pf-set-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); text-decoration: none; }
-.pf-set-name:hover { color: var(--gold-3); }
-.pf-sets li.is-on .pf-set-name { color: var(--gold-3); }
-.pf-set-active { color: var(--gold-2); font-size: 0.78rem; }
-.pf-sets li label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 0.78rem; white-space: nowrap; }
-.pf-sets button { border: 0; padding: 0; background: none; color: var(--gold-3); font: inherit; font-size: 0.8rem; cursor: pointer; }
-.pf-sets button:hover, .pf-sets-actions a:hover { color: var(--gold-4); }
-.pf-sets-actions { display: flex; justify-content: center; gap: 16px; margin: 0; font-size: 0.84rem; }
-.pf-sets-actions a { color: var(--gold-3); }
-.pf-set-lock, .dice-access-lock { display: inline-flex; align-items: center; gap: 4px; color: var(--text-dim); font-size: 0.78rem; white-space: nowrap; }
-.pf-set-lock svg, .dice-access-lock svg { width: 13px; height: 13px; }
+.dice-access-lock { display: inline-flex; align-items: center; gap: 4px; color: var(--text-dim); font-size: 0.78rem; white-space: nowrap; }
+.dice-access-lock svg { width: 13px; height: 13px; }
 /* доступ к своему набору: кто видит и можно ли забрать */
 .dice-access { display: inline-flex; align-items: center; gap: 10px; flex: none; font-size: 0.78rem; }
 .dice-access label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
@@ -166,35 +152,7 @@
 .dice-access select { padding: 1px 2px; border: 1px solid rgb(var(--parchment-rgb) / 0.15); border-radius: 4px; background: var(--bg-2); color: var(--text); font: inherit; font-size: 0.78rem; }
 .dice-access-vis.is-fixed { display: inline-flex; align-items: center; gap: 4px; color: var(--text); white-space: nowrap; }
 
-/* витрина наборов кубиков (DiceShelf + ShelfScene): 3D-полка, выбранный кубик подлетает ближе */
-.pf-sets > .pf-materials-title small { margin-left: 6px; color: var(--text-dim); font-size: 0.85em; letter-spacing: 0; }
-.shelf { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; outline: none; }
-.shelf:focus-visible .shelf-stage { box-shadow: 0 0 0 2px rgb(var(--gold-2-rgb) / 0.5); }
-.shelf-stage { position: relative; display: grid; place-items: center; width: 100%; height: 250px; overflow: hidden; border: 1px solid rgb(var(--gold-2-rgb) / 0.18); border-radius: 14px; background: radial-gradient(ellipse 55% 70% at 50% 40%, rgb(var(--gold-2-rgb) / 0.14), transparent 70%), linear-gradient(180deg, #1d1510 0%, #140e0a 72%, #0d0907 100%); box-shadow: inset 0 18px 40px rgb(0 0 0 / 0.45); touch-action: pan-y; }
-.shelf-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; outline: none; cursor: pointer; }
-.shelf .shelf-arrow { position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-radius: 50%; background: rgb(20 14 10 / 0.75); color: var(--gold-3); cursor: pointer; transform: translateY(-50%); transition: background-color 0.15s, color 0.15s; }
-.shelf .shelf-arrow:hover { background: rgb(var(--gold-2-rgb) / 0.18); color: var(--gold-4); }
-.shelf .shelf-arrow.is-l { left: 8px; }
-.shelf .shelf-arrow.is-r { right: 8px; }
-.shelf .shelf-arrow svg { width: 18px; height: 18px; }
-.shelf-info { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; animation: shelf-in 0.35s ease-out; }
-@keyframes shelf-in { from { opacity: 0; transform: translateY(6px); } }
-.shelf-hint { margin: 0; color: var(--text-dim); font-size: 0.86rem; }
-.shelf-name { color: var(--parchment); font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; line-height: 1.2; }
-.shelf-name .shelf-count { margin-left: 8px; font-family: var(--font-body, inherit); font-weight: 400; color: var(--text-dim); font-size: 0.76rem; }
-.shelf-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; font-size: 0.86rem; }
-.shelf-row a, .shelf-row button { border: 0; padding: 0; background: none; color: var(--gold-3); font: inherit; cursor: pointer; }
-.shelf-row a:hover, .shelf-row button:hover { color: var(--gold-4); }
-.shelf-row .shelf-btn { padding: 4px 14px; border: 1px solid rgb(var(--gold-2-rgb) / 0.5); border-radius: 999px; }
-.shelf-row .shelf-btn:hover { background: rgb(var(--gold-2-rgb) / 0.12); }
-.shelf-tag { padding: 2px 9px; border: 1px solid rgb(var(--parchment-rgb) / 0.16); border-radius: 999px; color: var(--text-dim); font-size: 0.74rem; }
-.shelf-tag.is-gold { border-color: rgb(var(--gold-2-rgb) / 0.5); color: var(--gold-3); }
-.shelf .dice-access { font-size: 0.82rem; }
-.shelf-stage > .dice-spin.is-wait { width: 90px; height: 90px; }
-@media (max-width: 640px) {
-  .shelf-stage { height: 220px; }
-}
-.pf-sets-empty, .pf-sets-note { margin: 0; color: var(--text-dim); font-size: 0.84rem; text-align: center; }
+
 
 /* ---------- публичный профиль /u/:nickname ---------- */
 
@@ -244,18 +202,40 @@ a.user-link:hover, a.user-link:focus-visible { color: var(--gold-4); text-decora
 
 /* вкладка «Кости» */
 /* вкладка «Кости» целиком в один экран: компактный «сейчас бросаю», невысокая полка */
-.pf-dw { display: flex; flex-direction: column; gap: 14px; max-width: 780px; padding-top: 2px; }
-.pf-dw-now { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 8px 22px; }
-.pf-dw-stage { width: 150px; height: 150px; }
+.pf-dw { display: flex; flex-direction: column; gap: 26px; max-width: 860px; padding-top: 2px; }
+.pf-dw-now { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: center; gap: 8px 26px; }
+.pf-dw-stage { width: 200px; height: 200px; }
 .pf-dw-info { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
 .pf-dw-info small { color: var(--text-dim); font-size: 0.86rem; }
 .pf-dw-info a { color: var(--gold-3); font-size: 0.86rem; }
 .pf-dw-info a:hover { color: var(--gold-4); }
 .pf-dw-name { overflow-wrap: anywhere; color: var(--parchment); font-family: var(--font-display); font-size: 1.35rem; font-weight: 600; line-height: 1.2; }
-.pf-dw .pf-sets { max-width: none; }
-.pf-dw .pf-sets > .pf-materials-title, .pf-dw .pf-sets-empty, .pf-dw .pf-sets-note { text-align: left; }
-.pf-dw .pf-sets-actions { justify-content: flex-start; }
-.pf-dw .pf-sets li a:not(.pf-set-name) { color: var(--gold-3); font-size: 0.8rem; }
+
+/* витрина и коллекция: снимки наборов (src/users/DiceTab.tsx) */
+.dk-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 0; font-size: 0.86rem; }
+.dk-acts a, .dk-acts button { padding: 0; border: 0; background: none; color: var(--gold-3); font: inherit; text-decoration: none; cursor: pointer; }
+.dk-acts a:hover, .dk-acts button:hover { color: var(--gold-4); }
+.dk-acts .dice-access { font-size: inherit; }
+.dk-lock { display: inline-flex; align-items: center; gap: 5px; color: var(--text-dim); }
+.dk-lock svg { width: 13px; height: 13px; }
+.dk-note { margin: 0; color: var(--text-dim); font-size: 0.84rem; }
+.dk-case, .dk-all { display: flex; flex-direction: column; gap: 12px; }
+.dk-case h3, .dk-all h3 { margin: 0; }
+.dk-all h3 small { margin-left: 6px; color: var(--text-dim); font-size: 0.85em; letter-spacing: 0; }
+.dk-case ol, .dk-all ul { margin: 0; padding: 0; list-style: none; }
+.dk-case ol { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.dk-all ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 8px; }
+.dk-case button, .dk-all button { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 0; border: 0; background: none; color: var(--text-dim); font: inherit; text-align: center; cursor: pointer; }
+.dk-case button > span, .dk-all button > span { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; transition: color 0.15s; }
+.dk-case button > span { color: var(--parchment); font-family: var(--font-display); font-size: 0.98rem; font-weight: 600; }
+.dk-all button > span { font-size: 0.8rem; }
+.dk-all button > span svg { width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
+.dk-case button:hover > span, .dk-all button:hover > span { color: var(--text); }
+.dk-case button.is-on > span, .dk-all button.is-on > span { color: var(--gold-3); }
+.dk-portrait { display: block; max-width: 100%; height: auto; filter: drop-shadow(0 10px 12px rgb(var(--black-rgb) / 0.55)); transition: transform 0.25s ease, filter 0.25s ease; }
+.dk-portrait.is-flat { display: grid; place-items: center; }
+.dk-case button:hover .dk-portrait, .dk-all button:hover .dk-portrait { transform: translateY(-3px); }
+.dk-case button.is-on .dk-portrait, .dk-all button.is-on .dk-portrait { filter: drop-shadow(0 10px 12px rgb(var(--black-rgb) / 0.55)) drop-shadow(0 0 10px rgb(var(--gold-2-rgb) / 0.35)); }
 
 /* свой набор в 3D: крутится сам, рукой можно повернуть */
 .dice-spin { position: relative; z-index: 1; display: block; width: 100%; height: 100%; }
@@ -278,6 +258,9 @@ a.user-link:hover, a.user-link:focus-visible { color: var(--gold-4); text-decora
   .pf-dw-now { grid-template-columns: minmax(0, 1fr); justify-items: center; }
   .pf-dw-info { align-items: center; text-align: center; }
   .pf-dw-stage { width: 230px; height: 230px; }
+  .pf-dw-now .dk-acts { justify-content: center; }
+  .dk-case ol { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .dk-case li { flex: 0 0 118px; scroll-snap-align: start; }
 }
 
 /* официальный набор кубиков на странице справочника (src/dice/design/PageDiceSet.tsx) */

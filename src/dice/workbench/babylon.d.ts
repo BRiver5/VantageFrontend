@@ -38,6 +38,7 @@ export class Scene {
   clearColor: Color4
   onPointerObservable: { add(fn: (info: PointerInfo) => void): unknown }
   onBeforeRenderObservable: { add(fn: () => void): unknown }
+  executeWhenReady(fn: () => void): void
   render(): void
 }
 export class ArcRotateCamera {

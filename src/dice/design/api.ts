@@ -19,12 +19,15 @@ export interface DesignRecord {
   copyable: boolean
   /** id официального набора со страницы справочника, из которого сделана копия */
   origin?: string
+  /** снимок d20 (адрес картинки); "" — ещё не снят, у копии набора класса — снимок оригинала по origin */
+  portrait: string
   created_at: string
   updated_at: string
 }
 
-type RawRecord = Omit<DesignRecord, 'data' | 'public' | 'visibility' | 'copyable'> & {
+type RawRecord = Omit<DesignRecord, 'data' | 'public' | 'visibility' | 'copyable' | 'portrait'> & {
   data: unknown
+  portrait?: string
   public?: boolean
   visibility?: DesignVisibility
   copyable?: boolean
@@ -33,7 +36,7 @@ const fix = (r: RawRecord): DesignRecord => {
   // старый сервер: только флаг public
   // набор класса (origin) — всегда публичный
   const visibility = r.origin ? 'public' : (r.visibility ?? (r.public ? 'public' : 'unlisted'))
-  return { ...r, visibility, public: visibility === 'public', copyable: r.copyable !== false && !r.origin, data: sanitizeDesign(r.data) }
+  return { ...r, visibility, public: visibility === 'public', copyable: r.copyable !== false && !r.origin, portrait: r.portrait ?? '', data: sanitizeDesign(r.data) }
 }
 
 export const listDesigns = () => request<{ items: RawRecord[] }>('/dice-designs', { auth: true }).then((r) => r.items.map(fix))
@@ -57,11 +60,16 @@ export const ACCESS_NOT_SAVED = 'Сервер не сохранил измене
 export const setDesignAccess = (id: string, access: { visibility?: DesignVisibility; copyable?: boolean }) =>
   request<RawRecord>(`/dice-designs/${id}`, { method: 'PUT', body: access, auth: true }).then(fix)
 
-/** Наборы, которые пользователь вынес в профиль, и id того, которым он бросает */
+/** Снимок d20 набора (data-ссылка webp/png; сервер кладёт её в хранилище) */
+export const setDesignPortrait = (id: string, portrait: string) =>
+  request<RawRecord>(`/dice-designs/${id}`, { method: 'PUT', body: { portrait }, auth: true }).then(fix)
+
+/** Наборы, которые пользователь вынес в профиль, id того, которым он бросает, и витрина (до 5, по порядку) */
 export const listPublicDesigns = (nickname: string) =>
-  request<{ items: RawRecord[]; active_id: string }>(`/users/${encodeURIComponent(nickname)}/dice-designs`).then((r) => ({
+  request<{ items: RawRecord[]; active_id: string; showcase?: string[] }>(`/users/${encodeURIComponent(nickname)}/dice-designs`).then((r) => ({
     items: r.items.map(fix),
     activeId: r.active_id || null,
+    showcase: r.showcase ?? [],
   }))
 
 export const deleteDesign = (id: string) => request<void>(`/dice-designs/${id}`, { method: 'DELETE', auth: true })

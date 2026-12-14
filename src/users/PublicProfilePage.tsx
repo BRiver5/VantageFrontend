@@ -42,7 +42,8 @@ import { UserAvatar } from './UserAvatar'
 import { serverDate } from '../lib/time'
 import { openSettings } from '../settings/open'
 import { AvatarEditor } from './OwnProfile'
-import { DiceTab, FlyingDie, SideDie, hasDie, useProfileDice } from './ProfileDice'
+import { FlyingDie, SideDie, hasDie, useProfileDice } from './ProfileDice'
+import { DiceTab } from './DiceTab'
 
 const COMMENTS = 20
 const MAX_PINNED = 6

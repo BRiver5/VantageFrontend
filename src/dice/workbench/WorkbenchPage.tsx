@@ -45,6 +45,7 @@ import {
   saveDraft,
   setDesignAccess,
   updateDesign,
+  setDesignPortrait,
   type DesignRecord,
   type DesignVisibility,
 } from '../design/api'
@@ -239,6 +240,12 @@ function Workbench({ models: initialModels }: { models: Models }) {
       setDesignId(rec.id)
       refreshMine()
       flash('Сохранено')
+      // снимок набора для витрины профиля — в фоне: сохранение его не ждёт
+      void import('../design/portrait')
+        .then(({ snapshotDesign }) => snapshotDesign(design))
+        .then((shot) => setDesignPortrait(rec.id, shot))
+        .then((next) => rememberDesign(next))
+        .catch(() => undefined)
       return rec
     } catch (e) {
       flash(e instanceof ApiError && e.status === 404 ? 'Сервер ещё не умеет хранить наборы — черновик сохранён в браузере' : 'Не удалось сохранить')
