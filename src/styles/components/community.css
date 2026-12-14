@@ -108,7 +108,7 @@
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 48px;
   align-items: start;
-  padding: 4px clamp(14px, 2.4vw, 40px) 80px;
+  padding: clamp(20px, 3vw, 40px) clamp(14px, 2.4vw, 40px) 80px;
 }
 .cmty.is-work {
   grid-template-columns: minmax(0, 1fr);
@@ -2908,7 +2908,7 @@ span.pg-cell {
 }
 .mk-row {
   display: grid;
-  grid-template-columns: 18px auto minmax(0, 1fr) auto;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   width: 100%;
@@ -2934,13 +2934,6 @@ span.pg-cell {
 }
 .mk-row b {
   font-weight: 500;
-}
-.mk-hint {
-  overflow: hidden;
-  color: var(--text-muted);
-  font-size: 0.86rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .mk-row kbd {
   color: var(--text-muted);

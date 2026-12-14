@@ -15,19 +15,6 @@ export const KIND_ICON: Record<HomebrewKind, LucideIcon> = {
   setting: Globe2,
 }
 
-/** Одна строка под пунктом меню «Создать»: зачем это мастеру */
-export const KIND_HINT: Record<HomebrewKind, string> = {
-  creature: 'Статблок — сразу в трекер инициативы',
-  item: 'Добыча для игроков',
-  spell: 'Для волшебника или злодея',
-  race: 'Народ для конструктора героя',
-  subclass: 'Особенности по уровням',
-  feat: 'Черта для героя',
-  background: 'Навыки, инструменты, умение',
-  book: 'Приключение: главы, монстры, добыча',
-  setting: 'Вики мира: места, фракции, карта',
-}
-
 /** Короткое имя вида — для карт колоды «Создать» и колонки разделов */
 export const KIND_SHORT: Record<HomebrewKind, string> = {
   creature: 'Монстр',

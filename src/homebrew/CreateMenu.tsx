@@ -10,7 +10,7 @@ import { Plus } from 'lucide-react'
 import type { HomebrewKind } from '../api'
 import { setPaletteCommands } from '../search/paletteCommands'
 import { useKeybinding } from '../input/useKeybinding'
-import { KIND_HINT, KIND_ICON } from './kinds'
+import { KIND_ICON } from './kinds'
 import { KIND_GROUPS, KIND_LABEL, newPath } from './model'
 
 /** Набирают ли сейчас текст: тогда N и цифры — это буквы, а не команды */
@@ -66,7 +66,7 @@ export function CreateList({ autoFocus = false, onDone }: { autoFocus?: boolean;
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={move}
-        placeholder="Название — можно потом"
+        placeholder="Название"
         aria-label="Название"
       />
       <div className="mk-list" role="menu" aria-label="Что создать">
@@ -89,7 +89,6 @@ export function CreateList({ autoFocus = false, onDone }: { autoFocus?: boolean;
                 >
                   <Icon className="mk-ico" aria-hidden="true" />
                   <b>{KIND_LABEL[k].one}</b>
-                  <span className="mk-hint">{KIND_HINT[k]}</span>
                   <kbd aria-hidden="true">{i + 1}</kbd>
                 </button>
               )
@@ -135,7 +134,6 @@ export function CreateMenu() {
         label: KIND_LABEL[k].new,
         group: 'Мастерская',
         icon: KIND_ICON[k],
-        hint: KIND_HINT[k],
         keywords: ['создать', 'новый', 'своё', KIND_LABEL[k].one.toLowerCase()],
         run: () => navigate(newPath(k)),
       })),
