@@ -22,9 +22,11 @@ const NovelReaderPage = lazy(() => import('./library/EpubReader'))
 // печать листа и карточек заклинаний — своя вёрстка A4, грузится по требованию
 const CharacterPrintPage = lazy(() => import('./print/CharacterPrintPage'))
 const MapPainterPage = lazy(() => import('./homebrew/world/map/MapPainterPage'))
+const DiceWorkbenchPage = lazy(() => import('./dice/workbench/WorkbenchPage'))
 const SpellCardsPage = lazy(() => import('./print/SpellCardsPage'))
 // демо сцены — только в разработке: в сборку для сайта не попадает
 const DemoScenePage = import.meta.env.DEV ? lazy(() => import('./scene/DemoScenePage')) : null
+const DemoSoundPage = import.meta.env.DEV ? lazy(() => import('./rooms/audio/DemoSoundPage')) : null
 import CharacterEditorPage from './pages/CharacterEditorPage'
 import CharactersPage from './pages/CharactersPage'
 import RoomsPage from './pages/RoomsPage'
@@ -33,7 +35,7 @@ import CreateCharacterWizard from './create/CreateCharacterWizard'
 import LevelUpWizard from './create/LevelUpWizard'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
-import ProfilePage from './pages/ProfilePage'
+import { MeRedirect } from './users/OwnProfile'
 import PublicProfilePage from './users/PublicProfilePage'
 import ModerationPage from './reviews/ModerationPage'
 import { TerminDetailPage } from './pages/details/TerminDetail'
@@ -86,6 +88,7 @@ export default function App() {
         <RouteReadyGate>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            {DemoSoundPage && <Route path="/demo/sound" element={<Suspense fallback={<p className="status-line">Готовим звук…</p>}><DemoSoundPage /></Suspense>} />}
             {DemoScenePage && <Route path="/demo/scene" element={<Suspense fallback={<p className="status-line">Готовим сцену…</p>}><DemoScenePage /></Suspense>} />}
             <Route path="/classes" element={<ClassesPage />}>
               <Route index element={null} />
@@ -121,6 +124,7 @@ export default function App() {
             <Route path="/homebrew/new/:kind" element={<HomebrewEditPage />} />
             <Route path="/homebrew/:id/edit" element={<HomebrewEditPage />} />
             <Route path="/homebrew/:id/map" element={<Suspense fallback={<p className="status-line">Открываю редактор карты…</p>}><MapPainterPage /></Suspense>} />
+            <Route path="/dice" element={<Suspense fallback={<p className="status-line">Расставляем склянки…</p>}><DiceWorkbenchPage /></Suspense>} />
             <Route path="/homebrew/:id" element={<HomebrewViewPage />} />
             <Route path="/posts/:id" element={<PostPage />} />
             <Route path="/terms" element={<TermsIndexPage />} />
@@ -198,7 +202,7 @@ export default function App() {
               path="/me"
               element={
                 <RequireAuth>
-                  <ProfilePage />
+                  <MeRedirect />
                 </RequireAuth>
               }
             />

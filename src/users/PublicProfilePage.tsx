@@ -2,11 +2,13 @@
  * Публичный профиль /u/:nickname. Обложка во всю ширину, слева — шестиугольный аватар, имя, звание,
  * «о себе», дата, набор костей и герои; справа — табы: записи («обо мне», закреплённое, остальное
  * строками), посты, виды записей, герои, комментарии. Свой профиль оформляется здесь же: «Оформить
- * профиль» открывает поля над лентой, на строках появляются булавки, сохраняется кнопкой «Готово».
+ * профиль» открывает поля над лентой (там же имя и аватар), на строках появляются булавки, сохраняется
+ * кнопкой «Готово». Кость, которой человек бросает, стоит под датой регистрации и перелетает
+ * на вкладку «Кости» (ProfileDice).
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarDays, Camera, Check, CornerDownRight, Loader2, Pin, PinOff, Trash2, UserRoundX } from 'lucide-react'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, CalendarDays, Camera, Check, CornerDownRight, Loader2, LogOut, Pin, PinOff, Settings, ShieldCheck, Trash2, UserRoundX } from 'lucide-react'
 import {
   ApiError,
   DEFAULT_PROFILE_LOOK,
@@ -33,13 +35,16 @@ import { useBothEditions } from '../characters/useNames'
 import { HeroBanner } from '../pages/CharactersPage'
 import { HbRows } from '../homebrew/rows'
 import { PostItem, confirmDeletePost } from '../homebrew/posts'
-import { Die, presetName, userDiceColors } from '../dice/DieGlyph'
+import { Die, userDiceColors } from '../dice/DieGlyph'
 import { getDiceMaterial, isMaterial, materialInfo } from '../dice/diceMaterial'
 import { Img } from '../media'
 import { Stars } from '../reviews/Reviews'
 import { commentTargetHref, getUserComments, type UserComment } from '../reviews/api'
 import { UserAvatar } from './UserAvatar'
 import { serverDate } from '../lib/time'
+import { openSettings } from '../settings/open'
+import { AvatarEditor } from './OwnProfile'
+import { DiceTab, FlyingDie, SideDie, hasDie, useProfileDice } from './ProfileDice'
 
 const COMMENTS = 20
 const MAX_PINNED = 6
@@ -85,18 +90,22 @@ function joinedLabel(iso: string | null | undefined): string | null {
 }
 const when = (iso: string) => serverDate(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })
 
-type Tab = 'records' | 'posts' | HomebrewKind | 'heroes' | 'comments'
-type Draft = ProfileLook & { bio: string }
+type Tab = 'records' | 'posts' | HomebrewKind | 'heroes' | 'comments' | 'dice'
+type Draft = ProfileLook & { bio: string; display_name: string }
 
 export default function PublicProfilePage() {
   const { nickname = '' } = useParams<{ nickname: string }>()
-  const { user: me, updateMe } = useAuth()
+  const { user: me, updateMe, logout } = useAuth()
+  const [params] = useSearchParams()
+  const askedTab = params.get('tab') === 'dice' ? 'dice' : 'records'
   const [data, setData] = useState<Loaded | null>(null)
   const [missing, setMissing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('records')
   const [draft, setDraft] = useState<Draft | null>(null)
   const classes = useBothEditions<GameClass>('classes')
+  const viewer = data && me && me.id === data.user.id ? me : null
+  const dice = useProfileDice(nickname, viewer, !!viewer, data?.user.profile?.dice ?? null)
   const races = useBothEditions<Race>('races')
   const subraces = useBothEditions<Subrace>('subraces')
   const classById = useMemo(() => new Map(classes.map((c) => [c.id, c])), [classes])
@@ -109,7 +118,7 @@ export default function PublicProfilePage() {
     setMissing(false)
     setError(null)
     setDraft(null)
-    setTab('records')
+    setTab(askedTab)
     getPublicUser(nickname)
       .then(async (user) => {
         const [heroes, homebrew, posts, comments] = await Promise.all([
@@ -130,6 +139,8 @@ export default function PublicProfilePage() {
     return () => {
       alive = false
     }
+    // вкладку из ?tab= берём только при входе в профиль
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nickname])
 
   if (missing)
@@ -153,6 +164,10 @@ export default function PublicProfilePage() {
   const saved: ProfileLook = { ...DEFAULT_PROFILE_LOOK, ...user.profile }
   const look: ProfileLook = draft ?? saved
   const bio = (draft ? draft.bio : user.bio).trim()
+  // своё — из /auth/me: аватар там меняется сразу, без перезагрузки профиля
+  const avatarUrl = isMe && me ? me.avatar_url : user.avatar_url
+  const shownName = user.display_name || user.nickname
+  const shownTab: Tab = tab === 'dice' && !isMe && !hasDie(dice) && !dice.sets.length ? 'records' : tab
   const accent = ACCENTS[look.accent] ?? ACCENTS.gold
   const joined = joinedLabel(user.created_at)
   const likes = homebrew.reduce((n, h) => n + (h.likes ?? 0), 0)
@@ -167,6 +182,7 @@ export default function PublicProfilePage() {
     ...(kindTabs.length > 1 ? kindTabs : []),
     ...(heroes.length ? [{ id: 'heroes' as const, label: 'Герои' }] : []),
     ...(comments.total ? [{ id: 'comments' as const, label: 'Комментарии' }] : []),
+    ...(isMe || hasDie(dice) || dice.sets.length ? [{ id: 'dice' as const, label: 'Кости' }] : []),
   ]
 
   const togglePin = (h: Homebrew) =>
@@ -182,26 +198,23 @@ export default function PublicProfilePage() {
 
   const save = async () => {
     if (!draft) return
-    const { bio: nextBio, ...profile } = draft
-    const next = await updateMe({ profile, bio: nextBio })
-    setData((d) => (d ? { ...d, user: { ...d.user, bio: next.bio, profile: next.profile ?? profile } } : d))
+    const { bio: nextBio, display_name, ...profile } = draft
+    if (!display_name.trim()) throw new Error('Имя не может быть пустым')
+    const next = await updateMe({ profile, bio: nextBio, display_name: display_name.trim() })
+    setData((d) => (d ? { ...d, user: { ...d.user, bio: next.bio, display_name: next.display_name, profile: next.profile ?? profile } } : d))
     setDraft(null)
   }
 
   const style = { '--pa': accent.hex, '--pa-rgb': accent.rgb } as CSSProperties
   const about = look.about.trim()
-  const classLine = (c: Character) =>
-    c.classes
-      .map((k) => `${classById.get(k.class_id)?.class_name ?? ''} ${k.level}`.trim())
-      .filter(Boolean)
-      .join(' / ')
 
   const removePost = async (p: Post) => {
     if (await confirmDeletePost(p).catch(() => false)) setData((d) => (d ? { ...d, posts: d.posts.filter((x) => x.id !== p.id) } : d))
   }
 
   let body: ReactNode
-  if (tab === 'posts')
+  if (shownTab === 'dice') body = <DiceTab dice={dice} isMe={isMe} nickname={user.nickname} name={user.display_name || undefined} />
+  else if (shownTab === 'posts')
     body = (
       <ol className="posts">
         {posts.map((p) => (
@@ -216,7 +229,7 @@ export default function PublicProfilePage() {
         ))}
       </ol>
     )
-  else if (tab === 'records')
+  else if (shownTab === 'records')
     body = (
       <>
         {(about || look.about_image) && (
@@ -233,7 +246,7 @@ export default function PublicProfilePage() {
         {!homebrew.length && !about && <p className="cmty-empty">{isMe ? 'Здесь появится то, что вы опубликуете.' : 'Пока ничего не опубликовано.'}</p>}
       </>
     )
-  else if (tab === 'heroes')
+  else if (shownTab === 'heroes')
     body = (
       <div className="lobby pu-lobby">
         <div className="lobby-row">
@@ -249,7 +262,7 @@ export default function PublicProfilePage() {
         </div>
       </div>
     )
-  else if (tab === 'comments')
+  else if (shownTab === 'comments')
     body = (
       <ul className="pv-comments">
         {comments.items.map((c) => {
@@ -269,7 +282,7 @@ export default function PublicProfilePage() {
         })}
       </ul>
     )
-  else body = <HbRows items={homebrew.filter((h) => h.kind === tab)} pinnedIds={pinnedIds} extraFor={pinFor} />
+  else body = <HbRows items={homebrew.filter((h) => h.kind === shownTab)} pinnedIds={pinnedIds} extraFor={pinFor} />
 
   return (
     <section className={`pv${draft ? ' is-dressing' : ''}`} style={style}>
@@ -278,11 +291,12 @@ export default function PublicProfilePage() {
       </div>
 
       <div className="pv-layout">
+        <FlyingDie at={shownTab === 'dice' ? 'tab' : 'side'} dice={dice} />
         <aside className="pv-side">
           <span className="pv-ava">
-            <UserAvatar url={user.avatar_url} name={user.display_name || user.nickname} />
+            <UserAvatar url={avatarUrl} name={shownName} />
           </span>
-          <h1 className="pv-name">{user.display_name || user.nickname}</h1>
+          <h1 className="pv-name">{shownName}</h1>
           <p className="pv-handle">@{user.nickname}</p>
           {(look.title.trim() || look.roles.length > 0) && (
             <p className="pv-line">{[look.title.trim(), ...look.roles.map((r) => ROLE_LABEL[r])].filter(Boolean).join(' | ')}</p>
@@ -298,38 +312,26 @@ export default function PublicProfilePage() {
               <b>{homebrew.length}</b> публикаций · <b>{likes}</b> ♥
             </p>
           )}
-          {look.dice && <DiceSet dice={look.dice} />}
+          <SideDie dice={dice} away={shownTab === 'dice'} onOpen={() => setTab('dice')} />
           {isMe && !draft && (
             <div className="pv-own">
-              <button type="button" className="cmty-btn" onClick={() => setDraft({ ...saved, bio: user.bio })}>
+              <button type="button" className="cmty-btn" onClick={() => setDraft({ ...saved, bio: user.bio, display_name: user.display_name ?? '' })}>
                 Оформить профиль
               </button>
-              <Link to="/me" className="cmty-btn is-quiet">
-                Настройки
-              </Link>
+              <button type="button" className="cmty-btn is-quiet" onClick={() => openSettings()} title="Настройки" aria-label="Настройки">
+                <Settings aria-hidden="true" />
+              </button>
+              {me?.role === 'admin' && (
+                <Link to="/moderation" className="cmty-btn is-quiet" title="Модерация: жалобы на комментарии" aria-label="Модерация">
+                  <ShieldCheck aria-hidden="true" />
+                </Link>
+              )}
+              <button type="button" className="cmty-btn is-quiet" onClick={logout} title="Выйти" aria-label="Выйти">
+                <LogOut aria-hidden="true" />
+              </button>
             </div>
           )}
-          {heroes.length > 0 && (
-            <section className="side-box">
-              <header className="sec-head">
-                <h3>Герои</h3>
-                <button type="button" onClick={() => setTab('heroes')}>
-                  Все
-                </button>
-              </header>
-              <ul className="side-list">
-                {heroes.slice(0, 5).map((c) => (
-                  <li key={c.id}>
-                    <button type="button" className="side-author" onClick={() => setTab('heroes')}>
-                      {c.avatar_url ? <Img src={c.avatar_url} alt="" /> : <span className="is-blank" aria-hidden="true" />}
-                      <b>{c.character_name}</b>
-                      <small>{classLine(c)}</small>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          {isMe && me?.email && <p className="pv-email">{me.email}</p>}
         </aside>
 
         <div className="pv-main">
@@ -339,15 +341,27 @@ export default function PublicProfilePage() {
                 key={t.id}
                 type="button"
                 role="tab"
-                aria-selected={tab === t.id}
-                className={tab === t.id ? 'is-on' : undefined}
+                aria-selected={shownTab === t.id}
+                className={shownTab === t.id ? 'is-on' : undefined}
                 onClick={() => setTab(t.id)}
               >
                 {t.label}
               </button>
             ))}
           </nav>
-          {draft && <Studio draft={draft} setDraft={setDraft} onCancel={() => setDraft(null)} onSave={save} myDice={myDice(me?.preferences?.dice)} />}
+          {draft && (
+            <Studio
+              draft={draft}
+              setDraft={setDraft}
+              onCancel={() => setDraft(null)}
+              onSave={save}
+              myDice={myDice(me?.preferences?.dice)}
+              onDice={() => {
+                setDraft(null)
+                setTab('dice')
+              }}
+            />
+          )}
           {body}
         </div>
       </div>
@@ -358,37 +372,6 @@ export default function PublicProfilePage() {
 /** Свой набор костей сейчас: цвета из настроек профиля, материал — из этого браузера */
 function myDice(prefs: Parameters<typeof userDiceColors>[0]): ProfileDice {
   return { ...userDiceColors(prefs), material: getDiceMaterial() }
-}
-
-/** Набор костей на витрине: d20 в цветах и материале владельца */
-function DiceSet({ dice }: { dice: ProfileDice }) {
-  const mat = isMaterial(dice.material) ? materialInfo(dice.material) : undefined
-  return (
-    <section className="pv-dice">
-      <header className="sec-head">
-        <h3>Кости</h3>
-      </header>
-      <div className="pv-dice-row">
-        <Die c={dice} size={84} mat={mat} />
-        <span>
-          <b>{mat && mat.paint === 'none' ? mat.label : (presetName(dice) ?? 'Свои цвета')}</b>
-          {mat && mat.paint === 'none' ? (
-            <small>{mat.hint}</small>
-          ) : (
-            <small>
-              <i style={{ background: dice.body }} /> корпус
-              {mat?.paint !== 'body' && (
-                <>
-                  {' '}
-                  <i style={{ background: dice.number }} /> цифры
-                </>
-              )}
-            </small>
-          )}
-        </span>
-      </div>
-    </section>
-  )
 }
 
 function PinToggle({ on, full, onClick }: { on: boolean; full: boolean; onClick: () => void }) {
@@ -446,6 +429,7 @@ function Studio({
   onCancel,
   onSave,
   myDice,
+  onDice,
 }: {
   draft: Draft
   setDraft: (fn: (d: Draft | null) => Draft | null) => void
@@ -453,6 +437,8 @@ function Studio({
   onSave: () => Promise<void>
   /** свой набор костей сейчас — его и показываем в профиле */
   myDice: ProfileDice
+  /** перейти на вкладку «Кости» */
+  onDice: () => void
 }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -469,6 +455,16 @@ function Studio({
   }
   return (
     <section className="pv-studio" aria-label="Оформление профиля">
+      <div className="pv-field">
+        <span>Аватар</span>
+        <span className="pv-studio-ava">
+          <AvatarEditor name={draft.display_name.trim() || '?'} />
+        </span>
+      </div>
+      <label className="pv-field">
+        <span>Имя</span>
+        <input value={draft.display_name} maxLength={80} onChange={(e) => patch({ display_name: e.target.value })} />
+      </label>
       <div className="pv-field">
         <span>Обложка</span>
         <span className="pv-studio-row">
@@ -543,9 +539,9 @@ function Studio({
             Показывать мой набор
           </label>
           {draft.dice && <Die c={myDice} size={40} mat={isMaterial(myDice.material) ? materialInfo(myDice.material) : undefined} />}
-          <Link to="/me" className="cmty-btn is-quiet">
+          <button type="button" className="cmty-btn is-quiet" onClick={onDice}>
             Настроить кости
-          </Link>
+          </button>
         </span>
       </div>
       {err && (

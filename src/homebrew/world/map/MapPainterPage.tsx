@@ -7,6 +7,7 @@
  * границы, подписи и метки, связанные со статьями мира. «Сохранить» загружает маски и готовую
  * картинку и пишет карту в данные мира.
  */
+import { keyOf } from '../../../input/keybindings'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -945,19 +946,21 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
     const onDown = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey
-      if (mod && e.key.toLowerCase() === 's') {
+      // и на русской раскладке: Ctrl+Я = Ctrl+Z
+      const k = keyOf(e)
+      if (mod && k === 's') {
         e.preventDefault()
         saveRef.current()
         return
       }
       if (typing(e.target)) return
-      if (mod && e.key.toLowerCase() === 'z') {
+      if (mod && k === 'z') {
         e.preventDefault()
         if (e.shiftKey) doRedo()
         else doUndo()
         return
       }
-      if (mod && e.key.toLowerCase() === 'y') {
+      if (mod && k === 'y') {
         e.preventDefault()
         doRedo()
         return
@@ -971,19 +974,19 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
       }
       if (e.key === 'Escape') setSel(null)
       else if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected()
-      else if (e.key === '[' || e.key === ']') {
+      else if (k === '[' || k === ']') {
         const t = live.current.tool
         if (isBrush(t)) {
-          const k = e.key === ']' ? 1.2 : 1 / 1.2
+          const step = k === ']' ? 1.2 : 1 / 1.2
           setBrushes((b) => ({
             ...b,
             [t]: {
               ...b[t],
-              size: Math.round(Math.min(400, Math.max(8, b[t].size * k))),
+              size: Math.round(Math.min(400, Math.max(8, b[t].size * step))),
             },
           }))
         }
-      } else if (e.key.toLowerCase() === 'e') setErase((v) => !v)
+      } else if (k === 'e') setErase((v) => !v)
       else if (e.key === '0') fit()
       else if (e.key === '=' || e.key === '+' || e.key === '-') {
         const r = stageRef.current!.getBoundingClientRect()

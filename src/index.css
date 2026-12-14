@@ -143,6 +143,7 @@
 @import './styles/components/community.css' layer(components);
 @import './styles/components/world.css' layer(components);
 @import './styles/components/mappaint.css' layer(components);
+@import './styles/components/dice-workbench.css' layer(components);
 @import './styles/components/tools-encounter.css' layer(components);
 @import './styles/components/tools-guide.css' layer(components);
 @import './styles/components/tools-generators.css' layer(components);

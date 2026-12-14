@@ -4,6 +4,7 @@
  *  - `tint` — текстура красится цветом броска (наши обычные, камень, ржавчина):
  *    обычные берут цвет корпуса из профиля, камень и ржавчина — свой естественный;
  *  - готовые (дерево, металл) — цвет у них в самой текстуре.
+ * Серебро — полая модель с окнами в гранях (своя модель, см. dice/diceMetal.ts).
  * Самоцвет и мрамор убраны: у них вытянутая «кристальная» модель d20, а их
  * текстуры нарисованы под её развёртку — на обычный кубик не перенести.
  * Бонусные кости (Благословение, Порча) красятся всегда: у них свой цвет.
@@ -13,7 +14,7 @@
  */
 import { useSyncExternalStore } from 'react'
 
-export type DiceMaterial = 'vantage' | 'wooden' | 'rock' | 'blueGreenMetal' | 'rust'
+export type DiceMaterial = 'vantage' | 'wooden' | 'rock' | 'blueGreenMetal' | 'rust' | 'silver'
 
 export interface MaterialInfo {
   id: DiceMaterial
@@ -38,6 +39,8 @@ export const DICE_MATERIALS: MaterialInfo[] = [
   { id: 'rock', label: 'Камень', hint: 'тёсаный гранит', tint: true, color: '#9c948b', swatch: `${T}/rock/swatch.png`, paint: 'none', numbers: '#ffffff' },
   { id: 'blueGreenMetal', label: 'Металл', hint: 'кованая сталь с патиной', tint: false, swatch: `${T}/blueGreenMetal/swatch.png`, paint: 'none', numbers: '#ffffff' },
   { id: 'rust', label: 'Ржавчина', hint: 'старое железо', tint: true, color: '#aa4f4a', swatch: `${T}/rust/swatch.png`, paint: 'none', numbers: '#ffffff' },
+  // полые: модель и цифры строит scripts/dice/build-hollow-dice.mjs + dice/diceMetal.ts
+  { id: 'silver', label: 'Серебро', hint: 'полые, полированный металл', tint: true, color: '#b4b8bf', swatch: '', paint: 'none', numbers: '#1d1e22' },
 ]
 const IDS = new Set(DICE_MATERIALS.map((m) => m.id))
 

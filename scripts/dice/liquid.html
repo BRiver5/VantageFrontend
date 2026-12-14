@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <title>Полые кубики конструктора — превью</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #1b1a18; }
+      canvas { width: 100%; height: 100%; display: block; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <!--
+      Превью форм из public/assets/dice/*.json тем же путём, что 3D-превью стола
+      (StandardMaterial + EnamelPlugin + renderAtlas + applyFinish), сразу на всех кубиках.
+      http://localhost:5173/scripts/dice/liquid.html?preset=liquid-chrome&beta=0.9&spin=0.6&zoom=1&dice=d4,d6
+    -->
+    <script type="module">
+      import { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color4, Texture, Mesh, VertexData, StandardMaterial, EnamelPlugin } from '/src/dice/workbench/babylon.js'
+      import { Quaternion } from '@babylonjs/core/Maths/math.vector'
+      import { loadModels, modelFileOf, renderAtlas, canvasUrl } from '/src/dice/design/render.ts'
+      import { applyFinish, ENAMEL_SHADER } from '/src/dice/design/theme.ts'
+      import { PRESETS } from '/src/dice/design/presets.ts'
+
+      const q = new URLSearchParams(location.search)
+      const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d)
+      const design = (PRESETS.find((p) => p.id === (q.get('preset') || 'liquid-chrome')) ?? PRESETS[0]).make()
+      if (q.get('finish')) design.finish = q.get('finish')
+      if (q.get('shape')) for (const k of Object.keys(design.dice)) design.dice[k].shape = q.get('shape')
+      const canvas = document.getElementById('c')
+      const engine = new Engine(canvas, true, { preserveDrawingBuffer: true })
+      const scene = new Scene(engine)
+      scene.clearColor = new Color4(0.106, 0.102, 0.094, 1)
+      const order = (q.get('dice') || 'd4,d6,d8,d10,d12,d20,d100').split(',')
+      const cam = new ArcRotateCamera('cam', num('alpha', -Math.PI / 2), num('beta', 0.85), (0.32 * order.length + 0.4) / num('zoom', 1), Vector3.Zero(), scene)
+      cam.minZ = 0.01
+      cam.fov = 0.6
+      new HemisphericLight('h', new Vector3(0.2, 1, -0.3), scene).intensity = 0.55
+      new DirectionalLight('d', new Vector3(-0.6, -1, 0.8), scene).intensity = 0.9
+
+      const models = await loadModels(design)
+      const atlas = await renderAtlas(design, models)
+      const mat = new StandardMaterial('die', scene)
+      new EnamelPlugin(mat, ENAMEL_SHADER)
+      mat.diffuseTexture = new Texture(await canvasUrl(atlas.color), scene, false, true, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, '.png')
+      if (atlas.normal) mat.bumpTexture = new Texture(await canvasUrl(atlas.normal), scene, false, true, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, '.png')
+      applyFinish(mat, design.finish, scene, atlas.metal ? await canvasUrl(atlas.metal) : null)
+
+      const spin = num('spin', 0.6)
+      order.forEach((die, i) => {
+        const file = modelFileOf(models, design.dice[die].shape)
+        const json = file.meshes.find((m) => m.name === die)
+        const mesh = new Mesh(die, scene)
+        const vd = new VertexData()
+        Object.assign(vd, { positions: json.positions, normals: json.normals, uvs: json.uvs, indices: json.indices })
+        vd.applyToMesh(mesh)
+        mesh.material = mat
+        mesh.position = new Vector3((i - (order.length - 1) / 2) * 0.3, 0, 0)
+        mesh.rotationQuaternion = Quaternion.RotationYawPitchRoll(spin * (i + 1), spin * 0.7 * i, spin * 0.3)
+      })
+      scene.executeWhenReady(() => setTimeout(() => (window.__ready = true), 800))
+      engine.runRenderLoop(() => scene.render())
+    </script>
+  </body>
+</html>

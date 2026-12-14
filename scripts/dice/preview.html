@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <title>Полые кубики — превью</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Unicase:wght@500;600;700&family=Cormorant:wght@700&display=swap" rel="stylesheet" />
+    <style>
+      html, body { margin: 0; height: 100%; background: #1b1a18; }
+      canvas { width: 100%; height: 100%; display: block; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <!--
+      Превью модели scripts/dice/build-hollow-dice.mjs на том же материале, что
+      у dice-box (корпус красится цветом экземпляра), и с тем же applyMetal.
+      http://localhost:5191/scripts/dice/preview.html?beta=0.9&alpha=-1.57&spin=0.6&zoom=1
+    -->
+    <script type="module">
+      import { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, Texture, SceneLoader, Quaternion, MeshBuilder, StandardMaterial } from '@babylonjs/core'
+      import '@babylonjs/core/Loading/Plugins/babylonFileLoader'
+      import { CustomMaterial } from '@babylonjs/materials'
+      import { applyMetal } from '/src/dice/diceMetal.ts'
+
+      const q = new URLSearchParams(location.search)
+      const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d)
+      const canvas = document.getElementById('c')
+      const engine = new Engine(canvas, true, { preserveDrawingBuffer: true })
+      const scene = new Scene(engine)
+      scene.clearColor = new Color4(0.106, 0.102, 0.094, 1)
+      const cam = new ArcRotateCamera('cam', num('alpha', -Math.PI / 2), num('beta', 0.85), 2.0 / num('zoom', 1), new Vector3(0, 0, 0), scene)
+      cam.minZ = 0.01
+      cam.fov = 0.32
+      new HemisphericLight('h', new Vector3(0, 1, 0), scene).intensity = 0.4
+      const sun = new DirectionalLight('d', new Vector3(50, -65, 50), scene)
+      sun.intensity = 0.65
+
+      const theme = '/assets/themes/silver/'
+      const mat = new CustomMaterial('silver_light', scene)
+      mat.diffuseTexture = new Texture(theme + 'blank.png', scene)
+      mat.Vertex_Definitions('attribute vec3 customColor; varying vec3 vColor;')
+        .Vertex_MainEnd('vColor = customColor;')
+        .Fragment_Definitions('varying vec3 vColor;')
+        .Fragment_Custom_Diffuse('baseColor.rgb = mix(vColor.rgb, baseColor.rgb, baseColor.a);')
+      mat.AddAttribute('customColor')
+
+      const json = await fetch(theme + 'hollow.json').then((r) => r.json())
+      const res = await SceneLoader.ImportMeshAsync(null, '', 'data:' + JSON.stringify(json), scene)
+      const order = (q.get('dice') || 'd4,d6,d8,d10,d12,d20,d100').split(',')
+      const spin = num('spin', 0.6)
+      order.forEach((name, i) => {
+        const m = res.meshes.find((x) => x.name === name)
+        if (!m) return
+        m.material = mat
+        m.registerInstancedBuffer('customColor', 3)
+        m.instancedBuffers.customColor = Color3.FromHexString(q.get('color') || '#b4b8bf')
+        m.position = new Vector3((i - (order.length - 1) / 2) * 0.27, 0, 0)
+        m.rotationQuaternion = Quaternion.RotationYawPitchRoll(spin * (i + 1), spin * 0.7 * i, spin * 0.3)
+        m.setEnabled(true)
+      })
+      res.meshes.filter((x) => x.name.includes('collider') || !order.includes(x.name)).forEach((x) => x.setEnabled(false))
+      const table = MeshBuilder.CreateGround('t', { width: 4, height: 4 }, scene)
+      table.position.y = -0.12
+      const tm = new StandardMaterial('tm', scene)
+      tm.diffuseColor = Color3.FromHexString('#2a2622')
+      tm.specularColor = new Color3(0, 0, 0)
+      table.material = tm
+      if (q.get('metal') !== '0') applyMetal(scene)
+      engine.runRenderLoop(() => scene.render())
+      window.__ready = true
+    </script>
+  </body>
+</html>

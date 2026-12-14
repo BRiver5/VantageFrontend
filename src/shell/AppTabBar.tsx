@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../auth/AuthContext'
 import { CODEX } from './categories'
 import { GlobalEditionToggle } from '../editions/EditionControls'
+import { userPath } from '../users/paths'
 
 /* ---------- Нижняя панель телефона ---------- */
 
@@ -64,7 +65,7 @@ export function AppTabBar() {
             <span>Профиль</span>
           </span>
         ) : user ? (
-          <NavLink to="/me" className={({ isActive }) => `app-tab${isActive ? ' is-on' : ''}`}>
+          <NavLink to={userPath(user.nickname)} className={({ isActive }) => `app-tab${isActive ? ' is-on' : ''}`}>
             <UserRound aria-hidden="true" />
             <span>Профиль</span>
           </NavLink>

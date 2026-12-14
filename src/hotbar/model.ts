@@ -10,7 +10,8 @@ export const PAGES = 5
 export const SLOTS = 10
 export const HOTBAR_MIME = 'application/x-vantage-hotbar'
 
-export type SlotKind = 'attack' | 'spell' | 'feature' | 'item' | 'sheet' | 'article'
+/** ambience — атмосфера мастера (ref = id), sfx — кнопка эффекта (ref = id кнопки): только мастер */
+export type SlotKind = 'attack' | 'spell' | 'feature' | 'item' | 'sheet' | 'article' | 'ambience' | 'sfx'
 
 export interface HotbarSlot {
   kind: SlotKind
@@ -23,7 +24,7 @@ export interface HotbarSlot {
 
 export type HotbarPages = (HotbarSlot | null)[][]
 
-export const SLOT_KINDS: readonly SlotKind[] = ['attack', 'spell', 'feature', 'item', 'sheet', 'article']
+export const SLOT_KINDS: readonly SlotKind[] = ['attack', 'spell', 'feature', 'item', 'sheet', 'article', 'ambience', 'sfx']
 
 export const KIND_LABEL: Record<SlotKind, string> = {
   attack: 'Атака',
@@ -32,6 +33,8 @@ export const KIND_LABEL: Record<SlotKind, string> = {
   item: 'Предмет',
   sheet: 'Лист',
   article: 'Статья',
+  ambience: 'Атмосфера',
+  sfx: 'Звук',
 }
 
 export const emptyPages = (): HotbarPages => Array.from({ length: PAGES }, () => Array<HotbarSlot | null>(SLOTS).fill(null))

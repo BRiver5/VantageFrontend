@@ -41,6 +41,10 @@ export interface FavoriteCollection {
   owner_name: string
   is_mine: boolean
   copied_from: string | null
+  /** папка, в которой лежит (null — в корне); у старого сервера поля нет */
+  parent_id?: string | null
+  /** порядок среди соседей */
+  position?: number
   items: Favorite[]
   created_at: string
   updated_at: string
@@ -48,10 +52,12 @@ export interface FavoriteCollection {
 
 export const listCollections = () => request<{ items: FavoriteCollection[] }>('/me/collections', { auth: true }).then((r) => r.items)
 
-export const createCollection = (name: string, items: (FavoriteMeta & { kind: string; ref_id: string })[] = []) =>
-  request<FavoriteCollection>('/me/collections', { method: 'POST', body: { name, items }, auth: true })
+export const createCollection = (name: string, items: (FavoriteMeta & { kind: string; ref_id: string })[] = [], parentId: string | null = null) =>
+  request<FavoriteCollection>('/me/collections', { method: 'POST', body: { name, items, ...(parentId ? { parent_id: parentId } : {}) }, auth: true })
 
-export const updateCollection = (id: string, patch: { name?: string; description?: string; shared?: boolean }) =>
+export type CollectionPatch = { name?: string; description?: string; shared?: boolean; parent_id?: string | null; position?: number }
+
+export const updateCollection = (id: string, patch: CollectionPatch) =>
   request<FavoriteCollection>(`/me/collections/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch, auth: true })
 
 export const deleteCollection = (id: string) => request<void>(`/me/collections/${encodeURIComponent(id)}`, { method: 'DELETE', auth: true })

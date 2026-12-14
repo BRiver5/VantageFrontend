@@ -1819,43 +1819,6 @@
   overflow-wrap: anywhere;
 }
 
-/* набор костей владельца */
-.pv-dice {
-  margin-top: 22px;
-}
-.pv-dice-row {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.pv-dice-row .pf-die {
-  flex: none;
-}
-.pv-dice-row > span {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.pv-dice-row b {
-  color: var(--parchment);
-  font-weight: 600;
-}
-.pv-dice-row small {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-muted);
-  font-size: 0.84rem;
-}
-.pv-dice-row i {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.3);
-  border-radius: 2px;
-}
 .pv-studio .pf-die {
   filter: none;
 }

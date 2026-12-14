@@ -171,6 +171,8 @@ export function applyEvent(state: RoomData, msg: RoomEventMessage): RoomData {
     case 'audio.stop':
     case 'audio.seek':
     case 'audio.volume':
+    case 'audio.ambience_volume':
+    case 'audio.ambience':
     case 'audio.pads': {
       const audio = p.audio as Room['audio'] | undefined
       return audio ? { ...base, room: { ...base.room, audio } } : base

@@ -387,8 +387,41 @@ export type AudioView = import('../types/rooms').RoomAudioState & { position_now
 export const getAudio = (id: string) => get<AudioView>(r(id, '/audio'))
 export const playAudio = (id: string, body: { asset_id?: string; url?: string; loop?: boolean; position_sec?: number; crossfade_sec?: number; volume?: number }) =>
   post<AudioView>(r(id, '/audio/play'), body)
-export const audioControl = (id: string, body: { action: 'pause' | 'resume' | 'stop' | 'seek' | 'volume'; position_sec?: number; volume?: number }) =>
+export const audioControl = (id: string, body: { action: 'pause' | 'resume' | 'stop' | 'seek' | 'volume' | 'ambience_volume'; position_sec?: number; volume?: number }) =>
   post<AudioView>(r(id, '/audio/control'), body)
 export const putPads = (id: string, pads: { id?: string; label?: string; asset_id?: string; url?: string; icon?: string | null }[]) =>
   request<AudioView>(r(id, '/audio/pads'), { method: 'PUT', body: { pads }, auth: true })
-export const playSfx = (id: string, body: { asset_id?: string; url?: string; pad_id?: string; volume?: number }) => post<unknown>(r(id, '/audio/sfx'), body)
+/** слой для PUT /audio/ambience: id сохраняет слой, тот же url продолжает звучать без перезапуска */
+export type LayerInput = {
+  id?: string
+  name?: string
+  asset_id?: string
+  url?: string
+  mode?: 'loop' | 'random'
+  volume?: number
+  every_min?: number
+  every_max?: number
+  muted?: boolean
+}
+export const putAmbience = (id: string, body: { layers: LayerInput[]; fade_sec?: number; mix_id?: string | null }) =>
+  request<AudioView>(r(id, '/audio/ambience'), { method: 'PUT', body, auth: true })
+export const patchLayer = (id: string, layerId: string, body: { volume?: number; muted?: boolean; every_min?: number; every_max?: number; live?: boolean }) =>
+  request<unknown>(r(id, `/audio/ambience/${encodeURIComponent(layerId)}`), { method: 'PATCH', body, auth: true })
+export const stopAmbience = (id: string, fade_sec = 3) => post<AudioView>(r(id, '/audio/ambience/stop'), { fade_sec })
+
+/** Атмосферы мастера (в аккаунте, не в комнате) */
+export type SoundMix = {
+  id: string
+  title: string
+  icon: string | null
+  visibility: 'private' | 'official'
+  mine: boolean
+  layers: { id: string; name: string; url: string; asset_id?: string | null; mode: 'loop' | 'random'; volume: number; every_min: number; every_max: number }[]
+}
+export type SoundMixInput = Pick<SoundMix, 'title' | 'icon' | 'layers'>
+export const listSoundMixes = () => request<{ items: SoundMix[] }>('/sound-mixes', { auth: true })
+export const createSoundMix = (body: SoundMixInput) => request<SoundMix>('/sound-mixes', { method: 'POST', body, auth: true })
+export const updateSoundMix = (mixId: string, body: SoundMixInput) => request<SoundMix>(`/sound-mixes/${mixId}`, { method: 'PUT', body, auth: true })
+export const deleteSoundMix = (mixId: string) => request<void>(`/sound-mixes/${mixId}`, { method: 'DELETE', auth: true })
+
+export const playSfx = (id: string, body: { asset_id?: string; url?: string; pad_id?: string; volume?: number; duck?: boolean }) => post<unknown>(r(id, '/audio/sfx'), body)

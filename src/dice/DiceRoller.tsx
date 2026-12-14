@@ -16,7 +16,7 @@ import type DiceBoxType from '@3d-dice/dice-box'
 import DiceResultOverlay from './DiceResultOverlay'
 import { critClass, DIE_TYPES, type DieResult, type DieType } from './DiceShapeIcons'
 import { initDiceAudio, playDropsForRoll } from './diceSounds'
-import { getRoomRollHandler, registerDiceRoller, registerForcedRoller, useRoomRollVisibilities, type RoomRollVisibility } from './diceControl'
+import { getRoomRollHandler, registerDesignPreviewRoller, registerDiceRoller, registerForcedRoller, useRoomRollVisibilities, type RoomRollVisibility } from './diceControl'
 import { FORCEABLE_SIDES, forcedRollId } from './forcedIds'
 import { DieImage } from './diceAssets'
 import { useAuth } from '../auth/AuthContext'
@@ -269,6 +269,8 @@ export default function DiceRoller() {
   const [revealClash, setRevealClash] = useState<'adv' | 'dis' | null>(null)
   // бросок из кода (лист, комната): сцена видна, но оверлей результата не нужен
   const [externalActive, setExternalActive] = useState(false)
+  // пробный бросок из редактора /dice: сцена поверх полноэкранной страницы редактора
+  const [overPage, setOverPage] = useState(false)
 
   const prefDice = user?.preferences?.dice
   // материал: из профиля, если сервер его хранит, иначе выбор в этом браузере
@@ -280,6 +282,28 @@ export default function DiceRoller() {
   colorRef.current = bodyColor
   const materialRef = useRef(material)
   materialRef.current = material
+  // свой набор из конструктора /dice: им катятся все свои броски
+  const designRef = useRef<string>('')
+  designRef.current = prefDice?.design_id || ''
+
+  /** тема и цвет броска: набор из конструктора, если он есть и загрузился, иначе материал */
+  const rollTheme = useCallback(async (box: DiceBoxType, designId: string | undefined, fallbackColor: string) => {
+    if (designId) {
+      const { designRollTheme } = await import('./design/rollTheme')
+      const d = await designRollTheme(designId)
+      const ok = d && (await box.loadTheme(d.theme).then(() => true, () => false))
+      if (d && ok) return { theme: d.theme, themeColor: d.color }
+    }
+    // ничего не выбрано (обычные кубики с цветом по умолчанию) — базовый набор Vantage
+    if (materialRef.current === 'vantage' && fallbackColor === THEME_BODY) {
+      const [{ baseSet, BASE_SET_VERSION }, { prepareDesignTheme }] = await Promise.all([import('./design/baseSet'), import('./design/theme')])
+      const base = baseSet()
+      const theme = await prepareDesignTheme('vantage-base', base, BASE_SET_VERSION).catch(() => null)
+      if (theme && (await box.loadTheme(theme).then(() => true, () => false))) return { theme, themeColor: base.edge }
+    }
+    await box.loadTheme(materialRef.current).catch(() => undefined)
+    return { theme: materialRef.current, themeColor: fallbackColor }
+  }, [])
 
   // цвета профиля: цифры и отблеск — у материалов, корпус — цвет каждого броска
   useEffect(() => {
@@ -298,6 +322,7 @@ export default function DiceRoller() {
     clearDiceTimer()
     boxRef.current?.clear()
     setExternalActive(false)
+    setOverPage(false)
   }, [clearDiceTimer])
 
   // бокс поднимается по первому открытию меню или по первому броску из кода
@@ -350,8 +375,7 @@ export default function DiceRoller() {
         setExternalActive(true)
         try {
           await box.updateConfig({ scale: DEFAULT_SCALE })
-          await box.loadTheme(materialRef.current).catch(() => undefined)
-          const results = await box.roll(notation, { theme: materialRef.current, themeColor: colorRef.current })
+          const results = await box.roll(notation, await rollTheme(box, designRef.current, colorRef.current))
           return results.map((r) => r.value)
         } finally {
           // кости задерживаются на сцене, чтобы игрок увидел грани
@@ -362,6 +386,37 @@ export default function DiceRoller() {
           }, 4000)
         }
       }),
+    [ensureBox, clear3DDice, rollTheme],
+  )
+
+  // пробный бросок из редактора кубиков: несохранённый дизайн своей временной темой
+  useEffect(
+    () =>
+      registerDesignPreviewRoller(async (notation, design) => {
+        await ensureBox()
+        const box = boxRef.current
+        if (!box) throw new Error('Кости недоступны')
+        const { prepareDraftTheme } = await import('./design/theme')
+        const theme = await prepareDraftTheme(design)
+        await box.loadTheme(theme)
+        initDiceAudio()
+        playDropsForRoll(Array.isArray(notation) ? notation.length : parseInt(notation, 10) || 1)
+        clear3DDice()
+        setExternalActive(true)
+        setOverPage(true)
+        try {
+          await box.updateConfig({ scale: DEFAULT_SCALE })
+          const results = await box.roll(notation, { theme, themeColor: design.edge })
+          return results.map((r) => r.value)
+        } finally {
+          diceClearTimer.current = setTimeout(() => {
+            boxRef.current?.clear()
+            setExternalActive(false)
+            diceClearTimer.current = null
+            setOverPage(false)
+          }, 5000)
+        }
+      }),
     [ensureBox, clear3DDice],
   )
 
@@ -369,7 +424,7 @@ export default function DiceRoller() {
   const forcedSeed = useRef(0)
   useEffect(
     () =>
-      registerForcedRoller(async ({ dice, themeColor }) => {
+      registerForcedRoller(async ({ dice, themeColor, designId }) => {
         await ensureBox()
         const box = boxRef.current
         if (!box) throw new Error('Кости недоступны')
@@ -391,8 +446,8 @@ export default function DiceRoller() {
           // сколько тел создаст библиотека: d100 — это две кости
           const { armForcedReplay } = await import('./forcedFaces')
           armForcedReplay(dice.reduce((n, d) => n + (d.sides === 100 ? 2 : 1), 0))
-          await box.loadTheme(materialRef.current).catch(() => undefined)
-          const results = await box.roll(notation, { theme: materialRef.current, themeColor: ownColor(materialRef.current) ? colorRef.current : themeColor || colorRef.current })
+          const fallback = ownColor(materialRef.current) ? colorRef.current : themeColor || colorRef.current
+          const results = await box.roll(notation, await rollTheme(box, designId, fallback))
           return results.map((r) => r.value)
         } finally {
           diceClearTimer.current = setTimeout(() => {
@@ -402,7 +457,7 @@ export default function DiceRoller() {
           }, 4000)
         }
       }),
-    [ensureBox, clear3DDice],
+    [ensureBox, clear3DDice, rollTheme],
   )
 
   useEffect(() => () => clearDiceTimer(), [clearDiceTimer])
@@ -465,8 +520,7 @@ export default function DiceRoller() {
     setRevealClash(m)
     try {
       await box.updateConfig({ scale: DEFAULT_SCALE })
-      await box.loadTheme(materialRef.current).catch(() => undefined)
-      const dice = await box.roll('2d20', { theme: materialRef.current, themeColor: colorRef.current }).then(mapRollResults)
+      const dice = await box.roll('2d20', await rollTheme(box, designRef.current, colorRef.current)).then(mapRollResults)
       setRollResults(dice)
       setPhase('reveal')
     } catch (e) {
@@ -496,8 +550,7 @@ export default function DiceRoller() {
     const scale = totalDice <= 10 ? DEFAULT_SCALE : Math.max(3, DEFAULT_SCALE * Math.sqrt(10 / totalDice))
     try {
       await box.updateConfig({ scale })
-      await box.loadTheme(materialRef.current).catch(() => undefined)
-      const dice = await box.roll(active.map((t) => `${pool[t]}d${t}`), { theme: materialRef.current, themeColor: colorRef.current }).then(mapRollResults)
+      const dice = await box.roll(active.map((t) => `${pool[t]}d${t}`), await rollTheme(box, designRef.current, colorRef.current)).then(mapRollResults)
       setRollResults(dice)
       setPhase('reveal')
     } catch (e) {
@@ -542,7 +595,7 @@ export default function DiceRoller() {
 
   return (
     <>
-      <div id="dice-box-stage" className={`dice-stage${phase !== 'idle' || externalActive ? ' is-active' : ''}`} aria-hidden={phase === 'idle' && !externalActive} />
+      <div id="dice-box-stage" className={`dice-stage${phase !== 'idle' || externalActive ? ' is-active' : ''}${overPage ? ' is-over-page' : ''}`} aria-hidden={phase === 'idle' && !externalActive} />
 
       {phase === 'reveal' && rollResults.length > 0 && <DiceResultOverlay dice={rollResults} clash={revealClash} onClose={closeReveal} />}
 

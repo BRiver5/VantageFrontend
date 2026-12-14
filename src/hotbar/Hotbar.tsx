@@ -6,7 +6,7 @@
  */
 import { useEffect, useState, type DragEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BookOpen, Crosshair, Package, ScrollText, Sparkles, Swords, UserRound, Zap } from 'lucide-react'
+import { AudioLines, BookOpen, CloudRain, Crosshair, Package, ScrollText, Sparkles, Swords, UserRound, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { matches, type ActionId } from '../input/keybindings'
 import { Img } from '../media'
@@ -16,6 +16,7 @@ import { useRoom } from '../rooms/RoomProvider'
 import { clearSlot, decodeDrag, encodeDrag, HOTBAR_MIME, KIND_LABEL, PAGES, setSlot, SLOTS, slotKeyLabel, swapSlots, type HotbarSlot, type SlotKind } from './model'
 import { invokeSlot } from './registry'
 import { useHotbarPages } from './useHotbarPages'
+import { applyMixById, playPad } from '../rooms/audio/actions'
 
 const ICON: Record<SlotKind, LucideIcon> = {
   attack: Swords,
@@ -24,6 +25,8 @@ const ICON: Record<SlotKind, LucideIcon> = {
   item: Package,
   sheet: UserRound,
   article: ScrollText,
+  ambience: CloudRain,
+  sfx: AudioLines,
 }
 
 const SLOT_IDS = Array.from({ length: SLOTS }, (_, i) => `hotbar.slot.${i + 1}` as ActionId)
@@ -68,6 +71,19 @@ export function Hotbar() {
     }
     if (slot.kind === 'article') {
       if (!emitRoomCommand({ type: 'article.open', id: slot.ref })) setNote('Статью сейчас не открыть')
+      return
+    }
+    if (slot.kind === 'ambience' || slot.kind === 'sfx') {
+      if (!isDm) return setNote('Звуком комнаты управляет мастер')
+      if (slot.kind === 'sfx') {
+        if (!data?.room.audio.pads.some((p) => p.id === slot.ref)) return setNote(`«${slot.label}»: этой кнопки эффекта больше нет`)
+        void playPad(roomId, slot.ref).catch(() => setNote('Звук не включился'))
+      } else {
+        void applyMixById(roomId, slot.ref).then(
+          (ok) => ok || setNote(`«${slot.label}»: этой атмосферы больше нет`),
+          () => setNote('Атмосфера не включилась'),
+        )
+      }
       return
     }
     const res = invokeSlot(slot, (s) => {
