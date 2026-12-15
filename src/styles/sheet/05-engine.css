@@ -112,6 +112,7 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
+  min-width: 0;
   min-height: 40px;
   padding: 6px 10px;
   border: 1px solid rgba(var(--c), 0.45);
@@ -127,8 +128,9 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 .eng-action.is-action { --c: var(--c-action, 228, 196, 110); }
 .eng-action.is-bonus_action { --c: var(--c-bonus_action, 120, 210, 150); }
 .eng-action.is-reaction { --c: var(--c-reaction, 120, 170, 240); }
-.eng-action b { flex: 1; min-width: 0; font-weight: 600; font-size: 0.84rem; color: var(--parchment); line-height: 1.2; }
-.eng-action .eng-cost { flex: none; padding: 0 7px; border-radius: 999px; background: rgba(var(--c), 0.16); color: rgb(var(--c)); font-size: 0.68rem; white-space: nowrap; }
+.eng-action b { flex: 1; min-width: 0; font-weight: 600; font-size: 0.84rem; color: var(--parchment); line-height: 1.2; overflow-wrap: anywhere; }
+/* стоимость бывает длинной («1 Заклинание 1-го уровня черты без ячейки») — переносится внутри карточки */
+.eng-action .eng-cost { flex: 0 1 auto; min-width: 0; max-width: 100%; padding: 1px 7px; border-radius: 8px; background: rgba(var(--c), 0.16); color: rgb(var(--c)); font-size: 0.68rem; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
 .eng-action em { flex-basis: 100%; font-style: normal; font-size: 0.68rem; color: #e8a59d; }
 .eng-action:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(var(--c), 0.5), 0 6px 16px rgba(0, 0, 0, 0.35); }
 .eng-action:disabled { cursor: default; opacity: 0.5; filter: saturate(0.4); }
@@ -490,6 +492,23 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 .eng-effects svg { width: 13px; height: 13px; color: #d9cbff; }
 .eng-effects b { font-weight: 600; color: #e6dcff; }
 .eng-effects i { font-style: normal; color: var(--text-dim); }
+.eng-effect-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: -1px -6px -1px 2px;
+  padding: 1px 8px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(183, 156, 240, 0.18);
+  color: #e6dcff;
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+.eng-effect-end svg { width: 11px; height: 11px; }
+.eng-effect-end:hover:not(:disabled) { background: rgba(224, 112, 112, 0.3); color: #fde0dc; }
+.eng-effect-end:disabled { cursor: default; opacity: 0.5; }
 
 
 /* ---------- плашки над листом ---------- */

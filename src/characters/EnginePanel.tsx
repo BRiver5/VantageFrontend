@@ -6,8 +6,8 @@
  * возвращает новый лист. Кнопку действия переиспользует карточка способности.
  */
 import { useState } from 'react'
-import { Sparkles, Zap } from 'lucide-react'
-import type { Sheet, SheetAction } from '../types/character'
+import { Sparkles, X, Zap } from 'lucide-react'
+import type { Sheet, SheetAction, SheetEffect } from '../types/character'
 import { Corners } from '../ornaments'
 
 /** Что видит панель и что она умеет; без canPlay — лист только для просмотра */
@@ -19,6 +19,8 @@ export interface EngineView {
   /** подписи переменных персонажа из каталога движка: state.rage.active → «Ярость» */
   labels: Record<string, string>
   onAction: (a: SheetAction) => void
+  /** снять эффект (цвет панциря три-крина, бафф); без него эффекты только показываются */
+  onEndEffect?: (e: SheetEffect) => void
 }
 
 export const ECONOMY: { key: string; label: string }[] = [
@@ -32,13 +34,16 @@ export const ECONOMY: { key: string; label: string }[] = [
 export const economyOf = (a: SheetAction) =>
   a.action_economy === 'action' || a.action_economy === 'bonus_action' || a.action_economy === 'reaction' ? a.action_economy : 'other'
 
-const EXPIRES: Record<string, string> = {
+export const EXPIRES: Record<string, string> = {
   never: 'пока не снят',
   short_rest: 'до короткого отдыха',
   long_rest: 'до продолжительного отдыха',
   turn_start: 'до начала хода',
   turn_end: 'до конца хода',
 }
+
+/** Срок эффекта словами: «раундов: 3», «пока не снят» */
+export const effectTerm = (e: SheetEffect) => (e.rounds_left != null ? `раундов: ${e.rounds_left}` : (EXPIRES[e.expires] ?? e.expires))
 
 /** «snake_case_key» → «Snake case key» — когда подписи в каталоге нет */
 export const humanize = (key: string) => {
@@ -165,7 +170,19 @@ export function EnginePanel({ engine, showAll = false }: { engine: EngineView; s
             <li key={e.id}>
               <Sparkles aria-hidden="true" />
               <b>{e.label}</b>
-              <i>{e.rounds_left != null ? `раундов: ${e.rounds_left}` : (EXPIRES[e.expires] ?? e.expires)}</i>
+              <i>{effectTerm(e)}</i>
+              {engine.canPlay && engine.onEndEffect && (
+                <button
+                  type="button"
+                  className="eng-effect-end"
+                  disabled={engine.busy}
+                  title={`Снять «${e.label}»`}
+                  aria-label={`Снять эффект «${e.label}»`}
+                  onClick={() => engine.onEndEffect?.(e)}
+                >
+                  <X aria-hidden="true" /> снять
+                </button>
+              )}
             </li>
           ))}
         </ul>

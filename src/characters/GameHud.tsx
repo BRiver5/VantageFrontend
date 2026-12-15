@@ -43,7 +43,8 @@ import { DieImage, hitDieType } from '../dice/diceAssets'
 import { formatDice } from '../equipment'
 import { abilityMod } from '../create/dnd5e'
 import { ABILITY_KEYS, ABILITY_LABELS } from '../types/character'
-import type { SheetResource, SheetView } from '../types/character'
+import type { SheetEffect, SheetResource, SheetView } from '../types/character'
+import { effectTerm } from './EnginePanel'
 import { ArmorShield, WhyArea, type StageEngine } from './HeroStage'
 import { type FaceCrop } from './portrait'
 import type { SheetRoller } from './sheetPlay'
@@ -120,6 +121,8 @@ export function GameHud({
   resources,
   activeKeys,
   activeLabels,
+  effects = [],
+  onEndEffect,
   onOpenAbility,
   slots,
   rollLog,
@@ -141,8 +144,12 @@ export function GameHud({
   hotbarMore: number
   resources: SheetResource[]
   activeKeys: Set<string>
-  /** включённые состояния и эффекты: ярость, благословение */
+  /** включённые состояния: ярость, песнь клинка */
   activeLabels: string[]
+  /** эффекты на герое: благословение, цвет панциря три-крина */
+  effects?: SheetEffect[]
+  /** снять эффект; без него чипы только показывают */
+  onEndEffect?: (e: SheetEffect) => void
   onOpenAbility: (slug: string) => void
   slots: { circle: number; max: number; used: number }[]
   rollLog: ReactNode
@@ -336,7 +343,7 @@ export function GameHud({
           <span className="ghud-floor" aria-hidden="true" />
           <HeroFigure src={portrait ?? fallbackPortrait} face={face} onOpen={() => onTab('hero')} />
 
-          {(activeLabels.length > 0 || combat.conditions.length > 0) && (
+          {(activeLabels.length > 0 || effects.length > 0 || combat.conditions.length > 0) && (
             <div className="ghud-states" aria-label="Состояния и эффекты">
               {combat.conditions.map((c) => (
                 <span key={c} className="is-bad">
@@ -347,6 +354,16 @@ export function GameHud({
                 <button key={l} type="button" onClick={() => onTab('actions')}>
                   <Zap aria-hidden="true" /> {l}
                 </button>
+              ))}
+              {effects.map((e) => (
+                <span key={e.id} className="is-effect" title={`${e.label} — ${effectTerm(e)}`}>
+                  <Sparkles aria-hidden="true" /> {e.label}
+                  {onEndEffect && (
+                    <button type="button" className="ghud-state-end" aria-label={`Снять эффект «${e.label}»`} title="Снять" onClick={() => onEndEffect(e)}>
+                      <X aria-hidden="true" />
+                    </button>
+                  )}
+                </span>
               ))}
             </div>
           )}

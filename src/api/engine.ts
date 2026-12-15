@@ -91,6 +91,11 @@ export function setCondition(id: string, body: ConditionBody): Promise<RunResult
   return request<RunResult>(ch(id, '/conditions'), { method: 'POST', body, auth: true })
 }
 
+/** Снять эффект с героя (цвет панциря, бафф, состояние) — с журналом и отменой */
+export function endEffect(id: string, effectId: string): Promise<RunResult> {
+  return request<RunResult>(ch(id, `/effects/${encodeURIComponent(effectId)}/end`), { method: 'POST', auth: true })
+}
+
 export type TurnEvent = 'turn.start' | 'turn.end' | 'combat.start' | 'combat.end'
 
 export function sendEvent(id: string, name: TurnEvent, payload: Record<string, unknown> = {}): Promise<RunResult> {

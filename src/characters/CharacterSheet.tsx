@@ -319,9 +319,7 @@ export default function CharacterSheet({
     .filter((sl) => sl.max > 0)
     .sort((a, b) => a.circle - b.circle)
 
-  const hudActive = engine
-    ? [...activeStates(engine.sheet, engine.labels).map((x) => x.label), ...engine.sheet.active_effects.map((e) => e.label)]
-    : []
+  const hudActive = engine ? activeStates(engine.sheet, engine.labels).map((x) => x.label) : []
 
   return (
     <WhyProvider breakdown={sheet.breakdown} bases={sheet.bases} names={sheet.sourceNames}>
@@ -345,6 +343,8 @@ export default function CharacterSheet({
             resources={engine?.sheet.resources ?? []}
             activeKeys={activeKeys}
             activeLabels={hudActive}
+            effects={engine?.sheet.active_effects ?? []}
+            onEndEffect={engine?.canPlay && !engine.busy ? engine.onEndEffect : undefined}
             onOpenAbility={(slug) => setOpenFeature(featureRows.find((f) => f.slug === slug) ?? null)}
             slots={hudSlots}
             rollLog={<RollLog rolls={rolls} onClear={clearRolls} inline />}

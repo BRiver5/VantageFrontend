@@ -470,7 +470,8 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.hud-win .eng-action .eng-cost { flex: 0 1 auto; max-width: 100%; overflow: hidden; font-size: calc(var(--u) * 10); padding: 0 calc(var(--u) * 5); text-overflow: ellipsis; white-space: nowrap; }
+.hud-win .eng-action { min-width: 0; }
+.hud-win .eng-action .eng-cost { flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: calc(var(--u) * 10); padding: calc(var(--u) * 1) calc(var(--u) * 5); line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
 .hud-win .eng-action em { font-size: calc(var(--u) * 10); line-height: 1.15; }
 .hud-win .eng-effects { margin-bottom: calc(var(--u) * 6); font-size: calc(var(--u) * 11.5); }
 .hud-win .cw-wpn {

@@ -15,6 +15,7 @@ import {
   ApiError,
   applyVitals,
   setCondition,
+  endEffect,
   spendResource,
   dismissPending,
   attachAbility,
@@ -377,6 +378,12 @@ export function useCharacterEngine(id: string | undefined) {
     [cid, startFlow],
   )
 
+  /** Снять эффект с листа (кнопка «снять» у эффекта) */
+  const removeEffect = useCallback(
+    (effectId: string, label: string) => startFlow(`Снять: ${label}`, () => endEffect(cid, effectId)),
+    [cid, startFlow],
+  )
+
   /**
    * Реакция после броска тратит ресурс (кость превосходства, Везунчик): тихо,
    * без тоста и поп-апа — кость бросает театр броска. false — не хватило.
@@ -527,6 +534,7 @@ export function useCharacterEngine(id: string | undefined) {
     override,
     vitals,
     condition,
+    removeEffect,
     spend,
   }
 }

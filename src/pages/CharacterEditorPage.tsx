@@ -332,6 +332,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
     busy: eng.busy,
     canPlay: owner,
     onAction: (a) => eng.action(a.grant_id, a.key, a.label),
+    onEndEffect: (e) => eng.removeEffect(e.id, e.label),
   }
 
   const num = valuesOf(sheet).num
