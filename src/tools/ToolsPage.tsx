@@ -1,6 +1,6 @@
 /** Инструменты мастера: один пункт меню, отсюда — трекер, сложность боя, генераторы, свой контент */
 import { Link } from 'react-router-dom'
-import { Dices, FlaskConical, Gauge, ListOrdered } from 'lucide-react'
+import { Dices, FlaskConical, Gauge, ListOrdered, ScrollText } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { ArchFrame } from '../ui/Ornate'
@@ -8,8 +8,27 @@ import { ArchFrame } from '../ui/Ornate'
 /** tone — цвет света карты: «r g b» */
 const TOOLS: { to: string; title: string; text: string; icon: LucideIcon; tone: string }[] = [
   { to: '/tools/initiative', title: 'Трекер инициативы', text: 'Очередь ходов, хиты и раунды для героев и монстров', icon: ListOrdered, tone: '224 128 110' },
-  { to: '/tools/encounter', title: 'Сложность боя', text: 'Партия против монстров: опыт и сложность по правилам 2014 и 2024', icon: Gauge, tone: '228 196 110' },
-  { to: '/tools/generators', title: 'Генераторы', text: 'Сотни генераторов: имена, существа, места, предметы, НИП и таверны', icon: Dices, tone: '183 156 240' },
+  {
+    to: '/tools/encounter',
+    title: 'Сложность боя',
+    text: 'Партия против монстров: опыт и сложность по правилам 2014 и 2024',
+    icon: Gauge,
+    tone: '228 196 110',
+  },
+  {
+    to: '/tools/generators',
+    title: 'Генераторы',
+    text: 'Сотни генераторов: имена, существа, места, предметы, НИП и таверны',
+    icon: Dices,
+    tone: '183 156 240',
+  },
+  {
+    to: '/tools/quests',
+    title: 'Доска заданий',
+    text: 'Квесты для партии: заказчик, люди, места, бои, награда и развилки сюжета',
+    icon: ScrollText,
+    tone: '214 170 120',
+  },
   { to: '/homebrew', title: 'Мастерская', text: 'Свои монстры, предметы, книги и миры', icon: FlaskConical, tone: '147 207 140' },
 ]
 

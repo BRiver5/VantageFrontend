@@ -1,16 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAuth } from './auth/AuthContext'
-import {
-  BestiaryPage,
-  BackgroundsPage,
-  EquipmentPage,
-  FeatsPage,
-  ItemsPage,
-  RacesPage,
-  SpellsPage,
-  TerminsPage,
-} from './pages/CatalogPage'
+import { BestiaryPage, BackgroundsPage, EquipmentPage, FeatsPage, ItemsPage, RacesPage, SpellsPage, TerminsPage } from './pages/CatalogPage'
 import ClassesPage from './pages/ClassesPage'
 import BookPage from './pages/BookPage'
 import SettingPage from './pages/SettingPage'
@@ -53,6 +44,7 @@ import ToolsPage from './tools/ToolsPage'
 import EncounterPage from './tools/EncounterPage'
 import EncounterGuidePage from './tools/EncounterGuidePage'
 import GeneratorsPage from './tools/GeneratorsPage'
+import QuestBoardPage from './tools/quests/QuestBoardPage'
 import FavoritesPage from './favorites/FavoritesPage'
 import CollectionPage from './favorites/CollectionPage'
 import { FavoritesSync } from './favorites/FavoriteStar'
@@ -79,177 +71,222 @@ export default function App() {
   const { app } = useAppShell()
   return (
     <SearchProvider>
-    <div className="app-shell">
-      <ScrollToTop />
-      <Sidebar />
-      <TermTipHost />
-      <FavoritesSync />
-      <main className="page">
-        <RouteReadyGate>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            {DemoSoundPage && <Route path="/demo/sound" element={<Suspense fallback={<p className="status-line">Готовим звук…</p>}><DemoSoundPage /></Suspense>} />}
-            {DemoScenePage && <Route path="/demo/scene" element={<Suspense fallback={<p className="status-line">Готовим сцену…</p>}><DemoScenePage /></Suspense>} />}
-            <Route path="/classes" element={<ClassesPage />}>
-              <Route index element={null} />
-              <Route path=":id" element={null} />
-            </Route>
-            <Route path="/subclasses/:id" element={<SubclassDetailPage />} />
-            <Route path="/races" element={<RacesPage />} />
-            <Route path="/races/:id" element={<RaceDetailPage />} />
-            <Route path="/subraces/:id" element={<SubraceDetailPage />} />
-            <Route path="/backgrounds" element={<BackgroundsPage />} />
-            <Route path="/backgrounds/:id" element={<BackgroundDetailPage />} />
-            <Route path="/feats" element={<FeatsPage />} />
-            <Route path="/feats/:id" element={<FeatDetailPage />} />
-            <Route path="/spells" element={<SpellsPage />} />
-            <Route path="/spells/:id" element={<SpellDetailPage />} />
-            <Route path="/equipment" element={<EquipmentPage />} />
-            <Route path="/equipment/:id" element={<EquipmentDetailPage />} />
-            <Route path="/items" element={<ItemsPage />} />
-            <Route path="/items/:id" element={<ItemDetailPage />} />
-            <Route path="/bestiary" element={<BestiaryPage />} />
-            <Route path="/bestiary/:id" element={<CreatureDetailPage />} />
-            <Route path="/initiative" element={<Navigate to="/tools/initiative" replace />} />
-            <Route path="/tools" element={<ToolsPage />} />
-            <Route path="/tools/initiative" element={<InitiativePage />} />
-            <Route path="/tools/encounter" element={<EncounterPage />} />
-            <Route path="/tools/encounter/how" element={<EncounterGuidePage />} />
-            <Route path="/tools/generators" element={<GeneratorsPage />} />
-            <Route path="/tools/generators/:genId" element={<GeneratorsPage />} />
-            <Route path="/favorites" element={<FavoritesPage />} />
-            <Route path="/collections/:id" element={<CollectionPage />} />
-            <Route path="/feed" element={<FeedPage />} />
-            <Route path="/homebrew" element={<WorkshopPage />} />
-            <Route path="/homebrew/new/:kind" element={<HomebrewEditPage />} />
-            <Route path="/homebrew/:id/edit" element={<HomebrewEditPage />} />
-            <Route path="/homebrew/:id/map" element={<Suspense fallback={<p className="status-line">Открываю редактор карты…</p>}><MapPainterPage /></Suspense>} />
-            <Route path="/dice" element={<Suspense fallback={<p className="status-line">Расставляем склянки…</p>}><DiceWorkbenchPage /></Suspense>} />
-            <Route path="/homebrew/:id" element={<HomebrewViewPage />} />
-            <Route path="/posts/:id" element={<PostPage />} />
-            <Route path="/terms" element={<TermsIndexPage />} />
-            <Route path="/terms/:slug" element={<TermDetailPage />} />
-            <Route path="/languages" element={<LanguagesIndexPage />} />
-            <Route path="/languages/:slug" element={<LanguageDetailPage />} />
-            <Route path="/termins" element={<TerminsPage />} />
-            <Route path="/termins/:id" element={<TerminDetailPage />} />
-            <Route path="/character" element={<Navigate to="/characters" replace />} />
-            <Route
-              path="/characters"
-              element={
-                <RequireAuth>
-                  <CharactersPage />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/characters/new"
-              element={
-                <RequireAuth>
-                  <CreateCharacterWizard />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/characters/:id/level-up"
-              element={
-                <RequireAuth>
-                  <LevelUpWizard />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/characters/:id"
-              element={<CharacterEditorPage />}
-            />
-            <Route path="/characters/:id/print" element={<Suspense fallback={<p className="status-line">Готовим лист к печати…</p>}><CharacterPrintPage /></Suspense>} />
-            <Route path="/characters/:id/spell-cards" element={<Suspense fallback={<p className="status-line">Готовим карточки…</p>}><SpellCardsPage /></Suspense>} />
-            <Route
-              path="/rooms"
-              element={
-                <RequireAuth>
-                  <RoomsPage />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/rooms/join/:code"
-              element={
-                <RequireAuth>
-                  <RoomsPage />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/rooms/:id"
-              element={
-                <RequireAuth>
-                  <RoomPage />
-                </RequireAuth>
-              }
-            />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route
-              path="/moderation"
-              element={
-                <RequireAuth>
-                  <ModerationPage />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/me"
-              element={
-                <RequireAuth>
-                  <MeRedirect />
-                </RequireAuth>
-              }
-            />
-            <Route path="/u/:nickname" element={<PublicProfilePage />} />
-            <Route path="/__cw-preview" element={<CreateCharacterWizard />} />
-            <Route path="/books/:id" element={<BookPage />} />
-            <Route
-              path="/books/:id/read"
-              element={
-                <Suspense fallback={<p className="status-line">Раскрываем фолиант…</p>}>
-                  <BookReaderPage />
-                </Suspense>
-              }
-            />
-            <Route path="/settings/:id" element={<SettingPage />} />
-            <Route
-              path="/library"
-              element={
-                <Suspense fallback={<p className="status-line">Открываем библиотеку…</p>}>
-                  <LibraryHubPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/library/:world/:id"
-              element={
-                <Suspense fallback={<p className="status-line">Снимаем книгу с полки…</p>}>
-                  <NovelPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/library/:world/:id/read"
-              element={
-                <Suspense fallback={<p className="status-line">Раскрываем книгу…</p>}>
-                  <NovelReaderPage />
-                </Suspense>
-              }
-            />
-          </Routes>
-        </RouteReadyGate>
-      </main>
-      <DiceRoller />
-      <SettingsHost />
-      <TourHost />
-      {app && <AppTabBar />}
-    </div>
+      <div className="app-shell">
+        <ScrollToTop />
+        <Sidebar />
+        <TermTipHost />
+        <FavoritesSync />
+        <main className="page">
+          <RouteReadyGate>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              {DemoSoundPage && (
+                <Route
+                  path="/demo/sound"
+                  element={
+                    <Suspense fallback={<p className="status-line">Готовим звук…</p>}>
+                      <DemoSoundPage />
+                    </Suspense>
+                  }
+                />
+              )}
+              {DemoScenePage && (
+                <Route
+                  path="/demo/scene"
+                  element={
+                    <Suspense fallback={<p className="status-line">Готовим сцену…</p>}>
+                      <DemoScenePage />
+                    </Suspense>
+                  }
+                />
+              )}
+              <Route path="/classes" element={<ClassesPage />}>
+                <Route index element={null} />
+                <Route path=":id" element={null} />
+              </Route>
+              <Route path="/subclasses/:id" element={<SubclassDetailPage />} />
+              <Route path="/races" element={<RacesPage />} />
+              <Route path="/races/:id" element={<RaceDetailPage />} />
+              <Route path="/subraces/:id" element={<SubraceDetailPage />} />
+              <Route path="/backgrounds" element={<BackgroundsPage />} />
+              <Route path="/backgrounds/:id" element={<BackgroundDetailPage />} />
+              <Route path="/feats" element={<FeatsPage />} />
+              <Route path="/feats/:id" element={<FeatDetailPage />} />
+              <Route path="/spells" element={<SpellsPage />} />
+              <Route path="/spells/:id" element={<SpellDetailPage />} />
+              <Route path="/equipment" element={<EquipmentPage />} />
+              <Route path="/equipment/:id" element={<EquipmentDetailPage />} />
+              <Route path="/items" element={<ItemsPage />} />
+              <Route path="/items/:id" element={<ItemDetailPage />} />
+              <Route path="/bestiary" element={<BestiaryPage />} />
+              <Route path="/bestiary/:id" element={<CreatureDetailPage />} />
+              <Route path="/initiative" element={<Navigate to="/tools/initiative" replace />} />
+              <Route path="/tools" element={<ToolsPage />} />
+              <Route path="/tools/initiative" element={<InitiativePage />} />
+              <Route path="/tools/encounter" element={<EncounterPage />} />
+              <Route path="/tools/encounter/how" element={<EncounterGuidePage />} />
+              <Route path="/tools/generators" element={<GeneratorsPage />} />
+              <Route path="/tools/generators/:genId" element={<GeneratorsPage />} />
+              <Route path="/tools/quests" element={<QuestBoardPage />} />
+              <Route path="/tools/quests/:questId" element={<QuestBoardPage />} />
+              <Route path="/favorites" element={<FavoritesPage />} />
+              <Route path="/collections/:id" element={<CollectionPage />} />
+              <Route path="/feed" element={<FeedPage />} />
+              <Route path="/homebrew" element={<WorkshopPage />} />
+              <Route path="/homebrew/new/:kind" element={<HomebrewEditPage />} />
+              <Route path="/homebrew/:id/edit" element={<HomebrewEditPage />} />
+              <Route
+                path="/homebrew/:id/map"
+                element={
+                  <Suspense fallback={<p className="status-line">Открываю редактор карты…</p>}>
+                    <MapPainterPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/dice"
+                element={
+                  <Suspense fallback={<p className="status-line">Расставляем склянки…</p>}>
+                    <DiceWorkbenchPage />
+                  </Suspense>
+                }
+              />
+              <Route path="/homebrew/:id" element={<HomebrewViewPage />} />
+              <Route path="/posts/:id" element={<PostPage />} />
+              <Route path="/terms" element={<TermsIndexPage />} />
+              <Route path="/terms/:slug" element={<TermDetailPage />} />
+              <Route path="/languages" element={<LanguagesIndexPage />} />
+              <Route path="/languages/:slug" element={<LanguageDetailPage />} />
+              <Route path="/termins" element={<TerminsPage />} />
+              <Route path="/termins/:id" element={<TerminDetailPage />} />
+              <Route path="/character" element={<Navigate to="/characters" replace />} />
+              <Route
+                path="/characters"
+                element={
+                  <RequireAuth>
+                    <CharactersPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/characters/new"
+                element={
+                  <RequireAuth>
+                    <CreateCharacterWizard />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/characters/:id/level-up"
+                element={
+                  <RequireAuth>
+                    <LevelUpWizard />
+                  </RequireAuth>
+                }
+              />
+              <Route path="/characters/:id" element={<CharacterEditorPage />} />
+              <Route
+                path="/characters/:id/print"
+                element={
+                  <Suspense fallback={<p className="status-line">Готовим лист к печати…</p>}>
+                    <CharacterPrintPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/characters/:id/spell-cards"
+                element={
+                  <Suspense fallback={<p className="status-line">Готовим карточки…</p>}>
+                    <SpellCardsPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/rooms"
+                element={
+                  <RequireAuth>
+                    <RoomsPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/rooms/join/:code"
+                element={
+                  <RequireAuth>
+                    <RoomsPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/rooms/:id"
+                element={
+                  <RequireAuth>
+                    <RoomPage />
+                  </RequireAuth>
+                }
+              />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route
+                path="/moderation"
+                element={
+                  <RequireAuth>
+                    <ModerationPage />
+                  </RequireAuth>
+                }
+              />
+              <Route
+                path="/me"
+                element={
+                  <RequireAuth>
+                    <MeRedirect />
+                  </RequireAuth>
+                }
+              />
+              <Route path="/u/:nickname" element={<PublicProfilePage />} />
+              <Route path="/__cw-preview" element={<CreateCharacterWizard />} />
+              <Route path="/books/:id" element={<BookPage />} />
+              <Route
+                path="/books/:id/read"
+                element={
+                  <Suspense fallback={<p className="status-line">Раскрываем фолиант…</p>}>
+                    <BookReaderPage />
+                  </Suspense>
+                }
+              />
+              <Route path="/settings/:id" element={<SettingPage />} />
+              <Route
+                path="/library"
+                element={
+                  <Suspense fallback={<p className="status-line">Открываем библиотеку…</p>}>
+                    <LibraryHubPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/library/:world/:id"
+                element={
+                  <Suspense fallback={<p className="status-line">Снимаем книгу с полки…</p>}>
+                    <NovelPage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/library/:world/:id/read"
+                element={
+                  <Suspense fallback={<p className="status-line">Раскрываем книгу…</p>}>
+                    <NovelReaderPage />
+                  </Suspense>
+                }
+              />
+            </Routes>
+          </RouteReadyGate>
+        </main>
+        <DiceRoller />
+        <SettingsHost />
+        <TourHost />
+        {app && <AppTabBar />}
+      </div>
     </SearchProvider>
   )
 }
