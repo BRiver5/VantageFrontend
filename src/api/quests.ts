@@ -10,9 +10,26 @@ export type FightDiff = 'low' | 'moderate' | 'high'
 export type EndingReward = 'full' | 'half' | 'none' | 'alt'
 export type SceneKind = 'social' | 'explore' | 'combat' | 'finale'
 
+/** Вещь в награду: магический предмет (сокровищница) или снаряжение (кузница) */
+export interface RewardItem {
+  kind: 'item' | 'equipment'
+  id: string
+  name: string
+  rarity: string | null
+  rarity_label: string | null
+  attune: boolean
+  image?: string | null
+  type?: string
+  desc?: string
+  /** свойства снаряжения: «КД 16», «1к8 рубящий», «вес 55 фнт.» */
+  stats?: string[]
+  /** цена снаряжения: «75 зм» */
+  cost?: string
+}
+
 export interface QuestReward {
   coins: number
-  item: { id: string; name: string; rarity: string; rarity_label: string; attune: boolean } | null
+  item: RewardItem | null
   document: string | null
   favor: string | null
   text: string
@@ -51,6 +68,7 @@ export interface StatblockRef {
   id: string
   name: string
   cr: number
+  image?: string | null
 }
 
 export interface QuestPerson {
@@ -85,6 +103,8 @@ export interface QuestPlace {
   name: string
   what: string
   set: { kind: string; seed: number; theme: string | null } | null
+  /** весь набор генератора — у поселения и таверны */
+  fields?: { key: string; label: string; value: string | string[] }[]
   scenes: string[]
 }
 
@@ -95,6 +115,7 @@ export interface FightCreature {
   cr: number
   xp: number
   count: number
+  image?: string | null
 }
 
 export interface QuestFight {
@@ -107,6 +128,8 @@ export interface QuestFight {
   target: number
   xp: number
   adjusted: number
+  /** пороги сложности партии: easy…deadly (2014, сравнивать с adjusted) или low…high (2024, с xp) */
+  scale?: { key: string; xp: number }[]
   creatures: FightCreature[]
 }
 

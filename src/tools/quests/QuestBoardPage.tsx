@@ -6,19 +6,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, BookmarkPlus, Check, Dices, Link2, Loader2, Minus, Plus, Printer, Swords, UserRound } from 'lucide-react'
-import { formatCR, getOne, type Creature } from '../../api'
+import { ArrowLeft, BookmarkPlus, Check, Dices, Link2, Loader2, Minus, Plus, MapPin, Printer } from 'lucide-react'
 import { request } from '../../api/http'
-import { getQuest, getQuestBoard, type Quest, type QuestBoard, type QuestFight, type QuestNotice, type QuestPerson, type QuestPlace } from '../../api/quests'
+import { getQuest, getQuestBoard, type Quest, type QuestBoard, type QuestNotice } from '../../api/quests'
 import { EDITIONS, type Edition } from '../../editions/edition'
 import { useGlobalEdition } from '../../editions/useEdition'
-import { DIFFICULTY_RU, type Difficulty } from '../../rooms/gm/encounter'
-import { DIFFICULTY_2024_RU, type Difficulty2024 } from '../encounterRules'
-import { addToTracker, statblockHref } from '../trackerBridge'
 import { useCopy } from '../generators/kit'
 import { useAuth } from '../../auth/AuthContext'
 import { createHomebrew } from '../../api/userContent'
 import { KIND_LABEL, Timeline } from './Timeline'
+import { DifficultyBar, FightCard, PersonCard, PlaceCard, RewardCards, ratingOf } from './DossierParts'
 
 const HUB = '/tools/quests'
 const PARTY_KEY = 'vantage.quests.party'
@@ -289,9 +286,6 @@ function QuestView({ questId }: { questId: string }) {
   return <Dossier quest={quest} back={back} />
 }
 
-const RATING_RU: Record<string, string> = { ...DIFFICULTY_RU, ...DIFFICULTY_2024_RU }
-const ratingOf = (r: string) => RATING_RU[r as Difficulty | Difficulty2024] ?? r
-
 const THING_LABEL: Record<string, string> = { cargo: 'Груз', relic: 'Вещь' }
 
 /** Досье задания. saved — показ сохранённой записи в Мастерской: без кнопки «Сохранить» и своего заголовка */
@@ -400,72 +394,42 @@ export function Dossier({ quest, back, backLabel = 'Доска', saved = false }
 
       <section className="qb-section qb-section-tl">
         <h2 className="qb-h">Хронология</h2>
-        <Timeline quest={quest} selected={selected} onSelect={setSelected} />
-        <NodeDetail quest={quest} id={selected} onSelect={setSelected} />
+        <div className="qb-tl-grid">
+          <Timeline quest={quest} selected={selected} onSelect={setSelected} />
+          <NodeDetail quest={quest} id={selected} onSelect={setSelected} />
+        </div>
       </section>
 
       <section className="qb-section">
         <h2 className="qb-h">Люди</h2>
-        <ul className="qb-rows">
+        <ul className="qb-cards">
           {quest.people.map((p) => (
-            <PersonRow key={p.key} p={p} quest={quest} sceneTitle={(id) => sceneOf.get(id)?.title ?? ''} />
+            <PersonCard key={p.key} p={p} sceneTitle={(id) => sceneOf.get(id)?.title ?? ''} />
           ))}
         </ul>
       </section>
 
       <section className="qb-section">
         <h2 className="qb-h">Места</h2>
-        <ul className="qb-rows">
+        <ul className="qb-cards">
           {quest.places.map((p) => (
-            <PlaceRow key={p.key} p={p} sceneTitle={(id) => sceneOf.get(id)?.title ?? ''} />
+            <PlaceCard key={p.key} p={p} sceneTitle={(id) => sceneOf.get(id)?.title ?? ''} />
           ))}
         </ul>
       </section>
 
       <section className="qb-section">
         <h2 className="qb-h">Бои</h2>
-        <ul className="qb-rows">
+        <ul className="qb-cards is-wide">
           {quest.fights.map((f) => (
-            <FightRow key={f.scene} f={f} place={quest.places.find((p) => p.key === f.at)?.name ?? ''} />
+            <FightCard key={f.scene} f={f} place={quest.places.find((p) => p.key === f.at)?.name ?? ''} edition={quest.edition} />
           ))}
         </ul>
       </section>
 
       <section className="qb-section">
         <h2 className="qb-h">Награда</h2>
-        <dl className="qb-props">
-          {quest.notice.reward.coins > 0 && (
-            <div>
-              <dt>Монеты</dt>
-              <dd>{quest.notice.reward.coins} зм</dd>
-            </div>
-          )}
-          {quest.notice.reward.item && (
-            <div>
-              <dt>Предмет</dt>
-              <dd>
-                <Link to={`/items/${quest.notice.reward.item.id}`}>{quest.notice.reward.item.name}</Link> — {quest.notice.reward.item.rarity_label}
-                {quest.notice.reward.item.attune ? ', требует настройки' : ''}
-              </dd>
-            </div>
-          )}
-          {quest.notice.reward.document && (
-            <div>
-              <dt>Документ</dt>
-              <dd>{quest.notice.reward.document}</dd>
-            </div>
-          )}
-          {quest.notice.reward.favor && (
-            <div>
-              <dt>Услуга</dt>
-              <dd>{quest.notice.reward.favor}</dd>
-            </div>
-          )}
-          <div>
-            <dt>Срок</dt>
-            <dd>{quest.notice.deadline}</dd>
-          </div>
-        </dl>
+        <RewardCards r={quest.notice.reward} deadline={quest.notice.deadline} />
       </section>
 
       <PrintScenes quest={quest} />
@@ -473,185 +437,88 @@ export function Dossier({ quest, back, backLabel = 'Доска', saved = false }
   )
 }
 
+/** Карточка шага справа от хронологии: что происходит, кто участвует, бой и куда можно пойти дальше */
 function NodeDetail({ quest, id, onSelect }: { quest: Quest; id: string; onSelect: (id: string) => void }) {
   const scene = quest.timeline.scenes.find((s) => s.id === id)
   const ending = quest.timeline.endings.find((e) => e.id === id)
   const title = (to: string) => quest.timeline.scenes.find((s) => s.id === to)?.title ?? quest.timeline.endings.find((e) => e.id === to)?.title ?? to
   const outs = quest.timeline.edges.filter((e) => e.from === id)
+  const ins = quest.timeline.edges.filter((e) => e.to === id)
   const fight = quest.fights.find((f) => f.scene === id)
-  const place = scene ? quest.places.find((p) => p.key === scene.at)?.name : null
+  const place = scene ? quest.places.find((p) => p.key === scene.at) : null
   const people = scene ? quest.people.filter((p) => scene.people.includes(p.key)) : []
   if (!scene && !ending) return null
+  const jump = (key: string) => document.getElementById(`qb-person-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   return (
-    <div className="qb-node-detail" aria-live="polite">
-      <h3>
-        {scene ? scene.title : ending?.title}
-        <small>{scene ? [KIND_LABEL[scene.kind], place].filter(Boolean).join(' · ') : ending?.reward_label}</small>
-      </h3>
-      <p>{scene ? scene.text : ending?.text}</p>
-      {ending?.then && <p className="qb-then">{ending.then}</p>}
-      {people.length > 0 && <p className="qb-node-people">Участвуют: {people.map((p) => `${p.name} (${p.label.toLowerCase()})`).join(', ')}</p>}
-      {fight && <FightLine f={fight} />}
-      {outs.length > 0 && (
-        <ul className="qb-outs">
-          {outs.map((e, i) => (
-            <li key={i}>
-              <button type="button" onClick={() => onSelect(e.to)}>
-                {e.choice || 'Дальше'} → {title(e.to)}
-              </button>
-              {e.requires.length > 0 && <small> — только если раньше выбрали нужный путь</small>}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
-}
-
-function npcHref(p: QuestPerson, theme: string | null): string {
-  const q = new URLSearchParams({ person: p.name, people: p.people, sex: p.sex, theme: theme ?? NONE })
-  q.set('role', p.title)
-  return `/tools/generators/npc?${q}`
-}
-
-const PERSON_PROPS: [keyof QuestPerson, string][] = [
-  ['appearance', 'Внешность'],
-  ['trait', 'Характер'],
-  ['mannerism', 'Манера'],
-  ['want', 'Хочет'],
-  ['secret', 'Тайна'],
-  ['voice', 'Голос'],
-  ['does', 'Чудачество'],
-  ['price', 'Цена сведений'],
-]
-
-function PersonRow({ p, quest, sceneTitle }: { p: QuestPerson; quest: Quest; sceneTitle: (id: string) => string }) {
-  return (
-    <li className="qb-row">
-      <div className="qb-row-head">
-        <b>{p.name}</b>
-        <span>
-          {p.label} · {p.title}
-          {p.people && p.people !== p.title ? ` · ${p.people}` : ''}
-        </span>
-        <span className="qb-bar-gap" />
-        {p.statblock && (
-          <Link className="qb-link" to={statblockHref(p.statblock.id)}>
-            Статблок: {p.statblock.name} (ПО {formatCR(p.statblock.cr)})
-          </Link>
-        )}
-        {p.appearance && (
-          <Link className="qb-link" to={npcHref(p, quest.theme)} title="Открыть в генераторе НИП">
-            <UserRound aria-hidden="true" /> Как НИП
-          </Link>
-        )}
-      </div>
-      <dl className="qb-props">
-        {PERSON_PROPS.filter(([k]) => p[k]).map(([k, label]) => (
-          <div key={k}>
-            <dt>{label}</dt>
-            <dd>{String(p[k])}</dd>
-          </div>
-        ))}
-        {p.scenes.length > 0 && (
-          <div>
-            <dt>Сцены</dt>
-            <dd>{p.scenes.map(sceneTitle).join(', ')}</dd>
-          </div>
-        )}
-      </dl>
-    </li>
-  )
-}
-
-function PlaceRow({ p, sceneTitle }: { p: QuestPlace; sceneTitle: (id: string) => string }) {
-  const href = p.set ? `/tools/generators/${p.set.kind}?${new URLSearchParams({ seed: String(p.set.seed), theme: p.set.theme ?? NONE })}` : null
-  return (
-    <li className="qb-row">
-      <div className="qb-row-head">
-        <b>{p.name}</b>
-        <span className="qb-bar-gap" />
-        {href && (
-          <Link className="qb-link" to={href}>
-            Открыть {p.kind === 'tavern' ? 'таверну' : 'поселение'} целиком
-          </Link>
-        )}
-      </div>
-      <dl className="qb-props">
-        {p.what && (
-          <div>
-            <dt>{p.kind === 'settlement' ? 'Кратко' : p.kind === 'tavern' ? 'Особенность' : 'Сейчас'}</dt>
-            <dd>{p.what}</dd>
-          </div>
-        )}
-        {p.scenes.length > 0 && (
-          <div>
-            <dt>Сцены</dt>
-            <dd>{p.scenes.map(sceneTitle).join(', ')}</dd>
-          </div>
-        )}
-      </dl>
-    </li>
-  )
-}
-
-function useTracker() {
-  const [state, setState] = useState<{ scene: string; text: string } | null>(null)
-  const send = async (f: QuestFight) => {
-    setState({ scene: f.scene, text: 'Добавляем…' })
-    try {
-      const ids = [...new Set(f.creatures.map((c) => c.id))]
-      const got = await Promise.all(ids.map((id) => getOne<Creature>('creatures', id)))
-      const byId = new Map(got.map((c) => [c.id, c]))
-      const list = f.creatures.flatMap((c) => Array.from({ length: c.count }, () => byId.get(c.id)).filter((x): x is Creature => !!x))
-      addToTracker(list, { rollHp: true })
-      setState({ scene: f.scene, text: `В трекер добавлено противников: ${list.length}` })
-    } catch {
-      setState({ scene: f.scene, text: 'Не удалось загрузить противников' })
-    }
-  }
-  return { state, send }
-}
-
-function FightLine({ f }: { f: QuestFight }) {
-  return (
-    <p className="qb-fight-line">
-      {f.creatures.map((c, i) => (
-        <span key={c.id}>
-          {i > 0 && ', '}
-          {c.count > 1 ? `${c.count} × ` : ''}
-          <Link to={statblockHref(c.id)}>{c.name}</Link> <small>(ПО {formatCR(c.cr)})</small>
-        </span>
-      ))}
-      {' — '}
-      {ratingOf(f.rating).toLowerCase()}, {f.xp} оп.
-    </p>
-  )
-}
-
-function FightRow({ f, place }: { f: QuestFight; place: string }) {
-  const tracker = useTracker()
-  return (
-    <li className="qb-row">
-      <div className="qb-row-head">
-        <b>{f.title}</b>
-        <span>{place}</span>
-        <span className="qb-bar-gap" />
-        <button type="button" className="it-btn" onClick={() => void tracker.send(f)}>
-          <Swords aria-hidden="true" /> В трекер
-        </button>
-      </div>
-      <FightLine f={f} />
-      <p className="qb-fight-budget">
-        Сложность: {ratingOf(f.rating)} · опыт {f.xp}
-        {f.adjusted !== f.xp ? ` (с множителем ${f.adjusted})` : ''} при бюджете {f.target}
-      </p>
-      {tracker.state && (
-        <p className="it-added" role="status">
-          {tracker.state.text} <Link to="/tools/initiative">Открыть трекер →</Link>
+    <aside
+      className={`qb-node-detail${ending ? ` is-ending is-${ending.reward}` : ` is-${scene?.kind}`}${(scene ?? ending)?.twist ? ' is-twist' : ''}`}
+      aria-live="polite"
+    >
+      <small className="qb-kicker">{scene ? KIND_LABEL[scene.kind] : `Финал · ${ending?.reward_label}`}</small>
+      <h3>{scene ? scene.title : ending?.title}</h3>
+      {place && (
+        <p className="qb-node-place">
+          <MapPin aria-hidden="true" /> {place.name}
+          {place.kind === 'place' && place.what ? <span> — {place.what}</span> : null}
         </p>
       )}
-    </li>
+      <p className="qb-node-text">{scene ? scene.text : ending?.text}</p>
+      {ending?.then && (
+        <p className="qb-then">
+          <b>Что дальше.</b> {ending.then}
+        </p>
+      )}
+      {people.length > 0 && (
+        <div className="qb-node-block">
+          <h4>Участвуют</h4>
+          <ul className="qb-chips">
+            {people.map((p) => (
+              <li key={p.key}>
+                <button type="button" onClick={() => jump(p.key)} title="К карточке">
+                  <b>{p.name}</b> <span>{p.label.toLowerCase()}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {fight && (
+        <div className="qb-node-block">
+          <h4>Бой · {ratingOf(fight.rating).toLowerCase()}</h4>
+          <DifficultyBar f={fight} edition={quest.edition} compact />
+          <p className="qb-node-foes">{fight.creatures.map((c) => (c.count > 1 ? `${c.name} ×${c.count}` : c.name)).join(', ')}</p>
+        </div>
+      )}
+      {outs.length > 0 && (
+        <div className="qb-node-block">
+          <h4>{outs.length > 1 ? 'Выбор' : 'Дальше'}</h4>
+          <ul className="qb-outs">
+            {outs.map((e, i) => (
+              <li key={i}>
+                <button type="button" onClick={() => onSelect(e.to)} className={e.twist ? 'is-twist' : ''}>
+                  <span>{e.choice || 'Дальше'}</span>
+                  <small>→ {title(e.to)}</small>
+                </button>
+                {e.requires.length > 0 && <em>только если раньше выбрали нужный путь</em>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {ins.length > 0 && (
+        <p className="qb-node-from">
+          Сюда ведут:{' '}
+          {[...new Set(ins.map((e) => e.from))].map((from, i) => (
+            <span key={from}>
+              {i > 0 && ', '}
+              <button type="button" onClick={() => onSelect(from)}>
+                {title(from)}
+              </button>
+            </span>
+          ))}
+        </p>
+      )}
+    </aside>
   )
 }
 
