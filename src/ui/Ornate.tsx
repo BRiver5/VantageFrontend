@@ -87,39 +87,3 @@ export function CardFrame() {
     </svg>
   )
 }
-
-/**
- * Арочная рамка карты (как в колоде призыва): стрельчатый верх, ромб на вершине,
- * свет цвета --kind поднимается снизу. Пропорции 2:3.
- */
-export function ArchFrame() {
-  const id = useId().replace(/:/g, '')
-  return (
-    <svg className="o-archframe" viewBox="0 -6 200 312" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: 'rgb(var(--bg-3-rgb))' }} />
-          <stop offset="0.55" style={{ stopColor: 'rgb(var(--bg-0-rgb))' }} />
-          <stop offset="1" style={{ stopColor: 'rgb(var(--bg-1-rgb))' }} />
-        </linearGradient>
-        <radialGradient id={`${id}g`} cx="0.5" cy="1" r="0.75">
-          <stop offset="0" style={{ stopColor: 'var(--kind, var(--gold-3))', stopOpacity: 0.75 }} />
-          <stop offset="0.45" style={{ stopColor: 'var(--kind, var(--gold-3))', stopOpacity: 0.16 }} />
-          <stop offset="1" style={{ stopColor: 'var(--kind, var(--gold-3))', stopOpacity: 0 }} />
-        </radialGradient>
-        <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: 'var(--gold-3)' }} />
-          <stop offset="0.6" style={{ stopColor: 'var(--gold-1)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--kind, var(--gold-3))' }} />
-        </linearGradient>
-      </defs>
-      <path d="M8 86 C8 44 48 16 100 6 C152 16 192 44 192 86 V286 L178 298 H22 L8 286 Z" fill={`url(#${id}f)`} />
-      <path className="o-archframe-glow" d="M8 86 C8 44 48 16 100 6 C152 16 192 44 192 86 V286 L178 298 H22 L8 286 Z" fill={`url(#${id}g)`} />
-      <path d="M8 86 C8 44 48 16 100 6 C152 16 192 44 192 86 V286 L178 298 H22 L8 286 Z" stroke={`url(#${id}s)`} strokeWidth="1.4" />
-      <path d="M16 89 C16 52 52 27 100 17 C148 27 184 52 184 89 V282 L174 290 H26 L16 282 Z" stroke={`url(#${id}s)`} strokeWidth="0.8" opacity="0.5" />
-      <path d="M100 -2 L107 6 L100 14 L93 6 Z" style={{ fill: 'rgb(var(--bg-0-rgb))' }} stroke={`url(#${id}s)`} strokeWidth="1.2" />
-      <path d="M100 2.5 L103 6 L100 9.5 L97 6 Z" style={{ fill: 'var(--gold-3)' }} />
-      <path d="M100 292 L106 298 L100 304 L94 298 Z" style={{ fill: 'rgb(var(--bg-0-rgb))' }} stroke={`url(#${id}s)`} strokeWidth="1.2" />
-    </svg>
-  )
-}

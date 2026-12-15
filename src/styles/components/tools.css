@@ -1,78 +1,85 @@
 /* ============================================================
    Хаб «Инструменты мастера» (/tools) — src/tools/ToolsPage.tsx
    ============================================================ */
-.tools-page { padding-top: clamp(20px, 3vw, 40px); padding-bottom: var(--space-7); }
-.tools-grid {
+.tools-page {
+  padding-top: clamp(20px, 3vw, 40px);
+  padding-bottom: var(--space-7);
+}
+.tools-list {
   list-style: none;
   margin: var(--space-5) auto 0;
   padding: 0;
-  max-width: 1040px;
+  max-width: 880px;
+  border-top: 1px solid rgb(var(--silver-2-rgb) / 0.14);
+}
+.tools-list > li {
+  border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.14);
+}
+.tools-row {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: var(--space-6) var(--space-4);
-}
-/* карта инструмента: арка со светом снизу (как колода «Создать»), описание — под пьедесталом */
-.tools-arch { display: flex; flex-direction: column; align-items: center; gap: 26px; height: 100%; color: var(--text); text-align: center; text-decoration: none; }
-.tools-arch-card {
-  position: relative;
-  isolation: isolate;
-  width: min(176px, 100%);
-  aspect-ratio: 200 / 312;
-  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.tools-arch-card .o-archframe { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 14px 18px rgb(var(--black-rgb) / 0.6)); }
-.tools-arch-card .o-archframe-glow { opacity: 0.5; transition: opacity 0.3s ease; }
-.tools-arch-card::before {
-  content: '';
-  position: absolute;
-  left: 14%;
-  right: 14%;
-  bottom: 2%;
-  z-index: -1;
-  height: 130%;
-  background: linear-gradient(to top, rgb(var(--kind-rgb) / 0.42), rgb(var(--kind-rgb) / 0.08) 60%, transparent);
-  filter: blur(12px);
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-.tools-arch-card::after {
-  content: '';
-  position: absolute;
-  left: -12%;
-  right: -12%;
-  bottom: -20px;
-  z-index: -1;
-  height: 26px;
-  background: radial-gradient(ellipse at center, rgb(var(--kind-rgb) / 0.75), rgb(var(--kind-rgb) / 0.15) 45%, transparent 70%);
-  opacity: 0.35;
-  transition: opacity 0.35s ease;
-}
-.tools-arch-ico { position: absolute; left: 50%; top: 42%; display: grid; place-items: center; width: 40%; aspect-ratio: 1; color: var(--kind); transform: translate(-50%, -50%); transition: transform 0.3s ease; }
-.tools-arch-ico svg { width: 100%; height: 100%; stroke-width: 1.15; filter: drop-shadow(0 0 10px rgb(var(--kind-rgb) / 0.65)); }
-.tools-arch-card b {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: 13%;
+  grid-template-columns: 22px minmax(150px, 220px) minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 12px;
   color: var(--parchment);
-  font: 700 1.08rem/1.1 var(--font-display);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
 }
-.tools-card-text { max-width: 230px; color: var(--text-muted); font-size: 0.9rem; line-height: 1.45; transition: color 0.2s ease; }
-.tools-arch:hover .tools-arch-card,
-.tools-arch:focus-visible .tools-arch-card { transform: translateY(-10px); }
-.tools-arch:is(:hover, :focus-visible) .o-archframe-glow,
-.tools-arch:is(:hover, :focus-visible) .tools-arch-card::before,
-.tools-arch:is(:hover, :focus-visible) .tools-arch-card::after { opacity: 1; }
-.tools-arch:is(:hover, :focus-visible) .tools-arch-ico { transform: translate(-50%, -50%) scale(1.08); }
-.tools-arch:is(:hover, :focus-visible) .tools-card-text { color: var(--text); }
-.tools-arch:focus-visible { outline: none; }
+.tools-row b {
+  font-weight: 600;
+  font-size: 1.02rem;
+}
+.tools-row span {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+.tools-row-ico {
+  width: 20px;
+  height: 20px;
+  color: var(--text-muted);
+  transition: color 0.15s ease;
+}
+.tools-row-go {
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  opacity: 0.5;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+.tools-row:is(:hover, :focus-visible) {
+  background: rgb(var(--silver-2-rgb) / 0.06);
+  outline: none;
+}
+.tools-row:is(:hover, :focus-visible) .tools-row-ico {
+  color: var(--gold-3);
+}
+.tools-row:is(:hover, :focus-visible) .tools-row-go {
+  opacity: 1;
+  transform: translateX(2px);
+}
 @media (max-width: 560px) {
-  .tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) 12px; }
-  .tools-arch { gap: 22px; }
-  .tools-arch-card b { font-size: 0.86rem; letter-spacing: 0.02em; }
-  .tools-card-text { font-size: 0.8rem; }
+  .tools-row {
+    grid-template-columns: 20px minmax(0, 1fr) 16px;
+    gap: 4px 14px;
+    padding: 14px 8px;
+  }
+  .tools-row-ico {
+    grid-row: 1 / 3;
+    align-self: start;
+    margin-top: 2px;
+  }
+  .tools-row span {
+    grid-column: 2;
+    grid-row: 2;
+    font-size: 0.85rem;
+  }
+  .tools-row-go {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
 }
 .it-own {
   margin-left: 6px;
