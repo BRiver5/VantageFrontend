@@ -213,7 +213,7 @@
 .qb-tl { overflow-x: auto; padding: 4px 0 12px; }
 .qb-tl-canvas { position: relative; margin-inline: auto; }
 .qb-tl-edges { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
-.qb-tl-edge { fill: none; stroke: rgb(var(--silver-2-rgb) / 0.32); stroke-width: 1.5; transition: stroke 0.15s, opacity 0.15s; }
+.qb-tl-edge { fill: none; stroke: rgb(var(--silver-2-rgb) / 0.32); stroke-width: 1.5; stroke-linejoin: miter; transition: stroke 0.15s, opacity 0.15s; }
 .qb-tl-edge.is-cond { stroke-dasharray: 5 4; }
 .qb-tl-edge.is-twist { stroke: rgb(183 156 240 / 0.55); }
 .qb-tl-edge.is-on { stroke: var(--gold-3); stroke-width: 2; }

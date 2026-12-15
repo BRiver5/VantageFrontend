@@ -16,38 +16,30 @@ const GAP_Y = 84
 export const KIND_ICON: Record<SceneKind, LucideIcon> = { social: MessageCircle, explore: Compass, combat: Swords, finale: Crown }
 export const KIND_LABEL: Record<SceneKind, string> = { social: 'Разговор', explore: 'Исследование', combat: 'Бой', finale: 'Развязка' }
 
-/** Кривая через зазор между слоями: вертикальные касательные на обоих концах */
-function gapCurve(a: Pt, b: Pt) {
-  const dy = Math.max(24, (b.y - a.y) / 2)
-  return [a.x, a.y, a.x, a.y + dy, b.x, b.y - dy, b.x, b.y] as const
+/** Ломаная через зазор между слоями: вниз, скос 45°, по горизонтали посередине зазора, скос, вниз */
+function gapLine(a: Pt, b: Pt): Pt[] {
+  const mid = (a.y + b.y) / 2
+  const dx = b.x - a.x
+  if (Math.abs(dx) < 1) return [a, b]
+  const s = Math.sign(dx)
+  const h = Math.max(0, Math.min(10, Math.abs(dx) / 2, (b.y - a.y) / 2 - 2))
+  return [a, { x: a.x, y: mid - h }, { x: a.x + s * h, y: mid }, { x: b.x - s * h, y: mid }, { x: b.x, y: mid + h }, b]
 }
 
-/** SVG-путь по маршруту: кривые в зазорах, прямые сквозь опоры (верх и низ одного слоя) */
+/** SVG-путь по маршруту: ломаные в зазорах, прямые сквозь опоры (верх и низ одного слоя) */
 function routePath(pts: Pt[], pad: number): string {
   const p = pts.map((q) => ({ x: q.x + pad, y: q.y + pad }))
   let d = `M${p[0].x},${p[0].y}`
   for (let i = 1; i < p.length; i++) {
-    if (i % 2 === 1) {
-      const c = gapCurve(p[i - 1], p[i])
-      d += ` C${c[2]},${c[3]} ${c[4]},${c[5]} ${c[6]},${c[7]}`
-    } else d += ` L${p[i].x},${p[i].y}`
+    const seg = i % 2 === 1 ? gapLine(p[i - 1], p[i]).slice(1) : [p[i]]
+    for (const q of seg) d += ` L${q.x},${q.y}`
   }
   return d
 }
 
-/** Точка подписи — на первой кривой ребра, посередине зазора под сценой */
+/** Точка подписи — на горизонтали первого зазора, посередине между концами */
 function labelPoint(pts: Pt[], pad: number): [number, number] {
-  const c = gapCurve(pts[0], pts[1])
-  const y = (pts[0].y + pts[1].y) / 2
-  const at = (t: number, a: number, b: number, cc: number, d: number) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * cc + t ** 3 * d
-  let lo = 0
-  let hi = 1
-  for (let i = 0; i < 24; i++) {
-    const mid = (lo + hi) / 2
-    if (at(mid, c[1], c[3], c[5], c[7]) < y) lo = mid
-    else hi = mid
-  }
-  return [at(lo, c[0], c[2], c[4], c[6]) + pad, y + pad]
+  return [(pts[0].x + pts[1].x) / 2 + pad, (pts[0].y + pts[1].y) / 2 + pad]
 }
 
 type Node = { kind: 'scene'; s: TimelineScene } | { kind: 'end'; e: TimelineEnding }
