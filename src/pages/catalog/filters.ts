@@ -18,6 +18,8 @@ import { containerKindRu } from '../../equipment'
 import { type FilterGroup, type FilterOption, cap } from './config'
 import { PRICE_BANDS, RARITY_COLOR, RARITY_FILTERS, rarityKeyOf } from './rarity'
 import { CREATURE_TYPES, DANGER_TIERS, MOVE_MODES, SIZE_KEYS, creatureBaseType, dangerTier } from './creatures'
+import { DAMAGE_TYPES, EFFECTS } from '../../rules/codes'
+import { DURATION_BUCKETS, hasMaterialCost, materialConsumed, schoolBase, spellFacets } from './spellFacets'
 
 export const itemFilters: FilterGroup<Item>[] = [
   {
@@ -87,6 +89,165 @@ export const spellFilters: FilterGroup<Spell>[] = [
     options: () =>
       Array.from({ length: 10 }, (_, i) => ({ key: String(i), label: i === 0 ? 'Заговор' : `${i} круг` })),
     match: (sp, sel) => sel.includes(String(sp.spell_level)),
+  },
+  {
+    key: 'school',
+    label: 'Школа',
+    options: (_bookMap, items) =>
+      [...new Set(items.map((sp) => schoolBase(sp.school)).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'ru'))
+        .map((s) => ({ key: s, label: cap(s) })),
+    match: (sp, sel) => sel.includes(schoolBase(sp.school)),
+  },
+  {
+    // что делает: значения по ИЛИ, «Без урона» — всё, что урон не наносит
+    key: 'effect',
+    label: 'Действие',
+    options: () => [
+      { key: 'damage', label: 'Наносит урон' },
+      { key: 'nodamage', label: 'Без урона' },
+      { key: 'heal', label: 'Лечит / даёт хиты', hint: 'Восстанавливает хиты или даёт временные хиты' },
+      { key: 'control', label: 'Накладывает состояние', hint: 'Испуг, очарование, опутывание, сбивание с ног…' },
+      { key: 'summon', label: 'Призыв' },
+    ],
+    match: (sp, sel) => {
+      const f = spellFacets(sp)
+      return sel.some((k) =>
+        k === 'damage' ? f.damage
+        : k === 'nodamage' ? !f.damage
+        : k === 'heal' ? f.heal
+        : k === 'control' ? f.conditions.size > 0
+        : k === 'summon' ? f.summon
+        : false,
+      )
+    },
+  },
+  {
+    key: 'dmg',
+    label: 'Вид урона',
+    options: () => DAMAGE_TYPES.map((d) => ({ key: d.code, label: d.ru })),
+    match: (sp, sel) => {
+      const t = spellFacets(sp).damageTypes
+      return sel.some((k) => t.has(k))
+    },
+  },
+  {
+    key: 'save',
+    label: 'Спасбросок / атака',
+    options: () => [
+      { key: 'attack', label: 'Атака заклинанием' },
+      ...ABILITY_KEYS.map((a) => ({ key: ABILITY_LABELS[a].short, label: ABILITY_LABELS[a].label, hint: `Спасбросок: ${ABILITY_LABELS[a].label}` })),
+      { key: 'none', label: 'Без спасброска и атаки' },
+    ],
+    match: (sp, sel) => {
+      const f = spellFacets(sp)
+      return sel.some((k) => (k === 'attack' ? f.attack : k === 'none' ? !f.attack && f.saves.size === 0 : f.saves.has(k)))
+    },
+  },
+  {
+    key: 'cond',
+    label: 'Состояние',
+    options: () => EFFECTS.filter((e) => e.kind === 'condition').map((e) => ({ key: e.code, label: e.ru })),
+    match: (sp, sel) => {
+      const c = spellFacets(sp).conditions
+      return sel.some((k) => c.has(k))
+    },
+  },
+  {
+    key: 'dur',
+    label: 'Длительность',
+    options: () => DURATION_BUCKETS.map(({ key, label }) => ({ key, label })),
+    match: (sp, sel) => {
+      const d = spellFacets(sp).duration
+      return sel.some((k) => d.has(k))
+    },
+  },
+  {
+    key: 'conc',
+    label: 'Концентрация',
+    options: () => [
+      { key: 'yes', label: 'Требует концентрации' },
+      { key: 'no', label: 'Без концентрации' },
+    ],
+    match: (sp, sel) => sel.includes(sp.concentration ? 'yes' : 'no'),
+  },
+  {
+    key: 'ritual',
+    label: 'Ритуал',
+    options: () => [
+      { key: 'yes', label: 'Можно ритуалом' },
+      { key: 'no', label: 'Не ритуал' },
+    ],
+    match: (sp, sel) => sel.includes(sp.ritual ? 'yes' : 'no'),
+  },
+  {
+    key: 'cast',
+    label: 'Время накладывания',
+    options: () => [
+      { key: 'action', label: 'Действие' },
+      { key: 'bonus', label: 'Бонусное действие' },
+      { key: 'reaction', label: 'Реакция' },
+      { key: 'long', label: 'Минута и дольше' },
+    ],
+    match: (sp, sel) => {
+      const c = spellFacets(sp).casting
+      return sel.some((k) => c.has(k))
+    },
+  },
+  {
+    key: 'range',
+    label: 'Дистанция',
+    options: () => [
+      { key: 'self', label: 'На себя' },
+      { key: 'touch', label: 'Касание' },
+      { key: 'r30', label: 'До 30 фт' },
+      { key: 'r60', label: '35–60 фт' },
+      { key: 'r120', label: '65–120 фт' },
+      { key: 'far', label: 'Дальше 120 фт' },
+      { key: 'sight', label: 'В пределах видимости' },
+      { key: 'special', label: 'Особая' },
+    ],
+    match: (sp, sel) => sel.includes(spellFacets(sp).range),
+  },
+  {
+    key: 'area',
+    label: 'Область',
+    options: () => [
+      { key: 'single', label: 'Без области', hint: 'Цели выбираются поштучно' },
+      { key: 'sphere', label: 'Сфера / радиус' },
+      { key: 'cube', label: 'Куб' },
+      { key: 'cone', label: 'Конус' },
+      { key: 'line', label: 'Линия' },
+      { key: 'cylinder', label: 'Цилиндр' },
+      { key: 'emanation', label: 'Эманация' },
+    ],
+    match: (sp, sel) => {
+      const a = spellFacets(sp).areas
+      return sel.some((k) => (k === 'single' ? a.size === 0 : a.has(k)))
+    },
+  },
+  {
+    // все выбранные условия должны выполняться: «без вербального» И «без материального» — это И
+    key: 'comp',
+    label: 'Компоненты',
+    options: () => [
+      { key: 'nov', label: 'Без вербального', hint: 'Можно сотворить с заткнутым ртом и в Тишине' },
+      { key: 'nos', label: 'Без соматического', hint: 'Руки могут быть заняты' },
+      { key: 'nom', label: 'Без материального' },
+      { key: 'cost', label: 'Материал с ценой' },
+      { key: 'consumed', label: 'Материал расходуется' },
+    ],
+    match: (sp, sel) => {
+      const c = sp.components ?? {}
+      return sel.every((k) =>
+        k === 'nov' ? !c.verbal
+        : k === 'nos' ? !c.somatic
+        : k === 'nom' ? !c.material
+        : k === 'cost' ? !!c.material && hasMaterialCost(sp)
+        : k === 'consumed' ? !!c.material && materialConsumed(sp)
+        : true,
+      )
+    },
   },
 ]
 

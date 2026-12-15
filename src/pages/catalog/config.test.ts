@@ -31,7 +31,7 @@ describe('фильтры, сортировка и поиск в адресе', (
   })
 
   it('«без сортировки» пишется, если раздел открывается отсортированным', () => {
-    expect(catalogSearch(new URLSearchParams('sort=level'), { sort: 'none', keepNone: true })?.get('sort')).toBe('none')
+    expect(catalogSearch(new URLSearchParams('sort=level'), { sort: 'none', defaultSort: 'level' })?.get('sort')).toBe('none')
   })
 
   it('читаются обратно', () => {

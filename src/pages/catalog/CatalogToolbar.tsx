@@ -22,6 +22,7 @@ export function CatalogToolbar<T>({
   bookMap,
   allItems,
   sorts,
+  sortAllowNone = true,
   sortKey,
   onSort,
   extra,
@@ -38,6 +39,8 @@ export function CatalogToolbar<T>({
   bookMap: BookMap
   allItems: T[]
   sorts?: SortOption<T>[]
+  /** пункт «Без сортировки» в меню (нет, если у раздела есть своя сортировка по умолчанию) */
+  sortAllowNone?: boolean
   sortKey: string
   onSort: (key: string) => void
   /** доп. кнопки справа (переключатель вида) */
@@ -99,7 +102,7 @@ export function CatalogToolbar<T>({
           />
         )}
 
-        {sorts && sorts.length > 0 && <SortMenu sorts={sorts} value={sortKey} onChange={onSort} />}
+        {sorts && sorts.length > 0 && <SortMenu sorts={sorts} value={sortKey} onChange={onSort} allowNone={sortAllowNone} />}
         {extra}
       </div>
 

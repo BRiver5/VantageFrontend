@@ -65,6 +65,8 @@ export interface CatalogConfig<T> {
   sorts?: SortOption<T>[]
   /** сортировка, с которой раздел открывается на телефоне */
   mobileDefaultSort?: string
+  /** сортировка по умолчанию на всех устройствах; «Без сортировки» тогда в меню нет */
+  defaultSort?: string
   /** если задано — рядом с поиском появляется кнопка «Фильтры» с меню */
   filters?: FilterGroup<T>[]
   /** если задано — у раздела есть табличный вид (переключатель рядом с сортировкой) */
@@ -196,10 +198,10 @@ export function catalogSearch(
     page?: number
     /** фильтры: ключи групп раздела и выбранное (?class=колдун,бард&level=3) */
     filters?: { keys: string[]; sel: Record<string, string[]> }
-    /** сортировка: 'none' — по умолчанию, в адрес не пишется */
+    /** сортировка; совпадающая с `defaultSort` в адрес не пишется */
     sort?: string
-    /** раздел открывается уже отсортированным (телефон) — тогда и выбранное «Без сортировки» нужно в адресе */
-    keepNone?: boolean
+    /** с какой сортировкой раздел открывается (по умолчанию 'none'): выбранное «Без сортировки» при другой — в адресе */
+    defaultSort?: string
     /** строка поиска */
     q?: string
   },
@@ -213,7 +215,7 @@ export function catalogSearch(
     }
   }
   if (want.sort !== undefined) {
-    if (want.sort && (want.sort !== 'none' || want.keepNone)) next.set('sort', want.sort)
+    if (want.sort && want.sort !== (want.defaultSort ?? 'none')) next.set('sort', want.sort)
     else next.delete('sort')
   }
   if (want.q !== undefined) {

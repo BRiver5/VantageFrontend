@@ -52,6 +52,6 @@ export const equipmentSorts: SortOption<Equipment>[] = [
 export const spellSorts: SortOption<Spell>[] = [
   { key: 'rating', label: 'Рейтинг', icon: Star, cmp: (a, b) => byRating(a, b), missing: noRating },
   { key: 'name', label: 'А — Я', reverseLabel: 'Я — А', icon: ArrowDownAZ, cmp: (a, b) => a.spell_name.localeCompare(b.spell_name, 'ru') },
-  { key: 'level', label: 'Круг', icon: Sparkles, cmp: (a, b) => a.spell_level - b.spell_level },
+  { key: 'level', label: 'Круг', icon: Sparkles, cmp: (a, b) => a.spell_level - b.spell_level || a.spell_name.localeCompare(b.spell_name, 'ru') },
   { key: 'book', label: 'Книга', icon: BookMarked, cmp: (a, b, bm) => bookCmp(a.spell_source, b.spell_source, bm), missing: (it, bm) => noBook(it.spell_source, bm) },
 ]

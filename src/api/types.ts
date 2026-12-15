@@ -180,6 +180,12 @@ export interface Spell extends EditionFields {
   available_subclasses: string[] | null
   available_races: string[] | null
   spell_source: string | null
+  /** метки из импорта — заполнены не у всех заклинаний (фильтры дополняют их разбором текста) */
+  damage_types?: string[] | null
+  saving_throws?: string[] | null
+  conditions?: string[] | null
+  area_types?: string[] | null
+  effect_tags?: string[] | null
   /** что заклинание делает: сервер творит его по этим данным */
   mechanics?: SpellMechanics | null
 }

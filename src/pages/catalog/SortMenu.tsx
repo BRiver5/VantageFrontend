@@ -8,10 +8,13 @@ export function SortMenu<T>({
   sorts,
   value,
   onChange,
+  allowNone = true,
 }: {
   sorts: SortOption<T>[]
   value: string
   onChange: (key: string) => void
+  /** пункт «Без сортировки» */
+  allowNone?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const { key: selected, reverse } = parseSort(value)
@@ -37,7 +40,7 @@ export function SortMenu<T>({
     if (key !== selected) onChange(key)
     setOpen(false)
   }
-  const options = [{ key: 'none', label: 'Без сортировки', icon: X }, ...sorts]
+  const options = allowNone ? [{ key: 'none', label: 'Без сортировки', icon: X }, ...sorts] : sorts
 
   return (
     <div className="sort-menu" ref={ref}>

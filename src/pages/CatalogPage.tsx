@@ -126,11 +126,15 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
   // поиск, сортировка и фильтры живут и в адресе: «назад» со страницы записи возвращает их как были
   const [q, setQ] = useState(() => searchParams.get('q') ?? '')
   const [query, setQuery] = useState(() => (searchParams.get('q') ?? '').trim())
-  // телефон открывает раздел уже отсортированным
+  // раздел может открываться уже отсортированным — всегда (cfg.defaultSort) или только на телефоне
   const [defaultSort] = useState(() =>
-    cfg.mobileDefaultSort && window.matchMedia(APP_SHELL_QUERY).matches ? cfg.mobileDefaultSort : 'none',
+    cfg.defaultSort ?? (cfg.mobileDefaultSort && window.matchMedia(APP_SHELL_QUERY).matches ? cfg.mobileDefaultSort : 'none'),
   )
-  const [sortKey, setSortKey] = useState(() => searchParams.get('sort') ?? defaultSort)
+  const [sortKey, setSortKey] = useState(() => {
+    const fromUrl = searchParams.get('sort')
+    // без «Без сортировки» старая ссылка с sort=none открывает сортировку по умолчанию
+    return fromUrl && !(cfg.defaultSort && parseSort(fromUrl).key === 'none') ? fromUrl : defaultSort
+  })
   // вид списка: карточки или таблица — запоминаем по разделу
   const viewKey = `catalog-view:${cfg.resource}`
   const [view, setViewState] = useState<CatalogView>(() =>
@@ -330,7 +334,7 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
       page: cfg.noPaging ? undefined : page,
       filters: { keys: filterKeys, sel: filterSel },
       sort: sortKey,
-      keepNone: defaultSort !== 'none',
+      defaultSort,
       q: query,
     })
     if (next) setSearchParams(next, { replace: true })
@@ -382,7 +386,7 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
       page: cfg.noPaging ? undefined : page,
       filters: { keys: filterKeys, sel: filterSel },
       sort: sortKey,
-      keepNone: defaultSort !== 'none',
+      defaultSort,
       q: query,
     }) ?? searchParams,
   )
@@ -393,7 +397,8 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
     let stale = false
     setLoading(true)
     const { key: sortName, reverse } = parseSort(sortKey)
-    const activeSort = cfg.sorts?.find((s) => s.key === sortName)
+    // при поиске сортировка по умолчанию уступает порядку релевантности; выбранная вручную — нет
+    const activeSort = query && sortKey === defaultSort ? undefined : cfg.sorts?.find((s) => s.key === sortName)
     const groups = cfg.filters ?? []
     const activeGroups = groups.filter((g) => (filterSel[g.key]?.length ?? 0) > 0)
 
@@ -446,7 +451,7 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
     return () => {
       stale = true
     }
-  }, [cfg.resource, cfg.sorts, cfg.filters, cfg.noPaging, page, query, sortKey, filterSel, edition, pageSize])
+  }, [cfg.resource, cfg.sorts, cfg.filters, cfg.noPaging, page, query, sortKey, defaultSort, filterSel, edition, pageSize])
 
   // кладём загруженные записи в кэш — деталь откроется мгновенно (нужно морфу)
   useEffect(() => {
@@ -558,6 +563,7 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
           bookMap={bookMap}
           allItems={allItems}
           sorts={cfg.sorts}
+          sortAllowNone={!cfg.defaultSort}
           sortKey={sortKey}
           onSort={setSortKey}
           extra={cfg.table ? <ViewToggle value={view} onChange={setView} /> : undefined}
@@ -774,7 +780,7 @@ export const SpellsPage = () => (
       card: spellCard,
       table: spellColumns,
       sorts: spellSorts,
-      mobileDefaultSort: 'level',
+      defaultSort: 'level',
       filters: spellFilters,
     }}
   />
