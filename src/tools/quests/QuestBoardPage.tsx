@@ -398,7 +398,7 @@ export function Dossier({ quest, back, backLabel = 'Доска', saved = false }
         </div>
       </div>
 
-      <section className="qb-section">
+      <section className="qb-section qb-section-tl">
         <h2 className="qb-h">Хронология</h2>
         <Timeline quest={quest} selected={selected} onSelect={setSelected} />
         <NodeDetail quest={quest} id={selected} onSelect={setSelected} />

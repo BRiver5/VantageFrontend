@@ -155,14 +155,11 @@
 @media print {
   .qb-print-only { display: block; }
   .qb-tl,
+  .qb-section-tl,
   .qb-nav,
   .qb-node-detail,
   .qb-page .it-btn { display: none !important; }
   .qb-note { transform: none; box-shadow: none; border: 1px solid #999; break-inside: avoid; }
-  .qb-page,
-  .qb-title,
-  .qb-h,
-  .qb-twist h2 { color: #000; }
 }
 
 /* сохранённое задание в Мастерской: заметки мастера над досье */
