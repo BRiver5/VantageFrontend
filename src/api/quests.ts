@@ -148,6 +148,9 @@ export type PuzzleHandout =
   | { type: 'lock'; items: string[]; lines: string[]; note: string }
   | { type: 'logic'; people: string[]; rooms: string[]; items: string[]; lines: string[]; note: string }
   | { type: 'riddle'; text: string; note: string }
+  | { type: 'scraps'; pieces: string[]; note: string }
+  | { type: 'ledger'; lines: string[]; note: string }
+  | { type: 'compare'; reference: string[]; items: { label: string; lines: string[] }[]; note: string }
 
 /** Шифр или головоломка: раздатка, ключ, ответ, ход решения и три подсказки */
 export interface Puzzle {
@@ -288,6 +291,10 @@ export interface Quest {
     'id' | 'seed' | 'trope' | 'trope_label' | 'level' | 'size' | 'tier' | 'theme' | 'theme_label' | 'edition' | 'terrain' | 'terrain_label'
   >
   synopsis: string
+  /** холодное начало: сцена посреди действия, с которой стартует вечер */
+  opening?: string
+  /** что происходит вокруг: город, дорога или подземелье */
+  color?: { title: string; items: { kind: string; label: string; text: string }[] } | null
   twist: { id: string; label: string; reveal: string } | null
   people: QuestPerson[]
   places: QuestPlace[]

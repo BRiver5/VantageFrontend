@@ -85,6 +85,43 @@ export function Handout({ h, title }: { h: PuzzleHandout; title?: string }) {
         </>
       )}
       {h.type === 'riddle' && <blockquote className="pz-riddle">{h.text}</blockquote>}
+      {h.type === 'ledger' && (
+        <ul className="pz-ledger">
+          {h.lines.map((l, i) => (
+            <li key={i}>{l}</li>
+          ))}
+        </ul>
+      )}
+      {h.type === 'scraps' && (
+        <ul className="pz-scraps">
+          {h.pieces.map((x, i) => (
+            <li key={i} style={{ rotate: `${((i * 37) % 7) - 3}deg` }}>
+              {x}
+            </li>
+          ))}
+        </ul>
+      )}
+      {h.type === 'compare' && (
+        <>
+          <ul className="pz-reference">
+            {h.reference.map((x, i) => (
+              <li key={i}>{x}</li>
+            ))}
+          </ul>
+          <ol className="pz-compare">
+            {h.items.map((it) => (
+              <li key={it.label}>
+                <b>{it.label}</b>
+                <ul>
+                  {it.lines.map((l, i) => (
+                    <li key={i}>{l}</li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
       {h.note && <p className="pz-note">{h.note}</p>}
     </figure>
   )

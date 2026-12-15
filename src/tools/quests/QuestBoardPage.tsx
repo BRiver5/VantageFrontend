@@ -420,6 +420,30 @@ export function Dossier({ quest, back, backLabel = 'Доска', saved = false }
         </div>
       </div>
 
+      {(quest.opening || quest.color) && (
+        <section className="qb-section qb-section-open">
+          {quest.opening && (
+            <div>
+              <h2 className="qb-h">Холодное начало</h2>
+              <blockquote className="qb-read">{quest.opening}</blockquote>
+            </div>
+          )}
+          {quest.color && (
+            <div>
+              <h2 className="qb-h">{quest.color.title}</h2>
+              <dl className="qb-color">
+                {quest.color.items.map((x) => (
+                  <div key={x.kind}>
+                    <dt>{x.label}</dt>
+                    <dd>{x.text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+        </section>
+      )}
+
       <section className="qb-section qb-section-tl" id="qb-timeline">
         <h2 className="qb-h">Хронология</h2>
         <div className="qb-tl-grid">
