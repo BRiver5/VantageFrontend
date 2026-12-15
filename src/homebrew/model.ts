@@ -3,6 +3,7 @@
  * чтобы трекер инициативы и комнаты брали его тем же путём, что и запись справочника.
  */
 import type { Creature, CreatureTrait } from '../api/types'
+import type { Quest } from '../api/quests'
 import { DEFAULT_SKILLS } from '../types/character'
 import { plural } from '../lib/plural'
 import { worldStats } from './browseText'
@@ -33,6 +34,7 @@ export const KIND_LABEL: Record<HomebrewKind, { one: string; many: string; new: 
   background: { one: 'Предыстория', many: 'Предыстории', new: 'Новая предыстория' },
   book: { one: 'Книга', many: 'Книги', new: 'Новая книга' },
   setting: { one: 'Мир', many: 'Миры', new: 'Новый мир' },
+  quest: { one: 'Задание', many: 'Задания', new: 'Новое задание' },
 }
 
 /** Меню «Создать»: записи для стола, для героев и большие формы */
@@ -248,6 +250,8 @@ export function emptyData<K extends HomebrewKind>(kind: K): HomebrewDataByKind[K
       map_image: null,
       pages: [],
     },
+    // задание создаётся только с доски (/tools/quests): пустое — лишь заглушка для типов
+    quest: { name: '', description: '', image: null, seed: 0, trope: '', level: 1, size: 4, edition: '2014', quest: null as unknown as Quest },
   }
   return byKind[kind]
 }
@@ -392,6 +396,7 @@ export function subtitleOf(h: Homebrew): string {
       .join(' · ')
   }
   if (h.kind === 'setting') return worldStats(h).slice(0, 4).join(' · ') || 'Мир'
+  if (h.kind === 'quest') return ['Задание', h.data.trope_label, `уровень ${h.data.level}`, `героев: ${h.data.size}`].filter(Boolean).join(' · ')
 
   const d = h.data
   return [d.item_type, d.rarity, d.attunement_required ? 'настройка' : null].filter(Boolean).join(' · ')

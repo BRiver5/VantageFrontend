@@ -72,6 +72,7 @@ const ROLE_LABEL: Record<ProfileRole, string> = { dm: 'Мастер', player: '�
 const KIND_TABS: { id: HomebrewKind; label: string }[] = [
   { id: 'setting', label: 'Миры' },
   { id: 'book', label: 'Приключения' },
+  { id: 'quest', label: 'Задания' },
   { id: 'subclass', label: 'Классы' },
   { id: 'creature', label: 'Бестиарий' },
   { id: 'spell', label: 'Заклинания' },

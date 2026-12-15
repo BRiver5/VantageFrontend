@@ -194,6 +194,11 @@ function factsOf(h: Homebrew): string[] {
       out.push(d.level_range && `уровни ${d.level_range}`, n > 0 && count(n, ['глава', 'главы', 'глав']), d.setting_name)
       break
     }
+    case 'quest': {
+      const d = h.data
+      out.push(d.trope_label, `уровень ${d.level}`, `героев: ${d.size}`)
+      break
+    }
   }
   return out.filter((x): x is string => typeof x === 'string' && x.trim() !== '')
 }

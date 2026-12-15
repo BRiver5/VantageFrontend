@@ -164,3 +164,7 @@
   .qb-h,
   .qb-twist h2 { color: #000; }
 }
+
+/* сохранённое задание в Мастерской: заметки мастера над досье */
+.qb-gm-notes { margin: 0 0 1.5rem; padding: 0 0 1rem; border-bottom: 1px solid var(--qb-rule); }
+.qb-gm-notes p { margin: 0 0 .5rem; line-height: 1.55; }

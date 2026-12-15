@@ -1,5 +1,5 @@
 /** Иконки и подсказки видов своего контента: карточки, меню «Создать», фильтр «Мастерской» */
-import { Award, BookOpen, Gem, GitBranch, Globe2, ScrollText, Skull, Sparkles, VenetianMask } from 'lucide-react'
+import { Award, BookOpen, Gem, GitBranch, Globe2, Pin, ScrollText, Skull, Sparkles, VenetianMask } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { HomebrewKind } from '../api'
 
@@ -13,6 +13,7 @@ export const KIND_ICON: Record<HomebrewKind, LucideIcon> = {
   background: ScrollText,
   book: BookOpen,
   setting: Globe2,
+  quest: Pin,
 }
 
 /** Короткое имя вида — для карт колоды «Создать» и колонки разделов */
@@ -26,4 +27,5 @@ export const KIND_SHORT: Record<HomebrewKind, string> = {
   background: 'Предыстория',
   book: 'Книга',
   setting: 'Мир',
+  quest: 'Задание',
 }

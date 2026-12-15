@@ -1595,6 +1595,11 @@ function SetGen({ meta, themes }: { meta: SetMeta; themes: ThemeMeta[] }) {
       </div>
       <CopiedNote text={p.failed && set ? 'Не удалось связаться с сервером — попробуйте ещё раз' : copied} />
       {meta.note && <p className="it-note">{meta.note}</p>}
+      {meta.id === 'hook' && (
+        <p className="it-note">
+          <Link to="/tools/quests">Целое задание — с людьми, местами, боями и развилками — на доске заданий</Link>
+        </p>
+      )}
 
       <HistoryList items={p.history} label={(x) => `${setValueText(x.fields.find((f) => f.key === x.title_field)?.value ?? x.title)}${x.theme ? ` · ${x.theme_label}` : ''}`} onPick={p.pickHistory} />
     </div>

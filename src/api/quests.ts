@@ -72,6 +72,13 @@ export interface QuestPerson {
   scenes: string[]
 }
 
+/** Предмет сюжета: груз, который везут, или вещь, которую крадут */
+export interface QuestThing {
+  key: string
+  name: string
+  note?: string
+}
+
 export interface QuestPlace {
   key: string
   kind: 'settlement' | 'tavern' | 'place'
@@ -155,6 +162,7 @@ export interface Quest {
   twist: { id: string; label: string; reveal: string } | null
   people: QuestPerson[]
   places: QuestPlace[]
+  things: QuestThing[]
   fights: QuestFight[]
   timeline: { start: string; scenes: TimelineScene[]; edges: TimelineEdge[]; endings: TimelineEnding[] }
 }

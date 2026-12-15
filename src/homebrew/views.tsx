@@ -13,6 +13,7 @@ import type {
   HomebrewCreatureData,
   HomebrewFeatData,
   HomebrewItemData,
+  HomebrewQuestData,
   HomebrewRaceData,
   HomebrewSpellData,
   HomebrewSubclassData,
@@ -21,6 +22,7 @@ import type {
 import { Img } from '../media'
 import { MarkdownBody } from '../rooms/kb/Markdown'
 import { WorldView } from './world/WorldView'
+import { Dossier } from '../tools/quests/QuestBoardPage'
 import { lookupOf, same } from './lookup'
 import { ABILITIES, SIZE_LABEL, abilityMod, crLabel, heroAbilityLabel, proficiencyForCr, signed, skillLabel } from './model'
 
@@ -45,7 +47,26 @@ export function HomebrewBody({ h }: { h: Homebrew }) {
       return <BookBlock d={h.data} />
     case 'setting':
       return <WorldView h={h} />
+    case 'quest':
+      return <QuestRecord d={h.data} />
   }
+}
+
+/** Сохранённое задание: заметки мастера над досье; «Открыть на доске» ведёт к тому же заданию */
+function QuestRecord({ d }: { d: HomebrewQuestData }) {
+  if (!d.quest) return null
+  const q = new URLSearchParams({ l: String(d.level), n: String(d.size), t: d.theme || 'none', ed: d.edition })
+  return (
+    <div className="qb-page qb-saved">
+      {d.description?.trim() && (
+        <div className="qb-gm-notes">
+          <h2 className="qb-h">Заметки мастера</h2>
+          <Para text={d.description} />
+        </div>
+      )}
+      <Dossier quest={d.quest} back={`/tools/quests/${d.quest.id}?${q}`} backLabel="Открыть на доске" saved />
+    </div>
+  )
 }
 
 /* ---------- отрисовка ---------- */

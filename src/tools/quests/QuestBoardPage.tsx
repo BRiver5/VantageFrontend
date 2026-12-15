@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Dices, Link2, Loader2, Minus, Plus, Printer, Swords, UserRound } from 'lucide-react'
+import { ArrowLeft, BookmarkPlus, Check, Dices, Link2, Loader2, Minus, Plus, Printer, Swords, UserRound } from 'lucide-react'
 import { formatCR, getOne, type Creature } from '../../api'
 import { request } from '../../api/http'
 import { getQuest, getQuestBoard, type Quest, type QuestBoard, type QuestFight, type QuestNotice, type QuestPerson, type QuestPlace } from '../../api/quests'
@@ -16,6 +16,8 @@ import { DIFFICULTY_RU, type Difficulty } from '../../rooms/gm/encounter'
 import { DIFFICULTY_2024_RU, type Difficulty2024 } from '../encounterRules'
 import { addToTracker, statblockHref } from '../trackerBridge'
 import { useCopy } from '../generators/kit'
+import { useAuth } from '../../auth/AuthContext'
+import { createHomebrew } from '../../api/userContent'
 import { KIND_LABEL, Timeline } from './Timeline'
 
 const HUB = '/tools/quests'
@@ -290,9 +292,40 @@ function QuestView({ questId }: { questId: string }) {
 const RATING_RU: Record<string, string> = { ...DIFFICULTY_RU, ...DIFFICULTY_2024_RU }
 const ratingOf = (r: string) => RATING_RU[r as Difficulty | Difficulty2024] ?? r
 
-function Dossier({ quest, back }: { quest: Quest; back: string }) {
+const THING_LABEL: Record<string, string> = { cargo: 'Груз', relic: 'Вещь' }
+
+/** Досье задания. saved — показ сохранённой записи в Мастерской: без кнопки «Сохранить» и своего заголовка */
+export function Dossier({ quest, back, backLabel = 'Доска', saved = false }: { quest: Quest; back: string; backLabel?: string; saved?: boolean }) {
   const [selected, setSelected] = useState(quest.timeline.start)
   const { copied, copy } = useCopy()
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const save = async () => {
+    if (!user) return navigate('/login')
+    setSaving(true)
+    setSaveError(null)
+    try {
+      const h = await createHomebrew('quest', {
+        name: quest.notice.title,
+        description: '',
+        image: null,
+        seed: quest.seed,
+        trope: quest.trope,
+        trope_label: quest.trope_label,
+        level: quest.level,
+        size: quest.size,
+        theme: quest.theme ?? '',
+        edition: quest.edition,
+        quest,
+      })
+      navigate(`/homebrew/${h.id}`)
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Не удалось сохранить')
+      setSaving(false)
+    }
+  }
   const notice: QuestNotice = { ...quest, ...quest.notice }
   const sceneOf = useMemo(() => new Map(quest.timeline.scenes.map((s) => [s.id, s])), [quest])
   const meta = [
@@ -308,9 +341,20 @@ function Dossier({ quest, back }: { quest: Quest; back: string }) {
     <div className="qb-dossier">
       <nav className="qb-nav">
         <Link to={back} viewTransition className="it-btn">
-          <ArrowLeft aria-hidden="true" /> Доска
+          <ArrowLeft aria-hidden="true" /> {backLabel}
         </Link>
         <span className="qb-bar-gap" />
+        {!saved && (
+          <button
+            type="button"
+            className="it-btn"
+            onClick={() => void save()}
+            disabled={saving}
+            title={user ? 'Сохранить задание в Мастерскую' : 'Войдите, чтобы сохранить'}
+          >
+            {saving ? <Loader2 className="it-spin" aria-hidden="true" /> : <BookmarkPlus aria-hidden="true" />} Сохранить
+          </button>
+        )}
         <button type="button" className="it-btn" onClick={() => copy(window.location.href, 'Ссылка на задание скопирована')}>
           {copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />} Ссылка
         </button>
@@ -323,11 +367,16 @@ function Dossier({ quest, back }: { quest: Quest; back: string }) {
           {copied}
         </p>
       )}
+      {saveError && (
+        <p className="fav-note is-error" role="alert">
+          {saveError}
+        </p>
+      )}
 
       <div className="qb-top">
         <Notice n={notice} />
         <div className="qb-gm">
-          <h1 className="qb-title">{quest.notice.title}</h1>
+          {!saved && <h1 className="qb-title">{quest.notice.title}</h1>}
           <p className="qb-meta">{meta.join(' · ')}</p>
           <p className="qb-synopsis">{quest.synopsis}</p>
           {quest.twist && (
@@ -336,6 +385,12 @@ function Dossier({ quest, back }: { quest: Quest; back: string }) {
               <p>{quest.twist.reveal}</p>
             </div>
           )}
+          {(quest.things ?? []).map((t) => (
+            <p key={t.key} className="qb-faction">
+              {THING_LABEL[t.key] ?? 'Вещь'}: {t.name}
+              {t.note ? ` — ${t.note}` : ''}
+            </p>
+          ))}
           <p className="qb-faction">
             Противники: {quest.faction.label}
             {quest.faction.name ? ` — «${quest.faction.name}»` : ''}

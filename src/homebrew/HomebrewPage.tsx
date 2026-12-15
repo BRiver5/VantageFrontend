@@ -46,6 +46,7 @@ type Status = 'all' | 'draft' | 'pub'
 const KINDS: { id: HomebrewKind; label: string }[] = [
   { id: 'setting', label: 'Миры' },
   { id: 'book', label: 'Приключения' },
+  { id: 'quest', label: 'Задания' },
   { id: 'subclass', label: 'Классы' },
   { id: 'race', label: 'Народы' },
   { id: 'creature', label: 'Бестиарий' },

@@ -4,6 +4,7 @@
 import { getAccessToken } from '../auth/token'
 import { request } from './http'
 import type { SetItem } from './namegen'
+import type { Quest } from './quests'
 
 /* ---------- избранное ---------- */
 
@@ -78,7 +79,7 @@ export const copyCollection = (id: string) => request<FavoriteCollection>(`/coll
 
 /* ---------- свой контент ---------- */
 
-export type HomebrewKind = 'creature' | 'spell' | 'item' | 'race' | 'subclass' | 'feat' | 'background' | 'book' | 'setting'
+export type HomebrewKind = 'creature' | 'spell' | 'item' | 'race' | 'subclass' | 'feat' | 'background' | 'book' | 'setting' | 'quest'
 /** Виды, которые выбираются в конструкторе героя */
 export type HomebrewCharacterKind = 'race' | 'subclass' | 'feat' | 'background'
 /** private — только автор; link — по ссылке; public — опубликовано: профиль автора, лента «Сообщество», главная */
@@ -369,6 +370,22 @@ export interface HomebrewDataByKind {
   background: HomebrewBackgroundData
   book: HomebrewBookData
   setting: HomebrewSettingData
+  quest: HomebrewQuestData
+}
+
+/** Задание с доски: параметры и снимок досье. Мастер правит название и заметки (description). */
+export interface HomebrewQuestData {
+  name: string
+  description?: string | null
+  image?: string | null
+  seed: number
+  trope: string
+  trope_label?: string
+  level: number
+  size: number
+  theme?: string
+  edition: '2014' | '2024'
+  quest: Quest
 }
 
 interface HomebrewBase {

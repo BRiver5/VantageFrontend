@@ -21,6 +21,7 @@ import {
   type HomebrewDataByKind,
   type HomebrewFeatData,
   type HomebrewItemData,
+  type HomebrewQuestData,
   type HomebrewKind,
   type HomebrewRaceData,
   type HomebrewSettingData,
@@ -71,6 +72,7 @@ const NAME_HINT: Record<HomebrewKind, string> = {
   background: 'Лесничий',
   book: 'Тени Невервинтера',
   setting: 'Осколки Аэрона',
+  quest: 'Пропавшая дочь мельника',
 }
 
 const timeFmt = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' })
@@ -205,7 +207,7 @@ export default function HomebrewEditPage() {
     if (h) navigate(`/homebrew/${h.id}`)
   }
 
-  const big = kind === 'book' || kind === 'setting'
+  const big = kind === 'book' || kind === 'setting' || kind === 'quest'
   const Icon = kind ? KIND_ICON[kind] : null
   // превью: та же отрисовка, что на странице записи
   const previewItem = data && kind ? ({ ...(saved ?? blankRecord(kind)), kind, name: data.name || KIND_LABEL[kind].new, data: tidy(kind, data as never) } as Homebrew) : null
@@ -274,6 +276,7 @@ export default function HomebrewEditPage() {
             {kind === 'feat' && <FeatForm d={data as HomebrewFeatData} set={set} />}
             {kind === 'background' && <BackgroundForm d={data as HomebrewBackgroundData} set={set} />}
             {kind === 'book' && <BookEditor d={data as HomebrewBookData} set={set} />}
+            {kind === 'quest' && <QuestForm d={data as HomebrewQuestData} set={set} />}
           </div>
           {!big && previewItem && (
             <aside className="hb-edit-preview" aria-label="Превью">
@@ -315,6 +318,21 @@ function SaveStatus({ status, savedAt, onRetry }: { status: Status; savedAt: Dat
     <span className="hb-save is-saved" role="status">
       <Check aria-hidden="true" /> Сохранено{savedAt ? ` · ${timeFmt.format(savedAt)}` : ''}
     </span>
+  )
+}
+
+/* ---------- задание ---------- */
+
+/** Задание собрано на доске и хранится снимком: правятся название и заметки мастера */
+function QuestForm({ d, set }: { d: HomebrewQuestData; set: Setter<HomebrewQuestData> }) {
+  const meta = [d.trope_label, `уровень ${d.level}`, `героев: ${d.size}`].filter(Boolean).join(' · ')
+  return (
+    <div className="hb-form">
+      <Box title="Заметки мастера" wide>
+        <Area label="Что поменять, кого вплести, чем закончилось у вашего стола" value={d.description ?? ''} onChange={(description) => set({ description })} rows={10} />
+      </Box>
+      <p className="it-note">{meta}. Сюжет, люди и бои сохранены такими, какими их собрала доска.</p>
+    </div>
   )
 }
 

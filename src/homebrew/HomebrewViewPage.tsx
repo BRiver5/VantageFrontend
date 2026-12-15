@@ -197,6 +197,7 @@ function RecordPage({ h, source, frame }: { h: Homebrew; source: unknown; frame:
       )
     case 'book':
     case 'setting':
+    case 'quest':
       return (
         <CatalogFrame className={`hb-view hv-own is-${h.kind}`} frame={frame}>
           {h.kind === 'setting' && h.data.image && <Img className="hv-banner" src={h.data.image} alt="" />}
