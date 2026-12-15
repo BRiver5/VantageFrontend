@@ -52,19 +52,20 @@ export function bookNewIds(book: Book, key: BookContentKey): string[] | null | u
   return book[BOOK_NEW_FIELDS[key]] as string[] | null | undefined
 }
 
-/** Записи раздела книги: из полей book или из /contents (существа) */
+/**
+ * Записи раздела книги: списки нововведений книги (new_spells…) ВМЕСТЕ с тем, что нашёл /contents
+ * по источнику записи. У импортированных книг (WOW с next.dnd.su) списки new_* пустые, хотя
+ * заклинания, черты и предметы ссылаются на книгу, — иначе сота показывала бы только существ.
+ */
 export function bookSectionEntries(
   book: Book,
   key: ContentSectionKey,
   contents: BookContents | null,
 ): { ids: string[]; count: number } {
-  if (key === 'creatures') {
-    const list = contents?.creatures ?? []
-    const ids = list.map((e) => String(e.id))
-    return { ids, count: ids.length }
-  }
-  const raw = bookNewIds(book, key) ?? []
-  return { ids: [...raw], count: raw.length }
+  const own = key === 'creatures' ? [] : (bookNewIds(book, key) ?? [])
+  const found = (contents?.[key] ?? []).map((e) => String(e.id))
+  const ids = [...new Set([...own.map(String), ...found])]
+  return { ids, count: ids.length }
 }
 
 export function scrollToTomeSection(sectionKey: string) {
