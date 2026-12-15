@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { EyeOff } from 'lucide-react'
+import { Check, Dices, Download, EyeOff, Link2, Pencil, Star, StarOff } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import {
   ACCESS_NOT_SAVED,
@@ -77,6 +77,19 @@ export function DiceTab({ dice, isMe, nickname, name }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- снимаем по составу «без снимка», а не по каждому обновлению списка
   }, [missing])
 
+  // «Скопировать ссылку» на миг сменяется на «Скопировано» прямо на кнопке — сообщение внизу вкладки не видно
+  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const copyLink = (id: string) => {
+    const url = `${location.origin}/dice?design=${id}`
+    navigator.clipboard.writeText(url).then(
+      () => {
+        setCopiedId(id)
+        setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 2000)
+      },
+      () => say(url),
+    )
+  }
+
   const say = (text: string) => {
     setNote(text)
     setTimeout(() => setNote((n) => (n === text ? null : n)), 4000)
@@ -134,22 +147,43 @@ export function DiceTab({ dice, isMe, nickname, name }: Props) {
             {isActive && <span className="pf-materials-title">{isMe ? 'Сейчас бросаю' : 'Сейчас бросает'}</span>}
             <b className="pf-dw-name">{cur?.name ?? dice.shown?.name ?? '…'}</b>
             {cur && (
-              <span className="dk-acts">
+              <span className="dk-acts dk-acts--btns">
                 {isMe && !isActive && (
-                  <button type="button" onClick={() => void updateMe({ preferences: { dice: { design_id: cur.id } } })}>
-                    Бросать этим
+                  <button type="button" className="is-primary" onClick={() => void updateMe({ preferences: { dice: { design_id: cur.id } } })}>
+                    <Dices aria-hidden="true" /> Бросать этим
                   </button>
                 )}
-                {isMe && !cur.origin && <Link to={`/dice?design=${cur.id}`}>Править</Link>}
-                {!isMe && cur.copyable && <Link to={`/dice?design=${cur.id}`}>Открыть копию в редакторе</Link>}
-                {/* набор с сайта файлом не уносится — его выдают на странице класса */}
+                {isMe && !cur.origin && (
+                  <Link to={`/dice?design=${cur.id}`} className={isActive ? 'is-primary' : undefined}>
+                    <Pencil aria-hidden="true" /> Править
+                  </Link>
+                )}
+                {!isMe && cur.copyable && (
+                  <Link to={`/dice?design=${cur.id}`} className="is-primary">
+                    <Pencil aria-hidden="true" /> Открыть копию в редакторе
+                  </Link>
+                )}
+                {/* набор с сайта по ссылке не открывается и файлом не уносится — его выдают на странице класса */}
+                {!cur.origin && (
+                  <button
+                    type="button"
+                    className={copiedId === cur.id ? 'is-done' : undefined}
+                    disabled={cur.visibility === 'private'}
+                    title={cur.visibility === 'private' ? 'Набор видите только вы — откройте доступ «По ссылке» или «Все»' : undefined}
+                    onClick={() => copyLink(cur.id)}
+                  >
+                    {copiedId === cur.id ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
+                    {copiedId === cur.id ? 'Скопировано' : 'Скопировать ссылку'}
+                  </button>
+                )}
                 {(isMe ? !cur.origin : cur.copyable) && (
                   <button type="button" onClick={() => void downloadDce(cur.data, author)}>
-                    Скачать .dce
+                    <Download aria-hidden="true" /> Скачать .dce
                   </button>
                 )}
                 {isMe && cur.visibility === 'public' && (onShowcase || showcase.length < SHOWCASE_MAX) && (
                   <button type="button" onClick={() => setShowcase(onShowcase ? showcase.filter((r) => r !== cur) : [...showcase, cur])}>
+                    {onShowcase ? <StarOff aria-hidden="true" /> : <Star aria-hidden="true" />}
                     {onShowcase ? 'Убрать с витрины' : 'На витрину'}
                   </button>
                 )}
