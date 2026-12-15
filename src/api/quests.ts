@@ -62,6 +62,7 @@ export interface QuestNotice {
   client: QuestClient | null
   reward: QuestReward
   deadline: string
+  paper?: Paper | null
 }
 
 export interface StatblockRef {
@@ -88,6 +89,8 @@ export interface QuestPerson {
   voice?: string
   statblock: StatblockRef | null
   scenes: string[]
+  /** подозреваемый в детективе: тайна заменена тайной расследования */
+  suspect?: boolean
 }
 
 /** Предмет сюжета: груз, который везут, или вещь, которую крадут */
@@ -133,12 +136,115 @@ export interface QuestFight {
   creatures: FightCreature[]
 }
 
+export type PuzzleFamily = 'cipher' | 'logic' | 'riddle'
+export type PuzzleDifficulty = 'easy' | 'medium' | 'hard'
+
+/** Раздатка для игроков: что именно положить на стол */
+export type PuzzleHandout =
+  | { type: 'text'; text: string; note: string }
+  | { type: 'lines'; lines: string[]; note: string }
+  | { type: 'poem'; lines: string[]; note: string }
+  | { type: 'runes'; font: string; text: string; known: [string, string][]; note: string }
+  | { type: 'lock'; items: string[]; lines: string[]; note: string }
+  | { type: 'logic'; people: string[]; rooms: string[]; items: string[]; lines: string[]; note: string }
+  | { type: 'riddle'; text: string; note: string }
+
+/** Шифр или головоломка: раздатка, ключ, ответ, ход решения и три подсказки */
+export interface Puzzle {
+  id: string
+  kind: string
+  kind_label: string
+  family: PuzzleFamily
+  about: string
+  difficulty: PuzzleDifficulty
+  difficulty_label: string
+  dc: number
+  title: string
+  handout: PuzzleHandout
+  key: string
+  solution: string
+  steps: string
+  hints: string[]
+  check: string
+  fail?: string
+  /** где героям найти раздатку — в квесте */
+  found?: string
+  table?: [string, string][]
+  grid?: string[][]
+  source?: { title: string; lines: string[] }
+  answer?: { who: string; room: string; item: string }[]
+  culprit?: string
+  seed?: number
+}
+
+export interface PuzzleKind {
+  id: string
+  label: string
+  family: PuzzleFamily
+  difficulty: PuzzleDifficulty
+  about: string
+}
+
+export interface SceneCheck {
+  skill: string
+  dc: number
+  text: string
+}
+
+export type ClueKind = 'physical' | 'document' | 'testimony' | 'puzzle' | 'herring'
+
+export interface Clue {
+  text: string
+  kind: ClueKind
+  kind_label: string
+  site: string
+  scene: string | null
+  check?: string
+  /** на какой вывод указывает: «Кто», «Как», «Почему» — или имя того, на кого ложный след */
+  points?: string
+}
+
+export interface Suspect {
+  key: string
+  name: string
+  title: string
+  mark: string
+  claim: string
+  claim_room: string
+  true_room: string
+  lies: boolean
+  culprit: boolean
+  secret: string
+  truth: string
+}
+
+/** Детектив: виновный, три вывода с уликами, ложные следы и ночь преступления */
+export interface Investigation {
+  culprit: string
+  culprit_name: string
+  room: string
+  room_in: string
+  motive: { label: string; text: string }
+  method: { label: string }
+  suspects: Suspect[]
+  conclusions: { label: string; answer: string; clues: Clue[] }[]
+  herrings: { suspect: string; name: string; text: string; truth: string; site: string; scene: string | null }[]
+  night: { time: string; text: string }[]
+}
+
 export interface TimelineScene {
   id: string
   kind: SceneKind
   title: string
   at: string
   text: string
+  /** врезка для чтения вслух */
+  read?: string
+  /** заметка мастеру */
+  gm?: string
+  checks?: SceneCheck[]
+  puzzle?: Puzzle | null
+  clues?: Clue[]
   people: string[]
   fight: boolean
   twist: boolean
@@ -188,7 +294,12 @@ export interface Quest {
   things: QuestThing[]
   fights: QuestFight[]
   timeline: { start: string; scenes: TimelineScene[]; edges: TimelineEdge[]; endings: TimelineEnding[] }
+  investigation?: Investigation | null
+  /** вид листка на доске */
+  paper?: Paper | null
 }
+
+export type Paper = 'parchment' | 'wanted' | 'letter' | 'decree' | 'scrap'
 
 export interface QuestBoard {
   seed: number
@@ -210,3 +321,8 @@ export interface QuestParams {
 export const getQuestBoard = (p: QuestParams & { seed?: number }) => request<QuestBoard>('/quests/board', { method: 'POST', body: p })
 
 export const getQuest = (p: QuestParams & { seed: number; trope: string }) => request<Quest>('/quests/quest', { method: 'POST', body: p })
+
+export const getPuzzleKinds = () => request<{ kinds: PuzzleKind[]; scripts: { id: string; font: string; label: string }[] }>('/quests/puzzles')
+
+export const getPuzzle = (p: { kind: string; seed?: number; difficulty?: PuzzleDifficulty; message?: string; script?: string }) =>
+  request<Puzzle>('/quests/puzzle', { method: 'POST', body: p })

@@ -45,6 +45,7 @@ import EncounterPage from './tools/EncounterPage'
 import EncounterGuidePage from './tools/EncounterGuidePage'
 import GeneratorsPage from './tools/GeneratorsPage'
 import QuestBoardPage from './tools/quests/QuestBoardPage'
+import PuzzlesPage from './tools/quests/PuzzlesPage'
 import FavoritesPage from './favorites/FavoritesPage'
 import CollectionPage from './favorites/CollectionPage'
 import { FavoritesSync } from './favorites/FavoriteStar'
@@ -129,6 +130,7 @@ export default function App() {
               <Route path="/tools/generators/:genId" element={<GeneratorsPage />} />
               <Route path="/tools/quests" element={<QuestBoardPage />} />
               <Route path="/tools/quests/:questId" element={<QuestBoardPage />} />
+              <Route path="/tools/puzzles" element={<PuzzlesPage />} />
               <Route path="/favorites" element={<FavoritesPage />} />
               <Route path="/collections/:id" element={<CollectionPage />} />
               <Route path="/feed" element={<FeedPage />} />

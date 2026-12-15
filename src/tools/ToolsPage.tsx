@@ -1,6 +1,6 @@
 /** Инструменты мастера: один пункт меню, отсюда — трекер, сложность боя, генераторы, свой контент */
 import { Link } from 'react-router-dom'
-import { Dices, FlaskConical, Gauge, ListOrdered, ScrollText } from 'lucide-react'
+import { Dices, FlaskConical, Gauge, KeyRound, ListOrdered, ScrollText } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { ArchFrame } from '../ui/Ornate'
@@ -28,6 +28,13 @@ const TOOLS: { to: string; title: string; text: string; icon: LucideIcon; tone: 
     text: 'Квесты для партии: заказчик, люди, места, бои, награда и развилки сюжета',
     icon: ScrollText,
     tone: '214 170 120',
+  },
+  {
+    to: '/tools/puzzles',
+    title: 'Шифры и головоломки',
+    text: 'Шифровки, рунные замки, загадки и сетки алиби — раздатка, подсказки и решение',
+    icon: KeyRound,
+    tone: '120 190 210',
   },
   { to: '/homebrew', title: 'Мастерская', text: 'Свои монстры, предметы, книги и миры', icon: FlaskConical, tone: '147 207 140' },
 ]

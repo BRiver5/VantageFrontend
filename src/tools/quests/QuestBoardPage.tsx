@@ -16,6 +16,8 @@ import { useAuth } from '../../auth/AuthContext'
 import { createHomebrew } from '../../api/userContent'
 import { KIND_LABEL, Timeline } from './Timeline'
 import { DifficultyBar, FightCard, PersonCard, PlaceCard, RewardCards, ratingOf } from './DossierParts'
+import { PuzzleCard, Handout } from './Puzzle'
+import { ClueList, InvestigationSection } from './Investigation'
 
 const HUB = '/tools/quests'
 const PARTY_KEY = 'vantage.quests.party'
@@ -62,6 +64,8 @@ function useThemes(): Theme[] {
   }, [])
   return themes
 }
+
+const PINS = ['pin', 'nail', 'two', 'pin', 'tack'] as const
 
 /** Наклон листка — от зерна: на той же доске листки висят так же */
 const tilt = (seed: number) => (((seed % 7) - 3) * 0.6).toFixed(2)
@@ -219,32 +223,50 @@ function Stepper({ label, value, min, max, onChange }: { label: string; value: n
 }
 
 /** Листок объявления: что видят игроки */
-function Notice({ n }: { n: Pick<QuestNotice, 'id' | 'seed' | 'title' | 'body' | 'goal' | 'reward' | 'deadline' | 'client'> }) {
+function Notice({ n }: { n: Pick<QuestNotice, 'id' | 'seed' | 'title' | 'body' | 'goal' | 'reward' | 'deadline' | 'client' | 'paper'> }) {
+  const paper = n.paper ?? 'parchment'
+  // крепление и пятна — от зерна: тот же листок висит так же
+  const pin = PINS[n.seed % PINS.length]
+  const style = {
+    '--tilt': `${tilt(n.seed)}deg`,
+    '--stain-x': `${15 + (n.seed % 61)}%`,
+    '--stain-y': `${20 + ((n.seed >> 3) % 55)}%`,
+    viewTransitionName: vtName(n.id),
+  } as CSSProperties
   return (
-    <article className="qb-note" style={{ '--tilt': `${tilt(n.seed)}deg`, viewTransitionName: vtName(n.id) } as CSSProperties}>
-      <span className="qb-pin" aria-hidden="true" />
-      <h2 className="qb-note-title">{n.title}</h2>
-      <p className="qb-note-body">{n.body}</p>
-      <dl className="qb-note-terms">
-        <div>
-          <dt>Задача</dt>
-          <dd>{n.goal}</dd>
-        </div>
-        <div>
-          <dt>Награда</dt>
-          <dd>{n.reward.text}</dd>
-        </div>
-        <div>
-          <dt>Срок</dt>
-          <dd>{n.deadline}</dd>
-        </div>
-      </dl>
-      {n.client && (
-        <p className="qb-note-sign">
-          {n.client.name}, {n.client.title}
-        </p>
-      )}
-    </article>
+    <div className="qb-note-shadow">
+      <article className={`qb-note is-${paper} pin-${pin}`} style={style}>
+        <span className="qb-pin" aria-hidden="true" />
+        {(pin === 'two' || paper === 'decree') && <span className="qb-pin is-second" aria-hidden="true" />}
+        {paper === 'wanted' && <p className="qb-note-kicker">Награда</p>}
+        <h2 className="qb-note-title">{n.title}</h2>
+        <p className="qb-note-body">{n.body}</p>
+        <dl className="qb-note-terms">
+          <div>
+            <dt>Задача</dt>
+            <dd>{n.goal}</dd>
+          </div>
+          <div>
+            <dt>Награда</dt>
+            <dd>{n.reward.text}</dd>
+          </div>
+          <div>
+            <dt>Срок</dt>
+            <dd>{n.deadline}</dd>
+          </div>
+        </dl>
+        {n.client && (
+          <p className="qb-note-sign">
+            {n.client.name}, {n.client.title}
+          </p>
+        )}
+        {(paper === 'letter' || paper === 'decree') && n.client && (
+          <span className={paper === 'letter' ? 'qb-seal' : 'qb-stamp'} aria-hidden="true">
+            {n.client.name.slice(0, 1)}
+          </span>
+        )}
+      </article>
+    </div>
   )
 }
 
@@ -320,7 +342,13 @@ export function Dossier({ quest, back, backLabel = 'Доска', saved = false }
       setSaving(false)
     }
   }
-  const notice: QuestNotice = { ...quest, ...quest.notice }
+  const notice: QuestNotice = { ...quest, ...quest.notice, paper: quest.paper }
+  const puzzles = quest.timeline.scenes.filter((s) => s.puzzle)
+  // улика или головоломка ведёт к сцене: выбрать её в хронологии и прокрутить к ней
+  const showScene = (id: string) => {
+    setSelected(id)
+    document.getElementById('qb-timeline')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   const sceneOf = useMemo(() => new Map(quest.timeline.scenes.map((s) => [s.id, s])), [quest])
   const meta = [
     quest.trope_label,
@@ -392,13 +420,28 @@ export function Dossier({ quest, back, backLabel = 'Доска', saved = false }
         </div>
       </div>
 
-      <section className="qb-section qb-section-tl">
+      <section className="qb-section qb-section-tl" id="qb-timeline">
         <h2 className="qb-h">Хронология</h2>
         <div className="qb-tl-grid">
           <Timeline quest={quest} selected={selected} onSelect={setSelected} />
           <NodeDetail quest={quest} id={selected} onSelect={setSelected} />
         </div>
       </section>
+
+      {quest.investigation && <InvestigationSection quest={quest} inv={quest.investigation} onScene={showScene} />}
+
+      {puzzles.length > 0 && (
+        <section className="qb-section">
+          <h2 className="qb-h">Головоломки</h2>
+          <ul className="qb-cards is-wide">
+            {puzzles.map((s) => (
+              <li key={s.id}>
+                <PuzzleCard p={s.puzzle!} where={s.title} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="qb-section">
         <h2 className="qb-h">Люди</h2>
@@ -462,7 +505,9 @@ function NodeDetail({ quest, id, onSelect }: { quest: Quest; id: string; onSelec
           {place.kind === 'place' && place.what ? <span> — {place.what}</span> : null}
         </p>
       )}
+      {scene?.read && <blockquote className="qb-read">{scene.read}</blockquote>}
       <p className="qb-node-text">{scene ? scene.text : ending?.text}</p>
+      {scene?.gm && <p className="qb-gm-tip">{scene.gm}</p>}
       {ending?.then && (
         <p className="qb-then">
           <b>Что дальше.</b> {ending.then}
@@ -480,6 +525,33 @@ function NodeDetail({ quest, id, onSelect }: { quest: Quest; id: string; onSelec
               </li>
             ))}
           </ul>
+        </div>
+      )}
+      {scene?.checks && scene.checks.length > 0 && (
+        <div className="qb-node-block">
+          <h4>Проверки</h4>
+          <ul className="qb-checks">
+            {scene.checks.map((c, i) => (
+              <li key={i}>
+                <b>
+                  {c.skill}, Сл {c.dc}
+                </b>
+                {c.text && <span>{c.text}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {scene?.clues && scene.clues.length > 0 && (
+        <div className="qb-node-block">
+          <h4>Улики здесь</h4>
+          <ClueList clues={scene.clues} />
+        </div>
+      )}
+      {scene?.puzzle && (
+        <div className="qb-node-block">
+          <h4>Головоломка</h4>
+          <PuzzleCard key={scene.id} p={scene.puzzle} compact />
         </div>
       )}
       {fight && (
@@ -532,6 +604,9 @@ function PrintScenes({ quest }: { quest: Quest }) {
         {quest.timeline.scenes.map((s) => (
           <li key={s.id}>
             <b>{s.title}</b> — {s.text}
+            {s.read && <blockquote className="qb-read">{s.read}</blockquote>}
+            {s.checks && s.checks.length > 0 && <p>{s.checks.map((c) => `${c.skill}, Сл ${c.dc}${c.text ? ` — ${c.text}` : ''}`).join('; ')}</p>}
+            {s.clues && s.clues.length > 0 && <ClueList clues={s.clues} />}
             <ul>
               {quest.timeline.edges
                 .filter((e) => e.from === s.id)
@@ -544,6 +619,15 @@ function PrintScenes({ quest }: { quest: Quest }) {
           </li>
         ))}
       </ol>
+      {quest.timeline.scenes.some((s) => s.puzzle) && (
+        <div className="qb-print-handouts">
+          {quest.timeline.scenes
+            .filter((s) => s.puzzle)
+            .map((s) => (
+              <Handout key={s.id} h={s.puzzle!.handout} title={`${s.puzzle!.title} · раздатка`} />
+            ))}
+        </div>
+      )}
       <h2 className="qb-h">Финалы</h2>
       <ul>
         {quest.timeline.endings.map((e) => (
