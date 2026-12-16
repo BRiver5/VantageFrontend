@@ -1,4 +1,5 @@
 import { characterPayload, type Character, type CharacterCopyInput } from '../types/character'
+import { downloadBlob } from '../lib/download'
 
 /**
  * Файл-резервная копия героя: выбор игрока и способности с ответами на выборы (abilities[].choices).
@@ -42,10 +43,5 @@ export function parseCharacterBackup(text: string): CharacterCopyInput {
 
 /** Скачать копию в браузере */
 export function downloadCharacterBackup(c: Character): void {
-  const url = URL.createObjectURL(new Blob([characterBackup(c)], { type: 'application/json' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = backupFileName(c)
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  downloadBlob(new Blob([characterBackup(c)], { type: 'application/json' }), backupFileName(c))
 }

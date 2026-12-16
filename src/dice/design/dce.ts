@@ -20,6 +20,7 @@
  */
 import { sanitizeDesign } from './sanitize'
 import type { DiceDesign } from './types'
+import { downloadBlob } from '../../lib/download'
 
 export const DCE_EXT = '.dce'
 export const DCE_MIME = 'application/x-vantage-dice'
@@ -137,15 +138,7 @@ export function dceFileName(name: string): string {
 
 /** Скачать набор файлом */
 export async function downloadDce(design: DiceDesign, author?: DceAuthor | null) {
-  const blob = await encodeDce(design, author)
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = dceFileName(design.name)
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  downloadBlob(await encodeDce(design, author), dceFileName(design.name))
 }
 
 /** Выбрать файл .dce через системный диалог */

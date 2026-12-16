@@ -15,6 +15,7 @@ import { FavoriteStar } from './FavoriteStar'
 import { favoriteKind } from './kinds'
 import { moveCollection, patchCollection, removeCollection, toggleInCollection, useFavorites, type Favorite, type FavoriteCollection } from './store'
 import { writeJson, readStringList } from '../lib/storage'
+import { copyText } from '../lib/clipboard'
 
 const OPEN_KEY = 'vantage.favorites.open'
 function readOpen(): string[] {
@@ -159,13 +160,10 @@ function CollectionBar({ col, cols, onPick }: { col: FavoriteCollection; cols: F
     setEditing(false)
   }
   const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(collectionUrl(col.id))
+    if (await copyText(collectionUrl(col.id))) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
-    } catch {
-      window.prompt('Ссылка на подборку', collectionUrl(col.id))
-    }
+    } else window.prompt('Ссылка на подборку', collectionUrl(col.id))
   }
   const remove = () => {
     const inner = countDescendants(cols, col.id)

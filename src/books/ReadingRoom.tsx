@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext'
 import { Img } from '../media'
 import { loadPosition } from '../reader/readerPrefs'
 import { Lightbox } from '../ui/Lightbox'
+import { downloadUrl } from '../lib/download'
 
 const ADMIN_URL = import.meta.env.VITE_ADMIN_URL?.replace(/\/$/, '')
 
@@ -37,13 +38,7 @@ function useDownload(bookId: string) {
     setError(null)
     try {
       const links = await getBookPdfLinks(bookId)
-      const a = document.createElement('a')
-      a.href = resolvePdfUrl(links.download_url)
-      a.download = links.filename
-      a.rel = 'noopener'
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
+      downloadUrl(resolvePdfUrl(links.download_url), links.filename)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {

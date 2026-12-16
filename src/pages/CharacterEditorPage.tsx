@@ -63,6 +63,7 @@ import type { InventoryItemInstance, SheetView } from '../types/character'
 import { EFFECTS } from '../rules/codes'
 import type { CharacterVisibility } from '../types/auth'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { copyText } from '../lib/clipboard'
 
 /** Сколько держится тост «Сделано · Отменить» */
 const TOAST_MS = 7000
@@ -471,11 +472,7 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
   const shared = character.visibility !== 'private'
   const copyLink = async () => {
     const url = `${location.origin}/characters/${character.id}`
-    try {
-      await navigator.clipboard.writeText(url)
-    } catch {
-      prompt('Ссылка на лист', url)
-    }
+    if (!(await copyText(url))) prompt('Ссылка на лист', url)
     setLinkCopied(true)
     setTimeout(() => setLinkCopied(false), 1800)
   }

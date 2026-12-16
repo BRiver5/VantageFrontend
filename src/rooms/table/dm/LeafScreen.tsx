@@ -21,6 +21,7 @@ import { Panel } from '../Panel'
 import { COVER, DAMAGE_TIERS, DCS, OBJECT_AC, OBJECT_HP, SEVERITY, actionsOf, miscOf, tierOf, travelOf, type Row } from './screenRules'
 import { useDelayedEffect } from '../../../hooks/useDelayedEffect'
 import { readString, writeString } from '../../../lib/storage'
+import { copyText } from '../../../lib/clipboard'
 
 const EDITION_KEY = 'vantage-screen-edition'
 
@@ -377,7 +378,7 @@ function Names() {
     setQ('')
   }
   const copy = (text: string) => {
-    void navigator.clipboard?.writeText(text).catch(() => undefined)
+    void copyText(text)
     setCopied(text)
     window.setTimeout(() => setCopied((c) => (c === text ? null : c)), 1200)
   }

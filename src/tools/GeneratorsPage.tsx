@@ -77,7 +77,6 @@ import {
   ShortNote,
   clearSaved,
   removeSaved,
-  useCopy,
   useLatest,
   useNameRoll,
   useRollHotkeys,
@@ -89,6 +88,7 @@ import { GoodsList } from './generators/GoodsList'
 import type { LengthChoice } from '../api/namegen'
 import { useDismiss } from '../input/useDismiss'
 import { readString, removeKey, writeJson, writeString, readStringList } from '../lib/storage'
+import { useCopy } from '../hooks/useCopy'
 
 type Preset = SetMeta & { icon: LucideIcon }
 

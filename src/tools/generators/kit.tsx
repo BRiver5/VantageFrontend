@@ -5,8 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { BookmarkCheck, BookmarkPlus, History, Pin, Sparkles, X } from 'lucide-react'
 import { generateNames, type GenderChoice, type Generated, type LengthChoice } from '../../api/namegen'
-import { useDelayedEffect } from '../../hooks/useDelayedEffect'
-import { readString, writeJson, readJson, removeKey, writeString } from '../../lib/storage'
+import { readJson, readString, removeKey, writeJson, writeString } from '../../lib/storage'
 
 /** Сколько вариантов за бросок: десять — помещаются на экран без прокрутки */
 export const BATCH_SIZE = 10
@@ -38,38 +37,6 @@ export function useLatest() {
 
 export function pushHistory<T>(list: T[], item: T): T[] {
   return [item, ...list].slice(0, HISTORY_SIZE)
-}
-
-async function writeClipboard(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    // старые браузеры / http: через временное поле
-    const ta = document.createElement('textarea')
-    ta.value = text
-    ta.style.position = 'fixed'
-    ta.style.opacity = '0'
-    document.body.appendChild(ta)
-    ta.select()
-    const ok = document.execCommand('copy')
-    ta.remove()
-    return ok
-  }
-}
-
-/** Копирование с коротким «Скопировано» */
-export function useCopy() {
-  const [copied, setCopied] = useState<string | null>(null)
-  useDelayedEffect(1500, [copied], () => {
-    if (copied) setCopied(null)
-  })
-  const copy = (text: string, label = 'Скопировано') => {
-    void writeClipboard(text).then((ok) => setCopied(ok ? label : 'Не удалось скопировать'))
-  }
-  /** Показать своё сообщение в той же строке */
-  const say = (text: string) => setCopied(text)
-  return { copied, copy, say }
 }
 
 export function CopiedNote({ text }: { text: string | null }) {

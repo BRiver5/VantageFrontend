@@ -454,14 +454,3 @@ export async function toPdf({ canvases, widthPt, heightPt }: Rendered, title: st
   put(`trailer\n<< /Size ${count + 1} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${xref}\n%%EOF\n`)
   return new Blob(parts as BlobPart[], { type: 'application/pdf' })
 }
-
-export function download(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 4000)
-}

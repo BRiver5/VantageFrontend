@@ -22,6 +22,7 @@ import { needsPortrait } from '../dice/design/portraitUrl'
 import SetPortrait from '../dice/design/SetPortrait'
 import AccessRows from '../dice/design/AccessRows'
 import { hasDie, type ProfileDiceState } from './ProfileDice'
+import { copyText } from '../lib/clipboard'
 
 export const SHOWCASE_MAX = 5
 
@@ -81,13 +82,11 @@ export function DiceTab({ dice, isMe, nickname, name }: Props) {
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const copyLink = (id: string) => {
     const url = `${location.origin}/dice?design=${id}`
-    navigator.clipboard.writeText(url).then(
-      () => {
-        setCopiedId(id)
-        setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 2000)
-      },
-      () => say(url),
-    )
+    void copyText(url).then((ok) => {
+      if (!ok) return say(url)
+      setCopiedId(id)
+      setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 2000)
+    })
   }
 
   const say = (text: string) => {

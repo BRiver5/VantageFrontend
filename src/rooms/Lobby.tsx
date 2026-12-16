@@ -11,10 +11,11 @@ import { useAuth } from '../auth/AuthContext'
 import { useRoom } from './RoomProvider'
 import { approveMember, deleteRoom, kickMember, leaveRoom, partyRest, patchRoom, rejectMember, rotateInvite, setMemberRole, setRoomStatus } from './roomsApi'
 import { ASSIGNABLE_ROLES, ROLE_HINT, ROLE_LABEL } from './perms/permissions'
-import { Field, MEMBER_STATUS_RU, ROLE_RU, RoomAvatar, copyText, inviteLink } from './ui'
+import { Field, MEMBER_STATUS_RU, ROLE_RU, RoomAvatar, inviteLink } from './ui'
 import { statusRu } from './applyEvent'
 import type { CharacterCard, RoomMemberView, RoomRole, RoomStatus } from '../types/rooms'
 import { Img } from '../media'
+import { copyText } from '../lib/clipboard'
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Ошибка сервера')
 

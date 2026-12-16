@@ -4,8 +4,9 @@ import { ChevronLeft, ChevronRight, Download, FileImage, Loader2 } from 'lucide-
 import { FONTS, fontChars, SCRIPT_FONTS, type FontId, type ScriptId } from './fonts'
 import { ScriptText } from './ScriptText'
 import { forFont } from './scripts'
-import { download, ensureFonts, EXPORT_WIDTH, INKS, PAPERS, renderLetter, toPdf, type LetterOptions, type Paper } from './letter'
+import { ensureFonts, EXPORT_WIDTH, INKS, PAPERS, renderLetter, toPdf, type LetterOptions, type Paper } from './letter'
 import { canvasBlob } from '../lib/canvas'
+import { downloadBlob } from '../lib/download'
 
 const SAMPLE =
   'Друг мой, пишу тебе из таверны у старого моста.\nВстретимся на рассвете у северных ворот. Возьми верёвку и факелы, и никому ни слова.'
@@ -119,10 +120,10 @@ export function LetterMaker({ script, language }: { script: ScriptId | null; lan
       await ensureFonts(opts.font)
       const r = renderLetter(opts, EXPORT_WIDTH[size])
       if (kind === 'pdf') {
-        download(await toPdf(r, fileName), `${fileName}.pdf`)
+        downloadBlob(await toPdf(r, fileName), `${fileName}.pdf`)
       } else {
         const c = r.canvases[Math.min(page, r.canvases.length - 1)]
-        download(await canvasBlob(c), `${fileName}${r.canvases.length > 1 ? ` (${page + 1})` : ''}.png`)
+        downloadBlob(await canvasBlob(c), `${fileName}${r.canvases.length > 1 ? ` (${page + 1})` : ''}.png`)
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось сохранить письмо')

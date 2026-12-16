@@ -74,6 +74,7 @@ import {
 } from './state'
 import { useDelayedEffect } from '../../hooks/useDelayedEffect'
 import { writeString, readString } from '../../lib/storage'
+import { copyText } from '../../lib/clipboard'
 
 type Panel = 'tool' | 'patterns' | 'numbers' | 'body'
 
@@ -361,10 +362,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
 
   const shareLink = async (rec: DesignRecord) => {
     const url = `${location.origin}/dice?design=${rec.id}`
-    await navigator.clipboard.writeText(url).then(
-      () => flash('Ссылка на набор скопирована'),
-      () => flash(url),
-    )
+    flash((await copyText(url)) ? 'Ссылка на набор скопирована' : url)
   }
   const changeAccess = async (rec: DesignRecord, access: { visibility?: DesignVisibility; copyable?: boolean }) => {
     const next = await setDesignAccess(rec.id, access).catch(() => null)

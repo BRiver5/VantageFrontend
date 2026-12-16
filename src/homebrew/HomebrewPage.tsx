@@ -39,6 +39,7 @@ import { Workbench } from './Workbench'
 import { useDismiss } from '../input/useDismiss'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
 import { writeString, readString } from '../lib/storage'
+import { copyText } from '../lib/clipboard'
 
 export type { CardActions } from './browse'
 
@@ -522,7 +523,7 @@ function MyLibrary({ q, section, status, onToast }: { q: string; section: Sectio
     onLink: async (h) => {
       try {
         if (h.visibility === 'private') replace(await updateHomebrew(h.id, { visibility: 'link' }))
-        await navigator.clipboard?.writeText(homebrewLink(h.id))
+        if (!(await copyText(homebrewLink(h.id)))) return onToast({ text: homebrewLink(h.id) })
         onToast({ text: h.visibility === 'private' ? 'Доступ по ссылке открыт — ссылка скопирована' : 'Ссылка скопирована' })
       } catch (e) {
         onToast({ text: errorText(e) })

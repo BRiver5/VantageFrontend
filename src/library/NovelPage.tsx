@@ -26,6 +26,7 @@ import { bgUrl } from '../media'
 import { loadNovelPosition } from './novelProgress'
 import { novelPath } from './LibraryHub'
 import { ReviewsPanel } from '../reviews/Reviews'
+import { downloadUrl } from '../lib/download'
 
 let settingsPromise: Promise<Setting[]> | null = null
 const loadSettings = () => (settingsPromise ??= getSettings().catch((e: unknown) => ((settingsPromise = null), Promise.reject(e))))
@@ -212,13 +213,7 @@ function NovelReadActions({ world, data, readPath, onChanged }: { world: string;
     setErr(null)
     try {
       const links = await getEpubLinks(world, book.id)
-      const a = document.createElement('a')
-      a.href = resolvePdfUrl(links.download_url)
-      a.download = links.filename
-      a.rel = 'noopener'
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
+      downloadUrl(resolvePdfUrl(links.download_url), links.filename)
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e))
     } finally {

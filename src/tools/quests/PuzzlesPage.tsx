@@ -7,8 +7,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Check, Dices, Link2, Loader2, Printer } from 'lucide-react'
 import { getPuzzle, getPuzzleKinds, type Puzzle, type PuzzleDifficulty, type PuzzleFamily, type PuzzleKind } from '../../api/quests'
-import { useCopy } from '../generators/kit'
 import { PuzzleCard } from './Puzzle'
+import { useCopy } from '../../hooks/useCopy'
 
 const FAMILY_LABEL: Record<PuzzleFamily, string> = { cipher: 'Шифры', logic: 'Логика', riddle: 'Загадки' }
 const DIFFS: { id: PuzzleDifficulty; label: string }[] = [

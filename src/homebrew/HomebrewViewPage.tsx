@@ -43,6 +43,7 @@ import { HomebrewBody } from './views'
 import { serverDate } from '../lib/time'
 import { useDismiss } from '../input/useDismiss'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { copyText } from '../lib/clipboard'
 
 const dateFmt = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
 const SOURCE_KINDS = new Set(['race', 'subclass', 'feat', 'background'])
@@ -245,11 +246,7 @@ function RecordAside({ h, onChange }: { h: Homebrew; onChange: (h: Homebrew) => 
     }
   }
   const pub = h.visibility === 'public' && !h.hidden
-  const copyLink = () =>
-    navigator.clipboard?.writeText(homebrewLink(h.id)).then(
-      () => setNotice('Ссылка скопирована'),
-      () => setNotice(homebrewLink(h.id)),
-    )
+  const copyLink = () => void copyText(homebrewLink(h.id)).then((ok) => setNotice(ok ? 'Ссылка скопирована' : homebrewLink(h.id)))
   const remove = () => {
     if (!window.confirm(`Удалить «${h.name}»? Вернуть не получится.`)) return
     void run(async () => {

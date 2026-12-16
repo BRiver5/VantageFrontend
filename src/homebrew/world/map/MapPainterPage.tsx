@@ -64,6 +64,7 @@ import { drawGlyphs } from './glyphs'
 import { drawVectors, hitTest, LABEL_LOOK, LINE_LOOK, MAP_FONTS, simplify, type Pt, type Selection } from './vectors'
 import { PIN_ICONS } from './pinIcons'
 import { canvas2d, canvasBlob } from '../../../lib/canvas'
+import { downloadBlob } from '../../../lib/download'
 
 type BrushTool = Channel | 'sea' | 'smooth'
 type LineTool = HomebrewMapLine['kind']
@@ -1099,12 +1100,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
 
   const download = async () => {
     if (!terrain.current) return
-    const blob = await exportImage('image/png')
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `${(world.data.name || 'Мир').replace(/[\\/:*?"<>|]+/g, ' ').trim()} — карта.png`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+    downloadBlob(await exportImage('image/png'), `${(world.data.name || 'Мир').replace(/[\\/:*?"<>|]+/g, ' ').trim()} — карта.png`)
   }
 
   const leave = (to: string) => {

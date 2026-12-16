@@ -11,6 +11,7 @@ import { useKeybinding } from '../input/useKeybinding'
 import { useFocusTrap } from '../ui/focusTrap'
 import { KIND_LABEL, homebrewLink } from './model'
 import { useDismiss } from '../input/useDismiss'
+import { copyText } from '../lib/clipboard'
 
 const ACCESS: { value: HomebrewVisibility; icon: typeof Lock; label: string; hint: string }[] = [
   { value: 'private', icon: Lock, label: 'Черновик', hint: 'Видите только вы' },
@@ -50,7 +51,7 @@ export function AccessSwitch({
       const next = await updateHomebrew(h.id, { visibility })
       onChange(next)
       if (visibility === 'link') {
-        await navigator.clipboard?.writeText(homebrewLink(h.id)).catch(() => undefined)
+        await copyText(homebrewLink(h.id))
         onNotice?.('Доступ по ссылке открыт — ссылка скопирована')
       } else onNotice?.(h.visibility === 'public' ? 'Снято с публикации — теперь это черновик' : 'Теперь запись видите только вы')
     } catch (e) {
