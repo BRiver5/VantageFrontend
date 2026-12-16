@@ -10,78 +10,40 @@
 .en-tone-3 { --tone: #e8853a; }
 .en-tone-4 { --tone: var(--danger); }
 
-/* ---------- левая колонка ---------- */
+/* ---------- партия и противники: две колонки, у каждой список и под ним добавление ---------- */
 
-.en-side { position: relative; top: auto; max-height: none; overflow: visible; }
-.en-side .it-pane { overflow: visible; }
-.en-side > .it-pane:last-child .it-results { max-height: 50vh; overflow-y: auto; }
+.en-page { display: flex; flex-direction: column; gap: var(--space-4); }
+.en-page > .it-head { margin-bottom: 0; }
+.en-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
+.en-col { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.en-col-title { display: flex; align-items: center; gap: 8px; margin: 0; padding-bottom: 8px; border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.18); color: var(--parchment); font: 600 1.05rem var(--font-body); }
+.en-col-title svg { width: 17px; height: 17px; color: var(--text-muted); }
+.en-col-title small { margin-left: auto; color: var(--text-muted); font-size: 0.9rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 
-.en-side-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: var(--space-3) var(--space-4) 0;
-  color: var(--gold-3);
-  font: 600 0.8rem var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
+/* заголовок прогноза */
+.en-side-title { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--gold-3); font: 600 0.8rem var(--font-display); text-transform: uppercase; letter-spacing: 0.1em; }
 .en-side-title svg { width: 15px; height: 15px; color: var(--accent); }
-.en-side-title small { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; }
-.en-party .en-side-title { padding: 0; }
-.en-party { border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.2); }
-.en-side { padding-top: var(--space-2); }
 
-.en-party-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-/* группа героев: «героев» и «уровень» подписаны над счётчиками, всё в одной рамке */
-.en-party-row {
-  --cut: 8px;
-  --row-shape: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  align-items: end;
-  gap: var(--space-2);
-  padding: 8px 8px 8px 12px;
-  clip-path: var(--row-shape);
-  background: rgb(var(--silver-2-rgb) / 0.22);
-}
-.en-party-row::before { content: ''; position: absolute; inset: 1px; z-index: -1; clip-path: var(--row-shape); background: linear-gradient(180deg, var(--bg-2), var(--bg-1)); }
-.en-party-field { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
-.en-party-field small { color: var(--text-muted); font: 600 0.68rem var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; }
-.en-party-row .it-stepper { padding: 0 4px; }
-.en-party-row .it-stepper button { width: 24px; height: 30px; }
-.en-party-row .it-stepper b { min-width: 26px; }
-.en-party-row .it-remove { grid-area: auto; align-self: center; }
-.en-party-row .it-remove:disabled { opacity: 0.3; cursor: default; }
-.en-party-row .it-remove, .en-hero .it-remove { grid-area: auto; }
+.en-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.en-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: 8px 4px; border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.1); }
+.en-row .it-avatar { width: 36px; height: 36px; }
+.en-row.is-group .it-avatar { color: var(--text-muted); }
+.en-row-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.en-row-who > b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.en-group { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--text-muted); font-size: 0.9rem; }
+.en-row-x { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: var(--text-dim); cursor: pointer; }
+.en-row-x svg { width: 16px; height: 16px; }
+.en-row-x:hover:not(:disabled) { color: var(--danger-soft); }
+.en-row-x:disabled { opacity: 0.3; cursor: default; }
+.en-row-x:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
-/* герои из листов: портрет, имя, уровень/КД/хиты */
-.en-heroes { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.en-hero {
-  --cut: 8px;
-  --row-shape: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 6px 8px;
-  clip-path: var(--row-shape);
-  background: linear-gradient(160deg, rgb(var(--gold-2-rgb) / 0.55), rgb(var(--gold-2-rgb) / 0.12) 50%, rgb(var(--gold-2-rgb) / 0.4));
-}
-.en-hero::before { content: ''; position: absolute; inset: 1px; z-index: -1; clip-path: var(--row-shape); background: linear-gradient(180deg, var(--bg-2), var(--bg-1)); }
-.en-hero .it-avatar { width: 34px; height: 34px; }
-.en-hero-who { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.en-hero-who > b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.en-party-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.en-party-actions .it-btn { flex: 1 1 auto; justify-content: center; }
-.en-party-actions .is-flipped { transform: rotate(180deg); }
-.en-hero-pick { margin-top: 6px; max-height: 280px; overflow-y: auto; }
+.en-col-add { display: flex; flex-wrap: wrap; gap: 6px; }
+.en-col-add .is-flipped { transform: rotate(180deg); }
+.en-hero-pick { max-height: 320px; overflow-y: auto; }
 .en-page .it-stepper button:disabled { opacity: 0.35; cursor: default; }
+/* поиск противников — без собственных отступов панели, результаты прокручиваются */
+.en-col > .it-pane { padding: 0; overflow: visible; }
+.en-col > .it-pane .it-results { max-height: 50vh; overflow-y: auto; }
 
 /* ---------- панель действий ---------- */
 
@@ -231,36 +193,16 @@
 
 /* ---------- противники ---------- */
 
-.en-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.en-mon {
-  --cut: 10px;
-  --row-shape: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  clip-path: var(--row-shape);
-  background: linear-gradient(160deg, rgb(var(--silver-1-rgb) / 0.55), rgb(var(--silver-1-rgb) / 0.12) 50%, rgb(var(--silver-1-rgb) / 0.4));
-}
-.en-mon::before {
-  content: '';
-  position: absolute;
-  inset: 1px;
-  z-index: -1;
-  clip-path: var(--row-shape);
-  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.96), rgb(var(--bg-1-rgb) / 0.96));
-}
-.en-mon-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.en-mon-who > b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.en-mon { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
 .en-mon-xp { min-width: 64px; text-align: right; color: var(--gold-3); font: 700 1.05rem var(--font-display); font-variant-numeric: tabular-nums; }
 
 .en-hint { font-size: 0.82rem; line-height: 1.5; }
 
 /* ---------- узкие экраны ---------- */
 
+@media (max-width: 900px) {
+  .en-board { grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+}
 @media (max-width: 640px) {
   .en-bar .it-bar-gap { display: none; }
   .en-bar .it-btn { padding: 6px 11px; }
@@ -272,10 +214,10 @@
     row-gap: 6px;
   }
   .en-mon > .it-avatar { grid-area: ava; }
-  .en-mon-who { grid-area: who; }
+  .en-mon > .en-row-who { grid-area: who; }
   .en-mon > .it-stepper { grid-area: step; justify-self: start; }
   .en-mon-xp { grid-area: xp; }
-  .en-mon > .it-remove { grid-area: remove; }
+  .en-mon > .en-row-x { grid-area: remove; }
   .en-forecast { padding: var(--space-4); }
   .en-fc-hero { grid-template-columns: 1fr 1fr; row-gap: 6px; }
   .en-fc-who, .en-fc-risk { grid-column: 1 / -1; }

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronDown, CircleHelp, Dices, ExternalLink, Loader2, Minus, Plus, RefreshCw, Scale, Skull, Swords, Trash2, UserRound, UsersRound, X } from 'lucide-react'
+import { ChevronDown, CircleHelp, Dices, ExternalLink, Loader2, Minus, Plus, RefreshCw, Skull, Swords, Trash2, UserRound, UsersRound, X } from 'lucide-react'
 import { formatCR, getOne, getSheet, imageVariant, listMyCharacters, realImage, splitTitle, type Character, type Creature } from '../api'
 import type { EngineWeaponAttack } from '../types/character'
 import { useAuth } from '../auth/AuthContext'
@@ -47,9 +47,13 @@ interface MonsterEntry {
   count: number
 }
 
+/** Участник партии: безымянные герои одного уровня или герой из листа — один список в порядке добавления */
+type Member = ({ kind: 'group' } & PartyRow) | { kind: 'hero'; hero: HeroSnapshot }
+
 interface Saved {
-  party: PartyRow[]
-  /** герои из листов персонажей */
+  members?: Member[]
+  /** прежний формат: группы и герои из листов отдельно */
+  party?: PartyRow[]
   heroes?: HeroSnapshot[]
   monsters: MonsterEntry[]
   /** прогноз: тратить ресурсы экономно или всё на этот бой */
@@ -58,28 +62,32 @@ interface Saved {
 
 const newId = () => Math.random().toString(36).slice(2, 10)
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(n) || lo))
-const defaultParty = (): PartyRow[] => [{ id: newId(), count: 4, level: 3 }]
+const defaultMembers = (): Member[] => [{ kind: 'group', id: newId(), count: 4, level: 3 }]
+const memberKey = (m: Member) => (m.kind === 'hero' ? `c:${m.hero.characterId}` : `g:${m.id}`)
 
-function load(): Saved {
+const asGroup = (r: Partial<PartyRow> | null | undefined): Member | null =>
+  r && typeof r === 'object'
+    ? { kind: 'group', id: typeof r.id === 'string' ? r.id : newId(), count: clamp(Number(r.count), 1, 20), level: clamp(Number(r.level), 1, 20) }
+    : null
+const asHero = (h: HeroSnapshot | null | undefined): Member | null =>
+  h && typeof h === 'object' && typeof h.characterId === 'string' && typeof h.hp === 'number' && Array.isArray(h.weapons) ? { kind: 'hero', hero: h } : null
+const known = <T,>(x: T | null): x is T => x !== null
+
+function load(): { members: Member[]; monsters: MonsterEntry[]; spend: Spend } {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<Saved> | null
-    if (!raw || typeof raw !== 'object') return { party: defaultParty(), heroes: [], monsters: [] }
-    const party = Array.isArray(raw.party)
-      ? raw.party
-          .filter((r) => r && typeof r === 'object')
-          .map((r) => ({ id: typeof r.id === 'string' ? r.id : newId(), count: clamp(r.count, 1, 20), level: clamp(r.level, 1, 20) }))
-      : defaultParty()
+    if (!raw || typeof raw !== 'object') return { members: defaultMembers(), monsters: [], spend: 'half' }
+    const members = Array.isArray(raw.members)
+      ? raw.members.map((m) => (m?.kind === 'hero' ? asHero(m.hero) : m?.kind === 'group' ? asGroup(m) : null)).filter(known)
+      : [...(Array.isArray(raw.heroes) ? raw.heroes.map(asHero) : []), ...(Array.isArray(raw.party) ? raw.party.map(asGroup) : [])].filter(known)
     const monsters = Array.isArray(raw.monsters)
       ? raw.monsters
           .filter((m) => m && typeof m === 'object' && m.creature && typeof m.creature.id === 'string')
           .map((m) => ({ creature: m.creature, count: clamp(m.count, 1, MAX_COUNT) }))
       : []
-    const heroes = Array.isArray(raw.heroes)
-      ? raw.heroes.filter((h) => h && typeof h === 'object' && typeof h.characterId === 'string' && typeof h.hp === 'number' && Array.isArray(h.weapons))
-      : []
-    return { party, heroes, monsters, spend: raw.spend === 'all' ? 'all' : 'half' }
+    return { members: members.length ? members : defaultMembers(), monsters, spend: raw.spend === 'all' ? 'all' : 'half' }
   } catch {
-    return { party: defaultParty(), heroes: [], monsters: [] }
+    return { members: defaultMembers(), monsters: [], spend: 'half' }
   }
 }
 
@@ -99,20 +107,22 @@ export default function EncounterPage() {
   const edition = override ?? globalEdition
 
   const [initial] = useState(load)
-  const [party, setParty] = useState<PartyRow[]>(initial.party)
-  const [heroes, setHeroes] = useState<HeroSnapshot[]>(initial.heroes ?? [])
-  const [spend, setSpend] = useState<Spend>(initial.spend ?? 'half')
+  const [members, setMembers] = useState<Member[]>(initial.members)
+  const [spend, setSpend] = useState<Spend>(initial.spend)
   const [monsters, setMonsters] = useState<MonsterEntry[]>(initial.monsters)
   const [added, setAdded] = useState<string | null>(null)
   const [sent, setSent] = useState<number | null>(null)
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ party, heroes, monsters, spend } satisfies Saved))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ members, monsters, spend } satisfies Saved))
     } catch {
       // переполненное или запрещённое хранилище — просто без сохранения
     }
-  }, [party, heroes, monsters, spend])
+  }, [members, monsters, spend])
+
+  const heroes = useMemo(() => members.flatMap((m) => (m.kind === 'hero' ? [m.hero] : [])), [members])
+  const party = useMemo(() => members.flatMap((m): PartyRow[] => (m.kind === 'group' ? [{ id: m.id, count: m.count, level: m.level }] : [])), [members])
 
   useEffect(() => {
     if (!added) return
@@ -120,7 +130,7 @@ export default function EncounterPage() {
     return () => window.clearTimeout(t)
   }, [added])
 
-  const levels = useMemo(() => [...heroes.map((h) => h.level), ...party.flatMap((r) => Array<number>(r.count).fill(r.level))], [party, heroes])
+  const levels = useMemo(() => members.flatMap((m) => (m.kind === 'hero' ? [m.hero.level] : Array<number>(m.count).fill(m.level))), [members])
   const crs = useMemo(() => monsters.flatMap((m) => Array<number | null>(m.count).fill(m.creature.challenge_rating)), [monsters])
   const meter = useMemo(() => rateMeter(edition, levels, crs), [edition, levels, crs])
 
@@ -157,7 +167,9 @@ export default function EncounterPage() {
   }
 
   const setCount = (id: string, count: number) =>
-    editMonsters((list) => (count <= 0 ? list.filter((m) => m.creature.id !== id) : list.map((m) => (m.creature.id === id ? { ...m, count: Math.min(MAX_COUNT, count) } : m))))
+    editMonsters((list) =>
+      count <= 0 ? list.filter((m) => m.creature.id !== id) : list.map((m) => (m.creature.id === id ? { ...m, count: Math.min(MAX_COUNT, count) } : m)),
+    )
 
   const toTracker = () => {
     const creatures = monsters.flatMap((m) => Array<Creature>(m.count).fill(m.creature))
@@ -169,9 +181,9 @@ export default function EncounterPage() {
   const clearAll = () => {
     if (monsters.length && !window.confirm('Убрать всех противников и вернуть партию по умолчанию?')) return
     editMonsters(() => [])
-    setParty(defaultParty())
-    setHeroes([])
+    setMembers(defaultMembers())
   }
+  const pristine = !monsters.length && members.length === 1 && members[0].kind === 'group' && members[0].count === 4 && members[0].level === 3
 
   const editions: Edition[] = ['2014', '2024']
 
@@ -179,16 +191,58 @@ export default function EncounterPage() {
     <section className="it-page en-page">
       <header className="it-head">
         <h1 className="section-title gold-text">Сложность боя</h1>
-        <p className="it-sub">Соберите партию и противников — посчитаем опыт и сложность по Руководству мастера</p>
       </header>
 
-      <div className="it-layout">
-        <aside className="it-add en-side vt-panel" aria-label="Партия и противники">
-          <Corners size={16} gold />
-          <PartyPanel party={party} setParty={setParty} heroes={heroes} setHeroes={setHeroes} total={levels.length} />
-          <h2 className="en-side-title">
+      <div className="it-bar en-bar vt-panel" role="toolbar" aria-label="Правила и действия">
+        <span className="it-seg" role="radiogroup" aria-label="Редакция правил">
+          {editions.map((e) => (
+            <button
+              key={e}
+              type="button"
+              role="radio"
+              aria-checked={edition === e}
+              className={edition === e ? 'is-on' : ''}
+              onClick={() => setOverride(e === globalEdition ? null : e)}
+            >
+              {e}
+            </button>
+          ))}
+        </span>
+        <span className="it-bar-gap" />
+        <Link to="/tools/encounter/how" className="it-btn" title="Статья: как считаются сложность и прогноз боя">
+          <CircleHelp aria-hidden="true" /> Как это считается
+        </Link>
+        <button type="button" className="it-btn is-main" onClick={toTracker} disabled={!monsters.length} title="Добавить всех противников в трекер инициативы">
+          <Swords aria-hidden="true" /> В трекер инициативы
+        </button>
+        <button type="button" className="it-btn is-danger" onClick={clearAll} title="Очистить" aria-label="Очистить" disabled={pristine}>
+          <Trash2 aria-hidden="true" />
+        </button>
+      </div>
+
+      {sent !== null && (
+        <p className="it-added" role="status">
+          В трекер добавлено противников: {sent}. <Link to="/tools/initiative">Открыть трекер инициативы →</Link>
+        </p>
+      )}
+
+      <Meter meter={meter} />
+
+      <div className="en-board">
+        <PartyColumn members={members} setMembers={setMembers} total={levels.length} />
+
+        <section className="en-col" aria-label="Противники">
+          <h2 className="en-col-title">
             <Skull aria-hidden="true" /> Противники
+            {crs.length > 0 && <small>{crs.length}</small>}
           </h2>
+          {monsters.length > 0 && (
+            <ul className="en-rows">
+              {monsters.map((m) => (
+                <MonsterRow key={m.creature.id} entry={m} setCount={(n) => setCount(m.creature.id, n)} />
+              ))}
+            </ul>
+          )}
           <CreaturePicker
             onPick={pick}
             status={
@@ -199,161 +253,115 @@ export default function EncounterPage() {
               )
             }
           />
-        </aside>
-
-        <div className="it-main">
-          <div className="it-bar en-bar vt-panel" role="toolbar" aria-label="Правила и действия">
-            <span className="it-seg" role="radiogroup" aria-label="Редакция правил">
-              {editions.map((e) => (
-                <button key={e} type="button" role="radio" aria-checked={edition === e} className={edition === e ? 'is-on' : ''} onClick={() => setOverride(e === globalEdition ? null : e)}>
-                  {e}
-                </button>
-              ))}
-            </span>
-            <span className="it-bar-gap" />
-            <Link to="/tools/encounter/how" className="it-btn" title="Статья: как считаются сложность и прогноз боя">
-              <CircleHelp aria-hidden="true" /> Как это считается
-            </Link>
-            <button type="button" className="it-btn is-main" onClick={toTracker} disabled={!monsters.length} title="Добавить всех противников в трекер инициативы">
-              <Swords aria-hidden="true" /> В трекер инициативы
-            </button>
-            <button type="button" className="it-btn is-danger" onClick={clearAll} title="Очистить" aria-label="Очистить" disabled={!monsters.length && !heroes.length && party.length === 1 && party[0].count === 4 && party[0].level === 3}>
-              <Trash2 aria-hidden="true" />
-            </button>
-          </div>
-
-          {sent !== null && (
-            <p className="it-added" role="status">
-              В трекер добавлено противников: {sent}. <Link to="/tools/initiative">Открыть трекер инициативы →</Link>
-            </p>
-          )}
-
-          <Meter meter={meter} />
-
-          {forecast && <Forecast f={forecast} spend={spend} setSpend={setSpend} />}
-
-          {monsters.length ? (
-            <ul className="en-list">
-              {monsters.map((m) => (
-                <MonsterRow key={m.creature.id} entry={m} setCount={(n) => setCount(m.creature.id, n)} />
-              ))}
-            </ul>
-          ) : (
-            <div className="it-empty vt-panel">
-              <Corners size={16} gold />
-              <Scale aria-hidden="true" />
-              <p>Найдите противников в бестиарии слева — сложность пересчитается сразу.</p>
-            </div>
-          )}
-
-          <p className="it-note en-hint">
-            {edition === '2014' ? (
-              <>
-                Правила 2014: опыт противников умножается на множитель за их число (с поправкой на размер партии) и сравнивается с порогами
-                героев. Герои получают опыт без множителя. Противники с ПО намного ниже партии можно не учитывать.
-              </>
-            ) : (
-              <>
-                Правила 2024: опыт противников складывается без множителя и сравнивается с бюджетом партии — суммой бюджетов героев. Бой,
-                уложившийся в бюджет, имеет его сложность; перерасход высокого бюджета — «выше высокой».
-              </>
-            )}
-          </p>
-        </div>
+        </section>
       </div>
+
+      {forecast && <Forecast f={forecast} spend={spend} setSpend={setSpend} />}
+
+      <p className="it-note en-hint">
+        {edition === '2014' ? (
+          <>
+            Правила 2014: опыт противников умножается на множитель за их число (с поправкой на размер партии) и сравнивается с порогами героев. Герои получают
+            опыт без множителя. Противники с ПО намного ниже партии можно не учитывать.
+          </>
+        ) : (
+          <>
+            Правила 2024: опыт противников складывается без множителя и сравнивается с бюджетом партии — суммой бюджетов героев. Бой, уложившийся в бюджет,
+            имеет его сложность; перерасход высокого бюджета — «выше высокой».
+          </>
+        )}
+      </p>
     </section>
   )
 }
 
 /* ---------- партия ---------- */
 
-function PartyPanel({
-  party,
-  setParty,
-  heroes,
-  setHeroes,
-  total,
-}: {
-  party: PartyRow[]
-  setParty: (fn: (p: PartyRow[]) => PartyRow[]) => void
-  heroes: HeroSnapshot[]
-  setHeroes: (fn: (h: HeroSnapshot[]) => HeroSnapshot[]) => void
-  total: number
-}) {
+type SetMembers = (fn: (list: Member[]) => Member[]) => void
+
+/** Партия: герои из листов и безымянные герои одним списком; новые — в конец, прямо над кнопками */
+function PartyColumn({ members, setMembers, total }: { members: Member[]; setMembers: SetMembers; total: number }) {
   const [picking, setPicking] = useState(false)
-  const patch = (id: string, p: Partial<PartyRow>) => setParty((list) => list.map((r) => (r.id === id ? { ...r, ...p } : r)))
-  // последняя группа нужна, только пока нет героев из листов
-  const lockLast = party.length === 1 && !heroes.length
+  const patch = (id: string, p: Partial<PartyRow>) => setMembers((list) => list.map((m) => (m.kind === 'group' && m.id === id ? { ...m, ...p } : m)))
+  const remove = (key: string) => setMembers((list) => list.filter((m) => memberKey(m) !== key))
+  const lastLevel = () => {
+    const last = members[members.length - 1]
+    return last ? (last.kind === 'hero' ? last.hero.level : last.level) : 3
+  }
+  const lockLast = members.length === 1
   return (
-    <div className="it-pane en-party">
-      <h2 className="en-side-title">
-        <UsersRound aria-hidden="true" /> Партия <small>героев: {total}</small>
+    <section className="en-col" aria-label="Партия">
+      <h2 className="en-col-title">
+        <UsersRound aria-hidden="true" /> Партия
+        <small>{total}</small>
       </h2>
 
-      {heroes.length > 0 && (
-        <ul className="en-heroes">
-          {heroes.map((h) => (
-            <li key={h.characterId} className="en-hero">
-              <span className="it-avatar is-hero" aria-hidden="true">
-                {h.image ? <Img src={imageVariant(h.image, 'low')} alt="" loading="lazy" /> : <UserRound />}
-              </span>
-              <span className="en-hero-who">
-                <b>{h.name}</b>
-                <span className="it-meta">
-                  <span>{h.level} ур.</span>
-                  <span>КД {h.ac}</span>
-                  <span>{h.hp} хитов</span>
-                  {!h.classes && <span className="en-stale">обновите из листа</span>}
+      <ul className="en-rows">
+        {members.map((m) => {
+          const key = memberKey(m)
+          if (m.kind === 'hero') {
+            const h = m.hero
+            return (
+              <li key={key} className="en-row">
+                <span className="it-avatar is-hero" aria-hidden="true">
+                  {h.image ? <Img src={imageVariant(h.image, 'low')} alt="" loading="lazy" /> : <UserRound />}
                 </span>
+                <span className="en-row-who">
+                  <b>{h.name}</b>
+                  <span className="it-meta">
+                    <span>{h.level} ур.</span>
+                    <span>КД {h.ac}</span>
+                    <span>{h.hp} хитов</span>
+                    {!h.classes && <span className="en-stale">обновите из листа</span>}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className="en-row-x"
+                  onClick={() => remove(key)}
+                  disabled={lockLast}
+                  title="Убрать из партии"
+                  aria-label={`Убрать ${h.name}`}
+                >
+                  <X aria-hidden="true" />
+                </button>
+              </li>
+            )
+          }
+          return (
+            <li key={key} className="en-row is-group">
+              <span className="it-avatar" aria-hidden="true">
+                <UserRound />
               </span>
-              <button type="button" className="it-icon-btn it-remove" onClick={() => setHeroes((list) => list.filter((x) => x.characterId !== h.characterId))} title="Убрать из партии" aria-label={`Убрать ${h.name}`}>
+              <span className="en-row-who en-group">
+                <Stepper value={m.count} min={1} max={20} label="Число героев" onChange={(count) => patch(m.id, { count })} />
+                <span>{heroesWord(m.count)}</span>
+                <Stepper value={m.level} min={1} max={20} label="Уровень" onChange={(level) => patch(m.id, { level })} />
+                <span>уровня</span>
+              </span>
+              <button type="button" className="en-row-x" onClick={() => remove(key)} disabled={lockLast} title="Убрать" aria-label="Убрать героев">
                 <X aria-hidden="true" />
               </button>
             </li>
-          ))}
-        </ul>
-      )}
+          )
+        })}
+      </ul>
 
-      {party.length > 0 && (
-        <ul className="en-party-list">
-          {party.map((r) => (
-            <li key={r.id} className="en-party-row">
-              <span className="en-party-field">
-                <small>{heroesWord(r.count)}</small>
-                <Stepper value={r.count} min={1} max={20} label="Число героев" onChange={(count) => patch(r.id, { count })} />
-              </span>
-              <span className="en-party-field">
-                <small>уровень</small>
-                <Stepper value={r.level} min={1} max={20} label="Уровень" onChange={(level) => patch(r.id, { level })} />
-              </span>
-              <button type="button" className="it-icon-btn it-remove" onClick={() => setParty((list) => list.filter((x) => x.id !== r.id))} title="Убрать группу" aria-label="Убрать группу" disabled={lockLast}>
-                <X aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="en-party-actions">
-        <button type="button" className={`it-btn${picking ? ' is-main' : ''}`} onClick={() => setPicking((v) => !v)} aria-expanded={picking} title="Взять героев из своих листов персонажей">
+      <div className="en-col-add">
+        <button type="button" className="it-btn" onClick={() => setMembers((list) => [...list, { kind: 'group', id: newId(), count: 1, level: lastLevel() }])}>
+          <Plus aria-hidden="true" /> Герой
+        </button>
+        <button type="button" className={`it-btn${picking ? ' is-main' : ''}`} onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
           <UserRound aria-hidden="true" /> Мои герои <ChevronDown aria-hidden="true" className={picking ? 'is-flipped' : ''} />
         </button>
-        <button
-          type="button"
-          className="it-btn"
-          title="Добавить безымянных героев другого уровня"
-          onClick={() => setParty((list) => [...list, { id: newId(), count: 1, level: list.length ? list[list.length - 1].level : (heroes[0]?.level ?? 3) }])}
-        >
-          <Plus aria-hidden="true" /> Группа
-        </button>
       </div>
-      {picking && <SheetHeroPicker heroes={heroes} setHeroes={setHeroes} />}
-    </div>
+      {picking && <SheetHeroPicker members={members} setMembers={setMembers} />}
+    </section>
   )
 }
 
 /** Свои персонажи: щелчок — в партию, повторный — обновить числа из листа */
-function SheetHeroPicker({ heroes, setHeroes }: { heroes: HeroSnapshot[]; setHeroes: (fn: (h: HeroSnapshot[]) => HeroSnapshot[]) => void }) {
+function SheetHeroPicker({ members, setMembers }: { members: Member[]; setMembers: SetMembers }) {
   const { user, ready } = useAuth()
   const [chars, setChars] = useState<Character[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -384,7 +392,12 @@ function SheetHeroPicker({ heroes, setHeroes }: { heroes: HeroSnapshot[]; setHer
         attacks: mergeWeaponAttacks(ch.attacks ?? [], sheet.values['char.attacks.weapons'] as EngineWeaponAttack[] | undefined),
         slots: sheet.slots,
       })
-      setHeroes((list) => (list.some((h) => h.characterId === ch.id) ? list.map((h) => (h.characterId === ch.id ? snap : h)) : [...list, snap]))
+      // уже в партии — обновить на месте, новый — в конец списка
+      setMembers((list) =>
+        list.some((m) => m.kind === 'hero' && m.hero.characterId === ch.id)
+          ? list.map((m) => (m.kind === 'hero' && m.hero.characterId === ch.id ? { kind: 'hero', hero: snap } : m))
+          : [...list, { kind: 'hero', hero: snap }],
+      )
     } catch {
       setError('Не удалось прочитать лист персонажа')
     } finally {
@@ -407,7 +420,7 @@ function SheetHeroPicker({ heroes, setHeroes }: { heroes: HeroSnapshot[]; setHer
         Персонажей пока нет — <Link to="/characters/new">создать героя</Link>.
       </p>
     )
-  const inParty = new Set(heroes.map((h) => h.characterId))
+  const inParty = new Set(members.flatMap((m) => (m.kind === 'hero' ? [m.hero.characterId] : [])))
   return (
     <ul className="it-results en-hero-pick">
       {chars.map((ch) => {
@@ -416,7 +429,13 @@ function SheetHeroPicker({ heroes, setHeroes }: { heroes: HeroSnapshot[]; setHer
         const level = ch.classes.reduce((n, cl) => n + (cl.level ?? 0), 0)
         return (
           <li key={ch.id}>
-            <button type="button" className={`it-result${here ? ' is-here' : ''}`} onClick={() => void add(ch)} disabled={busy === ch.id} title={here ? 'Обновить из листа' : 'В партию'}>
+            <button
+              type="button"
+              className={`it-result${here ? ' is-here' : ''}`}
+              onClick={() => void add(ch)}
+              disabled={busy === ch.id}
+              title={here ? 'Обновить из листа' : 'В партию'}
+            >
               <span className="it-avatar is-hero" aria-hidden="true">
                 {img ? <Img src={imageVariant(img, 'low')} alt="" loading="lazy" /> : <UserRound />}
               </span>
@@ -462,11 +481,11 @@ function MonsterRow({ entry, setCount }: { entry: MonsterEntry; setCount: (n: nu
   const xp = xpForCr(c.challenge_rating)
   const own = c.id.startsWith('hb:')
   return (
-    <li className="en-mon">
+    <li className="en-row en-mon">
       <span className="it-avatar" aria-hidden="true">
         {img ? <Img src={imageVariant(img, 'low')} alt="" loading="lazy" /> : <Skull />}
       </span>
-      <div className="en-mon-who">
+      <div className="en-row-who">
         <b title={en || undefined}>{ru}</b>
         <span className="it-meta">
           <span>ПО {formatCR(c.challenge_rating)}</span>
@@ -487,7 +506,7 @@ function MonsterRow({ entry, setCount }: { entry: MonsterEntry; setCount: (n: nu
         </button>
       </span>
       <span className="en-mon-xp">{formatXp(xp * entry.count)}</span>
-      <button type="button" className="it-icon-btn it-remove" onClick={() => setCount(0)} title="Убрать" aria-label={`Убрать ${ru}`}>
+      <button type="button" className="en-row-x" onClick={() => setCount(0)} title="Убрать" aria-label={`Убрать ${ru}`}>
         <X aria-hidden="true" />
       </button>
     </li>
@@ -515,7 +534,12 @@ function Meter({ meter: m }: { meter: EncounterMeter }) {
         <span className="en-track">
           {m.segments.map((s, i) =>
             m.partySize > 0 && (s.to ?? max) > s.from ? (
-              <span key={i} className={`en-seg en-tone-${s.tone}`} style={{ left: pct(s.from, max), width: pct((s.to ?? max) - s.from, max) }} title={s.label} />
+              <span
+                key={i}
+                className={`en-seg en-tone-${s.tone}`}
+                style={{ left: pct(s.from, max), width: pct((s.to ?? max) - s.from, max) }}
+                title={s.label}
+              />
             ) : null,
           )}
         </span>
@@ -527,7 +551,10 @@ function Meter({ meter: m }: { meter: EncounterMeter }) {
         {m.ticks.map((t, i) => (
           <li key={t.key} className={`en-tone-${i + 1}${m.partySize && i < m.reached ? ' is-reached' : ''}`}>
             <i aria-hidden="true" />
-            {t.label} <b>{m.edition === '2014' ? '≥' : '≤'} {formatXp(t.xp)}</b>
+            {t.label}{' '}
+            <b>
+              {m.edition === '2014' ? '≥' : '≤'} {formatXp(t.xp)}
+            </b>
           </li>
         ))}
       </ul>
@@ -679,10 +706,24 @@ function Forecast({ f, spend, setSpend }: { f: ForecastData; spend: Spend; setSp
           <Dices aria-hidden="true" /> Прогноз боя
         </h2>
         <span className="it-seg" role="radiogroup" aria-label="Ресурсы героев">
-          <button type="button" role="radio" aria-checked={spend === 'half'} className={spend === 'half' ? 'is-on' : ''} onClick={() => setSpend('half')} title="Половина ячеек, кары и ци — бой не последний за день">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={spend === 'half'}
+            className={spend === 'half' ? 'is-on' : ''}
+            onClick={() => setSpend('half')}
+            title="Половина ячеек, кары и ци — бой не последний за день"
+          >
             Экономно
           </button>
-          <button type="button" role="radio" aria-checked={spend === 'all'} className={spend === 'all' ? 'is-on' : ''} onClick={() => setSpend('all')} title="Все ячейки, кара и ци — на этот бой">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={spend === 'all'}
+            className={spend === 'all' ? 'is-on' : ''}
+            onClick={() => setSpend('all')}
+            title="Все ячейки, кара и ци — на этот бой"
+          >
             Всё на бой
           </button>
         </span>
@@ -753,7 +794,9 @@ function Forecast({ f, spend, setSpend }: { f: ForecastData; spend: Spend; setSp
                   <i style={{ width: percent(h.down) }} />
                 </span>
                 <b>{chance(h.down)}</b>
-                <em>{risk.label} · в среднем остаётся {percent(h.hpLeft)} хитов</em>
+                <em>
+                  {risk.label} · в среднем остаётся {percent(h.hpLeft)} хитов
+                </em>
               </span>
             </li>
           )
@@ -761,9 +804,9 @@ function Forecast({ f, spend, setSpend }: { f: ForecastData; spend: Spend; setSp
       </ul>
 
       <p className="it-note">
-        Разыграно боёв: {r.runs.toLocaleString('ru-RU')}. Броски к20 против КД, криты, герои добивают раненых, противники бьют случайного героя. У героев
-        из листа — основные способности классов и урон заклинаниями из ячеек (по площади задевают до трёх врагов). Не учтены
-        лечение, контроль, особые способности монстров, тактика и местность — это ориентир, а не приговор.{' '}
+        Разыграно боёв: {r.runs.toLocaleString('ru-RU')}. Броски к20 против КД, криты, герои добивают раненых, противники бьют случайного героя. У героев из
+        листа — основные способности классов и урон заклинаниями из ячеек (по площади задевают до трёх врагов). Не учтены лечение, контроль, особые способности
+        монстров, тактика и местность — это ориентир, а не приговор.{' '}
         <Link to="/tools/encounter/how" className="en-help-link">
           Подробнее, как это считается
         </Link>
@@ -787,7 +830,9 @@ function FcOdds({ r }: { r: SimResult }) {
         Победа <b>{chance(r.win)}</b>
       </div>
       <span className="en-fc-bar" role="img" aria-label={parts.map((p) => `${p.label} ${chance(p.value)}`).join(', ')}>
-        {parts.map((p) => (p.value > 0 ? <i key={p.key} className={`is-${p.key}`} style={{ flexGrow: p.value }} title={`${p.label}: ${chance(p.value)}`} /> : null))}
+        {parts.map((p) =>
+          p.value > 0 ? <i key={p.key} className={`is-${p.key}`} style={{ flexGrow: p.value }} title={`${p.label}: ${chance(p.value)}`} /> : null,
+        )}
       </span>
       <ul className="en-fc-legend">
         {parts

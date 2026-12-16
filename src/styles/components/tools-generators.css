@@ -69,9 +69,22 @@
 .gen-chip.is-on { border-color: var(--gold-2); background: var(--gold-2); color: var(--bg-0); font-weight: 600; }
 
 /* варианты одного генератора (окрас дракона, ветвь эльфов): ссылки-чипы над настройками */
-.gen-variants { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); }
-.gen-variants-label { color: var(--text-muted); font-size: 0.82rem; letter-spacing: 0.04em; text-transform: uppercase; }
-.gen-variants .gen-chip { text-decoration: none; padding: 3px 10px; font-size: 0.82rem; }
+/* варианты набора (окрасы, ветви, края): список слева от имён; на узком экране — выпадающий список */
+.gen-vars { position: sticky; top: var(--space-3); display: flex; flex-direction: column; min-width: 0; max-height: calc(100vh - 2 * var(--space-3)); }
+.gen-vars-list { overflow-y: auto; scrollbar-width: thin; }
+.gen-vars ul { list-style: none; margin: 0; padding: 0; }
+.gen-vars li a { display: block; padding: 6px 10px; border-left: 2px solid transparent; color: var(--text-muted); font-size: 0.9rem; text-decoration: none; }
+.gen-vars li a:hover { color: var(--text); background: var(--gen-hover); }
+.gen-vars li a.is-on { border-left-color: var(--gold-2); color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.08); font-weight: 600; }
+.gen-vars li a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.gen-vars-group + .gen-vars-group { margin-top: 4px; }
+.gen-vars-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px 6px; border: 0; border-bottom: 1px solid var(--gen-rule); background: none; color: var(--parchment); font: 600 0.86rem var(--font-body); text-align: left; cursor: pointer; }
+.gen-vars-head small { margin-left: auto; color: var(--gen-num); font-weight: 500; }
+.gen-vars-head svg { width: 14px; height: 14px; color: var(--text-dim); transition: rotate var(--dur-fast); }
+.gen-vars-head[aria-expanded='true'] svg { rotate: 180deg; }
+.gen-vars-head:hover { color: var(--gold-4); }
+.gen-vars-head:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.gen-vars-select { display: none; }
 
 .gen-check { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 0.88rem; cursor: pointer; }
 .gen-page .gen-check input { width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--accent); cursor: pointer; }
@@ -396,6 +409,7 @@
 .gen-tile-link b { color: var(--parchment); font: 700 1.05rem var(--font-display); letter-spacing: 0.03em; line-height: 1.25; transition: color var(--dur-fast); }
 .gen-tile:hover .gen-tile-link b { color: var(--gold-3); }
 .gen-tile-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.gen-tile-link b small { margin-left: 8px; color: var(--gen-num); font: 500 0.8rem var(--font-body); letter-spacing: 0; }
 .gen-tile-kicker { color: var(--gold-2); font-size: 0.72rem; letter-spacing: 0.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gen-tile-hint { margin: -4px 0 0; color: var(--text-dim); font-size: 0.8rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gen-body.is-busy .gen-grid { opacity: 0.6; transition: opacity 0.15s; }
@@ -464,45 +478,22 @@
 .gen-scope-wide:hover { color: var(--gold-4); }
 
 /* категория: шапка с крупным значком, полоса подгрупп-«пилюль» с кнопкой «Бросить все», карточки */
-.gen-cat-head { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); border: 1px solid var(--gen-rule); background: linear-gradient(90deg, rgb(var(--bg-0-rgb) / 0.78), rgb(var(--bg-0-rgb) / 0.45)); backdrop-filter: blur(3px); }
-.gen-cat-icon { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border: 1px solid rgb(var(--gold-2-rgb) / 0.45); background: radial-gradient(circle at 50% 35%, rgb(var(--gold-2-rgb) / 0.18), transparent 70%); color: var(--gold-3); }
-.gen-cat-icon svg { width: 24px; height: 24px; }
-.gen-cat-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gen-cat-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); }
 .gen-cat-title { display: flex; align-items: baseline; gap: 10px; margin: 0; color: var(--parchment); font: 700 1.5rem var(--font-display); letter-spacing: 0.04em; }
 .gen-cat-title svg { width: 22px; height: 22px; color: var(--gold-2); }
 .gen-cat-title small { color: var(--text-dim); font: 0.9rem var(--font-body); }
-.gen-cat-hint { margin: 0; color: var(--text-muted); font-size: 0.9rem; }
-.gen-siblings { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; font-size: 0.86rem; }
-.gen-sibling { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px 6px 10px; border: 1px solid var(--gen-rule-strong); color: var(--text-muted); text-decoration: none; transition: color var(--dur-fast), border-color var(--dur-fast), background var(--dur-fast); }
-.gen-sibling svg { width: 14px; height: 14px; color: var(--gold-2); }
-.gen-sibling .gen-sibling-go { width: 13px; height: 13px; color: var(--text-dim); transition: translate var(--dur-fast); }
-.gen-sibling:hover { color: var(--gold-4); border-color: rgb(var(--gold-2-rgb) / 0.55); background: rgb(var(--gold-2-rgb) / 0.06); }
-.gen-sibling:hover .gen-sibling-go { translate: 2px 0; color: var(--gold-3); }
+.gen-sibling { color: var(--text-muted); font-size: 0.95rem; text-decoration: none; }
+.gen-sibling small { color: var(--gen-num); font-size: 0.8rem; }
+.gen-sibling:hover { color: var(--gold-4); }
 .gen-sibling:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.gen-cat-head .gen-roll-all { margin-left: auto; align-self: center; }
 
-.gen-cat-bar { display: flex; align-items: center; gap: var(--space-3); padding-bottom: var(--space-1); border-bottom: 1px solid var(--gen-rule-strong); }
-.gen-cat-bar-gap { flex: 1; }
-.gen-tabs-groups { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.gen-tabs-groups { display: flex; gap: var(--space-5); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--gen-rule-strong); }
 .gen-tabs-groups::-webkit-scrollbar { display: none; }
-/* подгруппа: «пилюля» в одну строку — название и число; у выбранной золотая заливка */
-.gen-group-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-  padding: 7px 12px;
-  border: 1px solid var(--gen-rule-strong);
-  background: rgb(var(--bg-0-rgb) / 0.55);
-  color: var(--text-muted);
-  font-size: 0.88rem;
-  white-space: nowrap;
-  text-decoration: none;
-  transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast);
-}
-.gen-group-tab small { color: var(--gen-num); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-.gen-group-tab:hover { color: var(--text); border-color: rgb(var(--gold-2-rgb) / 0.5); background: rgb(var(--gold-2-rgb) / 0.08); }
-.gen-group-tab.is-on { border-color: var(--gold-2); background: rgb(var(--gold-2-rgb) / 0.18); color: var(--gold-4); font-weight: 600; }
-.gen-group-tab.is-on small { color: var(--gold-3); }
+.gen-group-tab { display: inline-flex; align-items: baseline; gap: 6px; flex: none; margin-bottom: -1px; padding: 8px 0; border-bottom: 2px solid transparent; color: var(--text-muted); font-size: 0.92rem; white-space: nowrap; text-decoration: none; }
+.gen-group-tab small { color: var(--gen-num); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.gen-group-tab:hover { color: var(--text); }
+.gen-group-tab.is-on { border-bottom-color: var(--gold-2); color: var(--gold-4); }
 .gen-group-tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .gen-page .gen-roll-all { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; background: rgb(var(--bg-0-rgb) / 0.55); }
 .gen-roll-all svg { width: 16px; height: 16px; transition: rotate 0.4s ease; }
@@ -533,7 +524,7 @@
 
 /* ---------- страница генератора ---------- */
 
-.gen-view-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--space-4); text-align: center; align-items: center; }
+.gen-view-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--space-4); }
 .gen-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; align-self: flex-start; font-size: 0.88rem; }
 .gen-crumb { display: inline-flex; align-items: center; gap: 6px; }
 .gen-crumb svg { width: 14px; height: 14px; color: var(--text-dim); }
@@ -542,9 +533,8 @@
 .gen-back { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.88rem; text-decoration: none; }
 .gen-back:hover { color: var(--gold-3); }
 .gen-back svg { width: 16px; height: 16px; }
-.gen-kicker { margin: 0; color: var(--gold-2); font: 600 0.78rem var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
 .gen-view-title { display: flex; align-items: center; gap: 12px; }
-.gen-view-title h1 { margin: 0; }
+.gen-view-title h1 { margin: 0; color: var(--parchment); font: 700 1.9rem var(--font-display); letter-spacing: 0.03em; }
 .gen-fav svg { width: 18px; height: 18px; }
 .gen-fav.is-on { color: var(--gold-3); }
 .gen-fav.is-on svg { fill: currentColor; }
@@ -565,10 +555,15 @@
 .gen-similar a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 /* шапка генератора компактнее: путь, название и описание */
 .gen-view.is-wide .gen-view-head { margin-bottom: var(--space-3); gap: 4px; }
-.gen-view.is-wide .gen-view-title h1 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
 .gen-view.is-wide .gen-view-desc { max-width: 110ch; }
+.gen-view-layout.has-vars { grid-template-columns: 240px minmax(0, 1fr) 300px; }
 @media (max-width: 1440px) {
   .gen-view-layout { grid-template-columns: minmax(0, 1fr) 240px; }
+  .gen-view-layout.has-vars { grid-template-columns: 220px minmax(0, 1fr) 240px; }
+}
+@media (max-width: 1180px) {
+  .gen-view-layout.has-vars { grid-template-columns: 190px minmax(0, 1fr); }
+  .gen-view-layout.has-vars .gen-view-side { grid-column: 2; }
 }
 /* невысокий экран ноутбука: плотнее, чтобы десять вариантов влезли без прокрутки */
 @media (max-height: 820px) and (min-width: 1001px) {
@@ -577,7 +572,11 @@
   .gen-view.is-wide .gen-view-head { margin-bottom: var(--space-2); }
 }
 @media (max-width: 1000px) {
-  .gen-view-layout { grid-template-columns: minmax(0, 1fr); }
+  .gen-view-layout, .gen-view-layout.has-vars { grid-template-columns: minmax(0, 1fr); }
+  .gen-view-layout.has-vars .gen-view-side { grid-column: auto; }
+  .gen-vars { position: static; max-height: none; }
+  .gen-vars-list { display: none; }
+  .gen-page .gen-vars-select { display: block; width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--gen-rule-strong); background: rgb(var(--bg-0-rgb) / 0.6); color: var(--text); font: inherit; clip-path: none; }
 }
 
 @media (max-width: 1180px) {
@@ -585,9 +584,6 @@
   .gen-nav-items { overflow-x: auto; scrollbar-width: none; }
 }
 @media (max-width: 640px) {
-  .gen-cat-head { flex-wrap: wrap; }
-  .gen-siblings { justify-content: flex-start; }
-  .gen-cat-icon { width: 40px; height: 40px; }
   .gen-nav-top { flex-wrap: wrap; }
   .gen-nav .gen-search-wrap { flex: 1 1 100%; }
   .gen-nav-btn { padding: 9px 9px; }
@@ -595,7 +591,6 @@
   .gen-menu-panel { max-height: 65vh; padding: var(--space-3); }
   .gen-menu-col { flex-basis: 100%; }
   .gen-menu-groups { columns: 1; }
-  .gen-siblings { margin-left: 0; }
 }
 @media (max-width: 560px) {
   .gen-names { grid-template-columns: minmax(0, 1fr); }
@@ -689,7 +684,6 @@
 
 /* страницы готовых наборов: плотнее, чтобы лист помещался на экран */
 .gen-view .gen-view-head { margin-bottom: var(--space-3); gap: 4px; }
-.gen-view .gen-view-title h1 { font-size: clamp(1.5rem, 2.6vw, 2rem); }
 .gen-view .gen-card:has(.gen-sheet) { gap: var(--space-3); }
 @media (min-width: 641px) {
   .gen-sheet .gen-line { padding-block: 6px; }
@@ -712,7 +706,6 @@
 }
 @media (max-height: 820px) and (min-width: 1001px) {
   .gen-view .gen-view-head { margin-bottom: var(--space-2); gap: 2px; }
-  .gen-view .gen-kicker { display: none; }
   .gen-view .gen-tavern-name { font-size: 1.4rem; }
   .gen-view .gen-card:has(.gen-sheet) { gap: var(--space-2); }
   /* строки наборов длинные: шире лист и чуть мельче текст — меньше переносов по высоте */
@@ -799,55 +792,6 @@
   .gen-good:hover { color: var(--gold-4); }
 }
 
-/* картинка раздела (ставит админ) — в баннере раздела или генератора, а не под всей страницей:
-   страница остаётся на ровном тёмном фоне, длинные списки читаются. Слева, где текст, картинка
-   притемнена сильнее; насколько она проступает — задаёт админ (--gen-dim: 0 — ярко, 1 — почти не видно) */
-.gen-has-art { position: relative; isolation: isolate; overflow: hidden; }
-.gen-banner-art {
-  --gen-dim: 0.3;
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-.gen-banner-art img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  animation: gen-banner-in 0.6s ease-out;
-}
-.gen-banner-art::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgb(var(--bg-0-rgb) / calc(0.82 + var(--gen-dim) * 0.12)) 0%,
-    rgb(var(--bg-0-rgb) / calc(0.55 + var(--gen-dim) * 0.3)) 45%,
-    rgb(var(--bg-0-rgb) / calc(0.15 + var(--gen-dim) * 0.5)) 100%
-  );
-}
-/* текст по центру (шапка генератора): затемнение ровнее, сильнее посередине */
-.gen-view-head .gen-banner-art::after {
-  background:
-    radial-gradient(ellipse 60% 90% at 50% 55%, rgb(var(--bg-0-rgb) / 0.55), transparent 80%),
-    rgb(var(--bg-0-rgb) / calc(0.4 + var(--gen-dim) * 0.4));
-}
-.gen-has-art { text-shadow: 0 1px 2px rgb(0 0 0 / 0.85), 0 0 12px rgb(0 0 0 / 0.5); }
-.gen-has-art :is(.gen-cat-hint, .gen-crumb a, .gen-back, .gen-preset-strip-title) { color: #c4bc9b; }
-.gen-has-art :is(.gen-sibling, .gen-preset-pill, .it-icon-btn) {
-  background: rgb(var(--bg-0-rgb) / 0.55);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
-}
-/* баннер с картинкой — выше обычной шапки, чтобы картинку было видно */
-.gen-cat-head.gen-has-art { min-height: 132px; padding: var(--space-4) var(--space-5); background: none; backdrop-filter: none; }
-.gen-view-head.gen-has-art { padding: var(--space-3) var(--space-4) var(--space-5); border: 1px solid var(--gen-rule); }
-.gen-preset-strip.gen-has-art { padding: var(--space-5) var(--space-4); border: 1px solid var(--gen-rule); }
-@keyframes gen-banner-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .gen-banner-art img { animation: none; } }
-
 /* «Открыть как НИП» — значок после имени человека в строке набора */
 .gen-person {
   display: inline-grid;
@@ -864,31 +808,16 @@
 .gen-person:hover, .gen-person:focus-visible { opacity: 1; color: var(--gold-4); }
 
 /* ---------- обзор: строка готовых наборов ---------- */
-.gen-preset-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--space-5); padding: 4px 0 var(--space-4); border-bottom: 1px solid var(--gen-rule); }
-.gen-preset-strip-title { display: inline-flex; align-items: center; gap: 6px; margin-right: 6px; color: var(--text-muted); font: 600 0.76rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; }
-.gen-preset-strip-title svg { width: 14px; height: 14px; color: var(--gold-2); }
-.gen-preset-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 14px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
-  background: rgb(var(--gold-2-rgb) / 0.05);
-  color: var(--parchment);
-  font: 600 0.92rem var(--font-body);
-  text-decoration: none;
-  transition: color var(--dur-fast), border-color var(--dur-fast), background var(--dur-fast);
-}
-.gen-preset-pill svg { width: 16px; height: 16px; color: var(--gold-2); }
-.gen-preset-pill:hover { color: var(--gold-4); border-color: rgb(var(--gold-3-rgb) / 0.6); background: rgb(var(--gold-2-rgb) / 0.1); }
+.gen-preset-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); margin-bottom: var(--space-5); padding: 4px 0 var(--space-4); border-bottom: 1px solid var(--gen-rule); }
+.gen-preset-pill { display: inline-flex; align-items: center; gap: 8px; color: var(--parchment); font: 600 0.95rem var(--font-body); text-decoration: none; }
+.gen-preset-pill svg { width: 17px; height: 17px; color: var(--gold-2); }
+.gen-preset-pill:hover { color: var(--gold-4); }
 .gen-preset-pill:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
-/* раздел из одной категории: заголовок сам ссылка, под ним — что внутри */
+/* раздел из одной категории: заголовок сам ссылка */
 .gen-sec-link { text-decoration: none; }
 .gen-sec-link:hover { color: var(--gold-4); }
-.gen-sec-link:focus-visible, .gen-sec-hint:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.gen-sec-hint { display: block; padding: 8px 4px; color: var(--text-muted); font-size: 0.88rem; line-height: 1.4; text-decoration: none; }
-.gen-sec-hint:hover { color: var(--text); background: var(--gen-hover); }
+.gen-sec-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* ---------- шапка: «Избранное» и «Мой список» с выпадающим списком ---------- */
 .gen-peek { position: relative; display: flex; }
