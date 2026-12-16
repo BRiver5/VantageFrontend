@@ -11,11 +11,15 @@
  * - дорожки включаются и выключаются по интенсивности на ближайшей доле/такте (switch_sync) за switch_fade,
  *   дорожки с кривой — сразу и плавно; варианты-переключатели — так же; −1 — молчит;
  * - файлы грузятся для сегментов ближайших PRELOAD секунд и выбрасываются из памяти, когда больше не нужны
- *   (несжатый стерео-трек в 2,5 минуты — ~55 МБ).
+ *   (несжатый стерео-трек в 2,5 минуты — ~55 МБ);
+ * - наготове (musicStandby.ts): начало сегментов, с которых заиграют другие режимы, качается в фоне заранее
+ *   и лежит сжатым (ogg в разы меньше распакованного) — после переключения его остаётся только распаковать.
+ *   Фоновая загрузка — по одному файлу и только пока не грузится то, что нужно таймлайну.
  */
 import type { FullMusicPack, MusicCue, MusicSegment, MusicTrack, MusicView } from '../../types/music'
 import { mediaFetchUrl } from '../../api/devMedia'
-import { clipWindow, dbToGain, nextSync, possibleVariants, shaped, trackGainDb, trackVariant, zoneOf } from './musicMath'
+import { clipWindow, dbToGain, nextSync, parseServerTime, possibleVariants, shaped, trackGainDb, trackVariant, zoneOf } from './musicMath'
+import { standbyUrls } from './musicStandby'
 
 const LOOKAHEAD = 4 // с: столько вперёд ставим клипы в очередь
 const PRELOAD = 25 // с: файлы сегментов, которые начнутся в это время, грузим заранее
@@ -24,15 +28,10 @@ const KILL_FADE = 0.5
 const REFRESH_LEFT = 300 // с: осталось столько таймлайна — просим новый
 const FADE_STEPS = 12 // столько отрезков у затухания клипа по форме
 const DRIFT = 0.05 // с: часы AudioContext и сервера разошлись больше — пересчитать
+// столько сжатых файлов держим наготове: у долгих пьес один сегмент боя — 4–5 дорожек по 3–11 МБ
+const STANDBY_BYTES = 64 * 1024 * 1024
 
-/** время с сервера: ISO, иногда без Z и с микросекундами */
-export function parseServerTime(s: string | null | undefined): number {
-  if (!s) return NaN
-  const m = /^(.*?T\d\d:\d\d:\d\d)(\.\d+)?(Z|[+-]\d\d:\d\d)?$/.exec(s)
-  if (!m) return Date.parse(s)
-  const frac = m[2] ? m[2].slice(0, 4).padEnd(4, '0') : ''
-  return Date.parse(`${m[1]}${frac}${m[3] ?? 'Z'}`)
-}
+export { parseServerTime }
 
 type TrackNode = {
   track: MusicTrack
@@ -70,6 +69,14 @@ export class MusicEngine {
   private view: MusicView | null = null
   private voices = new Map<string, Voice>()
   private buffers = new Map<string, { p: Promise<AudioBuffer | null>; buf?: AudioBuffer | null; used: number }>()
+  /** сжатые файлы: то, что сейчас качается, и наготове */
+  private raw = new Map<string, { p: Promise<ArrayBuffer | null>; done: boolean; size: number }>()
+  /** файлы наготове, по порядку важности */
+  private standby: string[] = []
+  private standbySet = new Set<string>()
+  private standbyLoading = false
+  /** сколько файлов таймлайна сейчас качается: пока они есть, фоновая загрузка ждёт */
+  private needed = 0
   private timer: ReturnType<typeof setInterval> | null = null
   private intensity = 50
   private held = false
@@ -115,7 +122,10 @@ export class MusicEngine {
 
   /** после жеста пользователя */
   resume() {
-    void this.ctx?.resume().then(() => this.setBlocked(false), () => undefined)
+    void this.ctx?.resume().then(
+      () => this.setBlocked(false),
+      () => undefined,
+    )
   }
 
   /**
@@ -225,6 +235,7 @@ export class MusicEngine {
       this.schedule(v, now)
     }
     this.evict(cues, now)
+    this.planStandby(now)
     // таймлайн кончается — пора за новым
     const last = cues.reduce((m, c) => Math.max(m, parseServerTime(c.end) / 1000), 0)
     if (this.view?.playing && last && last - now < REFRESH_LEFT && Date.now() - this.lastRefresh > 30_000) {
@@ -233,18 +244,40 @@ export class MusicEngine {
     }
   }
 
+  /** сжатый файл: из запаса наготове или скачать; standby — фоновая загрузка (низкий приоритет) */
+  private bytes(url: string, standby = false): Promise<ArrayBuffer | null> {
+    const have = this.raw.get(url)
+    if (have) return have.p
+    if (!standby) this.needed++
+    const entry = { p: Promise.resolve<ArrayBuffer | null>(null), done: false, size: 0 }
+    entry.p = fetch(mediaFetchUrl(url), standby ? { priority: 'low' } : undefined)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .catch(() => null)
+      .then((b) => {
+        entry.done = true
+        entry.size = b?.byteLength ?? 0
+        if (!standby) this.needed--
+        if (!b) this.raw.delete(url) // не скачался — в следующий раз попробовать снова
+        queueMicrotask(() => this.pumpStandby())
+        return b
+      })
+    this.raw.set(url, entry)
+    return entry.p
+  }
+
   private file(url: string): Promise<AudioBuffer | null> {
     let e = this.buffers.get(url)
     if (!e) {
       const ctx = this.context()
       const entry: { p: Promise<AudioBuffer | null>; buf?: AudioBuffer | null; used: number } = { p: Promise.resolve(null), used: Date.now() }
       entry.p = ctx
-        ? fetch(mediaFetchUrl(url))
-            .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-            .then((b) => ctx.decodeAudioData(b))
+        ? this.bytes(url)
+            // decodeAudioData забирает буфер себе — отдаём копию: сжатый файл может остаться наготове
+            .then((b) => (b ? ctx.decodeAudioData(b.slice(0)) : null))
             .catch(() => null)
             .then((buf) => {
               entry.buf = buf
+              if (!this.standbySet.has(url)) this.raw.delete(url)
               // файл пришёл — сразу поставить в очередь то, что его ждало (один раз, не на каждом тике)
               if (buf && this.voices.size && !this.disposed) queueMicrotask(() => this.tick())
               return buf
@@ -255,6 +288,35 @@ export class MusicEngine {
     }
     e.used = Date.now()
     return e.p
+  }
+
+  /** что держать наготове: пересчитывается на каждом тике (текущий сегмент меняется сам) */
+  private planStandby(now: number) {
+    const v = this.view
+    const list =
+      this.pack && v && v.pack_id === this.pack.id && v.playing && !v.paused_at
+        ? standbyUrls({ pack: this.pack, timeline: v.timeline.filter((c) => this.segments.has(c.segment)), now, intensity: this.intensity })
+        : []
+    this.standby = list
+    this.standbySet = new Set(list)
+    // скачанные сжатые файлы, которые больше не наготове, — из памяти (распаковка, если идёт, держит свою копию)
+    for (const [u, r] of this.raw) if (r.done && !this.standbySet.has(u)) this.raw.delete(u)
+    this.pumpStandby()
+  }
+
+  /** следующий файл наготове — по одному, только когда таймлайну ничего не нужно, и пока запас не полон */
+  private pumpStandby() {
+    if (this.disposed || this.standbyLoading || this.needed > 0) return
+    let held = 0
+    for (const r of this.raw.values()) held += r.size
+    if (held >= STANDBY_BYTES) return
+    const url = this.standby.find((u) => !this.raw.has(u) && this.buffers.get(u)?.buf == null)
+    if (!url) return
+    this.standbyLoading = true
+    void this.bytes(url, true).then(() => {
+      this.standbyLoading = false
+      this.pumpStandby()
+    })
   }
 
   private ready(url: string): AudioBuffer | null | undefined {
@@ -531,6 +593,8 @@ export class MusicEngine {
     if (this.timer) clearInterval(this.timer)
     for (const v of [...this.voices.values()]) this.drop(v)
     this.buffers.clear()
+    this.raw.clear()
+    this.standby = []
     void this.ctx?.close().catch(() => undefined)
     this.ctx = null
   }

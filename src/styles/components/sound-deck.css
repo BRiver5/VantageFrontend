@@ -1,0 +1,81 @@
+/* ---------- звук мастера: раздел «Звуки» в колонке (rooms/sound) ---------- */
+
+.sd-panel { display: flex; flex-direction: column; gap: 14px; color: var(--parchment); font-size: 13px; }
+.sd-panel button { font: inherit; }
+.sd-panel > .tb-err { margin: 0; }
+
+/* что звучит: пуск, имя, режимы, накал, громкость */
+.sd-now { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.18); }
+.sd-now-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sd-now-head b { flex: 1; min-width: 0; overflow: hidden; color: var(--gold-4); font-family: var(--font-display); font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.sd-play { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: none; border-radius: 50%; cursor: pointer; color: #1c1007; background: linear-gradient(180deg, var(--gold-3), var(--gold-1)); transition: transform 0.2s var(--spring), filter 0.15s ease; }
+.sd-play svg { width: 40%; height: 40%; fill: currentColor; }
+.sd-play:hover { filter: brightness(1.1); transform: scale(1.05); }
+.sd-play:active { transform: scale(0.94); }
+.sd-icon { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: none; border-radius: 50%; background: none; cursor: pointer; color: var(--text-dim); transition: color 0.15s ease, background 0.15s ease; }
+.sd-icon svg { width: 16px; height: 16px; }
+.sd-icon:hover { color: var(--parchment); background: rgba(236, 220, 176, 0.07); }
+.sd-icon.is-on { color: var(--gold-3); }
+
+.sd-pillars { display: flex; gap: 16px; padding-left: 2px; }
+.sd-pillars button { padding: 2px 0; border: 0; background: none; cursor: pointer; color: var(--text-dim); font-size: 13px; line-height: 1.2; transition: color 0.15s ease; }
+.sd-pillars button:hover:not(:disabled) { color: var(--parchment); }
+.sd-pillars button.is-on { color: var(--gold-3); }
+.sd-pillars button:disabled { opacity: 0.35; cursor: default; }
+
+/* ползунки: тонкая линия с золотой заливкой до значения */
+.sd-intensity, .sd-volume { position: relative; display: flex; align-items: center; }
+.sd-intensity { height: 18px; }
+.sd-intensity i { position: absolute; top: 50%; width: 1px; height: 10px; background: rgba(236, 220, 176, 0.22); transform: translate(-50%, -50%); pointer-events: none; }
+.sd-now input[type='range'], .sd-layers input[type='range'] { --fill: var(--gold-3); appearance: none; width: 100%; height: 18px; margin: 0; background: transparent; cursor: pointer; }
+.sd-now input[type='range']::-webkit-slider-runnable-track, .sd-layers input[type='range']::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--fill) 0 var(--v, 50%), rgba(236, 220, 176, 0.16) var(--v, 50%)); }
+.sd-now input[type='range']::-moz-range-track, .sd-layers input[type='range']::-moz-range-track { height: 4px; border-radius: 2px; background: rgba(236, 220, 176, 0.16); }
+.sd-now input[type='range']::-moz-range-progress, .sd-layers input[type='range']::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--fill); }
+.sd-now input[type='range']::-webkit-slider-thumb, .sd-layers input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%; background: var(--gold-4); box-shadow: 0 0 0 3px rgba(16, 10, 6, 0.9), 0 0 10px rgb(var(--gold-3-rgb) / 0.5); }
+.sd-now input[type='range']::-moz-range-thumb, .sd-layers input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--gold-4); box-shadow: 0 0 0 3px rgba(16, 10, 6, 0.9); }
+.sd-intensity input { position: relative; }
+.sd-volume { gap: 8px; color: var(--text-dim); }
+.sd-volume svg { flex: none; width: 15px; height: 15px; }
+.sd-volume input { flex: 1; min-width: 0; }
+
+/* пресеты: значок и имя, без рамок */
+.sd-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 2px; margin: 0; }
+.sd-preset { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border: 0; border-radius: 10px; background: none; cursor: pointer; color: var(--text); font: inherit; font-size: 12.5px; line-height: 1.15; text-align: center; transition: background 0.15s ease, color 0.15s ease; }
+.sd-preset svg { width: 26px; height: 26px; color: var(--gold-2); transition: color 0.15s ease, transform 0.2s var(--spring); }
+.sd-preset:hover { background: rgba(236, 220, 176, 0.06); }
+.sd-preset:hover svg { color: var(--gold-3); transform: scale(1.08); }
+.sd-preset.is-on { color: var(--gold-4); background: rgb(var(--gold-3-rgb) / 0.12); }
+.sd-preset.is-on svg { color: var(--gold-4); }
+.sd-preset.is-bind { color: var(--text-dim); }
+.sd-preset.is-bind svg { color: var(--text-dim); }
+
+.sd-search { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 10px; border-radius: 8px; background: rgba(236, 220, 176, 0.06); }
+.sd-search svg { flex: none; width: 15px; height: 15px; color: var(--text-dim); }
+.sd-search input { flex: 1; min-width: 0; border: 0; background: none; color: inherit; font: inherit; outline: none; }
+.sd-search button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text-dim); cursor: pointer; }
+
+.sd-sounds h5 { margin: 0 2px 4px; color: var(--text-dim); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.sd-sounds > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 2px; }
+.sd-sound { position: relative; display: flex; }
+.sd-sounds .sd-sound > button:first-child, .sd-sounds > div > button.sd-sound { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; padding: 8px 3px 6px; border: 0; border-radius: 8px; background: none; cursor: pointer; color: var(--text); font: inherit; font-size: 11.5px; line-height: 1.15; text-align: center; transition: background 0.15s ease, color 0.15s ease; }
+.sd-sound svg { width: 20px; height: 20px; color: var(--text-dim); }
+.sd-sound span { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sd-sounds .sd-sound > button:first-child:hover, .sd-sounds > div > button.sd-sound:hover { background: rgba(236, 220, 176, 0.06); }
+.sd-sound > button:first-child:active { transform: scale(0.96); }
+.sd-sound.is-on > button:first-child { color: var(--gold-4); background: rgb(var(--gold-3-rgb) / 0.12); }
+.sd-sound.is-on svg { color: var(--gold-3); }
+.sd-pin { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-dim); cursor: pointer; opacity: 0; transition: opacity 0.15s ease; }
+.sd-pin svg { width: 12px; height: 12px; }
+.sd-sound:hover .sd-pin, .sd-pin:focus-visible, .sd-pin.is-on { opacity: 1; }
+.sd-pin.is-on { color: var(--gold-3); }
+.sd-pin.is-on svg { fill: currentColor; }
+
+/* звуки фоном */
+.sd-layers { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.sd-layers li { display: grid; grid-template-columns: 18px minmax(0, 1fr) 110px 24px; align-items: center; gap: 10px; padding: 6px 0; }
+.sd-layers li + li { border-top: 1px solid rgba(236, 220, 176, 0.06); }
+.sd-layers li > svg { width: 18px; height: 18px; color: var(--gold-3); }
+.sd-layers li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-layers li > button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-dim); cursor: pointer; }
+.sd-layers li > button:hover { color: #ff9a92; }
+.sd-layers li > button svg { width: 14px; height: 14px; }

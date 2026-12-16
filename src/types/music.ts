@@ -45,6 +45,8 @@ export interface MusicSegment {
   duration: number
   entry: number
   exit: number | null
+  /** группа двойников: та же композиция в другой подаче и той же длины */
+  twin?: string | null
   bpm: number | null
   beats_per_bar: number | null
   tracks: MusicTrack[]
@@ -54,7 +56,12 @@ export interface MusicSegment {
 export interface MusicPackSummary {
   id: string
   title: string
+  /** постоянное имя официального пакета */
+  slug?: string | null
+  /** имя значка lucide */
   icon: string | null
+  /** официальная атмосфера, которая включается вместе с музыкой */
+  atmosphere?: string | null
   description: string
   credits: string
   visibility: 'private' | 'official'
@@ -65,12 +72,53 @@ export interface MusicPackSummary {
   mine: boolean
 }
 
+export type PlaylistMode = 'sequence' | 'random' | 'shuffle'
+
+/** узел дерева плейлиста: лист — segment, группа — children */
+export interface PlaylistNode {
+  segment?: string | null
+  children?: PlaylistNode[]
+  mode: PlaylistMode
+  step: boolean
+  loop: number
+  weight: number
+  avoid_repeat: number
+}
+
+export interface MusicPlaylist {
+  segments: string[]
+  mode: PlaylistMode
+  weights?: number[] | null
+  tree?: PlaylistNode | null
+}
+
+export interface TransitionRule {
+  source: string
+  target: string
+  sync: 'immediate' | 'beat' | 'bar' | 'exit'
+  fade_out: number
+  fade_out_offset: number
+  fade_in: number
+  fade_in_offset: number
+  entry: 'entry' | 'same_time'
+  bridge?: string | null
+  jump?: string | null
+  twins: boolean
+  twin_fade: number
+}
+
 /** пакет целиком (GET /music-packs/{id}, /rooms/{id}/music/pack): у сводки segments — число, здесь — сегменты */
 export type FullMusicPack = Omit<MusicPackSummary, 'segments'> & {
   bpm: number
   beats_per_bar: number
   default_intensity: number
   segments: MusicSegment[]
+  /** плейлисты и правила — чтобы заранее грузить то, что заиграет после переключения */
+  explore?: MusicPlaylist[]
+  explore_held?: MusicPlaylist | null
+  combat?: MusicPlaylist | null
+  victory?: MusicPlaylist | null
+  transitions?: TransitionRule[]
 }
 
 export interface MusicCue {

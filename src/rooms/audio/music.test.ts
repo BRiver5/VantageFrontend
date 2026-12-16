@@ -50,7 +50,20 @@ describe('music math', () => {
     ]
     expect(trackGainDb(s, track({ intensity_curve: curve }), 50, false, true)).toBeNull()
     expect(curveDb(curve, 95)).toBeCloseTo(-19.2)
-    expect(trackGainDb(seg([], { intensity_curve: [{ x: 0, db: -3, shape: 'linear' }, { x: 100, db: -3, shape: 'linear' }] }), track(), 50, false, true)).toBe(-3)
+    expect(
+      trackGainDb(
+        seg([], {
+          intensity_curve: [
+            { x: 0, db: -3, shape: 'linear' },
+            { x: 100, db: -3, shape: 'linear' },
+          ],
+        }),
+        track(),
+        50,
+        false,
+        true,
+      ),
+    ).toBe(-3)
   })
 
   it('variants: server choice, switch by zone with −1 silent', () => {
@@ -129,8 +142,8 @@ class FakeCtx {
   createBufferSource() {
     return new FakeSource()
   }
-  decodeAudioData(b: ArrayBuffer & { url?: string }) {
-    return Promise.resolve({ duration: 8, url: b.url })
+  decodeAudioData(b: ArrayBuffer) {
+    return Promise.resolve({ duration: 8, url: new TextDecoder().decode(b) })
   }
   resume() {
     return Promise.resolve()
@@ -147,7 +160,17 @@ const T0 = Date.UTC(2026, 11, 16, 20, 0, 0)
 let now = T0
 const iso = (ms: number) => new Date(ms).toISOString().replace('Z', '')
 
-const clip = (url: string, variant = 0) => ({ url, at: 0, start: 0, length: null, fade_in: 0, fade_out: 0, fade_in_shape: 'linear' as const, fade_out_shape: 'linear' as const, variant })
+const clip = (url: string, variant = 0) => ({
+  url,
+  at: 0,
+  start: 0,
+  length: null,
+  fade_in: 0,
+  fade_out: 0,
+  fade_in_shape: 'linear' as const,
+  fade_out_shape: 'linear' as const,
+  variant,
+})
 const PACK: FullMusicPack = {
   id: 'p',
   title: 'Пакет',
@@ -216,7 +239,8 @@ beforeEach(() => {
   now = T0
   vi.useFakeTimers()
   vi.stubGlobal('window', { AudioContext: FakeCtx })
-  vi.stubGlobal('fetch', (url: string) => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(Object.assign(new ArrayBuffer(1), { url })) }))
+  // в байтах файла — его адрес: движок отдаёт распаковке копию
+  vi.stubGlobal('fetch', (url: string) => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new TextEncoder().encode(url).buffer) }))
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -278,6 +302,47 @@ describe('MusicEngine', () => {
     const segGain = ctx.gains[2] // шина, приглушение, сегмент
     e.setView(view([cue(T0 - 1000)], { paused_at: iso(T0), revision: 2 }))
     expect(segGain.gain.ramps.at(-1)?.to).toBe(0)
+    e.dispose()
+  })
+
+  it('downloads the opening of combat in the background and does not download it again on switch', async () => {
+    const fetched: { url: string; priority?: string }[] = []
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      fetched.push({ url, priority: init?.priority })
+      return Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new TextEncoder().encode(url).buffer) })
+    })
+    const fight = seg([track({ id: 'f', clips: [clip('fight.ogg')] })], { id: 'b' })
+    const pack: FullMusicPack = {
+      ...PACK,
+      id: 'p2',
+      segments: [...PACK.segments, fight],
+      explore: [{ segments: ['a'], mode: 'sequence' }],
+      combat: { segments: ['b'], mode: 'sequence' },
+    }
+    const e = new MusicEngine(() => now)
+    e.setPack(pack)
+    e.setView(view([cue(T0 - 1000)], { pack_id: 'p2' }))
+    await flush()
+    vi.advanceTimersByTime(500)
+    await flush()
+    // сначала файлы таймлайна, потом — наготове, с низким приоритетом
+    expect(fetched.at(-1)).toEqual({ url: 'fight.ogg', priority: 'low' })
+    expect(fetched.filter((f) => f.priority === 'low').map((f) => f.url)).toEqual(['fight.ogg'])
+
+    // мастер включил бой: сегмент b в таймлайне — файл уже есть, качать не надо
+    now = T0 + 1000
+    e.setView(
+      view([cue(T0 - 1000, { stop_at: iso(T0 + 1500), fade_out: 0.5 }), cue(T0 + 1500, { segment: 'b', playlist: 'combat' })], {
+        pack_id: 'p2',
+        pillar: 'combat',
+        revision: 2,
+      }),
+    )
+    await flush()
+    vi.advanceTimersByTime(500)
+    await flush()
+    expect(fetched.filter((f) => f.url === 'fight.ogg')).toHaveLength(1)
+    expect(started.some((s) => s.url === 'fight.ogg')).toBe(true)
     e.dispose()
   })
 })

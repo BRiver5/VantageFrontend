@@ -6,6 +6,15 @@ import type { CurvePoint, CurveShape, MusicCue, MusicSegment, MusicTrack } from 
 
 export const SILENT_DB = -60
 
+/** время с сервера: ISO, иногда без Z и с микросекундами */
+export function parseServerTime(s: string | null | undefined): number {
+  if (!s) return NaN
+  const m = /^(.*?T\d\d:\d\d:\d\d)(\.\d+)?(Z|[+-]\d\d:\d\d)?$/.exec(s)
+  if (!m) return Date.parse(s)
+  const frac = m[2] ? m[2].slice(0, 4).padEnd(4, '0') : ''
+  return Date.parse(`${m[1]}${frac}${m[3] ?? 'Z'}`)
+}
+
 /** доля пути 0…1 → доля значения (формы — как интерполяции Wwise) */
 export function shaped(t: number, shape: CurveShape): number {
   t = Math.min(1, Math.max(0, t))
