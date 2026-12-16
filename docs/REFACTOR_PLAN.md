@@ -156,7 +156,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `scene-editor/furnish/layout.ts` (1058 → 20, точка входа): `roles`, `geometry`, `picker`, `tavern` (контекст и порядок этапов), `tavernWalls` (стойка, камин, сцена), `tavernHall` (зал). Функция `use` переименована в `claim`
 - [x] `dice/workbench/WorkbenchPage.tsx` (977 → 425): состояние стола и раскладка (компьютер/телефон); `setup.ts` (рельс, постоянные, `topFace`), хуки `useDesignStore` (черновик, «Мои наборы», сохранение, `.dce`, `?design`/`?preset`) и `useWorkbenchKeys`, разметка — `topActions`, `diceChooser`, `faceHead`, `settingsPanel`. `useAsMine` → `adoptAsMine`
 - [x] `characters/SpellBook.tsx` (946 → 369): в `characters/spellbook/` вынесены `spellModel.ts` (заклинание листа, дарованные, `SpellPrep`), `Constellation.tsx`, `SchoolGlyph.tsx`, `SpellModal.tsx`, `AddSpellsModal.tsx`; экспорты остались в `SpellBook.tsx`
-- [ ] `pages/CharacterEditorPage.tsx`, по разделам
+- [ ] `pages/CharacterEditorPage.tsx`, по разделам — **в работе: Агент-1, 2026-12-16**
 - [ ] `pages/CharactersPage.tsx`, по разделам
 - [ ] `pages/CatalogPage.tsx`, по разделам
 - [ ] `maps/MapField.tsx`, по разделам
