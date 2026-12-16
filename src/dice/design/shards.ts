@@ -10,7 +10,7 @@
  * Только для особых наборов: в редакторе настройки нет (см. SPECIAL_PATTERNS — тот же принцип).
  */
 import { rng } from './geom'
-import type { MeshData } from './render'
+import type { MeshData } from './core'
 import type { DiceShards } from './types'
 
 type V3 = [number, number, number]

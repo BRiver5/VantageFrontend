@@ -7,7 +7,7 @@
  * Настоящие вершины находятся как пересечения плоскостей граней (кубики выпуклые).
  * UV граней пересчитываются по аффинной развёртке грани, рисунок не плывёт.
  */
-import type { MeshData } from './render'
+import type { MeshData } from './core'
 import { BEVEL_DEFAULT } from './types'
 
 type V3 = [number, number, number]
