@@ -3,6 +3,8 @@
  * цвета биомов и светотень гор. Два стиля: рисованная карта и пергамент.
  */
 import { MASK_SCALE, type MaskSet, type Rect } from './masks'
+import { glslNoise } from '../../../lib/gl/noise'
+import { clampedTexture, linkProgram, uniformLocations, vertexAttribute } from '../../../lib/gl/webgl'
 
 export type MapStyle = 'painted' | 'parchment'
 
@@ -27,17 +29,7 @@ uniform int uStyle;
 uniform int uMode;
 out vec4 outColor;
 
-float hash(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
-}
-float vnoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
+${glslNoise({ hash: 'hoskins' })}
 float fbm(vec2 p, int oct) {
   float s = 0.0, a = 0.5, n = 0.0;
   for (int i = 0; i < 7; i++) {
@@ -178,27 +170,18 @@ export class TerrainGL {
     if (!gl) throw new Error('Браузер не поддерживает WebGL2 — редактор карты не запустится')
     this.gl = gl
     this.masks = masks
-    this.prog = link(gl, VERT, FRAG)
-    const buf = gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
-    const loc = gl.getAttribLocation(this.prog, 'aPos')
-    gl.enableVertexAttribArray(loc)
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+    this.prog = linkProgram(gl, VERT, FRAG)
+    // четырёхугольник полосой: по нему шейдер считает биомы для значков — геометрию не менять
+    vertexAttribute(gl, this.prog, 'aPos', new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]))
     this.tex = [this.makeTex(), this.makeTex()]
-    this.u = Object.fromEntries(['uA', 'uB', 'uSize', 'uSeed', 'uRough', 'uStyle', 'uMode'].map((n) => [n, gl.getUniformLocation(this.prog, n)]))
+    this.u = uniformLocations(gl, this.prog, ['uA', 'uB', 'uSize', 'uSeed', 'uRough', 'uStyle', 'uMode'])
     this.upload()
   }
 
   private makeTex(): WebGLTexture {
     const { gl, masks } = this
-    const t = gl.createTexture()!
-    gl.bindTexture(gl.TEXTURE_2D, t)
+    const t = clampedTexture(gl, gl.LINEAR_MIPMAP_LINEAR)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, masks.w, masks.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
     return t
   }
 
@@ -287,23 +270,6 @@ export class TerrainGL {
       gl.deleteTexture(this.fbo.t)
     }
   }
-}
-
-function link(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgram {
-  const p = gl.createProgram()!
-  for (const [type, src] of [
-    [gl.VERTEX_SHADER, vs],
-    [gl.FRAGMENT_SHADER, fs],
-  ] as const) {
-    const s = gl.createShader(type)!
-    gl.shaderSource(s, src)
-    gl.compileShader(s)
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader')
-    gl.attachShader(p, s)
-  }
-  gl.linkProgram(p)
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? 'program')
-  return p
 }
 
 export type Biome = 'land' | 'mountain' | 'forest' | 'desert' | 'snow' | 'swamp'

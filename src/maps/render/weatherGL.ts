@@ -13,6 +13,8 @@ import type { BattleMap, WeatherKind } from '../types'
 import { isWeatherOn } from '../weather'
 import { buildWeatherMasks, isMasked } from '../weatherMask'
 import type { View } from './types'
+import { glslNoise } from '../../lib/gl/noise'
+import { clampedTexture, linkProgram, uniformLocations, vertexAttribute } from '../../lib/gl/webgl'
 
 const KIND: Record<Exclude<WeatherKind, 'none'>, number> = { rain: 1, snow: 2, fog: 3, ash: 4, embers: 5, leaves: 6 }
 
@@ -38,16 +40,7 @@ uniform sampler2D uMask;
 uniform vec4 uMaskRect; // x, y, w, h на карте
 uniform float uHasMask;
 
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-float vnoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
-}
+${glslNoise()}
 float fbm(vec2 p) {
   return vnoise(p) * 0.5 + vnoise(p * 2.03 + 7.1) * 0.3 + vnoise(p * 4.07 - 3.3) * 0.2;
 }
@@ -178,10 +171,8 @@ void main() {
 }
 `
 
-type Locs = Record<
-  'uRes' | 'uScale' | 'uView' | 'uCell' | 'uMapRect' | 'uTime' | 'uKind' | 'uInt' | 'uWind' | 'uMask' | 'uMaskRect' | 'uHasMask',
-  WebGLUniformLocation | null
->
+const UNIFORMS = ['uRes', 'uScale', 'uView', 'uCell', 'uMapRect', 'uTime', 'uKind', 'uInt', 'uWind', 'uMask', 'uMaskRect', 'uHasMask'] as const
+type Locs = Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>
 
 /** Маска «без погоды» на сетке w×h поверх прямоугольника карты: 255 — сухо. */
 export function maskGrid(m: BattleMap, rect: { x: number; y: number; w: number; h: number }, w: number, h: number): Uint8Array | null {
@@ -213,35 +204,13 @@ export class WeatherGL {
     const c = document.createElement('canvas')
     const gl = c.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false, preserveDrawingBuffer: true })
     if (!gl) return (this.failed = true), false
-    const sh = (type: number, src: string) => {
-      const s = gl.createShader(type)!
-      gl.shaderSource(s, src)
-      gl.compileShader(s)
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader')
-      return s
-    }
     try {
-      const prog = gl.createProgram()!
-      gl.attachShader(prog, sh(gl.VERTEX_SHADER, vertex))
-      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fragment))
-      gl.linkProgram(prog)
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'link')
+      const prog = linkProgram(gl, vertex, fragment)
       gl.useProgram(prog)
       // один треугольник на весь экран
-      const buf = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-      const loc = gl.getAttribLocation(prog, 'aPos')
-      gl.enableVertexAttribArray(loc)
-      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
-      const names = ['uRes', 'uScale', 'uView', 'uCell', 'uMapRect', 'uTime', 'uKind', 'uInt', 'uWind', 'uMask', 'uMaskRect', 'uHasMask'] as const
-      this.locs = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)])) as Locs
-      this.maskTex = gl.createTexture()
-      gl.bindTexture(gl.TEXTURE_2D, this.maskTex)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+      vertexAttribute(gl, prog, 'aPos', new Float32Array([-1, -1, 3, -1, -1, 3]))
+      this.locs = uniformLocations(gl, prog, UNIFORMS)
+      this.maskTex = clampedTexture(gl)
       gl.uniform1i(this.locs.uMask, 0)
     } catch (e) {
       console.warn('погода: шейдер не собрался', e)

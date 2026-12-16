@@ -18,6 +18,7 @@ import { GlProgram, Graphics, Mesh, MeshGeometry, Shader, Texture } from 'pixi.j
 import type { Pt } from '../maps/types'
 import type { SceneWater, WaterStroke, WaterStyle } from './types'
 import { canvas2d } from '../lib/canvas'
+import { glslNoise } from '../lib/gl/noise'
 
 /** на сколько px от берега вглубь вода темнеет до глубокой */
 export const WATER_RANGE = 160
@@ -422,22 +423,8 @@ uniform vec4 uFallBox;
 uniform float uHasFall;
 uniform float uFoamR;
 
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
 // гладкий шум (квинтика): без квадратиков сетки
-float vnoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  float a = hash(i);
-  float b = hash(i + vec2(1.0, 0.0));
-  float c = hash(i + vec2(0.0, 1.0));
-  float d = hash(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
+${glslNoise({ fade: 'quintic' })}
 // поверх: премультиплицированное «над»
 vec4 over(vec4 top, vec4 under) {
   return top + under * (1.0 - top.a);
