@@ -58,12 +58,12 @@ npx oxlint
 - `scripts/pixcheck/wrapcheck.mjs`: узоры-обёртки кубиков.
 - `scripts/pixcheck/patcheck.mjs`: узоры граней кубиков.
 - `scripts/pixcheck/rendercheck.mjs`: атласы, грани, укладка и меши кубиков.
+- `scripts/pixcheck/workbenchcheck.mjs`: вся страница `/dice` на компьютере и телефоне после действий пользователя (вкладки, грани, перенос оформления, клавиши, мазок кистью, отмена). Всплывающее предложение тура прячется стилем: на телефоне оно перекрывает нижние кнопки.
 - `scripts/pixcheck/panelcheck.mjs`: панели редактора кубиков `/dice` (разметка и образцы на холстах по каждому инструменту). Так же можно сверять любую нарезку React-страницы: сериализовать разметку в нужных состояниях, а `Math.random` подменить детерминированным.
 
 Chrome с ускорением 2D-холста на видеокарте иногда сглаживает края по-разному от страницы к странице (полный атлас `barbarian` и `ranger` расходился даже у старого кода сам с собой). Поэтому сверки запускают Chrome с `--disable-accelerated-2d-canvas`. Перед тем как верить разнице, прогони старый сервер против самого себя.
 
 **Известные старые проблемы** (это не регрессии):
-- oxlint: `useAsMine` в `dice/workbench/WorkbenchPage.tsx` — ложный «хук», чинится переименованием (функцию `use` в furnish уже переименовали в `claim`).
 - pytest: `tests/next2024/*` и `tests/engine/test_mech24.py` требуют `data/2024/snapshot_2014.json`, которого нет в git. `tests/test_media_inline.py::test_local_storage_dedupes_by_hash` падает и на старом main.
 - Сборка: Vite предупреждает о больших чанках (см. фазу 4).
 
@@ -152,7 +152,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `dice/workbench/panels.tsx` (1120 → 11, точка входа): `controls`, `layerOptions`, `layerProps`, `numbersPanel`, `bodyPanel`, `layersPanel`, не-компоненты — `panelUtils.ts`
 - [x] `dice/design/render.ts` (1098 → 290): `renderAtlas` и карты нормалей; рядом `models.ts` (модели, раскладка), `brush.ts` (краска, фигуры, кисть), `face.ts` (слои, числа, `drawFace`), `pack.ts` (укладка клеток), `core.ts` (хрусталь, меш). `render.ts` отдаёт все прежние имена
 - [x] `scene-editor/furnish/layout.ts` (1058 → 20, точка входа): `roles`, `geometry`, `picker`, `tavern` (контекст и порядок этапов), `tavernWalls` (стойка, камин, сцена), `tavernHall` (зал). Функция `use` переименована в `claim`
-- [ ] `dice/workbench/WorkbenchPage.tsx` (997): история/сохранение, выбор грани, верхняя панель — **в работе: Агент-1, 2026-12-16**
+- [x] `dice/workbench/WorkbenchPage.tsx` (977 → 425): состояние стола и раскладка (компьютер/телефон); `setup.ts` (рельс, постоянные, `topFace`), хуки `useDesignStore` (черновик, «Мои наборы», сохранение, `.dce`, `?design`/`?preset`) и `useWorkbenchKeys`, разметка — `topActions`, `diceChooser`, `faceHead`, `settingsPanel`. `useAsMine` → `adoptAsMine`
 - [ ] `characters/SpellBook.tsx` (946), по разделам
 - [ ] `pages/CharacterEditorPage.tsx`, по разделам
 - [ ] `pages/CharactersPage.tsx`, по разделам
@@ -280,6 +280,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 | 2026-12-16 | `273724a` | Нарезка `render.ts` (Агент-1). Сверка `scripts/pixcheck/rendercheck.mjs` по 22 пресетам (полный атлас, укладка d20, грани в 5 проходах, меши) — байт в байт, два прогона; сверки `scene`/`wrapcheck`/`patcheck`/`rendercheck` перенесены в `scripts/pixcheck/` |
 | 2026-12-16 | `aeda71a` | Нарезка `furnish/layout.ts` (Агент-1). Эталон `furnishTavern`: 6 комнат × 5 наборов × 25 сидов (92 тыс. предметов) — JSON байт в байт. oxlint 198 → 191 |
 | 2026-12-16 | `873667a` | Нарезка `workbench/panels.tsx` (Агент-1). Сверка `scripts/pixcheck/panelcheck.mjs`: 30 состояний панелей на трёх наборах — разметка и холсты совпали |
+| 2026-12-16 | `f889baf` | Нарезка `workbench/WorkbenchPage.tsx` (Агент-1). Новая сверка `scripts/pixcheck/workbenchcheck.mjs`: 116 состояний (разметка `.dw-page` и 2D-холсты, компьютер и телефон 390) — старый=новый три прогона; чувствительность — подпись и шаг кисти; `panelcheck` 30 — то же. oxlint 191 → 190 |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
