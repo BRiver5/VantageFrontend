@@ -9,6 +9,7 @@
  */
 import { request, type ImageQuality } from '../api'
 import type { Currency } from '../api'
+import type { FullMusicPack, MusicPackSummary, MusicView, Pillar } from '../types/music'
 import type {
   BattleMap,
   CharacterCard,
@@ -385,10 +386,8 @@ export const patchNotesBatch = (id: string, items: (Partial<ScreenNote> & { id: 
 
 export type AudioView = import('../types/rooms').RoomAudioState & { position_now?: number; server_time?: string }
 export const getAudio = (id: string) => get<AudioView>(r(id, '/audio'))
-export const playAudio = (id: string, body: { asset_id?: string; url?: string; loop?: boolean; position_sec?: number; crossfade_sec?: number; volume?: number }) =>
-  post<AudioView>(r(id, '/audio/play'), body)
-export const audioControl = (id: string, body: { action: 'pause' | 'resume' | 'stop' | 'seek' | 'volume' | 'ambience_volume'; position_sec?: number; volume?: number }) =>
-  post<AudioView>(r(id, '/audio/control'), body)
+/** музыкой управляет /music; здесь — только общая громкость атмосферы */
+export const audioControl = (id: string, body: { action: 'ambience_volume'; volume: number }) => post<AudioView>(r(id, '/audio/control'), body)
 export const putPads = (id: string, pads: { id?: string; label?: string; asset_id?: string; url?: string; icon?: string | null }[]) =>
   request<AudioView>(r(id, '/audio/pads'), { method: 'PUT', body: { pads }, auth: true })
 /** слой для PUT /audio/ambience: id сохраняет слой, тот же url продолжает звучать без перезапуска */
@@ -425,3 +424,16 @@ export const updateSoundMix = (mixId: string, body: SoundMixInput) => request<So
 export const deleteSoundMix = (mixId: string) => request<void>(`/sound-mixes/${mixId}`, { method: 'DELETE', auth: true })
 
 export const playSfx = (id: string, body: { asset_id?: string; url?: string; pad_id?: string; volume?: number; duck?: boolean }) => post<unknown>(r(id, '/audio/sfx'), body)
+
+/* ---------- адаптивная музыка (docs/MUSIC.md на сервере) ---------- */
+
+export type MusicPatch = { pillar?: Pillar; intensity?: number; held?: boolean; vocals?: boolean; volume?: number; live?: boolean }
+export const listMusicPacks = () => request<{ items: MusicPackSummary[] }>('/music-packs', { auth: true })
+export const getMusic = (id: string) => get<MusicView>(r(id, '/music'))
+export const getRoomMusicPack = (id: string) => get<FullMusicPack>(r(id, '/music/pack'))
+export const startMusic = (id: string, body: { pack_id: string; pillar?: Pillar; intensity?: number; vocals?: boolean; volume?: number }) =>
+  put<MusicView>(r(id, '/music'), body)
+export const patchMusic = (id: string, body: MusicPatch) => patch<MusicView | { intensity: number; held?: boolean }>(r(id, '/music'), body)
+export const stopMusic = (id: string, fade_sec = 3) => post<MusicView>(r(id, '/music/stop'), { fade_sec })
+export const pauseMusic = (id: string) => post<MusicView>(r(id, '/music/pause'))
+export const resumeMusic = (id: string) => post<MusicView>(r(id, '/music/resume'))

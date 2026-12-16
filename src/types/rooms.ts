@@ -59,13 +59,6 @@ export interface RoomSettings {
   players_can_draw?: boolean
 }
 
-/** Задел под музыку: эндпоинтов пока нет */
-export interface AudioTrack {
-  id: string
-  name: string
-  url: string
-  loop: boolean
-}
 export interface SoundboardPad {
   id: string
   label: string
@@ -86,13 +79,9 @@ export interface AmbientLayer {
   started_at: string | null
 }
 export interface RoomAudioState {
-  tracks: AudioTrack[]
+  /** музыка: сырое состояние комнаты; для проигрывания — GET /music и music.state (rooms/audio/musicStore) */
+  music?: unknown
   pads: SoundboardPad[]
-  track_id: string | null
-  playing: boolean
-  position_sec: number
-  started_at: string | null
-  volume: number
   /** у старых комнат полей ниже может не быть */
   layers?: AmbientLayer[]
   ambience_volume?: number

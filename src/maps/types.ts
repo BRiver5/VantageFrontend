@@ -352,7 +352,8 @@ export interface BattleMap {
   spawns?: SpawnCycle[]
   variables?: Record<string, unknown>
   audio?: {
-    music: string[]
+    /** музыка карты: какой пакет и в каком режиме включить, когда карту кладут на стол (auto) */
+    soundtrack?: MapSoundtrack | null
     ambience: string[]
     soundboard: string[]
     volume: number
@@ -470,5 +471,13 @@ export interface MapAtmosphere {
   mix_id: string | null
   title: string
   layers: { id: string; name: string; url: string; asset_id?: string | null; mode: 'loop' | 'random'; volume: number; every_min: number; every_max: number }[]
+  auto: boolean
+}
+
+export interface MapSoundtrack {
+  pack_id: string
+  title: string
+  pillar: 'explore' | 'combat' | 'victory'
+  intensity: number | null
   auto: boolean
 }

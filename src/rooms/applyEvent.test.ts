@@ -89,9 +89,11 @@ describe('applyEvent: комната и участники', () => {
 
   it('audio.* меняет звук, без audio — ничего', () => {
     const audio = { track: 'x' }
-    expect(applyEvent(state(), ev('audio.play', { audio })).room.audio).toBe(audio)
+    expect(applyEvent(state(), ev('audio.ambience', { audio })).room.audio).toBe(audio)
     const s = state()
-    expect(applyEvent(s, ev('audio.stop', {}, 10))).toBe(s)
+    expect(applyEvent(s, ev('audio.pads', {}, 10))).toBe(s)
+    // музыку держит musicStore, комната от music.state не меняется
+    expect(applyEvent(s, ev('music.state', { music: {} }, 10)).room).toBe(s.room)
   })
 
   it('room.status', () => {

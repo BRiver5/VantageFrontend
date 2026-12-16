@@ -139,6 +139,20 @@
 .ra-now > svg { width: 16px; height: 16px; color: #f5d06a; }
 .ra-now b { flex: 1; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .ra-now input { width: 80px; accent-color: #f5d06a; }
+/* музыка: режим, накал, вокал */
+.ra-music { display: flex; flex-direction: column; gap: 6px; }
+.ra-pillars { display: flex; gap: 4px; }
+.ra-pillars button { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 4px; padding: 5px 8px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.ra-pillars button svg { width: 13px; height: 13px; }
+.ra-pillars button.is-on { background: rgba(245, 208, 106, 0.2); color: #f5d06a; box-shadow: inset 0 0 0 1px rgba(245, 208, 106, 0.4); }
+.ra-pillars button:disabled { opacity: 0.4; cursor: default; }
+.ra-intensity { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.ra-intensity b { color: #f5d06a; font-variant-numeric: tabular-nums; }
+.ra-intensity-track { position: relative; display: block; }
+.ra-intensity-track input { width: 100%; margin: 0; accent-color: #f5d06a; }
+/* пороги зон под ползунком */
+.ra-intensity-track i { position: absolute; top: 50%; width: 1px; height: 12px; background: rgba(255, 255, 255, 0.25); transform: translate(-50%, -50%); pointer-events: none; }
+.ra-vocals { margin-left: 0; }
 .ra-tracks { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .ra-tracks button, .ra-find nav > button { padding: 3px 10px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
 .ra-tracks button.is-on, .ra-find nav > button.is-on { background: rgba(245, 208, 106, 0.18); color: #f5d06a; }

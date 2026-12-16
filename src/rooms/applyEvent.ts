@@ -165,12 +165,7 @@ export function applyEvent(state: RoomData, msg: RoomEventMessage): RoomData {
     case 'room.updated':
       return { ...base, room: mergeRoom(base.room, p as Partial<Room>) }
 
-    case 'audio.play':
-    case 'audio.pause':
-    case 'audio.resume':
-    case 'audio.stop':
-    case 'audio.seek':
-    case 'audio.volume':
+    // музыка (music.state, music.intensity) — не здесь: её состояние держит rooms/audio/musicStore
     case 'audio.ambience_volume':
     case 'audio.ambience':
     case 'audio.pads': {

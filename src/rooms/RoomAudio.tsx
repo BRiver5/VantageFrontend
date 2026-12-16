@@ -12,7 +12,7 @@
  * Пульт мастера (виджет дашборда «Звуки»): атмосфера, музыка, кнопки эффектов, поиск.
  */
 import { useEffect, useRef, useState } from 'react'
-import { AudioLines, Check, CloudRain, Link2, Link2Off, Music2, Pause, Pencil, Play, Plus, Save, Search, Shuffle, Square, Trash2, Upload, Volume2, VolumeX, Waves, X, Zap } from 'lucide-react'
+import { AudioLines, Check, CloudRain, Compass, Link2, Link2Off, Music2, Pause, Pencil, Play, Plus, Save, Search, Shuffle, Square, Swords, Trash2, Trophy, Upload, Volume2, VolumeX, Waves, X, Zap } from 'lucide-react'
 import { searchAssets, assetTitle, uploadAsset, getAttribution, type Asset, type AssetCredit } from '../maps/assets'
 import type { AmbientLayer, RoomAudioState } from '../types/rooms'
 import { useRoom, useRoomEvents } from './RoomProvider'
@@ -21,18 +21,27 @@ import {
   createSoundMix,
   deleteSoundMix,
   getAudio,
+  listMusicPacks,
   patchLayer,
-  playAudio,
+  patchMusic,
+  pauseMusic,
   playSfx,
   putAmbience,
   putPads,
+  resumeMusic,
+  startMusic,
   stopAmbience,
+  stopMusic,
   updateSoundMix,
   type LayerInput,
   type SoundMix,
 } from './roomsApi'
 import { setDeviceSettings, useDeviceSettings, type DeviceSettings } from '../settings/settings'
 import { AtmosphereEngine } from './audio/atmosphere'
+import { MusicEngine } from './audio/music'
+import { zoneOf } from './audio/musicMath'
+import { useMusic } from './audio/musicStore'
+import type { MusicPackSummary, MusicView, Pillar } from '../types/music'
 import { applyMix, duckPref, playPad, setDuckPref, soundMixes, toLayerInput as toInput, toMixLayer } from './audio/actions'
 import { writeSlotDrag } from '../hotbar/source'
 import { patchMap } from '../maps/api'
@@ -43,30 +52,32 @@ const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 export function RoomAudioPlayer() {
   const { data, roomId } = useRoom()
   const state = data?.room.audio
-  const offset = useRef(0) // серверное время − местное, мс
-  const cur = useRef<{ el: HTMLAudioElement; url: string } | null>(null)
+  const offset = useRef(0) // серверное время − местное, мс (атмосфера)
   const [musicBlocked, setMusicBlocked] = useState(false)
   const [atmoBlocked, setAtmoBlocked] = useState(false)
   const device = useDeviceSettings()
   const local = device.musicVolume
   const [open, setOpen] = useState(false)
   const engine = useRef<AtmosphereEngine | null>(null)
+  const music = useRef<MusicEngine | null>(null)
+  const { view, pack, live, store } = useMusic(roomId)
   const nextFade = useRef(1.5) // первое включение при входе — мягко
-  const musicDuck = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const stateRef = useRef(state)
-  stateRef.current = state
-  const localRef = useRef(local)
-  localRef.current = local
 
   useEffect(() => {
     const e = new AtmosphereEngine(() => Date.now() + offset.current)
     e.onBlocked = setAtmoBlocked
     engine.current = e
+    const m = new MusicEngine(store.now)
+    m.onBlocked = setMusicBlocked
+    m.onNeedRefresh = () => void store.refresh()
+    music.current = m
     return () => {
       e.dispose()
+      m.dispose()
       engine.current = null
+      music.current = null
     }
-  }, [])
+  }, [store])
 
   // сверка часов: при входе
   useEffect(() => {
@@ -80,8 +91,11 @@ export function RoomAudioPlayer() {
   }, [roomId])
 
   useRoomEvents((msg) => {
-    const p = msg.payload as { server_time?: string; url?: string; volume?: number; fade_sec?: number; layer_id?: string; duck?: boolean }
-    if (msg.type.startsWith('audio.') && p.server_time && (!msg.ts || Date.now() - Date.parse(msg.ts) < 5000)) offset.current = Date.parse(p.server_time) - Date.now()
+    const p = msg.payload as { server_time?: string; url?: string; volume?: number; fade_sec?: number; layer_id?: string; duck?: boolean; music?: MusicView; intensity?: number; held?: boolean }
+    const recent = !msg.ts || Date.now() - Date.parse(msg.ts) < 5000
+    if (msg.type.startsWith('audio.') && p.server_time && recent) offset.current = Date.parse(p.server_time) - Date.now()
+    if (msg.type === 'music.state') store.set(p.music, recent)
+    if (msg.type === 'music.intensity' && typeof p.intensity === 'number') store.setLive(p.intensity, p.held)
     if (msg.type === 'audio.ambience' && typeof p.fade_sec === 'number') nextFade.current = p.fade_sec
     if (msg.type === 'audio.layer' && p.layer_id && typeof p.volume === 'number') engine.current?.live(p.layer_id, p.volume)
     if (msg.type === 'audio.sfx' && p.url) {
@@ -95,7 +109,7 @@ export function RoomAudioPlayer() {
           if (done) return
           done = true
           engine.current?.duck(sec)
-          duckMusic(sec)
+          music.current?.duck(sec)
         }
         a.addEventListener('loadedmetadata', () => go(Number.isFinite(a.duration) ? a.duration : 1.5))
         setTimeout(() => go(1.5), 400)
@@ -113,77 +127,19 @@ export function RoomAudioPlayer() {
   const atmoBus = (state?.ambience_volume ?? 1) * device.atmosphereVolume
   useEffect(() => engine.current?.setBus(atmoBus), [atmoBus])
 
-  // музыка на время эффекта: вполовину и обратно
-  const duckMusic = (sec: number) => {
-    const el = cur.current?.el
-    if (!el || el.paused) return
-    const vol = clamp01((state?.volume ?? 1) * local)
-    fade(el, vol * 0.5, 120)
-    if (musicDuck.current) clearTimeout(musicDuck.current)
-    musicDuck.current = setTimeout(() => cur.current?.el === el && fade(el, clamp01((stateRef.current?.volume ?? 1) * localRef.current), 800), (0.12 + Math.min(8, Math.max(0.3, sec))) * 1000)
-  }
-
-  // музыка: применить состояние
+  // музыка: пакет, таймлайн, ползунок, личная громкость
+  useEffect(() => music.current?.setPack(pack), [pack])
+  useEffect(() => music.current?.setView(view), [view])
   useEffect(() => {
-    const track = state?.tracks.find((t) => t.id === state.track_id)
-    const want = state?.playing && track ? track : null
-    const vol = clamp01((state?.volume ?? 1) * local)
-    const pos = () => {
-      if (!state) return 0
-      const base = state.position_sec ?? 0
-      return state.started_at ? base + (Date.now() + offset.current - Date.parse(state.started_at + (state.started_at.endsWith('Z') ? '' : 'Z'))) / 1000 : base
-    }
-    const c = cur.current
-    if (!want) {
-      if (c) fade(c.el, 0, 600, true)
-      cur.current = null
-      return
-    }
-    if (c && c.url === want.url) {
-      c.el.loop = want.loop
-      fade(c.el, vol, 300)
-      const p = pos()
-      // заметно разошлись — подтянуть
-      if (c.el.duration && Math.abs(wrap(p, c.el.duration, want.loop) - c.el.currentTime) > 1.5) c.el.currentTime = wrap(p, c.el.duration, want.loop)
-      if (c.el.paused) c.el.play().catch(() => setMusicBlocked(true))
-      return
-    }
-    // новый трек: старый гасим, новый разгоняем
-    if (c) fade(c.el, 0, 2000, true)
-    const el = new Audio(want.url)
-    el.loop = want.loop
-    el.volume = 0
-    el.preload = 'auto'
-    el.addEventListener('loadedmetadata', () => {
-      el.currentTime = wrap(pos(), el.duration || 0, want.loop)
-    })
-    cur.current = { el, url: want.url }
-    el.play().then(
-      () => {
-        setMusicBlocked(false)
-        fade(el, vol, 2000)
-      },
-      () => setMusicBlocked(true),
-    )
-  }, [state, local])
-
-  useEffect(
-    () => () => {
-      cur.current?.el.pause()
-      cur.current = null
-    },
-    [],
-  )
+    if (live) music.current?.setLive(live.intensity, live.held)
+  }, [live])
+  useEffect(() => music.current?.setLocal(local), [local])
 
   const blocked = musicBlocked || atmoBlocked
   const unlock = () => {
     engine.current?.resume()
+    music.current?.resume()
     setMusicBlocked(false)
-    const el = cur.current?.el
-    el?.play().then(
-      () => fade(el, clamp01((state?.volume ?? 1) * local), 800),
-      () => setMusicBlocked(true),
-    )
   }
 
   // браузер не дал звук: первый жест на странице включит
@@ -193,10 +149,9 @@ export function RoomAudioPlayer() {
     return () => window.removeEventListener('pointerdown', unlock)
   })
 
-  const playing = !!state?.playing && !!state.track_id
+  const playing = !!view?.playing && !!view.pack_id && !view.paused_at
   const atmo = (layers?.length ?? 0) > 0
   if (!playing && !atmo && !blocked) return null
-  const track = state?.tracks.find((t) => t.id === state.track_id)
   const silent = (!playing || local === 0) && (!atmo || device.atmosphereVolume === 0)
   return (
     <div className={`ra-player${open ? ' is-open' : ''}`}>
@@ -211,7 +166,7 @@ export function RoomAudioPlayer() {
           </button>
           {open && (
             <span className="ra-pop ra-pop--buses">
-              {playing && <i title={track?.name}>{track?.name}</i>}
+              {playing && <i title={view?.title}>{view?.title}</i>}
               <BusSlider label="Музыка" k="musicVolume" value={device.musicVolume} />
               <BusSlider label="Атмосфера" k="atmosphereVolume" value={device.atmosphereVolume} />
               <BusSlider label="Эффекты" k="sfxVolume" value={device.sfxVolume} />
@@ -233,27 +188,13 @@ function BusSlider({ label, k, value }: { label: string; k: keyof Pick<DeviceSet
   )
 }
 
-const wrap = (p: number, dur: number, loop: boolean) => (!dur ? Math.max(0, p) : loop ? ((p % dur) + dur) % dur : Math.min(Math.max(0, p), dur - 0.05))
-
-function fade(el: HTMLAudioElement, to: number, ms: number, stop = false) {
-  const from = el.volume
-  const t0 = performance.now()
-  const step = () => {
-    const k = Math.min(1, (performance.now() - t0) / ms)
-    el.volume = clamp01(from + (to - from) * k)
-    if (k < 1) requestAnimationFrame(step)
-    else if (stop) el.pause()
-  }
-  requestAnimationFrame(step)
-}
-
 /* ---------- пульт мастера ---------- */
 
 export function SoundboardPanel() {
   const { data, roomId } = useRoom()
   const a: RoomAudioState | undefined = data?.room.audio
   const [q, setQ] = useState('')
-  const [kind, setKind] = useState<'music' | 'ambience' | 'sfx'>('ambience')
+  const [kind, setKind] = useState<'ambience' | 'sfx'>('ambience')
   const [found, setFound] = useState<Asset[]>([])
   const [url, setUrl] = useState('')
   const [err, setErr] = useState<string | null>(null)
@@ -280,7 +221,6 @@ export function SoundboardPanel() {
     setErr(null)
     fn().catch((e) => setErr(e instanceof Error ? e.message : 'Не получилось'))
   }
-  const track = a.tracks.find((t) => t.id === a.track_id)
   const addPad = (pad: { label?: string; asset_id?: string; url?: string }) => run(() => putPads(roomId, [...a.pads.map((p) => ({ id: p.id, label: p.label, url: p.url, icon: p.icon })), pad]))
   const layers = a.layers ?? []
   const addLayer = (layer: LayerInput) => {
@@ -293,35 +233,7 @@ export function SoundboardPanel() {
     <div className="ra-board">
       <AtmosphereSection roomId={roomId} audio={a} run={run} />
 
-      <h4 className="ra-h">
-        <Music2 aria-hidden="true" /> Музыка
-      </h4>
-      <div className="ra-now">
-        <b>{track ? track.name : 'Тишина'}</b>
-        {track && (
-          <>
-            <button type="button" className="sc-iconbtn" onClick={() => run(() => audioControl(roomId, { action: a.playing ? 'pause' : 'resume' }))} aria-label={a.playing ? 'Пауза' : 'Продолжить'}>
-              {a.playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-            </button>
-            <button type="button" className="sc-iconbtn" onClick={() => run(() => audioControl(roomId, { action: 'stop' }))} aria-label="Стоп">
-              <Square aria-hidden="true" />
-            </button>
-          </>
-        )}
-        <input type="range" min={0} max={1} step={0.05} defaultValue={a.volume} aria-label="Громкость музыки для всех" onPointerUp={(e) => run(() => audioControl(roomId, { action: 'volume', volume: Number((e.target as HTMLInputElement).value) }))} onKeyUp={(e) => run(() => audioControl(roomId, { action: 'volume', volume: Number((e.target as HTMLInputElement).value) }))} />
-      </div>
-
-      {a.tracks.length > 1 && (
-        <ul className="ra-tracks">
-          {a.tracks.map((t) => (
-            <li key={t.id}>
-              <button type="button" className={t.id === a.track_id ? 'is-on' : ''} onClick={() => run(() => playAudio(roomId, { url: t.url, loop: t.loop }))}>
-                {t.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      <MusicSection roomId={roomId} run={run} />
 
       <h4 className="ra-h">
         <Zap aria-hidden="true" /> Эффекты
@@ -363,7 +275,6 @@ export function SoundboardPanel() {
             [
               ['ambience', 'Фон'],
               ['sfx', 'Звуки'],
-              ['music', 'Музыка'],
             ] as const
           ).map(([k, l]) => (
             <button key={k} type="button" className={kind === k ? 'is-on' : ''} onClick={() => setKind(k)}>
@@ -379,26 +290,18 @@ export function SoundboardPanel() {
           {found.map((x) => (
             <li key={x.id}>
               <span title={x.attribution ?? undefined}>{assetTitle(x)}</span>
-              {kind === 'music' ? (
-                <button type="button" className="sc-iconbtn" onClick={() => run(() => playAudio(roomId, { asset_id: x.id, loop: true, crossfade_sec: 2 }))} aria-label="Включить всем" title="Включить всем">
+              {kind === 'sfx' && (
+                <button type="button" className="sc-iconbtn" onClick={() => run(() => playSfx(roomId, { asset_id: x.id, duck }))} aria-label="Проиграть всем" title="Проиграть всем">
                   <Play aria-hidden="true" />
                 </button>
-              ) : (
-                <>
-                  {kind === 'sfx' && (
-                    <button type="button" className="sc-iconbtn" onClick={() => run(() => playSfx(roomId, { asset_id: x.id, duck }))} aria-label="Проиграть всем" title="Проиграть всем">
-                      <Play aria-hidden="true" />
-                    </button>
-                  )}
-                  <button type="button" className="sc-iconbtn" onClick={() => addLayer({ asset_id: x.id, name: assetTitle(x), mode: kind === 'sfx' ? 'random' : 'loop' })} aria-label={kind === 'sfx' ? 'В атмосферу: случайно' : 'В атмосферу: петлёй'} title={kind === 'sfx' ? 'В атмосферу: звучит время от времени' : 'В атмосферу: звучит непрерывно'}>
-                    {kind === 'sfx' ? <Shuffle aria-hidden="true" /> : <Waves aria-hidden="true" />}
-                  </button>
-                  {kind === 'sfx' && (
-                    <button type="button" className="sc-iconbtn" onClick={() => addPad({ asset_id: x.id, label: assetTitle(x) })} aria-label="В кнопки эффектов" title="В кнопки эффектов">
-                      <Plus aria-hidden="true" />
-                    </button>
-                  )}
-                </>
+              )}
+              <button type="button" className="sc-iconbtn" onClick={() => addLayer({ asset_id: x.id, name: assetTitle(x), mode: kind === 'sfx' ? 'random' : 'loop' })} aria-label={kind === 'sfx' ? 'В атмосферу: случайно' : 'В атмосферу: петлёй'} title={kind === 'sfx' ? 'В атмосферу: звучит время от времени' : 'В атмосферу: звучит непрерывно'}>
+                {kind === 'sfx' ? <Shuffle aria-hidden="true" /> : <Waves aria-hidden="true" />}
+              </button>
+              {kind === 'sfx' && (
+                <button type="button" className="sc-iconbtn" onClick={() => addPad({ asset_id: x.id, label: assetTitle(x) })} aria-label="В кнопки эффектов" title="В кнопки эффектов">
+                  <Plus aria-hidden="true" />
+                </button>
               )}
             </li>
           ))}
@@ -411,17 +314,16 @@ export function SoundboardPanel() {
             const u = url.trim()
             if (!/^https?:\/\//.test(u)) return setErr('Нужна ссылка на файл: https://…mp3')
             if (kind === 'sfx') addPad({ url: u })
-            else if (kind === 'ambience') addLayer({ url: u, mode: 'loop' })
-            else run(() => playAudio(roomId, { url: u, loop: true, crossfade_sec: 2 }))
+            else addLayer({ url: u, mode: 'loop' })
             setUrl('')
           }}
         >
           <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="или ссылка на mp3 / ogg" aria-label="Ссылка на звук" />
-          <button type="submit" className="sc-iconbtn" aria-label={kind === 'music' ? 'Включить' : 'Добавить'}>
-            {kind === 'music' ? <Play aria-hidden="true" /> : <Plus aria-hidden="true" />}
+          <button type="submit" className="sc-iconbtn" aria-label="Добавить">
+            <Plus aria-hidden="true" />
           </button>
           {/* свой файл: в библиотеку ассетов, затем сразу в дело */}
-          <label className={`sc-iconbtn ra-upload${uploading ? ' is-busy' : ''}`} title={kind === 'sfx' ? 'Загрузить звук в кнопки' : kind === 'ambience' ? 'Загрузить слой фона' : 'Загрузить и включить'} aria-label="Загрузить файл">
+          <label className={`sc-iconbtn ra-upload${uploading ? ' is-busy' : ''}`} title={kind === 'sfx' ? 'Загрузить звук в кнопки' : 'Загрузить слой фона'} aria-label="Загрузить файл">
             <Upload aria-hidden="true" />
             <input
               type="file"
@@ -437,8 +339,7 @@ export function SoundboardPanel() {
                 try {
                   const asset = await uploadAsset(f, kind)
                   if (kind === 'sfx') addPad({ asset_id: asset.id, label: assetTitle(asset) })
-                  else if (kind === 'ambience') addLayer({ asset_id: asset.id, name: assetTitle(asset), mode: 'loop' })
-                  else await playAudio(roomId, { asset_id: asset.id, loop: true, crossfade_sec: 2 })
+                  else addLayer({ asset_id: asset.id, name: assetTitle(asset), mode: 'loop' })
                 } catch (er) {
                   setErr(er instanceof Error ? er.message : 'Не загрузилось')
                 } finally {
@@ -451,6 +352,218 @@ export function SoundboardPanel() {
       </div>
       {err && <p className="tb-err">{err}</p>}
     </div>
+  )
+}
+
+/* ---------- музыка ---------- */
+
+const PILLARS: { key: Pillar; label: string; Icon: typeof Compass }[] = [
+  { key: 'explore', label: 'Исследование', Icon: Compass },
+  { key: 'combat', label: 'Бой', Icon: Swords },
+  { key: 'victory', label: 'Победа', Icon: Trophy },
+]
+const ZONE_NAMES = ['тихо', 'спокойно', 'оживлённо', 'напряжённо', 'на пределе']
+
+/**
+ * Пульт музыки: пакет, режим (исследование / бой / победа), интенсивность, вокал, громкость для всех.
+ * Ползунок интенсивности: нажали — held, тянут — live (слои у всех сразу), отпустили — переход по правилам.
+ */
+function MusicSection({ roomId, run }: { roomId: string; run: (fn: () => Promise<unknown>) => void }) {
+  const { data } = useRoom()
+  const map = data?.activeMap ?? null
+  const { view, pack, live, store } = useMusic(roomId)
+  const [packs, setPacks] = useState<MusicPackSummary[] | null>(null)
+  const [choosing, setChoosing] = useState(false)
+  const [drag, setDrag] = useState<number | null>(null)
+  const lastLive = useRef(0)
+
+  useEffect(() => {
+    listMusicPacks().then(
+      (r) => setPacks(r.items),
+      () => setPacks([]),
+    )
+  }, [])
+
+  const act = (fn: () => Promise<unknown>) =>
+    run(async () => {
+      const v = await fn()
+      if (v && typeof v === 'object' && 'timeline' in v) store.set(v as MusicView)
+    })
+  const on = !!view?.pack_id && !!view.playing
+  const current = packs?.find((x) => x.id === view?.pack_id)
+  const playlists = pack?.playlists ?? current?.playlists ?? []
+  const zones = pack?.zones ?? current?.zones ?? [12, 38, 62, 88]
+  const intensity = drag ?? live?.intensity ?? view?.intensity ?? 50
+  const zone = zoneOf(zones, intensity)
+  const hasVocals = !!pack?.segments.some((sg) => sg.tracks.some((t) => t.vocals || (t.variant_mode === 'switch' && t.variant_switch === 'vocals')))
+  const bound = map?.audio?.soundtrack ?? null
+
+  const pushLive = (v: number) => {
+    setDrag(v)
+    const now = performance.now()
+    if (now - lastLive.current < LIVE_MS) return
+    lastLive.current = now
+    patchMusic(roomId, { intensity: v, live: true }).catch(() => undefined)
+  }
+  const commit = () => {
+    if (drag === null) return
+    const v = drag
+    setDrag(null)
+    act(() => patchMusic(roomId, { intensity: v, held: false }))
+  }
+  const bind = (on: boolean) =>
+    map &&
+    view?.pack_id &&
+    run(() =>
+      patchMap(roomId, map.id, {
+        audio: {
+          ...(map.audio ?? { soundtrack: null, ambience: [], soundboard: [], volume: 0.8 }),
+          soundtrack: on ? { pack_id: view.pack_id!, title: view.title, pillar: view.pillar, intensity: Math.round(view.intensity), auto: true } : null,
+        },
+      }),
+    )
+
+  return (
+    <section className="ra-music">
+      <h4 className="ra-h">
+        <Music2 aria-hidden="true" /> Музыка
+      </h4>
+      <div className="ra-now">
+        <b title={current?.description || undefined}>{on ? view!.title : 'Тишина'}</b>
+        {on && (
+          <>
+            <button type="button" className="sc-iconbtn" onClick={() => act(() => (view!.paused_at ? resumeMusic(roomId) : pauseMusic(roomId)))} aria-label={view!.paused_at ? 'Продолжить' : 'Пауза'}>
+              {view!.paused_at ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+            </button>
+            <button type="button" className="sc-iconbtn" onClick={() => act(() => stopMusic(roomId, 3))} aria-label="Стоп: плавно затихнет">
+              <Square aria-hidden="true" />
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              defaultValue={view!.volume}
+              key={view!.volume}
+              aria-label="Громкость музыки для всех"
+              title="Громкость музыки для всех"
+              onPointerUp={(e) => act(() => patchMusic(roomId, { volume: Number((e.target as HTMLInputElement).value) }))}
+              onKeyUp={(e) => act(() => patchMusic(roomId, { volume: Number((e.target as HTMLInputElement).value) }))}
+            />
+          </>
+        )}
+      </div>
+
+      {on && (
+        <>
+          <div className="ra-pillars" role="group" aria-label="Режим музыки">
+            {PILLARS.map(({ key, label, Icon }) => {
+              const avail = key === 'explore' || playlists.includes(key)
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  className={view!.pillar === key ? 'is-on' : ''}
+                  aria-pressed={view!.pillar === key}
+                  disabled={!avail}
+                  title={avail ? undefined : 'В этом пакете нет такой музыки'}
+                  onClick={() => act(() => patchMusic(roomId, { pillar: key }))}
+                >
+                  <Icon aria-hidden="true" /> {label}
+                </button>
+              )
+            })}
+          </div>
+          <label className="ra-intensity">
+            <span>
+              Накал <b>{Math.round(intensity)}</b> · {ZONE_NAMES[Math.min(zone, ZONE_NAMES.length - 1)]}
+            </span>
+            <span className="ra-intensity-track">
+              {zones.map((z) => (
+                <i key={z} style={{ left: `${z}%` }} aria-hidden="true" />
+              ))}
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={intensity}
+                aria-label="Накал музыки: слои и плейлисты по зонам"
+                onPointerDown={() => patchMusic(roomId, { held: true }).catch(() => undefined)}
+                onChange={(e) => pushLive(Number(e.target.value))}
+                onPointerUp={commit}
+                onKeyUp={commit}
+                onBlur={commit}
+              />
+            </span>
+          </label>
+          {hasVocals && (
+            <label className="ra-duck ra-vocals">
+              <input type="checkbox" checked={view!.vocals} onChange={(e) => act(() => patchMusic(roomId, { vocals: e.target.checked }))} /> вокал
+            </label>
+          )}
+        </>
+      )}
+
+      {packs && packs.length > 0 && (choosing || !on) ? (
+        <div className="ra-mixes">
+          {packs.map((x) => (
+            <span key={x.id} className="ra-mix">
+              <button
+                type="button"
+                className={x.id === view?.pack_id && on ? 'is-on' : ''}
+                title={x.description || undefined}
+                onClick={() => {
+                  setChoosing(false)
+                  act(() => startMusic(roomId, { pack_id: x.id }))
+                }}
+              >
+                {x.title}
+              </button>
+            </span>
+          ))}
+          {on && (
+            <button type="button" className="tb-linkbtn" onClick={() => setChoosing(false)}>
+              скрыть
+            </button>
+          )}
+        </div>
+      ) : on ? (
+        <button type="button" className="tb-linkbtn" onClick={() => setChoosing(true)}>
+          другая музыка
+        </button>
+      ) : null}
+      {packs && packs.length === 0 && <p className="tb-hint">Пакетов музыки пока нет.</p>}
+
+      {map && (bound || on) && (
+        <div className="ra-bind">
+          {bound ? (
+            <>
+              <span title="Когда карту кладут на стол, музыка включается всем сама">
+                <Link2 aria-hidden="true" /> «{map.name}» звучит как «{bound.title}»
+              </span>
+              {(view?.pack_id !== bound.pack_id || !on) && (
+                <button type="button" className="tb-linkbtn" onClick={() => act(() => startMusic(roomId, { pack_id: bound.pack_id, pillar: bound.pillar, ...(bound.intensity != null ? { intensity: bound.intensity } : {}) }))}>
+                  включить
+                </button>
+              )}
+              {on && view?.pack_id !== bound.pack_id && (
+                <button type="button" className="tb-linkbtn" onClick={() => bind(true)}>
+                  заменить на текущую
+                </button>
+              )}
+              <button type="button" className="tb-linkbtn" onClick={() => bind(false)}>
+                <Link2Off aria-hidden="true" /> отвязать
+              </button>
+            </>
+          ) : (
+            <button type="button" className="tb-linkbtn" onClick={() => bind(true)} title="Когда карту кладут на стол, эта музыка включится всем сама">
+              <Link2 aria-hidden="true" /> привязать к карте «{map.name}»
+            </button>
+          )}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -478,7 +591,7 @@ function AtmosphereSection({ roomId, audio: a, run }: { roomId: string; audio: R
     run(() =>
       patchMap(roomId, map.id, {
         audio: {
-          ...(map.audio ?? { music: [], ambience: [], soundboard: [], volume: 0.8 }),
+          ...(map.audio ?? { soundtrack: null, ambience: [], soundboard: [], volume: 0.8 }),
           atmosphere: on ? { mix_id: a.mix_id ?? null, title: active?.title ?? 'Своя атмосфера', layers: layers.map(toMixLayer), auto: true } : null,
         },
       }),
