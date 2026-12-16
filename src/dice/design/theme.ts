@@ -134,6 +134,17 @@ interface Tex {
   dispose?(): void
 }
 type TexCtor = new (...args: unknown[]) => Tex
+
+/**
+ * Текстура из blob-адреса PNG. У адреса нет расширения, поэтому формат указан явно
+ * (последний из 14 аргументов конструктора). Texture — класс той копии Babylon, чья сцена:
+ * у брошенных кубиков он свой, внутри dice-box.
+ */
+export function pngTexture<T>(Texture: new (url: string, scene: never, ...rest: never[]) => T, url: string, scene: unknown): T {
+  const Ctor = Texture as unknown as new (...args: unknown[]) => T
+  // url, scene, noMipmap, invertY, samplingMode, onLoad, onError, buffer, deleteBuffer, format, mimeType, loaderOptions, creationFlags, forcedExtension
+  return new Ctor(url, scene, false, true, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, '.png')
+}
 export interface MatLike {
   diffuseTexture?: Tex | null
   bumpTexture?: Tex | null
@@ -239,7 +250,7 @@ function setMap(mat: MatLike, slot: 'specularTexture' | 'emissiveTexture', url: 
   if (url && Texture) {
     const tex = mat[slot]
     if (tex) tex.updateURL(url, null, undefined, '.png')
-    else mat[slot] = new Texture(url, scene, false, true, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, '.png')
+    else mat[slot] = pngTexture(Texture, url, scene)
   } else if (mat[slot]) {
     mat[slot]?.dispose?.()
     mat[slot] = null
@@ -315,23 +326,7 @@ export async function paintMaterial(mat: MatLike, design: DiceDesign, scene: unk
   if (atlas.normal && mat.diffuseTexture) {
     const Texture = mat.diffuseTexture.constructor as TexCtor
     const normalUrl = await canvasUrl(atlas.normal)
-    // url, scene, noMipmap, invertY, samplingMode, onLoad, onError, buffer, deleteBuffer, format, mimeType, loaderOptions, creationFlags, forcedExtension
-    const bump = new Texture(
-      normalUrl,
-      scene,
-      false,
-      true,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      '.png',
-    )
+    const bump = pngTexture(Texture, normalUrl, scene)
     bump.level = 1
     mat.bumpTexture = bump
   } else mat.bumpTexture = null

@@ -4,7 +4,7 @@ export type Stage = (typeof STAGES)[number]
 export const STAGE_TITLES: Record<Stage, string> = { studio: 'Студия', table: 'Стол', dark: 'Тёмная комната', sun: 'Солнце' }
 
 type RGB = [number, number, number]
-interface Lights {
+export interface Lights {
   hemi: number
   sky: RGB
   ground: RGB
@@ -21,4 +21,19 @@ export const LIGHTS: Record<Stage, Lights> = {
   dark: { hemi: 0.06, sky: [0.5, 0.55, 0.8], ground: [0.02, 0.02, 0.03], sun: 0.1, sunColor: [0.6, 0.65, 1], candle: 0.5, candleColor: [1, 0.62, 0.3] },
   // яркое холодное солнце сверху и голубое небо
   sun: { hemi: 0.75, sky: [0.82, 0.9, 1], ground: [0.35, 0.32, 0.26], sun: 1.35, sunColor: [1, 0.98, 0.93], candle: 0, candleColor: [1, 1, 1] },
+}
+
+/**
+ * Свет полки — им сняты портреты наборов (design/portrait.ts): тёплый, ключевой слева сверху,
+ * свеча подсвечивает тень. Портреты хранятся на сервере: поменять свет — новые снимки
+ * будут отличаться от прежних.
+ */
+export const SHELF_LIGHTS: Lights = {
+  hemi: 0.55,
+  sky: [1, 1, 1],
+  ground: [0.22, 0.16, 0.12],
+  sun: 0.9,
+  sunColor: [1, 1, 1],
+  candle: 0.3,
+  candleColor: [1, 0.72, 0.42],
 }

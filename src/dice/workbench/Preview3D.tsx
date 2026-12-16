@@ -5,12 +5,13 @@
  * Свет привязан к камере: ключевой всегда слева сверху, с какой стороны ни смотри.
  */
 import { useEffect, useRef } from 'react'
-import { ArcRotateCamera, Color4, DirectionalLight, EnamelPlugin, Engine, HemisphericLight, Mesh, Scene, StandardMaterial, Texture, Vector3, VertexData } from './babylon'
+import { Texture, Vector3, type ArcRotateCamera, type Mesh, type Scene, type StandardMaterial } from './babylon'
 import { faceBasis, faceToView, viewDir } from './orient'
-import { layoutOf, modelFileOf, packDie, packUvs, renderAtlas, dieMesh, type Models, type Packing } from '../design/render'
-import { CORE_VERTEX, ENAMEL_SHADER, applyFinish, type MatLike } from '../design/theme'
+import { layoutOf, packDie, renderAtlas, type Models, type Packing } from '../design/render'
+import { applyFinish, pngTexture, type MatLike } from '../design/theme'
 import { isGlassy, type DiceDesign, type DieKind } from '../design/types'
 import { LIGHTS, type Stage } from './stage'
+import { addLamps, dieMaterial, dieMeshOf, dieScene, setLamps, type Lamps } from './scene3d'
 import { loopWhileVisible } from './visibleLoop'
 import { canvasUrl } from '../../lib/canvas'
 
@@ -33,20 +34,6 @@ interface Props {
 /** Откуда смотрит камера по умолчанию: спереди и чуть сверху */
 const VIEW_ALPHA = -Math.PI / 2
 const VIEW_BETA = 1.32
-
-interface MeshJson {
-  name: string
-  positions: number[]
-  normals: number[]
-  uvs: number[]
-  indices: number[]
-}
-
-interface Lamps {
-  hemi: HemisphericLight
-  sun: DirectionalLight
-  candle: DirectionalLight
-}
 
 export default function Preview3D({ models, design, die, face, autoRotate, onPickFace, showcase, spinRef, stage = 'studio' }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -74,13 +61,14 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    // четвёртый аргумент — плотность экрана: на телефоне без него кубик в окошке рассыпается на пиксели
-    const engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: false, alpha: true }, true)
-    const scene = new Scene(engine)
-    scene.clearColor = new Color4(0, 0, 0, 0)
-    const camera = new ArcRotateCamera('cam', VIEW_ALPHA, VIEW_BETA, 0.55, Vector3.Zero(), scene)
-    camera.minZ = 0.01
-    camera.fov = 0.6
+    const { engine, scene, camera } = dieScene(canvas, {
+      engine: { preserveDrawingBuffer: false, stencil: false, alpha: true },
+      adaptToDeviceRatio: true,
+      alpha: VIEW_ALPHA,
+      beta: VIEW_BETA,
+      radius: 0.55,
+      fov: 0.6,
+    })
     camera.lowerRadiusLimit = 0.3
     camera.upperRadiusLimit = 1.2
     camera.wheelPrecision = 400
@@ -96,26 +84,18 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
       camera.autoRotationBehavior.idleRotationWaitTime = 2500
     }
     // свет в системе камеры (x — вправо, y — вверх, z — от зрителя): поворачивается вместе со взглядом,
-    // поэтому кубик освещён слева сверху с любой стороны, а не тёмен наполовину
-    const hemi = new HemisphericLight('h', new Vector3(0, 1, 0), scene)
-    hemi.intensity = 0.5
-    hemi.groundColor.set(0.2, 0.16, 0.14)
-    const sun = new DirectionalLight('d', new Vector3(0, -1, 0), scene)
-    sun.intensity = 0.95
-    // тёплая свеча справа снизу — подсвечивает теневую сторону
-    const candle = new DirectionalLight('c', new Vector3(-1, 0, 0), scene)
-    candle.diffuse.set(1, 0.72, 0.42)
-    candle.intensity = 0.3
+    // поэтому кубик освещён слева сверху с любой стороны, а не тёмен наполовину; свеча — справа снизу
+    const lamps = addLamps(scene, LIGHTS[stage])
+    const { hemi, sun, candle } = lamps
     scene.onBeforeRenderObservable.add(() => {
       hemi.direction = camera.getDirection(new Vector3(-0.35, 1, -0.45))
       sun.direction = camera.getDirection(new Vector3(0.55, -0.7, 0.55))
       candle.direction = camera.getDirection(new Vector3(-0.9, 0.25, 0.5))
     })
-    const mat = new StandardMaterial('die', scene)
-    new EnamelPlugin(mat, ENAMEL_SHADER, CORE_VERTEX)
+    const mat = dieMaterial(scene)
     const tex = new Texture('/assets/themes/blank.png', scene, false, true)
     mat.diffuseTexture = tex
-    sceneRef.current = { scene, camera, mat, mesh: null, tex, bump: null, lamps: { hemi, sun, candle } }
+    sceneRef.current = { scene, camera, mat, mesh: null, tex, bump: null, lamps }
     scene.onPointerObservable.add((info) => {
       // 2 = POINTERTAP: щелчок без перетаскивания
       if (info.type !== 2 || !info.pickInfo?.hit) return
@@ -149,21 +129,13 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
   useEffect(() => {
     const s = sceneRef.current
     if (!s) return
-    const file = modelFileOf(models, shape)
-    const json = (file.meshes.find((m) => m.name === die) ?? models.solid.meshes.find((m) => m.name === die)) as unknown as MeshJson | undefined
-    if (!json) return
-    s.mesh?.dispose()
-    const mesh = new Mesh(die, s.scene)
-    const vd = new VertexData()
-    const { mesh: data, coreTris } = dieMesh(json, models, design, die)
-    offsetRef.current = coreTris
     const pack = packDie(models, design, die)
+    const built = dieMeshOf(s.scene, models, design, die, pack)
+    if (!built) return
+    s.mesh?.dispose()
+    const { mesh, coreTris } = built
+    offsetRef.current = coreTris
     packRef.current = pack
-    vd.positions = data.positions
-    vd.normals = data.normals
-    vd.uvs = packUvs(data.uvs, pack)
-    vd.indices = data.indices
-    vd.applyToMesh(mesh)
     mesh.material = s.mat
     s.mesh = mesh
     // в генераторе грани идут первыми: у обычной грани столько треугольников, сколько у неё вершин,
@@ -187,22 +159,7 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
         const nUrl = await canvasUrl(atlas.normal)
         if (s.bump) s.bump.updateURL(nUrl, null, undefined, '.png')
         else {
-          s.bump = new Texture(
-            nUrl,
-            s.scene,
-            false,
-            true,
-            undefined,
-            undefined,
-            undefined,
-            undefined,
-            undefined,
-            undefined,
-            undefined,
-            undefined,
-            undefined,
-            '.png',
-          )
+          s.bump = pngTexture(Texture, nUrl, s.scene)
           s.mat.bumpTexture = s.bump
         }
       } else if (s.bump) {
@@ -226,16 +183,7 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
   useEffect(() => {
     const s = sceneRef.current
     if (!s) return
-    const l = LIGHTS[stage]
-    const { hemi, sun, candle } = s.lamps
-    hemi.intensity = l.hemi
-    hemi.diffuse.set(...l.sky)
-    hemi.groundColor.set(...l.ground)
-    sun.intensity = l.sun
-    sun.diffuse.set(...l.sunColor)
-    sun.specular.set(...l.sunColor)
-    candle.intensity = l.candle
-    candle.diffuse.set(...l.candleColor)
+    setLamps(s.lamps, LIGHTS[stage])
   }, [stage])
 
   useEffect(() => {
