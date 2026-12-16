@@ -80,6 +80,7 @@ npx oxlint
 | `src/input/useKeybinding.ts` | горячие клавиши через реестр действий |
 | `src/lib/clipboard.ts`, `src/hooks/useCopy.ts` | `copyText(text) → ok` с запасным путём; `useCopy()` — копирование с «Скопировано» на 1,5 с |
 | `src/lib/download.ts` | `downloadBlob(blob, name)`, `downloadUrl(href, name)` |
+| `src/hooks/useMediaQuery.ts` | `useMediaQuery(query)` — совпадает ли медиазапрос, с перерисовкой при смене |
 | `src/lib/storage.ts` | localStorage без падений: `readString`, `writeString`, `removeKey`, `readJson` (null при битом/пустом), `writeJson`, `readStringList` |
 | `src/hooks/useDelayedEffect.ts` | `useDelayedEffect(ms, deps, effect)`: эффект через ms после последнего изменения deps (поиск при вводе, автосохранение, «скрыть через N мс») |
 | `src/input/useDismiss.ts` | закрыть меню/поповер: клик мимо (`on`, `capture`, `deferred`), Escape, `scroll: true \| 'outside'`; причина закрытия передаётся в `onClose` |
@@ -102,7 +103,7 @@ npx oxlint
 - [x] `src/lib/storage.ts`: `readString`/`writeString`/`removeKey`/`readJson`/`writeJson`/`readStringList`, 30 файлов, −290 строк. Не тронуты: `readPref` в `CharactersPage` (сохранённый `null` там отличается от отсутствия), чистка старых ключей в `novelProgress.saveLocations`, `saveWizard` (при переполнении повтор без портрета).
 - [x] `src/lib/clipboard.ts` (`copyText`), `src/hooks/useCopy.ts`, `src/lib/download.ts` (`downloadBlob`, `downloadUrl`): 10 мест копирования, 7 скачиваний.
 - [x] Даты — в `src/lib/time.ts` (там уже был `serverDate`): форматы `TIME`, `DAY_MONTH`, `DAY_MON`, `DATE_LONG`, `DATE_SHORT`, `DATE_TIME_LONG`, `formatServer`, `ago`. Числа с `toLocaleString('ru-RU')` не трогал: это другое.
-- [ ] `useMediaQuery` (11 файлов), `useElementSize` (ResizeObserver, 18 файлов). — **в работе: Агент-1, 2026-12-16**
+- [x] `src/hooks/useMediaQuery.ts`: подписка на медиазапрос в `WorkbenchPage` и `ReaderPage`. Остальные вызовы `matchMedia` — разовые чтения, им хук не нужен. Прямые проверки «меньше движения» переведены на `systemPrefersReducedMotion()`. `useElementSize` решено **не делать**: из 18 ResizeObserver только два хранят размер в state, и меряют они по-разному (`contentRect` без отступов против `clientWidth` с отступами). Остальные пересчитывают что-то вместе с прокруткой, шрифтами и первым замером, так что общий хук сэкономил бы 2–3 строки и спрятал эту разницу.
 - [ ] Слой API: 17 прямых `fetch(` в 9 файлах в обход `api/http.ts` — свести к `request`.
 
 Перед каждым пунктом прочитай все вхождения: часть только похожа, но ведёт себя иначе. Общим делаем только действительно одинаковое, а различия выносим в параметры.
@@ -243,6 +244,7 @@ npx oxlint
 | 2026-12-16 | `6b1f4dd` | 1b `lib/storage` (Агент-1): 30 файлов, −290 строк, 5 тестов; tsc, vitest, oxlint; 10 страниц в браузере без ошибок |
 | 2026-12-16 | `990e866` | 1b clipboard/download (Агент-1): −104 строки; tsc, vitest, oxlint; copyText и скачивание письма проверены в браузере |
 | 2026-12-16 | `f515ab1` + `4978b35` | 1b даты (Агент-1): 13 файлов, 3 теста; даты в ленте совпали со старым кодом. `f515ab1` по ошибке называется «План: 1b даты готово» и содержал маркеры конфликта в `PostsTeaser.tsx`, они убраны в `4978b35` |
+| 2026-12-16 | `804d286` | 1b useMediaQuery и «меньше движения» (Агент-1); раскладка /dice на двух ширинах совпала со старым кодом |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
@@ -253,3 +255,4 @@ npx oxlint
 - Сервер, старый lint: `crud/factory.py` импортирует `Awaitable`/`Callable` дважды, в `rooms/combat.py` неиспользуемый `schemas.character.character`, в `routers/book_pdfs.py` — `Query`.
 - `clampInt` (бывший `clamp` в Encounter/QuestBoard) превращает 0 в нижнюю границу. Сейчас нижняя граница везде ≥ 1, так что это безвредно, но поведение неочевидное.
 - Письма (`languages/letter.ts`) считают сид 0 как 1, узоры кубиков (`dice/design/geom.ts`) тоже. Остальные генераторы — нет. Оставлено как было, ради совместимости.
+- «Меньше движения»: `settings/motion.ts` требует проверять через `prefersReducedMotion()` (система ИЛИ настройка профиля). Но туры (`tours/dom.ts`), полёт кубиков (`PageDiceSet`, `ProfileDice`), сеть атласа и переходы мультикласса смотрят только на систему: настройку профиля они не видят. Сейчас они явно вызывают `systemPrefersReducedMotion()`. Чтобы починить, достаточно заменить вызов на `prefersReducedMotion()`, но это изменит поведение у тех, кто включил настройку в профиле. Решает пользователь.
