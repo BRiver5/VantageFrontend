@@ -4,11 +4,12 @@
  * соседей. Клик по узлу переносит его в центр. Справа — карточка статьи и «где упоминается»: фразы
  * из текстов, где стоит ссылка. Граф считает сервер из собранного атласа (/atlas/{world}/graph).
  */
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { BookOpen, Flower2, Hourglass, MapPin, Search, Share2 } from 'lucide-react'
 import { getGraph } from '../api/atlas'
 import type { AtlasGraph, GraphEdge, GraphNode } from '../api/atlas'
 import { useAtlas, useWorldParams } from './AtlasContext'
+import { useAsync } from '../hooks/useAsync'
 
 const AtlasNetwork = lazy(() => import('./AtlasNetwork'))
 
@@ -51,15 +52,12 @@ export default function AtlasGraph() {
   const [hover, setHover] = useState<string | null>(null)
   const [query, setQuery] = useState('')
 
-  useEffect(() => {
-    let alive = true
-    getGraph(world.world)
-      .then((g) => alive && setGraph(g))
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
-    return () => {
-      alive = false
-    }
-  }, [world.world])
+  useAsync(
+    [world.world],
+    () => getGraph(world.world),
+    setGraph,
+    (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+  )
 
   const byId = useMemo(() => new Map((graph?.nodes ?? []).map((n) => [n.id, n])), [graph])
   const centerId = params.get('node') && byId.has(params.get('node')!) ? params.get('node')! : graph?.nodes[0]?.id ?? null

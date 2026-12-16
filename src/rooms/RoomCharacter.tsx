@@ -4,7 +4,7 @@
  * (`/rooms/{rid}/characters/{cid}`), кости бросает сервер, а владельцу закрыты
  * то, что принадлежит мастеру: состав инвентаря, кошелёк, уровень.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Hexagon, LogOut, Swords } from 'lucide-react'
 import { getCharacter, roomCharacterRef, type Currency } from '../api'
@@ -19,6 +19,7 @@ import type { InventoryItemInstance } from '../types/character'
 import { useAppShell } from '../shell'
 import { PopOutButton } from '../popout/PopOutWindow'
 import { closePopout, popoutKey, usePopout } from '../popout/store'
+import { useAsync } from '../hooks/useAsync'
 
 /** Экран героя на телефоне: кнопка обратно к столу (или в бой), меню и общий журнал */
 function useHudExtra(): HudExtra {
@@ -123,15 +124,12 @@ export function RoomHero({ characterId, inWindow = false }: { characterId: strin
 function CoinsHost({ characterId, onClose }: { characterId: string; onClose: () => void }) {
   const { roomId } = useRoom()
   const [purse, setPurse] = useState<Record<Currency, number> | null>(null)
-  useEffect(() => {
-    let alive = true
-    getCharacter(roomCharacterRef(roomId, characterId))
-      .then((c) => alive && setPurse({ ...c.inventory.currency }))
-      .catch(() => alive && setPurse({ cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 }))
-    return () => {
-      alive = false
-    }
-  }, [roomId, characterId])
+  useAsync(
+    [roomId, characterId],
+    () => getCharacter(roomCharacterRef(roomId, characterId)),
+    (c) => setPurse({ ...c.inventory.currency }),
+    () => setPurse({ cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 }),
+  )
   if (!purse) return null
   return <TransferCoinsDialog characterId={characterId} purse={purse} onClose={onClose} />
 }

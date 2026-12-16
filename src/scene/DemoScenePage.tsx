@@ -11,6 +11,7 @@ import type { BattleMap, MapToken, Pt } from '../maps/types'
 import { defaultBiome, listBiomes, loadBiome, type BiomeInfo } from './biome'
 import { demoSceneMap } from './demo'
 import { rebuildWalls } from './sceneWalls'
+import { useAsync } from '../hooks/useAsync'
 
 function build(set: Awaited<ReturnType<typeof loadBiome>>): BattleMap {
   const part = demoSceneMap(set, blankMap('Демо: поляна у форта'))
@@ -26,18 +27,15 @@ export default function DemoScenePage() {
   const [loading, setLoading] = useState(true)
   const drag = useRef<string | null>(null)
 
-  useEffect(() => {
-    let live = true
-    void listBiomes().then((items) => {
-      if (!live) return
+  useAsync(
+    [],
+    () => listBiomes(),
+    (items) => {
       setBiomes(items)
       setBiomeId(defaultBiome(items)?.id ?? null)
       if (!items.length) setLoading(false)
-    })
-    return () => {
-      live = false
-    }
-  }, [])
+    },
+  )
 
   // смена биома пересобирает демо из его набора; темнота остаётся как была
   useEffect(() => {

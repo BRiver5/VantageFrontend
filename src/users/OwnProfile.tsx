@@ -16,6 +16,7 @@ import { useBothEditions } from '../characters/useNames'
 import { Img } from '../media'
 import { useKeybinding } from '../input/useKeybinding'
 import { userPath } from './paths'
+import { useAsync } from '../hooks/useAsync'
 
 const errText = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback)
 
@@ -41,15 +42,12 @@ export function AvatarEditor({ name }: { name: string }) {
   const [broken, setBroken] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    let alive = true
-    listMyCharacters()
-      .then((list) => alive && setCharacters(list))
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [])
+  useAsync(
+    [],
+    () => listMyCharacters(),
+    setCharacters,
+    () => {},
+  )
   useEffect(() => setBroken(false), [user?.avatar_url])
 
   const raceById = useMemo(() => new Map(races.map((r) => [r.id, r])), [races])

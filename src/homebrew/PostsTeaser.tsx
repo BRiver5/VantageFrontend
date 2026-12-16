@@ -2,7 +2,7 @@
  * «Лента» на главной: три поста — популярные за неделю, не хватает — свежие. Пост ведёт на свою страницу,
  * «Читать ещё» — в ленту. На узком экране посты листаются вбок.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Heart, MessageCircle, Play } from 'lucide-react'
 import { listPosts, type Post } from '../api'
@@ -12,6 +12,7 @@ import { ago } from './browseText'
 import { splitPost } from './postBody'
 import { KIND_SHORT } from './kinds'
 import { HexAva } from './rows'
+import { useAsync } from '../hooks/useAsync'
 
 const SHOW = 3
 
@@ -41,16 +42,12 @@ async function teaserPosts(): Promise<Post[]> {
 
 export function PostsTeaser({ className }: { className?: string }) {
   const [posts, setPosts] = useState<Post[] | null>(null)
-  useEffect(() => {
-    let alive = true
-    teaserPosts().then(
-      (list) => alive && setPosts(list),
-      () => alive && setPosts([]),
-    )
-    return () => {
-      alive = false
-    }
-  }, [])
+  useAsync(
+    [],
+    () => teaserPosts(),
+    setPosts,
+    () => setPosts([]),
+  )
   if (!posts?.length) return null
   return (
     <section className={`pt-wrap${className ? ` ${className}` : ''}`} aria-label="Лента">

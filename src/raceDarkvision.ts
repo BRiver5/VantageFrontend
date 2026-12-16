@@ -2,10 +2,11 @@
  * Тёмное зрение вида с учётом подрас: у эльфа своего нет, но у всех линий есть
  * (60 у высших и лесных, 120 у дроу) — показываем «60–120 фт.», а не «нет».
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { fetchAll } from './api'
 import type { Subrace } from './api'
 import { useEdition } from './editions/useEdition'
+import { useAsync } from './hooks/useAsync'
 
 export function darkvisionLabel(own: number, subraces: Pick<Subrace, 'darkvision_override'>[]): string | null {
   if (own > 0) return `${own} фт.`
@@ -36,12 +37,10 @@ function subracesByRace(edition: string): Promise<Map<string, Subrace[]>> {
 export function useRaceSubraces(raceId: string): Subrace[] {
   const { edition } = useEdition('races')
   const [list, setList] = useState<Subrace[]>([])
-  useEffect(() => {
-    let alive = true
-    void subracesByRace(edition).then((m) => alive && setList(m.get(raceId) ?? []))
-    return () => {
-      alive = false
-    }
-  }, [raceId, edition])
+  useAsync(
+    [raceId, edition],
+    () => subracesByRace(edition),
+    (m) => setList(m.get(raceId) ?? []),
+  )
   return list
 }

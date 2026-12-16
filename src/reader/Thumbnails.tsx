@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
+import { useAsync } from '../hooks/useAsync'
 
 const THUMB_W = 132
 const CONCURRENCY = 2
@@ -26,16 +27,14 @@ export function Thumbnails({
   const busy = useRef(0)
   const done = useRef(new Set<number>())
 
-  useEffect(() => {
-    let alive = true
-    doc.getPage(1).then((p) => {
+  useAsync(
+    [doc],
+    () => doc.getPage(1),
+    (p) => {
       const v = p.getViewport({ scale: 1 })
-      if (alive) setRatio(v.height / v.width)
-    })
-    return () => {
-      alive = false
-    }
-  }, [doc])
+      setRatio(v.height / v.width)
+    },
+  )
 
   // ряды: в развороте обложка одна, дальше пары 2–3, 4–5…
   const rows = useMemo(() => {

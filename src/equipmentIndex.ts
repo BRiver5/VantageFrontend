@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { getEquipmentIndex } from './api'
 import type { EquipmentIndex } from './api'
+import { useAsync } from './hooks/useAsync'
 
 /**
  * Каталог снаряжения с индексом по slug. Гранты ссылаются на предметы только по
@@ -9,16 +10,13 @@ import type { EquipmentIndex } from './api'
  */
 export function useEquipmentIndex(): EquipmentIndex | null {
   const [index, setIndex] = useState<EquipmentIndex | null>(null)
-  useEffect(() => {
-    let alive = true
-    getEquipmentIndex()
-      .then((i) => {
-        if (alive) setIndex(i)
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [])
+  useAsync(
+    [],
+    () => getEquipmentIndex(),
+    (i) => {
+      setIndex(i)
+    },
+    () => {},
+  )
   return index
 }

@@ -3,12 +3,13 @@
  * справа палитры камня (рисованные обрывы, вид сверху).
  */
 import { ArrowDownToLine, ArrowUpToLine, Equal, Layers } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { assetThumb, assetTitle, searchAssets, type Asset } from '../maps/assets'
 import { DEFAULT_CLIFF, DEFAULT_FACE, INK, INK_CLIFFS, inkCliff, type InkCliff } from '../scene/relief'
 import type { ReliefStroke } from '../scene/types'
 import { DockMore, DockSlider, ModeBtn, wheelSideways } from './dockParts'
 import { DEFAULT_BRIDGE, DEFAULT_STAIRS } from '../scene/crossings'
+import { useAsync } from '../hooks/useAsync'
 
 export type ReliefBrush = { radius: number; height_ft: number; mode: ReliefStroke['mode'] }
 export const RELIEF_BRUSH: ReliefBrush = { radius: 120, height_ft: 10, mode: 'add' }
@@ -70,13 +71,7 @@ const inkThumb = (c: InkCliff) =>
 
 export function ReliefDock({ brush, setBrush, cliff, setCliff, face, setFace, bridge, setBridge, stairs, setStairs }: Props) {
   const [span, setSpan] = useState<{ bridges: Opt[]; stairs: Opt[] }>({ bridges: [], stairs: [] })
-  useEffect(() => {
-    let live = true
-    void spanAssets().then((x) => live && setSpan(x))
-    return () => {
-      live = false
-    }
-  }, [])
+  useAsync([], () => spanAssets(), setSpan)
   // старые ключи (полосы из библиотеки) рисуются палитрой по умолчанию — её и подсветить
   const cur = inkCliff(cliff || DEFAULT_CLIFF).id
   return (

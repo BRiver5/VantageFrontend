@@ -65,6 +65,7 @@ import { drawVectors, hitTest, LABEL_LOOK, LINE_LOOK, MAP_FONTS, simplify, type 
 import { PIN_ICONS } from './pinIcons'
 import { canvas2d, canvasBlob } from '../../../lib/canvas'
 import { downloadBlob } from '../../../lib/download'
+import { useAsync } from '../../../hooks/useAsync'
 
 type BrushTool = Channel | 'sea' | 'smooth'
 type LineTool = HomebrewMapLine['kind']
@@ -243,20 +244,16 @@ export default function MapPainterPage() {
   const [world, setWorld] = useState<HomebrewOf<'setting'> | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    let live = true
-    getHomebrew(id)
-      .then((h) => {
-        if (!live) return
-        if (h.kind !== 'setting') setError('Это не мир — у этой записи нет карты')
-        else if (!h.is_mine) setError('Рисовать карту может только автор мира')
-        else setWorld(h)
-      })
-      .catch(() => live && setError('Мир не найден'))
-    return () => {
-      live = false
-    }
-  }, [id])
+  useAsync(
+    [id],
+    () => getHomebrew(id),
+    (h) => {
+      if (h.kind !== 'setting') setError('Это не мир — у этой записи нет карты')
+      else if (!h.is_mine) setError('Рисовать карту может только автор мира')
+      else setWorld(h)
+    },
+    () => setError('Мир не найден'),
+  )
 
   if (authReady && !user) return <MapMessage id={id} text="Войдите, чтобы рисовать карту мира" />
   if (error) return <MapMessage id={id} text={error} />

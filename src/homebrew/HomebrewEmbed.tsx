@@ -2,7 +2,7 @@
  * Своя запись внутри текста: @Embed[homebrew:<id>] в главе книги, на странице мира, в базе знаний
  * комнаты. Карточка ведёт на запись; монстра можно сразу поставить в трекер инициативы.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FlaskConical, Swords } from 'lucide-react'
 import { getHomebrew, imageVariant, type Homebrew } from '../api'
@@ -10,6 +10,7 @@ import { Img } from '../media'
 import { addToTracker } from '../tools/trackerBridge'
 import { KIND_ICON } from './kinds'
 import { KIND_LABEL, subtitleOf, toCreature } from './model'
+import { useAsync } from '../hooks/useAsync'
 
 // одна запись встречается в книге много раз — грузим её один раз за сеанс
 const cache = new Map<string, Promise<Homebrew>>()
@@ -27,16 +28,12 @@ export function HomebrewEmbed({ id }: { id: string }) {
   const [h, setH] = useState<Homebrew | null>(null)
   const [failed, setFailed] = useState(false)
   const [added, setAdded] = useState(false)
-  useEffect(() => {
-    let alive = true
-    load(id).then(
-      (x) => alive && setH(x),
-      () => alive && setFailed(true),
-    )
-    return () => {
-      alive = false
-    }
-  }, [id])
+  useAsync(
+    [id],
+    () => load(id),
+    setH,
+    () => setFailed(true),
+  )
 
   if (failed)
     return (

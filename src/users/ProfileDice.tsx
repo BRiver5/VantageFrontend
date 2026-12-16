@@ -4,13 +4,14 @@
  * Это один элемент поверх раскладки: он летит между двумя местами-«гнёздами» (data-die-slot),
  * поэтому 3D-сцена не создаётся заново и кубик продолжает крутиться в полёте.
  */
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { ProfileDice } from '../api'
 import type { UserMe } from '../types/auth'
 import { fetchDesign, listPublicDesigns, type DesignRecord } from '../dice/design/api'
 import { baseSet } from '../dice/design/baseSet'
 import type { DiceDesign } from '../dice/design/types'
 import { tween } from '../lib/frame'
+import { useAsync } from '../hooks/useAsync'
 
 // Babylon тяжёлый: отдельным куском
 const DesignSpin = lazy(() => import('../dice/design/DesignSpin'))
@@ -59,28 +60,23 @@ export function useProfileDice(nickname: string, me: UserMe | null, isMe: boolea
   const [tick, setTick] = useState(0)
   const reload = useCallback(() => setTick((t) => t + 1), [])
 
-  useEffect(() => {
-    let alive = true
-    listPublicDesigns(nickname)
-      .then((d) => alive && setPub(d))
-      .catch(() => alive && setPub({ items: [], activeId: null, showcase: [] }))
-    return () => {
-      alive = false
-    }
-  }, [nickname, tick])
+  useAsync(
+    [nickname, tick],
+    () => listPublicDesigns(nickname),
+    setPub,
+    () => setPub({ items: [], activeId: null, showcase: [] }),
+  )
 
   // свой — из /auth/me: сменил набор во вкладке — кость меняется сразу
   const activeId = (isMe ? me?.preferences?.dice?.design_id : pub?.activeId) || ''
-  useEffect(() => {
-    let alive = true
-    if (activeId)
-      fetchDesign(activeId)
-        .then((rec) => alive && setGot({ id: activeId, rec }))
-        .catch(() => alive && setGot({ id: activeId, rec: null }))
-    return () => {
-      alive = false
-    }
-  }, [activeId])
+  useAsync(
+    [activeId],
+    () => {
+      if (activeId) return fetchDesign(activeId)
+    },
+    (rec) => setGot({ id: activeId, rec }),
+    () => setGot({ id: activeId, rec: null }),
+  )
 
   const waiting = !!activeId && got?.id !== activeId
   const own = activeId && got?.id === activeId ? got.rec : null

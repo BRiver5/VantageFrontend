@@ -4,8 +4,9 @@
  * вылезшие за низ колонки, и блоки, начавшиеся ниже, уходят в «продолжение»
  * на следующей странице. Пересчёт — при смене раскладки, правках и после шрифтов.
  */
-import { useEffect, useLayoutEffect, useState, type RefObject } from 'react'
+import { useLayoutEffect, useState, type RefObject } from 'react'
 import { NO_SPILL, type BlockId, type Spill } from './printLayout'
+import { useAsync } from '../hooks/useAsync'
 
 const MM = 96 / 25.4
 /** запас снизу: рамка блока и разница между экраном и печатью */
@@ -63,13 +64,11 @@ export function usePageSpill(colsRef: RefObject<HTMLDivElement | null>, deps: un
   const [spill, setSpill] = useState<Spill | null>(null)
   const [fontsTick, setFontsTick] = useState(0)
 
-  useEffect(() => {
-    let alive = true
-    void document.fonts?.ready.then(() => alive && setFontsTick((t) => t + 1))
-    return () => {
-      alive = false
-    }
-  }, [])
+  useAsync(
+    [],
+    () => document.fonts?.ready,
+    () => setFontsTick((t) => t + 1),
+  )
 
   // любая смена — заново замерить
   // eslint-disable-next-line react-hooks/exhaustive-deps

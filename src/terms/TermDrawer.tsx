@@ -15,6 +15,7 @@ import { useRecordRecent } from '../recent/store'
 import { useSidePanel } from '../sidePanel/SidePanel'
 import { getTerm, type TermPage } from './terms'
 import { TermArticle } from './TermPages'
+import { useAsync } from '../hooks/useAsync'
 
 /** Ссылка на термин под курсором → slug; null — это не она или её надо открыть как обычно */
 function termSlugOf(target: EventTarget | null): { slug: string; inPanel: boolean } | null {
@@ -60,16 +61,12 @@ export function TermDrawerBody({ slug, onClose }: { slug: string; onClose: () =>
   const [err, setErr] = useState<string | null>(null)
   useRecordRecent(t ? { kind: 'terms', id: slug, title: t.title } : null)
 
-  useEffect(() => {
-    let on = true
-    getTerm(slug).then(
-      (x) => on && setT(x),
-      (e) => on && setErr(e instanceof Error ? e.message : 'Термин не найден'),
-    )
-    return () => {
-      on = false
-    }
-  }, [slug])
+  useAsync(
+    [slug],
+    () => getTerm(slug),
+    setT,
+    (e) => setErr(e instanceof Error ? e.message : 'Термин не найден'),
+  )
 
   if (err) return <p className="status-line is-error tm-drawer-status">{err}</p>
   if (!t) return <p className="status-line tm-drawer-status">Листаем глоссарий…</p>

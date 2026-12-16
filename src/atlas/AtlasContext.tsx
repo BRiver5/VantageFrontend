@@ -4,12 +4,13 @@
  * ссылки во всех текстах. Состояние вкладок живёт в адресе (?tab=map&place=…),
  * так что любую метку, год или раздел можно открыть по ссылке.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { DALE_RECKONING, FR_WIKI, formatDR, getAtlasMap, getLoreIndex, getTimeline } from '../api/atlas'
 import type { AtlasMap, AtlasTimeline, AtlasWorld, LoreSection } from '../api/atlas'
 import { makeResolver, type LinkResolver, type LinkTarget } from './links'
 import { readString, writeString } from '../lib/storage'
+import { useAsync } from '../hooks/useAsync'
 
 export type WorldTab = 'overview' | 'library' | 'lore' | 'graph' | 'map' | 'timeline'
 export type AtlasLang = 'ru' | 'en'
@@ -78,28 +79,26 @@ export function AtlasProvider({ world, children }: { world: AtlasWorld; children
   }, [])
   const pick = useCallback(<T,>(ru: T | null | undefined, en: T): T => (lang === 'ru' && ru ? ru : en), [lang])
 
-  useEffect(() => {
-    let alive = true
-    setMap(null)
-    setLore(null)
-    setTimeline(null)
-    setError(null)
-    Promise.all([
-      world.has.map ? getAtlasMap(world.world) : Promise.resolve(null),
-      world.has.lore ? getLoreIndex(world.world) : Promise.resolve([]),
-      world.has.timeline ? getTimeline(world.world) : Promise.resolve(null),
-    ])
-      .then(([m, l, t]) => {
-        if (!alive) return
-        setMap(m)
-        setLore(l)
-        setTimeline(t)
-      })
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
-    return () => {
-      alive = false
-    }
-  }, [world])
+  useAsync(
+    [world],
+    () => {
+      setMap(null)
+      setLore(null)
+      setTimeline(null)
+      setError(null)
+      return Promise.all([
+        world.has.map ? getAtlasMap(world.world) : Promise.resolve(null),
+        world.has.lore ? getLoreIndex(world.world) : Promise.resolve([]),
+        world.has.timeline ? getTimeline(world.world) : Promise.resolve(null),
+      ])
+    },
+    ([m, l, t]) => {
+      setMap(m)
+      setLore(l)
+      setTimeline(t)
+    },
+    (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+  )
 
   const links = useMemo(
     () =>

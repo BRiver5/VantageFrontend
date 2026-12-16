@@ -15,6 +15,7 @@ import { plural } from '../lib/plural'
 import { termPath } from '../languages/api'
 import { RollBanner, RollButton, plainMd, rolledRow, useTableRoll } from '../rollTable/RollTable'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { useAsync } from '../hooks/useAsync'
 
 const ORDER = ['Основы', 'Характеристики', 'Навыки', 'Бой', 'Урон', 'Состояния', 'Магия', 'Чувства', 'Окружение', 'Отдых', 'Существа', 'Снаряжение', 'Классы', 'Языки']
 
@@ -262,19 +263,18 @@ function TermDetail({ slug }: { slug: string }) {
   const [t, setT] = useState<TermPage | null>(null)
   const [err, setErr] = useState<string | null>(null)
   useRecordRecent(t ? { kind: 'terms', id: slug, title: t.title } : null)
-  useEffect(() => {
-    let on = true
-    setT(null)
-    setErr(null)
-    getTerm(slug).then(
-      (x) => on && setT(x),
-      (e) => on && setErr(e instanceof Error ? e.message : 'Термин не найден'),
-    )
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
-    return () => {
-      on = false
-    }
-  }, [slug])
+  useAsync(
+    [slug],
+    () => {
+      setT(null)
+      setErr(null)
+      const p = getTerm(slug)
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+      return p
+    },
+    setT,
+    (e) => setErr(e instanceof Error ? e.message : 'Термин не найден'),
+  )
 
   return (
     <section className="book-page tm-page">

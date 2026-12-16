@@ -4,7 +4,7 @@
  * плашка отложенных решений над листом. Повышение уровня — отдельный мастер
  * (create/LevelUpWizard).
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BellRing, Check, ChevronDown, Coffee, Loader2, RotateCcw, ScrollText, Undo2, X } from 'lucide-react'
 import { listEvents } from '../api'
@@ -15,6 +15,7 @@ import { classSlugs, valuesOf, type Names } from './sheetView'
 import { useKeybinding } from '../input/useKeybinding'
 import { serverDate } from '../lib/time'
 import { readString, writeString } from '../lib/storage'
+import { useAsync } from '../hooks/useAsync'
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Ошибка сервера')
 
@@ -131,15 +132,12 @@ function JournalList({
   const [events, setEvents] = useState<CharacterEvent[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    let alive = true
-    listEvents(characterId, 100)
-      .then((list) => alive && setEvents(list))
-      .catch((e) => alive && setError(errorText(e)))
-    return () => {
-      alive = false
-    }
-  }, [characterId, revision])
+  useAsync(
+    [characterId, revision],
+    () => listEvents(characterId, 100),
+    setEvents,
+    (e) => setError(errorText(e)),
+  )
 
   const top = events?.[0]
   const shown = events?.filter((ev) => !filter || filter(ev)) ?? null

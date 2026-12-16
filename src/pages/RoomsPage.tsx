@@ -18,6 +18,7 @@ import { createRoom, joinRoom, listRooms } from '../rooms/roomsApi'
 import { Field, ROLE_RU, StatusChip, RoomAvatar } from '../rooms/ui'
 import type { RoomListItem } from '../types/rooms'
 import { Img } from '../media'
+import { useAsync } from '../hooks/useAsync'
 
 /** Как часто спрашиваем список, если личный канал не открыт и есть заявки без ответа */
 const POLL_MS = 6000
@@ -188,19 +189,15 @@ function JoinModal({
   const { items: classes } = useCatalogList<GameClass>('classes')
   const classById = useMemo(() => new Map(classes.map((c) => [c.id, c])), [classes])
 
-  useEffect(() => {
-    let alive = true
-    listMyCharacters()
-      .then((list) => {
-        if (!alive) return
-        setCharacters(list)
-        if (list.length === 1) setPick(list[0].id ?? null)
-      })
-      .catch((e) => alive && setError(errText(e, 'Не удалось загрузить персонажей')))
-    return () => {
-      alive = false
-    }
-  }, [])
+  useAsync(
+    [],
+    () => listMyCharacters(),
+    (list) => {
+      setCharacters(list)
+      if (list.length === 1) setPick(list[0].id ?? null)
+    },
+    (e) => setError(errText(e, 'Не удалось загрузить персонажей')),
+  )
 
   const submit = async () => {
     if (!code.trim()) return setError('Введите код приглашения')

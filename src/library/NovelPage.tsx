@@ -27,6 +27,7 @@ import { loadNovelPosition } from './novelProgress'
 import { novelPath } from './LibraryHub'
 import { ReviewsPanel } from '../reviews/Reviews'
 import { downloadUrl } from '../lib/download'
+import { useAsync } from '../hooks/useAsync'
 
 let settingsPromise: Promise<Setting[]> | null = null
 const loadSettings = () => (settingsPromise ??= getSettings().catch((e: unknown) => ((settingsPromise = null), Promise.reject(e))))
@@ -67,16 +68,15 @@ export default function NovelPage() {
   const [reload, setReload] = useState(0)
   const setting = useSettingByEn(data?.setting_en)
 
-  useEffect(() => {
-    let alive = true
-    setError(null)
-    getNovel(world, id)
-      .then((d) => alive && setData(d))
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
-    return () => {
-      alive = false
-    }
-  }, [world, id, reload])
+  useAsync(
+    [world, id, reload],
+    () => {
+      setError(null)
+      return getNovel(world, id)
+    },
+    setData,
+    (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+  )
 
   if (error) return <p className="status-line is-error">Книга не найдена: {error}</p>
   if (!data || data.book.id !== id) return <p className="status-line">Снимаем книгу с полки…</p>

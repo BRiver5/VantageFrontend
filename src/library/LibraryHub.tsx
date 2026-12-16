@@ -3,7 +3,7 @@
  * Сверху — что читаешь сейчас, ниже — сорсбуки и саги рядами обложек, справа — авторы.
  * Во вкладке «Библиотека» мира та же страница, но только с книгами этого мира (settingEn).
  */
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BookOpenText, ChevronDown, Search, X } from 'lucide-react'
 import { getBookPdfs, getBooks, getSettings, splitTitle } from '../api'
@@ -15,6 +15,7 @@ import { countLabel } from '../lib/plural'
 import { Img } from '../media'
 import { loadNovelPosition } from './novelProgress'
 import { writeJson, readJson } from '../lib/storage'
+import { useAsync } from '../hooks/useAsync'
 
 export const novelPath = (world: string, book: Pick<Novel, 'id'>) => `/library/${world}/${book.id}`
 
@@ -231,15 +232,12 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
   }
   const [pick, setPick] = useState('') // мир на общей странице: setting_en в нижнем регистре, '' — все
 
-  useEffect(() => {
-    let alive = true
-    loadData()
-      .then((d) => alive && setData(d))
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
-    return () => {
-      alive = false
-    }
-  }, [])
+  useAsync(
+    [],
+    () => loadData(),
+    setData,
+    (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+  )
 
   const view = useMemo(() => {
     if (!data) return null

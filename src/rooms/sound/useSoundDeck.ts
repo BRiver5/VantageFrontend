@@ -2,7 +2,7 @@
  * Пульт звука мастера: состояние раздела «Звуки» в колонке мастера.
  * Пресет = пакет музыки + атмосфера к нему; звуки библиотеки — фоном (петлёй) или разово всем.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { searchAssets, assetTitle, type Asset } from '../../maps/assets'
 import { patchMap } from '../../maps/api'
 import type { MusicPackSummary, MusicView, Pillar } from '../../types/music'
@@ -29,6 +29,7 @@ import {
 import { errText } from '../table/parts'
 import { presetOf } from './presets'
 import { baseTitle, shortTitle, soundIconName, type SoundIconName } from './soundIcons'
+import { useAsync } from '../../hooks/useAsync'
 
 const LIVE_MS = 150
 
@@ -72,13 +73,7 @@ const loadSounds = () =>
 
 function useLoaded<T>(load: () => Promise<T>, empty: T): T {
   const [v, setV] = useState<T>(empty)
-  useEffect(() => {
-    let on = true
-    void load().then((x) => on && setV(x))
-    return () => {
-      on = false
-    }
-  }, [load])
+  useAsync([load], () => load(), setV)
   return v
 }
 

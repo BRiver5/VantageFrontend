@@ -2,7 +2,7 @@
  * «Права доступа» к странице базы знаний, существу или предмету: уровень для всех
  * игроков и личные уровни. Открывает мастер или помощник мастера.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { KeyRound, Lock } from 'lucide-react'
 import { SheetModal } from '../../characters/SheetModal'
 import type { PermissionKind, PermissionsView } from '../../types/rooms'
@@ -22,6 +22,7 @@ import {
   type PermissionDraft,
   type RowLevel,
 } from './permissions'
+import { useAsync } from '../../hooks/useAsync'
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Ошибка сервера')
 
@@ -45,19 +46,15 @@ export function PermissionsDialog({ kind, docId, title, onClose }: { kind: Permi
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    let alive = true
-    getPermissions(roomId, kind, docId)
-      .then((v) => {
-        if (!alive) return
-        setView(v)
-        setDraft(draftOf(v))
-      })
-      .catch((e) => alive && setError(errText(e)))
-    return () => {
-      alive = false
-    }
-  }, [roomId, kind, docId])
+  useAsync(
+    [roomId, kind, docId],
+    () => getPermissions(roomId, kind, docId),
+    (v) => {
+      setView(v)
+      setDraft(draftOf(v))
+    },
+    (e) => setError(errText(e)),
+  )
 
   const rows = permissionRows(data?.members ?? [])
   const hints = LEVEL_HINT[kind]

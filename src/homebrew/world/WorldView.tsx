@@ -15,6 +15,7 @@ import { MarkdownBody } from '../../rooms/kb/Markdown'
 import { lookupOf } from '../lookup'
 import { CATEGORIES, CATEGORY, breadcrumbs, categoryOf, categoryTree, worldMap, yearLabel } from './worldModel'
 import { pinSvg } from './map/pinIcons'
+import { useAsync } from '../../hooks/useAsync'
 
 type Tab = 'overview' | 'map' | 'pages' | 'timeline' | 'books'
 const TAB_IDS = new Set<string>(['overview', 'map', 'pages', 'timeline', 'books'])
@@ -100,15 +101,12 @@ export function WorldView({ h }: { h: HomebrewOf<'setting'> }) {
 /** Опубликованные книги, действие которых происходит в этом мире */
 function useWorldBooks(worldId: string): HomebrewOf<'book'>[] | null {
   const [books, setBooks] = useState<HomebrewOf<'book'>[] | null>(null)
-  useEffect(() => {
-    let alive = true
-    homebrewFeed({ kind: 'book', limit: 60 })
-      .then((r) => alive && setBooks(r.items.filter((b): b is HomebrewOf<'book'> => b.kind === 'book' && b.data.setting_id === worldId)))
-      .catch(() => alive && setBooks([]))
-    return () => {
-      alive = false
-    }
-  }, [worldId])
+  useAsync(
+    [worldId],
+    () => homebrewFeed({ kind: 'book', limit: 60 }),
+    (r) => setBooks(r.items.filter((b): b is HomebrewOf<'book'> => b.kind === 'book' && b.data.setting_id === worldId)),
+    () => setBooks([]),
+  )
   return books
 }
 

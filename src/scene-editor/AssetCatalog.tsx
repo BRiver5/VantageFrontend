@@ -27,6 +27,7 @@ import {
 import { rememberAsset, toggleFav, useFavs, useRecent } from './assetPrefs'
 import { AssetTile } from './AssetTile'
 import { pickId, type Pick } from './pick'
+import { useAsync } from '../hooks/useAsync'
 
 export type CatalogView =
   | { kind: 'recent' }
@@ -64,13 +65,11 @@ export function AssetCatalog({ biome, picked, onPick, scatterSet, onScatter, que
     return [...m.entries()].sort((a, b) => b[1] - a[1])
   }, [objects])
 
-  useEffect(() => {
-    let live = true
-    void assetCategories('decor').then((c) => live && setSections(librarySections(c)))
-    return () => {
-      live = false
-    }
-  }, [])
+  useAsync(
+    [],
+    () => assetCategories('decor'),
+    (c) => setSections(librarySections(c)),
+  )
   useEffect(() => {
     input.current?.focus()
   }, [])

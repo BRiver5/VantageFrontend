@@ -2,11 +2,12 @@
  * Вкладки страницы мира: Обзор (книги и нововведения) · Лор · Карта · Хронология.
  * Атлас есть не у каждого мира — тогда вкладка честно говорит, что данных нет.
  */
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { BookOpen, Flower2, Hourglass, Library, Map as MapIcon, ScrollText } from 'lucide-react'
 import { getAtlasWorlds } from '../api/atlas'
 import type { AtlasWorld } from '../api/atlas'
 import { AtlasProvider, useAtlas, useWorldParams, type WorldTab } from './AtlasContext'
+import { useAsync } from '../hooks/useAsync'
 
 const AtlasMap = lazy(() => import('./AtlasMap'))
 const AtlasTimeline = lazy(() => import('./AtlasTimeline'))
@@ -25,16 +26,15 @@ const loadWorlds = () =>
 /** Атлас мира по английскому названию сеттинга; null — атласа нет, undefined — ещё грузится */
 export function useAtlasWorld(settingEn: string | null | undefined): AtlasWorld | null | undefined {
   const [world, setWorld] = useState<AtlasWorld | null | undefined>(undefined)
-  useEffect(() => {
-    let alive = true
-    setWorld(undefined)
-    loadWorlds()
-      .then((list) => alive && setWorld(list.find((w) => settingEn && w.setting_en.toLowerCase() === settingEn.toLowerCase()) ?? null))
-      .catch(() => alive && setWorld(null))
-    return () => {
-      alive = false
-    }
-  }, [settingEn])
+  useAsync(
+    [settingEn],
+    () => {
+      setWorld(undefined)
+      return loadWorlds()
+    },
+    (list) => setWorld(list.find((w) => settingEn && w.setting_en.toLowerCase() === settingEn.toLowerCase()) ?? null),
+    () => setWorld(null),
+  )
   return world
 }
 

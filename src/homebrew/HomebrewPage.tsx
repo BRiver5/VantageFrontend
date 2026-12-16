@@ -40,6 +40,7 @@ import { useDismiss } from '../input/useDismiss'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
 import { writeString, readString } from '../lib/storage'
 import { copyText } from '../lib/clipboard'
+import { useAsync } from '../hooks/useAsync'
 
 export type { CardActions } from './browse'
 
@@ -736,25 +737,22 @@ interface Author {
 
 function useWeek() {
   const [week, setWeek] = useState<{ authors: Author[]; world: HomebrewOf<'setting'> | null } | null>(null)
-  useEffect(() => {
-    let alive = true
-    Promise.all([homebrewFeed({ sort: 'top', days: 7, limit: 60 }), homebrewFeed({ kind: ['setting'], sort: 'top', days: 30, limit: 1 })])
-      .then(([top, worlds]) => {
-        const by = new Map<string, Author>()
-        for (const h of top.items) {
-          const a = by.get(h.owner_id) ?? { nickname: h.owner_nickname ?? null, name: h.owner_name, avatar: h.owner_avatar ?? null, likes: 0, posts: 0 }
-          a.likes += h.likes ?? 0
-          a.posts += 1
-          by.set(h.owner_id, a)
-        }
-        const authors = [...by.values()].sort((a, b) => b.likes - a.likes || b.posts - a.posts).slice(0, 5)
-        if (alive) setWeek({ authors, world: (worlds.items[0] as HomebrewOf<'setting'> | undefined) ?? null })
-      })
-      .catch(() => alive && setWeek({ authors: [], world: null }))
-    return () => {
-      alive = false
-    }
-  }, [])
+  useAsync(
+    [],
+    () => Promise.all([homebrewFeed({ sort: 'top', days: 7, limit: 60 }), homebrewFeed({ kind: ['setting'], sort: 'top', days: 30, limit: 1 })]),
+    ([top, worlds]) => {
+      const by = new Map<string, Author>()
+      for (const h of top.items) {
+        const a = by.get(h.owner_id) ?? { nickname: h.owner_nickname ?? null, name: h.owner_name, avatar: h.owner_avatar ?? null, likes: 0, posts: 0 }
+        a.likes += h.likes ?? 0
+        a.posts += 1
+        by.set(h.owner_id, a)
+      }
+      const authors = [...by.values()].sort((a, b) => b.likes - a.likes || b.posts - a.posts).slice(0, 5)
+      setWeek({ authors, world: (worlds.items[0] as HomebrewOf<'setting'> | undefined) ?? null })
+    },
+    () => setWeek({ authors: [], world: null }),
+  )
   return week
 }
 

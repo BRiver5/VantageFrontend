@@ -4,6 +4,7 @@ import { fetchAll, getBookMap, getSubraces, homebrewCatalog } from '../api'
 import type { BookMap, HomebrewCharacterKind, Subrace } from '../api'
 import { useEdition } from '../editions/useEdition'
 import type { Edition } from '../editions/edition'
+import { useAsync } from '../hooks/useAsync'
 
 /** Ресурсы справочника, к которым добавляются свои записи («Своё») вошедшего пользователя */
 const HOMEBREW_OF: Record<string, HomebrewCharacterKind> = {
@@ -137,16 +138,17 @@ let bookMapPromise: Promise<BookMap> | null = null
 /** Книги по id — для фильтра «Книга» на шагах выбора; грузятся один раз */
 export function useBookMap(): BookMap {
   const [books, setBooks] = useState<BookMap>({})
-  useEffect(() => {
-    let alive = true
-    bookMapPromise ??= getBookMap().catch((e: unknown) => {
-      bookMapPromise = null
-      throw e
-    })
-    bookMapPromise.then((map) => alive && setBooks(map)).catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [])
+  useAsync(
+    [],
+    () => {
+      bookMapPromise ??= getBookMap().catch((e: unknown) => {
+        bookMapPromise = null
+        throw e
+      })
+      return bookMapPromise
+    },
+    setBooks,
+    () => {},
+  )
   return books
 }

@@ -9,6 +9,7 @@ import { Emerge, useEmergeClose, type Origin } from '../parts'
 import { MarkdownBody, type PageLookup } from '../../kb/Markdown'
 import { parsePage } from '../../kb/mdparse'
 import { QuestLog, TypedPanel } from '../../kb/PageTypes'
+import { useAsync } from '../../../hooks/useAsync'
 
 /* ---------- личные заметки: карта в углу ---------- */
 
@@ -123,19 +124,15 @@ function NotesPaper({ characterId }: { characterId: string }) {
   const pending = useRef<string | null>(null)
   const ref = roomCharacterRef(roomId, characterId)
 
-  useEffect(() => {
-    let alive = true
-    getCharacter(ref)
-      .then((c) => alive && setText(c.notes ?? ''))
-      .catch(() => {
-        if (!alive) return
-        setText('')
-        setState('error')
-      })
-    return () => {
-      alive = false
-    }
-  }, [ref])
+  useAsync(
+    [ref],
+    () => getCharacter(ref),
+    (c) => setText(c.notes ?? ''),
+    () => {
+      setText('')
+      setState('error')
+    },
+  )
 
   const save = useCallback(async () => {
     const value = pending.current

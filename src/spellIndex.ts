@@ -6,12 +6,13 @@
  *
  * Грузится один раз и кэшируется на уровне модуля (как термины).
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { fetchAll } from './api'
 import type { Spell } from './api'
 import type { Edition } from './editions/edition'
 import { resourceEdition } from './editions/store'
 import { useEdition } from './editions/useEdition'
+import { useAsync } from './hooks/useAsync'
 
 /** Название к общему виду: строчные, без [english], без пунктуации, ё→е. */
 export function normSpellName(name: string): string {
@@ -51,14 +52,12 @@ export function loadSpellIndex(edition: Edition = resourceEdition('spells')): Pr
 export function useSpellIndex(): Map<string, string> {
   const [index, setIndex] = useState<Map<string, string>>(() => new Map())
   const { edition } = useEdition('spells')
-  useEffect(() => {
-    let alive = true
-    loadSpellIndex(edition).then((m) => {
-      if (alive) setIndex(m)
-    })
-    return () => {
-      alive = false
-    }
-  }, [edition])
+  useAsync(
+    [edition],
+    () => loadSpellIndex(edition),
+    (m) => {
+      setIndex(m)
+    },
+  )
   return index
 }

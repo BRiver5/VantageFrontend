@@ -14,6 +14,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { userPath } from '../../users/paths'
 import { claimPageSet, listPageSets, rememberDesign, type PageSet } from './api'
 import { everyFrame, tween } from '../../lib/frame'
+import { useAsync } from '../../hooks/useAsync'
 
 const DesignSpin = lazy(() => import('./DesignSpin'))
 
@@ -37,15 +38,12 @@ export default function PageDiceSet({ kind, refId }: { kind: string; refId: stri
   const { user, refreshMe } = useAuth()
   const [sets, setSets] = useState<PageSet[]>([])
   const userId = user?.id
-  useEffect(() => {
-    let alive = true
-    listPageSets(kind, refId)
-      .then((items) => alive && setSets(items))
-      .catch(() => alive && setSets([]))
-    return () => {
-      alive = false
-    }
-  }, [kind, refId, userId])
+  useAsync(
+    [kind, refId, userId],
+    () => listPageSets(kind, refId),
+    setSets,
+    () => setSets([]),
+  )
   const set = sets[0]
   if (!set) return null
   return (

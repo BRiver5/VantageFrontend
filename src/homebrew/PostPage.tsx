@@ -6,6 +6,7 @@ import { getPost, type Post } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { ReviewsPanel } from '../reviews/Reviews'
 import { PostItem, confirmDeletePost } from './posts'
+import { useAsync } from '../hooks/useAsync'
 
 export default function PostPage() {
   const { id = '' } = useParams<{ id: string }>()
@@ -15,17 +16,16 @@ export default function PostPage() {
   const [p, setP] = useState<Post | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    let alive = true
-    setP(null)
-    setError(null)
-    getPost(id)
-      .then((x) => alive && setP(x))
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : 'Пост не найден'))
-    return () => {
-      alive = false
-    }
-  }, [id, user?.id])
+  useAsync(
+    [id, user?.id],
+    () => {
+      setP(null)
+      setError(null)
+      return getPost(id)
+    },
+    setP,
+    (e: unknown) => setError(e instanceof Error ? e.message : 'Пост не найден'),
+  )
 
   useEffect(() => {
     if (p && hash === '#comments') document.getElementById('comments')?.scrollIntoView({ block: 'start' })

@@ -40,6 +40,7 @@ import {
 import type { Symmetry, ToolOpts } from './FaceCanvas'
 import { SCOPE_TITLES, layersAt, type LayerRef, type Place, type Scope } from './state'
 import { screenDpr } from '../../lib/canvas'
+import { useAsync } from '../../hooks/useAsync'
 
 /* ---------- мелкие поля ---------- */
 
@@ -674,13 +675,11 @@ export function NumbersPanel({
     onChange(own ? { ...design, dice: { ...design.dice, [die]: { ...design.dice[die], numbers: next } } } : { ...design, numbers: next })
   }
   // образцы шрифтов: подгружаем по мере показа
-  useEffect(() => {
-    let on = true
-    void Promise.all(DICE_FONTS.map((f) => loadDiceFont(f))).then(() => on && tick((t) => t + 1))
-    return () => {
-      on = false
-    }
-  }, [])
+  useAsync(
+    [],
+    () => Promise.all(DICE_FONTS.map((f) => loadDiceFont(f))),
+    () => tick((t) => t + 1),
+  )
   const usesFont = style.system !== 'pips' && style.system !== 'custom' && style.system !== 'runes'
   const fonts = style.system === 'script' ? DICE_FONTS.filter((f) => f.script) : DICE_FONTS.filter((f) => !f.script)
   return (

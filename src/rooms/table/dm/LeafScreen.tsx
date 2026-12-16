@@ -22,6 +22,7 @@ import { COVER, DAMAGE_TIERS, DCS, OBJECT_AC, OBJECT_HP, SEVERITY, actionsOf, mi
 import { useDelayedEffect } from '../../../hooks/useDelayedEffect'
 import { readString, writeString } from '../../../lib/storage'
 import { copyText } from '../../../lib/clipboard'
+import { useAsync } from '../../../hooks/useAsync'
 
 const EDITION_KEY = 'vantage-screen-edition'
 
@@ -330,16 +331,12 @@ const GEN_KEY = 'vantage-screen-namegen'
 
 function useCatalog(): NamegenCatalog | null {
   const [c, setC] = useState<NamegenCatalog | null>(null)
-  useEffect(() => {
-    let alive = true
-    getNamegenCatalog().then(
-      (x) => alive && setC(x),
-      () => undefined,
-    )
-    return () => {
-      alive = false
-    }
-  }, [])
+  useAsync(
+    [],
+    () => getNamegenCatalog(),
+    setC,
+    () => undefined,
+  )
   return c
 }
 

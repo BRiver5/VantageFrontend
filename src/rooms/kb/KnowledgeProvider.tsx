@@ -7,6 +7,7 @@ import { errText } from '../table/parts'
 import { Ctx, type KnowledgeApi, NoteConflict } from './context'
 import { KnowledgeWorkspace } from './KnowledgeBase'
 import { onOpenKbPage } from '../../maps/notes/bus'
+import { useAsync } from '../../hooks/useAsync'
 
 export function KnowledgeProvider({ children }: { children: ReactNode }) {
   const { roomId } = useRoom()
@@ -15,16 +16,12 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
   const [isOpen, setOpen] = useState(false)
   const [current, setCurrent] = useState<string | null>(null)
 
-  useEffect(() => {
-    let alive = true
-    listNotes(roomId).then(
-      (n) => alive && setNotes(n),
-      (e) => alive && setError(errText(e)),
-    )
-    return () => {
-      alive = false
-    }
-  }, [roomId])
+  useAsync(
+    [roomId],
+    () => listNotes(roomId),
+    setNotes,
+    (e) => setError(errText(e)),
+  )
 
   const create = useCallback(
     async (body: Partial<ScreenNote>) => {
