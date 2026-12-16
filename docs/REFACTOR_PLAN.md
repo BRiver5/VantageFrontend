@@ -178,7 +178,8 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `app/maps/geometry.py` (587 → 211, области и дистанция): `maps/shapes.py`, `maps/grid.py`, `maps/sight.py`; прежние имена — из `geometry`
 - [x] `app/ebooks.py` (577 → пакет `app/ebooks/`: `__init__` (разбор файла, ZIP/EPUB), `epub`, `fb2`, `docx`, `pdf`)
 - [x] `app/models/documents.py` (539): не режу — плоский реестр тонких классов документов (по 5–10 строк); вверху реэкспорт имён для разрешения ссылок pydantic, его пришлось бы повторять в каждом куске
-- [ ] `app/engine/corenodes.py` (535) — **в работе: Агент-2, 2026-12-16**
+- [x] `app/engine/corenodes.py` (535 → 269, узлы ядра): вклады источников — `engine/source_nodes.py` (279)
+- [ ] `app/routers/rooms.py` (525) — **в работе: Агент-2, 2026-12-16**
 - [ ] сервер 501–660 строк: `namegen/sets.py`, `quests/engine.py`, `engine/blocks.py`, `engine/derive.py`, `terms/glossary.py`, `routers/room_combat.py`, `maps/geometry.py`, `ebooks.py`, `models/documents.py`, `engine/corenodes.py`, `routers/rooms.py`, `routers/library.py`, `routers/homebrew.py` (брать по одному, выписывая строкой)
 
 - [ ] админка: `registry.ts` (1027), `pages/SoundsPage.tsx` (956), `pages/NovelsPage.tsx` (663), `pages/CharacterSheetPage.tsx` (619)
@@ -283,6 +284,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 | 2026-12-16 | сервер `8302cad` | Нарезка `routers/room_combat.py` (Агент-2): исходники определений совпали (AST); OpenAPI и порядок маршрутов — на FastAPI 0.162 и 0.115.6; `test_permissions_unit` собирает маршруты и из `room_creatures`; pytest 3091 |
 | 2026-12-16 | сервер `e8320b9` | Нарезка `maps/geometry.py` (Агент-2): исходники определений совпали (AST); pytest 3091 |
 | 2026-12-16 | сервер `e337eb2` | Нарезка `ebooks.py` (Агент-2): исходники определений совпали (AST); test_ebooks/test_library 22; pytest 3091 |
+| 2026-12-16 | сервер `0a20b7c` | Нарезка `engine/corenodes.py` (Агент-2): исходники определений совпали (AST); pytest 3091 |
 | 2026-12-16 | `5f7258b` | Нарезка `patterns.ts` (Агент-1). Сверка `pixcheck/patcheck.mjs`: 36 узоров на 5 формах граней с разными параметрами и атласы всех 22 пресетов — байт в байт |
 | 2026-12-16 | `273724a` | Нарезка `render.ts` (Агент-1). Сверка `scripts/pixcheck/rendercheck.mjs` по 22 пресетам (полный атлас, укладка d20, грани в 5 проходах, меши) — байт в байт, два прогона; сверки `scene`/`wrapcheck`/`patcheck`/`rendercheck` перенесены в `scripts/pixcheck/` |
 | 2026-12-16 | `aeda71a` | Нарезка `furnish/layout.ts` (Агент-1). Эталон `furnishTavern`: 6 комнат × 5 наборов × 25 сидов (92 тыс. предметов) — JSON байт в байт. oxlint 198 → 191 |
