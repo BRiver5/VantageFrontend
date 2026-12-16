@@ -177,7 +177,8 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `app/routers/room_combat.py` (592 → 412, бой): существа — `routers/room_creatures.py` (204), `main` подключает его прямо перед `room_combat`
 - [x] `app/maps/geometry.py` (587 → 211, области и дистанция): `maps/shapes.py`, `maps/grid.py`, `maps/sight.py`; прежние имена — из `geometry`
 - [x] `app/ebooks.py` (577 → пакет `app/ebooks/`: `__init__` (разбор файла, ZIP/EPUB), `epub`, `fb2`, `docx`, `pdf`)
-- [ ] `app/models/documents.py` (539) — **в работе: Агент-2, 2026-12-16**
+- [x] `app/models/documents.py` (539): не режу — плоский реестр тонких классов документов (по 5–10 строк); вверху реэкспорт имён для разрешения ссылок pydantic, его пришлось бы повторять в каждом куске
+- [ ] `app/engine/corenodes.py` (535) — **в работе: Агент-2, 2026-12-16**
 - [ ] сервер 501–660 строк: `namegen/sets.py`, `quests/engine.py`, `engine/blocks.py`, `engine/derive.py`, `terms/glossary.py`, `routers/room_combat.py`, `maps/geometry.py`, `ebooks.py`, `models/documents.py`, `engine/corenodes.py`, `routers/rooms.py`, `routers/library.py`, `routers/homebrew.py` (брать по одному, выписывая строкой)
 
 - [ ] админка: `registry.ts` (1027), `pages/SoundsPage.tsx` (956), `pages/NovelsPage.tsx` (663), `pages/CharacterSheetPage.tsx` (619)
