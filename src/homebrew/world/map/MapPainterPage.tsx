@@ -7,41 +7,28 @@
  * границы, подписи и метки, связанные со статьями мира. «Сохранить» загружает маски и готовую
  * картинку и пишет карту в данные мира.
  */
-import { keyOf } from '../../../input/keybindings'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
-  Blend,
   Download,
   Check,
   Dices,
   Eraser,
-  Droplets,
   Eye,
   Loader2,
   Maximize,
-  Mountain,
-  MousePointer2,
   Paintbrush,
   Redo2,
-  Route,
   Save,
   Shuffle,
-  Snowflake,
-  Spline,
-  Sun,
-  Trash2,
-  Trees,
   Type,
   Undo2,
-  Waves,
-  Fence,
-  Zap,
   MapPin,
   FilePlus2,
-  type LucideIcon,
 } from 'lucide-react'
+
+import { keyOf } from '../../../input/keybindings'
 import { useAuth } from '../../../auth/AuthContext'
 import {
   getHomebrew,
@@ -61,182 +48,30 @@ import { CATEGORIES, categoryOf, worldMap } from '../worldModel'
 import { MaskSet, emptyRect, grow, isEmpty, MASK_SCALE, PRESET_LABEL, type Channel, type Preset, type Rect } from './masks'
 import { TerrainGL, type Biomes, type MapStyle } from './terrainGL'
 import { drawGlyphs } from './glyphs'
-import { drawVectors, hitTest, LABEL_LOOK, LINE_LOOK, MAP_FONTS, simplify, type Pt, type Selection } from './vectors'
-import { PIN_ICONS } from './pinIcons'
+import { drawVectors, hitTest, LINE_LOOK, MAP_FONTS, simplify, type Pt, type Selection } from './vectors'
 import { canvas2d, canvasBlob } from '../../../lib/canvas'
 import { downloadBlob } from '../../../lib/download'
 import { useAsync } from '../../../hooks/useAsync'
-
-type BrushTool = Channel | 'sea' | 'smooth'
-type LineTool = HomebrewMapLine['kind']
-type Tool = 'select' | BrushTool | LineTool | 'label' | 'pin'
-
-interface Vec {
-  pins: HomebrewMapPin[]
-  labels: HomebrewMapLabel[]
-  lines: HomebrewMapLine[]
-}
-
-interface ToolInfo {
-  id: Tool
-  label: string
-  icon: LucideIcon
-  key: string
-  hint: string
-}
-
-const TOOL_GROUPS: ToolInfo[][] = [
-  [
-    {
-      id: 'select',
-      label: 'Выбор',
-      icon: MousePointer2,
-      key: 'V',
-      hint: 'Щёлкните по метке, подписи или линии, чтобы изменить. Тяните пустое место — карта сдвинется.',
-    },
-  ],
-  [
-    {
-      id: 'land',
-      label: 'Суша',
-      icon: Paintbrush,
-      key: 'B',
-      hint: 'Рисуйте сушу — берег сам станет неровным. Правая кнопка — вода.',
-    },
-    {
-      id: 'sea',
-      label: 'Вода',
-      icon: Waves,
-      key: 'W',
-      hint: 'Стирает сушу: заливы, озёра, проливы.',
-    },
-    {
-      id: 'mountain',
-      label: 'Горы',
-      icon: Mountain,
-      key: 'M',
-      hint: 'Горы встают сами по мазку. Правая кнопка — стереть.',
-    },
-    {
-      id: 'forest',
-      label: 'Лес',
-      icon: Trees,
-      key: 'F',
-      hint: 'Лес. В снегу деревья станут елями. Правая кнопка — стереть.',
-    },
-    {
-      id: 'desert',
-      label: 'Пустыня',
-      icon: Sun,
-      key: 'D',
-      hint: 'Пески и дюны. Правая кнопка — стереть.',
-    },
-    {
-      id: 'snow',
-      label: 'Снег',
-      icon: Snowflake,
-      key: 'N',
-      hint: 'Снега и ледники; горы под снегом белеют. Правая кнопка — стереть.',
-    },
-    {
-      id: 'swamp',
-      label: 'Болото',
-      icon: Droplets,
-      key: 'J',
-      hint: 'Топи и кочки. Правая кнопка — стереть.',
-    },
-    {
-      id: 'smooth',
-      label: 'Сгладить',
-      icon: Blend,
-      key: 'S',
-      hint: 'Смягчает берега и края лесов, гор, пустынь — убирает кляксы.',
-    },
-  ],
-  [
-    {
-      id: 'river',
-      label: 'Река',
-      icon: Spline,
-      key: 'R',
-      hint: 'Ведите от истока к устью — река расширяется к концу.',
-    },
-    {
-      id: 'road',
-      label: 'Дорога',
-      icon: Route,
-      key: 'O',
-      hint: 'Ведите мышью от города к городу.',
-    },
-    {
-      id: 'border',
-      label: 'Граница',
-      icon: Fence,
-      key: 'G',
-      hint: 'Граница королевства — пунктир с каймой.',
-    },
-    {
-      id: 'canyon',
-      label: 'Ущелье',
-      icon: Zap,
-      key: 'C',
-      hint: 'Ведите мышью — получится разлом со стенами в тени и на свету, к концам он сужается. Реку можно пустить по дну.',
-    },
-  ],
-  [
-    {
-      id: 'label',
-      label: 'Подпись',
-      icon: Type,
-      key: 'T',
-      hint: 'Щёлкните по карте — появится подпись. Текст, размер и наклон — внизу.',
-    },
-    {
-      id: 'pin',
-      label: 'Метка',
-      icon: MapPin,
-      key: 'P',
-      hint: 'Город, храм, подземелье. Метку можно связать со статьёй — на странице мира она будет открывать её.',
-    },
-  ],
-]
-const TOOLS = TOOL_GROUPS.flat()
-const TOOL = Object.fromEntries(TOOLS.map((t) => [t.id, t])) as Record<Tool, ToolInfo>
-const isBrush = (t: Tool): t is BrushTool => ['land', 'sea', 'mountain', 'forest', 'desert', 'snow', 'swamp', 'smooth'].includes(t)
-const isLine = (t: Tool): t is LineTool => t === 'river' || t === 'road' || t === 'border' || t === 'canyon'
-
-interface BrushSet {
-  size: number
-  strength: number
-  noise: number
-}
-const DEFAULT_BRUSH: Record<BrushTool, BrushSet> = {
-  land: { size: 120, strength: 0.7, noise: 0.6 },
-  sea: { size: 90, strength: 0.7, noise: 0.6 },
-  mountain: { size: 60, strength: 0.6, noise: 0.5 },
-  forest: { size: 70, strength: 0.6, noise: 0.6 },
-  desert: { size: 110, strength: 0.5, noise: 0.5 },
-  snow: { size: 110, strength: 0.5, noise: 0.5 },
-  swamp: { size: 60, strength: 0.6, noise: 0.6 },
-  smooth: { size: 90, strength: 0.7, noise: 0 },
-}
-
-const LABEL_DEFAULT: Record<MapLabelStyle, string> = {
-  realm: 'Королевство',
-  region: 'Область',
-  sea: 'Море',
-  mountains: 'Горы',
-  forest: 'Лес',
-  city: 'Город',
-}
-
-type Undo = { t: 'mask'; rect: Rect; parts: [Uint8ClampedArray, Uint8ClampedArray] } | { t: 'vec'; vec: Vec }
-
-type SaveState = 'clean' | 'dirty' | 'saving' | 'saved' | 'error'
-
-const MIN_Z = 0.15
-const MAX_Z = 6
-const round4 = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 10000) / 10000
+import {
+  DEFAULT_BRUSH,
+  LABEL_DEFAULT,
+  MAX_Z,
+  MIN_Z,
+  TOOL,
+  TOOLS,
+  TOOL_GROUPS,
+  isBrush,
+  isLine,
+  round4,
+  type BrushSet,
+  type BrushTool,
+  type LineTool,
+  type SaveState,
+  type Tool,
+  type Undo,
+  type Vec,
+} from './painterTools'
+import { DeleteBtn, DockTitle, IconRow, Slider, StyleSelect } from './DockParts'
 
 export default function MapPainterPage() {
   const { id = '' } = useParams()
@@ -1569,85 +1404,5 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
         {dock}
       </div>
     </div>
-  )
-}
-
-function DockTitle({ icon: Icon, title }: { icon: LucideIcon; title: string }) {
-  return (
-    <span className="wm-dock-title">
-      <Icon aria-hidden="true" /> {title}
-    </span>
-  )
-}
-
-function Slider({
-  label,
-  min,
-  max,
-  step,
-  value,
-  show,
-  onChange,
-}: {
-  label: string
-  min: number
-  max: number
-  step: number
-  value: number
-  show: string
-  onChange: (v: number) => void
-}) {
-  return (
-    <label className="wm-slider">
-      <span>{label}</span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-      <output>{show}</output>
-    </label>
-  )
-}
-
-function StyleSelect({ value, onChange }: { value: MapLabelStyle; onChange: (s: MapLabelStyle) => void }) {
-  return (
-    <label className="wm-field">
-      <span>Вид</span>
-      <select value={value} onChange={(e) => onChange(e.target.value as MapLabelStyle)}>
-        {(Object.keys(LABEL_LOOK) as MapLabelStyle[]).map((s) => (
-          <option key={s} value={s}>
-            {LABEL_LOOK[s].label}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-
-function IconRow({ value, onPick }: { value: MapPinIcon; onPick: (i: MapPinIcon) => void }) {
-  return (
-    <div className="wm-icons" role="radiogroup" aria-label="Значок">
-      {PIN_ICONS.map((p) => (
-        <button
-          key={p.id}
-          type="button"
-          role="radio"
-          aria-checked={value === p.id}
-          className={value === p.id ? 'is-on' : ''}
-          title={p.label}
-          aria-label={p.label}
-          onClick={() => onPick(p.id)}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={p.path} />
-          </svg>
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function DeleteBtn({ onClick }: { onClick: () => void }) {
-  return (
-    <button type="button" className="wm-btn wm-danger" onClick={onClick} title="Удалить (Delete)">
-      <Trash2 aria-hidden="true" /> Удалить
-    </button>
   )
 }

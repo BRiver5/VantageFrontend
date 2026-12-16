@@ -1,0 +1,193 @@
+/** Редактор карты мира: инструменты (кисти, линии, подписи, значки), их настройки по умолчанию и типы отмены. */
+import {
+  Blend,
+  Droplets,
+  Mountain,
+  MousePointer2,
+  Paintbrush,
+  Route,
+  Snowflake,
+  Spline,
+  Sun,
+  Trees,
+  Type,
+  Waves,
+  Fence,
+  Zap,
+  MapPin,
+  type LucideIcon,
+} from 'lucide-react'
+
+import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, MapLabelStyle } from '../../../api'
+import type { Channel, Rect } from './masks'
+
+export type BrushTool = Channel | 'sea' | 'smooth'
+export type LineTool = HomebrewMapLine['kind']
+export type Tool = 'select' | BrushTool | LineTool | 'label' | 'pin'
+
+export interface Vec {
+  pins: HomebrewMapPin[]
+  labels: HomebrewMapLabel[]
+  lines: HomebrewMapLine[]
+}
+
+export interface ToolInfo {
+  id: Tool
+  label: string
+  icon: LucideIcon
+  key: string
+  hint: string
+}
+
+export const TOOL_GROUPS: ToolInfo[][] = [
+  [
+    {
+      id: 'select',
+      label: 'Выбор',
+      icon: MousePointer2,
+      key: 'V',
+      hint: 'Щёлкните по метке, подписи или линии, чтобы изменить. Тяните пустое место — карта сдвинется.',
+    },
+  ],
+  [
+    {
+      id: 'land',
+      label: 'Суша',
+      icon: Paintbrush,
+      key: 'B',
+      hint: 'Рисуйте сушу — берег сам станет неровным. Правая кнопка — вода.',
+    },
+    {
+      id: 'sea',
+      label: 'Вода',
+      icon: Waves,
+      key: 'W',
+      hint: 'Стирает сушу: заливы, озёра, проливы.',
+    },
+    {
+      id: 'mountain',
+      label: 'Горы',
+      icon: Mountain,
+      key: 'M',
+      hint: 'Горы встают сами по мазку. Правая кнопка — стереть.',
+    },
+    {
+      id: 'forest',
+      label: 'Лес',
+      icon: Trees,
+      key: 'F',
+      hint: 'Лес. В снегу деревья станут елями. Правая кнопка — стереть.',
+    },
+    {
+      id: 'desert',
+      label: 'Пустыня',
+      icon: Sun,
+      key: 'D',
+      hint: 'Пески и дюны. Правая кнопка — стереть.',
+    },
+    {
+      id: 'snow',
+      label: 'Снег',
+      icon: Snowflake,
+      key: 'N',
+      hint: 'Снега и ледники; горы под снегом белеют. Правая кнопка — стереть.',
+    },
+    {
+      id: 'swamp',
+      label: 'Болото',
+      icon: Droplets,
+      key: 'J',
+      hint: 'Топи и кочки. Правая кнопка — стереть.',
+    },
+    {
+      id: 'smooth',
+      label: 'Сгладить',
+      icon: Blend,
+      key: 'S',
+      hint: 'Смягчает берега и края лесов, гор, пустынь — убирает кляксы.',
+    },
+  ],
+  [
+    {
+      id: 'river',
+      label: 'Река',
+      icon: Spline,
+      key: 'R',
+      hint: 'Ведите от истока к устью — река расширяется к концу.',
+    },
+    {
+      id: 'road',
+      label: 'Дорога',
+      icon: Route,
+      key: 'O',
+      hint: 'Ведите мышью от города к городу.',
+    },
+    {
+      id: 'border',
+      label: 'Граница',
+      icon: Fence,
+      key: 'G',
+      hint: 'Граница королевства — пунктир с каймой.',
+    },
+    {
+      id: 'canyon',
+      label: 'Ущелье',
+      icon: Zap,
+      key: 'C',
+      hint: 'Ведите мышью — получится разлом со стенами в тени и на свету, к концам он сужается. Реку можно пустить по дну.',
+    },
+  ],
+  [
+    {
+      id: 'label',
+      label: 'Подпись',
+      icon: Type,
+      key: 'T',
+      hint: 'Щёлкните по карте — появится подпись. Текст, размер и наклон — внизу.',
+    },
+    {
+      id: 'pin',
+      label: 'Метка',
+      icon: MapPin,
+      key: 'P',
+      hint: 'Город, храм, подземелье. Метку можно связать со статьёй — на странице мира она будет открывать её.',
+    },
+  ],
+]
+export const TOOLS = TOOL_GROUPS.flat()
+export const TOOL = Object.fromEntries(TOOLS.map((t) => [t.id, t])) as Record<Tool, ToolInfo>
+export const isBrush = (t: Tool): t is BrushTool => ['land', 'sea', 'mountain', 'forest', 'desert', 'snow', 'swamp', 'smooth'].includes(t)
+export const isLine = (t: Tool): t is LineTool => t === 'river' || t === 'road' || t === 'border' || t === 'canyon'
+
+export interface BrushSet {
+  size: number
+  strength: number
+  noise: number
+}
+export const DEFAULT_BRUSH: Record<BrushTool, BrushSet> = {
+  land: { size: 120, strength: 0.7, noise: 0.6 },
+  sea: { size: 90, strength: 0.7, noise: 0.6 },
+  mountain: { size: 60, strength: 0.6, noise: 0.5 },
+  forest: { size: 70, strength: 0.6, noise: 0.6 },
+  desert: { size: 110, strength: 0.5, noise: 0.5 },
+  snow: { size: 110, strength: 0.5, noise: 0.5 },
+  swamp: { size: 60, strength: 0.6, noise: 0.6 },
+  smooth: { size: 90, strength: 0.7, noise: 0 },
+}
+
+export const LABEL_DEFAULT: Record<MapLabelStyle, string> = {
+  realm: 'Королевство',
+  region: 'Область',
+  sea: 'Море',
+  mountains: 'Горы',
+  forest: 'Лес',
+  city: 'Город',
+}
+
+export type Undo = { t: 'mask'; rect: Rect; parts: [Uint8ClampedArray, Uint8ClampedArray] } | { t: 'vec'; vec: Vec }
+
+export type SaveState = 'clean' | 'dirty' | 'saving' | 'saved' | 'error'
+
+export const MIN_Z = 0.15
+export const MAX_Z = 6
+export const round4 = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 10000) / 10000
