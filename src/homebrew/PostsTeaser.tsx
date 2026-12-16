@@ -11,11 +11,8 @@ import { Img } from '../media'
 import { splitPost } from './postBody'
 import { KIND_SHORT } from './kinds'
 import { HexAva } from './rows'
-<<<<<<< HEAD
 import { useAsync } from '../hooks/useAsync'
-=======
 import { ago } from '../lib/time'
->>>>>>> 9c96b3d (lib/time: общие форматы дат и «N мин назад»)
 
 const SHOW = 3
 
