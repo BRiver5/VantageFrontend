@@ -172,7 +172,8 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `app/namegen/sets.py` (661 → 249, сборка и переброс): `namegen/set_kit.py` (Ctx, Field, SetDef), `namegen/set_kinds.py` (семь наборов)
 - [x] `app/quests/engine.py` (645 → 383, сборка квеста и доска): `quests/params.py`, `quests/cast.py` (люди и места), `quests/validate.py`
 - [x] `app/engine/blocks.py` (658 → 129, реестр и исполнение): `engine/blocks_flow.py` (переменные, логика, ввод), `engine/blocks_char.py` (персонаж, ресурсы, эффекты, кубики, вывод); регистрируются при импорте в конце `blocks.py`, порядок каталога прежний
-- [ ] `app/engine/derive.py` (628) — **в работе: Агент-2, 2026-12-16**
+- [x] `app/engine/derive.py` (628 → 483): класс `Deriver` целиком, описания узлов и окружение — `engine/derive_nodes.py` (162). Сам `Deriver` (450 строк, `_compute` — 120) не дробил: это уже переделка, а не перенос
+- [ ] `app/terms/glossary.py` (620) — **в работе: Агент-2, 2026-12-16**
 - [ ] сервер 501–660 строк: `namegen/sets.py`, `quests/engine.py`, `engine/blocks.py`, `engine/derive.py`, `terms/glossary.py`, `routers/room_combat.py`, `maps/geometry.py`, `ebooks.py`, `models/documents.py`, `engine/corenodes.py`, `routers/rooms.py`, `routers/library.py`, `routers/homebrew.py` (брать по одному, выписывая строкой)
 
 - [ ] админка: `registry.ts` (1027), `pages/SoundsPage.tsx` (956), `pages/NovelsPage.tsx` (663), `pages/CharacterSheetPage.tsx` (619)
@@ -273,6 +274,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 | 2026-12-16 | сервер `a60f490` | Нарезка `namegen/sets.py` (Агент-2): эталон 2474 выводов (наборы × сиды × темы × настройки, переброс каждого поля, каталог, validate) совпал байт в байт; pytest 3091 |
 | 2026-12-16 | сервер `9dbd524` | Нарезка `quests/engine.py` (Агент-2): эталон 1931 вывода (тропы × сиды × уровни × темы × редакции, доски, validate) совпал байт в байт; pytest 3091 |
 | 2026-12-16 | сервер `4413937` | Нарезка `engine/blocks.py` (Агент-2): каталог блоков (порядок, поля, функции) совпал; исходники определений совпали (AST); pytest 3091 |
+| 2026-12-16 | сервер `6867897` | Нарезка `engine/derive.py` (Агент-2): исходники определений совпали (AST); pytest 3091 |
 | 2026-12-16 | `5f7258b` | Нарезка `patterns.ts` (Агент-1). Сверка `pixcheck/patcheck.mjs`: 36 узоров на 5 формах граней с разными параметрами и атласы всех 22 пресетов — байт в байт |
 | 2026-12-16 | `273724a` | Нарезка `render.ts` (Агент-1). Сверка `scripts/pixcheck/rendercheck.mjs` по 22 пресетам (полный атлас, укладка d20, грани в 5 проходах, меши) — байт в байт, два прогона; сверки `scene`/`wrapcheck`/`patcheck`/`rendercheck` перенесены в `scripts/pixcheck/` |
 | 2026-12-16 | `aeda71a` | Нарезка `furnish/layout.ts` (Агент-1). Эталон `furnishTavern`: 6 комнат × 5 наборов × 25 сидов (92 тыс. предметов) — JSON байт в байт. oxlint 198 → 191 |
