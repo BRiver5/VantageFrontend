@@ -75,6 +75,7 @@ npx oxlint
 | `src/scene/textures.ts` | `canvasTexture(холст, сглаживание)` для Pixi |
 | `src/lib/plural.ts`, `time.ts`, `listSearch.ts` | склонение по числу, время, поиск по списку |
 | `src/input/useKeybinding.ts` | горячие клавиши через реестр действий |
+| `src/input/useDismiss.ts` | закрыть меню/поповер: клик мимо (`on`, `capture`, `deferred`), Escape, `scroll: true \| 'outside'`; причина закрытия передаётся в `onClose` |
 | сервер `app/rand.py` | `Rng`, `seeded(seed)`, `pick`, `rand_int`, `weighted`, `weighted_index`: сеяная случайность генераторов. Порядок вызовов `rng()` не менять |
 | сервер `app/text.py` | `fold(text)` (нижний регистр, ё→е), `fold_key(value, squeeze=)`: ключ подписи из значения данных. Чем отличаются нормализации поиска, атласа, редакций — в шапке модуля |
 
@@ -87,7 +88,7 @@ npx oxlint
 **1a. Графика и случайность на фронте — ✅** (подробности в «Журнале»)
 
 **1b. Фронт: интерфейсные и data-хуки.** Цифры — сколько раз паттерн встречается сейчас:
-- [ ] `useDismiss(ref, onClose)`: клик снаружи (29 файлов) плюс Escape (57 файлов). Escape по возможности вести через `useKeybinding`. — **в работе: Агент-1, 2026-12-16**
+- [x] `useDismiss(inside, onClose, opts)` в `src/input/useDismiss.ts`: 29 компонентов. Escape — через `dialog.close`. Ещё 8 слушателей Escape на `document` → `useKeybinding('dialog.close')`. Осталось сознательно: ~20 слушателей Escape на `window` и в фазе перехвата (колёса редактора сцены, лайтбоксы, туры, `SidePanel`, `AssetCatalog`): у них важен порядок относительно других обработчиков. Переводить только вместе с разбором этого порядка.
 - [ ] `useDebounced(value, ms)` / `useDebouncedEffect`: `setTimeout`/`clearTimeout` в эффектах (49 файлов).
 - [ ] `useAsync(load, deps)`: загрузка с флагом «ещё актуально» `let live/cancelled` (93 файла). Вместе с этим состояния `loading`/`error`.
 - [ ] `lib/storage.ts`: `readJson`/`writeJson` для localStorage с try/catch и версией (36 файлов, из них 10 с `JSON.parse`).
@@ -223,6 +224,7 @@ npx oxlint
 | 2026-12-16 | сервер `e2124a9` | 1c: `app/rand.py`, копии `pick`/`weighted`/`rand_int` в namegen и quests; эталон 5713 выводов совпал, тесты `tests/test_rand.py` |
 | 2026-12-16 | сервер `be41d4d` | 1c: `app/text.py` (`fold`/`fold_key`) вместо 13 копий «lower + ё→е»; эталон `tests/test_text.py` сверяет с прежними копиями на 20 краевых значениях; pytest 3086 прошло, падает только известный `test_local_storage_dedupes_by_hash` (Агент-2) |
 | 2026-12-16 | — | процесс для двух агентов: общая ветка `refactor`, захват задач коммитом в план (раздел 6), промпт `docs/REFACTOR_AGENT_PROMPT.md` |
+| 2026-12-16 | `4f0d5f2` | 1b `useDismiss` (Агент-1): 29 компонентов + 8 Escape → `useKeybinding`; tsc, vitest, oxlint без новых замечаний, меню каталога и генераторов в браузере совпали со старым кодом |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
