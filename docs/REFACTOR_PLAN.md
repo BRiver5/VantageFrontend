@@ -182,7 +182,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `app/routers/rooms.py` (525 → 371, комната и участники): персонажи, броски и контент — `routers/rooms_table.py` (180), `main` подключает его сразу после `rooms`
 - [x] сервер 501–660 строк: разобраны строками выше; `routers/library.py` (508) и `routers/homebrew.py` (499) уже в пределах цели — не режу
 
-- [ ] админка: `registry.ts` (1027), `pages/SoundsPage.tsx` (956), `pages/NovelsPage.tsx` (663), `pages/CharacterSheetPage.tsx` (619)
+- [ ] админка: `registry.ts` (1027), `pages/SoundsPage.tsx` (956), `pages/NovelsPage.tsx` (663), `pages/CharacterSheetPage.tsx` (619) — **в работе: Агент-2, 2026-12-16**
 
 - [x] типы по предметной области, исходные файлы реэкспортируют части (импорты потребителей прежние): `types/rooms.ts` (890 → 234) → `roomRolls.ts` (персонажи, броски), `roomCombat.ts` (предметы, существа, бой), `roomScreen.ts` (ширма, чат, часы); `types/character.ts` (787 → 487) → `characterSheet.ts` (вычисленный лист), `characterDefaults.ts` (справочники, пустой лист); `api/types.ts` (530 → 397) → `equipmentTypes.ts`
 
