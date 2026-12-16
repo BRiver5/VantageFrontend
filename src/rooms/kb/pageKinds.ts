@@ -2,11 +2,11 @@
 import type { NpcAttitude, NpcFields, PageType, QuestFields, QuestStatus, ScreenNote, SharedNote, ShopFields } from '../../types/rooms'
 import type { EmbedKind } from './mdparse'
 
-export const PAGE_TYPES: { id: PageType; label: string; icon: string }[] = [
-  { id: 'page', label: 'Страница', icon: '📄' },
-  { id: 'quest', label: 'Квест', icon: '📜' },
-  { id: 'npc', label: 'НИП', icon: '🧙' },
-  { id: 'shop', label: 'Лавка', icon: '💰' },
+export const PAGE_TYPES: { id: PageType; label: string }[] = [
+  { id: 'page', label: 'Страница' },
+  { id: 'quest', label: 'Квест' },
+  { id: 'npc', label: 'НИП' },
+  { id: 'shop', label: 'Лавка' },
 ]
 
 export const QUEST_STATUS: Record<QuestStatus, string> = { active: 'активен', completed: 'выполнен', failed: 'провален', hidden: 'скрыт' }

@@ -56,7 +56,12 @@ export function parsePage(src: string): ParsedPage {
     if (k === 'icon') meta.icon = v
     else if (k === 'cover') meta.cover = v
     else if (k === 'width') meta.width = v === 'wide' ? 'wide' : 'normal'
-    else if (k === 'tags') meta.tags = v.replace(/^\[|\]$/g, '').split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean)
+    else if (k === 'tags')
+      meta.tags = v
+        .replace(/^\[|\]$/g, '')
+        .split(',')
+        .map((t) => t.trim().replace(/^#/, ''))
+        .filter(Boolean)
     else meta.extra[k] = v
   }
   return { meta, body: src.slice(m[0].length), offset: m[0].split('\n').length - 1 }
@@ -115,7 +120,10 @@ export function embedsOf(src: string): { kind: EmbedKind; id: string }[] {
 const INLINE = [
   { re: /^`([^`]+)`/, make: (m: RegExpExecArray): Inline => ({ t: 'code', v: m[1] }) },
   { re: new RegExp(`^${EMBED_SRC}`), make: (m: RegExpExecArray): Inline => ({ t: 'embed', kind: m[1] as EmbedKind, id: m[2] }) },
-  { re: /^(!?)\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/, make: (m: RegExpExecArray): Inline => ({ t: 'wiki', page: m[2].trim(), label: (m[3] ?? m[2]).trim(), embed: m[1] === '!' }) },
+  {
+    re: /^(!?)\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/,
+    make: (m: RegExpExecArray): Inline => ({ t: 'wiki', page: m[2].trim(), label: (m[3] ?? m[2]).trim(), embed: m[1] === '!' }),
+  },
   { re: /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/, make: (m: RegExpExecArray): Inline => ({ t: 'img', alt: m[1], src: m[2] }) },
   { re: /^\[([^\]]+)\]\(([^)\s]+)\)/, make: (m: RegExpExecArray): Inline => ({ t: 'link', href: m[2], c: parseInline(m[1]) }) },
   { re: /^\*\*([^*]+(?:\*(?!\*)[^*]*)*)\*\*/, make: (m: RegExpExecArray): Inline => ({ t: 'b', c: parseInline(m[1]) }) },
@@ -318,7 +326,14 @@ export function parseBlocks(src: string, base = 0, nested = false): Block[] {
         fence = fenceToggle(lines[i], fence)
         inner.push(lines[i++])
       }
-      out.push({ t: 'secret', id: sec[1] ?? null, title: sec[2].trim(), blocks: parseBlocks(inner.join('\n'), base + start + 1, true), from: base + start, to: base + Math.min(i, lines.length - 1) })
+      out.push({
+        t: 'secret',
+        id: sec[1] ?? null,
+        title: sec[2].trim(),
+        blocks: parseBlocks(inner.join('\n'), base + start + 1, true),
+        from: base + start,
+        to: base + Math.min(i, lines.length - 1),
+      })
       i++
       continue
     }
@@ -339,7 +354,8 @@ export function parseBlocks(src: string, base = 0, nested = false): Block[] {
       i++
       while (i < lines.length && !lines[i].trim().startsWith(fence[1])) body.push(lines[i++])
       const lang = fence[2].toLowerCase()
-      if ((WIDGETS as string[]).includes(lang)) out.push({ t: 'widget', kind: lang as WidgetKind, raw: body.join('\n'), from: base + start, to: base + Math.min(i, lines.length - 1) })
+      if ((WIDGETS as string[]).includes(lang))
+        out.push({ t: 'widget', kind: lang as WidgetKind, raw: body.join('\n'), from: base + start, to: base + Math.min(i, lines.length - 1) })
       else out.push({ t: 'code', lang, text: body.join('\n') })
       i++
       continue
@@ -368,7 +384,14 @@ export function parseBlocks(src: string, base = 0, nested = false): Block[] {
       const start = i
       while (i < lines.length && lines[i].trim().startsWith('>')) inner.push(lines[i++].trim().replace(/^>\s?/, ''))
       const co = /^\[!(\w+)\]([+-]?)\s*(.*)$/.exec(inner[0] ?? '')
-      if (co) out.push({ t: 'callout', kind: co[1].toLowerCase(), fold: co[2] as '' | '+' | '-', title: co[3], blocks: parseBlocks(inner.slice(1).join('\n'), base + start + 1, true) })
+      if (co)
+        out.push({
+          t: 'callout',
+          kind: co[1].toLowerCase(),
+          fold: co[2] as '' | '+' | '-',
+          title: co[3],
+          blocks: parseBlocks(inner.slice(1).join('\n'), base + start + 1, true),
+        })
       else out.push({ t: 'quote', blocks: parseBlocks(inner.join('\n'), base + start, true) })
       continue
     }

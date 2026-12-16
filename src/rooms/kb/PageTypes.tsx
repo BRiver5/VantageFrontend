@@ -11,7 +11,6 @@ import { CatalogPicker } from './CatalogPicker'
 import { EmbedCard } from './EmbedCard'
 import { ShopPanel } from './ShopPanel'
 import { ATTITUDE, NPC_DEFAULT, QUEST_DEFAULT, QUEST_STATUS, SHOP_DEFAULT, newObjectiveId, pageTypeOf } from './pageKinds'
-import { iconOf } from './tree'
 
 type AnyNote = ScreenNote | SharedNote
 export interface PageRef {
@@ -53,9 +52,20 @@ function PageSelect({ value, pages, onChange, empty }: { value: string | null; p
 
 /* ---------- квест ---------- */
 
-function QuestPanel({ q, onPatch, pages, onOpenPage }: { q: QuestFields; onPatch?: (q: QuestFields) => void; pages: Props['pages']; onOpenPage: (id: string) => void }) {
+function QuestPanel({
+  q,
+  onPatch,
+  pages,
+  onOpenPage,
+}: {
+  q: QuestFields
+  onPatch?: (q: QuestFields) => void
+  pages: Props['pages']
+  onOpenPage: (id: string) => void
+}) {
   const set = (patch: Partial<QuestFields>) => onPatch?.({ ...q, ...patch })
-  const setObj = (id: string, patch: Partial<QuestFields['objectives'][number]>) => set({ objectives: q.objectives.map((o) => (o.id === id ? { ...o, ...patch } : o)) })
+  const setObj = (id: string, patch: Partial<QuestFields['objectives'][number]>) =>
+    set({ objectives: q.objectives.map((o) => (o.id === id ? { ...o, ...patch } : o)) })
   const npcs = pages.filter((p) => p.page_type === 'npc')
   const done = q.objectives.filter((o) => o.done).length
   return (
@@ -93,12 +103,27 @@ function QuestPanel({ q, onPatch, pages, onOpenPage }: { q: QuestFields; onPatch
           <li key={o.id} className={`${o.done ? 'is-done' : ''}${o.visible === false ? ' is-hidden' : ''}`}>
             {onPatch ? (
               <>
-                <input type="checkbox" checked={o.done} onChange={() => setObj(o.id, { done: !o.done })} aria-label={o.done ? 'Снять отметку' : 'Отметить выполненной'} />
+                <input
+                  type="checkbox"
+                  checked={o.done}
+                  onChange={() => setObj(o.id, { done: !o.done })}
+                  aria-label={o.done ? 'Снять отметку' : 'Отметить выполненной'}
+                />
                 <input className="kb-objective-text" value={o.text} placeholder="Цель" onChange={(e) => setObj(o.id, { text: e.target.value })} />
-                <button type="button" className="kb-chip is-quiet" onClick={() => setObj(o.id, { visible: o.visible === false })} title={o.visible === false ? 'Цель видит только мастер' : 'Цель видят игроки'}>
+                <button
+                  type="button"
+                  className="kb-chip is-quiet"
+                  onClick={() => setObj(o.id, { visible: o.visible === false })}
+                  title={o.visible === false ? 'Цель видит только мастер' : 'Цель видят игроки'}
+                >
                   {o.visible === false ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
                 </button>
-                <button type="button" className="kb-chip is-quiet is-danger" onClick={() => set({ objectives: q.objectives.filter((x) => x.id !== o.id) })} aria-label="Удалить цель">
+                <button
+                  type="button"
+                  className="kb-chip is-quiet is-danger"
+                  onClick={() => set({ objectives: q.objectives.filter((x) => x.id !== o.id) })}
+                  aria-label="Удалить цель"
+                >
                   <Trash2 aria-hidden="true" />
                 </button>
               </>
@@ -114,7 +139,11 @@ function QuestPanel({ q, onPatch, pages, onOpenPage }: { q: QuestFields; onPatch
         ))}
         {onPatch && (
           <li>
-            <button type="button" className="kb-chip" onClick={() => set({ objectives: [...q.objectives, { id: newObjectiveId(), text: '', done: false, visible: true }] })}>
+            <button
+              type="button"
+              className="kb-chip"
+              onClick={() => set({ objectives: [...q.objectives, { id: newObjectiveId(), text: '', done: false, visible: true }] })}
+            >
               <Plus aria-hidden="true" /> цель
             </button>
           </li>
@@ -123,7 +152,13 @@ function QuestPanel({ q, onPatch, pages, onOpenPage }: { q: QuestFields; onPatch
       {onPatch ? (
         <label className="kb-typed-field">
           <span>Награда</span>
-          <textarea rows={2} value={q.rewards} maxLength={2000} placeholder="100 зм и благосклонность гильдии" onChange={(e) => set({ rewards: e.target.value })} />
+          <textarea
+            rows={2}
+            value={q.rewards}
+            maxLength={2000}
+            placeholder="100 зм и благосклонность гильдии"
+            onChange={(e) => set({ rewards: e.target.value })}
+          />
         </label>
       ) : (
         q.rewards && (
@@ -138,7 +173,17 @@ function QuestPanel({ q, onPatch, pages, onOpenPage }: { q: QuestFields; onPatch
 
 /* ---------- НИП ---------- */
 
-function NpcPanel({ n, onPatch, pages, onOpenPage }: { n: NpcFields; onPatch?: (n: NpcFields) => void; pages: Props['pages']; onOpenPage: (id: string) => void }) {
+function NpcPanel({
+  n,
+  onPatch,
+  pages,
+  onOpenPage,
+}: {
+  n: NpcFields
+  onPatch?: (n: NpcFields) => void
+  pages: Props['pages']
+  onOpenPage: (id: string) => void
+}) {
   const set = (patch: Partial<NpcFields>) => onPatch?.({ ...n, ...patch })
   const file = useRef<HTMLInputElement>(null)
   return (
@@ -185,12 +230,23 @@ function NpcPanel({ n, onPatch, pages, onOpenPage }: { n: NpcFields; onPatch?: (
           )}
         </dd>
         <dt>Роль</dt>
-        <dd>{onPatch ? <input value={n.role} maxLength={200} placeholder="трактирщик, глава гильдии…" onChange={(e) => set({ role: e.target.value })} /> : n.role || '—'}</dd>
+        <dd>
+          {onPatch ? (
+            <input value={n.role} maxLength={200} placeholder="трактирщик, глава гильдии…" onChange={(e) => set({ role: e.target.value })} />
+          ) : (
+            n.role || '—'
+          )}
+        </dd>
         <dt>Где найти</dt>
         <dd>
           {onPatch ? (
             <>
-              <PageSelect value={n.location_page_id} pages={pages.filter((p) => p.page_type !== 'npc')} onChange={(id) => set({ location_page_id: id })} empty="страница места…" />
+              <PageSelect
+                value={n.location_page_id}
+                pages={pages.filter((p) => p.page_type !== 'npc')}
+                onChange={(id) => set({ location_page_id: id })}
+                empty="страница места…"
+              />
               <input value={n.location} maxLength={200} placeholder="или словами" onChange={(e) => set({ location: e.target.value })} />
             </>
           ) : (
@@ -222,7 +278,19 @@ function NpcPanel({ n, onPatch, pages, onOpenPage }: { n: NpcFields; onPatch?: (
 
 /* ---------- лавка ---------- */
 
-function ShopFieldsPanel({ s, pageId, onPatch, pages, onOpenPage }: { s: ShopFields; pageId: string; onPatch?: (s: ShopFields) => void; pages: Props['pages']; onOpenPage: (id: string) => void }) {
+function ShopFieldsPanel({
+  s,
+  pageId,
+  onPatch,
+  pages,
+  onOpenPage,
+}: {
+  s: ShopFields
+  pageId: string
+  onPatch?: (s: ShopFields) => void
+  pages: Props['pages']
+  onOpenPage: (id: string) => void
+}) {
   const set = (patch: Partial<ShopFields>) => onPatch?.({ ...s, ...patch })
   const mult = (v: string) => Math.min(100, Math.max(0, Number(v.replace(',', '.')) || 0))
   return (
@@ -235,14 +303,36 @@ function ShopFieldsPanel({ s, pageId, onPatch, pages, onOpenPage }: { s: ShopFie
             </label>
             <label>
               цены ×
-              <input type="number" step={0.1} min={0} max={100} defaultValue={s.buy_multiplier} onBlur={(e) => set({ buy_multiplier: mult(e.target.value) })} aria-label="Множитель цены покупки" />
+              <input
+                type="number"
+                step={0.1}
+                min={0}
+                max={100}
+                defaultValue={s.buy_multiplier}
+                onBlur={(e) => set({ buy_multiplier: mult(e.target.value) })}
+                aria-label="Множитель цены покупки"
+              />
             </label>
             <label>
               скупает ×
-              <input type="number" step={0.1} min={0} max={100} defaultValue={s.sell_multiplier} onBlur={(e) => set({ sell_multiplier: mult(e.target.value) })} aria-label="Множитель цены продажи" />
+              <input
+                type="number"
+                step={0.1}
+                min={0}
+                max={100}
+                defaultValue={s.sell_multiplier}
+                onBlur={(e) => set({ sell_multiplier: mult(e.target.value) })}
+                aria-label="Множитель цены продажи"
+              />
             </label>
             <span className="kb-typed-giver">
-              торгует: <PageSelect value={s.merchant_page_id} pages={pages.filter((p) => p.page_type === 'npc')} onChange={(id) => set({ merchant_page_id: id })} empty="никто" />
+              торгует:{' '}
+              <PageSelect
+                value={s.merchant_page_id}
+                pages={pages.filter((p) => p.page_type === 'npc')}
+                onChange={(id) => set({ merchant_page_id: id })}
+                empty="никто"
+              />
             </span>
           </>
         ) : (
@@ -261,9 +351,19 @@ function ShopFieldsPanel({ s, pageId, onPatch, pages, onOpenPage }: { s: ShopFie
 /** Поля страницы по её типу; обычная страница — ничего */
 export function TypedPanel({ note, onPatch, pages, onOpenPage }: Props) {
   const kind = pageTypeOf(note)
-  if (kind === 'quest') return <QuestPanel q={note.quest ?? QUEST_DEFAULT} onPatch={onPatch && ((quest) => onPatch({ quest }))} pages={pages} onOpenPage={onOpenPage} />
+  if (kind === 'quest')
+    return <QuestPanel q={note.quest ?? QUEST_DEFAULT} onPatch={onPatch && ((quest) => onPatch({ quest }))} pages={pages} onOpenPage={onOpenPage} />
   if (kind === 'npc') return <NpcPanel n={note.npc ?? NPC_DEFAULT} onPatch={onPatch && ((npc) => onPatch({ npc }))} pages={pages} onOpenPage={onOpenPage} />
-  if (kind === 'shop') return <ShopFieldsPanel s={note.shop ?? SHOP_DEFAULT} pageId={note.id} onPatch={onPatch && ((shop) => onPatch({ shop }))} pages={pages} onOpenPage={onOpenPage} />
+  if (kind === 'shop')
+    return (
+      <ShopFieldsPanel
+        s={note.shop ?? SHOP_DEFAULT}
+        pageId={note.id}
+        onPatch={onPatch && ((shop) => onPatch({ shop }))}
+        pages={pages}
+        onOpenPage={onOpenPage}
+      />
+    )
   return null
 }
 
@@ -292,7 +392,6 @@ export function QuestLog({ notes, onOpen, empty }: { notes: AnyNote[]; onOpen?: 
                 return (
                   <li key={n.id} className={`kb-questlog-item is-${status}`}>
                     <button type="button" className="kb-questlog-title" onClick={() => onOpen?.(n.id)} disabled={!onOpen}>
-                      {iconOf(n) ? `${iconOf(n)} ` : ''}
                       {n.title || 'Без названия'}
                       {q.objectives.length > 0 && (
                         <i>

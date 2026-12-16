@@ -1,45 +1,21 @@
-
+import { Dices, FileText, MapPin, Pin, ScrollText, Store, UserRound } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import type { PageType } from '../../types/rooms'
 
-/* ---------- шаблоны ---------- */
+/* ---------- шаблоны: только заголовки разделов, без заглушек ---------- */
 
 /** type — у страницы будут поля квеста, НИП или лавки */
-export const TEMPLATES: { name: string; icon: string; folder: string; body: string; type?: PageType }[] = [
-  { name: 'Пустая страница', icon: '', folder: '', body: '' },
-  {
-    name: 'Персонаж мастера',
-    icon: '🧙',
-    folder: 'Персонажи',
-    body: '> [!lore] Кто это\n> Одна фраза, чтобы вспомнить за столом.\n\n## Внешность и манеры\n- \n\n## Чего хочет\n- \n\n## Что знает\n- \n\n> [!secret]- Тайна\n> Игроки об этом пока не знают.\n\n## Связи\n- [[]]\n',
-  },
-  {
-    name: 'Локация',
-    icon: '🏰',
-    folder: 'Локации',
-    body: '## Впечатление\nЧто видят, слышат и чуют герои с порога.\n\n## Кто здесь\n- [[]]\n\n## Что можно найти\n- [ ] \n\n```board\n{"h":360,"items":[]}\n```\n',
-  },
-  {
-    name: 'Квест',
-    icon: '📜',
-    folder: 'Квесты',
-    type: 'quest',
-    body: '> [!tip] Зацепка\n> Как герои узнают о деле.\n\n## Шаги\n- [ ] \n- [ ] \n\n## Награда\n\n## Если пойдёт не так\n',
-  },
-  {
-    name: 'НИП',
-    icon: '🧙',
-    folder: 'Персонажи',
-    type: 'npc',
-    body: '> [!lore] Кто это\n> Одна фраза, чтобы вспомнить за столом.\n\n## Чего хочет\n- \n\n:::secret Тайна\nИгроки об этом пока не знают.\n:::\n',
-  },
-  { name: 'Лавка', icon: '💰', folder: 'Лавки', type: 'shop', body: '## Как выглядит\nЗапахи, вывеска, хозяин за прилавком.\n' },
+export const TEMPLATES: { name: string; icon: LucideIcon; folder: string; body: string; type?: PageType }[] = [
+  { name: 'Пустая страница', icon: FileText, folder: '', body: '' },
+  { name: 'Локация', icon: MapPin, folder: 'Локации', body: '## Впечатление\n\n## Кто здесь\n\n## Что можно найти\n' },
+  { name: 'НИП', icon: UserRound, folder: 'Персонажи', type: 'npc', body: '## Чего хочет\n\n## Что знает\n' },
+  { name: 'Квест', icon: ScrollText, folder: 'Квесты', type: 'quest', body: '## Зацепка\n\n## Награда\n' },
+  { name: 'Лавка', icon: Store, folder: 'Лавки', type: 'shop', body: '' },
   {
     name: 'Таблица случайностей',
-    icon: '🎲',
+    icon: Dices,
     folder: 'Таблицы',
-    body: '```random\nСлухи в таверне\n- Мельник видел огни на болотах\n- Кузнец задолжал гильдии воров\n- В колодце что-то шепчет по ночам\n- Караван из столицы не пришёл\n- Старая ведьма ищет учеников\n- На кладбище пропали надгробия\n```\n',
+    body: '```random\nСлухи в таверне\n- Мельник видел огни на болотах\n- Кузнец задолжал гильдии воров\n- В колодце что-то шепчет по ночам\n- Караван из столицы не пришёл\n```\n',
   },
-  { name: 'Доска расследования', icon: '🧷', folder: 'Доски', body: '```board\n{"h":560,"items":[]}\n```\n' },
+  { name: 'Доска расследования', icon: Pin, folder: 'Доски', body: '```board\n{"h":560,"items":[]}\n```\n' },
 ]
-
-export const ICONS = ['📜', '🏰', '🗺️', '🧙', '🐉', '⚔️', '🛡️', '💀', '🔮', '🗝️', '💰', '🍺', '🌲', '⛰️', '🌊', '🔥', '❄️', '🌙', '☀️', '👑', '🕯️', '📖', '🧪', '🏹', '🪓', '🎲', '🧷', '🐺', '🕸️', '⚓']

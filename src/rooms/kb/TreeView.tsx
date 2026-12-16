@@ -1,10 +1,9 @@
-import { Eye, FileText, Pin } from 'lucide-react'
+import { Eye, Pin } from 'lucide-react'
 import type { ScreenNote } from '../../types/rooms'
-import { iconOf } from './tree'
+import { PageIcon } from './PageIcon'
 
 /** Строка страницы вне директории (закреплённые); дерево папок — src/ui/directory */
 export function PageRow({ n, current, onOpen }: { n: ScreenNote; current: boolean; onOpen: () => void }) {
-  const icon = iconOf(n)
   return (
     <button
       type="button"
@@ -18,7 +17,9 @@ export function PageRow({ n, current, onOpen }: { n: ScreenNote; current: boolea
         e.dataTransfer.effectAllowed = 'copyMove'
       }}
     >
-      <span className="kb-row-icon">{icon ?? <FileText aria-hidden="true" />}</span>
+      <span className="kb-row-icon">
+        <PageIcon type={n.page_type} />
+      </span>
       <span className="kb-row-title">{n.title || 'Без названия'}</span>
       {n.shared && <Eye className="kb-row-mark" aria-label="видят игроки" />}
       {n.pinned && <Pin className="kb-row-mark" aria-label="закреплена" />}

@@ -74,7 +74,10 @@ export function KnowledgeProvider({ children }: { children: ReactNode }) {
       if (items.length === 0) return
       setNotes((l) => (l ?? []).map((n) => ({ ...n, ...(items.find((x) => x.id === n.id) ?? {}) })))
       try {
-        const res = await patchNotesBatch(roomId, items.map((x) => ({ ...x, ...(revs.current.has(x.id) ? { revision: revs.current.get(x.id) } : {}) })))
+        const res = await patchNotesBatch(
+          roomId,
+          items.map((x) => ({ ...x, ...(revs.current.has(x.id) ? { revision: revs.current.get(x.id) } : {}) })),
+        )
         for (const n of res.items ?? []) if (n.revision != null) revs.current.set(n.id, n.revision)
         setNotes((l) => (l ?? []).map((n) => res.items?.find((x) => x.id === n.id) ?? n))
       } catch (e) {

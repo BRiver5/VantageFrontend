@@ -1,29 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  BookOpen,
-  Eye,
-  EyeOff,
-  Users,
-  FileText,
-  ImagePlus,
-  PanelRight,
-  Pencil,
-  Pin,
-  PinOff,
-  Trash2,
-} from 'lucide-react'
+import { Eye, EyeOff, ImageOff, ImagePlus, MoreHorizontal, MoveHorizontal, Pin, PinOff, Trash2, Users } from 'lucide-react'
 import { uploadMedia } from '../../api'
 import { Img } from '../../media'
 import type { ScreenNote } from '../../types/rooms'
-import { MarkdownBody, type PageLookup, type SecretControl } from './Markdown'
-import { ensureSecretId, linksOf, parseBlocks, parsePage, plainText, renameLinks, stripSecrets, writePage, type PageMeta } from './mdparse'
+import { MarkdownBody, type PageLookup } from './Markdown'
+import { linksOf, parsePage, renameLinks, stripSecrets, writePage, type PageMeta } from './mdparse'
 import { TypedPanel } from './PageTypes'
 import { PAGE_TYPES, pageTypeOf, typePatch } from './pageKinds'
 import type { PageType } from '../../types/rooms'
 import { NoteConflict, norm, useKnowledge } from './context'
-import { iconOf } from './tree'
-import { ICONS } from './templates'
-import { Editor } from './Editor'
+import { PageIcon } from './PageIcon'
+import { LiveEditor } from './live/LiveEditor'
 import { PageMapChips } from '../../maps/notes/PageMapChips'
 import { PermissionsButton } from '../perms/PermissionsDialog'
 import { PopOutButton } from '../../popout/PopOutWindow'
@@ -31,16 +18,28 @@ import { emitRoomCommand } from '../commands'
 
 /* ---------- страница ---------- */
 
-export function PageView({ note, lookup, folders, onOpenTitle, onTag, backlinks }: { note: ScreenNote; lookup: PageLookup; folders: string[]; onOpenTitle: (t: string) => void; onTag: (t: string) => void; backlinks: ScreenNote[] }) {
+export function PageView({
+  note,
+  lookup,
+  folders,
+  onOpenTitle,
+  onTag,
+  backlinks,
+}: {
+  note: ScreenNote
+  lookup: PageLookup
+  folders: string[]
+  onOpenTitle: (t: string) => void
+  onTag: (t: string) => void
+  backlinks: ScreenNote[]
+}) {
   const kb = useKnowledge()!
-  const [mode, setMode] = useState<'read' | 'edit'>(note.body.trim() ? 'read' : 'edit')
   const [draft, setDraft] = useState(note.body)
   const [title, setTitle] = useState(note.title)
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error' | 'conflict'>('idle')
-  const [iconPick, setIconPick] = useState(false)
+  const [more, setMore] = useState(false)
   /** что не записалось из-за чужой правки: можно оставить своё */
   const lost = useRef<Partial<ScreenNote> | null>(null)
-  const [side, setSide] = useState(true)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const pending = useRef<Partial<ScreenNote> | null>(null)
   const cover = useRef<HTMLInputElement>(null)
@@ -49,6 +48,8 @@ export function PageView({ note, lookup, folders, onOpenTitle, onTag, backlinks 
   const [typed, setTyped] = useState<Partial<ScreenNote>>(() => ({ page_type: pageTypeOf(note), quest: note.quest, npc: note.npc, shop: note.shop }))
   const [revealed, setRevealed] = useState<string[]>(() => note.revealed_secrets ?? [])
   const [asPlayer, setAsPlayer] = useState(false)
+  /** «взять свежую» пересоздаёт редактор с чужим текстом */
+  const [generation, setGeneration] = useState(0)
   const view = { ...note, ...typed }
 
   const flush = useCallback(async () => {
@@ -88,23 +89,11 @@ export function PageView({ note, lookup, folders, onOpenTitle, onTag, backlinks 
     setTyped((t) => ({ ...t, ...patch }))
     queue(patch)
   }
-  /** «Раскрыть игрокам»: блоку без номера сначала даём номер прямо в тексте */
-  const secrets: SecretControl = {
-    revealed,
-    onToggle: ({ id, from }) => {
-      let sid = id
-      let body: string | null = null
-      if (sid == null) {
-        const given = ensureSecretId(draft, from)
-        if (!given) return
-        sid = given.id
-        body = given.src
-      }
-      const next = revealed.includes(sid) ? revealed.filter((x) => x !== sid) : [...revealed, sid]
-      setRevealed(next)
-      if (body != null) setDraft(body)
-      queue(body != null ? { body, revealed_secrets: next } : { revealed_secrets: next })
-    },
+  /** «Раскрыть игрокам»: номер тайне редактор уже выдал сам */
+  const toggleSecret = (id: string) => {
+    const next = revealed.includes(id) ? revealed.filter((x) => x !== id) : [...revealed, id]
+    setRevealed(next)
+    queue({ revealed_secrets: next })
   }
   const pageRefs = (kb.notes ?? []).filter((n) => n.id !== note.id).map((n) => ({ id: n.id, title: n.title, page_type: pageTypeOf(n) }))
 
@@ -135,25 +124,17 @@ export function PageView({ note, lookup, folders, onOpenTitle, onTag, backlinks 
     lost.current = null
     setDraft(note.body)
     setTitle(note.title)
+    setGeneration((g) => g + 1)
     setState('idle')
   }
 
-  const outline = parseBlocks(parsePage(draft).body).filter((b): b is Extract<typeof b, { t: 'h' }> => b.t === 'h')
-  const path = (note.folder ?? '').split('/').filter(Boolean)
+  const path = note.folder ?? ''
 
   return (
-    <article className={`kb-page${meta.width === 'wide' ? ' is-wide' : ''}${mode === 'edit' ? ' is-editing' : ''}`}>
+    <article className={`kb-page${meta.width === 'wide' ? ' is-wide' : ''}`}>
       {meta.cover ? (
         <div className="kb-cover">
           <Img src={meta.cover} alt="" />
-          <span className="kb-cover-tools">
-            <button type="button" onClick={() => cover.current?.click()}>
-              сменить обложку
-            </button>
-            <button type="button" onClick={() => setMeta({ cover: undefined })}>
-              убрать
-            </button>
-          </span>
         </div>
       ) : null}
       <input
@@ -173,92 +154,118 @@ export function PageView({ note, lookup, folders, onOpenTitle, onTag, backlinks 
         }}
       />
       <div className="kb-page-in">
-        <div className="kb-crumbs">
-          <BookOpen aria-hidden="true" />
-          {path.length === 0 ? <i>корень</i> : path.map((p, i) => <span key={i}>{p}</span>)}
+        <header className="kb-pagehead">
           <input
-            className="kb-move"
-            list="kb-folders"
-            defaultValue={note.folder ?? ''}
-            placeholder="папка/подпапка"
-            title="Переложить в папку"
-            onBlur={(e) => {
-              const v = e.target.value.split('/').map((x) => x.trim()).filter(Boolean).join('/') || null
-              if (v !== (note.folder ?? null)) void kb.update(note.id, { folder: v })
-            }}
+            className="kb-title"
+            value={title}
+            maxLength={120}
+            placeholder="Без названия"
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={() => void renameTo(title)}
+            onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
           />
-          <datalist id="kb-folders">
-            {folders.map((f) => (
-              <option key={f} value={f} />
-            ))}
-          </datalist>
-          {/* p3/ux: страница в отдельном окне браузера; закрыли окно — снова в кодексе */}
-          <PopOutButton kind="article" id={note.id} title={note.title || 'Страница'} compact onReturn={() => emitRoomCommand({ type: 'kb.open', id: note.id })} />
-        </div>
-        <div className="kb-titlebar">
-          <span className="kb-icon-wrap">
-            <button type="button" className={`kb-icon${meta.icon ? '' : ' is-empty'}`} onClick={() => setIconPick((v) => !v)} title="Иконка страницы">
-              {meta.icon ?? <FileText aria-hidden="true" />}
+          <small className={`kb-save is-${state}`}>
+            {state === 'saving' ? 'записываем…' : state === 'error' ? 'не записалось' : state === 'conflict' ? 'конфликт правок' : ''}
+          </small>
+          <button
+            type="button"
+            className={`kb-act${note.shared ? ' is-share' : ''}`}
+            onClick={() => void kb.update(note.id, { shared: !note.shared })}
+            aria-pressed={note.shared}
+            title={note.shared ? 'Видят игроки. Скрыть' : 'Показать игрокам'}
+            aria-label={note.shared ? 'Скрыть от игроков' : 'Показать игрокам'}
+          >
+            {note.shared ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+          </button>
+          <PopOutButton
+            kind="article"
+            id={note.id}
+            title={note.title || 'Страница'}
+            compact
+            onReturn={() => emitRoomCommand({ type: 'kb.open', id: note.id })}
+          />
+          <span className="kb-more-wrap">
+            <button
+              type="button"
+              className={`kb-act${more ? ' is-on' : ''}`}
+              onClick={() => setMore((v) => !v)}
+              aria-expanded={more}
+              title="Ещё"
+              aria-label="Ещё"
+            >
+              <MoreHorizontal aria-hidden="true" />
             </button>
-            {iconPick && (
-              <span className="kb-icons">
-                {ICONS.map((i) => (
-                  <button key={i} type="button" onClick={() => (setMeta({ icon: i }), setIconPick(false))}>
-                    {i}
-                  </button>
-                ))}
-                <button type="button" className="is-clear" onClick={() => (setMeta({ icon: undefined }), setIconPick(false))}>
-                  без иконки
+            {more && (
+              <div
+                className="kb-more"
+                onClick={(e) => {
+                  const t = e.target as HTMLElement
+                  // права доступа открывают окно из самого меню: его не закрываем
+                  if (t.closest('button') && !t.closest('.kb-more-keep')) setMore(false)
+                }}
+              >
+                <label>
+                  <span>тип</span>
+                  <select value={view.page_type ?? 'page'} onChange={(e) => patchTyped(typePatch(view, e.target.value as PageType))}>
+                    {PAGE_TYPES.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span>папка</span>
+                  <input
+                    list="kb-folders"
+                    defaultValue={path}
+                    placeholder="корень"
+                    onBlur={(e) => {
+                      const v =
+                        e.target.value
+                          .split('/')
+                          .map((x) => x.trim())
+                          .filter(Boolean)
+                          .join('/') || null
+                      if (v !== (note.folder ?? null)) void kb.update(note.id, { folder: v })
+                    }}
+                  />
+                  <datalist id="kb-folders">
+                    {folders.map((f) => (
+                      <option key={f} value={f} />
+                    ))}
+                  </datalist>
+                </label>
+                <hr />
+                <button type="button" onClick={() => cover.current?.click()}>
+                  <ImagePlus aria-hidden="true" /> {meta.cover ? 'сменить обложку' : 'обложка'}
                 </button>
-              </span>
+                {meta.cover && (
+                  <button type="button" onClick={() => setMeta({ cover: undefined })}>
+                    <ImageOff aria-hidden="true" /> убрать обложку
+                  </button>
+                )}
+                <button type="button" onClick={() => setMeta({ width: meta.width === 'wide' ? 'normal' : 'wide' })}>
+                  <MoveHorizontal aria-hidden="true" /> {meta.width === 'wide' ? 'узкая страница' : 'широкая страница'}
+                </button>
+                <button type="button" onClick={() => void kb.update(note.id, { pinned: !note.pinned })}>
+                  {note.pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />} {note.pinned ? 'открепить' : 'закрепить'}
+                </button>
+                <button type="button" onClick={() => setAsPlayer((v) => !v)}>
+                  <Users aria-hidden="true" /> {asPlayer ? 'как видит мастер' : 'глазами игроков'}
+                </button>
+                <span className="kb-more-keep">
+                  <PermissionsButton kind="notes" docId={note.id} title={note.title || 'Страница'} className="" />
+                  <PageMapChips pageId={note.id} title={note.title} onClose={kb.close} />
+                </span>
+                <hr />
+                <button type="button" className="is-danger" onClick={() => confirm(`Удалить «${note.title}»?`) && void kb.remove(note.id)}>
+                  <Trash2 aria-hidden="true" /> удалить
+                </button>
+              </div>
             )}
           </span>
-          <input className="kb-title" value={title} maxLength={120} placeholder="Без названия" onChange={(e) => setTitle(e.target.value)} onBlur={() => void renameTo(title)} onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()} />
-        </div>
-        <div className="kb-pagebar">
-          <div className="kb-modes" role="tablist">
-            <button type="button" role="tab" aria-selected={mode === 'read'} className={mode === 'read' ? 'is-on' : ''} onClick={() => setMode('read')}>
-              <BookOpen aria-hidden="true" /> чтение
-            </button>
-            <button type="button" role="tab" aria-selected={mode === 'edit'} className={mode === 'edit' ? 'is-on' : ''} onClick={() => setMode('edit')}>
-              <Pencil aria-hidden="true" /> правка
-            </button>
-          </div>
-          {!meta.cover && (
-            <button type="button" className="kb-chip" onClick={() => cover.current?.click()}>
-              <ImagePlus aria-hidden="true" /> обложка
-            </button>
-          )}
-          <select className="kb-chip kb-type-pick" value={view.page_type ?? 'page'} onChange={(e) => patchTyped(typePatch(view, e.target.value as PageType))} title="Тип страницы" aria-label="Тип страницы">
-            {PAGE_TYPES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.icon} {t.label}
-              </option>
-            ))}
-          </select>
-          <button type="button" className="kb-chip" onClick={() => setMeta({ width: meta.width === 'wide' ? 'normal' : 'wide' })}>
-            {meta.width === 'wide' ? 'узко' : 'широко'}
-          </button>
-          <span className="kb-spacer" />
-          <small className={`kb-save is-${state}`}>{state === 'saving' ? 'записываем…' : state === 'saved' ? 'записано' : state === 'error' ? 'не записалось' : state === 'conflict' ? 'конфликт правок' : ''}</small>
-          <button type="button" className={`kb-chip${note.pinned ? ' is-on' : ''}`} onClick={() => void kb.update(note.id, { pinned: !note.pinned })} title={note.pinned ? 'Убрать из закреплённых' : 'Закрепить: страница будет под рукой на дашборде'}>
-            {note.pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />} {note.pinned ? 'закреплено' : 'к себе'}
-          </button>
-          <button type="button" className={`kb-chip${asPlayer ? ' is-on' : ''}`} onClick={() => setAsPlayer((v) => !v)} title="Как страницу увидят игроки: без нераскрытых тайн">
-            <Users aria-hidden="true" /> глазами игроков
-          </button>
-          <button type="button" className={`kb-chip${note.shared ? ' is-share' : ''}`} onClick={() => void kb.update(note.id, { shared: !note.shared })} title={note.shared ? 'Игроки видят эту страницу' : 'Открыть страницу партии'}>
-            {note.shared ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />} {note.shared ? 'видят игроки' : 'показать партии'}
-          </button>
-          <PermissionsButton kind="notes" docId={note.id} title={note.title || 'Страница'} className="kb-chip" />
-          <PageMapChips pageId={note.id} title={note.title} onClose={kb.close} />
-          <button type="button" className="kb-chip is-quiet" onClick={() => setSide((v) => !v)} title="Связи и оглавление">
-            <PanelRight aria-hidden="true" />
-          </button>
-          <button type="button" className="kb-chip is-danger" onClick={() => confirm(`Удалить «${note.title}»?`) && void kb.remove(note.id)} title="Удалить страницу">
-            <Trash2 aria-hidden="true" />
-          </button>
-        </div>
+        </header>
         {state === 'conflict' && (
           <div className="kb-conflict" role="alert">
             <span>Эту страницу только что изменили в другой вкладке. Ваши последние правки не записаны.</span>
@@ -280,58 +287,32 @@ export function PageView({ note, lookup, folders, onOpenTitle, onTag, backlinks 
           </div>
         )}
         <TypedPanel note={view} onPatch={patchTyped} pages={pageRefs} onOpenPage={(id) => kb.setCurrent(id)} />
-        <div className={`kb-columns${side ? ' has-side' : ''}`}>
-          <div className={`kb-main${mode === 'edit' ? ' is-split' : ''}`}>
-            {mode === 'edit' && <Editor value={parsePage(draft).body} onChange={(v) => setBody(writePage(parsePage(draft).meta, v))} titles={lookup.titles.filter((t) => t !== note.title)} pages={pageRefs} />}
-            <div className={`kb-doc${asPlayer ? ' is-player-view' : ''}`}>
-              {!draft.trim() ? (
-                <p className="kb-hint">Пустая страница. Нажмите «правка» и начните писать.</p>
-              ) : asPlayer ? (
-                <MarkdownBody src={stripSecrets(draft, revealed)} pages={lookup} onOpen={onOpenTitle} />
-              ) : (
-                <MarkdownBody src={draft} pages={lookup} onOpen={onOpenTitle} onTag={onTag} onChange={setBody} secrets={secrets} />
-              )}
+        <div className="kb-main">
+          {asPlayer ? (
+            <div className="kb-doc is-player-view">
+              <MarkdownBody src={stripSecrets(draft, revealed)} pages={lookup} onOpen={onOpenTitle} />
             </div>
-          </div>
-          {side && (
-            <aside className="kb-side">
-              {outline.length > 1 && (
-                <section>
-                  <h4>Оглавление</h4>
-                  <ul className="kb-outline">
-                    {outline.map((h, i) => (
-                      <li key={i} style={{ paddingLeft: `${(h.level - 1) * 0.8}rem` }}>
-                        <button type="button" onClick={() => document.getElementById(h.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-                          {h.text}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              <section>
-                <h4>Ссылаются сюда</h4>
-                {backlinks.length === 0 ? (
-                  <p className="kb-hint">Пока никто. Напишите [[{note.title}]] на другой странице.</p>
-                ) : (
-                  <ul className="kb-backlinks">
-                    {backlinks.map((b) => (
-                      <li key={b.id}>
-                        <button type="button" onClick={() => kb.setCurrent(b.id)}>
-                          <b>
-                            {iconOf(b) ? `${iconOf(b)} ` : ''}
-                            {b.title}
-                          </b>
-                          <i>{plainText(b.body, 90)}</i>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            </aside>
+          ) : (
+            <LiveEditor
+              key={`${note.id}:${generation}`}
+              value={parsePage(draft).body}
+              onChange={(v) => setBody(writePage(parsePage(draft).meta, v))}
+              pages={pageRefs}
+              ctx={{ pages: lookup, onOpen: onOpenTitle, revealed, onReveal: toggleSecret }}
+            />
           )}
         </div>
+        {backlinks.length > 0 && (
+          <footer className="kb-backlinks">
+            <h4>Ссылаются сюда</h4>
+            {backlinks.map((b) => (
+              <button key={b.id} type="button" onClick={() => kb.setCurrent(b.id)}>
+                <PageIcon type={b.page_type} />
+                {b.title}
+              </button>
+            ))}
+          </footer>
+        )}
       </div>
     </article>
   )

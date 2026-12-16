@@ -12,7 +12,7 @@
  *   ```
  */
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
-import { Dices, FileText, ImagePlus, Link2, MessageCircle, StickyNote, Trash2 } from 'lucide-react'
+import { Dices, FileText, ImagePlus, Link2, MessageCircle, Plus, StickyNote, Trash2 } from 'lucide-react'
 import { uploadMedia } from '../../api'
 import { Img } from '../../media'
 import { useRoom } from '../RoomProvider'
@@ -51,7 +51,19 @@ const readBoard = (raw: string): BoardData => {
 const uid = () => Math.random().toString(36).slice(2, 9)
 const COLORS: BoardItem['color'][] = ['yellow', 'pink', 'blue', 'green']
 
-export function BoardWidget({ raw, editable, onChange, onOpenPage, pages }: { raw: string; editable: boolean; onChange: (raw: string) => void; onOpenPage: (title: string) => void; pages: string[] }) {
+export function BoardWidget({
+  raw,
+  editable,
+  onChange,
+  onOpenPage,
+  pages,
+}: {
+  raw: string
+  editable: boolean
+  onChange: (raw: string) => void
+  onOpenPage: (title: string) => void
+  pages: string[]
+}) {
   const [data, setData] = useState<BoardData>(() => readBoard(raw))
   const [drag, setDrag] = useState<string | null>(null)
   const [edit, setEdit] = useState<string | null>(null)
@@ -70,7 +82,11 @@ export function BoardWidget({ raw, editable, onChange, onOpenPage, pages }: { ra
     setData(next)
     onChange(JSON.stringify(next))
   }
-  const place = (): Pick<BoardItem, 'x' | 'y' | 'r'> => ({ x: 0.08 + Math.random() * 0.6, y: 24 + Math.random() * Math.max(40, data.h - 220), r: Math.round(Math.random() * 10 - 5) })
+  const place = (): Pick<BoardItem, 'x' | 'y' | 'r'> => ({
+    x: 0.08 + Math.random() * 0.6,
+    y: 24 + Math.random() * Math.max(40, data.h - 220),
+    r: Math.round(Math.random() * 10 - 5),
+  })
   const add = (it: Omit<BoardItem, 'id' | 'x' | 'y' | 'r'>) => commit({ ...data, items: [...data.items, { id: uid(), ...place(), ...it }] })
 
   const down = (e: RPointerEvent, it: BoardItem) => {
@@ -135,11 +151,26 @@ export function BoardWidget({ raw, editable, onChange, onOpenPage, pages }: { ra
             {editable && (
               <span className="kb-pin-tools">
                 {it.type === 'note' && (
-                  <button type="button" onClick={() => commit({ ...data, items: data.items.map((x) => (x.id === it.id ? { ...x, color: COLORS[(COLORS.indexOf(x.color ?? 'yellow') + 1) % COLORS.length] } : x)) })} aria-label="Цвет" title="Цвет">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      commit({
+                        ...data,
+                        items: data.items.map((x) => (x.id === it.id ? { ...x, color: COLORS[(COLORS.indexOf(x.color ?? 'yellow') + 1) % COLORS.length] } : x)),
+                      })
+                    }
+                    aria-label="Цвет"
+                    title="Цвет"
+                  >
                     <i className="kb-dot" />
                   </button>
                 )}
-                <button type="button" onClick={() => commit({ ...data, items: data.items.filter((x) => x.id !== it.id) })} aria-label="Открепить" title="Открепить">
+                <button
+                  type="button"
+                  onClick={() => commit({ ...data, items: data.items.filter((x) => x.id !== it.id) })}
+                  aria-label="Открепить"
+                  title="Открепить"
+                >
                   <Trash2 aria-hidden="true" />
                 </button>
               </span>
@@ -171,7 +202,15 @@ export function BoardWidget({ raw, editable, onChange, onOpenPage, pages }: { ra
           </span>
           <label className="kb-board-h">
             высота
-            <input type="range" min={240} max={1400} step={20} value={data.h} onChange={(e) => setData({ ...data, h: Number(e.target.value) })} onPointerUp={() => onChange(JSON.stringify(data))} />
+            <input
+              type="range"
+              min={240}
+              max={1400}
+              step={20}
+              value={data.h}
+              onChange={(e) => setData({ ...data, h: Number(e.target.value) })}
+              onPointerUp={() => onChange(JSON.stringify(data))}
+            />
           </label>
           {error && <span className="tb-err">{error}</span>}
           <input
@@ -202,12 +241,17 @@ export function BoardWidget({ raw, editable, onChange, onOpenPage, pages }: { ra
 
 export function parseRandom(raw: string): { title: string; rows: string[] } {
   const lines = raw.split(/\r?\n/).map((l) => l.trim())
-  const rows = lines.filter((l) => /^([-*+]|\d+[.):])\s+/.test(l)).map((l) => l.replace(/^([-*+]|\d+[.):])\s+/, ''))
-  const title = lines.find((l) => l && !/^([-*+]|\d+[.):])\s+/.test(l)) ?? 'Таблица случайностей'
+  // пустой пункт «- » тоже строка: его как раз дописывают
+  const ROW = /^([-*+]|\d+[.):])(\s+|$)/
+  const rows = lines.filter((l) => ROW.test(l)).map((l) => l.replace(ROW, ''))
+  const title = lines.find((l) => l && !ROW.test(l)) ?? 'Таблица случайностей'
   return { title, rows }
 }
 
-export function RandomWidget({ raw, canRoll = true }: { raw: string; canRoll?: boolean }) {
+export const randomRaw = (title: string, rows: string[]) => [title, ...rows.map((r) => `- ${r}`)].join('\n')
+
+/** onChange — таблицу правят прямо на странице (живой редактор) */
+export function RandomWidget({ raw, canRoll = true, onChange }: { raw: string; canRoll?: boolean; onChange?: (raw: string) => void }) {
   const { roomId } = useRoom()
   const { title, rows } = parseRandom(raw)
   const [hit, setHit] = useState<number | null>(null)
@@ -242,7 +286,17 @@ export function RandomWidget({ raw, canRoll = true }: { raw: string; canRoll?: b
   return (
     <div className="kb-random">
       <header>
-        <b>{title}</b>
+        {onChange ? (
+          <input
+            className="kb-random-title"
+            value={title}
+            placeholder="Таблица случайностей"
+            onChange={(e) => onChange(randomRaw(e.target.value, rows))}
+            aria-label="Название таблицы"
+          />
+        ) : (
+          <b>{title}</b>
+        )}
         <i>к{rows.length}</i>
         {canRoll && (
           <button type="button" className="kb-roll" disabled={busy || rows.length < 2} onClick={() => void roll()} title="Бросок видите только вы">
@@ -254,7 +308,39 @@ export function RandomWidget({ raw, canRoll = true }: { raw: string; canRoll?: b
         {rows.map((row, i) => (
           <li key={i} className={`${hit === i ? 'is-hit' : ''}${spin === i ? ' is-spin' : ''}`}>
             <span>{i + 1}</span>
-            <p>{row}</p>
+            {onChange ? (
+              <input
+                value={row}
+                aria-label={`Исход ${i + 1}`}
+                onChange={(e) =>
+                  onChange(
+                    randomRaw(
+                      title,
+                      rows.map((r, j) => (j === i ? e.target.value : r)),
+                    ),
+                  )
+                }
+                onKeyDown={(e) => {
+                  const el = e.currentTarget
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    onChange(randomRaw(title, [...rows.slice(0, i + 1), '', ...rows.slice(i + 1)]))
+                    requestAnimationFrame(() => (el.closest('ol')?.querySelectorAll('input')[i + 1] as HTMLInputElement | undefined)?.select())
+                  } else if (e.key === 'Backspace' && !row) {
+                    e.preventDefault()
+                    onChange(
+                      randomRaw(
+                        title,
+                        rows.filter((_, j) => j !== i),
+                      ),
+                    )
+                    requestAnimationFrame(() => (el.closest('ol')?.querySelectorAll('input')[Math.max(0, i - 1)] as HTMLInputElement | undefined)?.focus())
+                  }
+                }}
+              />
+            ) : (
+              <p>{row}</p>
+            )}
             {hit === i && (
               <button
                 type="button"
@@ -273,7 +359,13 @@ export function RandomWidget({ raw, canRoll = true }: { raw: string; canRoll?: b
           </li>
         ))}
       </ol>
-      {rows.length < 2 && <p className="kb-hint">Добавьте строки «- исход» — хотя бы две</p>}
+      {onChange ? (
+        <button type="button" className="kb-random-add" onClick={() => onChange(randomRaw(title, [...rows, '']))} aria-label="Ещё исход">
+          <Plus aria-hidden="true" />
+        </button>
+      ) : (
+        rows.length < 2 && <p className="kb-hint">Добавьте строки «- исход» — хотя бы две</p>
+      )}
       {error && <p className="tb-err">{error}</p>}
     </div>
   )

@@ -15,7 +15,14 @@ type CatalogKind = Exclude<EmbedKind, 'page'>
 
 const RESOURCE: Record<CatalogKind, string> = { item: 'items', equipment: 'equipment', creature: 'creatures', spell: 'spells', table: '', homebrew: '' }
 const ICON: Record<CatalogKind, LucideIcon> = { item: Gem, equipment: Backpack, creature: Skull, spell: Sparkles, table: Dices, homebrew: FlaskConical }
-const LABEL: Record<CatalogKind, string> = { item: 'Предмет', equipment: 'Снаряжение', creature: 'Существо', spell: 'Заклинание', table: 'Таблица', homebrew: 'Своё' }
+const LABEL: Record<CatalogKind, string> = {
+  item: 'Предмет',
+  equipment: 'Снаряжение',
+  creature: 'Существо',
+  spell: 'Заклинание',
+  table: 'Таблица',
+  homebrew: 'Своё',
+}
 
 type Row = Record<string, unknown>
 
@@ -41,7 +48,9 @@ function describe(kind: CatalogKind, d: Row): { title: string; facts: string[]; 
     const level = num(d.spell_level)
     return {
       title: str(d.spell_name) ?? 'Заклинание',
-      facts: [level ? `${level} круг` : 'заговор', str(d.school), str(d.casting_time), str(d.range), d.concentration ? 'концентрация' : null].filter(Boolean) as string[],
+      facts: [level ? `${level} круг` : 'заговор', str(d.school), str(d.casting_time), str(d.range), d.concentration ? 'концентрация' : null].filter(
+        Boolean,
+      ) as string[],
       text: brief(d.description),
       image: null,
     }
@@ -50,7 +59,13 @@ function describe(kind: CatalogKind, d: Row): { title: string; facts: string[]; 
     const cr = num(d.challenge_rating)
     return {
       title: str(d.name) ?? 'Существо',
-      facts: [str(d.size), str(d.creature_type), num(d.ac) != null ? `КД ${d.ac}` : null, num(d.hp) != null ? `хиты ${d.hp}` : null, cr != null ? `ПО ${fraction(cr)}` : null].filter(Boolean) as string[],
+      facts: [
+        str(d.size),
+        str(d.creature_type),
+        num(d.ac) != null ? `КД ${d.ac}` : null,
+        num(d.hp) != null ? `хиты ${d.hp}` : null,
+        cr != null ? `ПО ${fraction(cr)}` : null,
+      ].filter(Boolean) as string[],
       text: brief(d.creature_description ?? d.description),
       image: firstImage(d.image_gallery, d.image_url),
     }

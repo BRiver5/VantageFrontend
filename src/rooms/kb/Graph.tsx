@@ -10,7 +10,6 @@ export interface GraphNode {
   id: string
   title: string
   folder: string
-  icon?: string
 }
 export interface GraphEdge {
   from: string
@@ -27,7 +26,17 @@ interface Sim {
 
 const PALETTE = ['#d9a441', '#c8493c', '#5f9e6e', '#6f8fd6', '#a678d6', '#d67aa6', '#4fb3b3', '#c98a52']
 
-export function KnowledgeGraph({ nodes, edges, current, onOpen }: { nodes: GraphNode[]; edges: GraphEdge[]; current: string | null; onOpen: (id: string) => void }) {
+export function KnowledgeGraph({
+  nodes,
+  edges,
+  current,
+  onOpen,
+}: {
+  nodes: GraphNode[]
+  edges: GraphEdge[]
+  current: string | null
+  onOpen: (id: string) => void
+}) {
   const wrap = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 800, h: 600 })
   const [, setFrame] = useState(0)
@@ -214,7 +223,7 @@ export function KnowledgeGraph({ nodes, edges, current, onOpen }: { nodes: Graph
               >
                 {n.id === current && <circle r={r * 2.6} fill="url(#kb-glow)" />}
                 <circle r={r} fill={color(n)} />
-                <text y={r + 13}>{n.icon ? `${n.icon} ` : ''}{n.title}</text>
+                <text y={r + 13}>{n.title}</text>
               </g>
             )
           })}

@@ -84,7 +84,7 @@ const Card = Node.create({
 })
 
 /** #теги золотом, как в ленте */
-const Hashtags = Extension.create({
+export const Hashtags = Extension.create({
   name: 'hashtags',
   addProseMirrorPlugins() {
     return [

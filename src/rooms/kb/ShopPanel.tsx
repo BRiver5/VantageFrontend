@@ -123,7 +123,13 @@ export function ShopPanel({ pageId }: { pageId: string }) {
                       if (price !== it.price_cp) void run(() => patchShopStock(roomId, pageId, it.id, { price_cp: price }).then(() => undefined))
                     }}
                   />
-                  <button type="button" className="kb-chip is-danger" disabled={busy} onClick={() => void run(() => removeShopStock(roomId, pageId, it.id).then(() => `${itemName(it)}: обратно за ширму`))} title="Убрать на ширму">
+                  <button
+                    type="button"
+                    className="kb-chip is-danger"
+                    disabled={busy}
+                    onClick={() => void run(() => removeShopStock(roomId, pageId, it.id).then(() => `${itemName(it)}: обратно за ширму`))}
+                    title="Убрать на ширму"
+                  >
                     <Trash2 aria-hidden="true" />
                   </button>
                 </span>
@@ -184,7 +190,13 @@ export function ShopPanel({ pageId }: { pageId: string }) {
           <CatalogPicker
             entities={['equipment', 'items']}
             placeholder="Товар из каталога…"
-            onPick={(h) => void run(() => addShopStock(roomId, pageId, { kind: h.entity === 'items' ? 'magic_item' : 'equipment', catalog_ref: h.id, quantity: 1 }).then(() => `${h.title}: на полке`))}
+            onPick={(h) =>
+              void run(() =>
+                addShopStock(roomId, pageId, { kind: h.entity === 'items' ? 'magic_item' : 'equipment', catalog_ref: h.id, quantity: 1 }).then(
+                  () => `${h.title}: на полке`,
+                ),
+              )
+            }
           />
         </div>
       )}

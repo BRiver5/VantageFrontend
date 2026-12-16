@@ -114,7 +114,13 @@ function inline(nodes: Inline[], ctx: Ctx, key = ''): ReactNode[] {
         if (n.embed) return <Embed key={k} title={n.page} ctx={ctx} />
         const exists = ctx.pages.has(n.page)
         return (
-          <button key={k} type="button" className={`kb-wiki${exists ? '' : ' is-missing'}`} onClick={() => ctx.onOpen(n.page)} title={ctx.linkHint ? ctx.linkHint(n.page, exists) : exists ? n.page : `Создать «${n.page}»`}>
+          <button
+            key={k}
+            type="button"
+            className={`kb-wiki${exists ? '' : ' is-missing'}`}
+            onClick={() => ctx.onOpen(n.page)}
+            title={ctx.linkHint ? ctx.linkHint(n.page, exists) : exists ? n.page : `Создать «${n.page}»`}
+          >
             {n.label}
           </button>
         )
@@ -171,7 +177,13 @@ function PageEmbedById({ id, ctx }: { id: string; ctx: Ctx }) {
         <BookOpen aria-hidden="true" /> {page.title}
       </button>
       <span className="kb-embed-body">
-        <MarkdownBody src={page.body} pages={ctx.pages} onOpen={ctx.onOpen} depth={ctx.depth + 1} secrets={ctx.secrets ? { revealed: page.revealed ?? [] } : undefined} />
+        <MarkdownBody
+          src={page.body}
+          pages={ctx.pages}
+          onOpen={ctx.onOpen}
+          depth={ctx.depth + 1}
+          secrets={ctx.secrets ? { revealed: page.revealed ?? [] } : undefined}
+        />
       </span>
     </span>
   )
@@ -182,6 +194,15 @@ function EmbedAny({ kind, id, ctx }: { kind: EmbedKind; id: string; ctx: Ctx }) 
   if (kind === 'table') return <TableEmbed key={`table:${id}`} id={id} />
   return <EmbedCard key={`${kind}:${id}`} kind={kind} id={id} />
 }
+
+/** Карточка встраивания вне чтения страницы: для живого редактора */
+export function EmbedView({ kind, id, pages, onOpen }: { kind: EmbedKind; id: string; pages: PageLookup; onOpen: (title: string) => void }) {
+  return <EmbedAny kind={kind} id={id} ctx={{ pages, onOpen, src: '', depth: 0, secrets: { revealed: [] } }} />
+}
+
+/** Значок и подпись выноски по виду */
+export const calloutDef = (kind: string) => CALLOUT[kind] ?? CALLOUT.note
+export const CALLOUT_KINDS = ['note', 'tip', 'warning', 'danger', 'lore']
 
 function SecretBlock({ b, ctx, k }: { b: Extract<Block, { t: 'secret' }>; ctx: Ctx; k: string }) {
   const ctl = ctx.secrets
@@ -222,13 +243,18 @@ function Callout({ b, ctx, k }: { b: Extract<Block, { t: 'callout' }>; ctx: Ctx;
 
 function Widget({ b, ctx }: { b: Extract<Block, { t: 'widget' }>; ctx: Ctx }) {
   const change = (kind: WidgetKind) => (raw: string) => ctx.onChange?.(replaceWidget(ctx.src, b.from, b.to, kind, raw))
-  if (b.kind === 'board') return <BoardWidget raw={b.raw} editable={!!ctx.onChange && ctx.depth === 0} onChange={change('board')} onOpenPage={ctx.onOpen} pages={ctx.pages.titles} />
+  if (b.kind === 'board')
+    return <BoardWidget raw={b.raw} editable={!!ctx.onChange && ctx.depth === 0} onChange={change('board')} onOpenPage={ctx.onOpen} pages={ctx.pages.titles} />
   return <RandomWidget raw={b.raw} canRoll={!!ctx.onChange} />
 }
 
 /** Таблица заметки; «к10 | …» в первом столбце — бросается (src/rollTable/) */
 function KbTable({ b, ctx, k }: { b: Extract<Block, { t: 'table' }>; ctx: Ctx; k: string }) {
-  const roll = useTableRoll(plainMd(b.head[0] ?? ''), b.rows.map((r) => plainMd(r[0] ?? '')), b.rows.map((r) => r.slice(1).map(plainMd).filter(Boolean).join(' — ')))
+  const roll = useTableRoll(
+    plainMd(b.head[0] ?? ''),
+    b.rows.map((r) => plainMd(r[0] ?? '')),
+    b.rows.map((r) => r.slice(1).map(plainMd).filter(Boolean).join(' — ')),
+  )
   const align = (j: number) => (b.align[j] === 'c' ? 'center' : b.align[j] === 'r' ? 'right' : 'left')
   return (
     <>
@@ -269,7 +295,7 @@ function blocks(list: Block[], ctx: Ctx, key = ''): ReactNode[] {
     const k = `${key}${i}`
     switch (b.t) {
       case 'h': {
-        const H = (`h${Math.min(4, b.level + 1)}` as 'h2' | 'h3' | 'h4')
+        const H = `h${Math.min(4, b.level + 1)}` as 'h2' | 'h3' | 'h4'
         return (
           <H key={k} id={b.id} className={`kb-h is-${b.level}`}>
             {inline(parseInline(b.text), ctx, k)}
@@ -332,7 +358,25 @@ function blocks(list: Block[], ctx: Ctx, key = ''): ReactNode[] {
 }
 
 /** Тело страницы без шапки */
-export function MarkdownBody({ src, pages, onOpen, onTag, onChange, depth = 0, secrets, linkHint }: { src: string; pages: PageLookup; onOpen: (title: string) => void; onTag?: (t: string) => void; onChange?: (next: string) => void; depth?: number; secrets?: SecretControl; linkHint?: (page: string, exists: boolean) => string }) {
+export function MarkdownBody({
+  src,
+  pages,
+  onOpen,
+  onTag,
+  onChange,
+  depth = 0,
+  secrets,
+  linkHint,
+}: {
+  src: string
+  pages: PageLookup
+  onOpen: (title: string) => void
+  onTag?: (t: string) => void
+  onChange?: (next: string) => void
+  depth?: number
+  secrets?: SecretControl
+  linkHint?: (page: string, exists: boolean) => string
+}) {
   const { body, offset } = parsePage(src)
   const ctx: Ctx = { pages, onOpen, onTag, onChange, src, depth, secrets, linkHint }
   return <>{blocks(parseBlocks(body, offset), ctx)}</>

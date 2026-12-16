@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { embedsOf, embedText, ensureSecretId, parseBlocks, parseInline, plainText, secretSpans, stripSecrets } from './mdparse'
 
-const PAGE = ['# Таверна', '', 'Хозяин улыбается.', '', ':::secret id=a1 Кто он', 'Хозяин — **оборотень**.', ':::', '', 'Пиво тёплое.', '', ':::secret', 'Под стойкой кинжал.', ':::'].join('\n')
+const PAGE = [
+  '# Таверна',
+  '',
+  'Хозяин улыбается.',
+  '',
+  ':::secret id=a1 Кто он',
+  'Хозяин — **оборотень**.',
+  ':::',
+  '',
+  'Пиво тёплое.',
+  '',
+  ':::secret',
+  'Под стойкой кинжал.',
+  ':::',
+].join('\n')
 
 describe('встраивание @Embed', () => {
   it('строчное и отдельной строкой', () => {

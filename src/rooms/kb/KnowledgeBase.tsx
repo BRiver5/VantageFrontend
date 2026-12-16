@@ -1,5 +1,6 @@
 /**
- * База знаний мастера: не стикеры на ширме, а свой вики-архив кампании.
+ * Заметки мастера: не стикеры на ширме, а свой вики-архив кампании. Живут
+ * разделом колонки мастера: слева дерево, рядом открытая страница.
  * Дерево папок, страницы в markdown со ссылками [[…]], обратные ссылки, граф
  * связей, доски с фото и таблицы случайностей прямо в страницах.
  *
@@ -9,28 +10,18 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  BookOpen,
-  Eye,
-  FilePlus2,
-  FileText,
-  Network,
-  Pin,
-  PinOff,
-  ScrollText,
-  X,
-} from 'lucide-react'
+import { Eye, FilePlus2, Network, Pin, PinOff, ScrollText, X } from 'lucide-react'
 import type { ScreenNote } from '../../types/rooms'
 import { DirectoryList } from '../../ui/directory/DirectoryList'
 import { folderPath } from '../../ui/directory/model'
 import { useDirectory } from '../../ui/directory/useDirectory'
 import { KnowledgeGraph } from './Graph'
 import { type PageLookup } from './Markdown'
-import { embedsOf, linksOf, plainText, tagsOf, writePage } from './mdparse'
+import { embedsOf, linksOf, tagsOf, writePage } from './mdparse'
 import { QuestLog } from './PageTypes'
 import { typePatch } from './pageKinds'
 import { norm, useKnowledge } from './context'
-import { iconOf } from './tree'
+import { PageIcon } from './PageIcon'
 import { PageRow } from './TreeView'
 import { TEMPLATES } from './templates'
 import { PageView } from './PageView'
@@ -85,7 +76,10 @@ export function KnowledgeWorkspace() {
     }),
     [byTitle, notes],
   )
-  const folders = useMemo(() => [...new Set(dir.folders.map((f) => f.path ?? folderPath(dir.folders, f.id)))].sort((a, b) => a.localeCompare(b, 'ru')), [dir.folders])
+  const folders = useMemo(
+    () => [...new Set(dir.folders.map((f) => f.path ?? folderPath(dir.folders, f.id)))].sort((a, b) => a.localeCompare(b, 'ru')),
+    [dir.folders],
+  )
   const pinned = notes.filter((n) => n.pinned)
   const edges = useMemo(() => {
     const out: { from: string; to: string }[] = []
@@ -118,22 +112,28 @@ export function KnowledgeWorkspace() {
   }
   const newPage = async (tpl: (typeof TEMPLATES)[number], folder?: string) => {
     setNewMenu(false)
-    const body = writePage({ tags: [], extra: {}, icon: tpl.icon || undefined }, tpl.body)
+    const body = writePage({ tags: [], extra: {} }, tpl.body)
     const typed = tpl.type ? typePatch({}, tpl.type) : {}
-    const n = await kb.create({ title: tpl.name === 'Пустая страница' ? 'Новая страница' : tpl.name, folder: folder ?? (tpl.folder || current?.folder || null), body, order: notes.length, ...typed })
+    const n = await kb.create({
+      title: tpl.name === 'Пустая страница' ? 'Новая страница' : tpl.name,
+      folder: folder ?? (tpl.folder || current?.folder || null),
+      body,
+      order: notes.length,
+      ...typed,
+    })
     if (n) kb.setCurrent(n.id)
     setGraph(false)
     setQuests(false)
   }
 
+  const stage = quests || graph || !!current
   return createPortal(
-    <div className="kb-layer" role="dialog" aria-label="База знаний">
+    <div className={`kb-dock${stage ? ' has-page' : ''}`} role="dialog" aria-label="Заметки">
       <div className="kb-shell">
         <aside className="kb-nav">
           <header className="kb-brand">
-            <BookOpen aria-hidden="true" />
-            <b>Кодекс кампании</b>
-            <button type="button" className="tb-card-x" onClick={kb.close} aria-label="Закрыть базу знаний">
+            <b>Заметки</b>
+            <button type="button" className="tp-x" onClick={kb.close} aria-label="Закрыть заметки">
               <X aria-hidden="true" />
             </button>
           </header>
@@ -152,7 +152,7 @@ export function KnowledgeWorkspace() {
             )}
             <DirectoryList
               listId="kb"
-              label="Страницы кодекса"
+              label="Страницы заметок"
               items={entries}
               folders={dir.folders}
               ops={dir.ops}
@@ -175,23 +175,39 @@ export function KnowledgeWorkspace() {
                       <span className="kb-new-menu">
                         {TEMPLATES.map((t) => (
                           <button key={t.name} type="button" onClick={() => void newPage(t)}>
-                            <span>{t.icon || <FileText aria-hidden="true" />}</span> {t.name}
+                            <t.icon aria-hidden="true" /> {t.name}
                           </button>
                         ))}
                       </span>
                     )}
                   </span>
-                  <button type="button" className={`dir-icon-btn${graph ? ' is-on' : ''}`} aria-pressed={graph} onClick={() => (setGraph((v) => !v), setQuests(false))} title="Граф связей" aria-label="Граф связей">
+                  <button
+                    type="button"
+                    className={`dir-icon-btn${graph ? ' is-on' : ''}`}
+                    aria-pressed={graph}
+                    onClick={() => (setGraph((v) => !v), setQuests(false))}
+                    title="Граф связей"
+                    aria-label="Граф связей"
+                  >
                     <Network aria-hidden="true" />
                   </button>
-                  <button type="button" className={`dir-icon-btn${quests ? ' is-on' : ''}`} aria-pressed={quests} onClick={() => (setQuests((v) => !v), setGraph(false))} title="Квесты" aria-label="Квесты">
+                  <button
+                    type="button"
+                    className={`dir-icon-btn${quests ? ' is-on' : ''}`}
+                    aria-pressed={quests}
+                    onClick={() => (setQuests((v) => !v), setGraph(false))}
+                    title="Квесты"
+                    aria-label="Квесты"
+                  >
                     <ScrollText aria-hidden="true" />
                   </button>
                 </>
               }
               renderItem={(n) => (
                 <>
-                  <span className="kb-row-icon">{iconOf(n) ?? <FileText aria-hidden="true" />}</span>
+                  <span className="kb-row-icon">
+                    <PageIcon type={n.page_type} />
+                  </span>
                   <span className="dir-name">{n.name}</span>
                   {n.shared && <Eye className="kb-row-mark" aria-label="видят игроки" />}
                   {n.pinned && <Pin className="kb-row-mark" aria-label="закреплена" />}
@@ -205,7 +221,12 @@ export function KnowledgeWorkspace() {
               actions={{
                 open: (n) => (kb.setCurrent(n.id), closeViews()),
                 extra: (n) => [
-                  { id: 'pin', label: n.pinned ? 'Открепить' : 'Закрепить', icon: n.pinned ? <PinOff /> : <Pin />, run: () => void kb.update(n.id, { pinned: !n.pinned }).catch(() => undefined) },
+                  {
+                    id: 'pin',
+                    label: n.pinned ? 'Открепить' : 'Закрепить',
+                    icon: n.pinned ? <PinOff /> : <Pin />,
+                    run: () => void kb.update(n.id, { pinned: !n.pinned }).catch(() => undefined),
+                  },
                 ],
                 rename: (n, title) => kb.update(n.id, { title }),
                 duplicate: async (n) => {
@@ -225,72 +246,54 @@ export function KnowledgeWorkspace() {
                 exportJson: (n) => notes.find((y) => y.id === n.id) ?? n,
                 remove: (n) => kb.remove(n.id),
               }}
-              empty={notes.length === 0 && kb.notes != null ? <p className="kb-hint">Архив пуст. Начните с шаблона: «Страница» → «Локация».</p> : null}
+              empty={
+                notes.length === 0 && kb.notes != null ? (
+                  <div className="kb-welcome-tpl">
+                    {TEMPLATES.slice(1).map((t) => (
+                      <button key={t.name} type="button" onClick={() => void newPage(t)}>
+                        <t.icon aria-hidden="true" />
+                        {t.name}
+                      </button>
+                    ))}
+                  </div>
+                ) : null
+              }
             />
             {dir.error && <p className="tb-err">{dir.error}</p>}
           </div>
         </aside>
-        <main className="kb-stage">
-          {quests ? (
-            <div className="kb-quests-stage">
-              <h2>Квесты</h2>
-              <QuestLog notes={notes} onOpen={(id) => (kb.setCurrent(id), setQuests(false))} empty="Квестов пока нет: «страница» → «Квест»." />
-            </div>
-          ) : graph ? (
-            <KnowledgeGraph
-              nodes={notes.map((n) => ({ id: n.id, title: n.title, folder: n.folder ?? '', icon: iconOf(n) }))}
-              edges={edges}
-              current={current?.id ?? null}
-              onOpen={(id) => (kb.setCurrent(id), closeViews())}
-            />
-          ) : current ? (
-            <PageView key={current.id} note={current} lookup={lookup} folders={folders} onOpenTitle={(t) => void openTitle(t)} onTag={(t) => setQ(`#${t}`)} backlinks={backlinks} />
-          ) : (
-            <div className="kb-welcome">
-              <BookOpen aria-hidden="true" />
-              <h2>Кодекс кампании</h2>
-              <p>Персонажи, места, тайны и доски расследований — всё, что вы готовите между играми. Страницы связываются ссылками [[…]], а граф покажет, как всё переплетено.</p>
-              <div className="kb-welcome-tpl">
-                {TEMPLATES.slice(1).map((t) => (
-                  <button key={t.name} type="button" onClick={() => void newPage(t)}>
-                    <span>{t.icon}</span>
-                    {t.name}
-                  </button>
-                ))}
+        {stage && (
+          <main className="kb-stage">
+            <button type="button" className="tp-x kb-stage-x" onClick={() => (kb.setCurrent(null), closeViews())} aria-label="Закрыть страницу">
+              <X aria-hidden="true" />
+            </button>
+            {quests ? (
+              <div className="kb-quests-stage">
+                <h2>Квесты</h2>
+                <QuestLog notes={notes} onOpen={(id) => (kb.setCurrent(id), setQuests(false))} empty="Квестов пока нет: «страница» → «Квест»." />
               </div>
-            </div>
-          )}
-        </main>
+            ) : graph ? (
+              <KnowledgeGraph
+                nodes={notes.map((n) => ({ id: n.id, title: n.title, folder: n.folder ?? '' }))}
+                edges={edges}
+                current={current?.id ?? null}
+                onOpen={(id) => (kb.setCurrent(id), closeViews())}
+              />
+            ) : current ? (
+              <PageView
+                key={current.id}
+                note={current}
+                lookup={lookup}
+                folders={folders}
+                onOpenTitle={(t) => void openTitle(t)}
+                onTag={(t) => setQ(`#${t}`)}
+                backlinks={backlinks}
+              />
+            ) : null}
+          </main>
+        )}
       </div>
     </div>,
     document.body,
-  )
-}
-
-/* ---------- закреплённое: для дашборда ---------- */
-
-export function PinnedPages() {
-  const kb = useKnowledge()
-  const pinned = (kb?.notes ?? []).filter((n) => n.pinned)
-  if (!kb) return null
-  return (
-    <div className="kb-pins">
-      {pinned.length === 0 ? (
-        <p className="kb-hint">Закрепите страницу кнопкой «к себе» — она появится здесь.</p>
-      ) : (
-        pinned.map((n) => (
-          <button key={n.id} type="button" className="kb-pin-card" onClick={() => kb.open(n.id)}>
-            <b>
-              {iconOf(n) ? `${iconOf(n)} ` : ''}
-              {n.title}
-            </b>
-            <i>{plainText(n.body, 140)}</i>
-          </button>
-        ))
-      )}
-      <button type="button" className="kb-open-all" onClick={() => kb.open()}>
-        <BookOpen aria-hidden="true" /> открыть кодекс
-      </button>
-    </div>
   )
 }

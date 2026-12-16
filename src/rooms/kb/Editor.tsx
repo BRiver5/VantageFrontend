@@ -57,7 +57,13 @@ function EmbedPicker({ pages, onInsert }: { pages: { id: string; title: string }
           <ul className="kb-picker-list">
             {shown.map((p) => (
               <li key={p.id}>
-                <button type="button" draggable onDragStart={drag(embedText('page', p.id))} onClick={() => onInsert(embedText('page', p.id))} title="Нажмите или перетащите: страница встанет целиком">
+                <button
+                  type="button"
+                  draggable
+                  onDragStart={drag(embedText('page', p.id))}
+                  onClick={() => onInsert(embedText('page', p.id))}
+                  title="Нажмите или перетащите: страница встанет целиком"
+                >
                   <b>{p.title}</b>
                   <i>встроить</i>
                 </button>
@@ -68,7 +74,13 @@ function EmbedPicker({ pages, onInsert }: { pages: { id: string; title: string }
       ) : tab === 'homebrew' ? (
         <HomebrewPickList onPick={(h) => onInsert(embedText('homebrew', h.id))} dragText={(h) => embedText('homebrew', h.id)} />
       ) : (
-        <CatalogPicker key={tab} entities={[tab]} autoFocus onPick={(h) => onInsert(embedText(ENTITY_EMBED[h.entity] ?? 'item', h.id))} dragText={(h) => embedText(ENTITY_EMBED[h.entity] ?? 'item', h.id)} />
+        <CatalogPicker
+          key={tab}
+          entities={[tab]}
+          autoFocus
+          onPick={(h) => onInsert(embedText(ENTITY_EMBED[h.entity] ?? 'item', h.id))}
+          dragText={(h) => embedText(ENTITY_EMBED[h.entity] ?? 'item', h.id)}
+        />
       )}
       <p className="kb-hint">Нажмите — карточка встанет под курсор, или перетащите её в нужное место текста.</p>
     </div>
@@ -77,7 +89,17 @@ function EmbedPicker({ pages, onInsert }: { pages: { id: string; title: string }
 
 /* ---------- редактор ---------- */
 
-export function Editor({ value, onChange, titles, pages = [] }: { value: string; onChange: (v: string) => void; titles: string[]; pages?: { id: string; title: string }[] }) {
+export function Editor({
+  value,
+  onChange,
+  titles,
+  pages = [],
+}: {
+  value: string
+  onChange: (v: string) => void
+  titles: string[]
+  pages?: { id: string; title: string }[]
+}) {
   const [picking, setPicking] = useState(false)
   const ta = useRef<HTMLTextAreaElement>(null)
   const [suggest, setSuggest] = useState<{ q: string; at: number } | null>(null)
@@ -139,14 +161,14 @@ export function Editor({ value, onChange, titles, pages = [] }: { value: string;
   }
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (suggest && options.length) {
-      if (e.key === 'ArrowDown') return e.preventDefault(), setPick((p) => (p + 1) % options.length)
-      if (e.key === 'ArrowUp') return e.preventDefault(), setPick((p) => (p - 1 + options.length) % options.length)
-      if (e.key === 'Enter' || e.key === 'Tab') return e.preventDefault(), choose(options[pick])
+      if (e.key === 'ArrowDown') return (e.preventDefault(), setPick((p) => (p + 1) % options.length))
+      if (e.key === 'ArrowUp') return (e.preventDefault(), setPick((p) => (p - 1 + options.length) % options.length))
+      if (e.key === 'Enter' || e.key === 'Tab') return (e.preventDefault(), choose(options[pick]))
       if (e.key === 'Escape') return setSuggest(null)
     }
-    if (matches(e, 'kb.bold')) return e.preventDefault(), insert('**', '**', 'жирный')
-    if (matches(e, 'kb.italic')) return e.preventDefault(), insert('*', '*', 'курсив')
-    if (matches(e, 'kb.link')) return e.preventDefault(), insert('[[', ']]', 'Страница')
+    if (matches(e, 'kb.bold')) return (e.preventDefault(), insert('**', '**', 'жирный'))
+    if (matches(e, 'kb.italic')) return (e.preventDefault(), insert('*', '*', 'курсив'))
+    if (matches(e, 'kb.link')) return (e.preventDefault(), insert('[[', ']]', 'Страница'))
   }
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
     const img = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'))
@@ -167,7 +189,11 @@ export function Editor({ value, onChange, titles, pages = [] }: { value: string;
     { icon: ImagePlus, label: 'Картинка', run: () => file.current?.click() },
     { icon: LayoutDashboard, label: 'Доска с фото', run: () => block('```board\n{"h":420,"items":[]}\n```') },
     { icon: Dices, label: 'Таблица случайностей', run: () => block('```random\nНазвание таблицы\n- первый исход\n- второй исход\n- третий исход\n```') },
-    { icon: Lock, label: 'Тайна: видит только мастер, пока не раскроет', run: () => block(`:::secret id=${newSecretId()} Тайна\nТо, чего игроки пока не знают.\n:::`) },
+    {
+      icon: Lock,
+      label: 'Тайна: видит только мастер, пока не раскроет',
+      run: () => block(`:::secret id=${newSecretId()} Тайна\nТо, чего игроки пока не знают.\n:::`),
+    },
     { icon: PackageSearch, label: 'Вставить карточку: страница, предмет, существо, заклинание', run: () => setPicking((v) => !v) },
   ]
   return (
@@ -188,7 +214,13 @@ export function Editor({ value, onChange, titles, pages = [] }: { value: string;
             }}
           />
         )}
-        <input ref={file} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={(e) => (e.target.files?.[0] && void upload(e.target.files[0]), (e.target.value = ''))} />
+        <input
+          ref={file}
+          type="file"
+          accept="image/png,image/jpeg,image/gif,image/webp"
+          hidden
+          onChange={(e) => (e.target.files?.[0] && void upload(e.target.files[0]), (e.target.value = ''))}
+        />
       </div>
       <div className="kb-textwrap">
         <textarea
@@ -196,7 +228,9 @@ export function Editor({ value, onChange, titles, pages = [] }: { value: string;
           className="kb-text"
           value={value}
           spellCheck
-          placeholder={'Пишите как в Obsidian: # заголовок, [[ссылка]], - [ ] задача…\nКартинку можно вставить прямо из буфера, страницу — перетащить из дерева.'}
+          placeholder={
+            'Пишите как в Obsidian: # заголовок, [[ссылка]], - [ ] задача…\nКартинку можно вставить прямо из буфера, страницу — перетащить из дерева.'
+          }
           onChange={(e) => (onChange(e.target.value), checkSuggest(e.target.value, e.target.selectionStart))}
           onKeyDown={onKey}
           onPaste={onPaste}

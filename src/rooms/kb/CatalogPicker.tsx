@@ -58,7 +58,13 @@ export function CatalogPicker({
         <ul className="kb-picker-list">
           {shown.map((h) => (
             <li key={`${h.entity}:${h.id}`}>
-              <button type="button" draggable={!!dragText} onDragStart={drag(h)} onClick={() => onPick(h)} title={dragText ? 'Нажмите или перетащите в текст' : undefined}>
+              <button
+                type="button"
+                draggable={!!dragText}
+                onDragStart={drag(h)}
+                onClick={() => onPick(h)}
+                title={dragText ? 'Нажмите или перетащите в текст' : undefined}
+              >
                 <b>{h.title}</b>
                 <i>{h.entity_title}</i>
               </button>
