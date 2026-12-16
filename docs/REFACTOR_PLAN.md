@@ -138,7 +138,7 @@ npx oxlint
 - [ ] `tools/GeneratorsPage.tsx` (1893): по генератору на файл в `tools/generators/`, общий каркас страницы
 - [ ] `homebrew/world/map/MapPainterPage.tsx` (1660): кисти и ввод, слои/экспорт (`exportImage`), панели инструментов, значки
 - [x] `dice/design/wrap.ts` (1529 → 277): генераторы по семействам в `dice/design/wraps/` (`flora`, `strands`, `signs`, `glass`, `anchored`, `matter`), геометрия на сфере — `wraps/sphere.ts` (не в `geom.ts`: тот про плоскость грани)
-- [ ] `dice/design/patterns.ts` (1434): по семействам узоров, реестр узоров — **в работе: Агент-1, 2026-12-16**
+- [x] `dice/design/patterns.ts` (1434 → 115): `switch` на 36 веток → реестры функций `(g, PatternCtx)` по семействам в `dice/design/patterns/` (`styles`, `peoples`, `classes`, `arcane`, `creatures`), помощники — `patterns/draw.ts`
 - [x] `scene/SceneRenderer.ts` (1267 → 249): слои в `scene/render/` — `assets` (картинки и ссылки биома), `terrain` (вода, рельеф, водопады, камни с кэшами), `groundLayer`, `pathLayer`, `objectLayer`, `wallLayer`, `shapes` (фигуры без состояния). Класс держит контейнеры, порядок пересборки, запекание теней и кадр. 4.3 можно начинать
 - [ ] `dice/workbench/panels.tsx` (1121): по панели на файл
 - [ ] `dice/design/render.ts` (1098): атлас (`renderAtlas`), упаковка (`packDie`/`packUvs`), меш (`dieMesh`), карты нормалей
@@ -251,6 +251,7 @@ npx oxlint
 | 2026-12-16 | `3c7940e` | Нарезка `SceneRenderer.ts` (Агент-1). Сверка `pixcheck/scene.mjs`: синтетический биом и сцена без биома, мастер/игрок, два ракурса, маска теней, смена мирового света, анимированный кадр — байт в байт; правку оттенка на 0.01 сверка ловит |
 | 2026-12-16 | `0862181` | Нарезка `wrap.ts` (Агент-1). Сверка `pixcheck/wrapcheck.mjs`: 28 узоров на 7 гранях × 3 варианта старшей грани × 3 набора параметров и атласы 16 пресетов с обёртками — байт в байт |
 | 2026-12-16 | `ec9cff4` | 1b слой API: `getJson` в `api/catalog.ts` вместо 7 прямых `fetch`; тест `catalogFetch.test.ts` проходит до и после; tsc, vitest (1198), oxlint чисто, отклонение от prettier как было (Агент-2) |
+| 2026-12-16 | `5f7258b` | Нарезка `patterns.ts` (Агент-1). Сверка `pixcheck/patcheck.mjs`: 36 узоров на 5 формах граней с разными параметрами и атласы всех 22 пресетов — байт в байт |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
