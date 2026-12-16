@@ -161,7 +161,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [ ] `pages/CatalogPage.tsx`, по разделам
 - [ ] `maps/MapField.tsx`, по разделам
 - [ ] `homebrew/HomebrewPage.tsx`, по разделам
-- [ ] `tools/EncounterPage.tsx`, по разделам
+- [ ] `tools/EncounterPage.tsx`, по разделам — **в работе: Агент-2, 2026-12-16**
 - [ ] остальные ~40 файлов фронта по 500–805 строк. Список: `find src -name '*.ts*' | xargs wc -l | sort -rn`. Перед тем как взять файл, добавь его сюда отдельной строкой.
 
 Сервер:
