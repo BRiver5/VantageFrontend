@@ -53,6 +53,14 @@ npx oxlint
 
 Скрипт импортирует модули прямо с dev-сервера и рендерит их в системном Chrome с настоящим WebGL. Хеши кадров сравниваются байт в байт. Все запросы, кроме GET, скрипт блокирует. Если правка задевает графику, которой в сверке нет, добавь в неё сценарий.
 
+Подробные сверки по областям (тот же запуск, первым — старый сервер):
+- `scripts/pixcheck/scene.mjs`: живая сцена со всеми ветками ассетов (синтетический биом).
+- `scripts/pixcheck/wrapcheck.mjs`: узоры-обёртки кубиков.
+- `scripts/pixcheck/patcheck.mjs`: узоры граней кубиков.
+- `scripts/pixcheck/rendercheck.mjs`: атласы, грани, укладка и меши кубиков.
+
+Chrome с ускорением 2D-холста на видеокарте иногда сглаживает края по-разному от страницы к странице (полный атлас `barbarian` и `ranger` расходился даже у старого кода сам с собой). Поэтому сверки запускают Chrome с `--disable-accelerated-2d-canvas`. Перед тем как верить разнице, прогони старый сервер против самого себя.
+
 **Известные старые проблемы** (это не регрессии):
 - oxlint: `useAsMine` в `dice/workbench/WorkbenchPage.tsx` и функция `use` в `scene-editor/furnish/layout.ts` — ложные «хуки». Чинится переименованием.
 - pytest: `tests/next2024/*` и `tests/engine/test_mech24.py` требуют `data/2024/snapshot_2014.json`, которого нет в git. `tests/test_media_inline.py::test_local_storage_dedupes_by_hash` падает и на старом main.
@@ -141,7 +149,7 @@ npx oxlint
 - [x] `dice/design/patterns.ts` (1434 → 115): `switch` на 36 веток → реестры функций `(g, PatternCtx)` по семействам в `dice/design/patterns/` (`styles`, `peoples`, `classes`, `arcane`, `creatures`), помощники — `patterns/draw.ts`
 - [x] `scene/SceneRenderer.ts` (1267 → 249): слои в `scene/render/` — `assets` (картинки и ссылки биома), `terrain` (вода, рельеф, водопады, камни с кэшами), `groundLayer`, `pathLayer`, `objectLayer`, `wallLayer`, `shapes` (фигуры без состояния). Класс держит контейнеры, порядок пересборки, запекание теней и кадр. 4.3 можно начинать
 - [ ] `dice/workbench/panels.tsx` (1121): по панели на файл
-- [ ] `dice/design/render.ts` (1098): атлас (`renderAtlas`), упаковка (`packDie`/`packUvs`), меш (`dieMesh`), карты нормалей — **в работе: Агент-1, 2026-12-16**
+- [x] `dice/design/render.ts` (1098 → 290): `renderAtlas` и карты нормалей; рядом `models.ts` (модели, раскладка), `brush.ts` (краска, фигуры, кисть), `face.ts` (слои, числа, `drawFace`), `pack.ts` (укладка клеток), `core.ts` (хрусталь, меш). `render.ts` отдаёт все прежние имена
 - [ ] `scene-editor/furnish/layout.ts` (1058): разбор помещения, расстановка, пресеты
 - [ ] `dice/workbench/WorkbenchPage.tsx` (997): история/сохранение, выбор грани, верхняя панель
 - [ ] `characters/SpellBook.tsx` (946), по разделам
@@ -253,6 +261,7 @@ npx oxlint
 | 2026-12-16 | `ec9cff4` | 1b слой API: `getJson` в `api/catalog.ts` вместо 7 прямых `fetch`; тест `catalogFetch.test.ts` проходит до и после; tsc, vitest (1198), oxlint чисто, отклонение от prettier как было (Агент-2) |
 | 2026-12-16 | сервер `a0cdc21` | Нарезка `quests/puzzles.py` (Агент-2): эталон 136 061 выводов `make` (все виды × сложности × 25 сидов × тексты × варианты/письмена, алиби с именами) совпал байт в байт; pytest 3091 прошло, падает только известный |
 | 2026-12-16 | `5f7258b` | Нарезка `patterns.ts` (Агент-1). Сверка `pixcheck/patcheck.mjs`: 36 узоров на 5 формах граней с разными параметрами и атласы всех 22 пресетов — байт в байт |
+| 2026-12-16 | `273724a` | Нарезка `render.ts` (Агент-1). Сверка `scripts/pixcheck/rendercheck.mjs` по 22 пресетам (полный атлас, укладка d20, грани в 5 проходах, меши) — байт в байт, два прогона; сверки `scene`/`wrapcheck`/`patcheck`/`rendercheck` перенесены в `scripts/pixcheck/` |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
