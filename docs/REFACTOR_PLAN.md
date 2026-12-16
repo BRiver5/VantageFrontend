@@ -100,7 +100,7 @@ npx oxlint
 - [ ] `useAsync(load, deps)`: загрузка с флагом «ещё актуально» `let live/cancelled` (93 файла). Вместе с этим состояния `loading`/`error`. — **в работе: Агент-2, 2026-12-16**
 - [x] `src/lib/storage.ts`: `readString`/`writeString`/`removeKey`/`readJson`/`writeJson`/`readStringList`, 30 файлов, −290 строк. Не тронуты: `readPref` в `CharactersPage` (сохранённый `null` там отличается от отсутствия), чистка старых ключей в `novelProgress.saveLocations`, `saveWizard` (при переполнении повтор без портрета).
 - [x] `src/lib/clipboard.ts` (`copyText`), `src/hooks/useCopy.ts`, `src/lib/download.ts` (`downloadBlob`, `downloadUrl`): 10 мест копирования, 7 скачиваний.
-- [ ] `lib/dates.ts`: форматы дат (`toLocaleDateString`/`Intl.DateTimeFormat`, 9 файлов).
+- [ ] `lib/dates.ts`: форматы дат (`toLocaleDateString`/`Intl.DateTimeFormat`, 9 файлов). — **в работе: Агент-1, 2026-12-16**
 - [ ] `useMediaQuery` (11 файлов), `useElementSize` (ResizeObserver, 18 файлов).
 - [ ] Слой API: 17 прямых `fetch(` в 9 файлах в обход `api/http.ts` — свести к `request`.
 
