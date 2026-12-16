@@ -1,7 +1,8 @@
 /**
- * Сверка редактора сцены (scene-editor/SceneEditor.tsx) на двух версиях кода. Нужен стенд — страница
- * /se-harness/index.html в корне фронта (не в git): SceneEditor в RoomProvider, карта m1 подменена
- * в window.fetch, а window.__seMap() отдаёт состояние карты из хуков. Сценарий проходит инструменты
+ * Сверка редактора сцены (scene-editor/SceneEditor.tsx) на двух версиях кода. Стенд — страница
+ * scripts/pixcheck/se-harness/index.html (dev-сервер отдаёт её как есть): SceneEditor в RoomProvider,
+ * карта m1 с двумя объектами подменена в window.fetch, запись не уходит никуда, а window.__seMap()
+ * и window.__seCanvas() отдают состояние карты и пропсы холста из дерева React. Сценарий проходит инструменты
  * (стены всех форм, пути, рельеф, вода, помещения, свет, находка, дверь, зона, правила, жетон),
  * выбор (клик, рамка, Shift, перетаскивание, кольца света, вырез стены), клавиши, колёса ПКМ, отмену,
  * окна карты и списка. После каждого шага — JSON карты, разметка .se-shell и пропсы холста MapCanvas
@@ -428,7 +429,7 @@ for (const base of bases) {
   })
   const errs = []
   page.on('pageerror', (e) => errs.push(e.message))
-  await page.goto(base + '/se-harness/index.html', { waitUntil: 'networkidle' })
+  await page.goto(base + '/scripts/pixcheck/se-harness/index.html', { waitUntil: 'networkidle' })
   await page.waitForTimeout(2500)
   const out = {}
   try {
