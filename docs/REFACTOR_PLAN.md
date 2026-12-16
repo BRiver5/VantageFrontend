@@ -158,7 +158,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `characters/SpellBook.tsx` (946 → 369): в `characters/spellbook/` вынесены `spellModel.ts` (заклинание листа, дарованные, `SpellPrep`), `Constellation.tsx`, `SchoolGlyph.tsx`, `SpellModal.tsx`, `AddSpellsModal.tsx`; экспорты остались в `SpellBook.tsx`
 - [ ] `pages/CharacterEditorPage.tsx`, по разделам — **в работе: Агент-1, 2026-12-16**
 - [ ] `pages/CharactersPage.tsx`, по разделам
-- [ ] `pages/CatalogPage.tsx`, по разделам
+- [ ] `pages/CatalogPage.tsx`, по разделам — **в работе: Агент-2, 2026-12-16**
 - [ ] `maps/MapField.tsx`, по разделам
 - [ ] `homebrew/HomebrewPage.tsx`, по разделам
 - [x] `tools/EncounterPage.tsx` (834 → 191): `tools/encounter/` — model, Party, MonsterRow, Meter, forecastData, Forecast
