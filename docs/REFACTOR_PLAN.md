@@ -102,7 +102,7 @@ npx oxlint
 - [x] `src/lib/storage.ts`: `readString`/`writeString`/`removeKey`/`readJson`/`writeJson`/`readStringList`, 30 файлов, −290 строк. Не тронуты: `readPref` в `CharactersPage` (сохранённый `null` там отличается от отсутствия), чистка старых ключей в `novelProgress.saveLocations`, `saveWizard` (при переполнении повтор без портрета).
 - [x] `src/lib/clipboard.ts` (`copyText`), `src/hooks/useCopy.ts`, `src/lib/download.ts` (`downloadBlob`, `downloadUrl`): 10 мест копирования, 7 скачиваний.
 - [x] Даты — в `src/lib/time.ts` (там уже был `serverDate`): форматы `TIME`, `DAY_MONTH`, `DAY_MON`, `DATE_LONG`, `DATE_SHORT`, `DATE_TIME_LONG`, `formatServer`, `ago`. Числа с `toLocaleString('ru-RU')` не трогал: это другое.
-- [ ] `useMediaQuery` (11 файлов), `useElementSize` (ResizeObserver, 18 файлов).
+- [ ] `useMediaQuery` (11 файлов), `useElementSize` (ResizeObserver, 18 файлов). — **в работе: Агент-1, 2026-12-16**
 - [ ] Слой API: 17 прямых `fetch(` в 9 файлах в обход `api/http.ts` — свести к `request`.
 
 Перед каждым пунктом прочитай все вхождения: часть только похожа, но ведёт себя иначе. Общим делаем только действительно одинаковое, а различия выносим в параметры.
