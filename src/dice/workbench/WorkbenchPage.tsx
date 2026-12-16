@@ -2,109 +2,33 @@
  * Редактор кубиков — конструктор кубиков. Слева кубик в 3D, справа грань крупным
  * планом, на ней рисуют. Слои кладутся на одну грань, на все грани кубика или
  * на весь набор (так рисунок симметрично повторяется на всех сторонах).
+ *
+ * Здесь — состояние стола и раскладка (компьютер или телефон). Куски: setup (рельс, постоянные),
+ * useDesignStore (хранение, файлы, ссылки), useWorkbenchKeys (клавиши), topActions, diceChooser,
+ * faceHead, settingsPanel.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  Brush,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Dices,
-  Eraser,
-  Hash,
-  Maximize2,
-  Minimize2,
-  MoreVertical,
-  MousePointer2,
-  PaintBucket,
-  PenLine,
-  Redo2,
-  Shapes,
-  Sparkles,
-  Trash2,
-  Undo2,
-} from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { PRESETS } from '../design/presets'
+import { useEffect, useMemo, useState } from 'react'
+import { ChevronDown, ChevronLeft, Dices, Maximize2, Minimize2, MoreVertical } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { baseSet } from '../design/baseSet'
-import { DceError, decodeDce, downloadDce, pickDceFile } from '../design/dce'
-import AccessRows from '../design/AccessRows'
 import { useAuth } from '../../auth/AuthContext'
-import { DieImage } from '../diceAssets'
-import { ApiError } from '../../api/http'
-import {
-  ACCESS_NOT_SAVED,
-  accessApplied,
-  createDesign,
-  deleteDesign,
-  fetchDesign,
-  listDesigns,
-  loadDraft,
-  rememberDesign,
-  saveDraft,
-  setDesignAccess,
-  updateDesign,
-  setDesignPortrait,
-  type DesignRecord,
-  type DesignVisibility,
-} from '../design/api'
-import { CORE_EXTENT, coreDisc, layoutOf, loadModels, paintColor, type FaceLayout, type Models } from '../design/render'
-import { DIE_KINDS, bodyOf, isGlassy, isLockedFinish, solid, usesHollow, type DiceDesign, type DieKind, type Layer, type PatternLayer } from '../design/types'
+import { loadDraft } from '../design/api'
+import { CORE_EXTENT, coreDisc, layoutOf, loadModels, type FaceLayout, type Models } from '../design/render'
+import { isGlassy, usesHollow, type DieKind, type PatternLayer } from '../design/types'
 import FaceCanvas, { type Tool, type ToolOpts } from './FaceCanvas'
-import { keyOf } from '../../input/keybindings'
 import Preview3D from './Preview3D'
-import { STAGES, STAGE_TITLES, type Stage } from './stage'
+import { type Stage } from './stage'
 import { rollDesignPreview } from '../diceControl'
-import { BodyPanel, BrushOptions, LayerPlaceRow, LayerProps, LayersPanel, NumbersPanel, PatternsPanel, ShapeOptions, ShapeSwitch, paintCss } from './panels'
-import {
-  SCOPE_TITLES,
-  findLayer,
-  layersAt,
-  moveLayer,
-  relocateLayer,
-  removeLayer,
-  updateLayer,
-  useHistory,
-  withLayers,
-  type LayerRef,
-  type Place,
-  type Scope,
-  copyDieDesign,
-  ownDesignParts,
-} from './state'
-import { useDelayedEffect } from '../../hooks/useDelayedEffect'
-import { writeString, readString } from '../../lib/storage'
-import { copyText } from '../../lib/clipboard'
+import { layersAt, useHistory, withLayers, type LayerRef, type Place, type Scope, copyDieDesign, ownDesignParts } from './state'
+import { writeString } from '../../lib/storage'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
-
-type Panel = 'tool' | 'patterns' | 'numbers' | 'body'
-
-const RAIL: { id: Tool | Panel; title: string; key: string; icon: typeof Brush }[] = [
-  { id: 'select', title: 'Выбор и перемещение', key: 'V', icon: MousePointer2 },
-  { id: 'brush', title: 'Кисть', key: 'B', icon: Brush },
-  { id: 'eraser', title: 'Ластик', key: 'E', icon: Eraser },
-  { id: 'shape', title: 'Фигуры', key: 'S', icon: Shapes },
-  { id: 'patterns', title: 'Узоры', key: 'P', icon: Sparkles },
-  { id: 'numbers', title: 'Числа', key: 'N', icon: Hash },
-  { id: 'glyph', title: 'Нарисовать свой знак числа', key: 'G', icon: PenLine },
-  { id: 'body', title: 'Корпус и отделка', key: 'C', icon: PaintBucket },
-]
-const PANELS = new Set<string>(['patterns', 'numbers', 'body'])
-
-/** Телефон: узкий экран или телефон боком (низкий экран с пальцем вместо мыши) */
-const PHONE_QUERY = '(max-width: 760px), (pointer: coarse) and (max-height: 560px)'
-
-const DEFAULT_OPTS: ToolOpts = {
-  brush: { size: 0.12, noise: 0, softness: 0, paint: solid('#d8b25a'), mix: null, seed: 1 },
-  mode: 'paint',
-  blend: 'source-over',
-  opacity: 1,
-  shape: 'circle',
-  fill: null,
-  stroke: { paint: solid('#d8b25a'), width: 0.06 },
-  symmetry: 'none',
-  material: 'paint',
-}
+import { DEFAULT_OPTS, PANELS, PHONE_QUERY, RAIL, STAGE_KEY, readStage, topFace, type Panel } from './setup'
+import { useDesignStore } from './useDesignStore'
+import { useWorkbenchKeys } from './useWorkbenchKeys'
+import { FileActions, UndoRedo } from './topActions'
+import { DiceChooser } from './diceChooser'
+import { FaceHead } from './faceHead'
+import { SettingsPanel } from './settingsPanel'
 
 export default function WorkbenchPage() {
   const [models, setModels] = useState<Models | null>(null)
@@ -119,14 +43,8 @@ export default function WorkbenchPage() {
   return <Workbench models={models} />
 }
 
-const STAGE_KEY = 'vantage-dice-stage'
-const readStage = (): Stage => {
-  const v = readString(STAGE_KEY)
-  return (STAGES as readonly string[]).includes(v ?? '') ? (v as Stage) : 'studio'
-}
-
 function Workbench({ models: initialModels }: { models: Models }) {
-  const { user, updateMe } = useAuth()
+  const { user } = useAuth()
   const draft = useMemo(() => loadDraft(), [])
   const history = useHistory(draft?.design ?? baseSet())
   const { design, set } = history
@@ -136,12 +54,8 @@ function Workbench({ models: initialModels }: { models: Models }) {
   useEffect(() => {
     if (needHollow) void loadModels(true).then(setModels, () => undefined)
   }, [needHollow])
-  const [designId, setDesignId] = useState<string | null>(draft?.id ?? null)
   const [die, setDie] = useState<DieKind>('d20')
-  const [faceIndex, setFaceIndex] = useState(() => {
-    const faces = layoutOf(models, 'd20', (draft?.design ?? baseSet()).dice.d20.shape).faces
-    return faces.reduce((best, f, i) => (f.value > faces[best].value ? i : best), 0)
-  })
+  const [faceIndex, setFaceIndex] = useState(() => topFace(models, 'd20', draft?.design ?? baseSet()))
   const [scope, setScope] = useState<Scope>('die')
   const [tool, setTool] = useState<Tool>('brush')
   const [panel, setPanel] = useState<Panel>('tool')
@@ -154,9 +68,10 @@ function Workbench({ models: initialModels }: { models: Models }) {
   }, [stage])
   // перенос оформления: на какие кубики (по умолчанию — на все остальные)
   const [copyTo, setCopyTo] = useState<DieKind[] | null>(null)
-  const [mine, setMine] = useState<DesignRecord[]>([])
-  const [status, setStatus] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
+  // хром и полые кубики — только у администратора (panels.tsx: ADMIN_FINISHES, ADMIN_SHAPES)
+  const admin = user?.role === 'admin'
+  const store = useDesignStore({ history, draftId: draft?.id ?? null, admin, setSelected })
+  const { status, flash } = store
 
   const layout = layoutOf(models, die, design.dice[die].shape)
   const face = layout.faces[Math.min(faceIndex, layout.faces.length - 1)]
@@ -192,183 +107,6 @@ function Workbench({ models: initialModels }: { models: Models }) {
     if (tool === 'glyph') setTool('brush')
     setPanel('tool')
   }
-  const activeId = user?.preferences?.dice?.design_id || null
-  // хром и полые кубики — только у администратора (panels.tsx: ADMIN_FINISHES, ADMIN_SHAPES)
-  const admin = user?.role === 'admin'
-
-  // черновик в браузере — всегда, чтобы ничего не пропало
-  useDelayedEffect(400, [design, designId], () => saveDraft({ id: designId, design }))
-
-  const refreshMine = useCallback(() => {
-    if (!user) return
-    listDesigns()
-      .then(setMine)
-      .catch(() => setMine([]))
-  }, [user])
-  useEffect(refreshMine, [refreshMine])
-  // набор класса не правится: если черновик остался от него — начинаем новый
-  const draftIsClass = !!designId && !!mine.find((r) => r.id === designId)?.origin
-  useEffect(() => {
-    if (!draftIsClass) return
-    history.reset(baseSet())
-    setDesignId(null)
-    setSelected(null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftIsClass])
-  const own = mine.filter((r) => !r.origin)
-
-  const flash = (text: string) => {
-    setStatus(text)
-    setTimeout(() => setStatus((s) => (s === text ? null : s)), 3500)
-  }
-
-  const save = async () => {
-    if (!user) return flash('Войдите, чтобы сохранить набор — черновик хранится в этом браузере')
-    setSaving(true)
-    try {
-      const rec = designId ? await updateDesign(designId, design) : await createDesign(design)
-      rememberDesign(rec)
-      setDesignId(rec.id)
-      refreshMine()
-      flash('Сохранено')
-      // снимок набора для витрины профиля — в фоне: сохранение его не ждёт
-      void import('../design/portrait')
-        .then(({ snapshotDesign }) => snapshotDesign(design))
-        .then((shot) => setDesignPortrait(rec.id, shot))
-        .then((next) => rememberDesign(next))
-        .catch(() => undefined)
-      return rec
-    } catch (e) {
-      flash(e instanceof ApiError && e.status === 404 ? 'Сервер ещё не умеет хранить наборы — черновик сохранён в браузере' : 'Не удалось сохранить')
-      return null
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const useAsMine = async () => {
-    const rec = await save()
-    if (!rec) return
-    await updateMe({ preferences: { dice: { design_id: rec.id } } })
-      .then(() => flash('Теперь это ваши кубики'))
-      .catch(() => flash('Не удалось выбрать набор'))
-  }
-
-  const open = (rec: DesignRecord) => {
-    history.reset(rec.data)
-    setDesignId(rec.id)
-    setSelected(null)
-  }
-
-  const create = () => {
-    history.reset(baseSet())
-    setDesignId(null)
-    setSelected(null)
-  }
-
-  // ?preset=id — открыть заготовку (только в разработке). Списка заготовок в редакторе нет:
-  // эти наборы забирают со страниц справочника (PageDiceSet), а presets.ts — исходник
-  // для vantageserver/data/dice_sets/*.json
-  const fromPreset = (make: () => DiceDesign) => {
-    history.reset(make())
-    setDesignId(null)
-    setSelected(null)
-  }
-  const [params, setParams] = useSearchParams()
-  const presetParam = params.get('preset')
-  useEffect(() => {
-    const p = import.meta.env.DEV ? PRESETS.find((x) => x.id === presetParam && !x.secret && (admin || !x.admin)) : undefined
-    if (!p) return
-    fromPreset(p.make)
-    setParams({}, { replace: true })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [presetParam])
-
-  // ?design=id — открыть набор по ссылке: свой — как есть, чужой — копией
-  const designParam = params.get('design')
-  useEffect(() => {
-    if (!designParam) return
-    setParams({}, { replace: true })
-    void fetchDesign(designParam).then((rec) => {
-      if (!rec) return flash('Набор по ссылке не найден')
-      if (user && rec.owner_id === user.id) return rec.origin ? flash(`«${rec.name}» — набор класса, его нельзя изменить`) : open(rec)
-      // автор запретил забирать (или это набор с сайта): копию не открываем
-      if (!rec.copyable) return flash(`«${rec.name}» забрать нельзя — автор закрыл копирование`)
-      history.reset(unlocked(rec.data))
-      setDesignId(null)
-      setSelected(null)
-      flash('Открыта копия чужого набора — сохраните, чтобы он стал вашим')
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [designParam])
-
-  /**
-   * Чужой набор (копия по ссылке, файл .dce): закрытые отделки (хрусталь, матовое стекло, хром)
-   * у не-администратора сменяются глянцем — их выдают за достижения, а не копированием.
-   */
-  const unlocked = (d: DiceDesign): DiceDesign => {
-    if (admin || !isLockedFinish(d.finish)) return d
-    setTimeout(() => flash('Эта отделка пока недоступна — набор открыт с глянцем'), 3600)
-    return { ...d, finish: 'gloss' }
-  }
-
-  /* ---------- файлы .dce ---------- */
-  const importFile = async (file: File | null) => {
-    if (!file) return
-    try {
-      const dce = await decodeDce(file)
-      history.reset(unlocked(dce.design))
-      setDesignId(null)
-      setSelected(null)
-      flash(dce.author ? `Открыт «${dce.name}» от @${dce.author.nickname} — сохраните, чтобы он стал вашим` : `Открыт «${dce.name}»`)
-    } catch (e) {
-      flash(e instanceof DceError ? e.message : 'Не удалось прочитать файл')
-    }
-  }
-  // набор с сайта файлом не уносится — иначе его раздали бы мимо страницы, где он выдаётся
-  const fromSite = !!mine.find((r) => r.id === designId)?.origin
-  const exportFile = () =>
-    fromSite
-      ? flash('Набор с сайта нельзя скачать файлом')
-      : void downloadDce(design, user ? { nickname: user.nickname, name: user.display_name || undefined } : null).catch(() => flash('Не удалось собрать файл'))
-  // перетащить .dce на стол
-  useEffect(() => {
-    const over = (e: DragEvent) => {
-      if (e.dataTransfer?.types.includes('Files')) e.preventDefault()
-    }
-    const drop = (e: DragEvent) => {
-      const f = e.dataTransfer?.files?.[0]
-      if (!f) return
-      e.preventDefault()
-      void importFile(f)
-    }
-    window.addEventListener('dragover', over)
-    window.addEventListener('drop', drop)
-    return () => {
-      window.removeEventListener('dragover', over)
-      window.removeEventListener('drop', drop)
-    }
-  })
-
-  const shareLink = async (rec: DesignRecord) => {
-    const url = `${location.origin}/dice?design=${rec.id}`
-    flash((await copyText(url)) ? 'Ссылка на набор скопирована' : url)
-  }
-  const changeAccess = async (rec: DesignRecord, access: { visibility?: DesignVisibility; copyable?: boolean }) => {
-    const next = await setDesignAccess(rec.id, access).catch(() => null)
-    if (!next) return flash('Не удалось изменить')
-    setMine((list) => list.map((r) => (r.id === next.id ? next : r)))
-    if (!accessApplied(next, access)) return flash(ACCESS_NOT_SAVED)
-    if (access.visibility) flash(next.public ? 'Набор виден в вашем профиле' : next.visibility === 'private' ? 'Набор видите только вы' : 'Набор открывается по ссылке')
-    else flash(next.copyable ? 'Другие смогут забрать копию' : 'Забрать копию больше нельзя')
-  }
-
-  const remove = async (rec: DesignRecord) => {
-    if (!window.confirm(`Удалить набор «${rec.name}»?`)) return
-    await deleteDesign(rec.id).catch(() => undefined)
-    if (rec.id === designId) setDesignId(null)
-    refreshMine()
-  }
 
   const pickTool = (id: Tool | Panel) => {
     if (PANELS.has(id)) {
@@ -379,37 +117,8 @@ function Workbench({ models: initialModels }: { models: Models }) {
       setPanel('tool')
     }
   }
+  useWorkbenchKeys({ history, selected, setSelected, pickTool, setOpts })
 
-  // горячие клавиши
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement
-      if (t.closest('input, textarea, select, [contenteditable]')) return
-      const mod = e.metaKey || e.ctrlKey
-      // и на русской раскладке: Ctrl+Я = Ctrl+Z, Х = [
-      const k = keyOf(e)
-      if (mod && k === 'z') {
-        e.preventDefault()
-        return e.shiftKey ? history.redo() : history.undo()
-      }
-      if (mod && k === 'y') return (e.preventDefault(), history.redo())
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
-        e.preventDefault()
-        set(removeLayer(design, selected))
-        setSelected(null)
-        return
-      }
-      if (mod) return
-      const hit = RAIL.find((r) => r.key.toLowerCase() === k)
-      if (hit) pickTool(hit.id)
-      if (k === '[') setOpts((o) => ({ ...o, brush: { ...o.brush, size: Math.max(0.02, o.brush.size * 0.8) } }))
-      if (k === ']') setOpts((o) => ({ ...o, brush: { ...o.brush, size: Math.min(1, o.brush.size * 1.25) } }))
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const selLayer = findLayer(design, selected)
   const addPattern = (layer: PatternLayer) => {
     set(withLayers(design, place, [...layersAt(design, place), layer]))
     setSelected({ place, id: layer.id })
@@ -418,8 +127,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
   const changeDie = (d: DieKind) => {
     setDie(d)
     // сначала старшая грань — её узнают по кубику
-    const faces = layoutOf(models, d, design.dice[d].shape).faces
-    setFaceIndex(faces.reduce((best, f, i) => (f.value > faces[best].value ? i : best), 0))
+    setFaceIndex(topFace(models, d, design))
     setSelected(null)
   }
 
@@ -459,215 +167,36 @@ function Workbench({ models: initialModels }: { models: Models }) {
   }
 
   /* ---------- куски разметки: собираются в стол (компьютер) или в телефонный вид ---------- */
-  const undoRedo = (
-    <>
-      <button type="button" className="dw-icon" onClick={history.undo} disabled={!history.canUndo} title="Отменить (Ctrl+Z)" aria-label="Отменить">
-        <Undo2 size={17} />
-      </button>
-      <button type="button" className="dw-icon" onClick={history.redo} disabled={!history.canRedo} title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить">
-        <Redo2 size={17} />
-      </button>
-    </>
-  )
-  const fileActions = (
-    <>
-      <button type="button" onClick={create}>
-        Новый
-      </button>
-      <button type="button" onClick={() => void pickDceFile().then(importFile)} title="Открыть набор из файла .dce (можно просто перетащить файл на стол)">
-        Открыть .dce
-      </button>
-      <button type="button" onClick={exportFile} title="Скачать этот набор файлом .dce">
-        Скачать .dce
-      </button>
-      <button type="button" onClick={() => void save()} disabled={saving}>
-        Сохранить
-      </button>
-      <button
-        type="button"
-        className="dw-primary"
-        onClick={() => void useAsMine()}
-        disabled={saving || !user}
-        title={user ? undefined : 'Войдите, чтобы бросать эти кубики'}
-      >
-        {designId && designId === activeId ? 'Это мои кубики' : 'Бросать эти кубики'}
-      </button>
-    </>
-  )
+  const undoRedo = <UndoRedo history={history} />
+  const fileActions = <FileActions store={store} />
   const diceChooser = (
-    <>
-      <div className="dw-dice" role="tablist" aria-label="Кубик набора">
-        {DIE_KINDS.map((d) => {
-          const own = ownDesignParts(design.dice[d])
-          return (
-            <button
-              key={d}
-              type="button"
-              role="tab"
-              aria-selected={d === die}
-              className={`${d === die ? 'is-on' : ''}${own.length ? ' has-own' : ''}`}
-              title={own.length ? `У ${d} своё оформление: ${own.join(', ')}` : undefined}
-              onClick={() => changeDie(d)}
-            >
-              <DieImage type={Number(d.slice(1)) as 4} size={30} />
-              <span>{d}</span>
-            </button>
-          )
-        })}
-      </div>
-      <div className="dw-left-rows">
-        <ShapeSwitch design={design} die={die} admin={admin} onChange={(d) => (set(d), setFaceIndex(0))} />
-        <label className="dw-inline">
-          <input type="checkbox" checked={autoRotate} onChange={(e) => setAutoRotate(e.target.checked)} />
-          Вращать сам
-        </label>
-        <label className="dw-inline">
-          Свет
-          <select value={stage} onChange={(e) => setStage(e.target.value as Stage)} aria-label="Свет и фон превью">
-            {STAGES.map((s) => (
-              <option key={s} value={s}>
-                {STAGE_TITLES[s]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="dw-try" role="group" aria-label="Пробный бросок">
-        <button type="button" onClick={() => tryRoll(`1${die}`)} title="Бросить этот кубик на стол — как в игре">
-          <Dices size={15} /> Бросить {die}
-        </button>
-        <button type="button" onClick={() => tryRoll(DIE_KINDS.map((d) => `1${d}`))} title="Бросить весь набор">
-          Весь набор
-        </button>
-      </div>
-      <div className="dw-copy">
-        <button type="button" className="dw-link" aria-expanded={!!copyTo} onClick={() => setCopyTo((c) => (c ? null : DIE_KINDS.filter((d) => d !== die)))}>
-          Перенести оформление {die}…
-        </button>
-        {copyTo && (
-          <div className="dw-copy-box">
-            <p>Корпус, числа, форма, слои и слова на гранях {die} заменят оформление выбранных кубиков:</p>
-            <div className="dw-copy-dice">
-              {DIE_KINDS.filter((d) => d !== die).map((d) => (
-                <label key={d} className={`dw-inline${ownDesignParts(design.dice[d]).length ? ' has-own' : ''}`}>
-                  <input
-                    type="checkbox"
-                    checked={copyTo.includes(d)}
-                    onChange={(e) => setCopyTo((c) => (c ? (e.target.checked ? [...c, d] : c.filter((x) => x !== d)) : c))}
-                  />
-                  {d}
-                </label>
-              ))}
-            </div>
-            {copyOwn.length > 0 && (
-              <p className="dw-copy-warn" role="alert">
-                Уже своё оформление, будет заменено:
-                {copyOwn.map(([d, p]) => (
-                  <span key={d}>
-                    <b>{d}</b> — {p.join(', ')}
-                  </span>
-                ))}
-              </p>
-            )}
-            <span className="dw-inline">
-              <button type="button" className="dw-primary" disabled={!copyTo.length} onClick={copyDesign}>
-                Перенести
-              </button>
-              <button type="button" className="dw-link" onClick={() => setCopyTo(null)}>
-                Отмена
-              </button>
-            </span>
-          </div>
-        )}
-      </div>
-      {user && own.length > 0 && (
-        <div className="dw-mine">
-          <h4>Мои наборы</h4>
-          <ul>
-            {own.map((r) => (
-              <li key={r.id} className={r.id === designId ? 'is-on' : ''}>
-                <div className="dw-mine-row">
-                  <button type="button" onClick={() => open(r)} aria-current={r.id === designId || undefined}>
-                    <span className="dw-set-swatch" style={{ background: paintCss(r.data.body) }} />
-                    {r.name}
-                    {r.id === activeId && <em>бросаю</em>}
-                  </button>
-                  <button type="button" className="dw-icon dw-mine-icon" onClick={() => void remove(r)} title="Удалить набор" aria-label={`Удалить набор «${r.name}»`}>
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-                {r.id === designId && (
-                  <AccessRows rec={r} onChange={(a) => void changeAccess(r, a)}>
-                    {/* закрытый набор по ссылке никому не откроется — копировать нечего */}
-                    {r.visibility !== 'private' && (
-                      <>
-                        <dt>Ссылка</dt>
-                        <dd>
-                          <button type="button" className="is-act" onClick={() => void shareLink(r)}>
-                            Скопировать
-                          </button>
-                        </dd>
-                      </>
-                    )}
-                  </AccessRows>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </>
+    <DiceChooser
+      design={design}
+      die={die}
+      admin={admin}
+      onDie={changeDie}
+      onShape={(d) => (set(d), setFaceIndex(0))}
+      autoRotate={autoRotate}
+      setAutoRotate={setAutoRotate}
+      stage={stage}
+      setStage={setStage}
+      tryRoll={tryRoll}
+      copy={{ copyTo, setCopyTo, copyOwn, copyDesign }}
+      store={store}
+    />
   )
   const faceHead = (
-    <div className="dw-face-head">
-      {!inCore && (
-        <button type="button" className="dw-icon" onClick={() => stepFace(-1)} aria-label="Предыдущая грань">
-          <ChevronLeft size={18} />
-        </button>
-      )}
-      <span className="dw-face-title">
-        {inCore ? (
-          'Картинка внутри'
-        ) : (
-          <>
-            Грань {face.labels.map((l) => l.text).join(' · ')}
-            <small>
-              {' '}
-              {orderPos + 1} из {layout.faces.length}
-            </small>
-          </>
-        )}
-      </span>
-      {!inCore && (
-        <button type="button" className="dw-icon" onClick={() => stepFace(1)} aria-label="Следующая грань">
-          <ChevronRight size={18} />
-        </button>
-      )}
-      <span className="dw-scope" role="radiogroup" aria-label="Рисовать на">
-        {(glass ? ['face', 'die', 'set', 'core'] : ['face', 'die', 'set']).map((s) => (
-          <button
-            key={s}
-            type="button"
-            role="radio"
-            aria-checked={sc === s}
-            className={sc === s ? 'is-on' : ''}
-            onClick={() => (s === 'core' ? editCore() : (setScope(s as Scope), inCore && setSelected(null)))}
-          >
-            {phone
-              ? s === 'face'
-                ? 'Грань'
-                : s === 'die'
-                  ? `Все ${die}`
-                  : s === 'set'
-                    ? 'Набор'
-                    : 'Внутри'
-              : s === 'die'
-                ? `${SCOPE_TITLES.die} ${die}`
-                : SCOPE_TITLES[s as Scope]}
-          </button>
-        ))}
-      </span>
-    </div>
+    <FaceHead
+      face={face}
+      pos={orderPos}
+      total={layout.faces.length}
+      stepFace={stepFace}
+      die={die}
+      scope={sc}
+      glass={glass}
+      onScope={(s) => (s === 'core' ? editCore() : (setScope(s), inCore && setSelected(null)))}
+      phone={phone}
+    />
   )
   const board = (
     <div className="dw-board-slot">
@@ -691,103 +220,23 @@ function Workbench({ models: initialModels }: { models: Models }) {
     </div>
   )
   const settings = (
-    <>
-      {panel === 'tool' && tool === 'select' && selLayer && selected && (
-        <section>
-          <h3>Слой</h3>
-          {selected.place.scope !== 'core' && (
-          <LayerPlaceRow
-            place={place}
-            scope={selected.place.scope}
-            onChange={(s) => {
-              const moved = relocateLayer(design, selected, { ...place, scope: s })
-              set(moved.design)
-              setSelected(moved.ref)
-            }}
-          />
-          )}
-          <LayerProps
-            layer={selLayer}
-            onChange={(l: Layer, commit) =>
-              set(
-                updateLayer(design, selected, () => l),
-                commit,
-              )
-            }
-          />
-        </section>
-      )}
-      {panel === 'tool' && (tool === 'brush' || tool === 'eraser' || tool === 'glyph') && (
-        <section>
-          <h3>{tool === 'brush' ? 'Кисть' : tool === 'eraser' ? 'Ластик' : `Свой знак для «${face.labels[0]?.text}»`}</h3>
-          <BrushOptions opts={opts} set={setOptsPart} kind={tool} ground={paintColor(bodyOf(design, die))} />
-          {tool === 'glyph' && (
-            <button
-              type="button"
-              className="dw-link"
-              onClick={() => {
-                const own = design.dice[die].numbers
-                const style = own ?? design.numbers
-                const custom = { ...style.custom }
-                delete custom[face.labels[0]?.text ?? '']
-                const numbers = { ...style, custom }
-                set(own ? { ...design, dice: { ...design.dice, [die]: { ...design.dice[die], numbers } } } : { ...design, numbers })
-              }}
-            >
-              Стереть знак
-            </button>
-          )}
-        </section>
-      )}
-      {panel === 'tool' && tool === 'shape' && (
-        <section>
-          <h3>Фигуры</h3>
-          <ShapeOptions opts={opts} set={setOptsPart} />
-        </section>
-      )}
-      {panel === 'patterns' && (
-        <section>
-          <h3>Узоры</h3>
-          {/* узоры «через грани» живут на гранях — внутри у картинки граней нет */}
-          <PatternsPanel onAdd={addPattern} only={inCore ? (id) => !id.startsWith('wrap-') : undefined} />
-          {selLayer?.t === 'pattern' && selected && (
-            <LayerProps
-              layer={selLayer}
-              onChange={(l: Layer, commit) =>
-                set(
-                  updateLayer(design, selected, () => l),
-                  commit,
-                )
-              }
-            />
-          )}
-        </section>
-      )}
-      {panel === 'numbers' && (
-        <section>
-          <h3>Числа</h3>
-          <NumbersPanel design={design} die={die} face={inCore ? undefined : face.value} onChange={set} />
-        </section>
-      )}
-      {panel === 'body' && (
-        <section>
-          <h3>Корпус</h3>
-          <BodyPanel design={design} die={die} admin={admin} onChange={set} onEditCore={editCore} />
-        </section>
-      )}
-      <section>
-        <h3>Слои</h3>
-        <LayersPanel
-          design={design}
-          place={place}
-          selected={selected}
-          onSelect={(r) => (setSelected(r), setTool('select'), setPanel('tool'))}
-          onToggle={(r) => set(updateLayer(design, r, (l) => ({ ...l, hidden: !l.hidden })))}
-          onMove={(r, d) => set(moveLayer(design, r, d))}
-          onDelete={(r) => (set(removeLayer(design, r)), setSelected(null))}
-        />
-      </section>
-    </>
+    <SettingsPanel
+      design={design}
+      set={set}
+      die={die}
+      face={face}
+      place={place}
+      panel={panel}
+      tool={tool}
+      opts={opts}
+      setOptsPart={setOptsPart}
+      selected={selected}
+      setSelected={setSelected}
+      pickLayer={(r) => (setSelected(r), setTool('select'), setPanel('tool'))}
+      addPattern={addPattern}
+      admin={admin}
+      editCore={editCore}
+    />
   )
 
   if (phone) {
