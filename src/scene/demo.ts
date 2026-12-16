@@ -15,22 +15,11 @@ import type { BattleMap, MapLight, MapObject, MapToken, Pt } from '../maps/types
 import { isCliffStrip, type BiomeAsset, type BiomeSet } from './biome'
 import { circlePoints, rectPoints, smoothHandles } from './spline'
 import { DEFAULT_WORLD, type MapScene, type SceneWall } from './types'
+import { seededRandom } from '../lib/random'
 
 const CELL = 70
 const COLS = 32
 const ROWS = 22
-
-/** повторяемый случайный ряд: демо всегда одинаковое */
-export function seeded(seed: number): () => number {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
 
 type Entry = [string, BiomeAsset]
 
@@ -94,7 +83,7 @@ const wallOf = (over: Partial<SceneWall> & Pick<SceneWall, 'shape' | 'points' | 
 
 /** Демо-сцена из набора биома (без набора — цветом). Возвращает поля новой карты. */
 export function demoSceneMap(set: BiomeSet | null, base: Partial<BattleMap>): Partial<BattleMap> {
-  const rnd = seeded(7)
+  const rnd = seededRandom(7) // демо всегда одинаковое
   const W = COLS * CELL
   const H = ROWS * CELL
   const streamTex = first(set, ['paths/', 'terrain/', 'materials/'], /water|river|stream|mud/i)

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pointInPolygon } from '../../scene/interiors'
-import { edgesOf, facing, freeSpans, furnishTavern, rng, simplify, type Kit, type KitItem } from './layout'
+import { edgesOf, facing, freeSpans, furnishTavern, simplify, type Kit, type KitItem } from './layout'
+import { seededRandom as rng } from '../../lib/random'
 
 const C = 70
 const item = (id: string, w: number, h: number): KitItem => ({ id, w: w * C, h: h * C, title: id })

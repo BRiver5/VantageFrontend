@@ -9,7 +9,8 @@ import { isOwn, isTwin, slotGeom } from '../../scene/openings'
 import type { MapScene } from '../../scene/types'
 import { uid } from '../batch'
 import { loadKit, TAVERN_ROLES, type KitAssets } from './kit'
-import { furnishTavern, rng, type Opening, type Placed, type RoomShape } from './layout'
+import { furnishTavern, type Opening, type Placed, type RoomShape } from './layout'
+import { seededRandom } from '../../lib/random'
 
 export type RoomPreset = { id: string; label: string; hint: string; run: typeof furnishTavern; roles: typeof TAVERN_ROLES }
 
@@ -108,7 +109,7 @@ export async function furnishRoom(
   level: string | null,
 ): Promise<{ objects: MapObject[]; missing: string[] }> {
   const { kit, assets } = await loadKit(preset.roles, cell)
-  const placed = preset.run(room, kit, { rnd: rng(seed), cell })
+  const placed = preset.run(room, kit, { rnd: seededRandom(seed), cell })
   if (import.meta.env.DEV) {
     // что нашлось в библиотеке по ролям и что встало — для подбора запросов под паки
     const have = Object.fromEntries(Object.entries(kit).map(([r, l]) => [r, l?.length ?? 0]))

@@ -1,4 +1,5 @@
 /** Плоская геометрия грани: отступы контура, границы, детерминированный случайный ряд */
+import { seededRandom } from '../../lib/random'
 
 export type P2 = [number, number]
 
@@ -50,17 +51,8 @@ export function pointInPoly(poly: P2[], x: number, y: number): boolean {
   return inside
 }
 
-/** mulberry32: одинаковый ряд для одного seed — узор не «прыгает» при перерисовке */
-export function rng(seed: number) {
-  let a = seed >>> 0 || 1
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
+/** Ряд для узора: одинаковый при каждой перерисовке. Сид 0 считается как 1 — так рисовались первые наборы */
+export const rng = (seed: number) => seededRandom(seed >>> 0 || 1)
 
 /** Гладкий шум 1D (value noise) для рваной кисти */
 export function noise1(seed: number) {

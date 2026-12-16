@@ -8,6 +8,7 @@
  */
 import { cssFamily, FONTS, fontChars, loadFont, type FontId } from './fonts'
 import { forFont } from './scripts'
+import { hashString, seededRandom } from '../lib/random'
 
 export type Paper = 'parchment' | 'paper' | 'vellum' | 'night'
 export type PageSize = 'a4' | 'a5'
@@ -57,20 +58,9 @@ const TEXT_SIZE: Record<TextSize, number> = { s: 0.032, m: 0.04, l: 0.05 }
 
 /* ---------- случайность от зерна ---------- */
 
-function hash(s: string): number {
-  let h = 2166136261
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
-  return h >>> 0
-}
-function rng(seed: number) {
-  let a = seed || 1
-  return () => {
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
+const hash = hashString
+/** сид 0 считается как 1 — так письма рисовались всегда */
+const rng = (seed: number) => seededRandom(seed || 1)
 
 /* ---------- бумага ---------- */
 

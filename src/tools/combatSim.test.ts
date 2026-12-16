@@ -11,15 +11,15 @@ import {
   multiattackCount,
   parseAttacks,
   parseDice,
-  seededRng,
   simulate,
   typicalHero,
   verdict,
   type HeroSnapshot,
   type SimUnit,
 } from './combatSim'
+import { seededRandom } from '../lib/random'
 
-const seeded = seededRng
+const seeded = seededRandom
 
 const creature = (p: Partial<Creature>): Creature => ({ id: 'x', name: 'Тест', hp: 10, ac: 12, challenge_rating: 1, actions: [], ...p }) as unknown as Creature
 
@@ -146,7 +146,7 @@ describe('способности классов', () => {
     ...p,
   })
   const ogre: SimUnit = { key: 'o', name: 'Огр', hp: 400, ac: 13, attacks: [{ bonus: 6, dice: [{ n: 2, d: 8 }], flat: 4 }] }
-  const dprOf = (h: HeroSnapshot, spend: 'half' | 'all' = 'half') => simulate([heroUnit(h, 'h', 13, spend)], [ogre], 400, seededRng(2)).heroes[0].dpr
+  const dprOf = (h: HeroSnapshot, spend: 'half' | 'all' = 'half') => simulate([heroUnit(h, 'h', 13, spend)], [ogre], 400, seededRandom(2)).heroes[0].dpr
 
   it('Плут: Скрытая атака раз в ход', () => {
     const u = heroUnit(hero({ classes: [{ slug: 'rogue', level: 5, subclass: null }] }), 'h', 13)
@@ -203,7 +203,7 @@ describe('способности классов', () => {
     expect(h.weapons[0].melee).toBe(false)
   })
   it('средний герой без листа: правдоподобный урон за раунд', () => {
-    const at = (L: number) => simulate([typicalHero(L, 'h', 'Г')], [{ ...ogre, ac: 13 + Math.floor(L / 4) }], 400, seededRng(4)).heroes[0].dpr
+    const at = (L: number) => simulate([typicalHero(L, 'h', 'Г')], [{ ...ogre, ac: 13 + Math.floor(L / 4) }], 400, seededRandom(4)).heroes[0].dpr
     expect(at(1)).toBeGreaterThan(6)
     expect(at(5)).toBeGreaterThan(15)
     expect(at(11)).toBeGreaterThan(25)

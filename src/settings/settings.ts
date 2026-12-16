@@ -15,6 +15,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { DEFAULT_EDITION, isEdition, pruneSectionEditions, sanitizeSectionEditions, type Edition, type SectionEditions } from '../editions/edition'
+import { clamp } from '../lib/math'
 
 /* ---------- устройство ---------- */
 
@@ -117,8 +118,6 @@ export const LEGACY_KEYS = {
 } as const
 
 /* ---------- чтение и проверка ---------- */
-
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
 function num(v: unknown, d: number, lo: number, hi: number): number {
   const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN

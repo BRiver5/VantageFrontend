@@ -19,19 +19,9 @@ import { formatXp, xpForCr } from '../rooms/gm/encounter'
 import { CreaturePicker } from './CreaturePicker'
 import { addToTracker, statblockHref } from './trackerBridge'
 import { rateMeter, type EncounterMeter } from './encounterRules'
-import {
-  attackAvg,
-  heroSnapshot,
-  heroUnit,
-  monsterUnit,
-  seededRng,
-  simulate,
-  typicalHero,
-  verdict,
-  type HeroSnapshot,
-  type SimResult,
-  type Spend,
-} from './combatSim'
+import { attackAvg, heroSnapshot, heroUnit, monsterUnit, simulate, typicalHero, verdict, type HeroSnapshot, type SimResult, type Spend } from './combatSim'
+import { seededRandom } from '../lib/random'
+import { clampInt } from '../lib/math'
 
 const STORAGE_KEY = 'vantage.encounter.v1'
 const MAX_COUNT = 99
@@ -61,13 +51,12 @@ interface Saved {
 }
 
 const newId = () => Math.random().toString(36).slice(2, 10)
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(n) || lo))
 const defaultMembers = (): Member[] => [{ kind: 'group', id: newId(), count: 4, level: 3 }]
 const memberKey = (m: Member) => (m.kind === 'hero' ? `c:${m.hero.characterId}` : `g:${m.id}`)
 
 const asGroup = (r: Partial<PartyRow> | null | undefined): Member | null =>
   r && typeof r === 'object'
-    ? { kind: 'group', id: typeof r.id === 'string' ? r.id : newId(), count: clamp(Number(r.count), 1, 20), level: clamp(Number(r.level), 1, 20) }
+    ? { kind: 'group', id: typeof r.id === 'string' ? r.id : newId(), count: clampInt(Number(r.count), 1, 20), level: clampInt(Number(r.level), 1, 20) }
     : null
 const asHero = (h: HeroSnapshot | null | undefined): Member | null =>
   h && typeof h === 'object' && typeof h.characterId === 'string' && typeof h.hp === 'number' && Array.isArray(h.weapons) ? { kind: 'hero', hero: h } : null
@@ -83,7 +72,7 @@ function load(): { members: Member[]; monsters: MonsterEntry[]; spend: Spend } {
     const monsters = Array.isArray(raw.monsters)
       ? raw.monsters
           .filter((m) => m && typeof m === 'object' && m.creature && typeof m.creature.id === 'string')
-          .map((m) => ({ creature: m.creature, count: clamp(m.count, 1, MAX_COUNT) }))
+          .map((m) => ({ creature: m.creature, count: clampInt(m.count, 1, MAX_COUNT) }))
       : []
     return { members: members.length ? members : defaultMembers(), monsters, spend: raw.spend === 'all' ? 'all' : 'half' }
   } catch {
@@ -640,7 +629,7 @@ function buildForecast(heroes: HeroSnapshot[], party: PartyRow[], monsters: Mons
   // больше бойцов — меньше прогонов, чтобы не подвешивать страницу
   const n = hUnits.length + mUnits.length
   const runs = Math.max(200, Math.min(2000, Math.floor(120000 / (n * n))))
-  const result = simulate(hUnits, mUnits, runs, seededRng(n * 7919 + Math.round(enemyHp)))
+  const result = simulate(hUnits, mUnits, runs, seededRandom(n * 7919 + Math.round(enemyHp)))
   const byKey = new Map(result.heroes.map((h) => [h.key, h]))
   const toKill = (dpr: number) => (dpr > 0 ? Math.ceil(enemyHp / dpr) : null)
 

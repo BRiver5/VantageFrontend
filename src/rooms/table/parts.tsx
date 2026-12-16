@@ -17,6 +17,8 @@ import { isFullCreature } from '../../types/rooms'
 import { Img } from '../../media'
 import { BAND_LABEL, BAND_RATIO } from '../health'
 import { countLabel } from '../../lib/plural'
+import { hashString } from '../../lib/random'
+import { clamp01 } from '../../lib/math'
 
 /* ---------- данные ---------- */
 
@@ -49,15 +51,10 @@ export function creatureHp(c: AnyCreature): { ratio: number | null; current?: nu
 }
 export const cardRatio = (c: CharacterCard) => (c.hp.max > 0 ? clamp01(c.hp.current / c.hp.max) : 0)
 
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 export const hpTone = (r: number | null) => (r == null ? 'none' : r <= 0 ? 'down' : r <= 0.3 ? 'low' : r <= 0.6 ? 'mid' : 'ok')
 
 /** Псевдослучайное число от id: у всех игроков предмет лежит одинаково */
-export function seed(id: string, k = 0): number {
-  let h = 2166136261 ^ k
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619)
-  return ((h >>> 0) % 1000) / 1000
-}
+export const seed = (id: string, k = 0): number => (hashString(id, k) % 1000) / 1000
 
 export const errText = (e: unknown, fallback = 'Ошибка сервера') => (e instanceof Error && e.message ? e.message : fallback)
 

@@ -9,6 +9,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import type { AtlasGraph, GraphNode } from '../api/atlas'
+import { hashString } from '../lib/random'
 
 interface Body {
   node: GraphNode
@@ -44,11 +45,7 @@ const DAMP = 0.86
 const VMAX = 8
 
 // детерминированный «случайный» старт: одинаковая раскладка при каждом заходе
-function hash(s: string): number {
-  let h = 2166136261
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
-  return (h >>> 0) / 4294967295
-}
+const hash = (s: string): number => hashString(s) / 4294967295
 
 /** Камера на всю сеть: по 3–97-му процентилю координат, чтобы одиночки на краю не мельчили всё остальное */
 function frame(bodies: Body[], w: number, h: number) {

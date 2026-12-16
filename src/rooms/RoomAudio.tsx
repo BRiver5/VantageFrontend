@@ -24,8 +24,7 @@ import { MusicEngine } from './audio/music'
 import { useMusic } from './audio/musicStore'
 import type { MusicView } from '../types/music'
 import { presetOf } from './sound/presets'
-
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
+import { clamp01 } from '../lib/math'
 
 /** Плеер: невидим, пока всё играет; кнопка — если браузер не дал звук */
 export function RoomAudioPlayer() {

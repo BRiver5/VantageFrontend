@@ -3,28 +3,7 @@
  * каждый клиент выводит одни и те же моменты из зерна комнаты, id слоя и
  * started_at, поэтому гром у всех гремит одновременно — и у того, кто зашёл позже.
  */
-
-/** 32-битный хеш строки (FNV-1a) */
-export function hash32(s: string): number {
-  let h = 0x811c9dc5
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  return h >>> 0
-}
-
-/** mulberry32: маленький быстрый ГПСЧ, одинаковый во всех браузерах */
-export function prng(seed: number): () => number {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
+import { hashString, seededRandom } from '../../lib/random'
 
 export type Hit = {
   /** момент удара, мс по серверным часам */
@@ -52,7 +31,7 @@ const MAX_STEPS = 200_000
 export function hitsBetween(c: RandomLayerClock, from: number, to: number): Hit[] {
   const lo = Math.max(1, Math.min(c.everyMin, c.everyMax)) * 1000
   const hi = Math.max(1, Math.max(c.everyMin, c.everyMax)) * 1000
-  const rnd = prng(hash32(`${c.seed}:${c.layerId}:${c.startedAt}`))
+  const rnd = seededRandom(hashString(`${c.seed}:${c.layerId}:${c.startedAt}`))
   const out: Hit[] = []
   let t = c.startedAt + (lo + rnd() * (hi - lo)) * 0.5
   for (let i = 0; i < MAX_STEPS && t < to; i++) {

@@ -7,6 +7,7 @@ import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewWorldMa
 import type { MapStyle } from './terrainGL'
 import { PIN_ICON } from './pinIcons'
 import { vnoise } from './masks'
+import { hashString } from '../../../lib/random'
 
 export type Pt = [number, number]
 
@@ -162,11 +163,7 @@ function resample(pts: Pt[], step: number): Pt[] {
   return out
 }
 
-const hashStr = (s: string) => {
-  let h = 2166136261
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
-  return (h >>> 0) % 100000
-}
+const hashStr = (s: string) => hashString(s) % 100000
 
 /**
  * Ущелье сверху: рваные кромки, две стены (на свету и в тени — свет слева сверху, как у гор),

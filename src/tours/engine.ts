@@ -4,6 +4,7 @@
  * Нет якоря — шаг пропускается в ту же сторону, куда шли.
  */
 import type { TourProgress } from './types'
+import { clamp } from '../lib/math'
 
 export type RunPhase =
   /** ищем якорь шага index */
@@ -32,8 +33,6 @@ export type RunAction =
   | { type: 'prev' }
   | { type: 'resolved'; found: boolean }
   | { type: 'close' }
-
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
 
 /** Начать тур: с шага сохранённого прогресса, если тур был прерван */
 export function startRun(tourId: string, total: number, progress?: TourProgress | null): TourRun | null {

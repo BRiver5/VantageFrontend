@@ -18,6 +18,7 @@ import { KIND_LABEL, Timeline } from './Timeline'
 import { DifficultyBar, FightCard, PersonCard, PlaceCard, RewardCards, ratingOf } from './DossierParts'
 import { PuzzleCard, Handout } from './Puzzle'
 import { ClueList, InvestigationSection } from './Investigation'
+import { clampInt } from '../../lib/math'
 
 const HUB = '/tools/quests'
 const PARTY_KEY = 'vantage.quests.party'
@@ -27,12 +28,10 @@ const NONE = 'none'
 
 type Theme = { id: string; label: string; description: string }
 
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(n) || lo))
-
 function readParty(): { level: number; size: number } {
   try {
     const raw = JSON.parse(localStorage.getItem(PARTY_KEY) ?? 'null') as { level?: number; size?: number } | null
-    return { level: clamp(raw?.level ?? 3, 1, 20), size: clamp(raw?.size ?? 4, 1, 8) }
+    return { level: clampInt(raw?.level ?? 3, 1, 20), size: clampInt(raw?.size ?? 4, 1, 8) }
   } catch {
     return { level: 3, size: 4 }
   }
@@ -95,8 +94,8 @@ function BoardView() {
   const themes = useThemes()
   const [globalEdition] = useGlobalEdition()
   const party = readParty()
-  const level = clamp(Number(params.get('l') ?? party.level), 1, 20)
-  const size = clamp(Number(params.get('n') ?? party.size), 1, 8)
+  const level = clampInt(Number(params.get('l') ?? party.level), 1, 20)
+  const size = clampInt(Number(params.get('n') ?? party.size), 1, 8)
   const theme = params.get('t') ?? readTheme()
   const edEdition = params.get('ed')
   const edition: Edition = edEdition === '2014' || edEdition === '2024' ? edEdition : globalEdition
@@ -277,8 +276,8 @@ function QuestView({ questId }: { questId: string }) {
   const m = /^([a-z_]+)-(\d+)$/.exec(questId)
   const trope = m?.[1] ?? ''
   const seed = m ? Number(m[2]) : NaN
-  const level = clamp(Number(params.get('l') ?? 3), 1, 20)
-  const size = clamp(Number(params.get('n') ?? 4), 1, 8)
+  const level = clampInt(Number(params.get('l') ?? 3), 1, 20)
+  const size = clampInt(Number(params.get('n') ?? 4), 1, 8)
   const theme = params.get('t') ?? NONE
   const ed = params.get('ed')
   const [globalEdition] = useGlobalEdition()

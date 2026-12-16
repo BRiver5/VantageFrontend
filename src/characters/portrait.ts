@@ -7,6 +7,7 @@
  * Фрагмент не уходит на сервер картинки и не мешает её загрузке (и у data:-ссылок
  * тоже), а старые листы без фрагмента читаются как раньше.
  */
+import { clamp } from '../lib/math'
 
 /** Рамка портрета в шапке: шестиугольник, круг или картинка целиком без рамки */
 export type FaceShape = 'circle' | 'hex' | 'full'
@@ -32,8 +33,6 @@ const MARK = '#vantage='
 export const DEFAULT_FACE: FaceCrop = { cx: 0.5, cy: 0.3, r: 0.5, shape: 'hex' }
 /** Арт расы — фигура в полный рост: показываем целиком, как в бестиарии */
 export const FALLBACK_FACE: FaceCrop = { cx: 0.5, cy: 0.16, r: 0.42, shape: 'full' }
-
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
 export function clampFace(f: FaceCrop): FaceCrop {
   return { cx: clamp(f.cx, 0, 1), cy: clamp(f.cy, 0, 1), r: clamp(f.r, 0.06, 1), shape: f.shape }

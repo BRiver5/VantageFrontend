@@ -11,6 +11,7 @@ import { chromeStudio, pearlStudio, studio } from './studio'
 import { FINISH } from './finish'
 import { canvasUrl, dieMesh, loadModels, modelFileOf, renderAtlas, type MeshData, type Models } from './render'
 import { DIE_KINDS, isGlassy, type DiceDesign, type Finish } from './types'
+import { hashString } from '../../lib/random'
 
 const PREFIX = 'vd-'
 const BASE = '/assets/themes/'
@@ -22,11 +23,7 @@ interface Entry {
 const entries = new Map<string, Entry>()
 
 /** Короткий устойчивый хеш строки */
-function hash(s: string): string {
-  let h = 2166136261
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
-  return (h >>> 0).toString(36)
-}
+const hash = (s: string): string => hashString(s).toString(36)
 
 export const designThemeKey = (id: string, stamp: string) => `${PREFIX}${hash(`${id}|${stamp}`)}`
 export const isDesignTheme = (theme: string) => theme.startsWith(PREFIX)

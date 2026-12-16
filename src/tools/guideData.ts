@@ -2,7 +2,8 @@
  * Данные для иллюстраций статьи «Как считается сложность боя»: всё считается той же
  * моделью, что и прогноз (combatSim), на учебном примере — четыре героя 3 уровня против огров.
  */
-import { hitChance, seededRng, simulate, SWING, typicalHero, type Dice, type SimResult, type SimUnit } from './combatSim'
+import { hitChance, simulate, SWING, typicalHero, type Dice, type SimResult, type SimUnit } from './combatSim'
+import { seededRandom } from '../lib/random'
 
 /** Огр (правила 2024): 68 хитов, КД 11, Палица +6, 13 (2к8 + 4) дробящего */
 export const exampleOgre = (i: number): SimUnit => ({ key: `ogre${i}`, name: 'Огр', hp: 68, ac: 11, attacks: [{ bonus: 6, dice: [{ n: 2, d: 8 }], flat: 4 }] })
@@ -33,7 +34,7 @@ export function damagePmf(dice: Dice[], flat = 0): { value: number; p: number }[
  * доля побед на этот момент. Отмечены точки на checkpoints.
  */
 export function convergence(heroes: SimUnit[], monsters: SimUnit[], runs: number, seed: number, checkpoints: number[]): { x: number; y: number }[] {
-  const rng = seededRng(seed)
+  const rng = seededRandom(seed)
   const marks = new Set(checkpoints)
   let wins = 0
   const out: { x: number; y: number }[] = []
@@ -46,7 +47,7 @@ export function convergence(heroes: SimUnit[], monsters: SimUnit[], runs: number
 
 /** Исходы для 1…n одинаковых противников: тот же прогноз, что на странице */
 export function outcomesByCount(heroes: SimUnit[], make: (i: number) => SimUnit, counts: number[], runs = 1500, seed = 11): { count: number; r: SimResult }[] {
-  return counts.map((count) => ({ count, r: simulate(heroes, Array.from({ length: count }, (_, i) => make(i)), runs, seededRng(seed + count)) }))
+  return counts.map((count) => ({ count, r: simulate(heroes, Array.from({ length: count }, (_, i) => make(i)), runs, seededRandom(seed + count)) }))
 }
 
 /** Плотность множителя удачи стороны: треугольник от 1−SWING до 1+SWING */

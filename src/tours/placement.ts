@@ -1,5 +1,6 @@
 /** Где поставить окно шага относительно подсвеченного якоря */
 import type { TourPlacement } from './types'
+import { clamp } from '../lib/math'
 
 export interface Box {
   x: number
@@ -12,8 +13,6 @@ const GAP = 14
 const MARGIN = 12
 
 const OPPOSITE: Record<Exclude<TourPlacement, 'center'>, Exclude<TourPlacement, 'center'>> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }
-
-const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
 
 /** Левый верхний угол окна размера size: у якоря target, иначе по центру экрана */
 export function placeDialog(target: Box | null, size: { w: number; h: number }, viewport: { w: number; h: number }, preferred: TourPlacement = 'bottom'): { x: number; y: number } {

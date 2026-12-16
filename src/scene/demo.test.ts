@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { blankMap } from '../maps/newMaps'
-import { demoSceneMap, seeded } from './demo'
+import { demoSceneMap } from './demo'
+import { seededRandom as seeded } from '../lib/random'
 
 describe('demoSceneMap', () => {
   it('без набора биома — всё равно полная сцена', () => {
