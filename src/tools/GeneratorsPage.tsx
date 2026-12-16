@@ -88,6 +88,7 @@ import {
 import { GoodsList } from './generators/GoodsList'
 import type { LengthChoice } from '../api/namegen'
 import { useDismiss } from '../input/useDismiss'
+import { readString, removeKey, writeJson, writeString, readStringList } from '../lib/storage'
 
 type Preset = SetMeta & { icon: LucideIcon }
 
@@ -202,19 +203,10 @@ const FAV_KIND = 'generators'
 const RECENT_KEY = 'vantage.generators.recent'
 
 function readIds(key: string): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(key) ?? '[]') as unknown
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
-  } catch {
-    return []
-  }
+  return readStringList(key)
 }
 function writeIds(key: string, ids: string[]) {
-  try {
-    localStorage.setItem(key, JSON.stringify(ids))
-  } catch {
-    // без хранилища — просто не запомним
-  }
+  writeJson(key, ids)
 }
 
 /** Звёздочки генераторов — в общем избранном сайта (у вошедшего — в аккаунте) */
@@ -231,11 +223,7 @@ function useMigrateOldFavs(fav: Fav, catalog: NamegenCatalog | null) {
     if (!catalog || fav.loading) return
     const old = readIds(OLD_FAV_KEY)
     if (!old.length) return
-    try {
-      localStorage.removeItem(OLD_FAV_KEY)
-    } catch {
-      // не вышло — перенесём в другой раз, повторы безвредны
-    }
+    removeKey(OLD_FAV_KEY)
     const title = (id: string) => presetsOf(catalog).find((p) => p.id === id)?.title ?? catalog.generators.find((g) => g.id === id)?.title
     for (const id of [...old].reverse()) {
       const t = title(id)
@@ -1626,11 +1614,7 @@ const RANDOM_THEME = 'random'
 const NO_THEME = 'none'
 
 function readTheme(): string {
-  try {
-    return localStorage.getItem(THEME_KEY) || RANDOM_THEME
-  } catch {
-    return RANDOM_THEME
-  }
+  return readString(THEME_KEY) || RANDOM_THEME
 }
 
 const setValueText = (v: string | string[]) => (Array.isArray(v) ? v.join('; ') : v)
@@ -1729,11 +1713,7 @@ function SetGen({ meta, themes }: { meta: SetMeta; themes: ThemeMeta[] }) {
 
   const chooseTheme = (t: string) => {
     setTheme(t)
-    try {
-      localStorage.setItem(THEME_KEY, t)
-    } catch {
-      // без хранилища — тема просто не запомнится
-    }
+    writeString(THEME_KEY, t)
     p.roll(make(t))
   }
   const chooseOpt = (key: string, value: string) => {

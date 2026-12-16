@@ -26,6 +26,7 @@ import {
   type FavoriteMeta,
 } from '../api/userContent'
 import { planMove, type Place } from './folders'
+import { readJson, removeKey, writeJson } from '../lib/storage'
 
 export type { Favorite, FavoriteCollection, FavoriteMeta }
 
@@ -53,22 +54,13 @@ function emit(next: Partial<State>) {
 }
 
 function readLocal(): Favorite[] {
-  try {
-    const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(LOCAL_KEY)
-    const list = raw ? (JSON.parse(raw) as Favorite[]) : []
-    return Array.isArray(list) ? list.filter((f) => f && typeof f.kind === 'string' && typeof f.ref_id === 'string') : []
-  } catch {
-    return []
-  }
+  const list = readJson(LOCAL_KEY) as Favorite[] | null
+  return Array.isArray(list) ? list.filter((f) => f && typeof f.kind === 'string' && typeof f.ref_id === 'string') : []
 }
 
 function writeLocal(items: Favorite[]) {
-  try {
-    if (items.length) localStorage.setItem(LOCAL_KEY, JSON.stringify(items.slice(0, MAX_LOCAL)))
-    else localStorage.removeItem(LOCAL_KEY)
-  } catch {
-    /* переполнено / приватный режим */
-  }
+  if (items.length) writeJson(LOCAL_KEY, items.slice(0, MAX_LOCAL))
+  else removeKey(LOCAL_KEY)
 }
 
 export const favKey = (kind: string, refId: string) => `${kind}:${refId}`

@@ -14,6 +14,7 @@ import { loadPosition } from '../reader/readerPrefs'
 import { countLabel } from '../lib/plural'
 import { Img } from '../media'
 import { loadNovelPosition } from './novelProgress'
+import { writeJson, readJson } from '../lib/storage'
 
 export const novelPath = (world: string, book: Pick<Novel, 'id'>) => `/library/${world}/${book.id}`
 
@@ -105,11 +106,7 @@ function loadData(): Promise<Data> {
 const DISMISSED_KEY = 'vantage.library.dismissedReading'
 
 function loadDismissed(): Record<string, number> {
-  try {
-    return JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? '{}') as Record<string, number>
-  } catch {
-    return {}
-  }
+  return (readJson(DISMISSED_KEY) ?? {}) as Record<string, number>
 }
 
 export function Cover({ item, progress, kicker, onRemove }: { item: Item; progress?: number; kicker?: string | null; onRemove?: () => void }) {
@@ -230,11 +227,7 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
   const dismiss = (key: string) => {
     const next = { ...dismissed, [key]: Date.now() }
     setDismissed(next)
-    try {
-      localStorage.setItem(DISMISSED_KEY, JSON.stringify(next))
-    } catch {
-      /* приватный режим: уберём до перезагрузки */
-    }
+    writeJson(DISMISSED_KEY, next)
   }
   const [pick, setPick] = useState('') // мир на общей странице: setting_en в нижнем регистре, '' — все
 

@@ -8,6 +8,7 @@ import { realImage, type EngineDictionaries, type Spell, type SpellMechanics } f
 import { normSpellName } from '../../spellIndex'
 import type { AttackEntry, CharacterInventory, SpellKnown } from '../../types/character'
 import type { StatKey } from '../../types/rooms'
+import { writeJson, readJson } from '../../lib/storage'
 
 export const normDice = (s: string) => s.replace(/[кk]/gi, 'd').replace(/\s+/g, '')
 
@@ -187,18 +188,10 @@ export function spellLookup(catalog: Spell[]): (sp: SpellKnown) => Spell | undef
 const BEAST_KEY = (id: string) => `vantage-beast-presets:${id}`
 
 export function loadBeastPresets(id: string): Preset[] {
-  try {
-    const raw = localStorage.getItem(BEAST_KEY(id))
-    return raw ? (JSON.parse(raw) as Preset[]).map((p) => ({ ...p, custom: true })) : []
-  } catch {
-    return []
-  }
+  const list = readJson(BEAST_KEY(id))
+  return Array.isArray(list) ? (list as Preset[]).map((p) => ({ ...p, custom: true })) : []
 }
 
 export function saveBeastPresets(id: string, list: Preset[]) {
-  try {
-    localStorage.setItem(BEAST_KEY(id), JSON.stringify(list))
-  } catch {
-    /* хранилище недоступно — приём проживёт до перезагрузки */
-  }
+  writeJson(BEAST_KEY(id), list)
 }

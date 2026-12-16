@@ -22,6 +22,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useAppShell } from '../shell'
 import { useKeybinding } from '../input/useKeybinding'
 import { useDismiss } from '../input/useDismiss'
+import { readString, writeString } from '../lib/storage'
 
 type DicePool = Partial<Record<DieType, number>>
 type Phase = 'idle' | 'rolling' | 'reveal'
@@ -84,11 +85,7 @@ const STASH_KEY = 'vantage-dice-stashed'
 const STASH_DISTANCE = 44
 
 function readStashed(): boolean {
-  try {
-    return localStorage.getItem(STASH_KEY) === '1'
-  } catch {
-    return false
-  }
+  return readString(STASH_KEY) === '1'
 }
 
 /**
@@ -104,11 +101,7 @@ function StashableFab({ open, busy, onToggle, children }: { open: boolean; busy:
 
   const setStashed = (value: boolean) => {
     setStashedState(value)
-    try {
-      localStorage.setItem(STASH_KEY, value ? '1' : '0')
-    } catch {
-      /* без хранилища выбор живёт до перезагрузки */
-    }
+    writeString(STASH_KEY, value ? '1' : '0')
   }
 
   if (app && stashed) {

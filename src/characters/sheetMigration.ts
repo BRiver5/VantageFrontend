@@ -1,4 +1,5 @@
 import type { AbilityName, CharacterInput } from '../types/character'
+import { writeString, readJson, readString } from '../lib/storage'
 
 /** Legacy flat localStorage sheet (`vantage-character-sheet`) */
 export type SheetData = Record<string, string | boolean>
@@ -34,35 +35,18 @@ function parseClassLevel(raw: string): { className: string; level: number } {
 }
 
 export function hasLegacySheet(): boolean {
-  try {
-    if (localStorage.getItem(LEGACY_MIGRATED_KEY)) return false
-    const raw = localStorage.getItem(LEGACY_SHEET_KEY)
-    if (!raw) return false
-    const data = JSON.parse(raw) as SheetData
-    return Boolean(data && typeof data === 'object' && Object.keys(data).length > 0)
-  } catch {
-    return false
-  }
+  if (readString(LEGACY_MIGRATED_KEY)) return false
+  const data = readJson(LEGACY_SHEET_KEY) as SheetData | null
+  return Boolean(data && typeof data === 'object' && Object.keys(data).length > 0)
 }
 
 export function markLegacyMigrated(): void {
-  try {
-    localStorage.setItem(LEGACY_MIGRATED_KEY, '1')
-  } catch {
-    /* ignore */
-  }
+  writeString(LEGACY_MIGRATED_KEY, '1')
 }
 
 export function loadLegacySheet(): SheetData | null {
-  try {
-    const raw = localStorage.getItem(LEGACY_SHEET_KEY)
-    if (!raw) return null
-    const data = JSON.parse(raw) as SheetData
-    if (!data || typeof data !== 'object') return null
-    return data
-  } catch {
-    return null
-  }
+  const data = readJson(LEGACY_SHEET_KEY) as SheetData | null
+  return data && typeof data === 'object' ? data : null
 }
 
 /**

@@ -1,5 +1,6 @@
 /** Стиль рисования по умолчанию: свой у каждого, хранится в localStorage */
 import type { DrawingStyle } from '../layers/types'
+import { writeJson, readJson } from '../../lib/storage'
 
 const KEY = 'vantage-draw-style'
 
@@ -35,18 +36,10 @@ export function cleanStyle(raw: unknown): DrawingStyle {
 }
 
 export function loadStyle(): DrawingStyle {
-  try {
-    const raw = localStorage.getItem(KEY)
-    return raw ? cleanStyle(JSON.parse(raw)) : DEFAULT_STYLE
-  } catch {
-    return DEFAULT_STYLE
-  }
+  const raw = readJson(KEY)
+  return raw ? cleanStyle(raw) : DEFAULT_STYLE
 }
 
 export function saveStyle(s: DrawingStyle) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(s))
-  } catch {
-    /* приватный режим: стиль живёт до перезагрузки */
-  }
+  writeJson(KEY, s)
 }

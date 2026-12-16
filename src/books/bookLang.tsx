@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Book } from '../api'
+import { readString, removeKey, writeString } from '../lib/storage'
 
 /** Язык самой книги (её PDF), из «Языков» в админке. */
 export type BookLang = 'ru' | 'en'
@@ -15,13 +16,13 @@ export function bookLangs(book: Book): BookLang[] {
 /** Выбор языка помнится между страницами: главная и страница мира фильтруют одинаково. */
 export function useLangFilter(books: Book[]) {
   const [value, setValue] = useState<LangFilterValue>(() => {
-    const v = localStorage.getItem(KEY)
+    const v = readString(KEY)
     return v === 'ru' || v === 'en' ? v : 'all'
   })
   const set = (v: LangFilterValue) => {
     setValue(v)
-    if (v === 'all') localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, v)
+    if (v === 'all') removeKey(KEY)
+    else writeString(KEY, v)
   }
   const present = new Set(books.flatMap(bookLangs))
   // переключатель нужен, только если в списке есть книги на обоих языках

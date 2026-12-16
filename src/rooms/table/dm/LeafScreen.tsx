@@ -20,6 +20,7 @@ import { cardRatio, hpTone } from '../parts'
 import { Panel } from '../Panel'
 import { COVER, DAMAGE_TIERS, DCS, OBJECT_AC, OBJECT_HP, SEVERITY, actionsOf, miscOf, tierOf, travelOf, type Row } from './screenRules'
 import { useDelayedEffect } from '../../../hooks/useDelayedEffect'
+import { readString, writeString } from '../../../lib/storage'
 
 const EDITION_KEY = 'vantage-screen-edition'
 
@@ -343,7 +344,7 @@ function useCatalog(): NamegenCatalog | null {
 
 function Names() {
   const catalog = useCatalog()
-  const [genId, setGenId] = useState<string | null>(() => localStorage.getItem(GEN_KEY))
+  const [genId, setGenId] = useState<string | null>(() => readString(GEN_KEY))
   const [q, setQ] = useState('')
   const [found, setFound] = useState<string[] | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
@@ -372,7 +373,7 @@ function Names() {
 
   const pick = (id: string) => {
     setGenId(id)
-    localStorage.setItem(GEN_KEY, id)
+    writeString(GEN_KEY, id)
     setQ('')
   }
   const copy = (text: string) => {
@@ -444,10 +445,10 @@ function Leaf({ title, children }: { title: string; children: ReactNode }) {
 export function ScreenPanel({ onClose }: { onClose: () => void }) {
   const { data } = useRoom()
   const inCombat = !!data?.combat && data.combat.status !== 'ended'
-  const [edition, setEdition] = useState<Edition>(() => (localStorage.getItem(EDITION_KEY) === '2014' ? '2014' : '2024'))
+  const [edition, setEdition] = useState<Edition>(() => (readString(EDITION_KEY) === '2014' ? '2014' : '2024'))
   const pick = (e: Edition) => {
     setEdition(e)
-    localStorage.setItem(EDITION_KEY, e)
+    writeString(EDITION_KEY, e)
   }
   return (
     <Panel

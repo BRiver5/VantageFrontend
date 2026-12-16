@@ -12,6 +12,7 @@
  * У действий с `loose` лишние модификаторы не мешают — так вели себя
  * обработчики, написанные до реестра (Escape закрывал окно и с зажатым Shift).
  */
+import { readJson, removeKey, writeJson } from '../lib/storage'
 
 export type KeyCategory = 'general' | 'text' | 'create' | 'kb' | 'scene-editor' | 'map-ruler' | 'map-tokens'
 
@@ -241,16 +242,9 @@ type Overrides = Partial<Record<ActionId, string[]>>
 let overrides: Overrides | null = null
 
 function readStorage(): Overrides {
-  let raw: string | null = null
+  const data = readJson(STORAGE_KEY)
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {}
   try {
-    raw = localStorage.getItem(STORAGE_KEY)
-  } catch {
-    return {}
-  }
-  if (!raw) return {}
-  try {
-    const data: unknown = JSON.parse(raw)
-    if (!data || typeof data !== 'object' || Array.isArray(data)) return {}
     const out: Overrides = {}
     for (const [id, list] of Object.entries(data)) {
       if (!BY_ID.has(id) || !Array.isArray(list)) continue
@@ -266,12 +260,9 @@ function readStorage(): Overrides {
 }
 
 function writeStorage(o: Overrides) {
-  try {
-    if (Object.keys(o).length) localStorage.setItem(STORAGE_KEY, JSON.stringify(o))
-    else localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // приватный режим или запрет хранилища: переназначения живут до перезагрузки
-  }
+  // без хранилища переназначения живут до перезагрузки
+  if (Object.keys(o).length) writeJson(STORAGE_KEY, o)
+  else removeKey(STORAGE_KEY)
 }
 
 const current = (): Overrides => (overrides ??= readStorage())

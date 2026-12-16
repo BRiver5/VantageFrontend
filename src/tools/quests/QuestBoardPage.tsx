@@ -19,6 +19,7 @@ import { DifficultyBar, FightCard, PersonCard, PlaceCard, RewardCards, ratingOf 
 import { PuzzleCard, Handout } from './Puzzle'
 import { ClueList, InvestigationSection } from './Investigation'
 import { clampInt } from '../../lib/math'
+import { readString, writeString, readJson } from '../../lib/storage'
 
 const HUB = '/tools/quests'
 const PARTY_KEY = 'vantage.quests.party'
@@ -29,28 +30,16 @@ const NONE = 'none'
 type Theme = { id: string; label: string; description: string }
 
 function readParty(): { level: number; size: number } {
-  try {
-    const raw = JSON.parse(localStorage.getItem(PARTY_KEY) ?? 'null') as { level?: number; size?: number } | null
-    return { level: clampInt(raw?.level ?? 3, 1, 20), size: clampInt(raw?.size ?? 4, 1, 8) }
-  } catch {
-    return { level: 3, size: 4 }
-  }
+  const raw = readJson(PARTY_KEY) as { level?: number; size?: number } | null
+  return { level: clampInt(raw?.level ?? 3, 1, 20), size: clampInt(raw?.size ?? 4, 1, 8) }
 }
 
 function readTheme(): string {
-  try {
-    return localStorage.getItem(THEME_KEY) || RANDOM
-  } catch {
-    return RANDOM
-  }
+  return readString(THEME_KEY) || RANDOM
 }
 
 function remember(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value)
-  } catch {
-    // без хранилища — просто не запомним
-  }
+  writeString(key, value)
 }
 
 function useThemes(): Theme[] {

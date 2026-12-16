@@ -58,6 +58,7 @@ import { otherEditionOf, preferredEditionFirst, withRecordEdition } from '../edi
 import { useEdition } from '../editions/useEdition'
 import { classCard, raceCard, featCard, backgroundCard, spellCard, creatureCard, equipmentCard, terminCard, itemCard } from './catalog/cards/renderers'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { readString, writeString } from '../lib/storage'
 
 /** Поле названия записи раздела — для локального совпадения умного поиска */
 const NAME_FIELD: Record<string, string> = {
@@ -139,11 +140,11 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
   // вид списка: карточки или таблица — запоминаем по разделу
   const viewKey = `catalog-view:${cfg.resource}`
   const [view, setViewState] = useState<CatalogView>(() =>
-    cfg.table && localStorage.getItem(viewKey) === 'table' ? 'table' : 'cards',
+    cfg.table && readString(viewKey) === 'table' ? 'table' : 'cards',
   )
   const setView = (v: CatalogView) => {
     setViewState(v)
-    localStorage.setItem(viewKey, v)
+    writeString(viewKey, v)
   }
   const asTable = !!cfg.table && view === 'table'
   // редакция раздела: своя или общая; смена — перезапрос с первого листа

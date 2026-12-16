@@ -4,6 +4,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { pickId, type Pick } from './pick'
+import { writeJson, readJson } from '../lib/storage'
 
 const RECENT_KEY = 'vantage.se.recentAssets'
 const FAV_KEY = 'vantage.se.favAssets'
@@ -11,12 +12,8 @@ const RECENT_MAX = 30
 const FAV_MAX = 200
 
 function read(key: string): Pick[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(key) ?? '[]') as Pick[]
-    return Array.isArray(v) ? v.filter((p) => p && (p.from === 'biome' || p.from === 'library') && p.asset) : []
-  } catch {
-    return []
-  }
+  const v = readJson(key) as Pick[] | null
+  return Array.isArray(v) ? v.filter((p) => p && (p.from === 'biome' || p.from === 'library') && p.asset) : []
 }
 
 let recent: Pick[] | null = null
@@ -24,11 +21,7 @@ let favs: Pick[] | null = null
 const subs = new Set<() => void>()
 
 function write(key: string, list: Pick[]) {
-  try {
-    localStorage.setItem(key, JSON.stringify(list))
-  } catch {
-    /* хранилище недоступно — живут до перезагрузки */
-  }
+  writeJson(key, list)
   for (const f of subs) f()
 }
 

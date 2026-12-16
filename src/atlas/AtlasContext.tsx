@@ -9,6 +9,7 @@ import { useSearchParams } from 'react-router-dom'
 import { DALE_RECKONING, FR_WIKI, formatDR, getAtlasMap, getLoreIndex, getTimeline } from '../api/atlas'
 import type { AtlasMap, AtlasTimeline, AtlasWorld, LoreSection } from '../api/atlas'
 import { makeResolver, type LinkResolver, type LinkTarget } from './links'
+import { readString, writeString } from '../lib/storage'
 
 export type WorldTab = 'overview' | 'library' | 'lore' | 'graph' | 'map' | 'timeline'
 export type AtlasLang = 'ru' | 'en'
@@ -70,9 +71,9 @@ export function AtlasProvider({ world, children }: { world: AtlasWorld; children
   const [timeline, setTimeline] = useState<AtlasTimeline | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { set } = useWorldParams()
-  const [lang, setLangState] = useState<AtlasLang>(() => (localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'ru'))
+  const [lang, setLangState] = useState<AtlasLang>(() => (readString(LANG_KEY) === 'en' ? 'en' : 'ru'))
   const setLang = useCallback((next: AtlasLang) => {
-    localStorage.setItem(LANG_KEY, next)
+    writeString(LANG_KEY, next)
     setLangState(next)
   }, [])
   const pick = useCallback(<T,>(ru: T | null | undefined, en: T): T => (lang === 'ru' && ru ? ru : en), [lang])

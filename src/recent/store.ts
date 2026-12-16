@@ -5,6 +5,7 @@
  */
 import { useEffect, useSyncExternalStore } from 'react'
 import { splitTitle } from '../api/text'
+import { readJson, removeKey, writeJson } from '../lib/storage'
 
 export type RecentEntry = { kind: string; ref_id: string; title: string; subtitle: string; image: string | null; opened_at: string }
 export type RecentTarget = { kind: string; id: string; title: string; subtitle?: string; image?: string | null }
@@ -15,22 +16,13 @@ const KEY = 'vantage.recent.v1'
 const plainImage = (src: string | null | undefined) => (src && /^(https?:)?\//.test(src) ? src : null)
 
 function read(): RecentEntry[] {
-  try {
-    const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY)
-    const list = raw ? (JSON.parse(raw) as RecentEntry[]) : []
-    return Array.isArray(list) ? list.filter((r) => r && typeof r.kind === 'string' && typeof r.ref_id === 'string').slice(0, MAX_RECENT) : []
-  } catch {
-    return []
-  }
+  const list = readJson(KEY) as RecentEntry[] | null
+  return Array.isArray(list) ? list.filter((r) => r && typeof r.kind === 'string' && typeof r.ref_id === 'string').slice(0, MAX_RECENT) : []
 }
 
 function write(list: RecentEntry[]) {
-  try {
-    if (list.length) localStorage.setItem(KEY, JSON.stringify(list))
-    else localStorage.removeItem(KEY)
-  } catch {
-    /* переполнено / приватный режим */
-  }
+  if (list.length) writeJson(KEY, list)
+  else removeKey(KEY)
 }
 
 let items: RecentEntry[] = read()

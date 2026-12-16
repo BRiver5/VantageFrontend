@@ -3,6 +3,7 @@ import { request } from '../../api/http'
 import type { CharacterVisibility } from '../../types/auth'
 import { sanitizeDesign } from './sanitize'
 import type { DiceDesign } from './types'
+import { writeJson, readJson } from '../../lib/storage'
 
 /** Кто видит набор — как у героев: только вы (кроме активного: его видят в комнате), по ссылке, ещё и в профиле */
 export type DesignVisibility = CharacterVisibility
@@ -124,9 +125,8 @@ export interface Draft {
 
 export function loadDraft(): Draft | null {
   try {
-    const raw = localStorage.getItem(DRAFT)
-    if (!raw) return null
-    const d = JSON.parse(raw) as { id?: string | null; design?: unknown }
+    const d = readJson(DRAFT) as { id?: string | null; design?: unknown } | null
+    if (!d) return null
     return { id: d.id ?? null, design: sanitizeDesign(d.design) }
   } catch {
     return null
@@ -134,9 +134,5 @@ export function loadDraft(): Draft | null {
 }
 
 export function saveDraft(d: Draft) {
-  try {
-    localStorage.setItem(DRAFT, JSON.stringify(d))
-  } catch {
-    /* переполнено или приватный режим */
-  }
+  writeJson(DRAFT, d)
 }

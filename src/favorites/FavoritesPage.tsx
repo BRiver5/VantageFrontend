@@ -14,15 +14,11 @@ import { Crumbs, FolderRows, FolderTree, NewFolder } from './FolderTree'
 import { FavoriteStar } from './FavoriteStar'
 import { favoriteKind } from './kinds'
 import { moveCollection, patchCollection, removeCollection, toggleInCollection, useFavorites, type Favorite, type FavoriteCollection } from './store'
+import { writeJson, readStringList } from '../lib/storage'
 
 const OPEN_KEY = 'vantage.favorites.open'
 function readOpen(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(OPEN_KEY) ?? '[]') as unknown
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
-  } catch {
-    return []
-  }
+  return readStringList(OPEN_KEY)
 }
 
 const countLabel = (n: number) => `${n} ${plural(n, ['запись', 'записи', 'записей'])}`
@@ -46,11 +42,7 @@ export default function FavoritesPage() {
   const toggleOpen = (id: string) => {
     const next = openSet.has(id) ? [...openSet].filter((x) => x !== id) : [...openSet, id]
     setOpened(next)
-    try {
-      localStorage.setItem(OPEN_KEY, JSON.stringify(next))
-    } catch {
-      /* приватный режим */
-    }
+    writeJson(OPEN_KEY, next)
   }
 
   const go = (c: string | null, k: string | null) => {

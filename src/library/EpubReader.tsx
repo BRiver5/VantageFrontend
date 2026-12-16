@@ -28,6 +28,7 @@ import {
   type ReaderTheme,
 } from './novelProgress'
 import { novelPath } from './LibraryHub'
+import { writeString, readString } from '../lib/storage'
 
 type Flow = 'paginated' | 'scrolled-doc'
 
@@ -91,7 +92,7 @@ export default function EpubReader() {
   const [toc, setToc] = useState<TocRow[]>([])
   const [panel, setPanel] = useState(false)
   const [prefs, setPrefs] = useState<NovelReaderPrefs>(loadReaderPrefs)
-  const [flow, setFlow] = useState<Flow>(() => (localStorage.getItem(FLOW_KEY) === 'scrolled-doc' ? 'scrolled-doc' : 'paginated'))
+  const [flow, setFlow] = useState<Flow>(() => (readString(FLOW_KEY) === 'scrolled-doc' ? 'scrolled-doc' : 'paginated'))
   const [locReady, setLocReady] = useState(false)
   const [where, setWhere] = useState<{ cfi: string; share: number | null; chapter: string; href: string; atStart: boolean; atEnd: boolean } | null>(null)
   const [scrub, setScrub] = useState<number | null>(null)
@@ -310,11 +311,7 @@ export default function EpubReader() {
 
   const changeFlow = (f: Flow) => {
     setFlow(f)
-    try {
-      localStorage.setItem(FLOW_KEY, f)
-    } catch {
-      /* не страшно */
-    }
+    writeString(FLOW_KEY, f)
     const r = rendRef.current
     if (!r) return
     const cfi = where?.cfi

@@ -3,6 +3,7 @@
  * колонкам, скрытые блоки и правки текста. Хранится в localStorage на героя —
  * печать по ссылке ничего не пишет на сервер.
  */
+import { readJson, removeKey, writeJson } from '../lib/storage'
 
 export type BlockId = 'abilities' | 'passive' | 'profs' | 'combat' | 'attacks' | 'equipment' | 'persona' | 'looks' | 'features'
 
@@ -157,7 +158,7 @@ const storageKey = (id: string) => `vantage.print.v1.${id}`
 
 export function loadPrefs(id: string): PrintPrefs {
   try {
-    const raw = JSON.parse(localStorage.getItem(storageKey(id)) ?? 'null') as Partial<PrintPrefs> | null
+    const raw = readJson(storageKey(id)) as Partial<PrintPrefs> | null
     const edits: PrintEdits = {}
     for (const [k, v] of Object.entries(raw?.edits ?? {})) {
       if (v && typeof v.from === 'string' && typeof v.to === 'string') edits[k] = v
@@ -174,12 +175,8 @@ export function loadPrefs(id: string): PrintPrefs {
 }
 
 export function savePrefs(id: string, prefs: PrintPrefs): void {
-  try {
-    if (isDefaultPrefs(prefs)) localStorage.removeItem(storageKey(id))
-    else localStorage.setItem(storageKey(id), JSON.stringify(prefs))
-  } catch {
-    /* переполненное хранилище — правки просто не запомнятся */
-  }
+  if (isDefaultPrefs(prefs)) removeKey(storageKey(id))
+  else writeJson(storageKey(id), prefs)
 }
 
 /* ---------- перенос на следующую страницу ---------- */

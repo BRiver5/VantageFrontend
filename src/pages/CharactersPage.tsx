@@ -58,6 +58,7 @@ import {
   sanitizeFolderFilter,
   type FolderFilter,
 } from '../characters/heroFolders'
+import { writeJson } from '../lib/storage'
 
 type SortKey = 'custom' | 'name' | 'level-desc' | 'level-asc' | 'new' | 'updated'
 const SORT_KEY = 'vantage-heroes-sort'
@@ -81,11 +82,7 @@ function readPref<T>(key: string, fallback: T): T {
   }
 }
 function savePref(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value))
-  } catch {
-    /* приватный режим */
-  }
+  writeJson(key, value)
 }
 
 /** Сколько мест в «лобби» минимум: герои в центре, свободные слоты по бокам */

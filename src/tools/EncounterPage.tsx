@@ -23,6 +23,7 @@ import { attackAvg, heroSnapshot, heroUnit, monsterUnit, simulate, typicalHero, 
 import { seededRandom } from '../lib/random'
 import { clampInt } from '../lib/math'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { writeJson, readJson } from '../lib/storage'
 
 const STORAGE_KEY = 'vantage.encounter.v1'
 const MAX_COUNT = 99
@@ -65,7 +66,7 @@ const known = <T,>(x: T | null): x is T => x !== null
 
 function load(): { members: Member[]; monsters: MonsterEntry[]; spend: Spend } {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<Saved> | null
+    const raw = readJson(STORAGE_KEY) as Partial<Saved> | null
     if (!raw || typeof raw !== 'object') return { members: defaultMembers(), monsters: [], spend: 'half' }
     const members = Array.isArray(raw.members)
       ? raw.members.map((m) => (m?.kind === 'hero' ? asHero(m.hero) : m?.kind === 'group' ? asGroup(m) : null)).filter(known)
@@ -104,11 +105,7 @@ export default function EncounterPage() {
   const [sent, setSent] = useState<number | null>(null)
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ members, monsters, spend } satisfies Saved))
-    } catch {
-      // переполненное или запрещённое хранилище — просто без сохранения
-    }
+    writeJson(STORAGE_KEY, { members, monsters, spend } satisfies Saved)
   }, [members, monsters, spend])
 
   const heroes = useMemo(() => members.flatMap((m) => (m.kind === 'hero' ? [m.hero] : [])), [members])

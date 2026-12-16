@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { BookmarkCheck, BookmarkPlus, History, Pin, Sparkles, X } from 'lucide-react'
 import { generateNames, type GenderChoice, type Generated, type LengthChoice } from '../../api/namegen'
 import { useDelayedEffect } from '../../hooks/useDelayedEffect'
+import { readString, writeJson, readJson, removeKey, writeString } from '../../lib/storage'
 
 /** Сколько вариантов за бросок: десять — помещаются на экран без прокрутки */
 export const BATCH_SIZE = 10
@@ -125,12 +126,8 @@ const SAVED_KEY = 'vantage.generators.saved'
 const SAVED_MAX = 300
 
 function readSaved(): SavedName[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(SAVED_KEY) ?? '[]') as unknown
-    return Array.isArray(v) ? v.filter((x): x is SavedName => !!x && typeof x.text === 'string' && typeof x.gen === 'string') : []
-  } catch {
-    return []
-  }
+  const v = readJson(SAVED_KEY)
+  return Array.isArray(v) ? v.filter((x): x is SavedName => !!x && typeof x.text === 'string' && typeof x.gen === 'string') : []
 }
 
 let saved: SavedName[] = typeof localStorage === 'undefined' ? [] : readSaved()
@@ -138,11 +135,7 @@ const savedListeners = new Set<() => void>()
 
 function setSaved(next: SavedName[]) {
   saved = next.slice(0, SAVED_MAX)
-  try {
-    localStorage.setItem(SAVED_KEY, JSON.stringify(saved))
-  } catch {
-    // без хранилища — список живёт до перезагрузки
-  }
+  writeJson(SAVED_KEY, saved)
   savedListeners.forEach((l) => l())
 }
 
@@ -193,20 +186,12 @@ const LATIN_KEY = 'vtt.namegen.latin'
 
 /** Латиница запоминается: кто пишет имена латиницей, хочет её во всех генераторах */
 function readLatin(): boolean {
-  try {
-    return localStorage.getItem(LATIN_KEY) === '1'
-  } catch {
-    return false
-  }
+  return readString(LATIN_KEY) === '1'
 }
 
 function writeLatin(on: boolean) {
-  try {
-    if (on) localStorage.setItem(LATIN_KEY, '1')
-    else localStorage.removeItem(LATIN_KEY)
-  } catch {
-    /* приватный режим — просто не запомним */
-  }
+  if (on) writeString(LATIN_KEY, '1')
+  else removeKey(LATIN_KEY)
 }
 
 export interface NameBatch {

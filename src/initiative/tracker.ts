@@ -3,6 +3,7 @@
  * раунда и id того, чей сейчас ход. Всё неизменяемое: каждая функция
  * возвращает новый бой.
  */
+import { writeJson, readJson } from '../lib/storage'
 
 export type Side = 'hero' | 'monster'
 
@@ -239,21 +240,11 @@ export function parseInit(text: string): number | null {
 const KEY = 'vantage.initiative.v1'
 
 export function loadEncounter(): Encounter {
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return EMPTY_ENCOUNTER
-    const e = JSON.parse(raw) as Encounter
-    if (!Array.isArray(e?.list)) return EMPTY_ENCOUNTER
-    return { list: e.list, round: Number(e.round) || 0, turn: typeof e.turn === 'string' ? e.turn : null }
-  } catch {
-    return EMPTY_ENCOUNTER
-  }
+  const e = readJson(KEY) as Encounter | null
+  if (!Array.isArray(e?.list)) return EMPTY_ENCOUNTER
+  return { list: e.list, round: Number(e.round) || 0, turn: typeof e.turn === 'string' ? e.turn : null }
 }
 
 export function saveEncounter(e: Encounter): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(e))
-  } catch {
-    /* приватный режим / переполнено — трекер просто не переживёт перезагрузку */
-  }
+  writeJson(KEY, e)
 }

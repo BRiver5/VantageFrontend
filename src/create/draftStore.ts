@@ -4,6 +4,7 @@
  * Любая ошибка хранилища (приватный режим, переполнение) — просто без сохранения.
  */
 import type { CharacterDraft } from './draft'
+import { removeKey, writeJson, readJson } from '../lib/storage'
 
 const KEY = 'vantage.create.draft.v1'
 
@@ -14,15 +15,9 @@ export interface SavedWizard {
 }
 
 export function loadWizard(): SavedWizard | null {
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return null
-    const v = JSON.parse(raw) as Partial<SavedWizard>
-    if (!v || typeof v !== 'object' || !v.draft || typeof v.draft !== 'object') return null
-    return { draft: v.draft, stepIdx: Number(v.stepIdx) || 0, maxVisited: Number(v.maxVisited) || 0 }
-  } catch {
-    return null
-  }
+  const v = readJson(KEY) as Partial<SavedWizard> | null
+  if (!v || typeof v !== 'object' || !v.draft || typeof v.draft !== 'object') return null
+  return { draft: v.draft, stepIdx: Number(v.stepIdx) || 0, maxVisited: Number(v.maxVisited) || 0 }
 }
 
 export function saveWizard(state: SavedWizard): void {
@@ -30,18 +25,10 @@ export function saveWizard(state: SavedWizard): void {
     localStorage.setItem(KEY, JSON.stringify(state))
   } catch {
     // не влезло (картинка-портрет в data:) — сохраняем без неё
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ ...state, draft: { ...state.draft, avatarUrl: '' } }))
-    } catch {
-      /* без сохранения */
-    }
+    writeJson(KEY, { ...state, draft: { ...state.draft, avatarUrl: '' } })
   }
 }
 
 export function clearWizard(): void {
-  try {
-    localStorage.removeItem(KEY)
-  } catch {
-    /* ignore */
-  }
+  removeKey(KEY)
 }

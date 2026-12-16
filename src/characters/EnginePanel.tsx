@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { Sparkles, X, Zap } from 'lucide-react'
 import type { Sheet, SheetAction, SheetEffect } from '../types/character'
 import { Corners } from '../ornaments'
+import { readString, writeString } from '../lib/storage'
 
 /** Что видит панель и что она умеет; без canPlay — лист только для просмотра */
 export interface EngineView {
@@ -120,11 +121,7 @@ const FILTER_KEY = 'vantage-actions-filter'
 const COLLAPSED = 12
 
 function savedFilter(): string {
-  try {
-    return localStorage.getItem(FILTER_KEY) ?? 'all'
-  } catch {
-    return 'all'
-  }
+  return readString(FILTER_KEY) ?? 'all'
 }
 
 export function EnginePanel({ engine, showAll = false }: { engine: EngineView; showAll?: boolean }) {
@@ -134,11 +131,7 @@ export function EnginePanel({ engine, showAll = false }: { engine: EngineView; s
   const setFilter = (f: string) => {
     setFilterState(f)
     setExpanded(false)
-    try {
-      localStorage.setItem(FILTER_KEY, f)
-    } catch {
-      /* фильтр — удобство, не обязателен */
-    }
+    writeString(FILTER_KEY, f)
   }
 
   const states = activeStates(sheet, engine.labels)

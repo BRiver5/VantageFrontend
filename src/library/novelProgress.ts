@@ -1,4 +1,5 @@
 /** Где читатель остановился в романе библиотеки. Хранится в localStorage этого браузера. */
+import { readString, writeJson, readJson } from '../lib/storage'
 
 export interface NovelPosition {
   /** EPUB CFI начала страницы */
@@ -13,32 +14,19 @@ export interface NovelPosition {
 const key = (world: string, id: string) => `vantage.novel.pos.${world}.${id}`
 
 export function loadNovelPosition(world: string, id: string): NovelPosition | null {
-  try {
-    const raw = localStorage.getItem(key(world, id))
-    const pos = raw ? (JSON.parse(raw) as NovelPosition) : null
-    return pos?.cfi ? pos : null
-  } catch {
-    return null
-  }
+  const pos = readJson(key(world, id)) as NovelPosition | null
+  return pos?.cfi ? pos : null
 }
 
 export function saveNovelPosition(world: string, id: string, pos: Omit<NovelPosition, 'at'>): void {
-  try {
-    localStorage.setItem(key(world, id), JSON.stringify({ ...pos, at: Date.now() }))
-  } catch {
-    /* приватный режим: просто не запоминаем */
-  }
+  writeJson(key(world, id), { ...pos, at: Date.now() })
 }
 
 /** Разметка страниц книги (epub.js locations): считается секунды, поэтому храним. */
 const locKey = (world: string, id: string, version: string) => `vantage.novel.loc.${world}.${id}.${version}`
 
 export function loadLocations(world: string, id: string, version: string): string | null {
-  try {
-    return localStorage.getItem(locKey(world, id, version))
-  } catch {
-    return null
-  }
+  return readString(locKey(world, id, version))
 }
 
 export function saveLocations(world: string, id: string, version: string, json: string): void {
@@ -64,21 +52,13 @@ export interface NovelReaderPrefs {
 const PREFS_KEY = 'vantage.novel.prefs'
 
 export function loadReaderPrefs(): NovelReaderPrefs {
-  try {
-    const p = JSON.parse(localStorage.getItem(PREFS_KEY) ?? 'null') as Partial<NovelReaderPrefs> | null
-    return {
-      theme: p?.theme === 'night' || p?.theme === 'sepia' ? p.theme : 'parchment',
-      font: typeof p?.font === 'number' && p.font >= 70 && p.font <= 200 ? p.font : 110,
-    }
-  } catch {
-    return { theme: 'parchment', font: 110 }
+  const p = readJson(PREFS_KEY) as Partial<NovelReaderPrefs> | null
+  return {
+    theme: p?.theme === 'night' || p?.theme === 'sepia' ? p.theme : 'parchment',
+    font: typeof p?.font === 'number' && p.font >= 70 && p.font <= 200 ? p.font : 110,
   }
 }
 
 export function saveReaderPrefs(prefs: NovelReaderPrefs): void {
-  try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs))
-  } catch {
-    /* не страшно */
-  }
+  writeJson(PREFS_KEY, prefs)
 }

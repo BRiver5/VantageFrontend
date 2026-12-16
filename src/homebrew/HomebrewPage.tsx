@@ -38,6 +38,7 @@ import { PublishDialog } from './publish'
 import { Workbench } from './Workbench'
 import { useDismiss } from '../input/useDismiss'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { writeString, readString } from '../lib/storage'
 
 export type { CardActions } from './browse'
 
@@ -271,13 +272,8 @@ const mineScope = (s: Scope) => s === 'mine'
 /* ---------- шапка: «Лента» и раздел с шевроном ---------- */
 
 function storedSection(): HomebrewKind {
-  try {
-    const v = localStorage.getItem(LAST_SECTION)
-    if (v && KIND_IDS.has(v)) return v as HomebrewKind
-  } catch {
-    /* хранилище недоступно */
-  }
-  return 'book'
+  const v = readString(LAST_SECTION)
+  return v && KIND_IDS.has(v) ? (v as HomebrewKind) : 'book'
 }
 
 function SectionSwitch({ section, onPick }: { section: SectionId; onPick: (s: SectionId) => void }) {
@@ -285,11 +281,7 @@ function SectionSwitch({ section, onPick }: { section: SectionId; onPick: (s: Se
   useEffect(() => {
     if (section === 'feed') return
     setLast(section)
-    try {
-      localStorage.setItem(LAST_SECTION, section)
-    } catch {
-      /* не запомнили — не беда */
-    }
+    writeString(LAST_SECTION, section)
   }, [section])
   const cur = section === 'feed' ? last : section
   return (

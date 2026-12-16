@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { AtlasGraph, GraphNode } from '../api/atlas'
 import { hashString } from '../lib/random'
 import { screenDpr } from '../lib/canvas'
+import { readString, writeString } from '../lib/storage'
 
 interface Body {
   node: GraphNode
@@ -611,19 +612,11 @@ export default function AtlasNetwork({ graph, selected, colorOf, label, onPick }
     s.target = frame(s.bodies, r.width, r.height)
   }
   const [hideMinor, setHideMinor] = useState(() => {
-    try {
-      return localStorage.getItem('atlas-net-hide-minor') === '1'
-    } catch {
-      return false
-    }
+    return readString('atlas-net-hide-minor') === '1'
   })
   useEffect(() => {
     state.current.hideMinor = hideMinor
-    try {
-      localStorage.setItem('atlas-net-hide-minor', hideMinor ? '1' : '0')
-    } catch {
-      /* приватный режим — просто не запоминаем */
-    }
+    writeString('atlas-net-hide-minor', hideMinor ? '1' : '0')
   }, [hideMinor])
 
   const shake = () => {

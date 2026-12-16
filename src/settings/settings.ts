@@ -16,6 +16,7 @@
 import { useSyncExternalStore } from 'react'
 import { DEFAULT_EDITION, isEdition, pruneSectionEditions, sanitizeSectionEditions, type Edition, type SectionEditions } from '../editions/edition'
 import { clamp } from '../lib/math'
+import { readJson, readString, writeJson } from '../lib/storage'
 
 /* ---------- устройство ---------- */
 
@@ -155,58 +156,33 @@ export function sanitizeUser(raw: unknown): UserSettings {
   }
 }
 
-function getItem(key: string): string | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-function setItem(key: string, value: string): void {
-  try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(key, value)
-  } catch {
-    // хранилище недоступно: настройка живёт до перезагрузки
-  }
-}
-
-function parse(raw: string | null): unknown {
-  if (!raw) return null
-  try {
-    return JSON.parse(raw)
-  } catch {
-    return null
-  }
-}
-
 /** Прежние ключи → настройки устройства (только то, что было записано) */
 function legacyDevice(): Partial<DeviceSettings> {
   const out: Partial<DeviceSettings> = {}
   for (const k of ['musicVolume', 'ambienceVolume', 'interfaceVolume'] as const) {
-    const raw = getItem(LEGACY_KEYS[k])
+    const raw = readString(LEGACY_KEYS[k])
     if (raw !== null && Number.isFinite(Number(raw)) && raw.trim() !== '') out[k] = Number(raw)
   }
-  const party = getItem(LEGACY_KEYS.partyHudOpen)
+  const party = readString(LEGACY_KEYS.partyHudOpen)
   if (party !== null) out.partyHudOpen = party !== '0'
   return out
 }
 
 function readDevice(): DeviceSettings {
-  const saved = parse(getItem(DEVICE_KEY))
+  const saved = readJson(DEVICE_KEY)
   return sanitizeDevice(saved ?? legacyDevice())
 }
 
 type UserCache = { values: UserSettings; dirty: (keyof UserSettings)[] }
 
 function readUser(): UserCache {
-  const saved = parse(getItem(USER_KEY)) as { values?: unknown; dirty?: unknown } | null
+  const saved = readJson(USER_KEY) as { values?: unknown; dirty?: unknown } | null
   if (saved && typeof saved === 'object') {
     const dirty = Array.isArray(saved.dirty) ? saved.dirty.filter((k): k is keyof UserSettings => (USER_KEYS as unknown[]).includes(k)) : []
     return { values: sanitizeUser(saved.values), dirty }
   }
   // прежний щадящий режим пингов — теперь «фоточувствительность» профиля
-  if (getItem(LEGACY_KEYS.pingCalm) === '1') return { values: { ...USER_DEFAULTS, photosensitive: true }, dirty: ['photosensitive'] }
+  if (readString(LEGACY_KEYS.pingCalm) === '1') return { values: { ...USER_DEFAULTS, photosensitive: true }, dirty: ['photosensitive'] }
   return { values: { ...USER_DEFAULTS }, dirty: [] }
 }
 
@@ -258,7 +234,7 @@ export const getUserSettings = (): UserSettings => usr().values
 export function setDeviceSettings(patch: Partial<DeviceSettings>): void {
   const next = sanitizeDevice({ ...dev(), ...patch })
   device = next
-  setItem(DEVICE_KEY, JSON.stringify(next))
+  writeJson(DEVICE_KEY, next)
   emit()
 }
 
@@ -274,7 +250,7 @@ let flushing: Promise<void> | null = null
 
 function writeUser(cache: UserCache) {
   user = cache
-  setItem(USER_KEY, JSON.stringify(cache))
+  writeJson(USER_KEY, cache)
 }
 
 export function setUserSettings(patch: Partial<UserSettings>): void {

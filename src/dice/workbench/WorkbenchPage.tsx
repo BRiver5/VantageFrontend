@@ -73,6 +73,7 @@ import {
   ownDesignParts,
 } from './state'
 import { useDelayedEffect } from '../../hooks/useDelayedEffect'
+import { writeString, readString } from '../../lib/storage'
 
 type Panel = 'tool' | 'patterns' | 'numbers' | 'body'
 
@@ -129,12 +130,8 @@ export default function WorkbenchPage() {
 
 const STAGE_KEY = 'vantage-dice-stage'
 const readStage = (): Stage => {
-  try {
-    const v = localStorage.getItem(STAGE_KEY)
-    return (STAGES as readonly string[]).includes(v ?? '') ? (v as Stage) : 'studio'
-  } catch {
-    return 'studio'
-  }
+  const v = readString(STAGE_KEY)
+  return (STAGES as readonly string[]).includes(v ?? '') ? (v as Stage) : 'studio'
 }
 
 function Workbench({ models: initialModels }: { models: Models }) {
@@ -162,11 +159,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
   const [autoRotate, setAutoRotate] = useState(true)
   const [stage, setStage] = useState<Stage>(readStage)
   useEffect(() => {
-    try {
-      localStorage.setItem(STAGE_KEY, stage)
-    } catch {
-      /* без хранилища — до перезагрузки */
-    }
+    writeString(STAGE_KEY, stage)
   }, [stage])
   // перенос оформления: на какие кубики (по умолчанию — на все остальные)
   const [copyTo, setCopyTo] = useState<DieKind[] | null>(null)

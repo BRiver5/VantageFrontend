@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Play, Shuffle, Volume2, VolumeX, Waves, X } from 'lucide-react'
 import type { AmbientLayer } from '../../types/rooms'
 import { AtmosphereEngine } from './atmosphere'
+import { readJson, writeJson } from '../../lib/storage'
 
 type FsSound = { key: string; id: number; kind: 'ambience' | 'sfx'; ru: string; category: string }
 type TtaSound = { key: string; file: string; ru: string }
@@ -18,12 +19,8 @@ type DemoState = { layers: AmbientLayer[]; seed: number; mix: string | null }
 
 const STORE = 'vantage.demo.sound.v1'
 const read = (): DemoState => {
-  try {
-    const s = JSON.parse(localStorage.getItem(STORE) ?? '') as DemoState
-    if (Array.isArray(s.layers)) return s
-  } catch {
-    /* нет состояния */
-  }
+  const s = readJson(STORE) as DemoState | null
+  if (s && Array.isArray(s.layers)) return s
   return { layers: [], seed: Math.floor(Math.random() * 2 ** 31) + 1, mix: null }
 }
 
@@ -65,7 +62,7 @@ export default function DemoSoundPage() {
   }, [manifest])
 
   const save = (next: DemoState) => {
-    localStorage.setItem(STORE, JSON.stringify(next))
+    writeJson(STORE, next)
     setState(next)
   }
   /** как merge_layers на сервере: тот же файл продолжает звучать с прежнего места */

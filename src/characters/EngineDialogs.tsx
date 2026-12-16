@@ -14,6 +14,7 @@ import { SheetModal } from './SheetModal'
 import { classSlugs, valuesOf, type Names } from './sheetView'
 import { useKeybinding } from '../input/useKeybinding'
 import { serverDate } from '../lib/time'
+import { readString, writeString } from '../lib/storage'
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Ошибка сервера')
 
@@ -240,11 +241,7 @@ export function JournalDrawer(props: JournalProps) {
 const PENDING_COLLAPSED_KEY = 'vantage.pending.collapsed'
 
 function readCollapsed(): boolean {
-  try {
-    return localStorage.getItem(PENDING_COLLAPSED_KEY) === '1'
-  } catch {
-    return false
-  }
+  return readString(PENDING_COLLAPSED_KEY) === '1'
 }
 
 /**
@@ -273,11 +270,7 @@ export function PendingBanner({
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const toggle = () =>
     setCollapsed((v) => {
-      try {
-        localStorage.setItem(PENDING_COLLAPSED_KEY, v ? '0' : '1')
-      } catch {
-        /* без хранилища — просто на эту сессию */
-      }
+      writeString(PENDING_COLLAPSED_KEY, v ? '0' : '1')
       return !v
     })
   const restore =

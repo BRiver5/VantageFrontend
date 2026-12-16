@@ -1,4 +1,5 @@
 /** Где остановился читатель и как он любит читать. Хранится в localStorage этого браузера. */
+import { writeJson, readJson } from '../lib/storage'
 
 export type ReaderMode = 'scroll' | 'page' | 'spread'
 
@@ -19,12 +20,7 @@ const LEGACY_POS_KEY = (bookId: string) => `vantage.reader.page.${bookId}`
 const MODE_KEY = 'vantage.reader.mode'
 
 function read<T>(key: string): T | null {
-  try {
-    const raw = localStorage.getItem(key)
-    return raw ? (JSON.parse(raw) as T) : null
-  } catch {
-    return null
-  }
+  return readJson(key) as T | null
 }
 
 export function loadPosition(bookId: string): ReadingPosition | null {
@@ -35,11 +31,7 @@ export function loadPosition(bookId: string): ReadingPosition | null {
 }
 
 export function savePosition(bookId: string, page: number, pages: number): void {
-  try {
-    localStorage.setItem(POS_KEY(bookId), JSON.stringify({ page, pages, at: Date.now() } satisfies ReadingPosition))
-  } catch {
-    /* приватный режим: просто не запоминаем */
-  }
+  writeJson(POS_KEY(bookId), { page, pages, at: Date.now() } satisfies ReadingPosition)
 }
 
 export function loadMode(): ReaderMode {
@@ -48,9 +40,5 @@ export function loadMode(): ReaderMode {
 }
 
 export function saveMode(mode: ReaderMode): void {
-  try {
-    localStorage.setItem(MODE_KEY, JSON.stringify(mode))
-  } catch {
-    /* не страшно */
-  }
+  writeJson(MODE_KEY, mode)
 }

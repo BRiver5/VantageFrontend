@@ -5,6 +5,7 @@
 import type { AmbientLayer } from '../../types/rooms'
 import type { MapAtmosphere } from '../../maps/types'
 import { listSoundMixes, playSfx, putAmbience, stopAmbience, type LayerInput, type SoundMix } from '../roomsApi'
+import { readString, writeString } from '../../lib/storage'
 
 type AnyLayer = AmbientLayer | SoundMix['layers'][number] | MapAtmosphere['layers'][number]
 
@@ -60,18 +61,10 @@ export const silence = (roomId: string) => stopAmbience(roomId, 4)
 /** «Приглушать фон на время эффекта» — выбор мастера на этом устройстве */
 const DUCK_KEY = 'vantage.sfx.duck.v1'
 export const duckPref = () => {
-  try {
-    return localStorage.getItem(DUCK_KEY) !== '0'
-  } catch {
-    return true
-  }
+  return readString(DUCK_KEY) !== '0'
 }
 export const setDuckPref = (v: boolean) => {
-  try {
-    localStorage.setItem(DUCK_KEY, v ? '1' : '0')
-  } catch {
-    /* без хранилища — по умолчанию */
-  }
+  writeString(DUCK_KEY, v ? '1' : '0')
 }
 
 export const playPad = (roomId: string, padId: string) => playSfx(roomId, { pad_id: padId, duck: duckPref() })
