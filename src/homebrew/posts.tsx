@@ -3,7 +3,7 @@
  * карточками) → фото и видео → прикреплённая запись → отметка и обсуждение. Тело поста — postBody.tsx,
  * поле нового поста и правка — PostComposer.tsx (редактор грузится отдельным куском).
  */
-import { Suspense, lazy, useEffect, useRef, useState, type ComponentProps } from 'react'
+import { Suspense, lazy, useRef, useState, type ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { Loader2, MessageCircle, MoreHorizontal, X } from 'lucide-react'
@@ -19,6 +19,7 @@ import { ago } from './browseText'
 import { PostBody, PostGallery, UrlCard } from './postBody'
 import { HeartToggle } from './publish'
 import { HexAva, RecordAtt } from './rows'
+import { useDismiss } from '../input/useDismiss'
 
 const fullDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
@@ -99,18 +100,7 @@ export function PostItem({
 function PostMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete?: () => void }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [open])
+  useDismiss(box, () => setOpen(false), { enabled: open })
   return (
     <span className="post-menu" ref={box}>
       <button type="button" className="post-act" aria-haspopup="menu" aria-expanded={open} aria-label="Действия" onClick={() => setOpen((v) => !v)}>

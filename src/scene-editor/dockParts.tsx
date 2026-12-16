@@ -3,9 +3,10 @@
  * Нижняя панель — одна на все инструменты, как полоса действий в BG2: частое — на виду, редкое — за шестерёнкой.
  */
 import { Settings2 } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode, type WheelEvent } from 'react'
+import { useRef, useState, type ReactNode, type WheelEvent } from 'react'
 import type { BiomeSet } from '../scene/biome'
 import { useTextureOptions, type TextureUse } from './TexturePicker'
+import { useDismiss } from '../input/useDismiss'
 
 /** колесо мыши крутит ленту вбок */
 export const wheelSideways = (e: WheelEvent<HTMLElement>) => {
@@ -28,12 +29,7 @@ export function DockSlider({ label, value, min, max, step = 1, onChange, show, t
 export function DockMore({ children, label = 'Ещё настройки' }: { children: ReactNode; label?: string }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
-    window.addEventListener('pointerdown', away, true)
-    return () => window.removeEventListener('pointerdown', away, true)
-  }, [open])
+  useDismiss(box, () => setOpen(false), { enabled: open, capture: true, escape: false })
   return (
     <div className="se-more" ref={box}>
       <button type="button" className={`se-bbtn is-icon${open ? ' is-on' : ''}`} aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen((v) => !v)}>

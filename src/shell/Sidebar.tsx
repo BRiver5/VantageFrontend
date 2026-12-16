@@ -20,6 +20,7 @@ import { useGlobalEdition } from '../editions/useEdition'
 import { EditionToggle } from '../ui/EditionToggle'
 import { BugReportHost, openBugReport } from '../bugs/BugReportDialog'
 import { userPath } from '../users/paths'
+import { useKeybinding } from '../input/useKeybinding'
 
 type NavItem = { to: string; label: string; icon: LucideIcon }
 
@@ -150,12 +151,10 @@ function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => 
   const { user, ready } = useAuth()
   const panel = useRef<HTMLDivElement>(null)
 
+  useKeybinding('dialog.close', onClose)
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
     panel.current?.querySelector<HTMLElement>('.site-menu-main a')?.focus()
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [])
 
   const utils: { label: string; icon: LucideIcon; onClick: () => void; tour?: string }[] = [
     { label: 'Настройки', icon: Settings, onClick: () => (onClose(), openSettings()), tour: 'sidebar-settings' },

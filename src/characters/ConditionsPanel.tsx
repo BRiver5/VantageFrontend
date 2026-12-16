@@ -1,8 +1,9 @@
-import { useEffect, useId, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useId, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Minus, Plus, TriangleAlert, X } from 'lucide-react'
 import { countLabel } from '../lib/plural'
 import { CONDITION_ORDER, conditionText, exhaustionText, type Edition } from '../rules/conditionInfo'
+import { useKeybinding } from '../input/useKeybinding'
 
 /** Состояния героя на листе: что наложено, сколько раундов осталось, уровень истощения */
 export interface StageConditions {
@@ -227,13 +228,7 @@ function ConditionsDrawer({ model, busy, onClose }: { model: StageConditions; bu
   const label = (code: string) => model.labels[code] ?? code
   const remindRounds = Math.max(0, Math.min(999, Math.floor(Number(remind) || 0))) || null
 
-  useEffect(() => {
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  useKeybinding('dialog.close', onClose)
 
   return createPortal(
     <div className="cw-cdrawer-layer" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>

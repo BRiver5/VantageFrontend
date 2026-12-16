@@ -10,6 +10,7 @@ import { Bug, CheckCircle2, ImagePlus, Send, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { useFocusTrap } from '../ui/focusTrap'
 import { MAX_SHOTS, sendBugReport } from './api'
+import { useKeybinding } from '../input/useKeybinding'
 
 const OPEN_EVENT = 'vantage-bug-report-open'
 const MAX_MB = 10
@@ -47,11 +48,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
   const previews = useMemo(() => shots.map((f) => URL.createObjectURL(f)), [shots])
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onClose()
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [busy, onClose])
+  useKeybinding('dialog.close', () => !busy && onClose())
 
   const addFiles = (files: Iterable<File>) => {
     const images = [...files].filter((f) => f.type.startsWith('image/'))

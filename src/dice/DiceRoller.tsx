@@ -21,6 +21,7 @@ import { DieImage } from './diceAssets'
 import { useAuth } from '../auth/AuthContext'
 import { useAppShell } from '../shell'
 import { useKeybinding } from '../input/useKeybinding'
+import { useDismiss } from '../input/useDismiss'
 
 type DicePool = Partial<Record<DieType, number>>
 type Phase = 'idle' | 'rolling' | 'reveal'
@@ -449,14 +450,7 @@ export default function DiceRoller() {
   }, [])
 
   // на телефоне меню закрывается нажатием мимо
-  useEffect(() => {
-    if (!menu || !touch) return
-    const onDown = (e: PointerEvent) => {
-      if (dockRef.current && !dockRef.current.contains(e.target as Node)) closeMenu()
-    }
-    document.addEventListener('pointerdown', onDown)
-    return () => document.removeEventListener('pointerdown', onDown)
-  }, [menu, touch, closeMenu])
+  useDismiss(dockRef, closeMenu, { enabled: !!menu && touch, escape: false })
 
   useKeybinding('dialog.close', () => closeMenu(), !!menu)
 

@@ -14,6 +14,7 @@ import { Img } from '../media'
 import { KIND_SHORT } from './kinds'
 import { FormatTools, LinkInput, MOD, PostEditorContent, insertCard, postMarkdown, usePostEditor } from './postEditor'
 import { HexAva, RecordAtt } from './rows'
+import { useDismiss } from '../input/useDismiss'
 
 const TEXT_MAX = 8000
 const MEDIA_MAX = 10
@@ -310,17 +311,7 @@ function CardPicker({ onPick, onClose }: { onPick: (url: string) => void; onClos
   const [failed, setFailed] = useState(false)
   const [at, setAt] = useState(0)
 
-  useEffect(() => {
-    const close = (e: Event) => {
-      if (e instanceof globalThis.KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) onClose()
-    }
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [onClose])
+  useDismiss(box, onClose)
 
   useEffect(() => {
     const query = q.trim()

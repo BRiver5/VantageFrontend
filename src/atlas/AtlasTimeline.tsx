@@ -10,6 +10,7 @@ import type { AtlasEra, AtlasEvent, AtlasTimeline as TimelineData, AtlasYear } f
 import { useAtlas, useWorldParams } from './AtlasContext'
 import { AtlasText, WikiSource } from './AtlasText'
 import { countLabel } from '../lib/plural'
+import { useDismiss } from '../input/useDismiss'
 
 const PAGE = 250
 
@@ -150,14 +151,7 @@ function TimelineView({ data }: { data: TimelineData }) {
 
   const [catsOpen, setCatsOpen] = useState(false)
   const catsRef = useRef<HTMLDivElement | null>(null)
-  useEffect(() => {
-    if (!catsOpen) return
-    const close = (e: MouseEvent) => {
-      if (catsRef.current && !catsRef.current.contains(e.target as Node)) setCatsOpen(false)
-    }
-    document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
-  }, [catsOpen])
+  useDismiss(catsRef, () => setCatsOpen(false), { enabled: catsOpen, on: 'mousedown', escape: false })
   const toggleCat = (key: string) =>
     set({ cat: (cats.includes(key) ? cats.filter((c) => c !== key) : [...cats, key]).join(',') || null }, true)
   const catOrder = Object.keys(data.categories)

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, Eye, EyeOff, Link2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { CharacterVisibility } from '../types/auth'
+import { useDismiss } from '../input/useDismiss'
 
 /** Кто видит лист: открытый глаз — все, цепочка — по ссылке, зачёркнутый глаз — только вы */
 export const VISIBILITY: Record<CharacterVisibility, { icon: LucideIcon; label: string }> = {
@@ -18,25 +19,17 @@ export function VisibilityPicker({ value, onChange }: { value: CharacterVisibili
   const cur = VISIBILITY[value] ?? VISIBILITY.private
   const Icon = cur.icon
 
+  useDismiss(
+    ref,
+    (why) => {
+      setOpen(false)
+      if (why === 'escape') ref.current?.querySelector<HTMLElement>('.cw-vis')?.focus()
+    },
+    { enabled: open },
+  )
+  // сразу фокус на выбранный пункт — дальше стрелками
   useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false)
-        ref.current?.querySelector<HTMLElement>('.cw-vis')?.focus()
-      }
-    }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    // сразу фокус на выбранный пункт — дальше стрелками
-    ref.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus()
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
+    if (open) ref.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus()
   }, [open])
 
   const onMenuKey = (e: React.KeyboardEvent) => {

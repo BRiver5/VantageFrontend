@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Check, SlidersHorizontal } from 'lucide-react'
 import type {
   BookMap,
 } from '../../api'
 import { type FilterGroup } from './config'
+import { useDismiss } from '../../input/useDismiss'
 
 /** Кнопка «Фильтры» с выпадающим меню. Одна на каталог и на подробный обзор. */
 export function FilterMenu<T>({
@@ -30,21 +31,7 @@ export function FilterMenu<T>({
   const ref = useRef<HTMLDivElement>(null)
 
   // закрывается по клику мимо и по Escape
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  useDismiss(ref, () => setOpen(false), { enabled: open, on: 'mousedown' })
 
   const count = Object.values(sel).reduce((n, v) => n + v.length, 0)
 

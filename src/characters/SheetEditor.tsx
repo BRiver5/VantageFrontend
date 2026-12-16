@@ -35,6 +35,7 @@ import { SkillsSection } from './sheet/editor/SkillsSection'
 import { DecisionsSection, type DecisionActions } from './sheet/editor/DecisionsSection'
 import { GrantsSection, type AbilityActions } from './sheet/editor/GrantsSection'
 import { ValuesSection } from './sheet/editor/ValuesSection'
+import { useKeybinding } from '../input/useKeybinding'
 
 /**
  * Поля, которые редактор не правит: их меняют движок и решения прямо во время правки
@@ -170,13 +171,7 @@ export function SheetEditor({
     if (!dirty || confirm('Закрыть без сохранения? Правки пропадут.')) onClose()
   }, [dirty, onClose])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('.eq-drawer-layer')) requestClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [requestClose])
+  useKeybinding('dialog.close', () => !document.querySelector('.eq-drawer-layer') && requestClose())
 
   const save = () => {
     onSave(patch, Object.keys(overrides).length ? overrides : undefined)

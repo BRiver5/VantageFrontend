@@ -1,9 +1,10 @@
 /** «Добавить в подборку»: маленькое меню у звёздочки и у карточек избранного */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, FolderPlus, Plus } from 'lucide-react'
 import { collectionsWith, createCollection, toggleInCollection, useFavorites, type FavoriteMeta } from './store'
+import { useDismiss } from '../input/useDismiss'
 
 export type PickerTarget = { kind: string; refId: string; meta: FavoriteMeta }
 
@@ -13,21 +14,7 @@ export function CollectionPicker({ target, compact = false }: { target: PickerTa
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLSpanElement>(null)
 
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  useDismiss(box, () => setOpen(false), { enabled: open })
 
   if (!account || !collectionsReady) return null
 

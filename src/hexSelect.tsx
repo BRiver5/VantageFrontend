@@ -5,6 +5,7 @@
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
+import { useDismiss } from './input/useDismiss'
 
 export interface HexOption {
   value: string
@@ -38,10 +39,9 @@ export function HexSelect({
   useEffect(() => {
     if (!open) return
     setHi(Math.max(0, options.findIndex((o) => o.value === value)))
-    const away = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false)
-    document.addEventListener('pointerdown', away)
-    return () => document.removeEventListener('pointerdown', away)
   }, [open, options, value])
+  // Escape обрабатывает сам список (onKeyDown)
+  useDismiss(root, () => setOpen(false), { enabled: open, escape: false })
   useEffect(() => {
     if (open) list.current?.querySelector<HTMLElement>(`[data-i="${hi}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [hi, open])

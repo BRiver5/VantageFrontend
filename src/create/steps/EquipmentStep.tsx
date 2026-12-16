@@ -4,7 +4,7 @@
  * живая сводка: КД с надетым доспехом, атаки и кошель.
  */
 import { applySmartSearch, useSmartRanks } from '../../search/sectionSearch'
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Backpack, Check, ChevronDown, Search, Shield, Swords } from 'lucide-react'
 import { realImage } from '../../api'
@@ -26,6 +26,7 @@ import {
 import { StepHeader, StepStatus } from './ui'
 import { Img } from '../../media'
 import { countLabel } from '../../lib/plural'
+import { useDismiss } from '../../input/useDismiss'
 
 const COIN_CURRENCY: Record<string, Currency> = {
   copper: 'cp',
@@ -145,30 +146,7 @@ function GearSelect({
   }, [open])
 
   // закрытие: клик мимо, Escape, прокрутка страницы (меню привязано к кнопке)
-  useEffect(() => {
-    if (!open) return
-    const inside = (t: EventTarget | null) =>
-      t instanceof Node && (popRef.current?.contains(t) || btnRef.current?.contains(t))
-    const onDown = (e: MouseEvent) => {
-      if (!inside(e.target)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    const onScroll = (e: Event) => {
-      if (!inside(e.target)) setOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    window.addEventListener('scroll', onScroll, true)
-    window.addEventListener('resize', onScroll)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-      window.removeEventListener('scroll', onScroll, true)
-      window.removeEventListener('resize', onScroll)
-    }
-  }, [open])
+  useDismiss([popRef, btnRef], () => setOpen(false), { enabled: open, on: 'mousedown', scroll: 'outside' })
 
   return (
     <>

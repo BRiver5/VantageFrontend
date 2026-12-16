@@ -19,6 +19,7 @@ import { heroVitals, HP_OP_LABEL, parseHpInput } from './hpInput'
 import { hudPermissions, subjectOf } from './permissions'
 import { targetStore } from './targets'
 import type { HudAnchor } from './useMapHud'
+import { useDismiss } from '../../input/useDismiss'
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
 const QUICK = CONDITIONS.filter((c) => c.key !== 'concentration')
@@ -68,15 +69,7 @@ export function TokenHud({ map, token, anchor, targeted, onClose, onOpenCard }: 
   }, [token.id])
 
   // клик мимо панели — закрыть (выбор состояния открыт поверх — не считается)
-  useEffect(() => {
-    const down = (e: PointerEvent) => {
-      const t = e.target as HTMLElement | null
-      if (panel.current?.contains(t) || t?.closest?.('.fx-layer')) return
-      onClose()
-    }
-    document.addEventListener('pointerdown', down, true)
-    return () => document.removeEventListener('pointerdown', down, true)
-  }, [onClose])
+  useDismiss((t) => !!panel.current?.contains(t) || !!(t as HTMLElement).closest?.('.fx-layer'), onClose, { capture: true, escape: false })
   useKeybinding('dialog.close', () => {
     if (!picker) onClose()
   })

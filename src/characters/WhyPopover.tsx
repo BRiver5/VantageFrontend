@@ -4,7 +4,7 @@
  * Открывается кликом по КД, скорости, хитам, мастерству, значению
  * характеристики; у бросаемых чисел — по значку «i» в углу.
  */
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   BookOpen,
@@ -21,6 +21,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import type { Contribution, SheetBase } from '../types/character'
 import { contributionsOf, type WhyRow } from './sheetView'
+import { useDismiss } from '../input/useDismiss'
 
 const KIND: Record<string, { icon: LucideIcon; label: string }> = {
   race: { icon: Sprout, label: 'раса' },
@@ -119,19 +120,7 @@ function Popover({
     }
   }, [anchor])
 
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node
-      if (!ref.current?.contains(t) && !anchor.contains(t)) onClose()
-    }
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [anchor, onClose])
+  useDismiss((t) => !!ref.current?.contains(t) || anchor.contains(t), onClose, { on: 'mousedown' })
 
   // основа — с сервера; у старого сервера — итог минус прибавки, если все вклады прибавки
   const total = typeof req.total === 'number' ? req.total : null

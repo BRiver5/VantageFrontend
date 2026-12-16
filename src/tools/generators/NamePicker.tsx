@@ -10,6 +10,7 @@ import { Corners } from '../../ornaments'
 import { useFocusTrap } from '../../ui/focusTrap'
 import { getNamegenCatalog, searchGenerators, type GeneratorMeta, type NamegenCatalog } from '../../api/namegen'
 import { BATCH_SIZE, CopiedNote, GENDERS, HotkeysNote, LatinCheck, NameFilters, NameRows, Seg, ShortNote, useNameRoll, useRollHotkeys } from './kit'
+import { useKeybinding } from '../../input/useKeybinding'
 
 /** Категории, где генераторы дают имена людей и народов */
 const NAME_CATEGORIES = ['races', 'real', 'characters']
@@ -97,15 +98,10 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [genId])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.stopPropagation()
-      onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  useKeybinding('dialog.close', (e) => {
+    e.stopPropagation()
+    onClose()
+  })
 
   const pick = (name: string) => {
     onPick(name)

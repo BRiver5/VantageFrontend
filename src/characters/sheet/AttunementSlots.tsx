@@ -11,6 +11,7 @@ import { Img } from '../../media'
 import type { CustomModifier, InventoryItemInstance } from '../../types/character'
 import { itemPreset } from '../itemPresets'
 import { BONUS_TARGETS } from './editor/BonusesSection'
+import { useDismiss } from '../../input/useDismiss'
 
 const TARGETS = BONUS_TARGETS.flatMap((g) => g.items)
 const targetLabel = (path: string) => TARGETS.find((t) => t.value === path)?.label ?? path
@@ -226,17 +227,7 @@ export function ItemBonuses({ bonuses, onChange }: { bonuses: CustomModifier[]; 
 
 function SlotPopover({ anchor, onClose, children }: { anchor: DOMRect; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const down = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && onClose()
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    const t = setTimeout(() => document.addEventListener('mousedown', down))
-    document.addEventListener('keydown', key)
-    return () => {
-      clearTimeout(t)
-      document.removeEventListener('mousedown', down)
-      document.removeEventListener('keydown', key)
-    }
-  }, [onClose])
+  useDismiss(ref, onClose, { on: 'mousedown', deferred: true })
   const width = Math.min(360, window.innerWidth - 24)
   const left = Math.max(12, Math.min(anchor.left + anchor.width / 2 - width / 2, window.innerWidth - width - 12))
   return createPortal(

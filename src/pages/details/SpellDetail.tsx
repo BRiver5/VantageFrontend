@@ -11,7 +11,7 @@ import {
   VenetianMask,
   X,
 } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Spell, SpellMechanics } from '../../api'
 import { SourceBadge } from '../catalog/shared'
@@ -24,6 +24,7 @@ import { SpellArea } from './SpellArea'
 import { showSpellArea } from './spellAreaGeometry'
 import { DAMAGE_TYPES } from '../../rules/codes'
 import { PriceMark } from '../../coins'
+import { useKeybinding } from '../../input/useKeybinding'
 
 const CONCENTRATION_HINT =
   'Концентрация: одновременно можно поддерживать только одно такое заклинание. ' +
@@ -193,11 +194,7 @@ function SideBlock({ title, action, children }: { title: string; action?: ReactN
 
 /** Крупный просмотр области: та же сцена, большая, её удобно крутить */
 function AreaViewer({ spell, cells, onClose }: { spell: Spell; cells: string | null; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  useKeybinding('dialog.close', onClose)
   return createPortal(
     <div className="area-viewer" role="dialog" aria-label={`Область: ${spell.spell_name}`}>
       <button type="button" className="area-viewer-scrim" aria-label="Закрыть" onClick={onClose} />

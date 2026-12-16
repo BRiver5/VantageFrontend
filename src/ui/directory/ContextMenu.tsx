@@ -4,6 +4,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useDismiss } from '../../input/useDismiss'
 
 export interface MenuEntry {
   id: string
@@ -32,16 +33,12 @@ export function DirMenu({ x, y, label, entries, swatches, onSwatch, onClose }: {
     el.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus()
   }, [x, y])
 
+  useDismiss(ref, onClose, { capture: true, escape: false })
   useEffect(() => {
-    const away = (e: PointerEvent) => {
-      if (!ref.current?.contains(e.target as Node)) onClose()
-    }
     const close = () => onClose()
-    document.addEventListener('pointerdown', away, true)
     window.addEventListener('resize', close)
     window.addEventListener('blur', close)
     return () => {
-      document.removeEventListener('pointerdown', away, true)
       window.removeEventListener('resize', close)
       window.removeEventListener('blur', close)
     }

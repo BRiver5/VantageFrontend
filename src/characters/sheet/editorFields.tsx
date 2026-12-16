@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   BookOpen,
   ImagePlus,
@@ -7,6 +7,7 @@ import {
 import { imageFileToDataUrl } from '../../create/flavor'
 import { EdField } from '../editorFields'
 import { XP_TABLE, fmtXp } from './editorData'
+import { useDismiss } from '../../input/useDismiss'
 
 /** Картинка ссылкой или файлом с устройства (файл ужимается и встраивается в лист) */
 export function ImageSource({
@@ -74,14 +75,11 @@ export function XpField({ value, onChange }: { value: number; onChange: (v: numb
   const byXp = XP_TABLE.findLastIndex((x) => value >= x) + 1
   const ref = useRef<HTMLDivElement>(null)
   // клик мимо таблицы закрывает её
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.parentElement?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [open])
+  useDismiss(
+    (t) => !!ref.current?.parentElement?.contains(t),
+    () => setOpen(false),
+    { enabled: open, on: 'mousedown', escape: false },
+  )
   return (
     <EdField label="Опыт" hint={`по опыту — ${byXp} ур.`} className="ed-xp-field">
       <span className="ed-img-src">

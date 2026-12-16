@@ -4,7 +4,7 @@
  * фиолетовая и красная), под портретами — счётчики уровней, справа — «= сумма».
  * Подкласс каждого класса выбирается печатью-гексагоном у его портрета.
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Check, Minus, Plus, Shield, Sparkles, Swords, X } from 'lucide-react'
 import { realImage, type GameClass, type Subclass } from '../api'
 import { Img } from '../media'
@@ -15,6 +15,8 @@ import type { Edition } from '../editions/edition'
 import { MAX_CHARACTER_LEVEL, multiclassPrereq } from './rules'
 import type { ClassListItem, MulticlassState } from './useMulticlass'
 import { accentOf } from './accents'
+import { useDismiss } from '../input/useDismiss'
+import { useKeybinding } from '../input/useKeybinding'
 
 
 export interface StageFigure {
@@ -63,28 +65,10 @@ function LevelCounter({ value, max, onChange, label }: { value: number; max: num
 
 /* ---------- Печать подкласса ---------- */
 
-function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) close()
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close()
-    }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open, close, ref])
-}
-
 export function SubclassSeal({ fig, unlockAt }: { fig: StageFigure; unlockAt: number | null }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
-  useDismiss(open, () => setOpen(false), ref)
+  useDismiss(ref, () => setOpen(false), { enabled: open })
   const cover = fig.sub ? realImage(fig.sub.image_gallery) : null
   const locked = !fig.sub && unlockAt != null && fig.level < unlockAt
   if (!fig.subs.length && !fig.pending) return null
@@ -256,13 +240,7 @@ function ClassPicker({
   first: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  useKeybinding('dialog.close', onClose)
 
   const groups = useMemo(() => {
     // основные — той же редакции, что и основной класс; прочие (сеттинги) — любые

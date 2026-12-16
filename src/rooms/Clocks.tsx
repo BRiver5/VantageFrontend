@@ -15,6 +15,7 @@ import { useRoom } from './RoomProvider'
 import { createClock, deleteClock, patchClock, tickClock } from './roomsApi'
 import { errText } from './table/parts'
 import { plural } from '../lib/plural'
+import { useDismiss } from '../input/useDismiss'
 
 /** Старые раундовые часы помечались невидимым U+2063 в конце названия: сервер снимает метку сам */
 const nameOf = (c: Pick<RoomClock, 'name'>) => c.name.replace(/\u2063+$/, '')
@@ -116,11 +117,7 @@ function ClockPop({ clock, onClose }: { clock: RoomClock; onClose: () => void })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const off = (e: PointerEvent) => !ref.current?.parentElement?.contains(e.target as Node) && onClose()
-    document.addEventListener('pointerdown', off)
-    return () => document.removeEventListener('pointerdown', off)
-  }, [onClose])
+  useDismiss((t) => !!ref.current?.parentElement?.contains(t), onClose, { escape: false })
   const run = async (fn: () => Promise<unknown>, close = false) => {
     setBusy(true)
     setError(null)
@@ -188,12 +185,7 @@ export function NewClock({ inCombat, onClose, inline = false }: { inCombat: bool
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const ref = useRef<HTMLFormElement>(null)
-  useEffect(() => {
-    if (inline) return
-    const off = (e: PointerEvent) => !ref.current?.parentElement?.contains(e.target as Node) && onClose()
-    document.addEventListener('pointerdown', off)
-    return () => document.removeEventListener('pointerdown', off)
-  }, [onClose, inline])
+  useDismiss((t) => !!ref.current?.parentElement?.contains(t), onClose, { enabled: !inline, escape: false })
   const KINDS: { k: Kind; label: string; icon: typeof Timer; unit: string }[] = [
     { k: 'progress', label: 'этапы', icon: Hourglass, unit: 'этапов' },
     { k: 'rounds', label: 'раунды', icon: Swords, unit: 'раундов' },

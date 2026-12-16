@@ -19,6 +19,7 @@ import { BAND_LABEL, BAND_RATIO } from '../health'
 import { countLabel } from '../../lib/plural'
 import { hashString } from '../../lib/random'
 import { clamp01 } from '../../lib/math'
+import { useKeybinding } from '../../input/useKeybinding'
 
 /* ---------- данные ---------- */
 
@@ -372,16 +373,8 @@ export function Emerge({
     timer.current = setTimeout(() => latestClose.current(), CLOSE_MS)
   }, [])
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.querySelector('.cw-modal-layer')) close()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      clearTimeout(timer.current)
-    }
-  }, [close])
+  useKeybinding('dialog.close', () => !document.querySelector('.cw-modal-layer') && close())
+  useEffect(() => () => clearTimeout(timer.current), [])
 
   const vars = {
     '--ox': `${origin.x - window.innerWidth / 2}px`,

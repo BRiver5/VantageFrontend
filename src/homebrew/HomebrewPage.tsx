@@ -36,6 +36,7 @@ import { PostComposer, PostItem, ShareDialog, confirmDeletePost } from './posts'
 import { homebrewLink, toCreature } from './model'
 import { PublishDialog } from './publish'
 import { Workbench } from './Workbench'
+import { useDismiss } from '../input/useDismiss'
 
 export type { CardActions } from './browse'
 
@@ -325,18 +326,7 @@ function PickMenu({
 }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [open])
+  useDismiss(box, () => setOpen(false), { enabled: open })
   return (
     <span className={`cmty-pick${open ? ' is-open' : ''}`} ref={box}>
       <button

@@ -2,7 +2,7 @@
  * Публикация своих записей: переключатель доступа (черновик / по ссылке / опубликовано), окно
  * публикации с постом в ленту, отметка. Используют страница записи, редактор и карточки.
  */
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useRef, useState, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Globe, Heart, Link2, Loader2, Lock, X } from 'lucide-react'
 import { createPost, likeHomebrew, updateHomebrew, type Homebrew, type HomebrewVisibility } from '../api'
@@ -10,6 +10,7 @@ import { useAuth } from '../auth/AuthContext'
 import { useKeybinding } from '../input/useKeybinding'
 import { useFocusTrap } from '../ui/focusTrap'
 import { KIND_LABEL, homebrewLink } from './model'
+import { useDismiss } from '../input/useDismiss'
 
 const ACCESS: { value: HomebrewVisibility; icon: typeof Lock; label: string; hint: string }[] = [
   { value: 'private', icon: Lock, label: 'Черновик', hint: 'Видите только вы' },
@@ -39,18 +40,7 @@ export function AccessSwitch({
   const [publishing, setPublishing] = useState(false)
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [open])
+  useDismiss(box, () => setOpen(false), { enabled: open })
 
   const set = async (visibility: HomebrewVisibility) => {
     if (h.visibility === visibility) return

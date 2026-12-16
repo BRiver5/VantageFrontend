@@ -23,6 +23,7 @@ import {
   Zap,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { useDismiss } from '../input/useDismiss'
 
 interface DamageStyle {
   icon: LucideIcon
@@ -83,31 +84,15 @@ export function DamageTypePicker({
     setPos({ left, top: r.bottom + 6 })
   }, [open])
 
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as Node
-      if (!popRef.current?.contains(t) && !btnRef.current?.contains(t)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false)
-        btnRef.current?.focus()
-      }
-    }
-    // список привязан к кнопке — при прокрутке проще закрыть, чем догонять
-    const onMove = () => setOpen(false)
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    window.addEventListener('scroll', onMove, true)
-    window.addEventListener('resize', onMove)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-      window.removeEventListener('scroll', onMove, true)
-      window.removeEventListener('resize', onMove)
-    }
-  }, [open])
+  // список привязан к кнопке — при прокрутке проще закрыть, чем догонять
+  useDismiss(
+    [popRef, btnRef],
+    (why) => {
+      setOpen(false)
+      if (why === 'escape') btnRef.current?.focus()
+    },
+    { enabled: open, on: 'mousedown', scroll: true },
+  )
 
   useEffect(() => {
     if (open) popRef.current?.querySelector<HTMLButtonElement>('.is-on, button')?.focus()

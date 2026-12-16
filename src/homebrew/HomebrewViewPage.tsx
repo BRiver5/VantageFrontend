@@ -41,6 +41,7 @@ import { AccessSwitch, LikeButton } from './publish'
 import { HexAva, SaveButton } from './rows'
 import { HomebrewBody } from './views'
 import { serverDate } from '../lib/time'
+import { useDismiss } from '../input/useDismiss'
 
 const dateFmt = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
 const SOURCE_KINDS = new Set(['race', 'subclass', 'feat', 'background'])
@@ -399,18 +400,7 @@ interface MenuItem {
 function MoreMenu({ items }: { items: MenuItem[] }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [open])
+  useDismiss(box, () => setOpen(false), { enabled: open })
   return (
     <span className="ws-menu" ref={box}>
       <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>

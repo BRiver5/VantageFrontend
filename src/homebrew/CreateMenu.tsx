@@ -9,9 +9,9 @@ import { useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import type { HomebrewKind } from '../api'
 import { setPaletteCommands } from '../search/paletteCommands'
-import { useKeybinding } from '../input/useKeybinding'
 import { KIND_ICON } from './kinds'
 import { KIND_GROUPS, KIND_LABEL, newPath } from './model'
+import { useDismiss } from '../input/useDismiss'
 
 /** Набирают ли сейчас текст: тогда N и цифры — это буквы, а не команды */
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
@@ -116,15 +116,7 @@ export function CreateMenu() {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [])
-  useKeybinding('dialog.close', () => setOpen(false), open)
-
-  // клик мимо — закрыть
-  useEffect(() => {
-    if (!open) return
-    const close = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
-    document.addEventListener('pointerdown', close)
-    return () => document.removeEventListener('pointerdown', close)
-  }, [open])
+  useDismiss(box, () => setOpen(false), { enabled: open })
 
   // Ctrl+K: «Создать монстра», «Создать книгу»…
   useEffect(() => {

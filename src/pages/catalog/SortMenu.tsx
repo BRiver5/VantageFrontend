@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, X } from 'lucide-react'
 import { type SortOption, flipSort, parseSort } from './config'
-import { useKeybinding } from '../../input/useKeybinding'
+import { useDismiss } from '../../input/useDismiss'
 
 /** Кнопка с текущей сортировкой: на компьютере — выпадающий список, на телефоне — нижняя шторка. Рядом — обратный порядок. */
 export function SortMenu<T>({
@@ -23,17 +23,8 @@ export function SortMenu<T>({
 
   const ref = useRef<HTMLDivElement>(null)
 
-  useKeybinding('dialog.close', () => setOpen(false), open)
-
   // на компьютере меню выпадающее — закрывается кликом мимо (на телефоне есть затемнение)
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [open])
+  useDismiss(ref, () => setOpen(false), { enabled: open, on: 'mousedown' })
 
   const choose = (key: string) => {
     // повторный выбор той же сортировки порядок не сбрасывает

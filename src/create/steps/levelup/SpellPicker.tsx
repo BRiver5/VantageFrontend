@@ -3,7 +3,7 @@ import { normSpellName } from '../../../spellIndex'
 import { searchBothEditions, useOtherEdition } from '../../../search/otherEdition'
 import { OtherEditionTag } from '../../../search/OtherEditionTag'
 import type { Edition } from '../../../editions/edition'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   BookOpen,
@@ -18,6 +18,7 @@ import { SpellDetails } from '../SpellsStep'
 import { spellSchoolIcon } from '../../../spellSchools'
 import { Img } from '../../../media'
 import { spellMeta } from './spellMeta'
+import { useDismiss } from '../../../input/useDismiss'
 
 /** Значок школы магии, без него — искра */
 function SchoolFace({ school }: { school: string | null }) {
@@ -85,30 +86,7 @@ function SpellSelect({
   }, [open])
 
   // закрытие: клик мимо, Escape, прокрутка страницы (меню привязано к кнопке)
-  useEffect(() => {
-    if (!open) return
-    const inside = (t: EventTarget | null) =>
-      t instanceof Node && (popRef.current?.contains(t) || btnRef.current?.contains(t))
-    const onDown = (e: MouseEvent) => {
-      if (!inside(e.target)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    const onScroll = (e: Event) => {
-      if (!inside(e.target)) setOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    window.addEventListener('scroll', onScroll, true)
-    window.addEventListener('resize', onScroll)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-      window.removeEventListener('scroll', onScroll, true)
-      window.removeEventListener('resize', onScroll)
-    }
-  }, [open])
+  useDismiss([popRef, btnRef], () => setOpen(false), { enabled: open, on: 'mousedown', scroll: 'outside' })
 
   return (
     <span className="cw-spsel">

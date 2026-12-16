@@ -87,6 +87,7 @@ import {
 } from './generators/kit'
 import { GoodsList } from './generators/GoodsList'
 import type { LengthChoice } from '../api/namegen'
+import { useDismiss } from '../input/useDismiss'
 
 type Preset = SetMeta & { icon: LucideIcon }
 
@@ -652,21 +653,14 @@ function GenNav({
   // переход по ссылке закрывает меню
   useEffect(() => setOpen(null), [location.key])
   // клик мимо и Esc закрывают меню
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: PointerEvent) => !navRef.current?.contains(e.target as Node) && setOpen(null)
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
+  useDismiss(
+    navRef,
+    (why) => {
       setOpen(null)
-      navRef.current?.querySelector<HTMLElement>(`[data-section="${open}"]`)?.focus()
-    }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+      if (why === 'escape') navRef.current?.querySelector<HTMLElement>(`[data-section="${open}"]`)?.focus()
+    },
+    { enabled: !!open },
+  )
   useEffect(() => () => window.clearTimeout(hoverT.current), [])
 
   // мышь: наведение открывает (с задержкой, чтобы не мигало при проходе курсора), уход — закрывает

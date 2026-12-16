@@ -10,6 +10,7 @@ import { Corners } from '../../ornaments'
 import type { BookMap } from '../../api'
 import { Img, bgUrl } from '../../media'
 import { useKeybinding } from '../../input/useKeybinding'
+import { useDismiss } from '../../input/useDismiss'
 
 export function StepHeader({
   kicker,
@@ -272,21 +273,7 @@ function PickFilterMenu<T>({ picker, groups }: { picker: Picker<T>; groups: Pick
   const count = Object.values(picker.selected).reduce((n, v) => n + v.length, 0)
 
   // закрывается по клику мимо и по Escape
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  useDismiss(ref, () => setOpen(false), { enabled: open, on: 'mousedown' })
 
   if (shown.length === 0) return null
 

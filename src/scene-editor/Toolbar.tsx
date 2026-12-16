@@ -3,11 +3,12 @@
  * «Игровое». Когда выбран игровой инструмент, кнопка меню показывает его значок. Клавиши — из настроек
  * управления (категория scene-editor), они работают и для спрятанных в меню.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ChevronRight, Swords } from 'lucide-react'
 import { combosOf, type ActionId } from '../input/keybindings'
 import { ART_TOOLS, GAME_TOOLS, type ToolDef } from './tools'
 import type { Tool } from './types'
+import { useDismiss } from '../input/useDismiss'
 
 const keyOf = (t: ToolDef) => combosOf(`map.tool.${t.id}` as ActionId)[0] ?? t.key
 
@@ -21,17 +22,7 @@ export function Toolbar({ tool, setTool }: Props) {
   const menu = useRef<HTMLDivElement>(null)
   const game = GAME_TOOLS.find((t) => t.id === tool) ?? null
 
-  useEffect(() => {
-    if (!open) return
-    const away = (e: PointerEvent) => !menu.current?.contains(e.target as Node) && setOpen(false)
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    window.addEventListener('pointerdown', away, true)
-    window.addEventListener('keydown', esc)
-    return () => {
-      window.removeEventListener('pointerdown', away, true)
-      window.removeEventListener('keydown', esc)
-    }
-  }, [open])
+  useDismiss(menu, () => setOpen(false), { enabled: open, capture: true })
 
   const button = (t: ToolDef) => (
     <button

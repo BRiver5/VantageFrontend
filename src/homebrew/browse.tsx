@@ -4,7 +4,7 @@
  * предметов. Мир — баннер во всю ширину с тем, что в нём есть; книга — обложка.
  * Действия автора — в меню «⋯» в углу карточки.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Copy, Globe, Heart, Link2, Map as MapIcon, MoreHorizontal, Pencil, Swords, Trash2, Send } from 'lucide-react'
 import type { Feat, Homebrew, HomebrewOf, Item, Spell } from '../api'
@@ -14,6 +14,7 @@ import { count, excerptOf, worldStats } from './browseText'
 import { creatureCardOf, featCard, itemCard, spellCard } from '../pages/catalog/cards/renderers'
 import { KIND_ICON } from './kinds'
 import { subtitleOf, toCreature } from './model'
+import { useDismiss } from '../input/useDismiss'
 
 /* ---------- записи в виде справочника ---------- */
 
@@ -227,18 +228,7 @@ export function ActionsMenu({ h, actions }: { h: Homebrew; actions: CardActions 
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !box.current?.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', close)
-    document.addEventListener('keydown', close)
-    return () => {
-      document.removeEventListener('pointerdown', close)
-      document.removeEventListener('keydown', close)
-    }
-  }, [open])
+  useDismiss(box, () => setOpen(false), { enabled: open })
   const run = (fn?: (h: Homebrew) => void) => () => {
     setOpen(false)
     fn?.(h)
