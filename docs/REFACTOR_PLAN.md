@@ -100,7 +100,7 @@ npx oxlint
 **1c. Сервер: случайность и текст.** Ответы зависят от сида (имена, квесты, головоломки, музыка). Вывод для тех же сидов обязан совпасть: сначала эталонный тест на старом коде, потом замена.
 - [x] `app/rand.py`: `pick`, `rand_int`, `weighted`, `weighted_index`, `seeded` и тип `Rng` вместо копий в `namegen/*` и `quests/*`. Сверка: 5713 выводов генераторов (имена по всем генераторам, наборы, НИП, таверны, квесты, доски, головоломки) совпали байт в байт.
   Оставлено как есть: `quests/puzzles._rng` (нужен объект `random.Random` с `shuffle`/`choice`), `rooms/roll_tables.pick_weighted` (другой алгоритм: `randint` по целым весам), `music/engine` (свои строковые сиды), `namegen/engine` шаблон `N:a-b` (без `min`, при a>b ведёт себя иначе, чем `rand_int`).
-- [ ] Нормализация текста: `search/text.normalize`, `rules/codes.normalize`, `editions/compare.normalize_*`, `atlas_pages.norm`, `atlas_graph._norm`, `engine/core._norm`, `quests/puzzles.norm`. Сначала сравнить поведение, объединять только одинаковые.
+- [ ] Нормализация текста: `search/text.normalize`, `rules/codes.normalize`, `editions/compare.normalize_*`, `atlas_pages.norm`, `atlas_graph._norm`, `engine/core._norm`, `quests/puzzles.norm`. Сначала сравнить поведение, объединять только одинаковые. — **в работе: Агент-2, 2026-12-16**
 
 **1d. Сервер: аудит остального** (ещё не делался)
 - [ ] Типовой код роутеров: проверки владельца и доступа, пагинация, ответы 404/403. Есть ли общее в `crud/factory.py` и почему часть роутеров его не использует.
