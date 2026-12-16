@@ -39,7 +39,7 @@ import { Img } from '../media'
 import { Stars } from '../reviews/Reviews'
 import { commentTargetHref, getUserComments, type UserComment } from '../reviews/api'
 import { UserAvatar } from './UserAvatar'
-import { serverDate } from '../lib/time'
+import { serverDate, DATE_SHORT, formatServer } from '../lib/time'
 import { openSettings } from '../settings/open'
 import { AvatarEditor } from './OwnProfile'
 import { FlyingDie, SideDie, hasDie, useProfileDice } from './ProfileDice'
@@ -88,7 +88,7 @@ function joinedLabel(iso: string | null | undefined): string | null {
   const d = serverDate(iso)
   return Number.isNaN(d.getTime()) ? null : `На сайте с ${MONTHS_OF[d.getMonth()]} ${d.getFullYear()}`
 }
-const when = (iso: string) => serverDate(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' })
+const when = (iso: string) => formatServer(iso, DATE_SHORT)
 
 type Tab = 'records' | 'posts' | HomebrewKind | 'heroes' | 'comments' | 'dice'
 type Draft = ProfileLook & { bio: string; display_name: string }

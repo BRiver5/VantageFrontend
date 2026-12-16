@@ -13,12 +13,12 @@ import { Img } from '../media'
 import { spellSchoolIcon } from '../spellSchools'
 import { UserLink } from '../users/UserLink'
 import { ActionsMenu, type CardActions } from './browse'
-import { ago, count, excerptOf, worldStats } from './browseText'
+import { count, excerptOf, worldStats } from './browseText'
 import { useClassIndex } from './classIndex'
 import { KIND_ICON, KIND_SHORT } from './kinds'
 import { SIZE_LABEL, crLabel, skillLabel } from './model'
 import { LikeButton } from './publish'
-import { serverDate } from '../lib/time'
+import { ago, DATE_TIME_LONG, formatServer } from '../lib/time'
 
 export interface RowOptions {
   actions?: CardActions
@@ -31,7 +31,6 @@ export interface RowOptions {
 }
 
 const href = (h: Homebrew) => `/homebrew/${h.id}`
-const fullDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 export function HbRows({
   items,
@@ -61,7 +60,7 @@ export function HbRow({ h, actions, author, pinned, extra }: { h: Homebrew } & R
             <span>{h.owner_name}</span>
           </UserLink>
         )}
-        <time dateTime={when} title={fullDate.format(serverDate(when))}>
+        <time dateTime={when} title={formatServer(when, DATE_TIME_LONG)}>
           {ago(when)}
         </time>
         {pinned && <Pin className="post-pinned" aria-label="Закреплено в профиле" />}

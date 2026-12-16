@@ -40,12 +40,11 @@ import { ShareDialog } from './posts'
 import { AccessSwitch, LikeButton } from './publish'
 import { HexAva, SaveButton } from './rows'
 import { HomebrewBody } from './views'
-import { serverDate } from '../lib/time'
+import { DATE_LONG, formatServer } from '../lib/time'
 import { useDismiss } from '../input/useDismiss'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
 import { copyText } from '../lib/clipboard'
 
-const dateFmt = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
 const SOURCE_KINDS = new Set(['race', 'subclass', 'feat', 'background'])
 
 export default function HomebrewViewPage() {
@@ -289,18 +288,18 @@ function RecordAside({ h, onChange }: { h: Homebrew; onChange: (h: Homebrew) => 
       <dl className="hv-dates">
         <div>
           <dt>Создано</dt>
-          <dd>{dateFmt.format(serverDate(h.created_at))}</dd>
+          <dd>{formatServer(h.created_at, DATE_LONG)}</dd>
         </div>
         {h.published_at && h.visibility === 'public' && (
           <div>
             <dt>Опубликовано</dt>
-            <dd>{dateFmt.format(serverDate(h.published_at))}</dd>
+            <dd>{formatServer(h.published_at, DATE_LONG)}</dd>
           </div>
         )}
         {h.updated_at.slice(0, 10) !== h.created_at.slice(0, 10) && (
           <div>
             <dt>Изменено</dt>
-            <dd>{dateFmt.format(serverDate(h.updated_at))}</dd>
+            <dd>{formatServer(h.updated_at, DATE_LONG)}</dd>
           </div>
         )}
       </dl>

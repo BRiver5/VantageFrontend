@@ -11,17 +11,14 @@ import { deletePost, likePost, type Homebrew, type Post } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { imageVariant } from '../api/media'
 import { useKeybinding } from '../input/useKeybinding'
-import { serverDate } from '../lib/time'
+import { ago, DATE_TIME_LONG, formatServer } from '../lib/time'
 import { Img } from '../media'
 import { useFocusTrap } from '../ui/focusTrap'
 import { UserLink } from '../users/UserLink'
-import { ago } from './browseText'
 import { PostBody, PostGallery, UrlCard } from './postBody'
 import { HeartToggle } from './publish'
 import { HexAva, RecordAtt } from './rows'
 import { useDismiss } from '../input/useDismiss'
-
-const fullDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 /* ---------- пост ---------- */
 
@@ -55,7 +52,7 @@ export function PostItem({
           </UserLink>
         )}
         <Link to={`/posts/${p.id}`} className="post-when">
-          <time dateTime={p.created_at} title={fullDate.format(serverDate(p.created_at))}>
+          <time dateTime={p.created_at} title={formatServer(p.created_at, DATE_TIME_LONG)}>
             {ago(p.created_at)}
           </time>
         </Link>

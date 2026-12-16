@@ -10,18 +10,15 @@ import { imageVariant } from '../api/media'
 import { Img } from '../media'
 import { ActionsMenu, type CardActions } from './browse'
 import { KIND_ICON, KIND_SHORT } from './kinds'
-import { serverDate } from '../lib/time'
+import { serverDate, DATE_TIME_LONG, DAY_MON, TIME, formatServer } from '../lib/time'
 
-const today = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' })
-const thisYear = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' })
 const older = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })
-const full = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 function shortDate(iso: string): string {
   const d = serverDate(iso)
   const now = new Date()
-  if (d.toDateString() === now.toDateString()) return today.format(d)
-  return d.getFullYear() === now.getFullYear() ? thisYear.format(d).replace('.', '') : older.format(d)
+  if (d.toDateString() === now.toDateString()) return TIME.format(d)
+  return d.getFullYear() === now.getFullYear() ? DAY_MON.format(d).replace('.', '') : older.format(d)
 }
 
 type State = 'banned' | 'public' | 'link' | 'draft'
@@ -65,7 +62,7 @@ function WorkRow({ h, actions }: { h: Homebrew; actions: CardActions }) {
       </Link>
       <span className="wb-kind">{KIND_SHORT[h.kind]}</span>
       <span className={`wb-state is-${state}`}>{STATE_LABEL[state]}</span>
-      <time className="wb-date" dateTime={h.updated_at} title={`Изменено ${full.format(serverDate(h.updated_at))}`}>
+      <time className="wb-date" dateTime={h.updated_at} title={`Изменено ${formatServer(h.updated_at, DATE_TIME_LONG)}`}>
         {shortDate(h.updated_at)}
       </time>
       <span className="wb-num" title="Нравится">

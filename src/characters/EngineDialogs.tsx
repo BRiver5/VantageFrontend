@@ -13,7 +13,7 @@ import { Stepper } from './editorFields'
 import { SheetModal } from './SheetModal'
 import { classSlugs, valuesOf, type Names } from './sheetView'
 import { useKeybinding } from '../input/useKeybinding'
-import { serverDate } from '../lib/time'
+import { serverDate, DAY_MON, TIME } from '../lib/time'
 import { readString, writeString } from '../lib/storage'
 import { useAsync } from '../hooks/useAsync'
 
@@ -94,8 +94,8 @@ export function ShortRestDialog({
 const clock = (iso: string) => {
   const d = serverDate(iso)
   const today = new Date().toDateString() === d.toDateString()
-  const time = d.toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })
-  return today ? time : `${d.toLocaleDateString('ru', { day: 'numeric', month: 'short' })}, ${time}`
+  const time = TIME.format(d)
+  return today ? time : `${DAY_MON.format(d)}, ${time}`
 }
 
 /** Виды событий журнала хитов: урон, лечение, временные хиты, отдых */

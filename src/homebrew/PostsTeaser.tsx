@@ -8,11 +8,14 @@ import { Heart, MessageCircle, Play } from 'lucide-react'
 import { listPosts, type Post } from '../api'
 import { imageVariant } from '../api/media'
 import { Img } from '../media'
-import { ago } from './browseText'
 import { splitPost } from './postBody'
 import { KIND_SHORT } from './kinds'
 import { HexAva } from './rows'
+<<<<<<< HEAD
 import { useAsync } from '../hooks/useAsync'
+=======
+import { ago } from '../lib/time'
+>>>>>>> 9c96b3d (lib/time: общие форматы дат и «N мин назад»)
 
 const SHOW = 3
 

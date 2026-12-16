@@ -56,6 +56,7 @@ import { AccessSwitch } from './publish'
 import { forgetPickList } from './pickCache'
 import { HomebrewBody } from './views'
 import { Sigil } from '../ui/Ornate'
+import { TIME } from '../lib/time'
 
 type AnyData = HomebrewDataByKind[HomebrewKind]
 type Status = 'idle' | 'needs-name' | 'needs-class' | 'pending' | 'saving' | 'saved' | 'error'
@@ -74,8 +75,6 @@ const NAME_HINT: Record<HomebrewKind, string> = {
   setting: 'Осколки Аэрона',
   quest: 'Пропавшая дочь мельника',
 }
-
-const timeFmt = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' })
 
 /** Что сохранять нельзя и почему: без названия записи нет, подкласс без класса сервер не примет */
 function blocker(kind: HomebrewKind, data: AnyData): Status | null {
@@ -316,7 +315,7 @@ function SaveStatus({ status, savedAt, onRetry }: { status: Status; savedAt: Dat
     )
   return (
     <span className="hb-save is-saved" role="status">
-      <Check aria-hidden="true" /> Сохранено{savedAt ? ` · ${timeFmt.format(savedAt)}` : ''}
+      <Check aria-hidden="true" /> Сохранено{savedAt ? ` · ${TIME.format(savedAt)}` : ''}
     </span>
   )
 }

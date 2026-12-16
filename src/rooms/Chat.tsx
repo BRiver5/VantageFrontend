@@ -12,7 +12,7 @@ import { chatOf } from './applyEvent'
 import { LogRow } from './RoomLog'
 import { useRoom } from './RoomProvider'
 import { listEventsOfType, sendChat } from './roomsApi'
-import { serverDate } from '../lib/time'
+import { TIME, formatServer } from '../lib/time'
 
 const COMMANDS: { cmd: string; hint: string }[] = [
   { cmd: '/r ', hint: '/r 1d20+5 Атака — открытый бросок' },
@@ -22,7 +22,7 @@ const COMMANDS: { cmd: string; hint: string }[] = [
   { cmd: '/ooc ', hint: '/ooc текст — вне игры' },
 ]
 
-const time = (iso?: string) => (iso ? serverDate(iso).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }) : '')
+const time = (iso?: string) => (iso ? formatServer(iso, TIME) : '')
 
 const errText = (e: unknown, text: string) => {
   if (e instanceof ApiError) {
