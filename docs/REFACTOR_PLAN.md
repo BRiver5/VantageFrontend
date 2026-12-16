@@ -154,7 +154,7 @@ npx oxlint
 - [ ] остальные ~40 файлов фронта по 500–805 строк. Список: `find src -name '*.ts*' | xargs wc -l | sort -rn`. Перед тем как взять файл, добавь его сюда отдельной строкой.
 
 Сервер:
-- [ ] `app/quests/puzzles.py` (1086)
+- [ ] `app/quests/puzzles.py` (1086) — **в работе: Агент-2, 2026-12-16**
 - [ ] `app/routers/room_maps.py` (919)
 - [ ] `app/rooms/combat.py` (828)
 - [ ] `app/music/engine.py` (716)
