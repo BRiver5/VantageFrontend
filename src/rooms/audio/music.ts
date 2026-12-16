@@ -14,6 +14,7 @@
  *   (несжатый стерео-трек в 2,5 минуты — ~55 МБ).
  */
 import type { FullMusicPack, MusicCue, MusicSegment, MusicTrack, MusicView } from '../../types/music'
+import { mediaFetchUrl } from '../../api/devMedia'
 import { clipWindow, dbToGain, nextSync, possibleVariants, shaped, trackGainDb, trackVariant, zoneOf } from './musicMath'
 
 const LOOKAHEAD = 4 // с: столько вперёд ставим клипы в очередь
@@ -238,7 +239,7 @@ export class MusicEngine {
       const ctx = this.context()
       const entry: { p: Promise<AudioBuffer | null>; buf?: AudioBuffer | null; used: number } = { p: Promise.resolve(null), used: Date.now() }
       entry.p = ctx
-        ? fetch(url)
+        ? fetch(mediaFetchUrl(url))
             .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
             .then((b) => ctx.decodeAudioData(b))
             .catch(() => null)

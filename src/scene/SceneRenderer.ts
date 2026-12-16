@@ -9,6 +9,7 @@
 import { Application, Assets, Container, Graphics, Matrix, Mesh, MeshGeometry, RenderTexture, Sprite, Texture, TilingSprite, type Shader } from 'pixi.js'
 import type { BattleMap, MapObject, Pt } from '../maps/types'
 import { gridSize } from '../maps/hex'
+import { textureUrl } from '../api/devMedia'
 import { cellsPerTile, defaultDirt, resolveRef, type BiomeSet, type Resolved } from './biome'
 import { fieldCanvases, groundMesh, heightCanvas, type FieldStroke } from './ground'
 import {
@@ -49,19 +50,7 @@ import type { DoorSlot, MapScene, ScenePath, SceneWall } from './types'
 
 export type SceneView = { x: number; y: number; k: number }
 
-/**
- * В разработке картинки сервера (…/media/…) берём через прокси Vite с того же адреса: сервер разрешает
- * CORS только своим доменам, а WebGL без CORS картинку не примет. В сборке — как есть.
- */
-export function textureUrl(url: string, dev = import.meta.env.DEV, origin = typeof location === 'undefined' ? '' : location.origin): string {
-  if (!dev) return url
-  try {
-    const u = new URL(url, origin || 'http://localhost')
-    return u.origin !== origin && u.pathname.startsWith('/media/') ? `${u.pathname}${u.search}` : url
-  } catch {
-    return url
-  }
-}
+export { textureUrl } from '../api/devMedia'
 
 /** Средний цвет по видимым пикселям (вес — альфа). Пустая/прозрачная картинка → null. */
 export function meanColor(rgba: ArrayLike<number>): number | null {
