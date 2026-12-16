@@ -7,71 +7,35 @@
  * границы, подписи и метки, связанные со статьями мира. «Сохранить» загружает маски и готовую
  * картинку и пишет карту в данные мира.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import {
-  ArrowLeft,
-  Download,
-  Check,
-  Dices,
-  Eraser,
-  Eye,
-  Loader2,
-  Maximize,
-  Paintbrush,
-  Redo2,
-  Save,
-  Shuffle,
-  Type,
-  Undo2,
-  MapPin,
-  FilePlus2,
-} from 'lucide-react'
+import { ArrowLeft, Download, Check, Dices, Eye, Loader2, Maximize, Paintbrush, Redo2, Save, Undo2 } from 'lucide-react'
 
-import { keyOf } from '../../../input/keybindings'
 import { useAuth } from '../../../auth/AuthContext'
 import {
   getHomebrew,
-  updateHomebrew,
-  uploadMedia,
   type HomebrewMapLabel,
   type HomebrewMapLine,
   type HomebrewMapPin,
   type HomebrewOf,
   type HomebrewWikiPage,
-  type HomebrewWorldMap,
   type MapLabelStyle,
   type MapPinIcon,
 } from '../../../api'
 import { newPartId } from '../../model'
-import { CATEGORIES, categoryOf, worldMap } from '../worldModel'
-import { MaskSet, emptyRect, grow, isEmpty, MASK_SCALE, PRESET_LABEL, type Channel, type Preset, type Rect } from './masks'
-import { TerrainGL, type Biomes, type MapStyle } from './terrainGL'
-import { drawGlyphs } from './glyphs'
-import { drawVectors, hitTest, LINE_LOOK, MAP_FONTS, simplify, type Pt, type Selection } from './vectors'
-import { canvas2d, canvasBlob } from '../../../lib/canvas'
-import { downloadBlob } from '../../../lib/download'
+import { worldMap } from '../worldModel'
+import { PRESET_LABEL, type Preset, type Rect } from './masks'
+import type { MapStyle } from './terrainGL'
+import { drawVectors, LINE_LOOK, type Selection } from './vectors'
 import { useAsync } from '../../../hooks/useAsync'
-import {
-  DEFAULT_BRUSH,
-  LABEL_DEFAULT,
-  MAX_Z,
-  MIN_Z,
-  TOOL,
-  TOOLS,
-  TOOL_GROUPS,
-  isBrush,
-  isLine,
-  round4,
-  type BrushSet,
-  type BrushTool,
-  type LineTool,
-  type SaveState,
-  type Tool,
-  type Undo,
-  type Vec,
-} from './painterTools'
-import { DeleteBtn, DockTitle, IconRow, Slider, StyleSelect } from './DockParts'
+import { DEFAULT_BRUSH, TOOL, TOOL_GROUPS, isBrush, isLine, type LineTool, type SaveState, type Tool, type Live, type Vec } from './painterTools'
+import { useMapEngine } from './useMapEngine'
+import { useMapView } from './useMapView'
+import { useUndoHistory } from './useUndoHistory'
+import { useMapPointer } from './useMapPointer'
+import { useMapKeys } from './useMapKeys'
+import { useMapSave } from './useMapSave'
+import { mapDock } from './mapDock'
 
 export default function MapPainterPage() {
   const { id = '' } = useParams()
@@ -148,125 +112,34 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const [blank, setBlank] = useState(true)
   const [intro, setIntro] = useState(true)
   const [zoom, setZoom] = useState(1)
-  const [undoN, setUndoN] = useState(0)
-  const [redoN, setRedoN] = useState(0)
 
   const pages = useMemo(() => [...world.data.pages, ...newPages], [world, newPages])
 
   // ---------- движок ----------
   const stageRef = useRef<HTMLDivElement>(null)
   const worldRef = useRef<HTMLDivElement>(null)
-  const glCanvas = useRef<HTMLCanvasElement>(null)
-  const glyphCanvas = useRef<HTMLCanvasElement>(null)
   const vecCanvas = useRef<HTMLCanvasElement>(null)
   const cursorRef = useRef<HTMLDivElement>(null)
-  const masks = useRef<MaskSet | null>(null)
-  const terrain = useRef<TerrainGL | null>(null)
-  const biomes = useRef<Biomes | null>(null)
-  const view = useRef({ x: 0, y: 0, z: 1 })
-  const undo = useRef<Undo[]>([])
-  const redo = useRef<Undo[]>([])
-  const frame = useRef({
-    terrain: false,
-    upload: null as Rect | null,
-    glyphs: null as Rect | null,
-    glyphsAt: 0,
-    raf: 0,
-  })
   // свежие значения для обработчиков мыши и клавиатуры
-  const live = useRef({ tool, brushes, lineWidth, labelStyle, pinIcon, style, seed, roughness, vec, sel, erase })
+  const live = useRef<Live>({ tool, brushes, lineWidth, labelStyle, pinIcon, style, seed, roughness, vec, sel, erase })
   live.current = { tool, brushes, lineWidth, labelStyle, pinIcon, style, seed, roughness, vec, sel, erase }
 
   const markDirty = useCallback(() => setSave((s) => (s === 'saving' ? s : 'dirty')), [])
 
-  /** Перерисовать то, что накопилось: маски → текстуры → картинка → значки */
-  const flush = useCallback(() => {
-    const f = frame.current
-    f.raf = 0
-    const gl = terrain.current
-    if (!gl) return
-    const { style: st, seed: sd, roughness: rg } = live.current
-    if (f.upload) {
-      gl.upload(f.upload)
-      f.upload = null
-      f.terrain = true
-    }
-    if (f.terrain) {
-      gl.render(st, sd, rg)
-      f.terrain = false
-    }
-    if (f.glyphs) {
-      const now = performance.now()
-      if (now - f.glyphsAt < 90) {
-        f.raf = requestAnimationFrame(flush)
-        return
-      }
-      f.glyphsAt = now
-      biomes.current = gl.classify(sd, rg)
-      const ctx = glyphCanvas.current!.getContext('2d')!
-      const r = f.glyphs
-      drawGlyphs(ctx, biomes.current, st, sd, r.x0 === -1 ? undefined : r)
-      f.glyphs = null
-    }
-  }, [])
-
-  const schedule = useCallback(
-    (what: { upload?: Rect; terrain?: boolean; glyphs?: Rect | 'all' }) => {
-      const f = frame.current
-      if (what.upload) {
-        f.upload ??= emptyRect()
-        grow(f.upload, what.upload.x0, what.upload.y0, what.upload.x1, what.upload.y1)
-      }
-      if (what.terrain) f.terrain = true
-      if (what.glyphs === 'all') f.glyphs = { x0: -1, y0: -1, x1: -1, y1: -1 }
-      else if (what.glyphs && f.glyphs?.x0 !== -1) {
-        f.glyphs ??= emptyRect()
-        grow(f.glyphs, what.glyphs.x0, what.glyphs.y0, what.glyphs.x1, what.glyphs.y1)
-      }
-      if (!f.raf) f.raf = requestAnimationFrame(flush)
-    },
-    [flush],
-  )
-
-  // запуск: маски, WebGL, шрифты подписей
-  useEffect(() => {
-    let alive = true
-    const f = frame.current
-    const m = new MaskSet(W, H)
-    masks.current = m
-    ;(async () => {
-      try {
-        if (initial?.layers.length) await m.load(initial.layers)
-      } catch {
-        setGlError('Не удалось загрузить нарисованные слои карты — начните заново или обновите страницу')
-      }
-      await Promise.all(MAP_FONTS.map((f) => document.fonts.load(f).catch(() => null)))
-      if (!alive) return
-      try {
-        terrain.current = new TerrainGL(glCanvas.current!, m)
-      } catch (e) {
-        setGlError(e instanceof Error ? e.message : 'WebGL недоступен')
-        return
-      }
-      const isBlank = m.isBlank()
-      setBlank(isBlank)
-      setIntro(isBlank && !(initial?.lines.length || initial?.labels.length || initial?.pins.length))
-      schedule({ terrain: true, glyphs: 'all' })
-      setReady(true)
-    })()
-    return () => {
-      alive = false
-      cancelAnimationFrame(f.raf)
-      f.raf = 0
-      terrain.current?.dispose()
-      terrain.current = null
-    }
-  }, [W, H, initial, schedule])
-
-  // стиль, узор шума и изрезанность берегов меняют всю картинку
-  useEffect(() => {
-    if (ready) schedule({ terrain: true, glyphs: 'all' })
-  }, [style, seed, roughness, ready, schedule])
+  const { glCanvas, glyphCanvas, masks, terrain, flush, schedule } = useMapEngine({
+    W,
+    H,
+    initial,
+    live,
+    style,
+    seed,
+    roughness,
+    ready,
+    setReady,
+    setGlError,
+    setBlank,
+    setIntro,
+  })
 
   // векторный слой
   const pageTitle = useCallback((pid?: string | null) => (pid ? (pages.find((p) => p.id === pid)?.title ?? '') : ''), [pages])
@@ -284,565 +157,36 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     })
   })
 
-  // ---------- вид: сдвиг и масштаб ----------
-  const applyView = useCallback(() => {
-    const el = worldRef.current
-    if (!el) return
-    const { x, y, z } = view.current
-    el.style.transform = `translate(${x}px, ${y}px) scale(${z})`
-    el.style.setProperty('--z', String(z))
-  }, [])
-
-  const fit = useCallback(() => {
-    const st = stageRef.current
-    if (!st) return
-    const r = st.getBoundingClientRect()
-    const z = Math.min(r.width / W, r.height / H) * 0.94
-    view.current = { z, x: (r.width - W * z) / 2, y: (r.height - H * z) / 2 }
-    applyView()
-    setZoom(z)
-  }, [W, H, applyView])
-
-  // пока мастер сам не двигал карту — держим её целиком в окне
-  const userMoved = useRef(false)
-  useEffect(() => {
-    const st = stageRef.current
-    if (!st) return
-    const ro = new ResizeObserver(() => {
-      if (!userMoved.current && st.clientWidth > 0) fit()
-    })
-    ro.observe(st)
-    return () => ro.disconnect()
-  }, [fit])
-
-  const zoomAt = useCallback(
-    (factor: number, sx: number, sy: number) => {
-      const v = view.current
-      userMoved.current = true
-      const z = Math.min(MAX_Z, Math.max(MIN_Z, v.z * factor))
-      const k = z / v.z
-      view.current = { z, x: sx - (sx - v.x) * k, y: sy - (sy - v.y) * k }
-      applyView()
-      setZoom(z)
-    },
-    [applyView],
-  )
-
-  useEffect(() => {
-    const st = stageRef.current
-    if (!st) return
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault()
-      const r = st.getBoundingClientRect()
-      // щипок на тачпаде приходит как колесо с Ctrl — тот же масштаб, только мельче шаг
-      zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top)
-    }
-    st.addEventListener('wheel', onWheel, { passive: false })
-    return () => st.removeEventListener('wheel', onWheel)
-  }, [zoomAt])
-
-  const toMap = (e: { clientX: number; clientY: number }): Pt => {
-    const r = stageRef.current!.getBoundingClientRect()
-    const v = view.current
-    return [(e.clientX - r.left - v.x) / v.z, (e.clientY - r.top - v.y) / v.z]
-  }
-
-  // ---------- отмена ----------
-  const pushUndo = useCallback((u: Undo) => {
-    undo.current.push(u)
-    if (undo.current.length > 60) undo.current.shift()
-    redo.current = []
-    setUndoN(undo.current.length)
-    setRedoN(0)
-  }, [])
-
-  const lastVecKey = useRef<{ key: string; at: number } | null>(null)
-  /** Правка векторов с отменой; key склеивает частые правки (набор текста, ползунок) в один шаг */
-  const changeVec = useCallback(
-    (fn: (v: Vec) => Vec, key?: string) => {
-      const before = live.current.vec
-      const now = Date.now()
-      const lk = lastVecKey.current
-      if (!(key && lk && lk.key === key && now - lk.at < 1500)) pushUndo({ t: 'vec', vec: before })
-      lastVecKey.current = key ? { key, at: now } : null
-      const next = fn(before)
-      live.current.vec = next
-      setVec(next)
-      markDirty()
-    },
-    [pushUndo, markDirty],
-  )
-
-  const swap = useCallback(
-    (from: React.MutableRefObject<Undo[]>, to: React.MutableRefObject<Undo[]>) => {
-      const u = from.current.pop()
-      const m = masks.current
-      if (!u || !m) return
-      lastVecKey.current = null
-      if (u.t === 'vec') {
-        to.current.push({ t: 'vec', vec: live.current.vec })
-        live.current.vec = u.vec
-        setVec(u.vec)
-        setSel(null)
-      } else {
-        to.current.push({ t: 'mask', rect: u.rect, parts: m.copyRect(u.rect) })
-        m.pasteRect(u.rect, u.parts)
-        const g = {
-          x0: u.rect.x0 * MASK_SCALE,
-          y0: u.rect.y0 * MASK_SCALE,
-          x1: u.rect.x1 * MASK_SCALE,
-          y1: u.rect.y1 * MASK_SCALE,
-        }
-        schedule({ upload: u.rect, glyphs: g })
-        setBlank(m.isBlank())
-      }
-      setUndoN(undo.current.length)
-      setRedoN(redo.current.length)
-      markDirty()
-    },
-    [schedule, markDirty],
-  )
-  const doUndo = useCallback(() => swap(undo, redo), [swap])
-  const doRedo = useCallback(() => swap(redo, undo), [swap])
-
-  // ---------- мышь ----------
-  const drag = useRef<
-    | null
-    | { t: 'pan'; sx: number; sy: number; vx: number; vy: number }
-    | {
-        t: 'brush'
-        erase: boolean
-        last: Pt
-        before: [Uint8ClampedArray, Uint8ClampedArray]
-        dirty: Rect
-      }
-    | { t: 'line'; kind: LineTool; pts: Pt[] }
-    | {
-        t: 'move'
-        target: NonNullable<Selection>
-        start: Pt
-        orig: Vec
-        moved: boolean
-      }
-  >(null)
-  const draftRef = useRef<{
-    kind: LineTool
-    width: number
-    points: Pt[]
-  } | null>(null)
-  const spaceDown = useRef(false)
-
-  const redrawVec = useCallback(() => {
-    const c = vecCanvas.current
-    if (!c) return
-    const ctx = c.getContext('2d')!
-    ctx.clearRect(0, 0, c.width, c.height)
-    const l = live.current
-    drawVectors(ctx, l.vec, {
-      style: l.style,
-      selection: l.sel,
-      pins: true,
-      pinTitle: (p) => p.label || pageTitle(p.page_id),
-      draft: draftRef.current,
-    })
-  }, [pageTitle])
-
-  const stampLine = (from: Pt, to: Pt, erase: boolean, dirty: Rect) => {
-    const m = masks.current!
-    const l = live.current
-    const t = l.tool as BrushTool
-    const b = l.brushes[t]
-    const dist0 = Math.hypot(to[0] - from[0], to[1] - from[1])
-    if (t === 'smooth') {
-      const r = emptyRect()
-      const step = Math.max(2, b.size * 0.15)
-      const n = Math.max(1, Math.ceil(dist0 / step))
-      for (let i = 1; i <= n; i++) m.smooth(from[0] + ((to[0] - from[0]) * i) / n, from[1] + ((to[1] - from[1]) * i) / n, b.size / 2, b.strength, r)
-      if (isEmpty(r)) return
-      grow(dirty, r.x0, r.y0, r.x1, r.y1)
-      schedule({
-        upload: r,
-        glyphs: {
-          x0: r.x0 * MASK_SCALE,
-          y0: r.y0 * MASK_SCALE,
-          x1: r.x1 * MASK_SCALE,
-          y1: r.y1 * MASK_SCALE,
-        },
-      })
-      return
-    }
-    const channel: Channel = t === 'sea' ? 'land' : t
-    const brush = {
-      channel,
-      radius: b.size / 2,
-      strength: b.strength * 0.4,
-      erase: t === 'sea' ? !erase : erase,
-      noise: b.noise,
-    }
-    const dist = Math.hypot(to[0] - from[0], to[1] - from[1])
-    const step = Math.max(2, brush.radius * 0.25)
-    const n = Math.max(1, Math.ceil(dist / step))
-    const r = emptyRect()
-    for (let i = 1; i <= n; i++) {
-      const k = i / n
-      m.stamp(brush, from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k, l.seed, r)
-    }
-    if (isEmpty(r)) return
-    grow(dirty, r.x0, r.y0, r.x1, r.y1)
-    schedule({
-      upload: r,
-      glyphs: {
-        x0: r.x0 * MASK_SCALE,
-        y0: r.y0 * MASK_SCALE,
-        x1: r.x1 * MASK_SCALE,
-        y1: r.y1 * MASK_SCALE,
-      },
-    })
-  }
-
-  const moveCursor = (p: Pt) => {
-    const c = cursorRef.current
-    if (!c) return
-    const t = live.current.tool
-    if (!isBrush(t)) {
-      c.style.display = 'none'
-      return
-    }
-    const s = live.current.brushes[t].size
-    c.style.display = 'block'
-    c.style.width = c.style.height = `${s}px`
-    c.style.transform = `translate(${p[0] - s / 2}px, ${p[1] - s / 2}px)`
-  }
-
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (!ready) return
-    if (e.pointerType === 'touch') {
-      touches.current.set(e.pointerId, [e.clientX, e.clientY])
-      if (touches.current.size === 2) {
-        finishDrag(false)
-        stageRef.current!.setPointerCapture(e.pointerId)
-        const { d, c } = pinchState()
-        pinch.current = { d0: d, z0: view.current.z, c0: c, v0: { x: view.current.x, y: view.current.y } }
-        return
-      }
-      if (touches.current.size > 2) return
-    }
-    if (drag.current) return
-    // щелчок по карте снимает фокус с полей внизу — снова работают клавиши инструментов
-    if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur()
-    const st = stageRef.current!
-    st.setPointerCapture(e.pointerId)
-    const p = toMap(e)
-    const l = live.current
-    const pan = e.button === 1 || spaceDown.current
-    if (pan) {
-      drag.current = {
-        t: 'pan',
-        sx: e.clientX,
-        sy: e.clientY,
-        vx: view.current.x,
-        vy: view.current.y,
-      }
-      return
-    }
-    if (e.button !== 0 && e.button !== 2) return
-    setIntro(false)
-    const tl = l.tool
-    if (isBrush(tl)) {
-      const m = masks.current!
-      drag.current = {
-        t: 'brush',
-        erase: e.button === 2 || l.erase,
-        last: p,
-        before: m.snapshot(),
-        dirty: emptyRect(),
-      }
-      stampLine(p, p, drag.current.erase, drag.current.dirty)
-      return
-    }
-    if (isLine(tl) && e.button === 0) {
-      drag.current = { t: 'line', kind: tl, pts: [p] }
-      draftRef.current = { kind: tl, width: l.lineWidth[tl], points: [p] }
-      return
-    }
-    // выбор, подпись, метка: щелчок по существующему — выбрать и тащить
-    const ctx = vecCanvas.current!.getContext('2d')!
-    const hit = hitTest(ctx, l.vec, p[0], p[1], 6 / view.current.z)
-    if (hit && (tl === 'select' || (tl === 'label' && hit.kind === 'label') || (tl === 'pin' && hit.kind === 'pin'))) {
-      setSel(hit)
-      drag.current = {
-        t: 'move',
-        target: hit,
-        start: p,
-        orig: l.vec,
-        moved: false,
-      }
-      return
-    }
-    if (tl === 'label' && e.button === 0) {
-      const lb: HomebrewMapLabel = {
-        id: newPartId(),
-        x: round4(p[0] / W),
-        y: round4(p[1] / H),
-        text: LABEL_DEFAULT[l.labelStyle],
-        style: l.labelStyle,
-        size: 1,
-        angle: 0,
-      }
-      changeVec((v) => ({ ...v, labels: [...v.labels, lb] }))
-      setSel({ kind: 'label', id: lb.id })
-      focusDock.current = true
-      return
-    }
-    if (tl === 'pin' && e.button === 0) {
-      const pin: HomebrewMapPin = {
-        id: newPartId(),
-        x: round4(p[0] / W),
-        y: round4(p[1] / H),
-        label: '',
-        icon: l.pinIcon,
-        page_id: null,
-      }
-      changeVec((v) => ({ ...v, pins: [...v.pins, pin] }))
-      setSel({ kind: 'pin', id: pin.id })
-      focusDock.current = true
-      return
-    }
-    setSel(null)
-    drag.current = {
-      t: 'pan',
-      sx: e.clientX,
-      sy: e.clientY,
-      vx: view.current.x,
-      vy: view.current.y,
-    }
-  }
-
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (e.pointerType === 'touch' && touches.current.has(e.pointerId)) {
-      touches.current.set(e.pointerId, [e.clientX, e.clientY])
-      const pc = pinch.current
-      if (pc && touches.current.size >= 2) {
-        const { d, c } = pinchState()
-        const z = Math.min(MAX_Z, Math.max(MIN_Z, (pc.z0 * d) / Math.max(1, pc.d0)))
-        // точка карты под серединой пальцев остаётся под ней
-        const mx = (pc.c0[0] - pc.v0.x) / pc.z0
-        const my = (pc.c0[1] - pc.v0.y) / pc.z0
-        userMoved.current = true
-        view.current = { z, x: c[0] - mx * z, y: c[1] - my * z }
-        applyView()
-        setZoom(z)
-        return
-      }
-    }
-    const p = toMap(e)
-    moveCursor(p)
-    const d = drag.current
-    if (!d) return
-    if (d.t === 'pan') {
-      userMoved.current = true
-      view.current = {
-        ...view.current,
-        x: d.vx + e.clientX - d.sx,
-        y: d.vy + e.clientY - d.sy,
-      }
-      applyView()
-    } else if (d.t === 'brush') {
-      stampLine(d.last, p, d.erase, d.dirty)
-      d.last = p
-    } else if (d.t === 'line') {
-      const last = d.pts[d.pts.length - 1]
-      if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 3 / Math.max(0.5, view.current.z)) {
-        d.pts.push([Math.min(W, Math.max(0, p[0])), Math.min(H, Math.max(0, p[1]))])
-        draftRef.current = { ...draftRef.current!, points: d.pts }
-        redrawVec()
-      }
-    } else if (d.t === 'move') {
-      const dx = (p[0] - d.start[0]) / W
-      const dy = (p[1] - d.start[1]) / H
-      if (!d.moved && Math.hypot(p[0] - d.start[0], p[1] - d.start[1]) < 3 / view.current.z) return
-      d.moved = true
-      const id = d.target.id
-      const o = d.orig
-      const next: Vec =
-        d.target.kind === 'pin'
-          ? {
-              ...o,
-              pins: o.pins.map((x) => (x.id === id ? { ...x, x: round4(x.x + dx), y: round4(x.y + dy) } : x)),
-            }
-          : d.target.kind === 'label'
-            ? {
-                ...o,
-                labels: o.labels.map((x) => (x.id === id ? { ...x, x: round4(x.x + dx), y: round4(x.y + dy) } : x)),
-              }
-            : {
-                ...o,
-                lines: o.lines.map((x) =>
-                  x.id === id
-                    ? {
-                        ...x,
-                        points: x.points.map(([a, b]) => [round4(a + dx), round4(b + dy)] as [number, number]),
-                      }
-                    : x,
-                ),
-              }
-      live.current.vec = next
-      setVec(next)
-    }
-  }
-
-  /** Закончить действие мышью/пальцем: мазок и перенос — в отмену, линию — на карту (или выбросить) */
-  const finishDrag = (commit: boolean) => {
-    const d = drag.current
-    drag.current = null
-    if (!d) return
-    if (d.t === 'line' && !commit) {
-      draftRef.current = null
-      redrawVec()
-      return
-    }
-    // второй палец коснулся — значит, это был не мазок, а начало щипка: стираем след первого
-    if (d.t === 'brush' && !commit && !isEmpty(d.dirty)) {
-      const m = masks.current!
-      m.pasteRect(d.dirty, m.copyRect(d.dirty, d.before))
-      const r = d.dirty
-      schedule({ upload: r, glyphs: { x0: r.x0 * MASK_SCALE, y0: r.y0 * MASK_SCALE, x1: r.x1 * MASK_SCALE, y1: r.y1 * MASK_SCALE } })
-      return
-    }
-    if (d.t === 'brush') {
-      const m = masks.current!
-      if (!isEmpty(d.dirty)) {
-        pushUndo({
-          t: 'mask',
-          rect: d.dirty,
-          parts: m.copyRect(d.dirty, d.before),
-        })
-        markDirty()
-        setBlank(m.isBlank())
-      }
-    } else if (d.t === 'line') {
-      draftRef.current = null
-      const pts = simplify(d.pts, 1.2)
-      if (pts.length >= 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) > 6) {
-        const line: HomebrewMapLine = {
-          id: newPartId(),
-          kind: d.kind,
-          width: live.current.lineWidth[d.kind],
-          points: pts.map(([x, y]) => [round4(x / W), round4(y / H)]),
-        }
-        changeVec((v) => ({ ...v, lines: [...v.lines, line] }))
-      } else redrawVec()
-    } else if (d.t === 'move' && d.moved) {
-      lastVecKey.current = null
-      pushUndo({ t: 'vec', vec: d.orig })
-      markDirty()
-    }
-  }
-
-  // два пальца: приблизить и сдвинуть карту (начатый мазок завершается)
-  const touches = useRef(new Map<number, Pt>())
-  const pinch = useRef<{ d0: number; z0: number; c0: Pt; v0: { x: number; y: number } } | null>(null)
-  const pinchState = () => {
-    const [a, b] = [...touches.current.values()]
-    const r = stageRef.current!.getBoundingClientRect()
-    return { d: Math.hypot(a[0] - b[0], a[1] - b[1]), c: [(a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top] as Pt }
-  }
-
-  const onPointerUp = (e: React.PointerEvent) => {
-    stageRef.current?.releasePointerCapture(e.pointerId)
-    if (e.pointerType === 'touch') {
-      touches.current.delete(e.pointerId)
-      if (pinch.current) {
-        if (touches.current.size < 2) pinch.current = null
-        return
-      }
-    }
-    finishDrag(true)
-  }
-
-  // ---------- клавиатура ----------
-  const deleteSelected = useCallback(() => {
-    const s = live.current.sel
-    if (!s) return
-    changeVec((v) =>
-      s.kind === 'pin'
-        ? { ...v, pins: v.pins.filter((x) => x.id !== s.id) }
-        : s.kind === 'label'
-          ? { ...v, labels: v.labels.filter((x) => x.id !== s.id) }
-          : { ...v, lines: v.lines.filter((x) => x.id !== s.id) },
-    )
-    setSel(null)
-  }, [changeVec])
-
-  const saveRef = useRef<() => void>(() => {})
-
-  useEffect(() => {
-    const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
-    const onDown = (e: KeyboardEvent) => {
-      const mod = e.ctrlKey || e.metaKey
-      // и на русской раскладке: Ctrl+Я = Ctrl+Z
-      const k = keyOf(e)
-      if (mod && k === 's') {
-        e.preventDefault()
-        saveRef.current()
-        return
-      }
-      if (typing(e.target)) return
-      if (mod && k === 'z') {
-        e.preventDefault()
-        if (e.shiftKey) doRedo()
-        else doUndo()
-        return
-      }
-      if (mod && k === 'y') {
-        e.preventDefault()
-        doRedo()
-        return
-      }
-      if (mod || e.altKey) return
-      if (e.code === 'Space') {
-        spaceDown.current = true
-        stageRef.current?.classList.add('is-panning')
-        e.preventDefault()
-        return
-      }
-      if (e.key === 'Escape') setSel(null)
-      else if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected()
-      else if (k === '[' || k === ']') {
-        const t = live.current.tool
-        if (isBrush(t)) {
-          const step = k === ']' ? 1.2 : 1 / 1.2
-          setBrushes((b) => ({
-            ...b,
-            [t]: {
-              ...b[t],
-              size: Math.round(Math.min(400, Math.max(8, b[t].size * step))),
-            },
-          }))
-        }
-      } else if (k === 'e') setErase((v) => !v)
-      else if (e.key === '0') fit()
-      else if (e.key === '=' || e.key === '+' || e.key === '-') {
-        const r = stageRef.current!.getBoundingClientRect()
-        zoomAt(e.key === '-' ? 1 / 1.25 : 1.25, r.width / 2, r.height / 2)
-      } else {
-        const t = TOOLS.find((x) => x.key.toLowerCase() === e.key.toLowerCase())
-        if (t) setTool(t.id)
-      }
-    }
-    const onUp = (e: KeyboardEvent) => {
-      if (e.code === 'Space') {
-        spaceDown.current = false
-        stageRef.current?.classList.remove('is-panning')
-      }
-    }
-    window.addEventListener('keydown', onDown)
-    window.addEventListener('keyup', onUp)
-    return () => {
-      window.removeEventListener('keydown', onDown)
-      window.removeEventListener('keyup', onUp)
-    }
-  }, [doUndo, doRedo, deleteSelected, fit, zoomAt])
+  const { view, userMoved, applyView, fit, zoomAt, toMap } = useMapView({ W, H, stageRef, worldRef, setZoom })
+  const { undoN, redoN, pushUndo, changeVec, lastVecKey, doUndo, doRedo } = useUndoHistory({ masks, live, setVec, setSel, setBlank, schedule, markDirty })
+  const focusDock = useRef(false)
+  const { onPointerDown, onPointerMove, onPointerUp, draftRef, spaceDown } = useMapPointer({
+    ready,
+    W,
+    H,
+    stageRef,
+    vecCanvas,
+    cursorRef,
+    masks,
+    live,
+    view,
+    userMoved,
+    applyView,
+    setZoom,
+    toMap,
+    schedule,
+    setIntro,
+    setSel,
+    setVec,
+    setBlank,
+    changeVec,
+    pushUndo,
+    markDirty,
+    lastVecKey,
+    focusDock,
+    pageTitle,
+  })
+  const { deleteSelected, saveRef } = useMapKeys({ live, changeVec, setSel, doUndo, doRedo, spaceDown, stageRef, setBrushes, setErase, fit, zoomAt, setTool })
 
   // незаконченная работа — предупредить при уходе
   useEffect(() => {
@@ -872,68 +216,23 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     markDirty()
   }
 
-  // ---------- сохранение ----------
-  const exportImage = useCallback(
-    async (type: 'image/webp' | 'image/png' = 'image/webp'): Promise<Blob> => {
-      const gl = terrain.current!
-      const l = live.current
-      gl.render(l.style, l.seed, l.roughness)
-      const [c, ctx] = canvas2d(W, H)
-      ctx.drawImage(glCanvas.current!, 0, 0)
-      ctx.drawImage(glyphCanvas.current!, 0, 0)
-      drawVectors(ctx, l.vec, { style: l.style })
-      return canvasBlob(c, type, 0.9, 'Не удалось собрать картинку')
-    },
-    [W, H],
-  )
-
-  const doSave = useCallback(async () => {
-    const m = masks.current
-    if (!m || !terrain.current || save === 'saving') return
-    setSave('saving')
-    setSaveError(null)
-    try {
-      flush()
-      const [a, b, img] = await Promise.all([m.toBlob(0), m.toBlob(1), exportImage()])
-      const [ua, ub, ui] = await Promise.all([
-        uploadMedia(new File([a], 'world-mask-a.png', { type: 'image/png' })),
-        uploadMedia(new File([b], 'world-mask-b.png', { type: 'image/png' })),
-        uploadMedia(new File([img], 'world-map.webp', { type: 'image/webp' })),
-      ])
-      const l = live.current
-      const map: HomebrewWorldMap = {
-        width: W,
-        height: H,
-        layers: [ua.url, ub.url],
-        image: ui.url,
-        style: l.style,
-        seed: l.seed,
-        roughness: l.roughness,
-        pins: l.vec.pins,
-        labels: l.vec.labels.filter((x) => x.text.trim()),
-        lines: l.vec.lines,
-      }
-      // берём свежие данные мира: статьи могли поменяться в соседней вкладке
-      const fresh = await getHomebrew(world.id)
-      if (fresh.kind !== 'setting') throw new Error('Запись больше не мир')
-      const have = new Set(fresh.data.pages.map((p) => p.id))
-      const pagesNext = [...fresh.data.pages, ...newPages.filter((p) => !have.has(p.id))]
-      await updateHomebrew(world.id, {
-        data: { ...fresh.data, pages: pagesNext, map, map_image: null },
-      })
-      setNewPages([])
-      setSave('saved')
-    } catch (e) {
-      setSave('error')
-      setSaveError(e instanceof Error ? e.message : 'Не удалось сохранить карту')
-    }
-  }, [W, H, world.id, newPages, exportImage, flush, save])
+  const { doSave, download } = useMapSave({
+    W,
+    H,
+    world,
+    newPages,
+    setNewPages,
+    save,
+    setSave,
+    setSaveError,
+    masks,
+    terrain,
+    glCanvas,
+    glyphCanvas,
+    live,
+    flush,
+  })
   saveRef.current = () => void doSave()
-
-  const download = async () => {
-    if (!terrain.current) return
-    downloadBlob(await exportImage('image/png'), `${(world.data.name || 'Мир').replace(/[\\/:*?"<>|]+/g, ' ').trim()} — карта.png`)
-  }
 
   const leave = (to: string) => {
     if ((save === 'dirty' || save === 'error') && !window.confirm('Карта не сохранена. Уйти без сохранения?')) return
@@ -944,7 +243,6 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const selPin = sel?.kind === 'pin' ? vec.pins.find((x) => x.id === sel.id) : undefined
   const selLabel = sel?.kind === 'label' ? vec.labels.find((x) => x.id === sel.id) : undefined
   const selLine = sel?.kind === 'line' ? vec.lines.find((x) => x.id === sel.id) : undefined
-  const focusDock = useRef(false)
   const dockInput = useCallback((el: HTMLInputElement | null) => {
     if (el && focusDock.current) {
       focusDock.current = false
@@ -999,222 +297,36 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const brushTool = isBrush(tool) ? tool : null
   const info = TOOL[tool]
 
-  let dock: ReactNode
-  if (selPin) {
-    dock = (
-      <>
-        <DockTitle icon={MapPin} title="Метка" />
-        <label className="wm-field">
-          <span>Название</span>
-          <input
-            ref={dockInput}
-            value={selPin.label}
-            placeholder={pageTitle(selPin.page_id) || 'Название на карте'}
-            maxLength={200}
-            onChange={(e) => patchPin({ label: e.target.value }, `pin-label-${selPin.id}`)}
-          />
-        </label>
-        <IconRow value={selPin.icon} onPick={(icon) => patchPin({ icon })} />
-        <label className="wm-field">
-          <span>Статья</span>
-          <select value={selPin.page_id ?? ''} onChange={(e) => patchPin({ page_id: e.target.value || null })}>
-            <option value="">— не связана —</option>
-            {CATEGORIES.map((c) => {
-              const list = pages.filter((p) => categoryOf(p) === c.id)
-              return list.length ? (
-                <optgroup key={c.id} label={c.many}>
-                  {list.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title || 'Без названия'}
-                    </option>
-                  ))}
-                </optgroup>
-              ) : null
-            })}
-          </select>
-        </label>
-        {!selPin.page_id && (
-          <button type="button" className="wm-btn" onClick={createArticle} title="Новая статья в разделе «Места» с этим названием">
-            <FilePlus2 aria-hidden="true" /> Создать статью
-          </button>
-        )}
-        <DeleteBtn onClick={deleteSelected} />
-      </>
-    )
-  } else if (selLabel) {
-    dock = (
-      <>
-        <DockTitle icon={Type} title="Подпись" />
-        <label className="wm-field wm-grow">
-          <span>Текст</span>
-          <input ref={dockInput} value={selLabel.text} maxLength={200} onChange={(e) => patchLabel({ text: e.target.value }, `label-text-${selLabel.id}`)} />
-        </label>
-        <StyleSelect value={selLabel.style} onChange={(s) => patchLabel({ style: s })} />
-        <Slider
-          label="Размер"
-          min={0.4}
-          max={4}
-          step={0.05}
-          value={selLabel.size}
-          show={`${Math.round(selLabel.size * 100)}%`}
-          onChange={(v) => patchLabel({ size: v }, `label-size-${selLabel.id}`)}
-        />
-        <Slider
-          label="Наклон"
-          min={-90}
-          max={90}
-          step={1}
-          value={selLabel.angle}
-          show={`${Math.round(selLabel.angle)}°`}
-          onChange={(v) => patchLabel({ angle: v }, `label-angle-${selLabel.id}`)}
-        />
-        <Slider
-          label="Изгиб"
-          min={-1}
-          max={1}
-          step={0.02}
-          value={selLabel.curve ?? 0}
-          show={`${Math.round((selLabel.curve ?? 0) * 100)}`}
-          onChange={(v) => patchLabel({ curve: Math.abs(v) < 0.03 ? 0 : v }, `label-curve-${selLabel.id}`)}
-        />
-        <DeleteBtn onClick={deleteSelected} />
-      </>
-    )
-  } else if (selLine) {
-    dock = (
-      <>
-        <DockTitle icon={TOOL[selLine.kind].icon} title={LINE_LOOK[selLine.kind].label} />
-        <label className="wm-field">
-          <span>Вид</span>
-          <select value={selLine.kind} onChange={(e) => patchLine({ kind: e.target.value as LineTool })}>
-            {(['river', 'road', 'border', 'canyon'] as const).map((k) => (
-              <option key={k} value={k}>
-                {LINE_LOOK[k].label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Slider
-          label="Толщина"
-          min={0.3}
-          max={4}
-          step={0.05}
-          value={selLine.width}
-          show={selLine.width.toFixed(1)}
-          onChange={(v) => patchLine({ width: v }, `line-w-${selLine.id}`)}
-        />
-        {selLine.kind === 'river' && (
-          <button
-            type="button"
-            className="wm-btn"
-            onClick={() => patchLine({ points: [...selLine.points].reverse() })}
-            title="Река шире к устью — поменять местами исток и устье"
-          >
-            <Shuffle aria-hidden="true" /> Развернуть
-          </button>
-        )}
-        <DeleteBtn onClick={deleteSelected} />
-      </>
-    )
-  } else if (brushTool) {
-    const b = brushes[brushTool]
-    const setB = (p: Partial<BrushSet>) =>
-      setBrushes((all) => ({
-        ...all,
-        [brushTool]: { ...all[brushTool], ...p },
-      }))
-    dock = (
-      <>
-        <DockTitle icon={info.icon} title={info.label} />
-        <Slider label="Размер" min={8} max={400} step={1} value={b.size} show={`${b.size}`} onChange={(v) => setB({ size: v })} />
-        <Slider
-          label="Нажим"
-          min={0.05}
-          max={1}
-          step={0.01}
-          value={b.strength}
-          show={`${Math.round(b.strength * 100)}%`}
-          onChange={(v) => setB({ strength: v })}
-        />
-        {brushTool !== 'smooth' && (
-          <Slider label="Рваный край" min={0} max={1} step={0.01} value={b.noise} show={`${Math.round(b.noise * 100)}%`} onChange={(v) => setB({ noise: v })} />
-        )}
-        {brushTool !== 'land' && brushTool !== 'sea' && brushTool !== 'smooth' && (
-          <button type="button" className={`wm-btn${erase ? ' is-on' : ''}`} aria-pressed={erase} onClick={() => setErase((v) => !v)} title="Кисть стирает (E). Правая кнопка мыши тоже стирает">
-            <Eraser aria-hidden="true" /> Стирать
-          </button>
-        )}
-        {(brushTool === 'land' || brushTool === 'sea') && (
-          <>
-            <span className="wm-sep" />
-            <Slider
-              label="Изрезанность берегов"
-              min={0}
-              max={1}
-              step={0.01}
-              value={roughness}
-              show={`${Math.round(roughness * 100)}%`}
-              onChange={(v) => {
-                setRoughness(v)
-                markDirty()
-              }}
-            />
-            <button
-              type="button"
-              className="wm-btn"
-              title="Тот же рисунок суши, другой узор берегов и рельефа"
-              onClick={() => {
-                setSeed(Math.floor(Math.random() * 1e6) + 1)
-                markDirty()
-              }}
-            >
-              <Shuffle aria-hidden="true" /> Другой узор
-            </button>
-          </>
-        )}
-        <span className="wm-hint">{info.hint} · [ ] — размер</span>
-      </>
-    )
-  } else if (isLine(tool)) {
-    dock = (
-      <>
-        <DockTitle icon={info.icon} title={info.label} />
-        <Slider
-          label="Толщина"
-          min={0.3}
-          max={4}
-          step={0.05}
-          value={lineWidth[tool]}
-          show={lineWidth[tool].toFixed(1)}
-          onChange={(v) => setLineWidth((w) => ({ ...w, [tool]: v }))}
-        />
-        <span className="wm-hint">{info.hint}</span>
-      </>
-    )
-  } else if (tool === 'label') {
-    dock = (
-      <>
-        <DockTitle icon={info.icon} title={info.label} />
-        <StyleSelect value={labelStyle} onChange={setLabelStyle} />
-        <span className="wm-hint">{info.hint}</span>
-      </>
-    )
-  } else if (tool === 'pin') {
-    dock = (
-      <>
-        <DockTitle icon={info.icon} title={info.label} />
-        <IconRow value={pinIcon} onPick={setPinIcon} />
-        <span className="wm-hint">{info.hint}</span>
-      </>
-    )
-  } else {
-    dock = (
-      <>
-        <DockTitle icon={info.icon} title={info.label} />
-        <span className="wm-hint">{info.hint} Пробел или колесо мыши — двигать и приближать.</span>
-      </>
-    )
-  }
+  const dock = mapDock({
+    selPin,
+    selLabel,
+    selLine,
+    brushTool,
+    tool,
+    info,
+    brushes,
+    setBrushes,
+    erase,
+    setErase,
+    roughness,
+    setRoughness,
+    setSeed,
+    markDirty,
+    lineWidth,
+    setLineWidth,
+    labelStyle,
+    setLabelStyle,
+    pinIcon,
+    setPinIcon,
+    pages,
+    pageTitle,
+    dockInput,
+    patchPin,
+    patchLabel,
+    patchLine,
+    createArticle,
+    deleteSelected,
+  })
 
   const saveLabel =
     save === 'saving' ? (

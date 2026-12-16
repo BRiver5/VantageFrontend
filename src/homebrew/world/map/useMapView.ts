@@ -1,0 +1,85 @@
+/** Редактор карты мира: сдвиг и масштаб. */
+import { useCallback, useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
+
+import type { Pt } from './vectors'
+import { MAX_Z, MIN_Z } from './painterTools'
+
+/** Вид: сдвиг и масштаб карты (колесо, клавиши, «Вся карта»); пока мастер сам не двигал — карта целиком в окне. */
+export function useMapView({
+  W,
+  H,
+  stageRef,
+  worldRef,
+  setZoom,
+}: {
+  W: number
+  H: number
+  stageRef: RefObject<HTMLDivElement | null>
+  worldRef: RefObject<HTMLDivElement | null>
+  setZoom: Dispatch<SetStateAction<number>>
+}) {
+  const view = useRef({ x: 0, y: 0, z: 1 })
+  const applyView = useCallback(() => {
+    const el = worldRef.current
+    if (!el) return
+    const { x, y, z } = view.current
+    el.style.transform = `translate(${x}px, ${y}px) scale(${z})`
+    el.style.setProperty('--z', String(z))
+  }, [worldRef])
+
+  const fit = useCallback(() => {
+    const st = stageRef.current
+    if (!st) return
+    const r = st.getBoundingClientRect()
+    const z = Math.min(r.width / W, r.height / H) * 0.94
+    view.current = { z, x: (r.width - W * z) / 2, y: (r.height - H * z) / 2 }
+    applyView()
+    setZoom(z)
+  }, [W, H, applyView, stageRef, setZoom])
+
+  // пока мастер сам не двигал карту — держим её целиком в окне
+  const userMoved = useRef(false)
+  useEffect(() => {
+    const st = stageRef.current
+    if (!st) return
+    const ro = new ResizeObserver(() => {
+      if (!userMoved.current && st.clientWidth > 0) fit()
+    })
+    ro.observe(st)
+    return () => ro.disconnect()
+  }, [fit, stageRef])
+
+  const zoomAt = useCallback(
+    (factor: number, sx: number, sy: number) => {
+      const v = view.current
+      userMoved.current = true
+      const z = Math.min(MAX_Z, Math.max(MIN_Z, v.z * factor))
+      const k = z / v.z
+      view.current = { z, x: sx - (sx - v.x) * k, y: sy - (sy - v.y) * k }
+      applyView()
+      setZoom(z)
+    },
+    [applyView, setZoom],
+  )
+
+  useEffect(() => {
+    const st = stageRef.current
+    if (!st) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const r = st.getBoundingClientRect()
+      // щипок на тачпаде приходит как колесо с Ctrl — тот же масштаб, только мельче шаг
+      zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top)
+    }
+    st.addEventListener('wheel', onWheel, { passive: false })
+    return () => st.removeEventListener('wheel', onWheel)
+  }, [zoomAt, stageRef])
+
+  const toMap = (e: { clientX: number; clientY: number }): Pt => {
+    const r = stageRef.current!.getBoundingClientRect()
+    const v = view.current
+    return [(e.clientX - r.left - v.x) / v.z, (e.clientY - r.top - v.y) / v.z]
+  }
+
+  return { view, userMoved, applyView, fit, zoomAt, toMap }
+}

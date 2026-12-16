@@ -18,8 +18,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, MapLabelStyle } from '../../../api'
+import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, MapLabelStyle, MapPinIcon } from '../../../api'
 import type { Channel, Rect } from './masks'
+import type { MapStyle } from './terrainGL'
+import type { Selection } from './vectors'
 
 export type BrushTool = Channel | 'sea' | 'smooth'
 export type LineTool = HomebrewMapLine['kind']
@@ -191,3 +193,21 @@ export type SaveState = 'clean' | 'dirty' | 'saving' | 'saved' | 'error'
 export const MIN_Z = 0.15
 export const MAX_Z = 6
 export const round4 = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 10000) / 10000
+
+/** Свежие значения состояния для обработчиков мыши и клавиатуры (live.current) */
+export interface Live {
+  tool: Tool
+  brushes: Record<BrushTool, BrushSet>
+  lineWidth: Record<LineTool, number>
+  labelStyle: MapLabelStyle
+  pinIcon: MapPinIcon
+  style: MapStyle
+  seed: number
+  roughness: number
+  vec: Vec
+  sel: Selection
+  erase: boolean
+}
+
+/** Отложить перерисовку до кадра: залить кусок масок, перестроить рельеф, расставить значки */
+export type Schedule = (what: { upload?: Rect; terrain?: boolean; glyphs?: Rect | 'all' }) => void
