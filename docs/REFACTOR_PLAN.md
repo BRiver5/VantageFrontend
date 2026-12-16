@@ -169,6 +169,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `app/music/engine.py` (716 → 437, таймлайн и действия мастера): `music/pack.py`, `music/playlist.py`, `music/layers.py`, `music/check.py`; прежние имена доступны из `engine`
 - [x] `app/scenes/runner.py` (715 → 341, диспетчер блоков и триггеры): `scenes/context.py` (SceneRun, зоны, цели, выражения), `scenes/effects.py` (броски, урон, эффекты, толчок, призыв, музыка)
 - [x] `app/routers/characters_engine.py` (708 → 312, доступ и лист): `characters_engine_play.py` (заклинание, хиты, состояния, ресурсы), `characters_engine_store.py` (уровень, хранимые значения, журнал); `main` подключает три роутера подряд
+- [ ] `app/namegen/sets.py` (661) — **в работе: Агент-2, 2026-12-16**
 - [ ] сервер 501–660 строк: `namegen/sets.py`, `quests/engine.py`, `engine/blocks.py`, `engine/derive.py`, `terms/glossary.py`, `routers/room_combat.py`, `maps/geometry.py`, `ebooks.py`, `models/documents.py`, `engine/corenodes.py`, `routers/rooms.py`, `routers/library.py`, `routers/homebrew.py` (брать по одному, выписывая строкой)
 
 - [ ] админка: `registry.ts` (1027), `pages/SoundsPage.tsx` (956), `pages/NovelsPage.tsx` (663), `pages/CharacterSheetPage.tsx` (619)
