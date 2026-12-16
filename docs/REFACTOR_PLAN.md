@@ -86,7 +86,7 @@ npx oxlint
 **1a. Графика и случайность на фронте — ✅** (подробности в «Журнале»)
 
 **1b. Фронт: интерфейсные и data-хуки.** Цифры — сколько раз паттерн встречается сейчас:
-- [ ] `useDismiss(ref, onClose)`: клик снаружи (29 файлов) плюс Escape (57 файлов). Escape по возможности вести через `useKeybinding`.
+- [ ] `useDismiss(ref, onClose)`: клик снаружи (29 файлов) плюс Escape (57 файлов). Escape по возможности вести через `useKeybinding`. — **в работе: Агент-1, 2026-12-16**
 - [ ] `useDebounced(value, ms)` / `useDebouncedEffect`: `setTimeout`/`clearTimeout` в эффектах (49 файлов).
 - [ ] `useAsync(load, deps)`: загрузка с флагом «ещё актуально» `let live/cancelled` (93 файла). Вместе с этим состояния `loading`/`error`.
 - [ ] `lib/storage.ts`: `readJson`/`writeJson` для localStorage с try/catch и версией (36 файлов, из них 10 с `JSON.parse`).
