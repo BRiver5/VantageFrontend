@@ -47,6 +47,7 @@ import { DEFAULT_WIND_ANGLE, isPlant, leaflessTree, setSwayTime, swayMesh } from
 import { drawOpening } from './openingArt'
 import { isOwn, slotGeom, solidBands } from './openings'
 import type { DoorSlot, MapScene, ScenePath, SceneWall } from './types'
+import { canvas2d } from '../lib/canvas'
 
 export type SceneView = { x: number; y: number; k: number }
 
@@ -83,11 +84,7 @@ function textureBand(t: Texture): number {
   const src = t.source.resource as CanvasImageSource | undefined
   if (!src || typeof document === 'undefined') return 1
   try {
-    const c = document.createElement('canvas')
-    c.width = 64
-    c.height = 128
-    const ctx = c.getContext('2d', { willReadFrequently: true })
-    if (!ctx) return 1
+    const [, ctx] = canvas2d(64, 128, { willReadFrequently: true })
     ctx.drawImage(src, 0, 0, 64, 128)
     const d = ctx.getImageData(0, 0, 64, 128).data
     const rows: number[] = []
@@ -107,10 +104,7 @@ function textureMean(t: Texture): number | null {
   const src = t.source.resource as CanvasImageSource | undefined
   if (!src || typeof document === 'undefined') return null
   try {
-    const c = document.createElement('canvas')
-    c.width = c.height = 32
-    const ctx = c.getContext('2d', { willReadFrequently: true })
-    if (!ctx) return null
+    const [, ctx] = canvas2d(32, 32, { willReadFrequently: true })
     ctx.drawImage(src, 0, 0, 32, 32)
     return meanColor(ctx.getImageData(0, 0, 32, 32).data)
   } catch {

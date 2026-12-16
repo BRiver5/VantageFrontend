@@ -12,6 +12,7 @@ import { X } from 'lucide-react'
 import type { RoomEventMessage } from '../types/rooms'
 import { useRoom, useRoomEvents } from './RoomProvider'
 import { Img } from '../media'
+import { loadImage } from '../lib/image'
 
 interface Shown {
   id: string
@@ -26,17 +27,8 @@ function preloadImages(urls: string[]): Promise<void> {
   return Promise.race([all(urls), limit])
 }
 function all(urls: string[]): Promise<void> {
-  return Promise.all(
-    urls.map(
-      (u) =>
-        new Promise<void>((resolve) => {
-          const img = new Image()
-          img.onload = () => resolve()
-          img.onerror = () => resolve()
-          img.src = u
-        }),
-    ),
-  ).then(() => undefined)
+  // не загрузилась — всё равно готово: ждём не дольше, чем нужно
+  return Promise.all(urls.map((u) => loadImage(u).catch(() => null))).then(() => undefined)
 }
 
 /** У всех участников: тихая загрузка и показ на весь экран */

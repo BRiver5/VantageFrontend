@@ -5,9 +5,10 @@
  */
 import { ArcRotateCamera, Color4, DirectionalLight, EnamelPlugin, Engine, HemisphericLight, Mesh, Scene, StandardMaterial, Texture, TransformNode, Vector3, VertexData } from '../workbench/babylon'
 import { faceBasis, faceToView, viewDir } from '../workbench/orient'
-import { canvasUrl, dieMesh, layoutOf, loadDesignFonts, loadModels, modelFileOf, packDie, packUvs, renderAtlas } from './render'
+import { dieMesh, layoutOf, loadDesignFonts, loadModels, modelFileOf, packDie, packUvs, renderAtlas } from './render'
 import { CORE_VERTEX, ENAMEL_SHADER, applyFinish, type MatLike } from './theme'
 import type { DiceDesign } from './types'
+import { canvasUrl } from '../../lib/canvas'
 
 /** Сторона снимка, px: витрина показывает его до ~160 px на экране с плотностью 2 */
 export const PORTRAIT_SIZE = 384

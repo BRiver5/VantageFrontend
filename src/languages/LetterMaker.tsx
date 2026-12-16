@@ -5,6 +5,7 @@ import { FONTS, fontChars, SCRIPT_FONTS, type FontId, type ScriptId } from './fo
 import { ScriptText } from './ScriptText'
 import { forFont } from './scripts'
 import { download, ensureFonts, EXPORT_WIDTH, INKS, PAPERS, renderLetter, toPdf, type LetterOptions, type Paper } from './letter'
+import { canvasBlob } from '../lib/canvas'
 
 const SAMPLE =
   'Друг мой, пишу тебе из таверны у старого моста.\nВстретимся на рассвете у северных ворот. Возьми верёвку и факелы, и никому ни слова.'
@@ -121,8 +122,7 @@ export function LetterMaker({ script, language }: { script: ScriptId | null; lan
         download(await toPdf(r, fileName), `${fileName}.pdf`)
       } else {
         const c = r.canvases[Math.min(page, r.canvases.length - 1)]
-        const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/png'))
-        if (blob) download(blob, `${fileName}${r.canvases.length > 1 ? ` (${page + 1})` : ''}.png`)
+        download(await canvasBlob(c), `${fileName}${r.canvases.length > 1 ? ` (${page + 1})` : ''}.png`)
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось сохранить письмо')

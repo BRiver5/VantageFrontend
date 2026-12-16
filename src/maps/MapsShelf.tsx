@@ -12,20 +12,9 @@ import { activateMap, createMap, deleteMap, importUvtt, listMaps, patchMap } fro
 import { SceneEditor } from '../scene-editor/SceneEditor'
 import { blankMap, blankSceneMap } from './newMaps'
 import type { BattleMap } from './types'
+import { imageFileSize } from '../lib/image'
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
-
-const sizeOf = (f: File) =>
-  new Promise<{ w: number; h: number }>((ok, fail) => {
-    const url = URL.createObjectURL(f)
-    const img = new Image()
-    img.onload = () => {
-      ok({ w: img.naturalWidth, h: img.naturalHeight })
-      URL.revokeObjectURL(url)
-    }
-    img.onerror = () => fail(new Error('Картинка не читается'))
-    img.src = url
-  })
 
 export function MapsShelf() {
   const { roomId, data } = useRoom()
@@ -107,7 +96,7 @@ export function MapsShelf() {
                   e.target.value = ''
                   if (!f) return
                   create(async () => {
-                    const [{ url }, size] = await Promise.all([uploadMedia(f), sizeOf(f)])
+                    const [{ url }, size] = await Promise.all([uploadMedia(f), imageFileSize(f)])
                     return createMap(roomId, blankMap(f.name.replace(/\.[^.]+$/, '') || 'Карта', { url, ...size }))
                   })
                 }}

@@ -7,11 +7,12 @@
 import { useEffect, useRef } from 'react'
 import { ArcRotateCamera, Color4, DirectionalLight, EnamelPlugin, Engine, HemisphericLight, Mesh, Scene, StandardMaterial, Texture, Vector3, VertexData } from './babylon'
 import { faceBasis, faceToView, viewDir } from './orient'
-import { canvasUrl, layoutOf, modelFileOf, packDie, packUvs, renderAtlas, dieMesh, type Models, type Packing } from '../design/render'
+import { layoutOf, modelFileOf, packDie, packUvs, renderAtlas, dieMesh, type Models, type Packing } from '../design/render'
 import { CORE_VERTEX, ENAMEL_SHADER, applyFinish, type MatLike } from '../design/theme'
 import { isGlassy, type DiceDesign, type DieKind } from '../design/types'
 import { LIGHTS, type Stage } from './stage'
 import { loopWhileVisible } from './visibleLoop'
+import { canvasUrl } from '../../lib/canvas'
 
 interface Props {
   models: Models

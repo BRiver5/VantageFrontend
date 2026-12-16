@@ -39,6 +39,7 @@ import {
 } from '../design/types'
 import type { Symmetry, ToolOpts } from './FaceCanvas'
 import { SCOPE_TITLES, layersAt, type LayerRef, type Place, type Scope } from './state'
+import { screenDpr } from '../../lib/canvas'
 
 /* ---------- мелкие поля ---------- */
 
@@ -94,7 +95,7 @@ function Mini({ draw, size = 44, deps }: { draw: (g: CanvasRenderingContext2D, s
     const c = ref.current
     const g = c?.getContext('2d')
     if (!c || !g) return
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const dpr = screenDpr()
     c.width = c.height = size * dpr
     g.setTransform(dpr, 0, 0, dpr, 0, 0)
     g.clearRect(0, 0, size, size)
@@ -399,7 +400,7 @@ function BrushProof({ brush, ground, eraser }: { brush: Brush; ground: string; e
     if (!c || !g) return
     const w = c.clientWidth || 260
     const h = 64
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    const dpr = screenDpr()
     c.width = w * dpr
     c.height = h * dpr
     g.setTransform(dpr, 0, 0, dpr, 0, 0)

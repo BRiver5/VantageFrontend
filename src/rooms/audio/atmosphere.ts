@@ -14,6 +14,8 @@
  */
 import type { AmbientLayer } from '../../types/rooms'
 import { crossfadeLoop, hitsBetween, loopOffset } from './schedule'
+import { tween } from '../../lib/frame'
+import { clamp01 } from '../../lib/math'
 
 type Voice = {
   layer: AmbientLayer
@@ -341,11 +343,7 @@ function seamless(ctx: AudioContext, buf: AudioBuffer): AudioBuffer {
 
 function fadeEl(el: HTMLAudioElement, to: number, ms: number) {
   const from = el.volume
-  const t0 = performance.now()
-  const step = () => {
-    const k = ms <= 0 ? 1 : Math.min(1, (performance.now() - t0) / ms)
-    el.volume = Math.max(0, Math.min(1, from + (to - from) * k))
-    if (k < 1) requestAnimationFrame(step)
-  }
-  requestAnimationFrame(step)
+  tween(ms, (k) => {
+    el.volume = clamp01(from + (to - from) * k)
+  })
 }

@@ -63,6 +63,7 @@ import { TerrainGL, type Biomes, type MapStyle } from './terrainGL'
 import { drawGlyphs } from './glyphs'
 import { drawVectors, hitTest, LABEL_LOOK, LINE_LOOK, MAP_FONTS, simplify, type Pt, type Selection } from './vectors'
 import { PIN_ICONS } from './pinIcons'
+import { canvas2d, canvasBlob } from '../../../lib/canvas'
 
 type BrushTool = Channel | 'sea' | 'smooth'
 type LineTool = HomebrewMapLine['kind']
@@ -1044,14 +1045,11 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
       const gl = terrain.current!
       const l = live.current
       gl.render(l.style, l.seed, l.roughness)
-      const c = document.createElement('canvas')
-      c.width = W
-      c.height = H
-      const ctx = c.getContext('2d')!
+      const [c, ctx] = canvas2d(W, H)
       ctx.drawImage(glCanvas.current!, 0, 0)
       ctx.drawImage(glyphCanvas.current!, 0, 0)
       drawVectors(ctx, l.vec, { style: l.style })
-      return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error('Не удалось собрать картинку'))), type, 0.9))
+      return canvasBlob(c, type, 0.9, 'Не удалось собрать картинку')
     },
     [W, H],
   )

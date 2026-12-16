@@ -1,5 +1,6 @@
 /** Редактор сцены: выбранные сплайны (ось и ширина), опорные точки, касательные, рамки объектов, кисть. */
 import type { SceneEditOverlay, View } from './types'
+import { canvas2d } from '../../lib/canvas'
 
 // контуры рельефа: путь собирается раз на набор отрезков
 const reliefPaths = new WeakMap<Float32Array, Path2D>()
@@ -102,10 +103,7 @@ function ringOf(img: HTMLImageElement, W: number, H: number, t: number): HTMLCan
   const key = `${img.src}|${W}|${H}|${t}`
   const have = rings.get(key)
   if (have) return have
-  const c = document.createElement('canvas')
-  c.width = W + 2 * t
-  c.height = H + 2 * t
-  const g = c.getContext('2d')!
+  const [c, g] = canvas2d(W + 2 * t, H + 2 * t)
   const n = 16
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2

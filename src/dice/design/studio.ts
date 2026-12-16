@@ -3,6 +3,7 @@
  * (тёмный зал со светлыми софтбоксами, хромовая и жемчужная). Металл и лак выглядят
  * собой, только когда в них что-то отражается. Берут наборы из редактора кубиков (theme.ts).
  */
+import { canvas2d } from '../../lib/canvas'
 
 let envUrl: string | null = null
 
@@ -11,11 +12,7 @@ export function studio(): string {
   if (envUrl) return envUrl
   const W = 1024
   const H = 512
-  const c = document.createElement('canvas')
-  c.width = W
-  c.height = H
-  const g = c.getContext('2d')
-  if (!g) return ''
+  const [c, g] = canvas2d(W, H)
   // контраст светлого и тёмного — то, по чему глаз узнаёт полированный металл
   const sky = g.createLinearGradient(0, 0, 0, H)
   // камера dice-box смотрит сверху: верхние грани отражают зенит, он светлый
@@ -53,11 +50,7 @@ export function chromeStudio(): string {
   if (chromeUrl) return chromeUrl
   const W = 1024
   const H = 512
-  const c = document.createElement('canvas')
-  c.width = W
-  c.height = H
-  const g = c.getContext('2d')
-  if (!g) return ''
+  const [c, g] = canvas2d(W, H)
   const sky = g.createLinearGradient(0, 0, 0, H)
   sky.addColorStop(0, '#f4f6fa')
   sky.addColorStop(0.2, '#c9ced8')
@@ -112,11 +105,7 @@ export function pearlStudio(): string {
   if (pearlUrl) return pearlUrl
   const W = 1024
   const H = 512
-  const c = document.createElement('canvas')
-  c.width = W
-  c.height = H
-  const g = c.getContext('2d')
-  if (!g) return ''
+  const [c, g] = canvas2d(W, H)
   const hue = g.createLinearGradient(0, 0, W, 0)
   const stops = ['#ffc9de', '#ffe0c2', '#d9ffe4', '#c7ecff', '#e2d1ff', '#ffd1ef', '#fff0c9', '#c9fff1', '#d0d9ff', '#ffc9de']
   stops.forEach((col, i) => hue.addColorStop(i / (stops.length - 1), col))

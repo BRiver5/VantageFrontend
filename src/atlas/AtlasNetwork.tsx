@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AtlasGraph, GraphNode } from '../api/atlas'
 import { hashString } from '../lib/random'
+import { screenDpr } from '../lib/canvas'
 
 interface Body {
   node: GraphNode
@@ -217,7 +218,7 @@ export default function AtlasNetwork({ graph, selected, colorOf, label, onPick }
     let raf = 0
     let w = 0
     let h = 0
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = screenDpr()
     const css = getComputedStyle(canvas)
     const gold = css.getPropertyValue('--gold-3').trim() || '#e3c46e'
     const text = css.getPropertyValue('--text').trim() || '#d9cfb6'

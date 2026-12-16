@@ -14,6 +14,7 @@ import { placeDialog, type Box } from './placement'
 import { dispatchTour, tourNavigate } from './store'
 
 import { formatKeys } from './keys'
+import { everyFrame } from '../lib/frame'
 
 const PAD = 6
 const WAIT_MS = 1500
@@ -62,10 +63,9 @@ export function TourOverlay({ run }: { run: TourRun }) {
   const showing = run.phase === 'showing'
   useLayoutEffect(() => {
     if (!showing) return
-    let frame = 0
     let lastHole: Box | null = null
     let lastPos: { x: number; y: number } | null = null
-    const tick = () => {
+    return everyFrame(() => {
       const el = target.current
       const r = el && el.isConnected ? el.getBoundingClientRect() : null
       const box = r && r.width + r.height > 0 ? { x: r.left - PAD, y: r.top - PAD, w: r.width + PAD * 2, h: r.height + PAD * 2 } : null
@@ -81,10 +81,7 @@ export function TourOverlay({ run }: { run: TourRun }) {
           setPos(p)
         }
       }
-      frame = requestAnimationFrame(tick)
-    }
-    tick()
-    return () => cancelAnimationFrame(frame)
+    })
   }, [showing, run.index, step?.placement])
 
   // каждый новый шаг — фокус в окно, чтобы чтец экрана прочёл заголовок и текст

@@ -6,7 +6,7 @@ import type { BattleMap } from '../maps/types'
 import { errText, uid } from './batch'
 import { GridFields } from './GridFields'
 import { gridFit } from '../maps/hex'
-import { imageSize } from './imageSize'
+import { imageFileSize } from '../lib/image'
 import { SpawnsPanel } from './SpawnsPanel'
 import { TriggersPanel } from './TriggersPanel'
 import { WeatherFields } from './WeatherFields'
@@ -72,7 +72,7 @@ export function SidePanel({ map, roomId, mapId, side, setSide, eyes, setEyes, cr
                   const f = e.target.files?.[0]
                   if (!f) return
                   try {
-                    const [{ url }, size] = await Promise.all([uploadMedia(f), imageSize(f)])
+                    const [{ url }, size] = await Promise.all([uploadMedia(f), imageFileSize(f)])
                     const layer = { id: bg?.id ?? uid('bg'), image_url: url, x: 0, y: 0, w: size.w, h: size.h, rotation: 0, z: 0, kind: 'background' as const, opacity: 1 }
                     change((m) => ({ ...m, layers: [...m.layers.filter((l) => l.id !== layer.id), layer] }))
                     await patchProps({ grid: { ...g, ...gridFit(g, size.w, size.h) } })

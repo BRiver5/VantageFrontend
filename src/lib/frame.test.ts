@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createFrameCap, frameInterval } from './fpsCap'
+import { createFrameCap, frameInterval } from './frame'
 
 /** кадры экрана с частотой hz за ms миллисекунд; сколько из них нарисовано */
 function drawn(maxFps: number, hz: number, ms: number, jitter = 0): number {
@@ -13,7 +13,7 @@ function drawn(maxFps: number, hz: number, ms: number, jitter = 0): number {
   return n
 }
 
-describe('fpsCap', () => {
+describe('createFrameCap', () => {
   it('interval', () => {
     expect(frameInterval(0)).toBe(0)
     expect(frameInterval(-5)).toBe(0)

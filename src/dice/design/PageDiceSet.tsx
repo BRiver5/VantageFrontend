@@ -13,6 +13,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { userPath } from '../../users/paths'
 import { claimPageSet, listPageSets, rememberDesign, type PageSet } from './api'
+import { everyFrame, tween } from '../../lib/frame'
 
 const DesignSpin = lazy(() => import('./DesignSpin'))
 
@@ -106,10 +107,8 @@ function SetDie({
   }
 
   useLayoutEffect(() => {
-    let raf = 0
     let last = ''
-    const tick = () => {
-      raf = requestAnimationFrame(tick)
+    return everyFrame(() => {
       if (phaseRef.current !== 'idle') return
       const el = flyerRef.current
       const slot = slotRef.current
@@ -122,28 +121,25 @@ function SetDie({
       last = key
       el.style.visibility = key === 'hidden' ? 'hidden' : 'visible'
       if (b) place(b, false)
-    }
-    tick()
-    return () => cancelAnimationFrame(raf)
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- гнездо и кубик постоянны
   }, [place])
 
   /* ---- раскрутка: скорость меняется плавно, кадр за кадром ---- */
-  const rampRef = useRef(0)
+  const rampRef = useRef<(() => void) | null>(null)
   const ramp = (to: number, ms: number) =>
     new Promise<void>((done) => {
-      cancelAnimationFrame(rampRef.current)
+      rampRef.current?.()
       const from = spinRef.current
-      const t0 = performance.now()
-      const step = (now: number) => {
-        const p = Math.min(1, (now - t0) / ms)
-        spinRef.current = from + (to - from) * (to > from ? p * p : 1 - (1 - p) * (1 - p))
-        if (p < 1) rampRef.current = requestAnimationFrame(step)
-        else done()
-      }
-      rampRef.current = requestAnimationFrame(step)
+      rampRef.current = tween(
+        ms,
+        (p) => {
+          spinRef.current = from + (to - from) * (to > from ? p * p : 1 - (1 - p) * (1 - p))
+        },
+        done,
+      )
     })
-  useEffect(() => () => cancelAnimationFrame(rampRef.current), [])
+  useEffect(() => () => rampRef.current?.(), [])
 
   const flyBack = useCallback(() => {
     if (phaseRef.current !== 'done') return

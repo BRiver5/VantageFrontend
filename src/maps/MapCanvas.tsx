@@ -33,7 +33,7 @@ import { pingLife } from './pings'
 import { isPingCalm, prefersReducedMotion } from './pingSettings'
 import { getDeviceSettings, subscribeSettings } from '../settings/settings'
 import { lightsStill } from '../settings/motion'
-import { createFrameCap } from './render/fpsCap'
+import { createFrameCap } from '../lib/frame'
 import { drawRuler } from './render/ruler'
 import { drawTokens } from './render/tokens'
 import { drawTargetBox, drawTargets } from './render/targets'
@@ -47,6 +47,7 @@ import { loadBiome, type BiomeSet } from '../scene/biome'
 import { drawDrawingDraft, drawDrawings } from './render/drawings'
 import { drawNotes, drawSoundMarkers } from './render/notes'
 import type { FloatText, MapCanvasHandle, MapOverlays, MapViewer, Ping } from './render/types'
+import { screenDpr } from '../lib/canvas'
 
 export type { MapCanvasHandle, MapOverlays, MapViewer } from './render/types'
 
@@ -327,7 +328,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
       dirty.current = false
       const { map: m, viewer: vw, overlays: ov = {}, artOf: art } = props.current
       // режим производительности: холст в CSS-пикселях
-      const dpr = Math.min(perf ? 1 : 2, window.devicePixelRatio || 1)
+      const dpr = screenDpr(perf ? 1 : 2)
       const W = c.clientWidth
       const H = c.clientHeight
       if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) {

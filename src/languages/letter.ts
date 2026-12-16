@@ -9,6 +9,7 @@
 import { cssFamily, FONTS, fontChars, loadFont, type FontId } from './fonts'
 import { forFont } from './scripts'
 import { hashString, seededRandom } from '../lib/random'
+import { canvas2d, canvasBlob } from '../lib/canvas'
 
 export type Paper = 'parchment' | 'paper' | 'vellum' | 'night'
 export type PageSize = 'a4' | 'a5'
@@ -311,10 +312,7 @@ export function renderLetter(opts: LetterOptions, W: number): Rendered {
   const canvases: HTMLCanvasElement[] = []
 
   const sheet = () => {
-    const c = document.createElement('canvas')
-    c.width = m.W
-    c.height = m.H
-    const ctx = c.getContext('2d')!
+    const [c, ctx] = canvas2d(m.W, m.H)
     drawPaper(ctx, m.W, m.H, opts.paper, seed)
     if (opts.border) drawBorder(ctx, m.W, m.H, opts.ink, PAPERS[opts.paper].base)
     canvases.push(c)
@@ -399,8 +397,7 @@ function drawTail(ctx: CanvasRenderingContext2D, m: Metrics, opts: LetterOptions
 /* ---------- PDF ---------- */
 
 async function jpegOf(canvas: HTMLCanvasElement): Promise<Uint8Array> {
-  const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, 'image/jpeg', 0.9))
-  if (!blob) throw new Error('Не удалось сохранить страницу')
+  const blob = await canvasBlob(canvas, 'image/jpeg', 0.9, 'Не удалось сохранить страницу')
   return new Uint8Array(await blob.arrayBuffer())
 }
 

@@ -17,6 +17,7 @@
 import { GlProgram, Graphics, Mesh, MeshGeometry, Shader, Texture } from 'pixi.js'
 import type { Pt } from '../maps/types'
 import type { SceneWater, WaterStroke, WaterStyle } from './types'
+import { canvas2d } from '../lib/canvas'
 
 /** на сколько px от берега вглубь вода темнеет до глубокой */
 export const WATER_RANGE = 160
@@ -134,10 +135,7 @@ export function isWater(f: WaterField, p: Pt): boolean {
 
 /** Поле в холст: R = 0.5 + sd/(2·range), непрозрачно (premultiplied не портит) */
 export function waterCanvas(f: WaterField, range = WATER_RANGE): HTMLCanvasElement {
-  const c = document.createElement('canvas')
-  c.width = f.gw
-  c.height = f.gh
-  const x = c.getContext('2d')!
+  const [c, x] = canvas2d(f.gw, f.gh)
   const img = x.createImageData(f.gw, f.gh)
   for (let i = 0; i < f.sd.length; i++) {
     const v = Math.max(0, Math.min(255, Math.round((0.5 + f.sd[i] / (2 * range)) * 255)))
@@ -162,10 +160,7 @@ export function bankCanvas(f: WaterField): HTMLCanvasElement | null {
   const bw = b.x1 - b.x0
   const bh = b.y1 - b.y0
   const scale = Math.min(1, 2048 / Math.max(bw, bh))
-  const c = document.createElement('canvas')
-  c.width = Math.max(1, Math.ceil(bw * scale))
-  c.height = Math.max(1, Math.ceil(bh * scale))
-  const x = c.getContext('2d')!
+  const [c, x] = canvas2d(Math.max(1, Math.ceil(bw * scale)), Math.max(1, Math.ceil(bh * scale)))
   x.scale(scale, scale)
   x.translate(-b.x0, -b.y0)
   x.strokeStyle = '#fff'
@@ -239,10 +234,7 @@ export function ringCanvas(f: WaterField, sources: readonly { x: number; y: numb
   const bw = b.x1 - b.x0
   const bh = b.y1 - b.y0
   const scale = Math.min(1, 1024 / Math.max(bw, bh))
-  const c = document.createElement('canvas')
-  c.width = Math.max(1, Math.ceil(bw * scale))
-  c.height = Math.max(1, Math.ceil(bh * scale))
-  const x = c.getContext('2d')!
+  const [c, x] = canvas2d(Math.max(1, Math.ceil(bw * scale)), Math.max(1, Math.ceil(bh * scale)))
   x.fillStyle = '#000'
   x.fillRect(0, 0, c.width, c.height)
   x.scale(scale, scale)

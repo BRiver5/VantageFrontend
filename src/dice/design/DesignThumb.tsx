@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { polyPath } from './geom'
 import { drawFace, hasEngraving, layoutOf, loadDesignFonts, loadModels } from './render'
 import type { DiceDesign, DieKind } from './types'
+import { canvas2d, screenDpr } from '../../lib/canvas'
 
 export default function DesignThumb({ design, size = 56, die = 'd20' }: { design: DiceDesign; size?: number; die?: DieKind }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -13,7 +14,7 @@ export default function DesignThumb({ design, size = 56, die = 'd20' }: { design
       const c = ref.current
       const g = c?.getContext('2d')
       if (!alive || !c || !g) return
-      const dpr = Math.min(2, window.devicePixelRatio || 1)
+      const dpr = screenDpr()
       const px = size * dpr
       c.width = c.height = px
       const faces = layoutOf(models, die, design.dice[die].shape).faces
@@ -33,19 +34,15 @@ export default function DesignThumb({ design, size = 56, die = 'd20' }: { design
       drawFace(g, design, die, face, { pass: 'color', k })
       if (hasEngraving(design)) {
         // впадины — затемнением по карте высот, как на кубике
-        const off = document.createElement('canvas')
-        off.width = off.height = px
-        const o = off.getContext('2d')
-        if (o) {
-          o.fillStyle = '#fff'
-          o.fillRect(0, 0, px, px)
-          place(o)
-          drawFace(o, design, die, face, { pass: 'height', k })
-          g.setTransform(1, 0, 0, 1, 0, 0)
-          g.globalCompositeOperation = 'multiply'
-          g.globalAlpha = 0.45
-          g.drawImage(off, 0, 0)
-        }
+        const [off, o] = canvas2d(px)
+        o.fillStyle = '#fff'
+        o.fillRect(0, 0, px, px)
+        place(o)
+        drawFace(o, design, die, face, { pass: 'height', k })
+        g.setTransform(1, 0, 0, 1, 0, 0)
+        g.globalCompositeOperation = 'multiply'
+        g.globalAlpha = 0.45
+        g.drawImage(off, 0, 0)
       }
       g.restore()
     })().catch(() => undefined)

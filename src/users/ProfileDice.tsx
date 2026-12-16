@@ -10,6 +10,7 @@ import type { UserMe } from '../types/auth'
 import { fetchDesign, listPublicDesigns, type DesignRecord } from '../dice/design/api'
 import { baseSet } from '../dice/design/baseSet'
 import type { DiceDesign } from '../dice/design/types'
+import { tween } from '../lib/frame'
 
 // Babylon тяжёлый: отдельным куском
 const DesignSpin = lazy(() => import('../dice/design/DesignSpin'))
@@ -149,25 +150,24 @@ export function FlyingDie({ at, dice }: { at: DieSlot; dice: ProfileDiceState })
       el.style.transform = `translate(${r.x}px, ${r.y}px) scale(${r.w / BASE}, ${r.h / BASE})`
       box.current = r
     }
-    let raf = 0
+    let stop = () => {}
     const from = box.current
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (!from || reduced) put(target())
     else {
       // цель читается каждый кадр: гнездо в колонке сворачивается, и раскладка под ним едет
       flying.current = true
-      const start = performance.now()
-      const step = (now: number) => {
+      const step = (p: number) => {
         const to = target()
-        if (!to) return put(null)
-        const p = Math.min(1, (now - start) / FLIGHT)
+        if (!to) {
+          put(null)
+          return false
+        }
         const e = ease(p)
         const lift = Math.sin(Math.PI * p) * Math.min(60, Math.hypot(to.x - from.x, to.y - from.y) * 0.12)
         put({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e - lift, w: from.w + (to.w - from.w) * e, h: from.h + (to.h - from.h) * e })
-        if (p < 1) raf = requestAnimationFrame(step)
-        else flying.current = false
       }
-      raf = requestAnimationFrame(step)
+      stop = tween(FLIGHT, step, () => (flying.current = false))
     }
     // после полёта — держаться гнезда, если раскладка поменялась
     const follow = () => {
@@ -177,7 +177,7 @@ export function FlyingDie({ at, dice }: { at: DieSlot; dice: ProfileDiceState })
     ro.observe(root)
     window.addEventListener('resize', follow)
     return () => {
-      cancelAnimationFrame(raf)
+      stop()
       flying.current = false
       ro.disconnect()
       window.removeEventListener('resize', follow)

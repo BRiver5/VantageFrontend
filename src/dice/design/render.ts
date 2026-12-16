@@ -31,6 +31,7 @@ import {
   type ShapeLayer,
   type StrokeLayer,
 } from './types'
+import { canvas2d } from '../../lib/canvas'
 
 export interface FaceLabel {
   x: number
@@ -881,18 +882,13 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
     const j = pack.cells.findIndex((c) => c[0] === r[0] && c[1] === r[1] && c[2] === r[2] && c[3] === r[3])
     return j < 0 ? null : [pack.dest[j][0], pack.dest[j][1], r[2] * S, r[3] * S]
   }
-  const color = document.createElement('canvas')
-  color.width = color.height = size
-  const g = color.getContext('2d', { willReadFrequently: design.finish === 'glitter' })
-  if (!g) throw new Error('canvas')
+  const [color, g] = canvas2d(size, size, { willReadFrequently: design.finish === 'glitter' })
   const engraved = hasEngraving(design)
   const chrome = design.finish === 'chrome'
   const glassy = isGlassy(design.finish)
   const layer = (on: boolean) => {
     if (!on) return [null, null] as const
-    const c = document.createElement('canvas')
-    c.width = c.height = size
-    return [c, c.getContext('2d', { willReadFrequently: true })] as const
+    return canvas2d(size, size, { willReadFrequently: true })
   }
   const [enamel, e] = layer(chrome)
   // металл у хрома и так металл: эмаль его не закрывает
@@ -954,21 +950,14 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
   let soft = h
   if (h && height) {
     // чуть размытая высота — у впадин пологие стенки, а не лесенка пикселей
-    const blurred = document.createElement('canvas')
-    blurred.width = blurred.height = size
-    const bg = blurred.getContext('2d', { willReadFrequently: true })
-    if (bg) {
-      bg.filter = `blur(${1.2 * S}px)`
-      bg.drawImage(height, 0, 0)
-      soft = bg
-    }
+    const [, bg] = canvas2d(size, size, { willReadFrequently: true })
+    bg.filter = `blur(${1.2 * S}px)`
+    bg.drawImage(height, 0, 0)
+    soft = bg
   }
   /** Затемнить цветовую карту там, где маска (по её альфе): оставить долю keep */
   const dimUnder = (mask: HTMLCanvasElement, keep: number, invert = false) => {
-    const dim = document.createElement('canvas')
-    dim.width = dim.height = size
-    const dg = dim.getContext('2d')
-    if (!dg) return
+    const [dim, dg] = canvas2d(size)
     dg.fillStyle = `rgba(0,0,0,${1 - keep})`
     dg.fillRect(0, 0, size, size)
     dg.globalCompositeOperation = invert ? 'destination-out' : 'destination-in'
@@ -977,10 +966,9 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
   }
   let metal: HTMLCanvasElement | null = null
   if (enamel || metalMask) {
-    metal = document.createElement('canvas')
-    metal.width = metal.height = size
-    const m = metal.getContext('2d')
-    if (m && enamel) {
+    const [mc, m] = canvas2d(size)
+    metal = mc
+    if (enamel) {
       // хром: отражение цвета металла там, где нет эмали; под эмалью — почти чёрное
       m.drawImage(color, 0, 0)
       m.globalCompositeOperation = 'destination-out'
@@ -988,7 +976,7 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
       m.globalCompositeOperation = 'destination-over'
       m.fillStyle = ENAMEL_SHINE
       m.fillRect(0, 0, size, size)
-    } else if (m && metalMask) {
+    } else if (metalMask) {
       // корпус — блик и отражение своей отделки, металл — своей краской и полным отражением
       const f = FINISH[design.finish]
       const spec = Math.round(f.specular * 255)
@@ -1004,14 +992,11 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
   if (glowMask) {
     dimUnder(glowMask, GLOW_DIFFUSE)
     // свечение берёт только цвет: полупрозрачное (края, слабый слой) — по чёрному, иначе вспыхнет целиком
-    glow = document.createElement('canvas')
-    glow.width = glow.height = size
-    const gg = glow.getContext('2d')
-    if (gg) {
-      gg.fillStyle = '#000'
-      gg.fillRect(0, 0, size, size)
-      gg.drawImage(glowMask, 0, 0)
-    }
+    const [gc, gg] = canvas2d(size)
+    glow = gc
+    gg.fillStyle = '#000'
+    gg.fillRect(0, 0, size, size)
+    gg.drawImage(glowMask, 0, 0)
   }
   const grain = design.finish === 'glitter' || design.finish === 'frost' ? design.finish : null
   let normal = height && soft ? normalMap(soft, size) : null
@@ -1025,10 +1010,7 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
  * они чуть светлее; матовое стекло — мелкая частая рябь, рассеивает блик и отражение.
  */
 function grainNormals(base: HTMLCanvasElement | null, size: number, kind: 'glitter' | 'frost', S: number, color: Ctx): HTMLCanvasElement {
-  const out = document.createElement('canvas')
-  out.width = out.height = size
-  const o = out.getContext('2d', { willReadFrequently: true })
-  if (!o) return out
+  const [out, o] = canvas2d(size, size, { willReadFrequently: true })
   if (base) o.drawImage(base, 0, 0)
   else {
     o.fillStyle = 'rgb(128,128,255)'
@@ -1087,10 +1069,7 @@ function grainNormals(base: HTMLCanvasElement | null, size: number, kind: 'glitt
 /** Карта нормалей из карты высот (Собель) */
 function normalMap(h: Ctx, size: number, strength = 3): HTMLCanvasElement {
   const src = h.getImageData(0, 0, size, size).data
-  const out = document.createElement('canvas')
-  out.width = out.height = size
-  const o = out.getContext('2d')
-  if (!o) return out
+  const [out, o] = canvas2d(size)
   const img = o.createImageData(size, size)
   const d = img.data
   const H = (x: number, y: number) => src[(Math.min(size - 1, Math.max(0, y)) * size + Math.min(size - 1, Math.max(0, x))) * 4] / 255
@@ -1113,11 +1092,6 @@ function normalMap(h: Ctx, size: number, strength = 3): HTMLCanvasElement {
     }
   o.putImageData(img, 0, 0)
   return out
-}
-
-/** Холст → адрес для текстуры Babylon */
-export function canvasUrl(c: HTMLCanvasElement): Promise<string> {
-  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(URL.createObjectURL(b)) : reject(new Error('toBlob'))), 'image/png'))
 }
 
 export const seed = () => Math.floor(Math.random() * 1e9)

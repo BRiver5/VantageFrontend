@@ -9,6 +9,7 @@ import { drawFace, hasEngraving, loadDesignFonts, paintCore, shapePath, type Fac
 import { numbersOf, uid, type Brush, type DiceDesign, type DieKind, type Layer, type Material, type ShapeLayer, type StrokeLayer } from '../design/types'
 import type { LayerRef, Place } from './state'
 import { findLayer, layersAt, updateLayer, withLayers } from './state'
+import { canvas2d, screenDpr } from '../../lib/canvas'
 
 export type Tool = 'select' | 'brush' | 'eraser' | 'shape' | 'glyph'
 export type Symmetry = 'none' | 'mirror' | 'radial'
@@ -121,7 +122,7 @@ export default function FaceCanvas({ design, die, face, tool, opts, place, selec
   const [size, setSize] = useState({ w: 600, h: 600 })
   const [drag, setDrag] = useState<Drag | null>(null)
   const [fontsTick, setFontsTick] = useState(0)
-  const dpr = typeof window === 'undefined' ? 1 : Math.min(2, window.devicePixelRatio || 1)
+  const dpr = screenDpr()
 
   useEffect(() => {
     const el = wrapRef.current
@@ -179,88 +180,69 @@ export default function FaceCanvas({ design, die, face, tool, opts, place, selec
       g.beginPath()
       polyPath(g, face.poly)
       g.fill()
-      const off = document.createElement('canvas')
-      off.width = c.width
-      off.height = c.height
-      const o = off.getContext('2d')
-      if (o) {
-        o.setTransform(dpr, 0, 0, dpr, 0, 0)
-        o.translate(size.w / 2, size.h / 2)
-        o.scale(kv, -kv)
-        o.beginPath()
-        polyPath(o, face.poly)
-        o.clip()
-        paintCore(o, shown)
-        g.save()
-        g.setTransform(1, 0, 0, 1, 0, 0)
-        g.drawImage(off, 0, 0)
-        g.restore()
-      }
+      const [off, o] = canvas2d(c.width, c.height)
+      o.setTransform(dpr, 0, 0, dpr, 0, 0)
+      o.translate(size.w / 2, size.h / 2)
+      o.scale(kv, -kv)
+      o.beginPath()
+      polyPath(o, face.poly)
+      o.clip()
+      paintCore(o, shown)
+      g.save()
+      g.setTransform(1, 0, 0, 1, 0, 0)
+      g.drawImage(off, 0, 0)
+      g.restore()
     } else drawFace(g, shown, die, face, { pass: 'color', k: kv * dpr, editor: true })
     if (!core && hasEngraving(shown)) {
       // впадины в 2D: затеняем по карте высот
-      const off = document.createElement('canvas')
-      off.width = c.width
-      off.height = c.height
-      const o = off.getContext('2d')
-      if (o) {
-        o.setTransform(dpr, 0, 0, dpr, 0, 0)
-        o.fillStyle = '#fff'
-        o.fillRect(0, 0, size.w, size.h)
-        o.translate(size.w / 2, size.h / 2)
-        o.scale(kv, -kv)
-        drawFace(o, shown, die, face, { pass: 'height', k: kv * dpr })
-        g.save()
-        // только внутри грани: умножение на прозрачном фоне побелило бы пергамент
-        g.beginPath()
-        polyPath(g, face.poly)
-        g.clip()
-        g.setTransform(1, 0, 0, 1, 0, 0)
-        // дно впадины темнее
-        g.globalCompositeOperation = 'multiply'
-        g.globalAlpha = 0.3
-        g.drawImage(off, 0, 0)
-        // стенки: свет сверху слева — верхняя стенка в тени, нижняя в блике
-        const wall = Math.max(2, Math.round(0.035 * kv * dpr))
-        const band = (dx: number) => {
-          const t = document.createElement('canvas')
-          t.width = c.width
-          t.height = c.height
-          const tg = t.getContext('2d')
-          if (!tg) return t
-          // (1 - A) ∧ A(x - d): внутри впадины, где рядом (со стороны d) — поверхность
-          tg.fillStyle = '#fff'
-          tg.fillRect(0, 0, t.width, t.height)
-          tg.globalCompositeOperation = 'difference'
-          tg.drawImage(off, 0, 0)
-          tg.globalCompositeOperation = 'darken'
-          tg.drawImage(off, dx, dx)
-          return t
-        }
-        const shadow = band(wall)
-        const light = band(-wall)
-        // тень: умножаем на (1 - полоса)
-        const inv = document.createElement('canvas')
-        inv.width = c.width
-        inv.height = c.height
-        const ig = inv.getContext('2d')
-        if (ig) {
-          ig.fillStyle = '#fff'
-          ig.fillRect(0, 0, inv.width, inv.height)
-          ig.globalCompositeOperation = 'difference'
-          ig.filter = 'blur(1px)'
-          ig.drawImage(shadow, 0, 0)
-          g.globalCompositeOperation = 'multiply'
-          g.globalAlpha = 0.75
-          g.drawImage(inv, 0, 0)
-        }
-        g.globalCompositeOperation = 'screen'
-        g.globalAlpha = 0.22
-        g.filter = 'blur(1px)'
-        g.drawImage(light, 0, 0)
-        g.filter = 'none'
-        g.restore()
+      const [off, o] = canvas2d(c.width, c.height)
+      o.setTransform(dpr, 0, 0, dpr, 0, 0)
+      o.fillStyle = '#fff'
+      o.fillRect(0, 0, size.w, size.h)
+      o.translate(size.w / 2, size.h / 2)
+      o.scale(kv, -kv)
+      drawFace(o, shown, die, face, { pass: 'height', k: kv * dpr })
+      g.save()
+      // только внутри грани: умножение на прозрачном фоне побелило бы пергамент
+      g.beginPath()
+      polyPath(g, face.poly)
+      g.clip()
+      g.setTransform(1, 0, 0, 1, 0, 0)
+      // дно впадины темнее
+      g.globalCompositeOperation = 'multiply'
+      g.globalAlpha = 0.3
+      g.drawImage(off, 0, 0)
+      // стенки: свет сверху слева — верхняя стенка в тени, нижняя в блике
+      const wall = Math.max(2, Math.round(0.035 * kv * dpr))
+      const band = (dx: number) => {
+        const [t, tg] = canvas2d(c.width, c.height)
+        // (1 - A) ∧ A(x - d): внутри впадины, где рядом (со стороны d) — поверхность
+        tg.fillStyle = '#fff'
+        tg.fillRect(0, 0, t.width, t.height)
+        tg.globalCompositeOperation = 'difference'
+        tg.drawImage(off, 0, 0)
+        tg.globalCompositeOperation = 'darken'
+        tg.drawImage(off, dx, dx)
+        return t
       }
+      const shadow = band(wall)
+      const light = band(-wall)
+      // тень: умножаем на (1 - полоса)
+      const [inv, ig] = canvas2d(c.width, c.height)
+      ig.fillStyle = '#fff'
+      ig.fillRect(0, 0, inv.width, inv.height)
+      ig.globalCompositeOperation = 'difference'
+      ig.filter = 'blur(1px)'
+      ig.drawImage(shadow, 0, 0)
+      g.globalCompositeOperation = 'multiply'
+      g.globalAlpha = 0.75
+      g.drawImage(inv, 0, 0)
+      g.globalCompositeOperation = 'screen'
+      g.globalAlpha = 0.22
+      g.filter = 'blur(1px)'
+      g.drawImage(light, 0, 0)
+      g.filter = 'none'
+      g.restore()
     }
     // контур грани
     g.lineWidth = 1.5 / kv

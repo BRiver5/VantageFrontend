@@ -1,4 +1,5 @@
 import type { Engine } from './babylon'
+import { createFrameCap } from '../../lib/frame'
 
 /** Частота витрины в покое: кубик вращается медленно, 30 кадров хватает с запасом */
 const IDLE_FPS = 30
@@ -18,14 +19,10 @@ export interface VisibleLoop {
  */
 export function loopWhileVisible(engine: Engine, canvas: HTMLCanvasElement, frame: () => void): VisibleLoop {
   let awakeUntil = 0
-  let last = 0
+  const cap = createFrameCap()
   const tick = () => {
     const now = performance.now()
-    // запас в 4 мс: кадры экрана приходят неровно, иначе вместо 30 выходило бы 20
-    if (now < awakeUntil || now - last >= 1000 / IDLE_FPS - 4) {
-      last = now
-      frame()
-    }
+    if (cap(now, now < awakeUntil ? 0 : IDLE_FPS)) frame()
   }
   const wake = (ms = AWAKE_MS) => {
     awakeUntil = Math.max(awakeUntil, performance.now() + ms)

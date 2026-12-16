@@ -14,6 +14,7 @@
 import { GlProgram, Mesh, MeshGeometry, Shader, Texture } from 'pixi.js'
 import type { Pt } from '../maps/types'
 import type { ReliefStroke } from './types'
+import { canvas2d } from '../lib/canvas'
 
 /**
  * Палитры камня (ключ scene.relief.cliff `ink:<id>`): rock/dark — светлая и тёмная сторона уступа,
@@ -144,10 +145,7 @@ export function smoothField(f: ReliefField): Float32Array {
  * Высота 16 битами в R и G (непрозрачно — premultiplied не портит).
  */
 export function fieldCanvas(f: ReliefField): HTMLCanvasElement {
-  const c = document.createElement('canvas')
-  c.width = f.gw * 2
-  c.height = f.gh
-  const x = c.getContext('2d')!
+  const [c, x] = canvas2d(f.gw * 2, f.gh)
   const img = x.createImageData(f.gw * 2, f.gh)
   const sm = smoothField(f)
   const put = (o: number, ft: number) => {
@@ -601,10 +599,7 @@ function warpTexture(w: number, h: number): Texture {
   const step = 16
   const cw = Math.max(2, Math.ceil(w / step))
   const ch = Math.max(2, Math.ceil(h / step))
-  const c = document.createElement('canvas')
-  c.width = cw
-  c.height = ch
-  const x = c.getContext('2d')!
+  const [c, x] = canvas2d(cw, ch)
   const img = x.createImageData(cw, ch)
   for (let j = 0; j < ch; j++)
     for (let i = 0; i < cw; i++) {

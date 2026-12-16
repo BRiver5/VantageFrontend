@@ -3,6 +3,8 @@
  * A = суша, горы, лес; B = пустыня, снег, болото (альфа всегда 255 — PNG без премультипликации).
  * Берег, рельеф и цвета из масок строит шейдер (terrainGL), значки гор и деревьев — glyphs.
  */
+import { loadImage } from '../../../lib/image'
+import { canvas2d, canvasBlob } from '../../../lib/canvas'
 
 export const MASK_SCALE = 2
 
@@ -214,21 +216,16 @@ export class MaskSet {
 
   /** Маску в PNG: альфа 255, так что цвета не портятся */
   toBlob(k: 0 | 1): Promise<Blob> {
-    const c = document.createElement('canvas')
-    c.width = this.w
-    c.height = this.h
-    c.getContext('2d')!.putImageData(new ImageData(this.data[k].slice(), this.w, this.h), 0, 0)
-    return new Promise((ok, fail) => c.toBlob((b) => (b ? ok(b) : fail(new Error('Не удалось сохранить маску'))), 'image/png'))
+    const [c, ctx] = canvas2d(this.w, this.h)
+    ctx.putImageData(new ImageData(this.data[k].slice(), this.w, this.h), 0, 0)
+    return canvasBlob(c, 'image/png', undefined, 'Не удалось сохранить маску')
   }
 
   /** Загрузить маски из сохранённых PNG */
   async load(urls: string[]) {
     for (let k = 0; k < 2 && k < urls.length; k++) {
-      const img = await loadImage(urls[k])
-      const c = document.createElement('canvas')
-      c.width = this.w
-      c.height = this.h
-      const ctx = c.getContext('2d', { willReadFrequently: true })!
+      const img = await loadImage(urls[k], { crossOrigin: 'anonymous', error: 'Не удалось загрузить слой карты' })
+      const [, ctx] = canvas2d(this.w, this.h, { willReadFrequently: true })
       ctx.imageSmoothingEnabled = true
       ctx.drawImage(img, 0, 0, this.w, this.h)
       const d = ctx.getImageData(0, 0, this.w, this.h).data
@@ -359,14 +356,4 @@ export const PRESET_LABEL: Record<Preset, string> = {
   archipelago: 'Архипелаг',
   twin: 'Два континента',
   inland: 'Внутреннее море',
-}
-
-export function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((ok, fail) => {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => ok(img)
-    img.onerror = () => fail(new Error('Не удалось загрузить слой карты'))
-    img.src = url
-  })
 }

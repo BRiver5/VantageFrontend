@@ -11,6 +11,7 @@
  */
 import { GlProgram, Mesh, MeshGeometry, Shader, Texture } from 'pixi.js'
 import type { Pt } from '../maps/types'
+import { canvas2d } from '../lib/canvas'
 
 const vertex = /* glsl */ `
 in vec2 aPosition;
@@ -248,10 +249,7 @@ export function blurField(src: Float32Array, w: number, h: number, sigma: number
 
 /** Серое поле 0..1 → холст (значение во всех каналах). */
 function fieldToCanvas(v: Float32Array, w: number, h: number): HTMLCanvasElement {
-  const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  const ctx = c.getContext('2d')!
+  const [c, ctx] = canvas2d(w, h)
   const img = ctx.createImageData(w, h)
   for (let i = 0, o = 0; i < v.length; i++, o += 4) {
     const g = Math.round(Math.max(0, Math.min(1, v[i])) * 255)
@@ -268,10 +266,7 @@ function fieldToCanvas(v: Float32Array, w: number, h: number): HTMLCanvasElement
  */
 export function heightCanvas(src: CanvasImageSource, srcW: number, srcH: number, size = 512, blurPx = 6, gain = 8): HTMLCanvasElement | null {
   if (typeof document === 'undefined' || srcW <= 0 || srcH <= 0) return null
-  const c = document.createElement('canvas')
-  c.width = c.height = size
-  const ctx = c.getContext('2d', { willReadFrequently: true })
-  if (!ctx) return null
+  const [, ctx] = canvas2d(size, size, { willReadFrequently: true })
   ctx.drawImage(src, 0, 0, srcW, srcH, 0, 0, size, size)
   const d = ctx.getImageData(0, 0, size, size).data
   const lum = new Float32Array(size * size)
