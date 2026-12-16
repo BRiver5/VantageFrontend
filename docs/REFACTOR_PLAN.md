@@ -159,7 +159,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [ ] `pages/CharacterEditorPage.tsx`, по разделам — **в работе: Агент-1, 2026-12-16**
 - [ ] `pages/CharactersPage.tsx`, по разделам
 - [x] `pages/CatalogPage.tsx` (872 → 192, страницы разделов): общий список — `catalog/CatalogList.tsx` (483), загрузка листа — `catalog/catalogLoad.ts`, группы — `catalogGroups.ts` и `GroupedCards.tsx`, view-transition — `transitions.ts`
-- [ ] `maps/MapField.tsx`, по разделам
+- [ ] `maps/MapField.tsx`, по разделам — **в работе: Агент-2, 2026-12-17**
 - [x] `homebrew/HomebrewPage.tsx` (837 → 192): `homebrew/workshop/` — model, WorkshopHeader, Grid, useTakeAndTrack, MyLibrary, CommunityView, Aside
 - [x] `tools/EncounterPage.tsx` (834 → 191): `tools/encounter/` — model, Party, MonsterRow, Meter, forecastData, Forecast
 - [ ] остальные ~40 файлов фронта по 500–805 строк. Список: `find src -name '*.ts*' | xargs wc -l | sort -rn`. Перед тем как взять файл, добавь его сюда отдельной строкой.
