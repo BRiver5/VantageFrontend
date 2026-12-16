@@ -48,6 +48,8 @@ import { drawOpening } from './openingArt'
 import { isOwn, slotGeom, solidBands } from './openings'
 import type { DoorSlot, MapScene, ScenePath, SceneWall } from './types'
 import { canvas2d } from '../lib/canvas'
+import { KeyedMemo } from '../lib/memo'
+import { canvasTexture } from './textures'
 
 export type SceneView = { x: number; y: number; k: number }
 
@@ -196,6 +198,10 @@ export function onlyWorldChanged(a: MapScene, b: MapScene): boolean {
   return true
 }
 
+type WaterMemo = { strokes: unknown; size: string; field: WaterField; tex: Texture; bank: Texture | null }
+type ReliefMemo = { strokes: unknown; size: string; field: ReliefField; tex: Texture }
+type Box = { x0: number; y0: number; x1: number; y1: number }
+
 export class SceneRenderer {
   private app: Application | null = null
   private ready: Promise<void> | null = null
@@ -204,9 +210,12 @@ export class SceneRenderer {
   private images = new Container()
   /** вода: над землёй, под путями (брод) и рельефом (утёсы над водой) */
   private water = new Container()
-  private waterMemo: { strokes: unknown; size: string; field: WaterField; tex: Texture; bank: Texture | null } | null = null
+  private waterMemo = new KeyedMemo<WaterMemo>((m) => {
+    m.tex.destroy(true)
+    m.bank?.destroy(true)
+  })
   /** камни в воде и поле кругов вокруг них и объектов в воде; ключ — вода, плотность, рельеф, объекты */
-  private ringMemo: { key: unknown[]; rocks: WaterRock[]; tex: Texture | null } | null = null
+  private ringMemo = new KeyedMemo<{ rocks: WaterRock[]; tex: Texture | null }>((m) => m.tex?.destroy(true))
   /** меши воды, которым каждый кадр двигаем время */
   private waterLive: Mesh<MeshGeometry, Shader>[] = []
   private paths = new Container()
@@ -216,10 +225,10 @@ export class SceneRenderer {
   /** мосты и лестницы там, где пути пересекают рельеф — над стенками утёсов */
   private crossings = new Container()
   /** поле высот: пересчёт только при смене мазков или размера карты */
-  private reliefMemo: { strokes: unknown; size: string; field: ReliefField; tex: Texture } | null = null
+  private reliefMemo = new KeyedMemo<ReliefMemo>((m) => m.tex.destroy(true))
   private reliefRt: RenderTexture | null = null
   /** карта водопадов (рельеф × вода): пересчёт при смене мазков рельефа или воды, ширины уступа, размера */
-  private fallMemo: { key: unknown[]; rt: RenderTexture; box: { x0: number; y0: number; x1: number; y1: number } } | null = null
+  private fallMemo = new KeyedMemo<{ rt: RenderTexture; box: Box }>((m) => m.rt.destroy(true))
   /** тени от солнца: в кадр не рисуются — запекаются в sunShadow для карты освещённости */
   private shadows = new Container()
   private objects = new Container()
@@ -283,10 +292,7 @@ export class SceneRenderer {
       app.renderer.runners.contextChange.add({
         contextChange: () => {
           this.reliefRt = null
-          this.reliefMemo = null
-          this.waterMemo = null
-          this.fallMemo = null
-          this.ringMemo = null
+          for (const m of [this.reliefMemo, this.waterMemo, this.fallMemo, this.ringMemo]) m.forget()
           this.invalidate()
           this.onChange()
         },
@@ -581,7 +587,7 @@ export class SceneRenderer {
     const world = sc.world
     const ppf = map.grid.cell_px / Math.max(1, map.grid.feet_per_cell || 5)
     const ang = (world.shadow_angle * Math.PI) / 180
-    const wm = sceneWater(sc.water) ? this.waterMemo : null
+    const wm = sceneWater(sc.water) ? this.waterMemo.value : null
     return {
       mapW: w,
       mapH: h,
@@ -600,31 +606,29 @@ export class SceneRenderer {
    * Водопады: где вода лежит на уступе рельефа — падение, у подножия — пена. Считается шейдером рельефа
    * раз в текстуру размером с рамку воды (не больше 2048 px по стороне); водный шейдер её только анимирует.
    */
-  private buildFalls(map: BattleMap, sc: MapScene, wm: NonNullable<SceneRenderer['waterMemo']>) {
+  private buildFalls(map: BattleMap, sc: MapScene, wm: WaterMemo) {
     const relief = this.fieldOf(map, sc)
     const box = wm.field.box
-    if (!relief || !box || !this.app) {
+    const app = this.app
+    if (!relief || !box || !app) {
       this.dropFalls()
       return null
     }
     const key = [relief.strokes, wm.strokes, wm.size, sc.relief?.face ?? DEFAULT_FACE]
-    const m = this.fallMemo
-    if (!m || m.key.length !== key.length || m.key.some((k, i) => k !== key[i])) {
-      this.dropFalls()
+    const falls = this.fallMemo.get(key, () => {
       const bw = box.x1 - box.x0
       const bh = box.y1 - box.y0
       const rt = RenderTexture.create({ width: bw, height: bh, resolution: Math.min(1, 2048 / Math.max(bw, bh)) })
       const mesh = fallMesh(relief.tex, this.reliefParams(map, sc, relief.field), box)
-      this.app.renderer.render({ container: mesh, target: rt, clear: true })
+      app.renderer.render({ container: mesh, target: rt, clear: true })
       mesh.destroy()
-      this.fallMemo = { key, rt, box }
-    }
-    return { tex: this.fallMemo!.rt, box: this.fallMemo!.box, foam: FALL_FOAM_PX }
+      return { rt, box }
+    })
+    return { tex: falls.rt, box: falls.box, foam: FALL_FOAM_PX }
   }
 
   private dropFalls() {
-    this.fallMemo?.rt.destroy(true)
-    this.fallMemo = null
+    this.fallMemo.drop()
   }
 
   /** Вода из мазков: поле расстояний до берега (кэш по мазкам и размеру), меш с волнами */
@@ -632,27 +636,19 @@ export class SceneRenderer {
     this.waterLive = []
     const wt = sceneWater(sc.water)
     if (!wt) {
-      this.waterMemo?.tex.destroy(true)
-      this.waterMemo?.bank?.destroy(true)
-      this.waterMemo = null
+      this.waterMemo.drop()
       this.dropFalls()
       this.dropRings()
       return
     }
     const { w, h } = this.mapSize(map)
     const sizeKey = `${w}x${h}`
-    let memo = this.waterMemo
-    if (!memo || memo.strokes !== wt.strokes || memo.size !== sizeKey) {
-      memo?.tex.destroy(true)
-      memo?.bank?.destroy(true)
+    const memo = this.waterMemo.get([wt.strokes, sizeKey], () => {
       const field = waterField(wt.strokes, w, h)
-      const tex = Texture.from(waterCanvas(field))
-      tex.source.scaleMode = 'linear'
+      const tex = canvasTexture(waterCanvas(field))
       const bc = bankCanvas(field)
-      const bank = bc ? Texture.from(bc) : null
-      if (bank) bank.source.scaleMode = 'linear'
-      memo = this.waterMemo = { strokes: wt.strokes, size: sizeKey, field, tex, bank }
-    }
+      return { strokes: wt.strokes, size: sizeKey, field, tex, bank: bc ? canvasTexture(bc) : null }
+    })
     const world = sc.world
     const ang = (world.shadow_angle * Math.PI) / 180
     const sun = { x: Math.cos(ang), y: Math.sin(ang) }
@@ -677,11 +673,12 @@ export class SceneRenderer {
    * Камни в воде (сами раскладываются по плотности, не у края рельефа — там водопады) и поле кругов
    * на воде вокруг них и вокруг объектов, чей центр стоит в воде.
    */
-  private buildRings(map: BattleMap, sc: MapScene, wm: NonNullable<SceneRenderer['waterMemo']>, density: number) {
+  private buildRings(map: BattleMap, sc: MapScene, wm: WaterMemo, density: number) {
     const key = [wm.strokes, wm.size, density, sc.relief?.strokes, map.objects, map.grid.cell_px]
-    const old = this.ringMemo
-    if (old && old.key.length === key.length && old.key.every((v, i) => v === key[i])) return old
-    old?.tex?.destroy(true)
+    return this.ringMemo.get(key, () => this.makeRings(map, sc, wm, density))
+  }
+
+  private makeRings(map: BattleMap, sc: MapScene, wm: WaterMemo, density: number) {
     const relief = this.fieldOf(map, sc)?.field
     const cell = map.grid.cell_px
     const avoid = relief
@@ -706,15 +703,11 @@ export class SceneRenderer {
     const sources: { x: number; y: number; r: number }[] = [...rocks]
     for (const o of map.objects) if (isWater(wm.field, o)) sources.push({ x: o.x, y: o.y, r: Math.min(o.w, o.h) * (o.scale ?? 1) * 0.42 })
     const rc = ringCanvas(wm.field, sources)
-    const tex = rc ? Texture.from(rc) : null
-    if (tex) tex.source.scaleMode = 'linear'
-    this.ringMemo = { key, rocks, tex }
-    return this.ringMemo
+    return { rocks, tex: rc ? canvasTexture(rc) : null }
   }
 
   private dropRings() {
-    this.ringMemo?.tex?.destroy(true)
-    this.ringMemo = null
+    this.ringMemo.drop()
   }
 
   private mapSize(map: BattleMap) {
@@ -728,15 +721,10 @@ export class SceneRenderer {
     if (!strokes.length) return null
     const { w, h } = this.mapSize(map)
     const sizeKey = `${w}x${h}`
-    let memo = this.reliefMemo
-    if (!memo || memo.strokes !== strokes || memo.size !== sizeKey) {
-      memo?.tex.destroy(true)
+    return this.reliefMemo.get([strokes, sizeKey], () => {
       const field = reliefField(strokes, w, h)
-      const tex = Texture.from(fieldCanvas(field))
-      tex.source.scaleMode = 'nearest'
-      memo = this.reliefMemo = { strokes, size: sizeKey, field, tex }
-    }
-    return memo
+      return { strokes, size: sizeKey, field, tex: canvasTexture(fieldCanvas(field), 'nearest') }
+    })
   }
 
   /**
@@ -844,8 +832,7 @@ export class SceneRenderer {
 
   private dropRelief() {
     this.dropFalls()
-    this.reliefMemo?.tex.destroy(true)
-    this.reliefMemo = null
+    this.reliefMemo.drop()
     this.reliefRt?.destroy(true)
     this.reliefRt = null
   }

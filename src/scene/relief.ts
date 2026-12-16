@@ -16,6 +16,8 @@ import type { Pt } from '../maps/types'
 import type { ReliefStroke } from './types'
 import { canvas2d } from '../lib/canvas'
 import { glslNoise } from '../lib/gl/noise'
+import { KeyedMemo } from '../lib/memo'
+import { canvasTexture } from './textures'
 
 /**
  * Палитры камня (ключ scene.relief.cliff `ink:<id>`): rock/dark — светлая и тёмная сторона уступа,
@@ -578,11 +580,11 @@ export function warpAt(px: number, py: number): [number, number] {
   const wy = noiseJs(px / 110 + 13.7, py / 110 + 5.2) * 0.6 + noiseJs(px / 46, py / 46 + 3.3) * 0.4
   return [Math.max(-1, Math.min(1, wx)), Math.max(-1, Math.min(1, wy))]
 }
-let warpMemo: { key: string; tex: Texture } | null = null
+const warpMemo = new KeyedMemo<Texture>((t) => t.destroy(true))
 function warpTexture(w: number, h: number): Texture {
-  const key = `${w}x${h}`
-  if (warpMemo?.key === key) return warpMemo.tex
-  warpMemo?.tex.destroy(true)
+  return warpMemo.get([w, h], () => buildWarp(w, h))
+}
+function buildWarp(w: number, h: number): Texture {
   const step = 16
   const cw = Math.max(2, Math.ceil(w / step))
   const ch = Math.max(2, Math.ceil(h / step))
@@ -600,10 +602,7 @@ function warpTexture(w: number, h: number): Texture {
       img.data[o + 3] = 255
     }
   x.putImageData(img, 0, 0)
-  const tex = Texture.from(c)
-  tex.source.scaleMode = 'linear'
-  warpMemo = { key, tex }
-  return tex
+  return canvasTexture(c)
 }
 
 /** Ресурсы шейдера рельефа (общие у картинки рельефа и карты водопадов) */
