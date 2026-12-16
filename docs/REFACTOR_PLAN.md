@@ -163,8 +163,8 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 
 Сервер:
 - [x] `app/quests/puzzles.py` (1086 → пакет `quests/puzzles/`: `base` 125, `ciphers` 299, `logic` 244, `arithmetic` 240, `documents` 150, `__init__` 70 — реестр `make`/`kinds_json`, прежние имена для импортов)
-- [ ] `app/routers/room_maps.py` (919) — **в работе: Агент-2, 2026-12-16**
-- [ ] `app/rooms/combat.py` (828)
+- [x] `app/routers/room_maps.py` (913 → 348): игровые маршруты остались (и `MoveRequest` — имя схемы в OpenAPI зависит от модуля), сами карты — `routers/room_map_edit.py` (323, `main` подключает его прямо перед `room_maps`), помощники — `maps/moves.py`, `maps/tokens.py`, `maps/activation.py`. Вложенный `include_router` не годится: в FastAPI 0.162 `router.routes` хранит ленивый `_IncludedRouter`, а в 0.115 нельзя пустой путь без префикса
+- [ ] `app/rooms/combat.py` (828) — **в работе: Агент-2, 2026-12-16**
 - [ ] `app/music/engine.py` (716)
 - [ ] `app/scenes/runner.py` (715)
 - [ ] `app/routers/characters_engine.py` (709)
@@ -260,6 +260,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 | 2026-12-16 | `0862181` | Нарезка `wrap.ts` (Агент-1). Сверка `pixcheck/wrapcheck.mjs`: 28 узоров на 7 гранях × 3 варианта старшей грани × 3 набора параметров и атласы 16 пресетов с обёртками — байт в байт |
 | 2026-12-16 | `ec9cff4` | 1b слой API: `getJson` в `api/catalog.ts` вместо 7 прямых `fetch`; тест `catalogFetch.test.ts` проходит до и после; tsc, vitest (1198), oxlint чисто, отклонение от prettier как было (Агент-2) |
 | 2026-12-16 | сервер `a0cdc21` | Нарезка `quests/puzzles.py` (Агент-2): эталон 136 061 выводов `make` (все виды × сложности × 25 сидов × тексты × варианты/письмена, алиби с именами) совпал байт в байт; pytest 3091 прошло, падает только известный |
+| 2026-12-16 | сервер `d80812f` | Нарезка `routers/room_maps.py` (Агент-2): OpenAPI и порядок 616 маршрутов (путь, методы, имя, теги, operation_id) совпали и на локальном FastAPI 0.162, и на прод-версиях из `requirements.txt` (0.115.6); pytest 3091, падает только известный |
 | 2026-12-16 | `5f7258b` | Нарезка `patterns.ts` (Агент-1). Сверка `pixcheck/patcheck.mjs`: 36 узоров на 5 формах граней с разными параметрами и атласы всех 22 пресетов — байт в байт |
 | 2026-12-16 | `273724a` | Нарезка `render.ts` (Агент-1). Сверка `scripts/pixcheck/rendercheck.mjs` по 22 пресетам (полный атлас, укладка d20, грани в 5 проходах, меши) — байт в байт, два прогона; сверки `scene`/`wrapcheck`/`patcheck`/`rendercheck` перенесены в `scripts/pixcheck/` |
 | 2026-12-16 | `aeda71a` | Нарезка `furnish/layout.ts` (Агент-1). Эталон `furnishTavern`: 6 комнат × 5 наборов × 25 сидов (92 тыс. предметов) — JSON байт в байт. oxlint 198 → 191 |
