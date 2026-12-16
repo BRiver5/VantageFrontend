@@ -155,7 +155,7 @@ npx oxlint
 
 Сервер:
 - [x] `app/quests/puzzles.py` (1086 → пакет `quests/puzzles/`: `base` 125, `ciphers` 299, `logic` 244, `arithmetic` 240, `documents` 150, `__init__` 70 — реестр `make`/`kinds_json`, прежние имена для импортов)
-- [ ] `app/routers/room_maps.py` (919)
+- [ ] `app/routers/room_maps.py` (919) — **в работе: Агент-2, 2026-12-16**
 - [ ] `app/rooms/combat.py` (828)
 - [ ] `app/music/engine.py` (716)
 - [ ] `app/scenes/runner.py` (715)
