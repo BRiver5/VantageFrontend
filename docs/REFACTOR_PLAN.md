@@ -94,7 +94,7 @@ npx oxlint
 **1b. Фронт: интерфейсные и data-хуки.** Цифры — сколько раз паттерн встречается сейчас:
 - [x] `useDismiss(inside, onClose, opts)` в `src/input/useDismiss.ts`: 29 компонентов. Escape — через `dialog.close`. Ещё 8 слушателей Escape на `document` → `useKeybinding('dialog.close')`. Осталось сознательно: ~20 слушателей Escape на `window` и в фазе перехвата (колёса редактора сцены, лайтбоксы, туры, `SidePanel`, `AssetCatalog`): у них важен порядок относительно других обработчиков. Переводить только вместе с разбором этого порядка.
 - [x] `useDelayedEffect(ms, deps, effect)` в `src/hooks/useDelayedEffect.ts`: 29 файлов (поиски при вводе, автосохранение, скрытие уведомлений). Не тронуты: `useRuler`, `LetterMaker`, `HomebrewEditPage`, `WallLibrary`/`PortalPicker`/`FloorPicker`, `FeedToasts`, `useHoldPreview`, `PageDiceSet`. У них до таймера идут побочные действия или срок считается от `Date.now()`. Поиски с флагом «ещё актуально» удобно потом перевести на `useAsync` с задержкой.
-- [ ] `useAsync(load, deps)`: загрузка с флагом «ещё актуально» `let live/cancelled` (93 файла). Вместе с этим состояния `loading`/`error`.
+- [ ] `useAsync(load, deps)`: загрузка с флагом «ещё актуально» `let live/cancelled` (93 файла). Вместе с этим состояния `loading`/`error`. — **в работе: Агент-2, 2026-12-16**
 - [ ] `lib/storage.ts`: `readJson`/`writeJson` для localStorage с try/catch и версией (36 файлов, из них 10 с `JSON.parse`). — **в работе: Агент-1, 2026-12-16**
 - [ ] `lib/clipboard.ts` (вынести `useCopy` из `tools/generators/kit.tsx`, 10 мест), `lib/download.ts` (`downloadBlob`, 7 мест; уже есть `languages/letter.ts → download`).
 - [ ] `lib/dates.ts`: форматы дат (`toLocaleDateString`/`Intl.DateTimeFormat`, 9 файлов).
