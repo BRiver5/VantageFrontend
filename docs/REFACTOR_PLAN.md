@@ -105,7 +105,7 @@ npx oxlint
 - [x] `src/lib/clipboard.ts` (`copyText`), `src/hooks/useCopy.ts`, `src/lib/download.ts` (`downloadBlob`, `downloadUrl`): 10 мест копирования, 7 скачиваний.
 - [x] Даты — в `src/lib/time.ts` (там уже был `serverDate`): форматы `TIME`, `DAY_MONTH`, `DAY_MON`, `DATE_LONG`, `DATE_SHORT`, `DATE_TIME_LONG`, `formatServer`, `ago`. Числа с `toLocaleString('ru-RU')` не трогал: это другое.
 - [x] `src/hooks/useMediaQuery.ts`: подписка на медиазапрос в `WorkbenchPage` и `ReaderPage`. Остальные вызовы `matchMedia` — разовые чтения, им хук не нужен. Прямые проверки «меньше движения» переведены на `systemPrefersReducedMotion()`. `useElementSize` решено **не делать**: из 18 ResizeObserver только два хранят размер в state, и меряют они по-разному (`contentRect` без отступов против `clientWidth` с отступами). Остальные пересчитывают что-то вместе с прокруткой, шрифтами и первым замером, так что общий хук сэкономил бы 2–3 строки и спрятал эту разницу.
-- [ ] Слой API: 17 прямых `fetch(` в 9 файлах в обход `api/http.ts` — свести к `request`.
+- [ ] Слой API: 17 прямых `fetch(` в 9 файлах в обход `api/http.ts` — свести к `request`. — **в работе: Агент-2, 2026-12-16**
 
 Перед каждым пунктом прочитай все вхождения: часть только похожа, но ведёт себя иначе. Общим делаем только действительно одинаковое, а различия выносим в параметры.
 
