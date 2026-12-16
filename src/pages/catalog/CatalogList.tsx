@@ -1,0 +1,467 @@
+/** Каталог: общий список раздела — поиск, фильтры, сортировка, листы, вид, раскрытая запись. */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+
+import { markPortraitOpenNames, runShellTransition } from '../../portraitTransition'
+import { listSearch } from '../../lib/listSearch'
+import { APP_SHELL_QUERY } from '../../shell'
+import { cacheEntity, getBookMap } from '../../api'
+import type { BookMap } from '../../api'
+import { Divider } from '../../ornaments'
+import { ProgressiveImages } from '../../media'
+import { useEquipmentDrawer } from '../../equipmentDrawer'
+import { type CatalogConfig, PAGE_SIZE, type SwitchRoles, catalogSearch, filtersFromSearch, pageFromSearch, parseSort, toggleIn } from './config'
+import { CardLink } from './shared'
+import { CatalogToolbar } from './CatalogToolbar'
+import { CatalogTable, ViewToggle, type CatalogView } from './tables'
+import { OtherEditionNote, SectionEditionToggle } from '../../editions/EditionControls'
+import { otherEditionOf, withRecordEdition } from '../../editions/edition'
+import { useEdition } from '../../editions/useEdition'
+import { useDelayedEffect } from '../../hooks/useDelayedEffect'
+import { readString, writeString } from '../../lib/storage'
+import { loadCatalog } from './catalogLoad'
+import { groupByBooks, splitTrailing } from './catalogGroups'
+import { BookGroups, Pager } from './GroupedCards'
+import { runSwitchTransition, withViewTransition } from './transitions'
+
+/** ширина карточки и зазор сетки каталога (.card-grid: minmax(290px, 1fr), gap 18px); своя ширина — cfg.cardMin */
+const CARD_MIN = 290
+const CARD_GAP = 18
+
+export function CatalogList<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> }) {
+  const navigate = useNavigate()
+  const drawer = useEquipmentDrawer()
+  const params = useParams<{ id?: string }>()
+  const pathId = cfg.inlineUrl === 'path' ? params.id : undefined
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [items, setItems] = useState<T[]>([])
+  // весь раздел ДО фильтрации — из него меню фильтров берёт список книг
+  const [allItems, setAllItems] = useState<T[]>([])
+  const [total, setTotal] = useState(0)
+  // лист каталога в адресе (?page=2) — переживает перезагрузку
+  const [page, setPage] = useState(() => (cfg.noPaging ? 0 : pageFromSearch(searchParams)))
+  // поиск, сортировка и фильтры живут и в адресе: «назад» со страницы записи возвращает их как были
+  const [q, setQ] = useState(() => searchParams.get('q') ?? '')
+  const [query, setQuery] = useState(() => (searchParams.get('q') ?? '').trim())
+  // раздел может открываться уже отсортированным — всегда (cfg.defaultSort) или только на телефоне
+  const [defaultSort] = useState(() =>
+    cfg.defaultSort ?? (cfg.mobileDefaultSort && window.matchMedia(APP_SHELL_QUERY).matches ? cfg.mobileDefaultSort : 'none'),
+  )
+  const [sortKey, setSortKey] = useState(() => {
+    const fromUrl = searchParams.get('sort')
+    // без «Без сортировки» старая ссылка с sort=none открывает сортировку по умолчанию
+    return fromUrl && !(cfg.defaultSort && parseSort(fromUrl).key === 'none') ? fromUrl : defaultSort
+  })
+  // вид списка: карточки или таблица — запоминаем по разделу
+  const viewKey = `catalog-view:${cfg.resource}`
+  const [view, setViewState] = useState<CatalogView>(() =>
+    cfg.table && readString(viewKey) === 'table' ? 'table' : 'cards',
+  )
+  const setView = (v: CatalogView) => {
+    setViewState(v)
+    writeString(viewKey, v)
+  }
+  const asTable = !!cfg.table && view === 'table'
+  // редакция раздела: своя или общая; смена — перезапрос с первого листа
+  const { edition } = useEdition(cfg.resource)
+  const prevEditionRef = useRef(edition)
+  useEffect(() => {
+    if (prevEditionRef.current === edition) return
+    prevEditionRef.current = edition
+    setPage(0)
+  }, [edition])
+  // размер листа — целое число рядов: при 5 колонках 25 карточек, при 2/3/4/6 — 24
+  // (иначе в последнем ряду широкого экрана не хватает одной карточки)
+  const sectionRef = useRef<HTMLElement>(null)
+  const [pageSize, setPageSize] = useState(PAGE_SIZE)
+  useEffect(() => {
+    const el = sectionRef.current
+    if (!el || cfg.noPaging) return
+    const cardMin = cfg.cardMin ?? CARD_MIN
+    const ro = new ResizeObserver(() => {
+      const cols = Math.max(1, Math.floor((el.clientWidth + CARD_GAP) / (cardMin + CARD_GAP)))
+      setPageSize(cols * Math.ceil(PAGE_SIZE / cols))
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [cfg.noPaging, cfg.cardMin])
+  // выбранные фильтры: ключ группы → выбранные варианты (можно несколько)
+  const filterKeys = useMemo(() => (cfg.filters ?? []).map((g) => g.key), [cfg.filters])
+  const [filterSel, setFilterSel] = useState<Record<string, string[]>>(() => filtersFromSearch(searchParams, filterKeys))
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [bookMap, setBookMap] = useState<BookMap>({})
+  const bookMapRef = useRef<BookMap>({})
+  // раскрытая деталь прямо в списке (для предметов / path-inline классов).
+  // UI всегда от selected; pathId только синхронизирует selected (deep link / Back).
+  const [selected, setSelected] = useState<T | null>(() =>
+    cfg.inlineUrl === 'path' && params.id ? ({ id: params.id } as T) : null,
+  )
+  // роли на время перелёта карточки: кто прилетает, кто улетает
+  const [switching, setSwitching] = useState<SwitchRoles>(null)
+  // открытый предмет сохраняем в адресе (?open=id) — переживает перезагрузку
+  const initialOpenRef = useRef(cfg.inlineUrl === 'path' ? null : searchParams.get('open'))
+  // пользовательский open/close сам ставит selected + navigate — URL→state не трогаем,
+  // пока адрес не догонит (иначе pathId снова откроет detail после close).
+  const skipUrlSyncRef = useRef(false)
+  // не сбрасывать лист при первом прогоне эффектов и при подъёме фильтров из адреса
+  const skipSortPageResetRef = useRef(true)
+  const skipFilterPageResetRef = useRef(true)
+
+  // фильтры из адреса (переход со страницы класса — /spells?class=колдун&level=9 — или «назад»
+  // со страницы записи) берутся сразу при входе: см. useState(filtersFromSearch) выше
+
+  const withVT = withViewTransition
+  const runVT = (roles: SwitchRoles, apply: () => void) => runSwitchTransition(setSwitching, roles, apply)
+
+  // path-inline: deep link / Back / nav-scroll — selected следует за :id без анимации
+  useEffect(() => {
+    if (cfg.inlineUrl !== 'path' || !cfg.inlineDetail) return
+    if (skipUrlSyncRef.current) {
+      // open: ждём pathId === selected.id; close: ждём pathId === undefined
+      if (selected ? pathId === selected.id : !pathId) skipUrlSyncRef.current = false
+      else return
+    }
+    if (pathId) {
+      if (selected?.id === pathId) {
+        // подтянуть полную запись из списка, если был только `{ id }`
+        const found = items.find((it) => it.id === pathId)
+        if (found && Object.keys(selected as object).length === 1) setSelected(found)
+        return
+      }
+      const found = items.find((it) => it.id === pathId)
+      setSelected(found ?? ({ id: pathId } as T))
+    } else if (selected) {
+      setSelected(null)
+    }
+  }, [pathId, items, cfg.inlineUrl, cfg.inlineDetail, selected])
+
+  // Открытие / закрытие. path — портрет-морф (как у рас) + fade оболочки; query — морф предметов.
+  const selectItem = (item: T, slot?: HTMLElement) => {
+    if (!cfg.inlineDetail) {
+      withVT(() => setSelected(item))
+      return
+    }
+    if (cfg.inlineUrl === 'path') {
+      // «портрет летит в деталь» — тот же принцип, что у рас (heroNav): помечаем
+      // портрет/имя/кость выбранной карточки общими с деталью view-transition-name,
+      // остальные карточки разлетаются. Деталь рисуется по selected (flushSync),
+      // поэтому морф ловит новый кадр надёжно.
+      if (slot) markPortraitOpenNames(slot)
+      runShellTransition(
+        () => {
+          skipUrlSyncRef.current = true
+          setSelected(item)
+          navigate(withRecordEdition(`${cfg.base}/${item.id}${listQuery}`, item))
+          queueMicrotask(() => {
+            skipUrlSyncRef.current = false
+          })
+        },
+        { scrollTop: true },
+      )
+      return
+    }
+    // запись другой редакции (из поиска) открывается в своей: ?ed= — как у ссылки на запись.
+    // Своё ?ed= не трогаем: его ставит переключатель редакции записи перед выбором варианта.
+    const itemEd = otherEditionOf(item)
+    if (itemEd) {
+      setSearchParams(
+        (prevParams) => {
+          const next = new URLSearchParams(prevParams)
+          next.set('ed', itemEd)
+          return next
+        },
+        { replace: true },
+      )
+    }
+    const prev = selected
+    const outgoingId = prev && prev.id !== item.id ? prev.id : null
+    runVT({ incomingId: item.id, outgoingId }, () => setSelected(item))
+    // при переключении окно уезжает вверх — чуть позже начала перелёта, чтобы
+    // прокрутка шла следом за анимацией, а не одновременно с ней
+    if (outgoingId) window.setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 260)
+  }
+
+  const closeSelected = () => {
+    if (!cfg.inlineDetail || !selected) {
+      withVT(() => setSelected(null))
+      return
+    }
+    if (cfg.inlineUrl === 'path') {
+      runShellTransition(() => {
+        skipUrlSyncRef.current = true
+        setSelected(null)
+        navigate(`${cfg.base}${listQuery}`)
+        queueMicrotask(() => {
+          skipUrlSyncRef.current = false
+        })
+      })
+      return
+    }
+    runVT({ incomingId: selected.id, outgoingId: null }, () => setSelected(null))
+  }
+
+  // восстановление открытого предмета из адреса, когда список подгрузился
+  useEffect(() => {
+    if (!cfg.inlineDetail || cfg.inlineUrl === 'path' || selected) return
+    const openId = initialOpenRef.current
+    if (!openId) return
+    const found = items.find((it) => it.id === openId)
+    if (found) {
+      initialOpenRef.current = null
+      setSelected(found)
+    }
+  }, [items, cfg.inlineDetail, cfg.inlineUrl, selected])
+
+  // выбранный предмет ⇄ адрес (?open=id); лист ⇄ ?page=N — оба переживают перезагрузку
+  // Адрес трогаем, только если он и правда меняется: setSearchParams — это всегда
+  // navigate(replace) относительно ТЕКУЩЕГО (по рендеру) пути. Открытие класса «на месте»
+  // ставит selected синхронно, а переход на /classes/:id роутер применяет позже (transition) —
+  // холостой вызов отсюда заменял бы только что открытый /classes/:id обратно на /classes,
+  // и переключатель редакции записи не находил бы id в адресе.
+  const selectedId = selected?.id ?? null
+  // последние параметры адреса — без них в зависимостях (Back по ?page= не должен
+  // возвращать прежний лист обратно)
+  const searchRef = useRef(searchParams)
+  searchRef.current = searchParams
+  useEffect(() => {
+    if (cfg.inlineDetail && cfg.inlineUrl !== 'path' && initialOpenRef.current && !selectedId) return
+    const next = catalogSearch(searchRef.current, {
+      open: cfg.inlineDetail && cfg.inlineUrl !== 'path' ? selectedId : undefined,
+      page: cfg.noPaging ? undefined : page,
+      filters: { keys: filterKeys, sel: filterSel },
+      sort: sortKey,
+      defaultSort,
+      q: query,
+    })
+    if (next) setSearchParams(next, { replace: true })
+  }, [selectedId, page, cfg.inlineDetail, cfg.inlineUrl, cfg.noPaging, setSearchParams, filterKeys, filterSel, sortKey, defaultSort, query])
+
+  // книги нужны и для бейджей источника, и для сортировки «по книге»
+  useEffect(() => {
+    getBookMap()
+      .then((m) => {
+        bookMapRef.current = m
+        setBookMap(m)
+      })
+      .catch(() => {})
+  }, [])
+
+  // задержка поиска, чтобы не дёргать API на каждый символ
+  const prevQueryRef = useRef<string | null>(null)
+  useDelayedEffect(400, [q], () => {
+    const next = q.trim()
+    if (prevQueryRef.current !== null && prevQueryRef.current !== next) setPage(0)
+    prevQueryRef.current = next
+    setQuery(next)
+  })
+
+  useEffect(() => {
+    if (skipSortPageResetRef.current) {
+      skipSortPageResetRef.current = false
+      return
+    }
+    setPage(0)
+  }, [sortKey])
+
+  // смена фильтров возвращает на первую страницу (кроме подъёма из адреса)
+  useEffect(() => {
+    if (skipFilterPageResetRef.current) {
+      skipFilterPageResetRef.current = false
+      return
+    }
+    setPage(0)
+  }, [filterSel])
+
+  // список как есть — в адрес записи: ссылка «назад» с неё вернёт поиск, фильтры, сортировку и лист.
+  // Из состояния, а не из адреса: клик по разделу в меню очищает адрес, не сбрасывая выбор.
+  const listQuery = listSearch(
+    catalogSearch(searchParams, {
+      page: cfg.noPaging ? undefined : page,
+      filters: { keys: filterKeys, sel: filterSel },
+      sort: sortKey,
+      defaultSort,
+      q: query,
+    }) ?? searchParams,
+  )
+
+  const toggleFilter = (groupKey: string, optKey: string) => setFilterSel((cur) => toggleIn(cur, groupKey, optKey))
+
+  useEffect(() => {
+    let stale = false
+    setLoading(true)
+    loadCatalog<T>({
+      resource: cfg.resource,
+      sorts: cfg.sorts,
+      filters: cfg.filters,
+      noPaging: cfg.noPaging,
+      page,
+      pageSize,
+      query,
+      sortKey,
+      defaultSort,
+      filterSel,
+      edition,
+      bookMap: () => bookMapRef.current,
+    })
+      .then((res) => {
+        if (stale) return
+        setItems(res.items)
+        setAllItems(res.all)
+        setTotal(res.total)
+        setError(null)
+      })
+      .catch((e: unknown) => !stale && setError(e instanceof Error ? e.message : String(e)))
+      .finally(() => !stale && setLoading(false))
+    return () => {
+      stale = true
+    }
+  }, [cfg.resource, cfg.sorts, cfg.filters, cfg.noPaging, page, query, sortKey, defaultSort, filterSel, edition, pageSize])
+
+  // кладём загруженные записи в кэш — деталь откроется мгновенно (нужно морфу)
+  useEffect(() => {
+    items.forEach((it) => cacheEntity(cfg.resource, it.id, it))
+  }, [items, cfg.resource])
+
+  const pages = cfg.noPaging ? 1 : Math.max(1, Math.ceil(total / pageSize))
+  const EmptyIcon = cfg.emptyIcon
+
+  // если после фильтра/поиска листов стало меньше — подтянуть номер из адреса
+  useEffect(() => {
+    if (cfg.noPaging || loading || total === 0) return
+    if (page >= pages) setPage(pages - 1)
+  }, [cfg.noPaging, loading, total, page, pages])
+
+  // группы по книгам: порядок книг — как у сортировки «по книге», без книги — в конец
+  const groupByBook = cfg.groupByBook
+  const bookGroups = useMemo(() => groupByBooks(items, groupByBook, bookMap), [groupByBook, items, bookMap])
+
+  // «хвостовая» группа (прочие классы): основные записи — сеткой, остальные — под перегородкой
+  const trailingGroup = cfg.trailingGroup
+  const trailing = useMemo(() => splitTrailing(items, trailingGroup), [trailingGroup, items])
+
+  const renderCard = (item: T) => {
+    const otherEd = otherEditionOf(item)
+    return (
+    <CardLink
+      key={item.id}
+      to={withRecordEdition(`${cfg.base}/${item.id}${listQuery}`, item)}
+      className={otherEd ? 'card-slot--other-edition' : undefined}
+      // у предметов рамка безымянная у incoming; path-portrait летит через class-hero-*
+      vtName={
+        cfg.inlineDetail && cfg.inlineUrl !== 'path' && switching?.incomingId !== item.id
+          ? `card-${item.id}`
+          : undefined
+      }
+      onOpen={
+        cfg.inlineDetail
+          ? (slot) => selectItem(item, slot)
+          : cfg.resource === 'equipment'
+            ? () => drawer.open(item.id)
+            : undefined
+      }
+      heroNav={cfg.heroNav}
+    >
+      {cfg.card(item, bookMap, switching?.incomingId === item.id ? 'incoming' : undefined)}
+      <OtherEditionNote edition={otherEd} />
+    </CardLink>
+    )
+  }
+
+  // раскрытая деталь в оболочке — только selected (не pathId: он отстаёт от navigate)
+  if (cfg.inlineDetail && selected) {
+    return (
+      <section className={`catalog${cfg.wide ? ' catalog--wide' : ''}`}>
+        {cfg.inlineDetail({
+          selected,
+          items,
+          onSelect: selectItem,
+          onClose: closeSelected,
+          bookMap,
+          switching,
+        })}
+      </section>
+    )
+  }
+
+  return (
+    <ProgressiveImages enabled={!!cfg.progressiveImages}>
+      <section ref={sectionRef} className={`catalog${cfg.wide ? ' catalog--wide' : ''}`}>
+        {/* шапка раздела уезжает под масthead при раскрытии предмета (см. CSS) */}
+        <div className="section-head">
+          <h1 className="section-title gold-text">{cfg.title}</h1>
+          <SectionEditionToggle section={cfg.resource} />
+        </div>
+
+        <CatalogToolbar
+          q={q}
+          onQ={setQ}
+          busy={loading || q.trim() !== query}
+          total={total}
+          filters={cfg.filters}
+          filterSel={filterSel}
+          onToggleFilter={toggleFilter}
+          onResetFilters={() => setFilterSel({})}
+          bookMap={bookMap}
+          allItems={allItems}
+          sorts={cfg.sorts}
+          sortAllowNone={!cfg.defaultSort}
+          sortKey={sortKey}
+          onSort={setSortKey}
+          extra={cfg.table ? <ViewToggle value={view} onChange={setView} /> : undefined}
+        />
+
+        {error && <p className="status-line is-error">Архив недоступен: {error}</p>}
+
+        {!error && asTable && (
+          <div data-loading={loading || undefined}>
+            <CatalogTable
+              items={items}
+              columns={cfg.table!}
+              bookMap={bookMap}
+              href={(item) => withRecordEdition(`${cfg.base}/${item.id}${listQuery}`, item)}
+            />
+          </div>
+        )}
+
+        {!error && !asTable && !bookGroups && !trailing && (
+          <div className="card-grid" data-loading={loading || undefined}>
+            {items.map(renderCard)}
+          </div>
+        )}
+
+        {!error && !asTable && !bookGroups && trailing && (
+          <div className="catalog-groups" data-loading={loading || undefined}>
+            {trailing.main.length > 0 && <div className="card-grid">{trailing.main.map(renderCard)}</div>}
+            {trailing.rest.length > 0 && (
+              <section className="catalog-group">
+                <header className="catalog-group-head">
+                  <span className="catalog-group-rule" aria-hidden="true" />
+                  <span className="catalog-group-plate">
+                    {cfg.trailingGroup!.label}
+                    <b>{trailing.rest.length}</b>
+                  </span>
+                  <span className="catalog-group-rule" aria-hidden="true" />
+                </header>
+                <div className="card-grid">{trailing.rest.map(renderCard)}</div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {!error && !asTable && bookGroups && <BookGroups groups={bookGroups} loading={loading} subgroupBy={cfg.subgroupBy} renderCard={renderCard} />}
+
+        {!error && !loading && items.length === 0 && (
+          <p className="hive-empty">
+            <EmptyIcon aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 8 }} />
+            По такому запросу в архивах пусто…
+          </p>
+        )}
+
+        {!error && pages > 1 && <Pager page={page} pages={pages} setPage={setPage} />}
+
+        <Divider />
+      </section>
+    </ProgressiveImages>
+  )
+}

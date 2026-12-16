@@ -1,4 +1,7 @@
+import { flushSync } from 'react-dom'
+
 import { markPortraitOpenNames } from '../../portraitTransition'
+import type { SwitchRoles } from './config'
 
 export type VTDocument = Document & {
   startViewTransition?: (cb: () => void | Promise<void>) => { finished: Promise<void> }
@@ -38,5 +41,29 @@ export function runHeroMorph(slot: HTMLElement, navigate: () => void): void {
     return whenRouteCommitted(() => !slot.isConnected)
   })
   const done = () => delete document.documentElement.dataset.nav
+  t.finished.then(done, done)
+}
+
+/** Смена состояния внутри view transition, если браузер их умеет (flushSync — чтобы новый кадр снялся уже с ним) */
+export function withViewTransition(fn: () => void) {
+  const doc = document as VTDocument
+  if (doc.startViewTransition) doc.startViewTransition(() => flushSync(fn))
+  else fn()
+}
+
+/**
+ * Переход с ролями. Роли надо расставить ДО снимка, иначе браузер снимет
+ * «старый» кадр со старыми именами: тогда карточка морфится целиком и её
+ * содержимое кросс-фейдится с новым — видно дубли названия и картинки.
+ */
+export function runSwitchTransition(setSwitching: (roles: SwitchRoles) => void, roles: SwitchRoles, apply: () => void) {
+  const doc = document as VTDocument
+  if (!doc.startViewTransition) {
+    apply()
+    return
+  }
+  flushSync(() => setSwitching(roles))
+  const t = doc.startViewTransition(() => flushSync(apply))
+  const done = () => setSwitching(null)
   t.finished.then(done, done)
 }
