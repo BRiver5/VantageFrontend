@@ -44,11 +44,27 @@ export function catalogParams(resource: string, opts: CatalogListOpts = {}): URL
   return params
 }
 
+/**
+ * GET каталога: публичные данные, без токена, JSON ответа. Ответ не 2xx — `notOk(status)`:
+ * бросить (`fail`) или вернуть запасное значение. Не через `request`: тот добавил бы токен и
+ * бросал бы ApiError с текстом сервера, а страницы каталога показывают «ресурс: статус».
+ */
+async function getJson<T>(path: string, notOk: (status: number) => T): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`)
+  if (!res.ok) return notOk(res.status)
+  return res.json() as Promise<T>
+}
+
+/** `notOk` для getJson: Error «label: статус» */
+const fail =
+  (label: string) =>
+  (status: number): never => {
+    throw new Error(`${label}: ${status}`)
+  }
+
 export async function fetchPage<T>(resource: string, opts: CatalogListOpts = {}): Promise<Paged<T>> {
   const params = catalogParams(resource, opts)
-  const res = await fetch(`${API_BASE}/${resource}?${params}`)
-  if (!res.ok) throw new Error(`${resource}: ${res.status}`)
-  return res.json()
+  return getJson<Paged<T>>(`/${resource}?${params}`, fail(resource))
 }
 
 async function fetchList<T>(resource: string, limit = 200): Promise<T[]> {
@@ -114,9 +130,7 @@ export function getCachedEntity<T>(resource: string, id: string | undefined): T 
  */
 export async function getOne<T>(resource: string, id: string, opts: { edition?: Edition | null } = {}): Promise<T> {
   const qs = appendEdition(new URLSearchParams(), resource, opts.edition ?? null).toString()
-  const res = await fetch(`${API_BASE}/${resource}/${id}${qs ? `?${qs}` : ''}`)
-  if (!res.ok) throw new Error(`${resource}: ${res.status}`)
-  const data = (await res.json()) as T
+  const data = await getJson<T>(`/${resource}/${id}${qs ? `?${qs}` : ''}`, fail(resource))
   // ссылки на термины в текстах детали — до того, как текст отрисуется
   registerTermLinks(data)
   const realId = (data as { id?: unknown })?.id
@@ -134,8 +148,7 @@ export function getEditions(resource: string, id: string): Promise<EditionsMap |
   const key = `${resource}:${id}`
   let p = editionsCache.get(key)
   if (!p) {
-    p = fetch(`${API_BASE}/${resource}/${id}/editions`)
-      .then((res) => (res.ok ? res.json() : null))
+    p = getJson<unknown>(`/${resource}/${id}/editions`, () => null)
       .then((raw) => sanitizeEditionsMap(raw))
       .catch(() => null)
       .then((map) => {
@@ -185,9 +198,7 @@ let metaEnumsPromise: Promise<MetaEnums | null> | null = null
 
 export function getMetaEnums(): Promise<MetaEnums | null> {
   if (!metaEnumsPromise) {
-    metaEnumsPromise = fetch(`${API_BASE}/meta/enums`)
-      .then((res) => (res.ok ? (res.json() as Promise<MetaEnums>) : null))
-      .catch(() => null)
+    metaEnumsPromise = getJson<MetaEnums | null>('/meta/enums', () => null).catch(() => null)
   }
   return metaEnumsPromise
 }
@@ -241,9 +252,7 @@ export async function getSubList<T>(resource: string, id: string, sub: string, e
   // (shownEdition): класс 2014 при общей 2024 должен получить подклассы 2014.
   // Без редакции — дети всех версий родителя, как раньше.
   const qs = appendEdition(new URLSearchParams(), sub, edition).toString()
-  const res = await fetch(`${API_BASE}/${resource}/${id}/${sub}${qs ? `?${qs}` : ''}`)
-  if (!res.ok) return []
-  const data: T[] | { items: T[] } = await res.json()
+  const data = await getJson<T[] | { items: T[] }>(`/${resource}/${id}/${sub}${qs ? `?${qs}` : ''}`, () => [])
   return Array.isArray(data) ? data : data.items
 }
 
@@ -284,16 +293,12 @@ export function settingPictureUrl(
   return settingArt(en, ru, w, h)
 }
 
-export async function getBookFull(id: string): Promise<BookFull> {
-  const res = await fetch(`${API_BASE}/books/${id}/full`)
-  if (!res.ok) throw new Error(`book: ${res.status}`)
-  return res.json()
+export function getBookFull(id: string): Promise<BookFull> {
+  return getJson<BookFull>(`/books/${id}/full`, fail('book'))
 }
 
-export async function getBookContents(id: string): Promise<BookContents> {
-  const res = await fetch(`${API_BASE}/books/${id}/contents`)
-  if (!res.ok) throw new Error(`contents: ${res.status}`)
-  return res.json()
+export function getBookContents(id: string): Promise<BookContents> {
+  return getJson<BookContents>(`/books/${id}/contents`, fail('contents'))
 }
 
 export function totalsOf(books: Book[]): ContentTotals {
