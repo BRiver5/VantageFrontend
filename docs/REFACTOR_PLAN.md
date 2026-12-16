@@ -152,7 +152,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `dice/workbench/panels.tsx` (1120 → 11, точка входа): `controls`, `layerOptions`, `layerProps`, `numbersPanel`, `bodyPanel`, `layersPanel`, не-компоненты — `panelUtils.ts`
 - [x] `dice/design/render.ts` (1098 → 290): `renderAtlas` и карты нормалей; рядом `models.ts` (модели, раскладка), `brush.ts` (краска, фигуры, кисть), `face.ts` (слои, числа, `drawFace`), `pack.ts` (укладка клеток), `core.ts` (хрусталь, меш). `render.ts` отдаёт все прежние имена
 - [x] `scene-editor/furnish/layout.ts` (1058 → 20, точка входа): `roles`, `geometry`, `picker`, `tavern` (контекст и порядок этапов), `tavernWalls` (стойка, камин, сцена), `tavernHall` (зал). Функция `use` переименована в `claim`
-- [ ] `dice/workbench/WorkbenchPage.tsx` (997): история/сохранение, выбор грани, верхняя панель
+- [ ] `dice/workbench/WorkbenchPage.tsx` (997): история/сохранение, выбор грани, верхняя панель — **в работе: Агент-1, 2026-12-16**
 - [ ] `characters/SpellBook.tsx` (946), по разделам
 - [ ] `pages/CharacterEditorPage.tsx`, по разделам
 - [ ] `pages/CharactersPage.tsx`, по разделам
