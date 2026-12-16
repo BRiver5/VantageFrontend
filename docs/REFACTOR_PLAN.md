@@ -182,7 +182,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `app/routers/rooms.py` (525 → 371, комната и участники): персонажи, броски и контент — `routers/rooms_table.py` (180), `main` подключает его сразу после `rooms`
 - [x] сервер 501–660 строк: разобраны строками выше; `routers/library.py` (508) и `routers/homebrew.py` (499) уже в пределах цели — не режу
 
-- [ ] админка: `registry.ts` (1027), `pages/SoundsPage.tsx` (956), `pages/NovelsPage.tsx` (663), `pages/CharacterSheetPage.tsx` (619) — **в работе: Агент-2, 2026-12-16**
+- [x] админка (`vantageserver/frontend`): `registry.ts` (1027 → 46) → `entities/` (types, fields, sources, world; порядок разделов прежний); `pages/SoundsPage.tsx` (956 → 43) → `pages/sounds/` (model, hooks, controls, Review, Library); `pages/NovelsPage.tsx` (663 → 193) → `pages/novels/` (model, BookEditor, bookFile, SagaEditor); `pages/CharacterSheetPage.tsx` (619 → 202) → `pages/characterSheet/` (labels, cards, panels)
 
 - [x] типы по предметной области, исходные файлы реэкспортируют части (импорты потребителей прежние): `types/rooms.ts` (890 → 234) → `roomRolls.ts` (персонажи, броски), `roomCombat.ts` (предметы, существа, бой), `roomScreen.ts` (ширма, чат, часы); `types/character.ts` (787 → 487) → `characterSheet.ts` (вычисленный лист), `characterDefaults.ts` (справочники, пустой лист); `api/types.ts` (530 → 397) → `equipmentTypes.ts`
 
@@ -292,6 +292,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 | 2026-12-16 | `873667a` | Нарезка `workbench/panels.tsx` (Агент-1). Сверка `scripts/pixcheck/panelcheck.mjs`: 30 состояний панелей на трёх наборах — разметка и холсты совпали |
 | 2026-12-16 | `f889baf` | Нарезка `workbench/WorkbenchPage.tsx` (Агент-1). Новая сверка `scripts/pixcheck/workbenchcheck.mjs`: 116 состояний (разметка `.dw-page` и 2D-холсты, компьютер и телефон 390) — старый=новый три прогона; чувствительность — подпись и шаг кисти; `panelcheck` 30 — то же. oxlint 191 → 190 |
 | 2026-12-16 | `66e6bc5`, `3006c5a` | Разбивка типов (Агент-2): `types/rooms.ts`, `types/character.ts`, `api/types.ts` по темам, через `export *`. Строки объявлений старый=новый (добавлены только шапки), tsc, oxlint, vitest 1198; отклонения prettier не выросли |
+| 2026-12-16 | сервер `3916f05`, `e9d6af0`, `62f496d`, `043c21c` | Админка (Агент-2): `registry.ts` и три страницы разнесены по папкам, код перенесён без правок. `registry`: эталон всех экспортов (ENTITIES, подписи, `optionLabel` по 91 значению) совпал байт в байт. Страницы: строки кода старый=новый (кроме импортов, `export` и шапок), tsc и `--noUnusedLocals` по новым файлам, `vite build`; отклонения prettier не выросли (87, 96, 71, 65). Тестов у админки нет |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
