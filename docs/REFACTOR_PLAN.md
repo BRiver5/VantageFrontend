@@ -170,7 +170,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `app/scenes/runner.py` (715 → 341, диспетчер блоков и триггеры): `scenes/context.py` (SceneRun, зоны, цели, выражения), `scenes/effects.py` (броски, урон, эффекты, толчок, призыв, музыка)
 - [x] `app/routers/characters_engine.py` (708 → 312, доступ и лист): `characters_engine_play.py` (заклинание, хиты, состояния, ресурсы), `characters_engine_store.py` (уровень, хранимые значения, журнал); `main` подключает три роутера подряд
 - [x] `app/namegen/sets.py` (661 → 249, сборка и переброс): `namegen/set_kit.py` (Ctx, Field, SetDef), `namegen/set_kinds.py` (семь наборов)
-- [ ] `app/quests/engine.py` (645) — **в работе: Агент-2, 2026-12-16**
+- [x] `app/quests/engine.py` (645 → 383, сборка квеста и доска): `quests/params.py`, `quests/cast.py` (люди и места), `quests/validate.py`
 - [ ] сервер 501–660 строк: `namegen/sets.py`, `quests/engine.py`, `engine/blocks.py`, `engine/derive.py`, `terms/glossary.py`, `routers/room_combat.py`, `maps/geometry.py`, `ebooks.py`, `models/documents.py`, `engine/corenodes.py`, `routers/rooms.py`, `routers/library.py`, `routers/homebrew.py` (брать по одному, выписывая строкой)
 
 - [ ] админка: `registry.ts` (1027), `pages/SoundsPage.tsx` (956), `pages/NovelsPage.tsx` (663), `pages/CharacterSheetPage.tsx` (619)
@@ -269,6 +269,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 | 2026-12-16 | сервер `a5d056e` | Нарезка `scenes/runner.py` (Агент-2): исходник каждого определения старого файла (с учётом переименований `_x` → `x`) совпал с новым — сверка по AST; OpenAPI тот же; pytest 3091, падает только известный |
 | 2026-12-16 | сервер `5b25a9a` | Нарезка `routers/characters_engine.py` (Агент-2): исходники определений совпали (AST); OpenAPI и порядок маршрутов — на FastAPI 0.162 и 0.115.6; pytest 3091, падает только известный |
 | 2026-12-16 | сервер `a60f490` | Нарезка `namegen/sets.py` (Агент-2): эталон 2474 выводов (наборы × сиды × темы × настройки, переброс каждого поля, каталог, validate) совпал байт в байт; pytest 3091 |
+| 2026-12-16 | сервер `9dbd524` | Нарезка `quests/engine.py` (Агент-2): эталон 1931 вывода (тропы × сиды × уровни × темы × редакции, доски, validate) совпал байт в байт; pytest 3091 |
 | 2026-12-16 | `5f7258b` | Нарезка `patterns.ts` (Агент-1). Сверка `pixcheck/patcheck.mjs`: 36 узоров на 5 формах граней с разными параметрами и атласы всех 22 пресетов — байт в байт |
 | 2026-12-16 | `273724a` | Нарезка `render.ts` (Агент-1). Сверка `scripts/pixcheck/rendercheck.mjs` по 22 пресетам (полный атлас, укладка d20, грани в 5 проходах, меши) — байт в байт, два прогона; сверки `scene`/`wrapcheck`/`patcheck`/`rendercheck` перенесены в `scripts/pixcheck/` |
 | 2026-12-16 | `aeda71a` | Нарезка `furnish/layout.ts` (Агент-1). Эталон `furnishTavern`: 6 комнат × 5 наборов × 25 сидов (92 тыс. предметов) — JSON байт в байт. oxlint 198 → 191 |
