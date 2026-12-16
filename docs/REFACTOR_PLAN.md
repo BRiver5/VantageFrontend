@@ -141,7 +141,7 @@ npx oxlint
 - [x] `dice/design/patterns.ts` (1434 → 115): `switch` на 36 веток → реестры функций `(g, PatternCtx)` по семействам в `dice/design/patterns/` (`styles`, `peoples`, `classes`, `arcane`, `creatures`), помощники — `patterns/draw.ts`
 - [x] `scene/SceneRenderer.ts` (1267 → 249): слои в `scene/render/` — `assets` (картинки и ссылки биома), `terrain` (вода, рельеф, водопады, камни с кэшами), `groundLayer`, `pathLayer`, `objectLayer`, `wallLayer`, `shapes` (фигуры без состояния). Класс держит контейнеры, порядок пересборки, запекание теней и кадр. 4.3 можно начинать
 - [ ] `dice/workbench/panels.tsx` (1121): по панели на файл
-- [ ] `dice/design/render.ts` (1098): атлас (`renderAtlas`), упаковка (`packDie`/`packUvs`), меш (`dieMesh`), карты нормалей
+- [ ] `dice/design/render.ts` (1098): атлас (`renderAtlas`), упаковка (`packDie`/`packUvs`), меш (`dieMesh`), карты нормалей — **в работе: Агент-1, 2026-12-16**
 - [ ] `scene-editor/furnish/layout.ts` (1058): разбор помещения, расстановка, пресеты
 - [ ] `dice/workbench/WorkbenchPage.tsx` (997): история/сохранение, выбор грани, верхняя панель
 - [ ] `characters/SpellBook.tsx` (946), по разделам
