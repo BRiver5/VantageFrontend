@@ -165,7 +165,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `app/quests/puzzles.py` (1086 → пакет `quests/puzzles/`: `base` 125, `ciphers` 299, `logic` 244, `arithmetic` 240, `documents` 150, `__init__` 70 — реестр `make`/`kinds_json`, прежние имена для импортов)
 - [x] `app/routers/room_maps.py` (913 → 348): игровые маршруты остались (и `MoveRequest` — имя схемы в OpenAPI зависит от модуля), сами карты — `routers/room_map_edit.py` (323, `main` подключает его прямо перед `room_maps`), помощники — `maps/moves.py`, `maps/tokens.py`, `maps/activation.py`. Вложенный `include_router` не годится: в FastAPI 0.162 `router.routes` хранит ленивый `_IncludedRouter`, а в 0.115 нельзя пустой путь без префикса
 - [x] `app/rooms/combat.py` (827 → 284, очерёдность ходов): `rooms/combat_actions.py` (490, действие на целях, откат, отмена), `rooms/combat_effects.py` (99, эффекты и концентрация)
-- [ ] `app/music/engine.py` (716) — **в работе: Агент-2, 2026-12-16**
+- [x] `app/music/engine.py` (716 → 437, таймлайн и действия мастера): `music/pack.py`, `music/playlist.py`, `music/layers.py`, `music/check.py`; прежние имена доступны из `engine`
 - [ ] `app/scenes/runner.py` (715)
 - [ ] `app/routers/characters_engine.py` (709)
 - [ ] сервер 501–660 строк: `namegen/sets.py`, `quests/engine.py`, `engine/blocks.py`, `engine/derive.py`, `terms/glossary.py`, `routers/room_combat.py`, `maps/geometry.py`, `ebooks.py`, `models/documents.py`, `engine/corenodes.py`, `routers/rooms.py`, `routers/library.py`, `routers/homebrew.py` (брать по одному, выписывая строкой)
@@ -262,6 +262,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 | 2026-12-16 | сервер `a0cdc21` | Нарезка `quests/puzzles.py` (Агент-2): эталон 136 061 выводов `make` (все виды × сложности × 25 сидов × тексты × варианты/письмена, алиби с именами) совпал байт в байт; pytest 3091 прошло, падает только известный |
 | 2026-12-16 | сервер `d80812f` | Нарезка `routers/room_maps.py` (Агент-2): OpenAPI и порядок 616 маршрутов (путь, методы, имя, теги, operation_id) совпали и на локальном FastAPI 0.162, и на прод-версиях из `requirements.txt` (0.115.6); pytest 3091, падает только известный |
 | 2026-12-16 | сервер `1bbfd4d` | Нарезка `rooms/combat.py` (Агент-2): OpenAPI и порядок маршрутов совпали на FastAPI 0.162 и 0.115.6; pytest 3091, падает только известный; монкипатчи `test_remove_combatant` целят в `combat` — очерёдность там и осталась |
+| 2026-12-16 | сервер `3e38af6` | Нарезка `music/engine.py` (Агент-2): 240 состояний `view` (30 сидов, режимы, интенсивность, пауза) у старого и нового модуля совпали; pytest 3091, падает только известный |
 | 2026-12-16 | `5f7258b` | Нарезка `patterns.ts` (Агент-1). Сверка `pixcheck/patcheck.mjs`: 36 узоров на 5 формах граней с разными параметрами и атласы всех 22 пресетов — байт в байт |
 | 2026-12-16 | `273724a` | Нарезка `render.ts` (Агент-1). Сверка `scripts/pixcheck/rendercheck.mjs` по 22 пресетам (полный атлас, укладка d20, грани в 5 проходах, меши) — байт в байт, два прогона; сверки `scene`/`wrapcheck`/`patcheck`/`rendercheck` перенесены в `scripts/pixcheck/` |
 | 2026-12-16 | `aeda71a` | Нарезка `furnish/layout.ts` (Агент-1). Эталон `furnishTavern`: 6 комнат × 5 наборов × 25 сидов (92 тыс. предметов) — JSON байт в байт. oxlint 198 → 191 |
