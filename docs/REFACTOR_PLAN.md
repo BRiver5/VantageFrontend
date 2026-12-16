@@ -77,6 +77,7 @@ npx oxlint
 | `src/scene/textures.ts` | `canvasTexture(холст, сглаживание)` для Pixi |
 | `src/lib/plural.ts`, `time.ts`, `listSearch.ts` | склонение по числу, время, поиск по списку |
 | `src/input/useKeybinding.ts` | горячие клавиши через реестр действий |
+| `src/lib/storage.ts` | localStorage без падений: `readString`, `writeString`, `removeKey`, `readJson` (null при битом/пустом), `writeJson`, `readStringList` |
 | `src/hooks/useDelayedEffect.ts` | `useDelayedEffect(ms, deps, effect)`: эффект через ms после последнего изменения deps (поиск при вводе, автосохранение, «скрыть через N мс») |
 | `src/input/useDismiss.ts` | закрыть меню/поповер: клик мимо (`on`, `capture`, `deferred`), Escape, `scroll: true \| 'outside'`; причина закрытия передаётся в `onClose` |
 | сервер `app/rand.py` | `Rng`, `seeded(seed)`, `pick`, `rand_int`, `weighted`, `weighted_index`: сеяная случайность генераторов. Порядок вызовов `rng()` не менять |
@@ -95,7 +96,7 @@ npx oxlint
 - [x] `useDismiss(inside, onClose, opts)` в `src/input/useDismiss.ts`: 29 компонентов. Escape — через `dialog.close`. Ещё 8 слушателей Escape на `document` → `useKeybinding('dialog.close')`. Осталось сознательно: ~20 слушателей Escape на `window` и в фазе перехвата (колёса редактора сцены, лайтбоксы, туры, `SidePanel`, `AssetCatalog`): у них важен порядок относительно других обработчиков. Переводить только вместе с разбором этого порядка.
 - [x] `useDelayedEffect(ms, deps, effect)` в `src/hooks/useDelayedEffect.ts`: 29 файлов (поиски при вводе, автосохранение, скрытие уведомлений). Не тронуты: `useRuler`, `LetterMaker`, `HomebrewEditPage`, `WallLibrary`/`PortalPicker`/`FloorPicker`, `FeedToasts`, `useHoldPreview`, `PageDiceSet`. У них до таймера идут побочные действия или срок считается от `Date.now()`. Поиски с флагом «ещё актуально» удобно потом перевести на `useAsync` с задержкой.
 - [ ] `useAsync(load, deps)`: загрузка с флагом «ещё актуально» `let live/cancelled` (93 файла). Вместе с этим состояния `loading`/`error`. — **в работе: Агент-2, 2026-12-16**
-- [ ] `lib/storage.ts`: `readJson`/`writeJson` для localStorage с try/catch и версией (36 файлов, из них 10 с `JSON.parse`). — **в работе: Агент-1, 2026-12-16**
+- [x] `src/lib/storage.ts`: `readString`/`writeString`/`removeKey`/`readJson`/`writeJson`/`readStringList`, 30 файлов, −290 строк. Не тронуты: `readPref` в `CharactersPage` (сохранённый `null` там отличается от отсутствия), чистка старых ключей в `novelProgress.saveLocations`, `saveWizard` (при переполнении повтор без портрета).
 - [ ] `lib/clipboard.ts` (вынести `useCopy` из `tools/generators/kit.tsx`, 10 мест), `lib/download.ts` (`downloadBlob`, 7 мест; уже есть `languages/letter.ts → download`).
 - [ ] `lib/dates.ts`: форматы дат (`toLocaleDateString`/`Intl.DateTimeFormat`, 9 файлов).
 - [ ] `useMediaQuery` (11 файлов), `useElementSize` (ResizeObserver, 18 файлов).
@@ -235,6 +236,7 @@ npx oxlint
 | 2026-12-16 | — | процесс для двух агентов: общая ветка `refactor`, захват задач коммитом в план (раздел 6), промпт `docs/REFACTOR_AGENT_PROMPT.md` |
 | 2026-12-16 | `765966e` | 1b `useDismiss` (Агент-1): 29 компонентов + 8 Escape → `useKeybinding`; tsc, vitest, oxlint без новых замечаний, меню каталога и генераторов в браузере совпали со старым кодом |
 | 2026-12-16 | `7db4a06` | 1b `useDelayedEffect` (Агент-1): 29 файлов, −46 строк; tsc, vitest, oxlint без новых замечаний; запросы поиска терминов и каталога в браузере совпали со старым кодом |
+| 2026-12-16 | `6b1f4dd` | 1b `lib/storage` (Агент-1): 30 файлов, −290 строк, 5 тестов; tsc, vitest, oxlint; 10 страниц в браузере без ошибок |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
