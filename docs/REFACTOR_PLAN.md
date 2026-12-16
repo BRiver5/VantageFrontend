@@ -75,7 +75,8 @@ npx oxlint
 | `src/dice/workbench/scene3d.ts` | Babylon-сцена кубика: `dieScene`, `addLamps`/`setLamps`, `dieMeshOf`, `dieMaterial` |
 | `src/dice/design/theme.ts` | `pngTexture(Texture, url, scene)` |
 | `src/scene/textures.ts` | `canvasTexture(холст, сглаживание)` для Pixi |
-| `src/lib/plural.ts`, `time.ts`, `listSearch.ts` | склонение по числу, время, поиск по списку |
+| `src/lib/time.ts` | `serverDate`/`serverMs` (ISO сервера без пояса = UTC), форматы дат `TIME`, `DATE_LONG`, `DATE_SHORT`, `DATE_TIME_LONG`, `DAY_MONTH`, `DAY_MON`, `formatServer(iso, f)`, `ago(iso, f)` |
+| `src/lib/plural.ts`, `listSearch.ts` | склонение по числу, поиск по списку |
 | `src/input/useKeybinding.ts` | горячие клавиши через реестр действий |
 | `src/lib/clipboard.ts`, `src/hooks/useCopy.ts` | `copyText(text) → ok` с запасным путём; `useCopy()` — копирование с «Скопировано» на 1,5 с |
 | `src/lib/download.ts` | `downloadBlob(blob, name)`, `downloadUrl(href, name)` |
@@ -100,7 +101,7 @@ npx oxlint
 - [ ] `useAsync(load, deps)`: загрузка с флагом «ещё актуально» `let live/cancelled` (93 файла). Вместе с этим состояния `loading`/`error`. — **в работе: Агент-2, 2026-12-16**
 - [x] `src/lib/storage.ts`: `readString`/`writeString`/`removeKey`/`readJson`/`writeJson`/`readStringList`, 30 файлов, −290 строк. Не тронуты: `readPref` в `CharactersPage` (сохранённый `null` там отличается от отсутствия), чистка старых ключей в `novelProgress.saveLocations`, `saveWizard` (при переполнении повтор без портрета).
 - [x] `src/lib/clipboard.ts` (`copyText`), `src/hooks/useCopy.ts`, `src/lib/download.ts` (`downloadBlob`, `downloadUrl`): 10 мест копирования, 7 скачиваний.
-- [ ] `lib/dates.ts`: форматы дат (`toLocaleDateString`/`Intl.DateTimeFormat`, 9 файлов). — **в работе: Агент-1, 2026-12-16**
+- [x] Даты — в `src/lib/time.ts` (там уже был `serverDate`): форматы `TIME`, `DAY_MONTH`, `DAY_MON`, `DATE_LONG`, `DATE_SHORT`, `DATE_TIME_LONG`, `formatServer`, `ago`. Числа с `toLocaleString('ru-RU')` не трогал: это другое.
 - [ ] `useMediaQuery` (11 файлов), `useElementSize` (ResizeObserver, 18 файлов).
 - [ ] Слой API: 17 прямых `fetch(` в 9 файлах в обход `api/http.ts` — свести к `request`.
 
@@ -201,6 +202,7 @@ npx oxlint
    - Не держи больше одной-двух задач одновременно.
 4. **Работа.** Коммиты по правилам раздела 3: проверки, сверка, по коммиту на шаг. Пушить промежуточные коммиты в `refactor` можно и нужно: так второй агент видит изменения раньше.
 5. **Сдача.** Отдельным коммитом `План: <задача> готово`: поставь `[x]`, убери пометку «в работе», допиши строку в «Журнал» (дата, коммиты, что сделано, как проверено). Rebase делай **до** того, как вписываешь хеши: rebase меняет хеши. Затем push.
+   - После `git rebase` проверь `git status`: если там «rebase in progress», значит конфликт. Не коммить и не пушь, пока не разрешишь его. Команды с rebase не связывай через `&&` с commit и push: однажды так ушёл коммит с маркерами конфликта.
 6. **Бросаешь задачу** (не получилось или сессия кончается): убери пометку и опиши в строке задачи, на чём остановился. Коммит и push.
 
 **Конфликты**
@@ -240,6 +242,7 @@ npx oxlint
 | 2026-12-16 | `7db4a06` | 1b `useDelayedEffect` (Агент-1): 29 файлов, −46 строк; tsc, vitest, oxlint без новых замечаний; запросы поиска терминов и каталога в браузере совпали со старым кодом |
 | 2026-12-16 | `6b1f4dd` | 1b `lib/storage` (Агент-1): 30 файлов, −290 строк, 5 тестов; tsc, vitest, oxlint; 10 страниц в браузере без ошибок |
 | 2026-12-16 | `990e866` | 1b clipboard/download (Агент-1): −104 строки; tsc, vitest, oxlint; copyText и скачивание письма проверены в браузере |
+| 2026-12-16 | `f515ab1` + `4978b35` | 1b даты (Агент-1): 13 файлов, 3 теста; даты в ленте совпали со старым кодом. `f515ab1` по ошибке называется «План: 1b даты готово» и содержал маркеры конфликта в `PostsTeaser.tsx`, они убраны в `4978b35` |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
