@@ -97,7 +97,7 @@ npx oxlint
 - [x] `useDelayedEffect(ms, deps, effect)` в `src/hooks/useDelayedEffect.ts`: 29 файлов (поиски при вводе, автосохранение, скрытие уведомлений). Не тронуты: `useRuler`, `LetterMaker`, `HomebrewEditPage`, `WallLibrary`/`PortalPicker`/`FloorPicker`, `FeedToasts`, `useHoldPreview`, `PageDiceSet`. У них до таймера идут побочные действия или срок считается от `Date.now()`. Поиски с флагом «ещё актуально» удобно потом перевести на `useAsync` с задержкой.
 - [ ] `useAsync(load, deps)`: загрузка с флагом «ещё актуально» `let live/cancelled` (93 файла). Вместе с этим состояния `loading`/`error`. — **в работе: Агент-2, 2026-12-16**
 - [x] `src/lib/storage.ts`: `readString`/`writeString`/`removeKey`/`readJson`/`writeJson`/`readStringList`, 30 файлов, −290 строк. Не тронуты: `readPref` в `CharactersPage` (сохранённый `null` там отличается от отсутствия), чистка старых ключей в `novelProgress.saveLocations`, `saveWizard` (при переполнении повтор без портрета).
-- [ ] `lib/clipboard.ts` (вынести `useCopy` из `tools/generators/kit.tsx`, 10 мест), `lib/download.ts` (`downloadBlob`, 7 мест; уже есть `languages/letter.ts → download`).
+- [ ] `lib/clipboard.ts` (вынести `useCopy` из `tools/generators/kit.tsx`, 10 мест), `lib/download.ts` (`downloadBlob`, 7 мест; уже есть `languages/letter.ts → download`). — **в работе: Агент-1, 2026-12-16**
 - [ ] `lib/dates.ts`: форматы дат (`toLocaleDateString`/`Intl.DateTimeFormat`, 9 файлов).
 - [ ] `useMediaQuery` (11 файлов), `useElementSize` (ResizeObserver, 18 файлов).
 - [ ] Слой API: 17 прямых `fetch(` в 9 файлах в обход `api/http.ts` — свести к `request`.
