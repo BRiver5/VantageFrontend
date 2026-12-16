@@ -3,12 +3,13 @@
  * Любое можно отключить; добавить можно любое умение из базы — например, умение чужого
  * класса или подкласса. Изменения применяются сразу, без «Применить».
  */
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Eye, EyeOff, Plus, Search, Trash2, Zap } from 'lucide-react'
 import { abilitySlugById, searchCatalog } from '../../../api'
 import type { SearchHit } from '../../../api'
 import type { Character, Sheet, SheetAbility } from '../../../types/character'
 import { EdSection } from '../../editorFields'
+import { useDelayedEffect } from '../../../hooks/useDelayedEffect'
 
 export type AbilityActions = {
   toggle: (grantId: string, enabled: boolean) => void
@@ -120,20 +121,15 @@ function AbilitySearch({ onPick, have }: { onPick: (slug: string) => void; have:
   const [busy, setBusy] = useState(false)
   const listId = useId()
 
-  useEffect(() => {
+  useDelayedEffect(250, [q], () => {
     const query = q.trim()
     if (!query) return
     const ctl = new AbortController()
-    const t = setTimeout(() => {
-      searchCatalog(query, { entities: ['abilities'], limit: 15, edition: null, otherEditions: false, signal: ctl.signal })
-        .then((r) => setHits(r.items.filter((h) => h.entity === 'abilities')))
-        .catch(() => undefined)
-    }, 250)
-    return () => {
-      clearTimeout(t)
-      ctl.abort()
-    }
-  }, [q])
+    searchCatalog(query, { entities: ['abilities'], limit: 15, edition: null, otherEditions: false, signal: ctl.signal })
+      .then((r) => setHits(r.items.filter((h) => h.entity === 'abilities')))
+      .catch(() => undefined)
+    return () => ctl.abort()
+  })
 
   const pick = async (h: SearchHit) => {
     setBusy(true)

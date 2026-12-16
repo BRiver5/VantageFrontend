@@ -4,11 +4,12 @@
  * (таверна: столы, стулья, бочки…), из которых собирается сцена.
  */
 import { Beer, BookOpen, Church, Flame, Gem, Ghost, Hammer, Skull, Store, Tent, Trees, Waves } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { searchAssets, type Asset, type AssetCategory } from '../maps/assets'
 import type { BiomeAsset, BiomeSet } from '../scene/biome'
 import { matches, parseQuery, serverTerms, type Term } from './assetSearch'
 import type { Pick } from './pick'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 /** группа по имени файла: «objects/rock_stone_03» → «rock stone» */
 export const groupOf = (key: string) =>
@@ -140,11 +141,9 @@ export function useLibrary(q: string, category: string | undefined, enabled: boo
     [terms, category],
   )
 
-  useEffect(() => {
-    if (!enabled) return
-    const t = setTimeout(() => void load(true), terms.length ? 250 : 0)
-    return () => clearTimeout(t)
-  }, [enabled, load, terms.length])
+  useDelayedEffect(terms.length ? 250 : 0, [enabled, load, terms.length], () => {
+    if (enabled) void load(true)
+  })
 
   const loadMore = useCallback(() => {
     if (!busy && more) void load(false)

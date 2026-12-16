@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import {
   Dices,
@@ -7,15 +6,14 @@ import type { LucideIcon } from 'lucide-react'
 import { Corners } from '../ornaments'
 import { signed } from './dice'
 import { SENSE_COLORS, splitDamage } from './boardData'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 export type BoardRoll = { id: number; label: string; bonus: number; die: number }
 
 export function RollToast({ roll, onDone }: { roll: BoardRoll | null; onDone: () => void }) {
-  useEffect(() => {
-    if (!roll) return
-    const t = setTimeout(onDone, 3200)
-    return () => clearTimeout(t)
-  }, [roll, onDone])
+  useDelayedEffect(3200, [roll, onDone], () => {
+    if (roll) onDone()
+  })
   if (!roll) return null
   const crit = roll.die === 20 ? ' is-crit' : roll.die === 1 ? ' is-fumble' : ''
   return (

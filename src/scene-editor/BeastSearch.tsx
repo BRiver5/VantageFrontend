@@ -3,6 +3,7 @@ import { fetchPage, type Creature } from '../api'
 import { addCreatures } from '../rooms/roomsApi'
 import { useRoom } from '../rooms/RoomProvider'
 import { errText } from './batch'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 /** Бестиарий прямо в конструкторе: найти, добавить в комнату и сразу ставить */
 export function BeastSearch({ onAdded }: { onAdded: (c: { id: string; name: string }) => void }) {
@@ -12,22 +13,19 @@ export function BeastSearch({ onAdded }: { onAdded: (c: { id: string; name: stri
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   useEffect(() => {
-    if (!q.trim()) {
-      setFound([])
-      return
-    }
+    if (!q.trim()) setFound([])
+  }, [q])
+  useDelayedEffect(250, [q], () => {
+    if (!q.trim()) return
     let on = true
-    const t = setTimeout(() => {
-      fetchPage<Creature>('creatures', { q: q.trim(), limit: 12 }).then(
-        (r) => on && setFound(r.items),
-        () => on && setFound([]),
-      )
-    }, 250)
+    fetchPage<Creature>('creatures', { q: q.trim(), limit: 12 }).then(
+      (r) => on && setFound(r.items),
+      () => on && setFound([]),
+    )
     return () => {
       on = false
-      clearTimeout(t)
     }
-  }, [q])
+  })
   return (
     <div className="me-beasts">
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Бестиарий: гоблин, волк, скелет…" aria-label="Поиск существа" />

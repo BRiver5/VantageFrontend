@@ -40,6 +40,7 @@ import { mapAtTime } from '../scene/sun'
 import { RadialMenu } from './radial/RadialMenu'
 import { useHoldPreview } from './radial/useHoldPreview'
 import { MapPin } from 'lucide-react'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 /** Что сейчас наводится */
 export interface AimSpec {
@@ -111,16 +112,13 @@ export function MapField({
   const [messages, setMessages] = useState<{ id: number; text: string }[]>([])
   const [fired, setFired] = useState<{ id: number; text: string }[]>([])
   const mapId = fullMap?.id
-  useEffect(() => {
+  useDelayedEffect(150, [roomId, mapId, isDm, unitsTick, combat?.revision], () => {
     if (!mapId || isDm) return
-    const t = setTimeout(() => {
-      myUnits(roomId).then(
-        (r) => setUnits(r.map_id === mapId ? r.units : []),
-        () => setUnits([]),
-      )
-    }, 150)
-    return () => clearTimeout(t)
-  }, [roomId, mapId, isDm, unitsTick, combat?.revision])
+    myUnits(roomId).then(
+      (r) => setUnits(r.map_id === mapId ? r.units : []),
+      () => setUnits([]),
+    )
+  })
 
   // Сервер ставит жетоны участникам боя только при «На стол». Начали бой или
   // добавили врагов после этого — мастер повторяет activate: недостающие жетоны

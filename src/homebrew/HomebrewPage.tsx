@@ -37,6 +37,7 @@ import { homebrewLink, toCreature } from './model'
 import { PublishDialog } from './publish'
 import { Workbench } from './Workbench'
 import { useDismiss } from '../input/useDismiss'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 export type { CardActions } from './browse'
 
@@ -126,11 +127,9 @@ function HomebrewPage({ scope }: { scope: Scope }) {
   const pick = (s: SectionId) => setParam({ s: s === 'feed' ? null : s, from: null, tag: null })
   const posts = !mineScope(scope) && section === 'feed'
 
-  useEffect(() => {
-    if (!toast) return
-    const t = window.setTimeout(() => setToast(null), toast.undo ? UNDO_MS : 2600)
-    return () => window.clearTimeout(t)
-  }, [toast])
+  useDelayedEffect(toast?.undo ? UNDO_MS : 2600, [toast], () => {
+    if (toast) setToast(null)
+  })
 
   if (!ready) return null
   const mine = mineScope(scope)
@@ -639,11 +638,7 @@ function CommunityView({
     }
   }
 
-  useEffect(() => {
-    const t = window.setTimeout(() => void load(0), q ? 250 : 0)
-    return () => window.clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, section, sort])
+  useDelayedEffect(q ? 250 : 0, [q, section, sort], () => void load(0))
 
   return (
     <>

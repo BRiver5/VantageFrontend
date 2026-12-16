@@ -14,6 +14,7 @@ import { getTerm, loadTerms, TermRef, type TermPage, type TermSummary } from './
 import { plural } from '../lib/plural'
 import { termPath } from '../languages/api'
 import { RollBanner, RollButton, plainMd, rolledRow, useTableRoll } from '../rollTable/RollTable'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 const ORDER = ['Основы', 'Характеристики', 'Навыки', 'Бой', 'Урон', 'Состояния', 'Магия', 'Чувства', 'Окружение', 'Отдых', 'Существа', 'Снаряжение', 'Классы', 'Языки']
 
@@ -179,20 +180,20 @@ export function TermsIndexPage() {
   }, [])
   // нечёткий поиск сервера: опечатки, раскладка, текст страницы
   useEffect(() => {
+    if (!q.trim()) setFound(null)
+  }, [q])
+  useDelayedEffect(220, [q], () => {
     const query = q.trim()
-    if (!query) return setFound(null)
+    if (!query) return
     let on = true
-    const t = setTimeout(() => {
-      request<{ items: { id: string }[] }>(`/search/terms?q=${encodeURIComponent(query)}&limit=60`).then(
-        (r) => on && setFound((r?.items ?? []).map((x) => x.id)),
-        () => on && setFound([]),
-      )
-    }, 220)
+    request<{ items: { id: string }[] }>(`/search/terms?q=${encodeURIComponent(query)}&limit=60`).then(
+      (r) => on && setFound((r?.items ?? []).map((x) => x.id)),
+      () => on && setFound([]),
+    )
     return () => {
       on = false
-      clearTimeout(t)
     }
-  }, [q])
+  })
 
   const cats = useMemo(() => {
     const set = new Set((all ?? []).map((t) => t.category))

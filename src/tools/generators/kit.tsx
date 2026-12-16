@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { BookmarkCheck, BookmarkPlus, History, Pin, Sparkles, X } from 'lucide-react'
 import { generateNames, type GenderChoice, type Generated, type LengthChoice } from '../../api/namegen'
+import { useDelayedEffect } from '../../hooks/useDelayedEffect'
 
 /** Сколько вариантов за бросок: десять — помещаются на экран без прокрутки */
 export const BATCH_SIZE = 10
@@ -59,11 +60,9 @@ async function writeClipboard(text: string): Promise<boolean> {
 /** Копирование с коротким «Скопировано» */
 export function useCopy() {
   const [copied, setCopied] = useState<string | null>(null)
-  useEffect(() => {
-    if (!copied) return
-    const t = window.setTimeout(() => setCopied(null), 1500)
-    return () => window.clearTimeout(t)
-  }, [copied])
+  useDelayedEffect(1500, [copied], () => {
+    if (copied) setCopied(null)
+  })
   const copy = (text: string, label = 'Скопировано') => {
     void writeClipboard(text).then((ok) => setCopied(ok ? label : 'Не удалось скопировать'))
   }

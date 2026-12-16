@@ -17,6 +17,7 @@ import { TourPanel } from './TourPanel'
 import { clearTourNotice, dismissOffer, getTourUi, offerTour, progressStore, setTourNavigator, startTour, useTourUi } from './store'
 import { countLabel } from '../lib/plural'
 import { serverMs } from '../lib/time'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 /** «Первый вход» предлагаем только недавно зарегистрированным (и гостям) */
 const NEW_USER_DAYS = 30
@@ -86,11 +87,9 @@ export function TourHost() {
   }, [ready, userId, pathname])
 
   // сообщение после тура гаснет само
-  useEffect(() => {
-    if (!ui.notice) return
-    const t = window.setTimeout(clearTourNotice, 4500)
-    return () => clearTimeout(t)
-  }, [ui.notice])
+  useDelayedEffect(4500, [ui.notice], () => {
+    if (ui.notice) clearTourNotice()
+  })
 
   return (
     <>

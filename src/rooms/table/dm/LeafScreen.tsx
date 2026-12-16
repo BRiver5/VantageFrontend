@@ -19,6 +19,7 @@ import type { CharacterCard, DiceRollEvent } from '../../../types/rooms'
 import { cardRatio, hpTone } from '../parts'
 import { Panel } from '../Panel'
 import { COVER, DAMAGE_TIERS, DCS, OBJECT_AC, OBJECT_HP, SEVERITY, actionsOf, miscOf, tierOf, travelOf, type Row } from './screenRules'
+import { useDelayedEffect } from '../../../hooks/useDelayedEffect'
 
 const EDITION_KEY = 'vantage-screen-edition'
 
@@ -359,20 +360,15 @@ function Names() {
   }, [gen?.id])
 
   useEffect(() => {
-    const s = q.trim()
-    if (!s) {
-      setFound(null)
-      return
-    }
-    const ctl = new AbortController()
-    const t = window.setTimeout(() => {
-      searchGenerators(s, ctl.signal).then(setFound, () => undefined)
-    }, 220)
-    return () => {
-      window.clearTimeout(t)
-      ctl.abort()
-    }
+    if (!q.trim()) setFound(null)
   }, [q])
+  useDelayedEffect(220, [q], () => {
+    const s = q.trim()
+    if (!s) return
+    const ctl = new AbortController()
+    searchGenerators(s, ctl.signal).then(setFound, () => undefined)
+    return () => ctl.abort()
+  })
 
   const pick = (id: string) => {
     setGenId(id)

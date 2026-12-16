@@ -56,6 +56,7 @@ import {
   type Combatant,
   type Encounter,
 } from './tracker'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 type Update = (fn: (e: Encounter) => Encounter) => void
 
@@ -431,11 +432,9 @@ function BestiaryPicker({ update, started }: { update: Update; started: boolean 
   const [rollHp, setRollHp] = useState(false)
   const [added, setAdded] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!added) return
-    const t = window.setTimeout(() => setAdded(null), 1600)
-    return () => window.clearTimeout(t)
-  }, [added])
+  useDelayedEffect(1600, [added], () => {
+    if (added) setAdded(null)
+  })
 
   const add = (c: Creature, count: number) => {
     const items = Array.from({ length: count }, () => creatureToCombatant(c, { rollHp }))

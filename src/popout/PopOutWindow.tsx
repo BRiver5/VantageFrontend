@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom'
 import { ExternalLink, Undo2, X } from 'lucide-react'
 import { mirrorStyles } from './mirrorStyles'
 import { closePopout, dismissPopoutNotice, openPopout, usePopout, usePopoutNotice, type PopoutEntry, type PopoutKind } from './store'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 export function PopOutWindow({ entry, children }: { entry: PopoutEntry; children: ReactNode }) {
   const [host, setHost] = useState<HTMLElement | null>(null)
@@ -115,11 +116,9 @@ export function PopOutSlot({ kind, id, title, children }: { kind: PopoutKind; id
 /** Сообщение, если браузер заблокировал окно */
 export function PopoutNotice() {
   const text = usePopoutNotice()
-  useEffect(() => {
-    if (!text) return
-    const t = setTimeout(dismissPopoutNotice, 9000)
-    return () => clearTimeout(t)
-  }, [text])
+  useDelayedEffect(9000, [text], () => {
+    if (text) dismissPopoutNotice()
+  })
   if (!text) return null
   return (
     <div className="po-notice" role="alert">

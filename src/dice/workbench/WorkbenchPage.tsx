@@ -72,6 +72,7 @@ import {
   copyDieDesign,
   ownDesignParts,
 } from './state'
+import { useDelayedEffect } from '../../hooks/useDelayedEffect'
 
 type Panel = 'tool' | 'patterns' | 'numbers' | 'body'
 
@@ -212,10 +213,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
   const admin = user?.role === 'admin'
 
   // черновик в браузере — всегда, чтобы ничего не пропало
-  useEffect(() => {
-    const t = setTimeout(() => saveDraft({ id: designId, design }), 400)
-    return () => clearTimeout(t)
-  }, [design, designId])
+  useDelayedEffect(400, [design, designId], () => saveDraft({ id: designId, design }))
 
   const refreshMine = useCallback(() => {
     if (!user) return

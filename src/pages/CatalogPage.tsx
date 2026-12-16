@@ -57,6 +57,7 @@ import { OtherEditionNote, SectionEditionToggle } from '../editions/EditionContr
 import { otherEditionOf, preferredEditionFirst, withRecordEdition } from '../editions/edition'
 import { useEdition } from '../editions/useEdition'
 import { classCard, raceCard, featCard, backgroundCard, spellCard, creatureCard, equipmentCard, terminCard, itemCard } from './catalog/cards/renderers'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 /** Поле названия записи раздела — для локального совпадения умного поиска */
 const NAME_FIELD: Record<string, string> = {
@@ -352,15 +353,12 @@ function CatalogPage<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> 
 
   // задержка поиска, чтобы не дёргать API на каждый символ
   const prevQueryRef = useRef<string | null>(null)
-  useEffect(() => {
-    const t = setTimeout(() => {
-      const next = q.trim()
-      if (prevQueryRef.current !== null && prevQueryRef.current !== next) setPage(0)
-      prevQueryRef.current = next
-      setQuery(next)
-    }, 400)
-    return () => clearTimeout(t)
-  }, [q])
+  useDelayedEffect(400, [q], () => {
+    const next = q.trim()
+    if (prevQueryRef.current !== null && prevQueryRef.current !== next) setPage(0)
+    prevQueryRef.current = next
+    setQuery(next)
+  })
 
   useEffect(() => {
     if (skipSortPageResetRef.current) {

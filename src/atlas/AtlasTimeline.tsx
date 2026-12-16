@@ -11,6 +11,7 @@ import { useAtlas, useWorldParams } from './AtlasContext'
 import { AtlasText, WikiSource } from './AtlasText'
 import { countLabel } from '../lib/plural'
 import { useDismiss } from '../input/useDismiss'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 const PAGE = 250
 
@@ -65,11 +66,9 @@ function TimelineView({ data }: { data: TimelineData }) {
 
   const [draft, setDraft] = useState(q)
   useEffect(() => setDraft(q), [q])
-  useEffect(() => {
-    if (draft === q) return
-    const t = setTimeout(() => set({ q: draft || null }, true), 350)
-    return () => clearTimeout(t)
-  }, [draft, q, set])
+  useDelayedEffect(350, [draft, q, set], () => {
+    if (draft !== q) set({ q: draft || null }, true)
+  })
 
   const [items, setItems] = useState<AtlasEvent[]>([])
   const [total, setTotal] = useState(0)

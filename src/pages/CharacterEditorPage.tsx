@@ -62,6 +62,7 @@ import { getEngineCatalog, getEngineDictionaries, type EngineDictionaries } from
 import type { InventoryItemInstance, SheetView } from '../types/character'
 import { EFFECTS } from '../rules/codes'
 import type { CharacterVisibility } from '../types/auth'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 /** Сколько держится тост «Сделано · Отменить» */
 const TOAST_MS = 7000
@@ -194,11 +195,9 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
 
   // тост с отменой гаснет сам
   const { outcome, clearOutcome } = eng
-  useEffect(() => {
-    if (!outcome) return
-    const t = setTimeout(clearOutcome, TOAST_MS)
-    return () => clearTimeout(t)
-  }, [outcome, clearOutcome])
+  useDelayedEffect(TOAST_MS, [outcome, clearOutcome], () => {
+    if (outcome) clearOutcome()
+  })
 
   const { patchDoc } = eng
   /** Правки листа (записи, кошелёк) — в документ; числа листа здесь не меняются */

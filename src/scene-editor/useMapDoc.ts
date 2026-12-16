@@ -9,6 +9,7 @@ import { editMap, getMap, patchMap } from '../maps/api'
 import type { BattleMap } from '../maps/types'
 import { applyBatch, diffBatch, errText } from './batch'
 import type { SaveState } from './types'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 export function useMapDoc(roomId: string, mapId: string) {
   const [map, setMap] = useState<BattleMap | null>(null)
@@ -100,11 +101,9 @@ export function useMapDoc(roomId: string, mapId: string) {
       saving.current = false
     }
   }, [roomId, mapId])
-  useEffect(() => {
-    if (state !== 'dirty') return
-    const t = setTimeout(() => void save(), 1800)
-    return () => clearTimeout(t)
-  }, [state, map, save])
+  useDelayedEffect(1800, [state, map, save], () => {
+    if (state === 'dirty') void save()
+  })
 
   /** свойства карты: сетка, свет, туман — PATCH */
   const patchProps = async (body: Partial<BattleMap>) => {

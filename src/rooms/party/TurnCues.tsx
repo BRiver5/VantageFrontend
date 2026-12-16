@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRoom } from '../RoomProvider'
 import { myCombatants, turnCue, turnKey, type TurnCue } from './partyData'
+import { useDelayedEffect } from '../../hooks/useDelayedEffect'
 
 const TEXT: Record<Exclude<TurnCue, null>, string> = { now: 'Ваш ход', next: 'Ваш ход следующий' }
 const HOLD: Record<Exclude<TurnCue, null>, number> = { now: 2200, next: 3200 }
@@ -29,11 +30,9 @@ export function TurnCues() {
     if (key && cue) setShown({ cue, key })
   }, [key, cue])
 
-  useEffect(() => {
-    if (!shown) return
-    const t = setTimeout(() => setShown((s) => (s === shown ? null : s)), HOLD[shown.cue])
-    return () => clearTimeout(t)
-  }, [shown])
+  useDelayedEffect(shown ? HOLD[shown.cue] : 0, [shown], () => {
+    if (shown) setShown((s) => (s === shown ? null : s))
+  })
 
   return (
     <div className="pt-cues" role="status" aria-live="polite">

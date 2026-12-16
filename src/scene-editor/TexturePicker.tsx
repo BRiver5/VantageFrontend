@@ -2,9 +2,10 @@
  * Выбор текстуры: полоса пути, стена, земля, декор стены, стиль моста. Варианты — из набора биома
  * (значение — ключ биома) и из библиотеки (значение — id ассета). Пусто — рисуется цветом.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { assetThumb, assetTitle, searchAssets, type Asset } from '../maps/assets'
 import { isCliffStrip, type BiomeSet } from '../scene/biome'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 /** path — земля тропы или полоса; span — полоса моста/лестницы */
 export type TextureUse = 'path' | 'span' | 'wall' | 'ground' | 'decor'
@@ -42,20 +43,17 @@ export function useTextureOptions(use: TextureUse, biome: BiomeSet | null, activ
         .map(([k, a]) => ({ value: k, title: a.title.ru || a.title.en || k, thumb: a.urls.medium || a.urls.original })),
     [biome, use],
   )
-  useEffect(() => {
+  useDelayedEffect(250, [active, q, use], () => {
     if (!active) return
     let live = true
-    const t = setTimeout(() => {
-      const kinds = LIB_KINDS[use]
-      // стены без поиска — из «Стены / …» (иначе первыми идут линии и заборы), и только полосы, без торцевых заглушек
-      const reqs = use === 'wall' && !q ? [searchAssets({ kind: 'wall_texture', category: 'Стены', limit: 120 })] : kinds.map((kind) => searchAssets({ kind, q, limit: 60 }))
-      void Promise.all(reqs).then((rs) => live && setLib(rs.flatMap((r) => r.items).filter((a) => use !== 'wall' || isStrip(a))))
-    }, 250)
+    const kinds = LIB_KINDS[use]
+    // стены без поиска — из «Стены / …» (иначе первыми идут линии и заборы), и только полосы, без торцевых заглушек
+    const reqs = use === 'wall' && !q ? [searchAssets({ kind: 'wall_texture', category: 'Стены', limit: 120 })] : kinds.map((kind) => searchAssets({ kind, q, limit: 60 }))
+    void Promise.all(reqs).then((rs) => live && setLib(rs.flatMap((r) => r.items).filter((a) => use !== 'wall' || isStrip(a))))
     return () => {
       live = false
-      clearTimeout(t)
     }
-  }, [active, q, use])
+  })
   const libOpts = useMemo<Option[]>(() => lib.map((a) => ({ value: a.id, title: assetTitle(a), thumb: assetThumb(a) })), [lib])
   return { fromBiome, libOpts }
 }

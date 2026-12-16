@@ -7,6 +7,7 @@
  */
 import type { AimInfo, AimRequest, SpellTargeting } from '../../maps/types'
 import { aimColor, targetingOf } from '../../maps/aim'
+import { useDelayedEffect } from '../../hooks/useDelayedEffect'
 
 export interface MapAimSpec {
   targeting: SpellTargeting
@@ -461,20 +462,20 @@ function SummonForm({ hint, value, onChange }: { hint?: string; value: { id: str
   const [q, setQ] = useState('')
   const [found, setFound] = useState<{ id: string; name: string; challenge_rating?: string | number | null }[]>([])
   useEffect(() => {
+    if (!q.trim()) setFound([])
+  }, [q])
+  useDelayedEffect(250, [q], () => {
     const query = q.trim()
-    if (!query) return setFound([])
+    if (!query) return
     let on = true
-    const t = setTimeout(() => {
-      fetchPage<{ id: string; name: string; challenge_rating?: string | number | null }>('creatures', { q: query, limit: 8 }).then(
-        (r) => on && setFound(r.items),
-        () => on && setFound([]),
-      )
-    }, 250)
+    fetchPage<{ id: string; name: string; challenge_rating?: string | number | null }>('creatures', { q: query, limit: 8 }).then(
+      (r) => on && setFound(r.items),
+      () => on && setFound([]),
+    )
     return () => {
       on = false
-      clearTimeout(t)
     }
-  }, [q])
+  })
   if (value) {
     return (
       <div className="sp-form is-set">

@@ -43,6 +43,7 @@ import { ElementEditionToggle } from '../../editions/EditionControls'
 import { useEditionLink, useRecordEdition } from '../../editions/useEdition'
 import { useOne } from './hooks'
 import { SubclassHive } from './SubclassHive'
+import { useDelayedEffect } from '../../hooks/useDelayedEffect'
 
 /** Список подклассов класса кэшируем — чтобы при возврате соты были на месте
  *  СРАЗУ (иначе перелёт-морф не находит цель, пока идёт запрос). */
@@ -250,11 +251,9 @@ export function ClassDetailView({
     const fromState = (location.state as { returningSubclass?: string } | null)?.returningSubclass
     if (fromState) setReturningSub(fromState)
   }, [location.state])
-  useEffect(() => {
-    if (!returningSub) return
-    const t = setTimeout(() => setReturningSub(undefined), 1500)
-    return () => clearTimeout(t)
-  }, [returningSub])
+  useDelayedEffect(1500, [returningSub], () => {
+    if (returningSub) setReturningSub(undefined)
+  })
 
   // варианты умений (метамагия, воззвания): в статьях 2024 их нет — таблицы собираем из ресурсов класса
   const [resources, setResources] = useState<ClassResource[]>([])

@@ -1,9 +1,10 @@
 /** Свойства звука местности в конструкторе: источник, радиус, громкость, стены, темнота */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Search, Trash2, Upload } from 'lucide-react'
 import { assetTitle, searchAssets, uploadAsset, type Asset } from '../assets'
 import type { SoundInput } from '../layers/api'
 import type { MapSound } from '../layers/types'
+import { useDelayedEffect } from '../../hooks/useDelayedEffect'
 
 /** выбор звука: библиотека (фоновые звуки) или свой файл */
 function SourcePicker({ onPick }: { onPick: (a: Asset) => void }) {
@@ -11,19 +12,16 @@ function SourcePicker({ onPick }: { onPick: (a: Asset) => void }) {
   const [list, setList] = useState<Asset[]>([])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  useEffect(() => {
+  useDelayedEffect(250, [q], () => {
     let alive = true
-    const t = setTimeout(() => {
-      searchAssets({ kind: 'ambience', q: q.trim(), limit: 10 }).then(
-        (r) => alive && setList(r.items),
-        () => alive && setList([]),
-      )
-    }, 250)
+    searchAssets({ kind: 'ambience', q: q.trim(), limit: 10 }).then(
+      (r) => alive && setList(r.items),
+      () => alive && setList([]),
+    )
     return () => {
       alive = false
-      clearTimeout(t)
     }
-  }, [q])
+  })
   return (
     <div className="ly-source">
       <label className="ly-search">

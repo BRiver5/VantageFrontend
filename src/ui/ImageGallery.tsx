@@ -12,6 +12,7 @@ import { galleryImages, imageVariant, myUploads, uploadMedia, type GalleryEntity
 import { useAuth } from '../auth/AuthContext'
 import { useKeybinding } from '../input/useKeybinding'
 import { useFocusTrap } from './focusTrap'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 type Tab = GalleryEntity | 'all' | 'mine'
 
@@ -114,10 +115,7 @@ export function ImageGallery({
   )
 
   // поиск — с паузой после ввода, смена раздела — сразу
-  useEffect(() => {
-    const t = window.setTimeout(() => void load(0), tab === 'mine' ? 0 : 250)
-    return () => window.clearTimeout(t)
-  }, [load, tab])
+  useDelayedEffect(tab === 'mine' ? 0 : 250, [load, tab], () => void load(0))
 
   const pick = (url: string) => {
     onPick(url)

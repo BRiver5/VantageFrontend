@@ -22,6 +22,7 @@ import { rateMeter, type EncounterMeter } from './encounterRules'
 import { attackAvg, heroSnapshot, heroUnit, monsterUnit, simulate, typicalHero, verdict, type HeroSnapshot, type SimResult, type Spend } from './combatSim'
 import { seededRandom } from '../lib/random'
 import { clampInt } from '../lib/math'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 const STORAGE_KEY = 'vantage.encounter.v1'
 const MAX_COUNT = 99
@@ -113,11 +114,9 @@ export default function EncounterPage() {
   const heroes = useMemo(() => members.flatMap((m) => (m.kind === 'hero' ? [m.hero] : [])), [members])
   const party = useMemo(() => members.flatMap((m): PartyRow[] => (m.kind === 'group' ? [{ id: m.id, count: m.count, level: m.level }] : [])), [members])
 
-  useEffect(() => {
-    if (!added) return
-    const t = window.setTimeout(() => setAdded(null), 1600)
-    return () => window.clearTimeout(t)
-  }, [added])
+  useDelayedEffect(1600, [added], () => {
+    if (added) setAdded(null)
+  })
 
   const levels = useMemo(() => members.flatMap((m) => (m.kind === 'hero' ? [m.hero.level] : Array<number>(m.count).fill(m.level))), [members])
   const crs = useMemo(() => monsters.flatMap((m) => Array<number | null>(m.count).fill(m.creature.challenge_rating)), [monsters])

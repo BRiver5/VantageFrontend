@@ -6,9 +6,10 @@
  * в этом порядке. Пока ответа нет (или сервер недоступен) — локальное совпадение по названию,
  * которое тоже понимает неверную раскладку («ауфкдщкв» → «фаерболл»).
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { searchCatalog } from '../api'
 import { fuzzyScore, normText, swapLayout } from './fuzzy'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 /** id записи → место в выдаче (0 — лучшее) */
 export type SearchRanks = Map<string, number>
@@ -80,16 +81,13 @@ export function useSmartRanks(entity: string | null | undefined, query: string, 
   const [state, setState] = useState<{ key: string; ranks: SearchRanks } | null>(null)
   const q = query.trim()
   const key = entity && q ? `${entity}\n${q.toLowerCase()}` : ''
-  useEffect(() => {
+  useDelayedEffect(delay, [key, entity, q, delay], () => {
     if (!key || !entity) return
     let alive = true
-    const t = setTimeout(() => {
-      void smartSearchRanks(entity, q).then((ranks) => alive && setState({ key, ranks }))
-    }, delay)
+    void smartSearchRanks(entity, q).then((ranks) => alive && setState({ key, ranks }))
     return () => {
       alive = false
-      clearTimeout(t)
     }
-  }, [key, entity, q, delay])
+  })
   return state?.key === key ? state.ranks : null
 }

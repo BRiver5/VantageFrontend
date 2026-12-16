@@ -4,11 +4,12 @@
  * по тем же правилам, что на листе; ответ на один выбор может поменять варианты другого.
  * Ответы лежат в черновике и после создания героя уходят в его отложенные решения.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Loader2, Sparkles } from 'lucide-react'
 import { getFeatChoices, type FeatChoices } from '../../api'
 import { Field, answerOf, initialValue, ready } from '../../characters/ActionDialog'
 import type { Prompt } from '../../types/character'
+import { useDelayedEffect } from '../../hooks/useDelayedEffect'
 
 type Answers = Record<string, Record<string, unknown>>
 
@@ -24,18 +25,15 @@ export function FeatChoicesPanel({ featId, edition, answers, onChange }: Props) 
   const [failed, setFailed] = useState(false)
   const key = JSON.stringify(answers)
 
-  useEffect(() => {
+  useDelayedEffect(150, [featId, edition, key], () => {
     let alive = true
-    const t = setTimeout(() => {
-      getFeatChoices(featId, edition, JSON.parse(key) as Answers)
-        .then((r) => alive && (setData(r), setFailed(false)))
-        .catch(() => alive && setFailed(true))
-    }, 150)
+    getFeatChoices(featId, edition, JSON.parse(key) as Answers)
+      .then((r) => alive && (setData(r), setFailed(false)))
+      .catch(() => alive && setFailed(true))
     return () => {
       alive = false
-      clearTimeout(t)
     }
-  }, [featId, edition, key])
+  })
 
   const items = useMemo(
     () => (data?.feat_id === featId ? data.abilities.flatMap((a) => a.choices.filter((c) => c.prompt?.inputs.length)) : []),

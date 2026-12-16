@@ -42,6 +42,7 @@ import { HexAva, SaveButton } from './rows'
 import { HomebrewBody } from './views'
 import { serverDate } from '../lib/time'
 import { useDismiss } from '../input/useDismiss'
+import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 const dateFmt = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })
 const SOURCE_KINDS = new Set(['race', 'subclass', 'feat', 'background'])
@@ -229,11 +230,9 @@ function RecordAside({ h, onChange }: { h: Homebrew; onChange: (h: Homebrew) => 
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [sharing, setSharing] = useState(false)
-  useEffect(() => {
-    if (!notice) return
-    const t = window.setTimeout(() => setNotice(null), 2600)
-    return () => window.clearTimeout(t)
-  }, [notice])
+  useDelayedEffect(2600, [notice], () => {
+    if (notice) setNotice(null)
+  })
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)

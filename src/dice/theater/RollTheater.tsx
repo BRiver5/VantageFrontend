@@ -16,6 +16,7 @@ import { Corners } from '../../ornaments'
 import { playAddResult, playComparing } from '../diceSounds'
 import { useReducedMotion } from '../../settings/motion'
 import type { RollBonusCard, RollMode } from '../../characters/rollBonuses'
+import { useDelayedEffect } from '../../hooks/useDelayedEffect'
 
 export interface TheaterDie {
   sides: number
@@ -153,11 +154,9 @@ export function RollTheater({ spec, onDone }: { spec: RollSpec; onDone: (o: Roll
 
   // без реакций театр закрывается сам
   const reactions = (spec.reactions ?? []).filter((r) => !used.has(r.key))
-  useEffect(() => {
-    if (!done || reactions.length > 0) return
-    const t = setTimeout(() => onDone({ total, natural, crit, fumble }), reduced ? 1500 : 3200)
-    return () => clearTimeout(t)
-  }, [done, reactions.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  useDelayedEffect(reduced ? 1500 : 3200, [done, reactions.length], () => {
+    if (done && reactions.length === 0) onDone({ total, natural, crit, fumble })
+  })
 
   const finish = () => onDone({ total, natural, crit, fumble })
 

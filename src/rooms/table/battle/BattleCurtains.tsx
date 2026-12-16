@@ -1,11 +1,10 @@
-import { useEffect } from 'react'
+import { useDelayedEffect } from '../../../hooks/useDelayedEffect'
 
 /** Заставка входа в бой: два удара клинком и надпись */
 export function BattleIntro({ onDone }: { onDone: () => void }) {
-  useEffect(() => {
-    const t = setTimeout(onDone, 1650)
-    return () => clearTimeout(t)
-  }, [onDone])
+  useDelayedEffect(1650, [onDone], () => {
+    onDone()
+  })
   return (
     <div className="bt-intro" aria-hidden="true">
       <span className="bt-slash is-a" />
@@ -17,10 +16,9 @@ export function BattleIntro({ onDone }: { onDone: () => void }) {
 
 /** Заставка конца боя */
 export function BattleOutro({ onDone }: { onDone: () => void }) {
-  useEffect(() => {
-    const t = setTimeout(onDone, 1300)
-    return () => clearTimeout(t)
-  }, [onDone])
+  useDelayedEffect(1300, [onDone], () => {
+    onDone()
+  })
   return (
     <div className="bt-outro" aria-hidden="true">
       <b>Бой окончен</b>
