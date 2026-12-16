@@ -150,7 +150,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `scene/SceneRenderer.ts` (1267 → 249): слои в `scene/render/` — `assets` (картинки и ссылки биома), `terrain` (вода, рельеф, водопады, камни с кэшами), `groundLayer`, `pathLayer`, `objectLayer`, `wallLayer`, `shapes` (фигуры без состояния). Класс держит контейнеры, порядок пересборки, запекание теней и кадр. 4.3 можно начинать
 - [ ] `dice/workbench/panels.tsx` (1121): по панели на файл
 - [x] `dice/design/render.ts` (1098 → 290): `renderAtlas` и карты нормалей; рядом `models.ts` (модели, раскладка), `brush.ts` (краска, фигуры, кисть), `face.ts` (слои, числа, `drawFace`), `pack.ts` (укладка клеток), `core.ts` (хрусталь, меш). `render.ts` отдаёт все прежние имена
-- [ ] `scene-editor/furnish/layout.ts` (1058): разбор помещения, расстановка, пресеты
+- [ ] `scene-editor/furnish/layout.ts` (1058): разбор помещения, расстановка, пресеты — **в работе: Агент-1, 2026-12-16**
 - [ ] `dice/workbench/WorkbenchPage.tsx` (997): история/сохранение, выбор грани, верхняя панель
 - [ ] `characters/SpellBook.tsx` (946), по разделам
 - [ ] `pages/CharacterEditorPage.tsx`, по разделам
