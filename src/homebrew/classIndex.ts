@@ -1,6 +1,7 @@
 /** Классы справочника для своих подклассов: картинка родительского класса и заклинатель ли он. */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { fetchAll, type GameClass, type HomebrewSubclassData } from '../api'
+import { useAsync } from '../hooks/useAsync'
 
 export interface ClassInfo {
   name: string
@@ -37,11 +38,13 @@ const EMPTY: ClassIndex = { of: () => null }
 /** Классы справочника для подписи и арта подклассов (загружаются, только когда нужны) */
 export function useClassIndex(enabled = true): ClassIndex {
   const [index, setIndex] = useState<ClassIndex>(EMPTY)
-  useEffect(() => {
-    if (!enabled) return
-    let alive = true
-    void loadClasses().then((all) => {
-      if (!alive) return
+  useAsync(
+    [enabled],
+    () => {
+      if (!enabled) return
+      return loadClasses()
+    },
+    (all) => {
       setIndex({
         of: (d) => {
           const byId = d.parent_class_id ? all.byId.get(d.parent_class_id) : undefined
@@ -51,10 +54,7 @@ export function useClassIndex(enabled = true): ClassIndex {
           return byId ?? byName ?? null
         },
       })
-    })
-    return () => {
-      alive = false
-    }
-  }, [enabled])
+    },
+  )
   return index
 }

@@ -2,7 +2,7 @@
  * Карточки @Embed[вид:id]: предмет, снаряжение, существо или заклинание из
  * каталога — коротко, в одну карточку. Страницы встраивает Markdown.tsx.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Backpack, Dices, FlaskConical, Gem, Skull, Sparkles } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { getCachedEntity, getOne, isPartial } from '../../api/catalog'
@@ -10,6 +10,7 @@ import { Img } from '../../media'
 import type { EmbedKind } from './mdparse'
 import { formatCopper } from './money'
 import { HomebrewEmbed } from '../../homebrew/HomebrewEmbed'
+import { useAsync } from '../../hooks/useAsync'
 
 type CatalogKind = Exclude<EmbedKind, 'page'>
 
@@ -97,18 +98,16 @@ function CatalogEmbed({ kind, id }: { kind: CatalogKind; id: string }) {
   const resource = RESOURCE[kind]
   const [data, setData] = useState<Row | null>(() => (resource ? getCachedEntity<Row>(resource, id) : null))
   const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    // запись из облегчённого списка каталога — без описания: догружаем полную
-    if (!resource || (data && !isPartial(data))) return
-    let alive = true
-    getOne<Row>(resource, id).then(
-      (d) => alive && setData(d),
-      () => alive && setFailed(true),
-    )
-    return () => {
-      alive = false
-    }
-  }, [resource, id, data])
+  useAsync(
+    [resource, id, data],
+    () => {
+      // запись из облегчённого списка каталога — без описания: догружаем полную
+      if (!resource || (data && !isPartial(data))) return
+      return getOne<Row>(resource, id)
+    },
+    setData,
+    () => setFailed(true),
+  )
   const Icon = ICON[kind]
   if (!resource || failed) {
     return (

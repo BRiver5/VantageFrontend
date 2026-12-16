@@ -48,6 +48,7 @@ import { drawDrawingDraft, drawDrawings } from './render/drawings'
 import { drawNotes, drawSoundMarkers } from './render/notes'
 import type { FloatText, MapCanvasHandle, MapOverlays, MapViewer, Ping } from './render/types'
 import { screenDpr } from '../lib/canvas'
+import { useAsync } from '../hooks/useAsync'
 
 export type { MapCanvasHandle, MapOverlays, MapViewer } from './render/types'
 
@@ -115,19 +116,18 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
       r?.destroy()
     }
   }, [hasScene])
-  useEffect(() => {
-    biome.current = null
-    if (!biomeId) return
-    let live = true
-    void loadBiome(biomeId).then((b) => {
-      if (!live) return
+  useAsync(
+    [biomeId],
+    () => {
+      biome.current = null
+      if (!biomeId) return
+      return loadBiome(biomeId)
+    },
+    (b) => {
       biome.current = b
       dirty.current = true
-    })
-    return () => {
-      live = false
-    }
-  }, [biomeId])
+    },
+  )
   const props = useRef({ map, viewer, overlays, artOf })
   props.current = { map, viewer, overlays, artOf }
   const drag = useRef<{ x: number; y: number; cx: number; cy: number; moved: boolean; pan: boolean } | null>(null)

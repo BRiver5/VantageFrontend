@@ -3,8 +3,9 @@
  * Кэшируются на уровне модуля: одна и та же способность встречается на листе,
  * в карточке расы и в статье класса.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { request } from '../api'
+import { useAsync } from '../hooks/useAsync'
 
 export interface AbilityModifier {
   target: string
@@ -112,16 +113,16 @@ export function getAbilitiesByTag(tag: string): Promise<AbilityDef[]> {
 export function useAbilities(slugs: string[]): { items: AbilityDef[]; loading: boolean } {
   const key = slugs.join('|')
   const [state, setState] = useState<{ key: string; items: AbilityDef[] }>({ key: '', items: [] })
-  useEffect(() => {
-    if (!key) return
-    let alive = true
-    Promise.all(key.split('|').map(getAbility)).then((list) => {
-      if (alive) setState({ key, items: list.filter((a): a is AbilityDef => !!a) })
-    })
-    return () => {
-      alive = false
-    }
-  }, [key])
+  useAsync(
+    [key],
+    () => {
+      if (!key) return
+      return Promise.all(key.split('|').map(getAbility))
+    },
+    (list) => {
+      setState({ key, items: list.filter((a): a is AbilityDef => !!a) })
+    },
+  )
   return { items: state.key === key ? state.items : [], loading: !!key && state.key !== key }
 }
 

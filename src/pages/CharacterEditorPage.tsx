@@ -64,6 +64,7 @@ import { EFFECTS } from '../rules/codes'
 import type { CharacterVisibility } from '../types/auth'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
 import { copyText } from '../lib/clipboard'
+import { useAsync } from '../hooks/useAsync'
 
 /** Сколько держится тост «Сделано · Отменить» */
 const TOAST_MS = 7000
@@ -138,21 +139,19 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
   const abilityKey = sheet?.abilities.map((a) => a.slug).join(',') ?? ''
   const characterId = character?.id
   const sourceId = room ? (character as { source_character_id?: string } | null)?.source_character_id : undefined
-  useEffect(() => {
-    if (!characterId || !abilityKey) return
-    let alive = true
-    // у копии в комнате подписи способностей берём по её источнику: каталог знает его набор
-    getEngineCatalog(room?.sourceCharacterId ?? sourceId ?? characterId)
-      .then((c) => {
-        if (!alive) return
-        setLabels(c.labels)
-        if (c.dictionaries) setDict(c.dictionaries)
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [characterId, abilityKey, room?.sourceCharacterId, sourceId])
+  useAsync(
+    [characterId, abilityKey, room?.sourceCharacterId, sourceId],
+    () => {
+      if (!characterId || !abilityKey) return
+      // у копии в комнате подписи способностей берём по её источнику: каталог знает его набор
+      return getEngineCatalog(room?.sourceCharacterId ?? sourceId ?? characterId)
+    },
+    (c) => {
+      setLabels(c.labels)
+      if (c.dictionaries) setDict(c.dictionaries)
+    },
+    () => {},
+  )
 
   // свой лист — играть и сохранять; админ видит и меняет всё
   // в комнате мастер действует как админ: за любого игрока и с правкой листа
@@ -180,19 +179,18 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
   const formActive = sheet?.values['form.wild_shape.active'] === true
   const formCreatureId = formActive ? String(sheet?.values['form.wild_shape.creature_id'] ?? '') : ''
   const [creature, setCreature] = useState<Creature | null>(null)
-  useEffect(() => {
-    if (!formCreatureId) {
-      setCreature(null)
-      return
-    }
-    let alive = true
-    getOne<Creature>('creatures', formCreatureId)
-      .then((c) => alive && setCreature(c))
-      .catch(() => alive && setCreature(null))
-    return () => {
-      alive = false
-    }
-  }, [formCreatureId])
+  useAsync(
+    [formCreatureId],
+    () => {
+      if (!formCreatureId) {
+        setCreature(null)
+        return
+      }
+      return getOne<Creature>('creatures', formCreatureId)
+    },
+    setCreature,
+    () => setCreature(null),
+  )
 
   // тост с отменой гаснет сам
   const { outcome, clearOutcome } = eng

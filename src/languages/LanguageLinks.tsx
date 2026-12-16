@@ -3,9 +3,10 @@
  * названия становятся ссылками на страницы языков. Сопоставление — по написаниям,
  * которые отдаёт сервер (`names`), длинные раньше коротких: «Общий жестовый» — не «Общий».
  */
-import { Fragment, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { loadLanguages, type LanguageSummary } from './api'
+import { useAsync } from '../hooks/useAsync'
 
 interface Matcher {
   regex: RegExp
@@ -31,15 +32,15 @@ let matcher: Matcher | null = null
 let pending: Promise<Matcher | null> | null = null
 function useMatcher(): Matcher | null {
   const [m, setM] = useState(matcher)
-  useEffect(() => {
-    if (matcher) return
-    pending ??= loadLanguages().then((r) => (matcher = r ? buildMatcher(r.items) : null))
-    let on = true
-    void pending.then((x) => on && setM(x))
-    return () => {
-      on = false
-    }
-  }, [])
+  useAsync(
+    [],
+    () => {
+      if (matcher) return
+      pending ??= loadLanguages().then((r) => (matcher = r ? buildMatcher(r.items) : null))
+      return pending
+    },
+    setM,
+  )
   return m
 }
 

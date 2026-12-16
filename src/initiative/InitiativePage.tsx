@@ -57,6 +57,7 @@ import {
   type Encounter,
 } from './tracker'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { useAsync } from '../hooks/useAsync'
 
 type Update = (fn: (e: Encounter) => Encounter) => void
 
@@ -474,16 +475,15 @@ function HeroPicker({ enc, update }: { enc: Encounter; update: Update }) {
   const [busy, setBusy] = useState<string | null>(null)
   const [manual, setManual] = useState(false)
 
-  useEffect(() => {
-    if (!user) return
-    let alive = true
-    listMyCharacters()
-      .then((list) => alive && setChars(list))
-      .catch(() => alive && setError('Не удалось загрузить персонажей'))
-    return () => {
-      alive = false
-    }
-  }, [user])
+  useAsync(
+    [user],
+    () => {
+      if (!user) return
+      return listMyCharacters()
+    },
+    setChars,
+    () => setError('Не удалось загрузить персонажей'),
+  )
 
   const inFight = new Map(enc.list.filter((c) => c.characterId).map((c) => [c.characterId as string, c.id]))
 

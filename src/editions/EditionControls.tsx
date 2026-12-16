@@ -11,6 +11,7 @@ import { getEditions } from '../api/catalog'
 import { EditionToggle, type EditionToggleSize } from '../ui/EditionToggle'
 import { editionHref, editionRedirectHref, otherEditionCaption, planElementEdition, sectionOf, type Edition, type EditionsMap } from './edition'
 import { useEdition, useGlobalEdition, useUrlEdition } from './useEdition'
+import { useAsync } from '../hooks/useAsync'
 
 export function GlobalEditionToggle({ size = 'normal', labels }: { size?: EditionToggleSize; labels?: 'both' | 'active' | 'none' }) {
   const [edition, setEdition] = useGlobalEdition()
@@ -51,14 +52,14 @@ export function SectionEditionToggle({ section }: { section: string }) {
 function useEditionsMap(resource: string, id: string | undefined): { map: EditionsMap | null; loaded: boolean } {
   const [state, setState] = useState<{ key: string; map: EditionsMap | null } | null>(null)
   const key = id ? `${resource}:${id}` : ''
-  useEffect(() => {
-    if (!id) return
-    let alive = true
-    getEditions(resource, id).then((map) => alive && setState({ key: `${resource}:${id}`, map }))
-    return () => {
-      alive = false
-    }
-  }, [resource, id])
+  useAsync(
+    [resource, id],
+    () => {
+      if (!id) return
+      return getEditions(resource, id)
+    },
+    (map) => setState({ key: `${resource}:${id}`, map }),
+  )
   const fresh = state?.key === key
   return { map: fresh ? state.map : null, loaded: fresh }
 }

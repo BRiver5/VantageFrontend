@@ -2,26 +2,25 @@
  * Календарь комнаты для карты: время суток (солнце, тени, темнота) и смена времени мастером.
  * Сервер шлёт calendar.updated всем — время у всех одно.
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useRoom, useRoomEvents } from '../RoomProvider'
 import { getCalendar, setDate, type CalendarView } from './api'
 import type { DayClock } from '../../scene/sun'
+import { useAsync } from '../../hooks/useAsync'
 
 export function useCalendar() {
   const { roomId, viewAs } = useRoom()
   const preview = viewAs?.calendar as CalendarView | undefined
   const [cal, setCal] = useState<CalendarView | null>(null)
-  useEffect(() => {
-    if (viewAs) return
-    let alive = true
-    getCalendar(roomId).then(
-      (c) => alive && setCal(c),
-      () => undefined,
-    )
-    return () => {
-      alive = false
-    }
-  }, [roomId, viewAs])
+  useAsync(
+    [roomId, viewAs],
+    () => {
+      if (viewAs) return
+      return getCalendar(roomId)
+    },
+    setCal,
+    () => undefined,
+  )
   useRoomEvents((msg) => {
     if (!viewAs && msg.type === 'calendar.updated') setCal((msg.payload as { calendar: CalendarView }).calendar)
   })

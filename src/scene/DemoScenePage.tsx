@@ -4,7 +4,7 @@
  * темнота — ползунком, «Глазами игрока» включает туман и обзор героев.
  * Набор биома берётся с сервера, если он его отдаёт; нет — сцена рисуется цветом.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { MapCanvas } from '../maps/MapCanvas'
 import { blankMap } from '../maps/newMaps'
 import type { BattleMap, MapToken, Pt } from '../maps/types'
@@ -38,19 +38,18 @@ export default function DemoScenePage() {
   )
 
   // смена биома пересобирает демо из его набора; темнота остаётся как была
-  useEffect(() => {
-    if (!biomeId) return
-    let live = true
-    setLoading(true)
-    void loadBiome(biomeId).then((set) => {
-      if (!live) return
+  useAsync(
+    [biomeId],
+    () => {
+      if (!biomeId) return
+      setLoading(true)
+      return loadBiome(biomeId)
+    },
+    (set) => {
       setLoading(false)
       if (set) setMap((m) => ({ ...build(set), ambient: m.ambient }))
-    })
-    return () => {
-      live = false
-    }
-  }, [biomeId])
+    },
+  )
 
   const current = biomes.find((b) => b.id === biomeId)
   const biome = current ? current.label : loading ? 'загрузка…' : 'цветом (набора биома нет — войдите на сайт)'

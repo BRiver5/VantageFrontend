@@ -1,5 +1,5 @@
 /** Подборка по ссылке: только чтение, «Сохранить к себе» — копия в свои подборки */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Lock, Search } from 'lucide-react'
 import { getCollection, type FavoriteCollection } from '../api/userContent'
@@ -8,6 +8,7 @@ import { plural } from '../lib/plural'
 import { FavoriteGroups } from './FavoriteGroups'
 import { FavoriteStar } from './FavoriteStar'
 import { saveCollectionCopy } from './store'
+import { useAsync } from '../hooks/useAsync'
 
 export default function CollectionPage() {
   const { id = '' } = useParams<{ id: string }>()
@@ -18,17 +19,16 @@ export default function CollectionPage() {
   const [saving, setSaving] = useState(false)
   const [q, setQ] = useState('')
 
-  useEffect(() => {
-    if (!ready) return
-    let on = true
-    setError(null)
-    getCollection(id)
-      .then((c) => on && setCol(c))
-      .catch((e: unknown) => on && setError(e instanceof Error ? e.message : 'Подборка недоступна'))
-    return () => {
-      on = false
-    }
-  }, [id, ready, user?.id])
+  useAsync(
+    [id, ready, user?.id],
+    () => {
+      if (!ready) return
+      setError(null)
+      return getCollection(id)
+    },
+    setCol,
+    (e: unknown) => setError(e instanceof Error ? e.message : 'Подборка недоступна'),
+  )
 
   const save = async () => {
     setSaving(true)

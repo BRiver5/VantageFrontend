@@ -6,12 +6,13 @@
  * («из редакции 2014»). Запись, у которой в своей редакции есть пара (тот же
  * variant_group или то же название), не дублируется.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { fetchAll } from '../api'
 import type { Edition } from '../editions/edition'
 import { otherEditionOf } from '../editions/edition'
 import { normText } from './fuzzy'
 import { applySmartSearch, type SearchRanks } from './sectionSearch'
+import { useAsync } from '../hooks/useAsync'
 
 const cache = new Map<string, Promise<unknown[]>>()
 
@@ -38,14 +39,14 @@ export function loadOtherEdition<T>(resource: string, edition: Edition): Promise
 export function useOtherEdition<T>(resource: string, edition: Edition | null | undefined, enabled: boolean): T[] {
   const [state, setState] = useState<{ key: string; items: T[] } | null>(null)
   const key = edition ? `${resource}:${edition}` : ''
-  useEffect(() => {
-    if (!enabled || !edition) return
-    let alive = true
-    void loadOtherEdition<T>(resource, edition).then((items) => alive && setState({ key, items }))
-    return () => {
-      alive = false
-    }
-  }, [resource, edition, enabled, key])
+  useAsync(
+    [resource, edition, enabled, key],
+    () => {
+      if (!enabled || !edition) return
+      return loadOtherEdition<T>(resource, edition)
+    },
+    (items) => setState({ key, items }),
+  )
   return state?.key === key ? state.items : EMPTY
 }
 const EMPTY: never[] = []

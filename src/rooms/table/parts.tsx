@@ -20,6 +20,7 @@ import { countLabel } from '../../lib/plural'
 import { hashString } from '../../lib/random'
 import { clamp01 } from '../../lib/math'
 import { useKeybinding } from '../../input/useKeybinding'
+import { useAsync } from '../../hooks/useAsync'
 
 /* ---------- данные ---------- */
 
@@ -141,14 +142,14 @@ export function useOriginalAvatar(roomId: string, characterId: string, copyAvata
 export function useHeroArt(roomId: string, characterId: string | null | undefined, cardAvatar: string | null | undefined, allowed: boolean): string | null {
   const [art, setArt] = useState<string | null>(null)
   const own = useRoom().data?.me.room_character_id === characterId
-  useEffect(() => {
-    if (cardAvatar || !characterId || !(allowed || own)) return
-    let alive = true
-    void loadHeroArt(roomId, characterId, own).then((a) => alive && setArt(a))
-    return () => {
-      alive = false
-    }
-  }, [roomId, characterId, cardAvatar, allowed, own])
+  useAsync(
+    [roomId, characterId, cardAvatar, allowed, own],
+    () => {
+      if (cardAvatar || !characterId || !(allowed || own)) return
+      return loadHeroArt(roomId, characterId, own)
+    },
+    setArt,
+  )
   return cardAvatar || art
 }
 

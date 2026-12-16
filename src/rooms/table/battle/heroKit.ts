@@ -4,6 +4,7 @@ import type { AttackEntry, GrantedSpell, NaturalAttack, SheetSlot, SpellKnown } 
 import type { StatKey } from '../../../types/rooms'
 import { useRoomEvents } from '../../RoomProvider'
 import { type CasterHints } from '../actionPresets'
+import { useAsync } from '../../../hooks/useAsync'
 
 /* ---------- панель команды ---------- */
 
@@ -47,36 +48,50 @@ export function useHeroKit(roomId: string, heroId: string | null | undefined, le
     setDoc(null)
     setSlots([])
   }, [heroId])
-  useEffect(() => {
-    if (!heroId) return
-    let alive = true
-    const ref = roomCharacterRef(roomId, heroId)
-    Promise.all([getSheet(ref), getCharacter(ref)])
-      .then(([s, d]) => {
-        if (!alive) return
-        const val = (re: RegExp) => Object.entries(s.values).find(([k, v]) => re.test(k) && typeof v === 'number')?.[1] as number | undefined
-        const attack = val(/^char\.class\.[^.]+\.spell_attack$/)
-        const pb = val(/^char\.pb$/) ?? 2
-        setHints({ dc: val(/^char\.class\.[^.]+\.spell_dc$/), attack, mod: attack != null ? attack - pb : undefined, level })
-        setSlots(s.slots ?? [])
-        const mod = (ab?: string) => Number(s.values[`char.abilities.${ab ?? 'str'}.mod`] ?? 0) || 0
-        const nat = ((s.values['char.attacks.natural'] as NaturalAttack[] | undefined) ?? []).filter((a) => a?.name)
-        setNatural(
-          nat.map((a) => {
-            const m = mod(a.ability)
-            return { name: a.name, type: 'melee', attack_bonus: m + pb, damage: a.dice ? `${a.dice}${m ? (m > 0 ? `+${m}` : `${m}`) : ''}` : String(Math.max(1, 1 + m)), damage_type: a.type ?? '', range: '', properties: [] }
-          }),
-        )
-        const own = new Set((d.spells ?? []).map((sp) => sp.name.toLocaleLowerCase('ru')))
-        const gr = ((s.values['char.spells.granted'] as GrantedSpell[] | undefined) ?? []).filter((g) => g?.name && !own.has(g.name.toLocaleLowerCase('ru')))
-        setGranted(gr.map((g) => ({ name: g.name, level: typeof g.level === 'number' ? g.level : -1, prepared: true, spell_source: null, snapshot: { granted: 'engine', uses: g.uses ?? null } })))
-        setDoc(d)
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [roomId, heroId, level, tick])
+  useAsync(
+    [roomId, heroId, level, tick],
+    () => {
+      if (!heroId) return
+      const ref = roomCharacterRef(roomId, heroId)
+      return Promise.all([getSheet(ref), getCharacter(ref)])
+    },
+    ([s, d]) => {
+      const val = (re: RegExp) => Object.entries(s.values).find(([k, v]) => re.test(k) && typeof v === 'number')?.[1] as number | undefined
+      const attack = val(/^char\.class\.[^.]+\.spell_attack$/)
+      const pb = val(/^char\.pb$/) ?? 2
+      setHints({ dc: val(/^char\.class\.[^.]+\.spell_dc$/), attack, mod: attack != null ? attack - pb : undefined, level })
+      setSlots(s.slots ?? [])
+      const mod = (ab?: string) => Number(s.values[`char.abilities.${ab ?? 'str'}.mod`] ?? 0) || 0
+      const nat = ((s.values['char.attacks.natural'] as NaturalAttack[] | undefined) ?? []).filter((a) => a?.name)
+      setNatural(
+        nat.map((a) => {
+          const m = mod(a.ability)
+          return {
+            name: a.name,
+            type: 'melee',
+            attack_bonus: m + pb,
+            damage: a.dice ? `${a.dice}${m ? (m > 0 ? `+${m}` : `${m}`) : ''}` : String(Math.max(1, 1 + m)),
+            damage_type: a.type ?? '',
+            range: '',
+            properties: [],
+          }
+        }),
+      )
+      const own = new Set((d.spells ?? []).map((sp) => sp.name.toLocaleLowerCase('ru')))
+      const gr = ((s.values['char.spells.granted'] as GrantedSpell[] | undefined) ?? []).filter((g) => g?.name && !own.has(g.name.toLocaleLowerCase('ru')))
+      setGranted(
+        gr.map((g) => ({
+          name: g.name,
+          level: typeof g.level === 'number' ? g.level : -1,
+          prepared: true,
+          spell_source: null,
+          snapshot: { granted: 'engine', uses: g.uses ?? null },
+        })),
+      )
+      setDoc(d)
+    },
+    () => {},
+  )
   // ячейки тратит сервер: после действия и правки листа перечитываем
   useRoomEvents((msg) => {
     if (!heroId) return

@@ -4,25 +4,26 @@
  * Вложенные списки (при провале, иначе…) — тот же редактор рекурсивно.
  * Поля-ссылки на карту (дверь, свет, зона, объект, триггер) — выбором.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { request } from '../api'
 import type { SceneAction, SceneBlockDef, SceneBlockField } from './types'
+import { useAsync } from '../hooks/useAsync'
 
 let defs: Promise<SceneBlockDef[]> | null = null
 export function useSceneBlocks(): SceneBlockDef[] {
   const [list, setList] = useState<SceneBlockDef[]>([])
-  useEffect(() => {
-    defs ??= request<{ items: SceneBlockDef[] }>('/scene-blocks').then(
-      (r) => r?.items ?? [],
-      () => ((defs = null), []),
-    )
-    let on = true
-    void defs.then((x) => on && setList(x))
-    return () => {
-      on = false
-    }
-  }, [])
+  useAsync(
+    [],
+    () => {
+      defs ??= request<{ items: SceneBlockDef[] }>('/scene-blocks').then(
+        (r) => r?.items ?? [],
+        () => ((defs = null), []),
+      )
+      return defs
+    },
+    setList,
+  )
   return list
 }
 

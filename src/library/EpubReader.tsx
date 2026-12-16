@@ -29,6 +29,7 @@ import {
 } from './novelProgress'
 import { novelPath } from './LibraryHub'
 import { writeString, readString } from '../lib/storage'
+import { useAsync } from '../hooks/useAsync'
 
 type Flow = 'paginated' | 'scrolled-doc'
 
@@ -100,23 +101,20 @@ export default function EpubReader() {
   const narrow = typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches
 
   // книга и ссылки
-  useEffect(() => {
-    if (!user) return
-    let alive = true
-    Promise.all([getNovel(world, id), getEpubLinks(world, id)])
-      .then(([m, l]) => {
-        if (!alive) return
-        setMeta(m)
-        setLinks(l)
-      })
-      .catch((e: unknown) => {
-        if (!alive) return
-        setError(e instanceof ApiError && e.status === 404 ? 'У этой книги нет EPUB' : e instanceof Error ? e.message : String(e))
-      })
-    return () => {
-      alive = false
-    }
-  }, [world, id, user])
+  useAsync(
+    [world, id, user],
+    () => {
+      if (!user) return
+      return Promise.all([getNovel(world, id), getEpubLinks(world, id)])
+    },
+    ([m, l]) => {
+      setMeta(m)
+      setLinks(l)
+    },
+    (e: unknown) => {
+      setError(e instanceof ApiError && e.status === 404 ? 'У этой книги нет EPUB' : e instanceof Error ? e.message : String(e))
+    },
+  )
 
   const chapterOf = useCallback((href: string) => {
     const base = baseHref(href)

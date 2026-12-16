@@ -7,8 +7,9 @@
  * Письменность (поле script у языка) → её шрифты; первый — основной (каноничный для 5e),
  * остальные — варианты других редакций (2e «Olde …», 4e Davek/Rellanic, драконий High Drowic).
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import chars from './fontChars.json'
+import { useAsync } from '../hooks/useAsync'
 
 export type ScriptId = 'thorass' | 'dethek' | 'espruar' | 'iokharic' | 'barazhad' | 'celestial' | 'infernal'
 export type FontId = keyof typeof chars
@@ -111,13 +112,13 @@ export function loadFont(f: ScriptFont): Promise<boolean> {
 export function useFontReady(id: FontId | null): boolean {
   // уже загруженный шрифт — сразу, без проявления при каждом монтировании
   const [ready, setReady] = useState(() => !!id && loaded.has(id))
-  useEffect(() => {
-    if (!id) return
-    let on = true
-    void loadFont(FONTS[id]).then((ok) => on && setReady(ok))
-    return () => {
-      on = false
-    }
-  }, [id])
+  useAsync(
+    [id],
+    () => {
+      if (!id) return
+      return loadFont(FONTS[id])
+    },
+    setReady,
+  )
   return ready
 }

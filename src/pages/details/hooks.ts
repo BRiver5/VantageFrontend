@@ -8,6 +8,7 @@ import {
 import type {
   Book,
 } from '../../api'
+import { useAsync } from '../../hooks/useAsync'
 
 /* ---------- Общие детали ---------- */
 
@@ -27,26 +28,25 @@ export function useOne<T>(resource: string, id: string | undefined) {
   // и переход-морф из карточки прилетает на готовый арт/заголовок, а не в загрузку
   const [data, setData] = useState<T | null>(() => getCachedEntity<T>(resource, id))
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    // без id показывать нечего: иначе на экране осталась бы прошлая запись
-    // (снятый подкласс, подкласс прошлого класса и т.п.)
-    if (!id) {
-      setData(null)
+  useAsync(
+    [resource, id],
+    () => {
+      // без id показывать нечего: иначе на экране осталась бы прошлая запись
+      // (снятый подкласс, подкласс прошлого класса и т.п.)
+      if (!id) {
+        setData(null)
+        setError(null)
+        return
+      }
+      setData(getCachedEntity<T>(resource, id))
       setError(null)
-      return
-    }
-    let alive = true
-    setData(getCachedEntity<T>(resource, id))
-    setError(null)
-    // ответ по прежнему id (переключили редакцию, пока он грузился) не должен
-    // перезаписать новую запись
-    getOne<T>(resource, id)
-      .then((d) => alive && setData(d))
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
-    return () => {
-      alive = false
-    }
-  }, [resource, id])
+      // ответ по прежнему id (переключили редакцию, пока он грузился) не должен
+      // перезаписать новую запись
+      return getOne<T>(resource, id)
+    },
+    setData,
+    (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+  )
   return { data, error }
 }
 

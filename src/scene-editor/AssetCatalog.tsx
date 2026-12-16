@@ -91,17 +91,17 @@ export function AssetCatalog({ biome, picked, onPick, scatterSet, onScatter, que
   const category = lib?.section ? (lib.sub ? `${lib.section} / ${lib.sub}` : lib.section) : undefined
   const { items, busy, more, loadMore, terms } = useLibrary(query, category, searching || view.kind === 'library')
 
-  useEffect(() => {
-    if (view.kind !== 'vibe' || searching) return
-    const v = VIBES.find((x) => x.id === view.id)
-    if (!v) return
-    let live = true
-    setVibe(null)
-    void loadVibe(v, objects, biome?.id).then((g) => live && setVibe(g))
-    return () => {
-      live = false
-    }
-  }, [view, searching, objects, biome?.id])
+  useAsync(
+    [view, searching, objects, biome?.id],
+    () => {
+      if (view.kind !== 'vibe' || searching) return
+      const v = VIBES.find((x) => x.id === view.id)
+      if (!v) return
+      setVibe(null)
+      return loadVibe(v, objects, biome?.id)
+    },
+    setVibe,
+  )
   useEffect(() => {
     if (body.current) body.current.scrollTop = 0
   }, [view, query])

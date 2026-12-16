@@ -2,11 +2,12 @@
  * Лор мира: оглавление по темам (мир, боги, земли, былые державы, события,
  * фракции) и статья выбранного раздела — целиком, со ссылками по атласу.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { getLoreSection } from '../api/atlas'
 import type { LoreSection } from '../api/atlas'
 import { useAtlas, useWorldParams } from './AtlasContext'
 import { AtlasText, InfoboxCard, WikiSource } from './AtlasText'
+import { useAsync } from '../hooks/useAsync'
 
 export default function AtlasLore() {
   const { world, lore, pick } = useAtlas()
@@ -15,18 +16,17 @@ export default function AtlasLore() {
   const [section, setSection] = useState<LoreSection | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!sectionId) return
-    let alive = true
-    setSection(null)
-    setError(null)
-    getLoreSection(world.world, sectionId)
-      .then((s) => alive && setSection(s))
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)))
-    return () => {
-      alive = false
-    }
-  }, [world.world, sectionId])
+  useAsync(
+    [world.world, sectionId],
+    () => {
+      if (!sectionId) return
+      setSection(null)
+      setError(null)
+      return getLoreSection(world.world, sectionId)
+    },
+    setSection,
+    (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
+  )
 
   const topics = useMemo(() => {
     const out = new Map<string, LoreSection[]>()

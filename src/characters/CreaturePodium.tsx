@@ -10,6 +10,7 @@ import { ChevronLeft, ChevronRight, Footprints, Heart, PawPrint, Search, Shield 
 import { getCachedEntity, getOne, realImage, type Creature } from '../api'
 import type { PromptInput, PromptOption } from '../types/character'
 import { Img } from '../media'
+import { useAsync } from '../hooks/useAsync'
 
 /** Видно по столько карточек с каждой стороны от центральной */
 const SIDE = 2
@@ -19,21 +20,20 @@ const hasStats = (o: PromptOption) => o.image !== undefined || o.hp !== undefine
 
 function useCreature(id: string | null): Creature | null {
   const [c, setC] = useState<Creature | null>(() => getCachedEntity<Creature>('creatures', id ?? undefined))
-  useEffect(() => {
-    if (!id) return
-    const cached = getCachedEntity<Creature>('creatures', id)
-    if (cached) {
-      setC(cached)
-      return
-    }
-    let alive = true
-    getOne<Creature>('creatures', id)
-      .then((x) => alive && setC(x))
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [id])
+  useAsync(
+    [id],
+    () => {
+      if (!id) return
+      const cached = getCachedEntity<Creature>('creatures', id)
+      if (cached) {
+        setC(cached)
+        return
+      }
+      return getOne<Creature>('creatures', id)
+    },
+    setC,
+    () => {},
+  )
   return c
 }
 

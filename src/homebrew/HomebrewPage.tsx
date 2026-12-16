@@ -469,18 +469,17 @@ function MyLibrary({ q, section, status, onToast }: { q: string; section: Sectio
   const track = useTakeAndTrack(onToast)
 
   const userId = user?.id ?? null
-  useEffect(() => {
-    if (!userId) return
-    let alive = true
-    setItems(null)
-    setError(null)
-    listHomebrew({ card: true })
-      .then((list) => alive && setItems([...list].sort((a, b) => b.updated_at.localeCompare(a.updated_at))))
-      .catch((e: unknown) => alive && setError(errorText(e)))
-    return () => {
-      alive = false
-    }
-  }, [userId])
+  useAsync(
+    [userId],
+    () => {
+      if (!userId) return
+      setItems(null)
+      setError(null)
+      return listHomebrew({ card: true })
+    },
+    (list) => setItems([...list].sort((a, b) => b.updated_at.localeCompare(a.updated_at))),
+    (e: unknown) => setError(errorText(e)),
+  )
 
   // ушли со страницы, пока висел тост «Отменить», — удаляем сразу
   useEffect(() => {

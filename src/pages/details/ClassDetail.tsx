@@ -44,6 +44,7 @@ import { useEditionLink, useRecordEdition } from '../../editions/useEdition'
 import { useOne } from './hooks'
 import { SubclassHive } from './SubclassHive'
 import { useDelayedEffect } from '../../hooks/useDelayedEffect'
+import { useAsync } from '../../hooks/useAsync'
 
 /** Список подклассов класса кэшируем — чтобы при возврате соты были на месте
  *  СРАЗУ (иначе перелёт-морф не находит цель, пока идёт запрос). */
@@ -213,21 +214,19 @@ export function ClassDetailView({
 
   // у класса 2024 — ещё подклассы 2014, которых в 2024 нет или которые там переработаны
   const [legacySubs, setLegacySubs] = useState<Subclass[]>([])
-  useEffect(() => {
-    setLegacySubs([])
-    if (!ready || edition !== '2024') return
-    let alive = true
-    getSubList<Subclass>('classes', id, 'subclasses', '2014')
-      .then((list) => {
-        if (!alive) return
-        list.forEach((s) => cacheEntity('subclasses', s.id, s))
-        setLegacySubs(list)
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [id, edition, ready])
+  useAsync(
+    [id, edition, ready],
+    () => {
+      setLegacySubs([])
+      if (!ready || edition !== '2024') return
+      return getSubList<Subclass>('classes', id, 'subclasses', '2014')
+    },
+    (list) => {
+      list.forEach((s) => cacheEntity('subclasses', s.id, s))
+      setLegacySubs(list)
+    },
+    () => {},
+  )
   const legacy = useMemo(() => {
     const ids = new Set(subclasses.map((s) => s.id))
     // пара 2024 ссылается на подкласс 2014 через variant_group (= его id)
@@ -257,17 +256,16 @@ export function ClassDetailView({
 
   // варианты умений (метамагия, воззвания): в статьях 2024 их нет — таблицы собираем из ресурсов класса
   const [resources, setResources] = useState<ClassResource[]>([])
-  useEffect(() => {
-    setResources([])
-    if (!ready) return
-    let alive = true
-    getSubList<ClassResource>('classes', id, 'resources', edition)
-      .then((list) => alive && setResources(list))
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [id, edition, ready])
+  useAsync(
+    [id, edition, ready],
+    () => {
+      setResources([])
+      if (!ready) return
+      return getSubList<ClassResource>('classes', id, 'resources', edition)
+    },
+    setResources,
+    () => {},
+  )
 
   const isHtml = useMemo(() => isHtmlDescription(c?.description), [c?.description])
   const article = useMemo(

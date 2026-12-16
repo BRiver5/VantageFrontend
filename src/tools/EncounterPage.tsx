@@ -24,6 +24,7 @@ import { seededRandom } from '../lib/random'
 import { clampInt } from '../lib/math'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
 import { writeJson, readJson } from '../lib/storage'
+import { useAsync } from '../hooks/useAsync'
 
 const STORAGE_KEY = 'vantage.encounter.v1'
 const MAX_COUNT = 99
@@ -352,16 +353,15 @@ function SheetHeroPicker({ members, setMembers }: { members: Member[]; setMember
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!user) return
-    let alive = true
-    listMyCharacters()
-      .then((list) => alive && setChars(list))
-      .catch(() => alive && setError('Не удалось загрузить персонажей'))
-    return () => {
-      alive = false
-    }
-  }, [user])
+  useAsync(
+    [user],
+    () => {
+      if (!user) return
+      return listMyCharacters()
+    },
+    setChars,
+    () => setError('Не удалось загрузить персонажей'),
+  )
 
   const add = async (ch: Character) => {
     setBusy(ch.id)

@@ -57,6 +57,7 @@ import { forgetPickList } from './pickCache'
 import { HomebrewBody } from './views'
 import { Sigil } from '../ui/Ornate'
 import { TIME } from '../lib/time'
+import { useAsync } from '../hooks/useAsync'
 
 type AnyData = HomebrewDataByKind[HomebrewKind]
 type Status = 'idle' | 'needs-name' | 'needs-class' | 'pending' | 'saving' | 'saved' | 'error'
@@ -104,26 +105,24 @@ export default function HomebrewEditPage() {
   const savedRef = useRef<Homebrew | null>(null)
   savedRef.current = saved
 
-  useEffect(() => {
-    if (!idParam) return
-    let alive = true
-    getHomebrew(idParam)
-      .then((h) => {
-        if (!alive) return
-        if (!h.is_mine) return setError('Менять запись может только автор — сделайте себе копию')
-        // запись, созданная до новых полей, получает их значения по умолчанию
-        const full = { ...emptyData(h.kind), ...h.data } as AnyData
-        lastSaved.current = JSON.stringify(full)
-        setKind(h.kind)
-        setData(full)
-        setSaved(h)
-        setStatus('saved')
-      })
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : 'Не удалось открыть запись'))
-    return () => {
-      alive = false
-    }
-  }, [idParam])
+  useAsync(
+    [idParam],
+    () => {
+      if (!idParam) return
+      return getHomebrew(idParam)
+    },
+    (h) => {
+      if (!h.is_mine) return setError('Менять запись может только автор — сделайте себе копию')
+      // запись, созданная до новых полей, получает их значения по умолчанию
+      const full = { ...emptyData(h.kind), ...h.data } as AnyData
+      lastSaved.current = JSON.stringify(full)
+      setKind(h.kind)
+      setData(full)
+      setSaved(h)
+      setStatus('saved')
+    },
+    (e: unknown) => setError(e instanceof Error ? e.message : 'Не удалось открыть запись'),
+  )
 
   /** Отправить текущие данные. Вызовы не накладываются: следующий ждёт предыдущий. */
   const save = useCallback(

@@ -17,6 +17,7 @@ import { isHtmlDescription, parseFeatureEntries, type FeatureEntry } from '../cl
 import { parseProgression, type ClassProgression, type LevelOrder } from './progression'
 import { MAX_CHARACTER_LEVEL } from './rules'
 import { systemPrefersReducedMotion } from '../settings/motion'
+import { useAsync } from '../hooks/useAsync'
 
 export interface ExtraSlot {
   classId: string
@@ -127,26 +128,25 @@ export function useMulticlass(primaryId: string | undefined, edition: Edition, e
 
   // список классов для выбора — один раз за сессию (он тяжёлый: в нём описания)
   const [classList, setClassList] = useState<ClassListItem[]>(classListCache ?? [])
-  useEffect(() => {
-    if (!enabled || (!picking && !active) || classListCache) return
-    let alive = true
-    getClasses()
-      .then((list) => {
-        classListCache = list.map((c) => ({
-          id: c.id,
-          class_name: c.class_name,
-          is_caster: c.is_caster,
-          hit_dice: c.hit_dice,
-          image_gallery: c.image_gallery,
-          editions: c.editions,
-        }))
-        if (alive) setClassList(classListCache)
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [enabled, picking, active])
+  useAsync(
+    [enabled, picking, active],
+    () => {
+      if (!enabled || (!picking && !active) || classListCache) return
+      return getClasses()
+    },
+    (list) => {
+      classListCache = list.map((c) => ({
+        id: c.id,
+        class_name: c.class_name,
+        is_caster: c.is_caster,
+        hit_dice: c.hit_dice,
+        image_gallery: c.image_gallery,
+        editions: c.editions,
+      }))
+      setClassList(classListCache)
+    },
+    () => {},
+  )
 
   // данные добавленных классов
   const [loaded, setLoaded] = useState<Record<string, LoadedClass>>(() =>

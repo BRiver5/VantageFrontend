@@ -24,6 +24,7 @@ import { buildSheetView } from '../characters/sheetView'
 import { makeNames, type NameLists } from '../characters/useNames'
 import type { Character, Sheet, SheetView, SpellKnown } from '../types/character'
 import { spellLookup } from './spellCards'
+import { useAsync } from '../hooks/useAsync'
 
 export interface PrintData {
   character: Character
@@ -81,22 +82,20 @@ export function usePrintData(id: string | undefined, withSpells = true): State {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!id) return
-    let alive = true
-    setLoaded(null)
-    setError(null)
-    load(id, withSpells)
-      .then((l) => alive && setLoaded(l))
-      .catch((e: unknown) => {
-        if (!alive) return
-        const msg = e instanceof Error ? e.message : String(e)
-        setError(/not found|404/i.test(msg) ? 'Лист не найден или закрыт владельцем' : msg)
-      })
-    return () => {
-      alive = false
-    }
-  }, [id, withSpells])
+  useAsync(
+    [id, withSpells],
+    () => {
+      if (!id) return
+      setLoaded(null)
+      setError(null)
+      return load(id, withSpells)
+    },
+    setLoaded,
+    (e: unknown) => {
+      const msg = e instanceof Error ? e.message : String(e)
+      setError(/not found|404/i.test(msg) ? 'Лист не найден или закрыт владельцем' : msg)
+    },
+  )
 
   return useMemo<State>(() => {
     if (error) return { status: 'error', message: error }

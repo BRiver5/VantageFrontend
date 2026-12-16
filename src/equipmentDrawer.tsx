@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import { ArrowUpRight, Layers, Package, Scale, Tag } from 'lucide-react'
@@ -13,6 +13,7 @@ import { useSidePanel } from './sidePanel/SidePanel'
 import { RichText } from './terms/terms'
 import { Img } from './media'
 import { listSearch } from './lib/listSearch'
+import { useAsync } from './hooks/useAsync'
 
 /* ============================================================
    Предмет в боковой панели (оболочка — src/sidePanel/SidePanel.tsx)
@@ -36,18 +37,17 @@ function useEquipmentByKey(key: string): Equipment | null {
   const found = index?.byId.get(key) ?? index?.bySlug.get(key) ?? null
   const [fetched, setFetched] = useState<Equipment | null>(null)
 
-  useEffect(() => {
-    if (found) return
-    let alive = true
-    getOne<Equipment>('equipment', key)
-      .then((eq) => {
-        if (alive) setFetched(eq)
-      })
-      .catch(() => {})
-    return () => {
-      alive = false
-    }
-  }, [key, found])
+  useAsync(
+    [key, found],
+    () => {
+      if (found) return
+      return getOne<Equipment>('equipment', key)
+    },
+    (eq) => {
+      setFetched(eq)
+    },
+    () => {},
+  )
 
   return found ?? fetched
 }
