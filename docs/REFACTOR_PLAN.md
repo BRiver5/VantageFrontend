@@ -76,6 +76,7 @@ npx oxlint
 | `src/lib/plural.ts`, `time.ts`, `listSearch.ts` | склонение по числу, время, поиск по списку |
 | `src/input/useKeybinding.ts` | горячие клавиши через реестр действий |
 | сервер `app/rand.py` | `Rng`, `seeded(seed)`, `pick`, `rand_int`, `weighted`, `weighted_index`: сеяная случайность генераторов. Порядок вызовов `rng()` не менять |
+| сервер `app/text.py` | `fold(text)` (нижний регистр, ё→е), `fold_key(value, squeeze=)`: ключ подписи из значения данных. Чем отличаются нормализации поиска, атласа, редакций — в шапке модуля |
 
 ## 5. План
 
@@ -100,7 +101,8 @@ npx oxlint
 **1c. Сервер: случайность и текст.** Ответы зависят от сида (имена, квесты, головоломки, музыка). Вывод для тех же сидов обязан совпасть: сначала эталонный тест на старом коде, потом замена.
 - [x] `app/rand.py`: `pick`, `rand_int`, `weighted`, `weighted_index`, `seeded` и тип `Rng` вместо копий в `namegen/*` и `quests/*`. Сверка: 5713 выводов генераторов (имена по всем генераторам, наборы, НИП, таверны, квесты, доски, головоломки) совпали байт в байт.
   Оставлено как есть: `quests/puzzles._rng` (нужен объект `random.Random` с `shuffle`/`choice`), `rooms/roll_tables.pick_weighted` (другой алгоритм: `randint` по целым весам), `music/engine` (свои строковые сиды), `namegen/engine` шаблон `N:a-b` (без `min`, при a>b ведёт себя иначе, чем `rand_int`).
-- [ ] Нормализация текста: `search/text.normalize`, `rules/codes.normalize`, `editions/compare.normalize_*`, `atlas_pages.norm`, `atlas_graph._norm`, `engine/core._norm`, `quests/puzzles.norm`. Сначала сравнить поведение, объединять только одинаковые. — **в работе: Агент-2, 2026-12-16**
+- [x] Нормализация текста: `app/text.py` (`fold`: нижний регистр и ё→е; `fold_key`: то же для значения из данных, `squeeze` — пробелы внутри в один) вместо 13 копий в `engine`, `namegen`, `rooms/creatures`, `rules/codes`, `search`, `spells/parse`. Точные копии `engine/seeds._norm` и `engine/weapons._norm` удалены, `engine/core._norm` — обёртка.
+  Оставлено как есть, поведение разное: `search/text.normalize` (ударения, апострофы, пробелы не трогает), `rules/codes.normalize` (кавычки, `*`, знаки по краям), `editions/compare.normalize_*` (разметка, типографика, `casefold`), `atlas_pages.norm` и `atlas_graph._norm` (между собой тоже различаются: якорь `#`, порядок strip/`_`, схлопывание пробелов), `quests/puzzles.norm` (верхний регистр). Офлайн-скрипты `scripts/*/_norm` не трогал.
 
 **1d. Сервер: аудит остального** (ещё не делался)
 - [ ] Типовой код роутеров: проверки владельца и доступа, пагинация, ответы 404/403. Есть ли общее в `crud/factory.py` и почему часть роутеров его не использует.
@@ -219,6 +221,7 @@ npx oxlint
 | 2026-12-16 | `6738e71` | `lib/memo` (`KeyedMemo`) вместо пяти ручных кэшей текстур сцены, `scene/textures.ts` |
 | 2026-12-16 | `b5867c3` | этот план и `scripts/pixcheck/compare.mjs` |
 | 2026-12-16 | сервер `e2124a9` | 1c: `app/rand.py`, копии `pick`/`weighted`/`rand_int` в namegen и quests; эталон 5713 выводов совпал, тесты `tests/test_rand.py` |
+| 2026-12-16 | сервер `be41d4d` | 1c: `app/text.py` (`fold`/`fold_key`) вместо 13 копий «lower + ё→е»; эталон `tests/test_text.py` сверяет с прежними копиями на 20 краевых значениях; pytest 3086 прошло, падает только известный `test_local_storage_dedupes_by_hash` (Агент-2) |
 | 2026-12-16 | — | процесс для двух агентов: общая ветка `refactor`, захват задач коммитом в план (раздел 6), промпт `docs/REFACTOR_AGENT_PROMPT.md` |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
