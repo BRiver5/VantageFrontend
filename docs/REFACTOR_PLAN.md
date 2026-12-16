@@ -144,7 +144,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 
 Каждая строка — отдельная задача (один файл = одна задача = один коммит):
 - [ ] `scene-editor/SceneEditor.tsx` (2055): инструменты (каждый — хук), панели, горячие клавиши, сохранение/история — **в работе: Агент-1, 2026-12-16**
-- [ ] `tools/GeneratorsPage.tsx` (1893): по генератору на файл в `tools/generators/`, общий каркас страницы
+- [ ] `tools/GeneratorsPage.tsx` (1893): по генератору на файл в `tools/generators/`, общий каркас страницы — **в работе: Агент-2, 2026-12-16**
 - [ ] `homebrew/world/map/MapPainterPage.tsx` (1660): кисти и ввод, слои/экспорт (`exportImage`), панели инструментов, значки
 - [x] `dice/design/wrap.ts` (1529 → 277): генераторы по семействам в `dice/design/wraps/` (`flora`, `strands`, `signs`, `glass`, `anchored`, `matter`), геометрия на сфере — `wraps/sphere.ts` (не в `geom.ts`: тот про плоскость грани)
 - [x] `dice/design/patterns.ts` (1434 → 115): `switch` на 36 веток → реестры функций `(g, PatternCtx)` по семействам в `dice/design/patterns/` (`styles`, `peoples`, `classes`, `arcane`, `creatures`), помощники — `patterns/draw.ts`
