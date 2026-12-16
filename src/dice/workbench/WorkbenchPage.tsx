@@ -284,9 +284,9 @@ function Workbench({ models: initialModels }: { models: Models }) {
     setSelected(null)
   }
 
-  // заготовка: новый набор по образцу; ?preset=id открывает её сразу.
-  // Только в разработке: на сайте эти наборы забирают со страниц справочника (PageDiceSet),
-  // а presets.ts — исходник для vantageserver/data/dice_sets/*.json
+  // ?preset=id — открыть заготовку (только в разработке). Списка заготовок в редакторе нет:
+  // эти наборы забирают со страниц справочника (PageDiceSet), а presets.ts — исходник
+  // для vantageserver/data/dice_sets/*.json
   const fromPreset = (make: () => DiceDesign) => {
     history.reset(make())
     setDesignId(null)
