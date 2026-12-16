@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { MapCanvas } from '../maps/MapCanvas'
 import { blankMap } from '../maps/newMaps'
 import type { BattleMap, MapToken, Pt } from '../maps/types'
-import { defaultBiome, listBiomes, loadBiome } from './biome'
+import { defaultBiome, listBiomes, loadBiome, type BiomeInfo } from './biome'
 import { demoSceneMap } from './demo'
 import { rebuildWalls } from './sceneWalls'
 
@@ -21,22 +21,41 @@ function build(set: Awaited<ReturnType<typeof loadBiome>>): BattleMap {
 export default function DemoScenePage() {
   const [map, setMap] = useState<BattleMap>(() => build(null))
   const [asPlayer, setAsPlayer] = useState(false)
-  const [biome, setBiome] = useState('цветом (набора биома нет)')
+  const [biomes, setBiomes] = useState<BiomeInfo[]>([])
+  const [biomeId, setBiomeId] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
   const drag = useRef<string | null>(null)
 
   useEffect(() => {
     let live = true
-    void listBiomes().then(async (items) => {
-      const info = defaultBiome(items)
-      const set = info ? await loadBiome(info.id) : null
-      if (!live || !set) return
-      setBiome(set.label)
-      setMap((m) => ({ ...build(set), ambient: m.ambient }))
+    void listBiomes().then((items) => {
+      if (!live) return
+      setBiomes(items)
+      setBiomeId(defaultBiome(items)?.id ?? null)
+      if (!items.length) setLoading(false)
     })
     return () => {
       live = false
     }
   }, [])
+
+  // смена биома пересобирает демо из его набора; темнота остаётся как была
+  useEffect(() => {
+    if (!biomeId) return
+    let live = true
+    setLoading(true)
+    void loadBiome(biomeId).then((set) => {
+      if (!live) return
+      setLoading(false)
+      if (set) setMap((m) => ({ ...build(set), ambient: m.ambient }))
+    })
+    return () => {
+      live = false
+    }
+  }, [biomeId])
+
+  const current = biomes.find((b) => b.id === biomeId)
+  const biome = current ? current.label : loading ? 'загрузка…' : 'цветом (набора биома нет — войдите на сайт)'
 
   const party = useMemo(() => map.tokens.filter((t) => t.side === 'party').map((t) => t.id), [map.tokens])
   const viewer = useMemo(() => ({ isDm: true, asPlayer, eyes: asPlayer ? party : [] }), [asPlayer, party])
@@ -66,7 +85,20 @@ export default function DemoScenePage() {
         aria-label="Демо сцены"
       >
         <b>Демо сцены</b>
-        <span>Биом: {biome}</span>
+        {biomes.length > 0 ? (
+          <label style={{ display: 'grid', gap: 2 }}>
+            Биом{loading ? ' (загрузка…)' : ''}
+            <select value={biomeId ?? ''} onChange={(e) => setBiomeId(e.target.value)}>
+              {biomes.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.label} · {b.family === 'biomes2' ? 'New' : b.family === 'test' ? 'Test' : 'v1'}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span>Биом: {biome}</span>
+        )}
         <label style={{ display: 'grid', gap: 2 }}>
           Темнота: {Math.round(dark * 100)} %
           <input type="range" min={0} max={1} step={0.01} value={dark} onChange={(e) => setMap((m) => ({ ...m, ambient: { ...m.ambient, darkness: Number(e.target.value), darkness_started_at: null } }))} />
@@ -77,7 +109,14 @@ export default function DemoScenePage() {
         <small style={{ opacity: 0.75 }}>
           Тяните жетоны, клик по двери дома — открыть. Лучник стоит на высоте 15 футов и видит поверх забора, эльфийка — нет. Валун закрывает обзор и свет, ящик низкий.
         </small>
-        <button type="button" onClick={() => setMap((m) => ({ ...build(null), ambient: m.ambient }))}>
+        <button
+          type="button"
+          onClick={() => {
+            // без биома демо раньше сбрасывалось в «цветом»; теперь пересобирается из текущего набора
+            if (!biomeId) return setMap((m) => ({ ...build(null), ambient: m.ambient }))
+            void loadBiome(biomeId).then((set) => setMap((m) => ({ ...build(set), ambient: m.ambient })))
+          }}
+        >
           Сбросить расстановку
         </button>
       </aside>
