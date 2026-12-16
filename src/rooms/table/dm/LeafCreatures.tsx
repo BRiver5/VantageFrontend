@@ -1,31 +1,23 @@
-import { useMemo, useState } from 'react'
-import { Eye, EyeOff, Shield, Skull } from 'lucide-react'
+/**
+ * Раздел «Существа» колонки мастера: одна строка поиска. Сверху существа комнаты
+ * (за ширмой или на столе), ниже — найденные в бестиарии и среди своих монстров.
+ * Строку комнаты тащат на стол — существо выходит к игрокам; нажатие раскрывает статблок.
+ */
+import { useEffect, useMemo, useState, type DragEvent } from 'react'
+import { Check, Eye, EyeOff, FilePlus2, Plus, Search, Shield, Skull, Trash2, X } from 'lucide-react'
+import { fetchPage, realImage, type Creature } from '../../../api'
+import { listHomebrew, type HomebrewOf } from '../../../api/userContent'
+import { toCreature } from '../../../homebrew/model'
 import type { AnyCreature, RoomCreature } from '../../../types/rooms'
 import { isFullCreature } from '../../../types/rooms'
-import { DirectoryList } from '../../../ui/directory/DirectoryList'
-import { useDirectory } from '../../../ui/directory/useDirectory'
 import { useRoom } from '../../RoomProvider'
-import { addCreatures, patchRoomCreature, removeRoomCreature, revealCreature } from '../../roomsApi'
+import { addCreatures, removeRoomCreature, revealCreature } from '../../roomsApi'
 import { CardEffects, CreatureBack, HpControls, STAT_RU, statsOf } from '../Cards'
 import { creatureArt, creatureHp, creatureName, errText, Hex, HpVessel, SIZE_RU } from '../parts'
 import { Img } from '../../../media'
-import { EncounterMeter } from '../../gm/EncounterMeter'
-import { AddCreature } from './AddCreature'
+import { HomebrewCreature } from './HomebrewCreature'
 
-/** Строка полки: жетон, имя и где существо — за ширмой или на столе */
-function ShelfToken({ c }: { c: AnyCreature }) {
-  const hp = creatureHp(c)
-  const hidden = isFullCreature(c) && c.on_screen_only
-  return (
-    <>
-      <span className={`dir-creature${hidden ? ' is-hidden' : ' is-out'}${hp.ratio === 0 ? ' is-down' : ''}`} title={hidden ? 'За ширмой. Перетащите на стол, чтобы показать игрокам' : 'На столе'}>
-        <Hex plain={creatureArt(c)} name={creatureName(c)} tone="enemy" />
-        <span className="dir-name">{creatureName(c)}</span>
-      </span>
-      <i className={`dir-state${hidden ? ' is-hidden' : ''}`}>{hidden ? 'за ширмой' : 'на столе'}</i>
-    </>
-  )
-}
+type Mine = HomebrewOf<'creature'>
 
 /** Страница бестиария: всё про выбранное существо на одном развороте */
 function BeastPage({ c, onFlip }: { c: RoomCreature; onFlip: () => void }) {
@@ -35,7 +27,9 @@ function BeastPage({ c, onFlip }: { c: RoomCreature; onFlip: () => void }) {
   const hp = creatureHp(c)
   const art = creatureArt(c)
   const s = c.snapshot
-  const meta = [s.creature_type, s.size ? (SIZE_RU[s.size] ?? s.size) : null, s.challenge_rating != null ? `ПО ${s.challenge_rating}` : null].filter(Boolean).join(' · ')
+  const meta = [s.creature_type, s.size ? (SIZE_RU[s.size] ?? s.size) : null, s.challenge_rating != null ? `ПО ${s.challenge_rating}` : null]
+    .filter(Boolean)
+    .join(' · ')
   const stats = statsOf(c).filter(([, v]) => v != null)
   const actionText = (name: string, text: string) => (text.startsWith(name) ? text.slice(name.length).replace(/^[.\s:]+/, '') : text)
   return (
@@ -111,91 +105,225 @@ function BeastPage({ c, onFlip }: { c: RoomCreature; onFlip: () => void }) {
   )
 }
 
+/** Найденное в бестиарии или в своих монстрах: «+» кладёт за ширму */
+type Found = { key: string; name: string; art: string | null; meta: string; add: () => Promise<unknown> }
+
+const metaOf = (type?: string | null, cr?: string | number | null) => [type, cr != null ? `ПО ${cr}` : null].filter(Boolean).join(' · ')
+
+function FoundRow({ f }: { f: Found }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <li>
+      <button
+        type="button"
+        className="tp-row tp-beast"
+        disabled={state === 'busy'}
+        title="За ширму"
+        onClick={() => {
+          setState('busy')
+          setError(null)
+          f.add().then(
+            () => {
+              setState('done')
+              window.setTimeout(() => setState('idle'), 900)
+            },
+            (e: unknown) => {
+              setError(errText(e))
+              setState('idle')
+            },
+          )
+        }}
+      >
+        <Hex plain={f.art} name={f.name} tone="enemy" />
+        <span className="tp-beast-text">
+          <b>{f.name}</b>
+          {f.meta && <i>{f.meta}</i>}
+        </span>
+        {state === 'done' ? <Check className="tp-row-end" aria-hidden="true" /> : <Plus className="tp-row-end" aria-hidden="true" />}
+      </button>
+      {error && <p className="tb-err">{error}</p>}
+    </li>
+  )
+}
+
+function useBestiary(q: string): Creature[] | null {
+  const [found, setFound] = useState<Creature[] | null>(null)
+  useEffect(() => {
+    const s = q.trim()
+    if (s.length < 2) {
+      setFound(null)
+      return
+    }
+    let alive = true
+    const t = window.setTimeout(() => {
+      fetchPage<Creature>('creatures', { q: s, limit: 20 }).then(
+        (r) => alive && setFound(r.items),
+        () => alive && setFound([]),
+      )
+    }, 250)
+    return () => {
+      alive = false
+      window.clearTimeout(t)
+    }
+  }, [q])
+  return found
+}
+
+function useMine(): Mine[] {
+  const [items, setItems] = useState<Mine[]>([])
+  useEffect(() => {
+    let alive = true
+    listHomebrew({ kind: 'creature' }).then(
+      (list) => alive && setItems(list.filter((h): h is Mine => h.kind === 'creature')),
+      () => undefined,
+    )
+    return () => {
+      alive = false
+    }
+  }, [])
+  return items
+}
+
 export function LeafCreatures() {
   const { data, roomId } = useRoom()
+  const [q, setQ] = useState('')
   const [sel, setSel] = useState<string | null>(null)
-  // пустая полка сразу открывает бестиарий; после первого добавления поиск не закрывается сам
-  const [adding, setAdding] = useState(() => (data?.creatures.length ?? 0) === 0)
   const [back, setBack] = useState(false)
+  const [own, setOwn] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const list = useMemo(() => (data?.creatures ?? []) as AnyCreature[], [data?.creatures])
-  const current = list.find((c) => c.id === sel) ?? list[0] ?? null
-  const showAdd = adding || list.length === 0
-  const dir = useDirectory('creatures')
-  const { folderOf, sortOf } = dir
-  const entries = useMemo(() => list.map((c) => ({ c, id: c.id, name: creatureName(c), folderId: folderOf(c), sortOrder: sortOf(c.id) })), [list, folderOf, sortOf])
-  const behind = list.some((c) => isFullCreature(c) && c.on_screen_only)
+  const needle = q.trim().toLowerCase()
+  const shown = needle ? list.filter((c) => creatureName(c).toLowerCase().includes(needle)) : list
+  const bestiary = useBestiary(q)
+  const mine = useMine()
 
-  const reveal = (c: AnyCreature) => {
+  const run = (p: Promise<unknown>) => {
     setError(null)
-    revealCreature(roomId, c.id).catch((e) => setError(errText(e)))
+    p.catch((e: unknown) => setError(errText(e)))
+  }
+  const found: Found[] =
+    needle.length >= 2
+      ? [
+          ...mine
+            .filter((h) => h.data.name.toLowerCase().includes(needle))
+            .map((h) => ({
+              key: `h:${h.id}`,
+              name: h.data.name,
+              art: h.data.image ?? null,
+              meta: metaOf(h.data.creature_type, h.data.challenge_rating),
+              add: () => addCreatures(roomId, { snapshot: toCreature(h.id, h.data), image_url: h.data.image ?? null, on_screen_only: true }),
+            })),
+          ...(bestiary ?? []).map((c) => ({
+            key: `c:${c.id}`,
+            name: c.name,
+            art: realImage(c.image_gallery) ?? realImage(c.image_url),
+            meta: metaOf(c.creature_type, c.challenge_rating),
+            add: () => addCreatures(roomId, { catalog_ref: c.id, on_screen_only: true }),
+          })),
+        ]
+      : []
+
+  // отпустили строку над столом, правее панели — существо выходит к игрокам
+  const dropOut = (c: AnyCreature, e: DragEvent) => {
+    const panel = (e.currentTarget as HTMLElement).closest('.tp-panel')?.getBoundingClientRect()
+    if (panel && e.clientX > panel.right && isFullCreature(c) && c.on_screen_only) run(revealCreature(roomId, c.id))
   }
 
   return (
-    <div className="sc-two is-beasts">
-      <div className="sc-pane sc-shelf">
-        <h4>
-          Существа
-          {behind && <i>перетащите на стол</i>}
-        </h4>
-        <DirectoryList
-          listId="creatures"
-          label="Существа"
-          items={entries}
-          folders={dir.folders}
-          ops={dir.ops}
-          selectedId={showAdd ? null : (current?.id ?? null)}
-          onCreate={() => setAdding((v) => !v)}
-          createLabel="Добавить"
-          createActive={showAdd}
-          searchPlaceholder="Найти существо…"
-          renderItem={(e) => <ShelfToken c={e.c} />}
-          onItemDragEnd={(e, _ev, point) => {
-            // жетон за ширмой, отпущенный над столом, выходит к игрокам
-            const hidden = isFullCreature(e.c) && e.c.on_screen_only
-            const sheet = document.querySelector('.sc-sheet')?.getBoundingClientRect()
-            if (hidden && point && sheet && point.y < sheet.top) reveal(e.c)
-          }}
-          actions={{
-            open: (e) => {
-              setSel(e.id)
-              setAdding(false)
-              setBack(false)
-            },
-            extra: (e) => (isFullCreature(e.c) && e.c.on_screen_only ? [{ id: 'reveal', label: 'На стол', icon: <Eye />, run: () => reveal(e.c) }] : []),
-            rename: (e, name) => patchRoomCreature(roomId, e.id, { display_name: name }),
-            duplicate: (e) => {
-              const c = e.c
-              if (!isFullCreature(c)) return
-              return addCreatures(roomId, {
-                ...(c.catalog_ref ? { catalog_ref: c.catalog_ref } : { snapshot: c.snapshot }),
-                display_name: `${c.display_name} (копия)`,
-                public_name: c.public_name,
-                image_url: c.image_url,
-                visibility: c.visibility,
-                on_screen_only: true,
-                quick_access: c.quick_access,
-              })
-            },
-            permissions: 'creatures',
-            exportJson: (e) => e.c,
-            remove: (e) => removeRoomCreature(roomId, e.id),
-          }}
-        />
-        {(error || dir.error) && <p className="tb-err">{error || dir.error}</p>}
-        <EncounterMeter compact creatures={list.filter((c) => (creatureHp(c).ratio ?? 1) > 0)} />
+    <div className="tp-creatures">
+      <div className="tp-names-head">
+        <label className="tp-search">
+          <Search aria-hidden="true" />
+          <input type="search" value={q} placeholder="Найти существо" onChange={(e) => setQ(e.target.value)} aria-label="Найти существо" autoFocus />
+          {q && (
+            <button type="button" onClick={() => setQ('')} aria-label="Очистить">
+              <X aria-hidden="true" />
+            </button>
+          )}
+        </label>
+        <button
+          type="button"
+          className={`tp-iconbtn${own ? ' is-on' : ''}`}
+          aria-pressed={own}
+          onClick={() => setOwn((v) => !v)}
+          aria-label="Своё существо"
+          title="Своё существо"
+        >
+          <FilePlus2 aria-hidden="true" />
+        </button>
       </div>
-      <div className="sc-pane sc-detail">
-        {showAdd ? (
-          <AddCreature onClose={() => setAdding(false)} />
-        ) : current && isFullCreature(current) ? (
-          back ? (
-            <CreatureBack c={current} onFlip={() => setBack(false)} />
-          ) : (
-            <BeastPage c={current} onFlip={() => setBack(true)} />
-          )
-        ) : null}
-      </div>
+      {error && <p className="tb-err">{error}</p>}
+      {own && <HomebrewCreature count={1} onDone={() => setOwn(false)} />}
+
+      {shown.length > 0 && (
+        <ul className="tp-list">
+          {shown.map((c) => {
+            const hidden = isFullCreature(c) && c.on_screen_only
+            const hp = creatureHp(c)
+            const open = sel === c.id && isFullCreature(c)
+            return (
+              <li key={c.id} className={open ? 'is-open' : undefined}>
+                <div className={`tp-row tp-beast${hidden ? ' is-hidden' : ''}${hp.ratio === 0 ? ' is-down' : ''}`} draggable onDragEnd={(e) => dropOut(c, e)}>
+                  <button
+                    type="button"
+                    className="tp-beast-main"
+                    onClick={() => (setSel((s) => (s === c.id ? null : c.id)), setBack(false))}
+                    aria-expanded={open}
+                  >
+                    <Hex plain={creatureArt(c)} name={creatureName(c)} tone="enemy" />
+                    <span className="tp-beast-text">
+                      <b>{creatureName(c)}</b>
+                      {isFullCreature(c) && <i>{metaOf(c.snapshot.creature_type, c.snapshot.challenge_rating)}</i>}
+                    </span>
+                    {hp.current != null && (
+                      <small className="tp-beast-hp">
+                        {hp.current}/{hp.max}
+                      </small>
+                    )}
+                  </button>
+                  {hidden ? (
+                    <button
+                      type="button"
+                      className="tp-iconbtn"
+                      onClick={() => run(revealCreature(roomId, c.id))}
+                      aria-label={`На стол: ${creatureName(c)}`}
+                      title="За ширмой. На стол"
+                    >
+                      <EyeOff aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <span className="tp-iconbtn is-quiet" title="На столе">
+                      <Eye aria-hidden="true" />
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="tp-iconbtn is-danger"
+                    onClick={() => confirm(`Убрать «${creatureName(c)}»?`) && run(removeRoomCreature(roomId, c.id))}
+                    aria-label={`Убрать: ${creatureName(c)}`}
+                    title="Убрать"
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </button>
+                </div>
+                {open && isFullCreature(c) && (back ? <CreatureBack c={c} onFlip={() => setBack(false)} /> : <BeastPage c={c} onFlip={() => setBack(true)} />)}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {found.length > 0 && (
+        <>
+          <h3 className="tp-sub">Добавить</h3>
+          <ul className="tp-list">
+            {found.map((f) => (
+              <FoundRow key={f.key} f={f} />
+            ))}
+          </ul>
+        </>
+      )}
+      {needle.length >= 2 && bestiary && found.length === 0 && shown.length === 0 && <p className="tp-empty">Никого не нашли</p>}
     </div>
   )
 }

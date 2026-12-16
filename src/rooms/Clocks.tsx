@@ -85,7 +85,8 @@ function ClockMark({ clock, open, onToggle }: { clock: RoomClock; open: boolean;
   const kind = kindOf(clock)
   const left = useLeft(kind === 'countdown' ? clock.ends_at : null)
   const done = kind === 'countdown' ? left === 0 : clock.filled >= clock.segments
-  const center = kind === 'countdown' ? (left != null ? mmss(left) : '') : kind === 'rounds' ? String(Math.max(0, clock.segments - clock.filled)) : `${clock.filled}`
+  const center =
+    kind === 'countdown' ? (left != null ? mmss(left) : '') : kind === 'rounds' ? String(Math.max(0, clock.segments - clock.filled)) : `${clock.filled}`
   const left_ = Math.max(0, clock.segments - clock.filled)
   const sub = kind === 'countdown' ? 'время' : kind === 'rounds' ? (done ? 'раунды вышли' : roundsWord(left_)) : `из ${clock.segments}`
   const Tag = onToggle ? 'button' : 'div'
@@ -144,13 +145,23 @@ function ClockPop({ clock, onClose }: { clock: RoomClock; onClose: () => void })
             {clock.filled}
             <i>/{clock.segments}</i>
           </b>
-          <button type="button" disabled={busy || clock.filled >= clock.segments} onClick={() => void run(() => tickClock(roomId, clock.id, 1))} aria-label="Шаг вперёд">
+          <button
+            type="button"
+            disabled={busy || clock.filled >= clock.segments}
+            onClick={() => void run(() => tickClock(roomId, clock.id, 1))}
+            aria-label="Шаг вперёд"
+          >
             <Plus aria-hidden="true" />
           </button>
         </div>
       )}
       <div className="ck-acts">
-        <button type="button" disabled={busy} onClick={() => void run(() => patchClock(roomId, clock.id, { visible: !clock.visible }))} title={clock.visible ? 'Спрятать от игроков' : 'Показать игрокам'}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void run(() => patchClock(roomId, clock.id, { visible: !clock.visible }))}
+          title={clock.visible ? 'Спрятать от игроков' : 'Показать игрокам'}
+        >
           {clock.visible ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
           {clock.visible ? 'видят все' : 'только вы'}
         </button>
@@ -163,8 +174,8 @@ function ClockPop({ clock, onClose }: { clock: RoomClock; onClose: () => void })
   )
 }
 
-/** Новые часы: название, вид, сколько делений */
-function NewClock({ inCombat, onClose }: { inCombat: boolean; onClose: () => void }) {
+/** Новые часы: название, вид, сколько делений. На ширме мастера — прямо в разделе */
+export function NewClock({ inCombat, onClose, inline = false }: { inCombat: boolean; onClose: () => void; inline?: boolean }) {
   const { roomId } = useRoom()
   const [name, setName] = useState('')
   const [kind, setKind] = useState<Kind>(inCombat ? 'rounds' : 'progress')
@@ -178,10 +189,11 @@ function NewClock({ inCombat, onClose }: { inCombat: boolean; onClose: () => voi
   const [error, setError] = useState<string | null>(null)
   const ref = useRef<HTMLFormElement>(null)
   useEffect(() => {
+    if (inline) return
     const off = (e: PointerEvent) => !ref.current?.parentElement?.contains(e.target as Node) && onClose()
     document.addEventListener('pointerdown', off)
     return () => document.removeEventListener('pointerdown', off)
-  }, [onClose])
+  }, [onClose, inline])
   const KINDS: { k: Kind; label: string; icon: typeof Timer; unit: string }[] = [
     { k: 'progress', label: 'этапы', icon: Hourglass, unit: 'этапов' },
     { k: 'rounds', label: 'раунды', icon: Swords, unit: 'раундов' },
@@ -199,9 +211,15 @@ function NewClock({ inCombat, onClose }: { inCombat: boolean; onClose: () => voi
         segments: kind === 'countdown' ? 12 : count,
         filled: 0,
         visible,
-        ...(kind === 'countdown' ? { started_at: new Date(now).toISOString(), ends_at: new Date(now + count * 60000).toISOString(), duration_sec: count * 60 } : {}),
+        ...(kind === 'countdown'
+          ? { started_at: new Date(now).toISOString(), ends_at: new Date(now + count * 60000).toISOString(), duration_sec: count * 60 }
+          : {}),
         ...(kind === 'rounds' && combatId && thisFight ? { combat_id: combatId } : {}),
       })
+      if (inline) {
+        setName('')
+        setBusy(false)
+      }
       onClose()
     } catch (e) {
       setError(errText(e))
@@ -211,14 +229,21 @@ function NewClock({ inCombat, onClose }: { inCombat: boolean; onClose: () => voi
   const unit = KINDS.find((x) => x.k === kind)!.unit
   return (
     <form
-      className="ck-pop is-new"
+      className={`ck-pop is-new${inline ? ' is-inline' : ''}`}
       ref={ref}
       onSubmit={(e) => {
         e.preventDefault()
         void save()
       }}
     >
-      <input className="ck-name" value={name} maxLength={60} placeholder="Ритуал, погоня, рассвет…" onChange={(e) => setName(e.target.value)} autoFocus />
+      <input
+        className="ck-name"
+        value={name}
+        maxLength={60}
+        placeholder="Ритуал, погоня, рассвет…"
+        onChange={(e) => setName(e.target.value)}
+        autoFocus={!inline}
+      />
       <div className="ck-kinds" role="radiogroup" aria-label="Вид часов">
         {KINDS.map(({ k, label, icon: Icon }) => (
           <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? 'is-on' : ''} onClick={() => setKind(k)}>
@@ -257,13 +282,12 @@ function NewClock({ inCombat, onClose }: { inCombat: boolean; onClose: () => voi
   )
 }
 
-/** Часы на сцене: столбик тонких колец слева сверху */
+/** Часы на сцене: столбик тонких колец слева сверху. Новые мастер вешает на ширме */
 export function RoomClocks() {
   const { data, isDm } = useRoom()
   const [open, setOpen] = useState<string | null>(null)
   const clocks = data?.clocks ?? []
-  const inCombat = !!data?.combat && data.combat.status !== 'ended'
-  if (!isDm && clocks.length === 0) return null
+  if (clocks.length === 0) return null
   return (
     <div className="ck-strip" aria-label="Часы">
       {clocks.map((c) => (
@@ -272,14 +296,6 @@ export function RoomClocks() {
           {open === c.id && isDm && <ClockPop clock={c} onClose={() => setOpen(null)} />}
         </div>
       ))}
-      {isDm && (
-        <div className="ck-slot">
-          <button type="button" className={`ck-new${open === 'new' ? ' is-open' : ''}`} onClick={() => setOpen((o) => (o === 'new' ? null : 'new'))} aria-expanded={open === 'new'} title="Повесить часы">
-            <Plus aria-hidden="true" />
-          </button>
-          {open === 'new' && <NewClock inCombat={inCombat} onClose={() => setOpen(null)} />}
-        </div>
-      )}
     </div>
   )
 }

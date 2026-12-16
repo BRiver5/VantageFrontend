@@ -7,8 +7,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Feather, Ghost, MessageCircle, Send, Theater } from 'lucide-react'
 import { ApiError } from '../api'
-import type { ChatMessage } from '../types/rooms'
+import type { ChatMessage, RoomLogEntry } from '../types/rooms'
 import { chatOf } from './applyEvent'
+import { LogRow } from './RoomLog'
 import { useRoom } from './RoomProvider'
 import { listEventsOfType, sendChat } from './roomsApi'
 import { serverDate } from '../lib/time'
@@ -58,7 +59,8 @@ function Line({ m }: { m: ChatMessage }) {
     const x = member(id)
     return x?.display_name || x?.nickname || (x?.role === 'dm' ? 'Мастер' : '')
   }
-  const from = m.channel === 'ic' || m.channel === 'emote' ? hero?.name || m.from_label || userName(m.from_user_id) : userName(m.from_user_id) || m.from_label || ''
+  const from =
+    m.channel === 'ic' || m.channel === 'emote' ? hero?.name || m.from_label || userName(m.from_user_id) : userName(m.from_user_id) || m.from_label || ''
   const mine = m.from_user_id && m.from_user_id === data?.me.user_id
   const whisperTo = m.to_user_id ? userName(m.to_user_id) : ''
   return (
@@ -84,7 +86,30 @@ function Line({ m }: { m: ChatMessage }) {
   )
 }
 
-export function ChatPanel() {
+type FeedItem = { kind: 'chat'; m: ChatMessage } | { kind: 'log'; e: RoomLogEntry }
+
+const seqOf = (x: FeedItem) => (x.kind === 'chat' ? x.m.seq : x.e.seq) ?? null
+const tsOf = (x: FeedItem) => (x.kind === 'chat' ? x.m.ts : x.e.ts) ?? ''
+
+/** Чат и журнал одной лентой: по номеру события, а где его нет — по времени */
+export function mergeFeed(chat: ChatMessage[], log: RoomLogEntry[]): FeedItem[] {
+  const items: FeedItem[] = [...chat.map((m) => ({ kind: 'chat' as const, m })), ...log.map((e) => ({ kind: 'log' as const, e }))]
+  return items
+    .map((x, i) => ({ x, i }))
+    .sort((a, b) => {
+      const sa = seqOf(a.x)
+      const sb = seqOf(b.x)
+      if (sa != null && sb != null && sa !== sb) return sa - sb
+      const ta = tsOf(a.x)
+      const tb = tsOf(b.x)
+      if (ta && tb && ta !== tb) return ta < tb ? -1 : 1
+      return a.i - b.i
+    })
+    .map(({ x }) => x)
+}
+
+/** Лента комнаты: реплики и броски вместе, поле ввода внизу */
+export function ChatPanel({ withLog = false }: { withLog?: boolean }) {
   const { data, roomId, isDm } = useRoom()
   const [text, setText] = useState('')
   const [channel, setChannel] = useState<'ic' | 'ooc'>('ic')
@@ -100,6 +125,10 @@ export function ChatPanel() {
     const known = new Set((data?.chat ?? []).map((m) => m.id))
     return [...older.filter((m) => !known.has(m.id)), ...(data?.chat ?? [])]
   }, [older, data?.chat])
+  const feed = useMemo<FeedItem[]>(
+    () => (withLog ? mergeFeed(chat, data?.log ?? []) : chat.map((m) => ({ kind: 'chat' as const, m }))),
+    [withLog, chat, data?.log],
+  )
   const mine = data?.me.room_character_id ?? null
   const closed = data?.room.status === 'closed'
 
@@ -107,7 +136,7 @@ export function ChatPanel() {
   useLayoutEffect(() => {
     const el = list.current
     if (el && stick.current) el.scrollTop = el.scrollHeight
-  }, [chat.length])
+  }, [feed.length])
 
   const loadOlder = async () => {
     const first = chat.find((m) => m.seq != null)
@@ -150,9 +179,12 @@ export function ChatPanel() {
   }
 
   const slash = text.startsWith('/') && !text.includes(' ', text.startsWith('/w ') ? 3 : 1)
-  const whisperNames = text.startsWith('/w ') && !/^\/w \S+ /.test(text)
-    ? (data?.members ?? []).filter((m) => m.status === 'approved' && m.user_id !== data?.me.user_id && m.nickname).filter((m) => m.nickname!.toLowerCase().startsWith(text.slice(3).toLowerCase()))
-    : []
+  const whisperNames =
+    text.startsWith('/w ') && !/^\/w \S+ /.test(text)
+      ? (data?.members ?? [])
+          .filter((m) => m.status === 'approved' && m.user_id !== data?.me.user_id && m.nickname)
+          .filter((m) => m.nickname!.toLowerCase().startsWith(text.slice(3).toLowerCase()))
+      : []
 
   return (
     <div className="ch-panel">
@@ -173,14 +205,12 @@ export function ChatPanel() {
             </button>
           </li>
         )}
-        {chat.length === 0 && (
+        {feed.length === 0 && (
           <li className="ch-empty">
             <MessageCircle aria-hidden="true" /> Пока тихо
           </li>
         )}
-        {chat.map((m) => (
-          <Line key={m.id} m={m} />
-        ))}
+        {feed.map((x) => (x.kind === 'chat' ? <Line key={x.m.id} m={x.m} /> : <LogRow key={x.e.key} e={x.e} />))}
       </ol>
       <footer className="ch-compose">
         {(slash || whisperNames.length > 0) && (
@@ -204,10 +234,24 @@ export function ChatPanel() {
         )}
         <div className="ch-modes">
           <div className="ch-channel" role="radiogroup" aria-label="Как говорить">
-            <button type="button" role="radio" aria-checked={channel === 'ic'} className={channel === 'ic' ? 'is-on' : ''} onClick={() => setChannel('ic')} title="От лица героя">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={channel === 'ic'}
+              className={channel === 'ic' ? 'is-on' : ''}
+              onClick={() => setChannel('ic')}
+              title="От лица героя"
+            >
               <Theater aria-hidden="true" /> в игре
             </button>
-            <button type="button" role="radio" aria-checked={channel === 'ooc'} className={channel === 'ooc' ? 'is-on' : ''} onClick={() => setChannel('ooc')} title="Вне игры">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={channel === 'ooc'}
+              className={channel === 'ooc' ? 'is-on' : ''}
+              onClick={() => setChannel('ooc')}
+              title="Вне игры"
+            >
               <Feather aria-hidden="true" /> вне игры
             </button>
           </div>

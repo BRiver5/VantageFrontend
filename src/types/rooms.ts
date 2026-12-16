@@ -143,6 +143,9 @@ export interface CharacterCard {
   ac: number
   /** пассивная Внимательность; у старых карточек появится при первом изменении */
   passive_perception?: number | null
+  /** пассивные Проницательность и Анализ — для ширмы мастера */
+  passive_insight?: number | null
+  passive_investigation?: number | null
   hp: { current: number; max: number; temp: number }
   effects: string[]
   /** коды тех же эффектов по порядку (src/rules/codes.ts); null — свой эффект. У старых карточек нет */
@@ -765,16 +768,7 @@ export interface BattleMap {
   quick_access: boolean
 }
 
-export type WidgetType =
-  | 'notes'
-  | 'party'
-  | 'initiative'
-  | 'creatures'
-  | 'quick_items'
-  | 'quick_maps'
-  | 'dice'
-  | 'log'
-  | 'soundboard'
+export type WidgetType = 'notes' | 'party' | 'initiative' | 'creatures' | 'quick_items' | 'quick_maps' | 'dice' | 'log' | 'soundboard'
 
 export interface DashboardWidget {
   id: string

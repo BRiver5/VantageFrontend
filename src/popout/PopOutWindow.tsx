@@ -7,8 +7,6 @@ import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ExternalLink, Undo2, X } from 'lucide-react'
 import { mirrorStyles } from './mirrorStyles'
-import { writeSlotDrag } from '../hotbar/source'
-import type { HotbarSlot } from '../hotbar/model'
 import { closePopout, dismissPopoutNotice, openPopout, usePopout, usePopoutNotice, type PopoutEntry, type PopoutKind } from './store'
 
 export function PopOutWindow({ entry, children }: { entry: PopoutEntry; children: ReactNode }) {
@@ -58,14 +56,28 @@ export function PopOutWindow({ entry, children }: { entry: PopoutEntry; children
 }
 
 /** Кнопка «вынести в окно» */
-export function PopOutButton({ kind, id, title, onOpened, onReturn, className = 'po-btn', compact = false, dragSlot }: { kind: PopoutKind; id: string; title: string; onOpened?: () => void; onReturn?: () => void; className?: string; compact?: boolean; /** кнопку можно перетащить на панель быстрых действий */ dragSlot?: HotbarSlot }) {
+export function PopOutButton({
+  kind,
+  id,
+  title,
+  onOpened,
+  onReturn,
+  className = 'po-btn',
+  compact = false,
+}: {
+  kind: PopoutKind
+  id: string
+  title: string
+  onOpened?: () => void
+  onReturn?: () => void
+  className?: string
+  compact?: boolean
+}) {
   return (
     <button
       type="button"
       className={className}
-      draggable={!!dragSlot}
-      onDragStart={dragSlot ? (e) => writeSlotDrag(e.dataTransfer, dragSlot) : undefined}
-      title={dragSlot ? 'Вынести в отдельное окно. Перетащите на панель быстрых действий, чтобы открывать оттуда' : 'Вынести в отдельное окно'}
+      title="Вынести в отдельное окно"
       aria-label="Вынести в отдельное окно"
       onClick={() => {
         if (openPopout(kind, id, title, onReturn)) onOpened?.()

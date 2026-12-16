@@ -10,7 +10,6 @@
 /* в бою карта занимает поле фигур */
 .bt-map { position: absolute; inset: calc(var(--t) * 110) calc(var(--t) * 86) calc(var(--t) * 8); z-index: 10; transition: right 0.42s cubic-bezier(0.2, 1, 0.35, 1); }
 .bt-scene.has-tray .bt-map { right: calc(var(--tray) + var(--t) * 90); }
-.bt-scene.is-dm .bt-map { bottom: calc(var(--t) * 80); }
 
 /* на столе вне боя */
 .tb-field.has-map { justify-content: flex-start; }

@@ -67,7 +67,6 @@
   transition: right 0.42s cubic-bezier(0.2, 1, 0.35, 1);
 }
 .bt-scene.has-tray .bt-field { right: calc(var(--tray) + var(--t) * 90); }
-.bt-scene.is-dm .bt-field { bottom: calc(var(--t) * 80); }
 .bt-row { display: flex; align-items: flex-end; justify-content: center; gap: clamp(0px, calc(var(--t) * 34 - var(--n) * var(--t) * 5), calc(var(--t) * 28)); min-width: 0; }
 .bt-row.is-enemies { --fig: calc(var(--t) * 128); animation: bt-in-top 0.8s cubic-bezier(0.2, 1, 0.35, 1) 0.15s backwards; }
 .bt-row.is-party { --fig: calc(var(--t) * 172); animation: bt-in-bottom 0.8s cubic-bezier(0.2, 1, 0.35, 1) 0.25s backwards; }
@@ -253,7 +252,6 @@
   box-shadow: inset 2px 0 0 var(--gold-1), -12px 0 34px rgba(0, 0, 0, 0.65);
   animation: tb-drawer-in 0.42s cubic-bezier(0.2, 1.05, 0.35, 1);
 }
-.bt-scene.is-dm .bt-tray { bottom: calc(var(--t) * 74); }
 .bt-tray > header { position: relative; flex: none; padding: calc(var(--t) * 12) calc(var(--t) * 46) calc(var(--t) * 8) calc(var(--t) * 16); }
 .bt-tray > header b { display: block; color: var(--gold-3); font-family: var(--font-display); font-size: max(16px, calc(var(--t) * 22)); font-weight: 700; line-height: 1.1; }
 .bt-tray > header i { color: var(--text-dim); font-size: max(11px, calc(var(--t) * 12.5)); font-style: normal; }
@@ -308,7 +306,6 @@ textarea.bt-in { resize: vertical; }
 .bt-scene.has-tray .bt-sky { right: calc(var(--tray) + var(--t) * 10); }
 /* с созвездиями внизу колонка команд встаёт чуть выше */
 .bt-scene:has(.bt-sky) .bt-cmds { translate: 0 -60%; }
-.bt-scene.is-dm .bt-sky { bottom: calc(var(--t) * 80); }
 .bt-sky.is-picking { box-shadow: 0 0 0 1px rgba(170, 140, 255, 0.45), 0 0 24px rgba(130, 100, 255, 0.32); pointer-events: auto; }
 .bt-sky-hint { align-self: center; margin: 0; color: #cbb8ff; font-size: max(10px, calc(var(--t) * 11)); animation: tb-fade 0.3s ease; }
 .bt-sky-grid { display: grid; grid-template-columns: repeat(3, auto); gap: 0 calc(var(--t) * 2); }

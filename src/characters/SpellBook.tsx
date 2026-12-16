@@ -7,7 +7,6 @@
  * (можно и выше — усиленное), ритуал — без ячейки.
  */
 import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { HotbarAction } from '../hotbar/HotbarAction'
 import { BookOpen, BookPlus, Check, Coins, Dices, Eye, Hourglass, ListChecks, Search, Sparkles, Star, Target, Timer, Trash2, Wand2 } from 'lucide-react'
 import type { Spell } from '../api'
 import { useCatalogList } from '../create/useCatalog'
@@ -83,19 +82,73 @@ const countsForPrep = (sp: Known) => sp.level > 0 && !grantedOrigin(sp)
  * растягивается на всё поле. Ромб пятого круга замыкается.
  */
 const SKY: Record<number, [number, number][]> = {
-  1: [[10, 46], [32, 30], [56, 36], [86, 12]],
-  2: [[10, 14], [36, 44], [62, 18], [90, 44]],
-  3: [[10, 40], [30, 14], [54, 32], [88, 10]],
-  4: [[12, 48], [26, 16], [64, 10], [88, 40]],
-  5: [[50, 6], [88, 30], [50, 54], [12, 30]],
-  6: [[14, 48], [50, 10], [86, 48], [50, 32]],
-  7: [[10, 28], [36, 10], [62, 46], [90, 26]],
-  8: [[20, 44], [70, 14], [44, 22], [90, 50]],
-  9: [[50, 30], [16, 12], [84, 12], [50, 56]],
+  1: [
+    [10, 46],
+    [32, 30],
+    [56, 36],
+    [86, 12],
+  ],
+  2: [
+    [10, 14],
+    [36, 44],
+    [62, 18],
+    [90, 44],
+  ],
+  3: [
+    [10, 40],
+    [30, 14],
+    [54, 32],
+    [88, 10],
+  ],
+  4: [
+    [12, 48],
+    [26, 16],
+    [64, 10],
+    [88, 40],
+  ],
+  5: [
+    [50, 6],
+    [88, 30],
+    [50, 54],
+    [12, 30],
+  ],
+  6: [
+    [14, 48],
+    [50, 10],
+    [86, 48],
+    [50, 32],
+  ],
+  7: [
+    [10, 28],
+    [36, 10],
+    [62, 46],
+    [90, 26],
+  ],
+  8: [
+    [20, 44],
+    [70, 14],
+    [44, 22],
+    [90, 50],
+  ],
+  9: [
+    [50, 30],
+    [16, 12],
+    [84, 12],
+    [50, 56],
+  ],
 }
 const CLOSED = new Set([5])
 // пыль на фоне — у каждого круга своя, неподвижная
-const DUST: [number, number][] = [[6, 8], [22, 54], [44, 4], [70, 56], [94, 6], [80, 30], [4, 34], [60, 8]]
+const DUST: [number, number][] = [
+  [6, 8],
+  [22, 54],
+  [44, 4],
+  [70, 56],
+  [94, 6],
+  [80, 30],
+  [4, 34],
+  [60, 8],
+]
 
 const STAR = 'M0,-7 C0.9,-1.4 1.4,-0.9 7,0 C1.4,0.9 0.9,1.4 0,7 C-0.9,1.4 -1.4,0.9 -7,0 C-1.4,-0.9 -0.9,-1.4 0,-7 Z'
 
@@ -104,17 +157,12 @@ function skyPoints(circle: number, n: number): [number, number][] {
   if (n === 1) return [[50, 30]]
   const base = SKY[circle] ?? SKY[1]
   const pts =
-    n <= base.length
-      ? base.slice(0, n)
-      : Array.from({ length: n }, (_, i): [number, number] => [10 + (i * 80) / (n - 1), 30 + Math.sin(i * 1.7) * 18])
+    n <= base.length ? base.slice(0, n) : Array.from({ length: n }, (_, i): [number, number] => [10 + (i * 80) / (n - 1), 30 + Math.sin(i * 1.7) * 18])
   // вписать фигуру в поле с отступами
   const xs = pts.map((p) => p[0])
   const ys = pts.map((p) => p[1])
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
-  return pts.map(([x, y]) => [
-    x1 > x0 ? 12 + ((x - x0) / (x1 - x0)) * 76 : 50,
-    y1 > y0 ? 10 + ((y - y0) / (y1 - y0)) * 40 : 30,
-  ])
+  return pts.map(([x, y]) => [x1 > x0 ? 12 + ((x - x0) / (x1 - x0)) * 76 : 50, y1 > y0 ? 10 + ((y - y0) / (y1 - y0)) * 40 : 30])
 }
 
 /** Созвездие круга: горящие звёзды — свободные ячейки; клик тратит или возвращает */
@@ -181,17 +229,7 @@ export function Constellation({
               onKeyDown={locked ? undefined : key(spent)}
               style={{ '--twinkle': `${(i * 0.73 + circle * 0.41) % 3}s` } as CSSProperties}
             >
-              <title>
-                {isNew(i)
-                  ? 'Новая ячейка'
-                  : locked
-                    ? spent
-                      ? 'Потрачена'
-                      : 'Свободна'
-                    : spent
-                      ? 'Вернуть ячейку'
-                      : 'Потратить ячейку'}
-              </title>
+              <title>{isNew(i) ? 'Новая ячейка' : locked ? (spent ? 'Потрачена' : 'Свободна') : spent ? 'Вернуть ячейку' : 'Потратить ячейку'}</title>
               <circle className="cw-star-hit" r="9" />
               <circle className="cw-star-ring" r="3.2" />
               <path className="cw-star-flare" d={STAR} />
@@ -250,8 +288,7 @@ export function SpellBook({
   const lookup = useMemo(() => {
     const byId = new Map(catalog.map((s) => [s.id, s]))
     const byName = new Map(catalog.map((s) => [normSpellName(s.spell_name), s]))
-    return (sp: Known): Spell | null =>
-      byId.get((sp.snapshot as { spell_id?: string } | null)?.spell_id ?? '') ?? byName.get(normSpellName(sp.name)) ?? null
+    return (sp: Known): Spell | null => byId.get((sp.snapshot as { spell_id?: string } | null)?.spell_id ?? '') ?? byName.get(normSpellName(sp.name)) ?? null
   }, [catalog])
 
   const slotCircles = Object.entries(sc.spell_slots)
@@ -262,9 +299,7 @@ export function SpellBook({
   // круг дарованного заклинания сервер может не прислать — берём из каталога
   const spells = sc.spells_known.map((sp) => (sp.level >= 0 ? sp : { ...sp, level: lookup(sp)?.spell_level ?? 0 }))
   const byCircle = new Map<number, Known[]>()
-  for (const sp of [...spells].sort(
-    (a, b) => Number(b.prepared) - Number(a.prepared) || a.name.localeCompare(b.name, 'ru'),
-  )) {
+  for (const sp of [...spells].sort((a, b) => Number(b.prepared) - Number(a.prepared) || a.name.localeCompare(b.name, 'ru'))) {
     byCircle.set(sp.level, [...(byCircle.get(sp.level) ?? []), sp])
   }
   const circles = [...new Set([...byCircle.keys(), ...slotCircles.map((s) => s.circle)])].sort((a, b) => a - b)
@@ -343,12 +378,10 @@ export function SpellBook({
     if (play.cast && how !== 'racial') {
       const spell = lookup(sp)
       setOpen(null)
-      void play
-        .cast({ name: spell?.spell_name ?? sp.name, level: sp.level, mechanics: spell?.mechanics }, how)
-        .then(
-          (msg) => roller.note(how === 'free' ? '◈' : how === 'ritual' ? 'Р' : (ROMAN[how] ?? String(how)), msg ?? sp.name),
-          (e: unknown) => roller.note('!', e instanceof Error ? e.message : 'Не получилось сотворить'),
-        )
+      void play.cast({ name: spell?.spell_name ?? sp.name, level: sp.level, mechanics: spell?.mechanics }, how).then(
+        (msg) => roller.note(how === 'free' ? '◈' : how === 'ritual' ? 'Р' : (ROMAN[how] ?? String(how)), msg ?? sp.name),
+        (e: unknown) => roller.note('!', e instanceof Error ? e.message : 'Не получилось сотворить'),
+      )
       return
     }
     if (how === 'free') roller.note('◈', `Заговор: ${sp.name}`)
@@ -364,104 +397,99 @@ export function SpellBook({
   }
 
   const statsEl = (
-            <div className="cw-bstats">
-              <span className="cw-bstat cw-bstat--word">
-                <i>базовая</i>
-                <b>{sc.spellcasting_ability ? ABILITY_LABELS[sc.spellcasting_ability].label : '—'}</b>
-              </span>
-              <span className="cw-bstat">
-                <i>Сл спасброска</i>
-                <b>{sc.spell_save_dc ?? '—'}</b>
-              </span>
-              <button
-                type="button"
-                className="cw-bstat is-roll"
-                onClick={() => void roller.rollD20('Атака заклинанием', sc.spell_attack_bonus ?? 0)}
-                disabled={roller.rolling || sc.spell_attack_bonus == null}
-                title="Бросок атаки заклинанием"
-              >
-                <i>атака</i>
-                <b>
-                  {signed(sc.spell_attack_bonus ?? 0)}
-                  <Dices aria-hidden="true" />
-                </b>
-              </button>
-            </div>
+    <div className="cw-bstats">
+      <span className="cw-bstat cw-bstat--word">
+        <i>базовая</i>
+        <b>{sc.spellcasting_ability ? ABILITY_LABELS[sc.spellcasting_ability].label : '—'}</b>
+      </span>
+      <span className="cw-bstat">
+        <i>Сл спасброска</i>
+        <b>{sc.spell_save_dc ?? '—'}</b>
+      </span>
+      <button
+        type="button"
+        className="cw-bstat is-roll"
+        onClick={() => void roller.rollD20('Атака заклинанием', sc.spell_attack_bonus ?? 0)}
+        disabled={roller.rolling || sc.spell_attack_bonus == null}
+        title="Бросок атаки заклинанием"
+      >
+        <i>атака</i>
+        <b>
+          {signed(sc.spell_attack_bonus ?? 0)}
+          <Dices aria-hidden="true" />
+        </b>
+      </button>
+    </div>
   )
 
   const gridOf = (list: Known[]) => (
-              <div className="cw-book-grid">
-                {list.map((sp) => {
-                  const data = lookup(sp)
-                  const origin = grantedOrigin(sp)
-                  const spent = origin === 'race' && racialUsed.has(sp.name)
-                  return (
-                    // панель быстрых действий открывает то же окно заклинания
-                    <HotbarAction key={sp.name} spec={{ kind: 'spell', ref: sp.name, label: sp.name }} run={() => setOpen(sp)}>
-                    {({ dragProps }) => (
-                    <button
-                      type="button"
-                      {...dragProps}
-                      className={`cw-scard${sp.prepared ? '' : ' is-unprepared'}${origin ? ` is-${origin}` : ''}${spent ? ' is-spent' : ''}${preparing ? ' is-prepping' : ''}${preparing && sp.prepared ? ' is-picked' : ''}`}
-                      aria-pressed={preparing && countsForPrep(sp) ? sp.prepared : undefined}
-                      onClick={() => (preparing ? togglePrepared(sp) : setOpen(sp))}
-                    >
-                      <SpellSchoolMark school={data?.school} className="cw-scard-mark" />
-                      <span className="cw-scard-glyph">
-                        <SchoolGlyph school={data?.school} />
-                      </span>
-                      <span className="cw-scard-body">
-                        <b>{sp.name}</b>
-                        <i>{[data?.casting_time, data?.range].filter(Boolean).join(' · ') || data?.school || ' '}</i>
-                      </span>
-                      <span className="cw-scard-tags">
-                        {data?.concentration && <em title="Концентрация">К</em>}
-                        {data?.ritual && <em title="Ритуал">Р</em>}
-                        {origin && (
-                          <em className="is-origin" title={grantNote(sp) ?? undefined}>
-                            {ORIGIN_TAG[origin]}
-                          </em>
-                        )}
-                        {preparing && countsForPrep(sp) && sp.prepared && <em className="is-on">подготовлено</em>}
-                        {!sp.prepared && <em className="is-off">{prep?.mode === 'book' ? 'в книге' : 'не подготовлено'}</em>}
-                        {spent && <em className="is-off">использовано</em>}
-                      </span>
-                    </button>
-                    )}
-                    </HotbarAction>
-                  )
-                })}
-              </div>
+    <div className="cw-book-grid">
+      {list.map((sp) => {
+        const data = lookup(sp)
+        const origin = grantedOrigin(sp)
+        const spent = origin === 'race' && racialUsed.has(sp.name)
+        return (
+          <button
+            key={sp.name}
+            type="button"
+            className={`cw-scard${sp.prepared ? '' : ' is-unprepared'}${origin ? ` is-${origin}` : ''}${spent ? ' is-spent' : ''}${preparing ? ' is-prepping' : ''}${preparing && sp.prepared ? ' is-picked' : ''}`}
+            aria-pressed={preparing && countsForPrep(sp) ? sp.prepared : undefined}
+            onClick={() => (preparing ? togglePrepared(sp) : setOpen(sp))}
+          >
+            <SpellSchoolMark school={data?.school} className="cw-scard-mark" />
+            <span className="cw-scard-glyph">
+              <SchoolGlyph school={data?.school} />
+            </span>
+            <span className="cw-scard-body">
+              <b>{sp.name}</b>
+              <i>{[data?.casting_time, data?.range].filter(Boolean).join(' · ') || data?.school || ' '}</i>
+            </span>
+            <span className="cw-scard-tags">
+              {data?.concentration && <em title="Концентрация">К</em>}
+              {data?.ritual && <em title="Ритуал">Р</em>}
+              {origin && (
+                <em className="is-origin" title={grantNote(sp) ?? undefined}>
+                  {ORIGIN_TAG[origin]}
+                </em>
+              )}
+              {preparing && countsForPrep(sp) && sp.prepared && <em className="is-on">подготовлено</em>}
+              {!sp.prepared && <em className="is-off">{prep?.mode === 'book' ? 'в книге' : 'не подготовлено'}</em>}
+              {spent && <em className="is-off">использовано</em>}
+            </span>
+          </button>
+        )
+      })}
+    </div>
   )
 
   const modal = open && (
-        <SpellModal
-          sp={open}
-          data={lookup(open)}
-          sc={sc}
-          slotsLeft={left}
-          racialSpent={racialUsed.has(open.name)}
-          slotsLocked={slotsLocked && !play.cast}
-          roller={roller}
-          onCast={(how) => castWith(open, how)}
-          onClose={() => setOpen(null)}
-          prep={
-            prep && countsForPrep(open)
-              ? {
-                  mode: prep.mode,
-                  canPrepare: open.prepared || !full,
-                  onToggle: () => {
-                    prep.onToggle(open.name)
-                    setOpen(null)
-                  },
-                  onRemove: () => {
-                    prep.onRemove(open.name)
-                    setOpen(null)
-                  },
-                }
-              : undefined
-          }
-        />
+    <SpellModal
+      sp={open}
+      data={lookup(open)}
+      sc={sc}
+      slotsLeft={left}
+      racialSpent={racialUsed.has(open.name)}
+      slotsLocked={slotsLocked && !play.cast}
+      roller={roller}
+      onCast={(how) => castWith(open, how)}
+      onClose={() => setOpen(null)}
+      prep={
+        prep && countsForPrep(open)
+          ? {
+              mode: prep.mode,
+              canPrepare: open.prepared || !full,
+              onToggle: () => {
+                prep.onToggle(open.name)
+                setOpen(null)
+              },
+              onRemove: () => {
+                prep.onRemove(open.name)
+                setOpen(null)
+              },
+            }
+          : undefined
+      }
+    />
   )
   const addModal = prep && adding && (
     <AddSpellsModal
@@ -486,7 +514,13 @@ export function SpellBook({
             {circles.map((circle) => {
               const slot = slotCircles.find((x) => x.circle === circle)
               return (
-                <button key={circle} type="button" className={active === circle ? 'is-on' : ''} aria-pressed={active === circle} onClick={() => setCircleTab(circle)}>
+                <button
+                  key={circle}
+                  type="button"
+                  className={active === circle ? 'is-on' : ''}
+                  aria-pressed={active === circle}
+                  onClick={() => setCircleTab(circle)}
+                >
                   <span>{circle === 0 ? '◈' : ROMAN[circle]}</span>
                   <i>{circle === 0 ? 'заговоры' : slot ? `${slot.max - slot.used}/${slot.max}` : (byCircle.get(circle)?.length ?? 0)}</i>
                 </button>
@@ -559,11 +593,7 @@ export function SpellBook({
               ) : null}
               <span className="cw-book-circle-line" aria-hidden="true" />
             </header>
-            {list.length > 0 ? (
-              gridOf(list)
-            ) : (
-              <p className="cw-field-note">Заклинаний этого круга нет.</p>
-            )}
+            {list.length > 0 ? gridOf(list) : <p className="cw-field-note">Заклинаний этого круга нет.</p>}
           </section>
         )
       })}
@@ -667,7 +697,13 @@ function AddSpellsModal({
       {book && (
         <p className="cw-field-note">
           Найденное заклинание (свиток, чужая книга) переписывают в свою книгу: 2 часа и 50 зм за круг.{' '}
-          {prep.canPay ? <>В кошельке — {prep.gold} зм{poor && <b className="cw-prep-poor"> · не хватает золота</b>}.</> : 'Золото за запись спишет мастер.'}
+          {prep.canPay ? (
+            <>
+              В кошельке — {prep.gold} зм{poor && <b className="cw-prep-poor"> · не хватает золота</b>}.
+            </>
+          ) : (
+            'Золото за запись спишет мастер.'
+          )}
         </p>
       )}
       <label className="cw-prep-search">
@@ -739,9 +775,7 @@ function SpellModal({
   // первая формула урона/лечения в описании — «3к10», «1к4 + 4»
   const dmg = /(\d+)\s*к\s*(\d+)(?:\s*([+\-−])\s*(\d+))?/i.exec(data?.description ?? '')
   const formula = dmg ? `${dmg[1]}к${dmg[2]}${dmg[3] ? `${dmg[3]}${dmg[4]}` : ''}` : null
-  const comps = [data?.components?.verbal && 'В', data?.components?.somatic && 'С', data?.components?.material && 'М']
-    .filter(Boolean)
-    .join(', ')
+  const comps = [data?.components?.verbal && 'В', data?.components?.somatic && 'С', data?.components?.material && 'М'].filter(Boolean).join(', ')
   // ячейки этого круга и выше — сотворить можно и усиленным
   const options = Object.entries(sc.spell_slots)
     .map(([c, s]) => ({ circle: Number(c), max: s.max, left: slotsLeft(Number(c)) }))
@@ -752,7 +786,13 @@ function SpellModal({
   let cast: ReactNode
   if (!sp.prepared) {
     cast = prep ? (
-      <button type="button" className="cs-btn cw-next" onClick={prep.onToggle} disabled={!prep.canPrepare} title={prep.canPrepare ? undefined : 'Подготовлено максимум — сначала отложите другое'}>
+      <button
+        type="button"
+        className="cs-btn cw-next"
+        onClick={prep.onToggle}
+        disabled={!prep.canPrepare}
+        title={prep.canPrepare ? undefined : 'Подготовлено максимум — сначала отложите другое'}
+      >
         <ListChecks aria-hidden="true" /> Подготовить
       </button>
     ) : (
@@ -783,28 +823,27 @@ function SpellModal({
   } else {
     cast = (
       <span className="cw-cast-opts">
-        {slotsLocked && (
-          <span className="cw-field-note">Ячейки тратятся действиями способностей на листе; вернуть их — отдыхом.</span>
-        )}
+        {slotsLocked && <span className="cw-field-note">Ячейки тратятся действиями способностей на листе; вернуть их — отдыхом.</span>}
         {!slotsLocked && options.length === 0 && <span className="cw-field-note">Нет ячеек подходящего круга.</span>}
-        {!slotsLocked && options.map((o) => (
-          <button
-            key={o.circle}
-            type="button"
-            className={`cw-cast-opt${o.circle === firstFree ? ' is-main' : ''}`}
-            onClick={() => onCast(o.circle)}
-            disabled={o.left === 0}
-            title={o.circle > sp.level ? 'Усиленное — ячейкой выше' : 'Сотворить'}
-          >
-            <span className="cw-cast-opt-num">{ROMAN[o.circle]}</span>
-            <span>
-              <b>{o.circle > sp.level ? 'Усилить' : 'Сотворить'}</b>
-              <i>
-                {o.circle} круг · {o.left}/{o.max}
-              </i>
-            </span>
-          </button>
-        ))}
+        {!slotsLocked &&
+          options.map((o) => (
+            <button
+              key={o.circle}
+              type="button"
+              className={`cw-cast-opt${o.circle === firstFree ? ' is-main' : ''}`}
+              onClick={() => onCast(o.circle)}
+              disabled={o.left === 0}
+              title={o.circle > sp.level ? 'Усиленное — ячейкой выше' : 'Сотворить'}
+            >
+              <span className="cw-cast-opt-num">{ROMAN[o.circle]}</span>
+              <span>
+                <b>{o.circle > sp.level ? 'Усилить' : 'Сотворить'}</b>
+                <i>
+                  {o.circle} круг · {o.left}/{o.max}
+                </i>
+              </span>
+            </button>
+          ))}
         {data?.ritual && (
           <button type="button" className="cw-cast-opt" onClick={() => onCast('ritual')} title="Без ячейки, на 10 минут дольше">
             <span className="cw-cast-opt-num">Р</span>
@@ -821,7 +860,11 @@ function SpellModal({
   return (
     <SheetModal
       title={sp.name}
-      kicker={[sp.level === 0 ? 'заговор' : `${sp.level} круг`, data?.school, origin === 'race' ? 'расовая магия' : origin === 'subclass' ? 'от подкласса' : origin === 'engine' ? grantNote(sp) ?? 'дарованное' : null]
+      kicker={[
+        sp.level === 0 ? 'заговор' : `${sp.level} круг`,
+        data?.school,
+        origin === 'race' ? 'расовая магия' : origin === 'subclass' ? 'от подкласса' : origin === 'engine' ? (grantNote(sp) ?? 'дарованное') : null,
+      ]
         .filter(Boolean)
         .join(' · ')}
       tone="magic"

@@ -1,17 +1,15 @@
 /**
- * Удобства стола одним узлом (p3/ux): панель быстрых действий, сцена для всех,
- * действия палитры Ctrl+K, статьи для чтения и листы героев в отдельных окнах.
+ * Удобства стола одним узлом: действия палитры Ctrl+K, статьи для чтения,
+ * листы героев в отдельных окнах и свежие сообщения ленты у игрока.
  */
 import { useEffect } from 'react'
-import { useAppShell } from '../../shell'
-import { Hotbar } from '../../hotbar/Hotbar'
 import { PopOutWindow, PopoutNotice } from '../../popout/PopOutWindow'
 import { closeAllPopouts, usePopouts } from '../../popout/store'
 import { ArticlePopouts, ArticleReader } from '../article/ArticleView'
 import { RoomCommands } from '../palette/RoomCommands'
 import { RoomHero } from '../RoomCharacter'
 import { useRoom } from '../RoomProvider'
-import { TheatreOverlay } from '../theatre/TheatreOverlay'
+import { FeedToasts } from '../table/FeedToasts'
 
 /** Листы героев в отдельных окнах: живут, пока открыта комната, а не только лист */
 function SheetPopouts() {
@@ -32,14 +30,12 @@ function SheetPopouts() {
 
 export function RoomUx() {
   const { isDm } = useRoom()
-  const { app } = useAppShell()
   // ушли из комнаты — окна закрываются
   useEffect(() => () => closeAllPopouts(), [])
   return (
     <>
       <RoomCommands />
-      {!app && <Hotbar />}
-      <TheatreOverlay />
+      {!isDm && <FeedToasts />}
       <SheetPopouts />
       {/* у мастера статьи живут в ширме, рядом с его кодексом */}
       {!isDm && <ArticlePopouts />}

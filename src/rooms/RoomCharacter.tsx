@@ -17,9 +17,6 @@ import { useOriginalAvatar } from './table/parts'
 import { RoomLog } from './RoomLog'
 import type { InventoryItemInstance } from '../types/character'
 import { useAppShell } from '../shell'
-import { HotbarSourceContext } from '../hotbar/source'
-import { pendingSlot, subscribePending } from '../hotbar/registry'
-import { tabFor, type HotbarSlot } from '../hotbar/model'
 import { PopOutButton } from '../popout/PopOutWindow'
 import { closePopout, popoutKey, usePopout } from '../popout/store'
 
@@ -61,16 +58,6 @@ export function RoomHero({ characterId, inWindow = false }: { characterId: strin
   const [tab, setTab] = useState<SheetTab>('main')
   const popped = usePopout('sheet', characterId)
   const name = data?.characters.find((c) => c.id === characterId)?.name ?? 'Лист героя'
-  // панель быстрых действий ждёт кнопку из другой вкладки листа — открыть её
-  useEffect(() => {
-    const follow = (slot: HotbarSlot | null) => {
-      const want = slot && slot.character_id === characterId ? tabFor(slot.kind, app) : null
-      if (want) setTab(want)
-    }
-    follow(pendingSlot())
-    return subscribePending(follow)
-  }, [characterId, app])
-  const hotbarSource = useMemo(() => ({ characterId }), [characterId])
   const copyAvatar = data?.characters.find((c) => c.id === characterId)?.avatar_url
   const original = useOriginalAvatar(roomId, characterId, copyAvatar)
   // карточка обновляется раньше листа: пока лист не перечитан, картинка берётся из неё
@@ -109,7 +96,7 @@ export function RoomHero({ characterId, inWindow = false }: { characterId: strin
     )
   }
   return (
-    <HotbarSourceContext.Provider value={hotbarSource}>
+    <>
       {!inWindow && !app && (
         <PopOutButton
           kind="sheet"
@@ -118,14 +105,17 @@ export function RoomHero({ characterId, inWindow = false }: { characterId: strin
           className="po-btn po-fab"
           onOpened={() => navigate(`/rooms/${roomId}`)}
           onReturn={() => navigate(`/rooms/${roomId}?hero=${characterId}`)}
-          dragSlot={{ kind: 'sheet', ref: characterId, label: name }}
         />
       )}
       <LiveCharacter key={characterId} characterRef={roomCharacterRef(roomId, characterId)} tab={tab} onTab={setTab} room={room} />
-      {dropError && <p className="auth-error rm-float-error" role="alert">{dropError}</p>}
+      {dropError && (
+        <p className="auth-error rm-float-error" role="alert">
+          {dropError}
+        </p>
+      )}
       {transfer && <TransferItemDialog characterId={characterId} item={transfer} onClose={() => setTransfer(null)} />}
       {coins && <CoinsHost characterId={characterId} onClose={() => setCoins(false)} />}
-    </HotbarSourceContext.Provider>
+    </>
   )
 }
 

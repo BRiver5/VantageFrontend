@@ -6,7 +6,6 @@ import type { SheetRoller } from '../sheetPlay'
 import { attackTags, d20Cards, tagBonus, tagCards, type RollContext } from '../rollBonuses'
 import { type SheetAttack, parseDamage, signed } from './rules'
 import { Card, DieButton, WeaponArt } from './parts'
-import { useHotbarAction } from '../../hotbar/source'
 
 /** Строка оружия: бросок атаки, урона и двуручного хвата */
 export function AttackRow({
@@ -45,23 +44,15 @@ export function AttackRow({
       bonuses: [...d20Cards(sheet, ctx, a.attack_bonus), ...tagCards(sheet, 'attackBonus', tags)],
     })
   // панель быстрых действий нажимает ту же кнопку атаки
-  const { dragProps } = useHotbarAction({ kind: 'attack', ref: a.name, label: a.name, icon: a.image }, () => !rolling && rollHit())
   return (
-    <div className={`cw-wpn${crit ? ' is-crit' : ''}`} {...dragProps}>
+    <div className={`cw-wpn${crit ? ' is-crit' : ''}`}>
       <WeaponArt src={a.image} icon={a.type === 'ranged' ? Crosshair : a.key === 'unarmed' ? Hand : Swords} />
       <span className="cw-wpn-body">
         <b>{a.name}</b>
         <i title={props}>{props}</i>
       </span>
       <span className="cw-wpn-dice">
-        <DieButton
-          sides={20}
-          value={signed(hit)}
-          label="атака"
-          onClick={rollHit}
-          disabled={rolling}
-          title="Бросок атаки: к20 + бонус"
-        />
+        <DieButton sides={20} value={signed(hit)} label="атака" onClick={rollHit} disabled={rolling} title="Бросок атаки: к20 + бонус" />
         {a.damage && (
           <DieButton
             sides={dmg?.sides ?? 0}
@@ -90,37 +81,22 @@ export function AttackRow({
 }
 
 /** Строка «Атака заклинанием» — только у заклинателя с бонусом атаки */
-export function SpellAttackRow({
-  spell,
-  rollD20,
-  rolling,
-}: {
-  spell: SheetView['spellcasting']
-  rollD20: SheetRoller['rollD20']
-  rolling: boolean
-}) {
+export function SpellAttackRow({ spell, rollD20, rolling }: { spell: SheetView['spellcasting']; rollD20: SheetRoller['rollD20']; rolling: boolean }) {
   const roll = () =>
     void rollD20('Атака заклинанием', spell.spell_attack_bonus!, 'spell', {
       kind: 'spell',
       ability: spell.spellcasting_ability ?? undefined,
       tags: ['spell'],
     })
-  const { dragProps } = useHotbarAction({ kind: 'attack', ref: 'Атака заклинанием', label: 'Атака заклинанием' }, () => !rolling && roll())
   return (
-    <div className="cw-wpn cw-wpn--spell" {...dragProps}>
+    <div className="cw-wpn cw-wpn--spell">
       <WeaponArt src={null} icon={Sparkles} />
       <span className="cw-wpn-body">
         <b>Атака заклинанием</b>
         <i>Сл спасброска {spell.spell_save_dc}</i>
       </span>
       <span className="cw-wpn-dice">
-        <DieButton
-          sides={20}
-          value={signed(spell.spell_attack_bonus!)}
-          label="атака"
-          onClick={roll}
-          disabled={rolling}
-        />
+        <DieButton sides={20} value={signed(spell.spell_attack_bonus!)} label="атака" onClick={roll} disabled={rolling} />
       </span>
     </div>
   )

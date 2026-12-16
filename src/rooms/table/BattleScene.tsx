@@ -6,12 +6,24 @@
  *
  * Кости бросает сервер; экран меняют только события.
  */
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useRef, useState, type CSSProperties } from 'react'
 import { ChevronLeft, ChevronRight, Dices, Flag, Hourglass, Plus, Swords, Undo2, UserRound, Wand2, X, Zap } from 'lucide-react'
 import { playForcedRoll, type ForcedDie } from '../../dice/diceControl'
 import type { CombatActionResult, CombatantView, ConcentrationCheck, ConcentrationSave, SaveEndsResult } from '../../types/rooms'
 import { useRoom, useRoomEvents } from '../RoomProvider'
-import { beginCombat, concentrationSave, delayTurn, endCombat, nextTurn, patchCombatant, prevTurn as stepBack, revertCombatAction, rollInitiative, setInitiative, spendLegendary } from '../roomsApi'
+import {
+  beginCombat,
+  concentrationSave,
+  delayTurn,
+  endCombat,
+  nextTurn,
+  patchCombatant,
+  prevTurn as stepBack,
+  revertCombatAction,
+  rollInitiative,
+  setInitiative,
+  spendLegendary,
+} from '../roomsApi'
 import { type ChanceMap, type MapAimSpec } from './SpellCast'
 import { MapField } from '../../maps/MapField'
 import { targetCombatants, targetStore } from '../../maps/hud/targets'
@@ -26,7 +38,6 @@ import { TurnStrip } from './battle/TurnStrip'
 import { SlotSky } from './battle/SlotSky'
 import { ActionTray } from './battle/ActionTray'
 import { AddUnits } from './battle/AddUnits'
-import { PRIORITY, registerOpener, type Opener } from '../../hotbar/registry'
 
 /* ---------- сцена ---------- */
 
@@ -118,7 +129,11 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
       setConcChecks((list) => list.filter((x) => x.combatant_id !== p.combatant_id))
       if (!fresh) return
       const show = () =>
-        showFloat(p.combatant_id, [{ id: `conc-${msg.seq}`, text: p.success ? 'Концентрация удержана' : 'Концентрация потеряна', tone: p.success ? 'save' : 'miss', delay: 0 }], p.success ? '' : 'hit')
+        showFloat(
+          p.combatant_id,
+          [{ id: `conc-${msg.seq}`, text: p.success ? 'Концентрация удержана' : 'Концентрация потеряна', tone: p.success ? 'save' : 'miss', delay: 0 }],
+          p.success ? '' : 'hit',
+        )
       const dice = diceOf(p.roll)
       actionQueue.current = actionQueue.current
         .then(() => (document.visibilityState === 'visible' && dice.length ? playForcedRoll({ dice }).then(show, show) : show()))
@@ -127,7 +142,12 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
     }
     if (msg.type === 'combat.save_ends') {
       const p = msg.payload as SaveEndsResult
-      if (fresh) showFloat(p.combatant_id, [{ id: `se-${msg.seq}`, text: p.success ? `Стряхивает: ${p.effect}` : `Всё ещё: ${p.effect}`, tone: p.success ? 'save' : 'fx', delay: 0 }], '')
+      if (fresh)
+        showFloat(
+          p.combatant_id,
+          [{ id: `se-${msg.seq}`, text: p.success ? `Стряхивает: ${p.effect}` : `Всё ещё: ${p.effect}`, tone: p.success ? 'save' : 'fx', delay: 0 }],
+          '',
+        )
       return
     }
     if (msg.type !== 'combat.action') return
@@ -150,19 +170,17 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
   const myUnitId = combat?.combatants.find((c) => c.kind === 'character' && c.ref_id === mine)?.id
   // призванные игроком существа: ими он действует в их ход
   const meUser = data?.me.user_id
-  const ruled = (c: CombatantView) => !!meUser && (c.controller_id === meUser || (!!c.creature && 'controller_id' in c.creature && c.creature.controller_id === meUser))
+  const ruled = (c: CombatantView) =>
+    !!meUser && (c.controller_id === meUser || (!!c.creature && 'controller_id' in c.creature && c.creature.controller_id === meUser))
 
   // чей лист нужен панели: у игрока — свой герой, у мастера — тот, чей ход
-  const kitUnit = combat ? (isDm ? (combat.combatants.find((c) => c.id === current) ?? combat.combatants.find((c) => !c.defeated)) : combat.combatants.find((c) => c.id === myUnitId)) : undefined
+  const kitUnit = combat
+    ? isDm
+      ? (combat.combatants.find((c) => c.id === current) ?? combat.combatants.find((c) => !c.defeated))
+      : combat.combatants.find((c) => c.id === myUnitId)
+    : undefined
   const kit = useHeroKit(roomId, kitUnit?.card?.id, kitUnit?.card?.level ?? 1)
-  // панель быстрых действий: атака и заклинание героя открывают лоток боя, приём выбирает он сам
-  const hotbarOpen = useRef<Opener>(() => false)
-  useEffect(() => registerOpener((s) => hotbarOpen.current(s), PRIORITY.tray), [])
-
-  if (!data || !combat || combat.status === 'ended') {
-    hotbarOpen.current = () => false
-    return null
-  }
+  if (!data || !combat || combat.status === 'ended') return null
 
   const units = combat.combatants.map((c) => (held[c.id] ? { ...c, ...held[c.id] } : c))
   const byId = new Map(units.map((c) => [c.id, c]))
@@ -206,14 +224,7 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
     if (marked.length) setTargets((t) => (t.length ? t : marked))
     setCmd(next)
   }
-  hotbarOpen.current = (s) => {
-    if (setup || closed || !trayActor?.card || s.character_id !== trayActor.card.id) return false
-    const want: Cmd | null = s.kind === 'attack' ? 'attack' : s.kind === 'spell' ? 'spell' : null
-    // лоток уже открыт, а приёма с таким именем в нём нет — пусть откроется лист
-    if (!want || cmd === want) return false
-    openCmd(want)
-    return true
-  }
+
   const onFigure = (c: CombatantView, origin: Origin) => {
     if (targeting) {
       if (c.defeated) return
@@ -299,16 +310,32 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
         {setup ? (
           <>
             {myUnit && myUnit.initiative == null && (
-              <button type="button" className="bt-cmd is-main" disabled={busy || closed} onClick={() => void run(() => rollInitiative(roomId, combat.id, { combatant_ids: [myUnit.id] }))}>
+              <button
+                type="button"
+                className="bt-cmd is-main"
+                disabled={busy || closed}
+                onClick={() => void run(() => rollInitiative(roomId, combat.id, { combatant_ids: [myUnit.id] }))}
+              >
                 <Dices aria-hidden="true" /> <span>Инициатива</span>
               </button>
             )}
             {isDm && (
               <>
-                <button type="button" className={`bt-group${groupInit ? ' is-on' : ''}`} onClick={() => setGroupInit((v) => !v)} aria-pressed={groupInit} title="Одинаковые существа бросают инициативу один раз">
+                <button
+                  type="button"
+                  className={`bt-group${groupInit ? ' is-on' : ''}`}
+                  onClick={() => setGroupInit((v) => !v)}
+                  aria-pressed={groupInit}
+                  title="Одинаковые существа бросают инициативу один раз"
+                >
                   группами
                 </button>
-                <button type="button" className="bt-cmd" disabled={busy || closed} onClick={() => void run(() => rollInitiative(roomId, combat.id, groupInit ? { group: true } : {}))}>
+                <button
+                  type="button"
+                  className="bt-cmd"
+                  disabled={busy || closed}
+                  onClick={() => void run(() => rollInitiative(roomId, combat.id, groupInit ? { group: true } : {}))}
+                >
                   <Dices aria-hidden="true" /> <span>Бросить за всех</span>
                 </button>
                 <button type="button" className="bt-cmd is-main" disabled={busy || closed} onClick={() => void run(() => beginCombat(roomId, combat.id))}>
@@ -320,21 +347,48 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
         ) : (
           actor && (
             <>
-              <button type="button" className={`bt-cmd${cmd === 'attack' ? ' is-on' : ''}`} disabled={closed} onClick={() => (cmd === 'attack' ? closeTray() : openCmd('attack'))}>
+              <button
+                type="button"
+                className={`bt-cmd${cmd === 'attack' ? ' is-on' : ''}`}
+                disabled={closed}
+                onClick={() => (cmd === 'attack' ? closeTray() : openCmd('attack'))}
+              >
                 <Swords aria-hidden="true" /> <span>{isDm || myTurn ? 'Атака' : 'Реакция'}</span>
               </button>
-              <button type="button" className={`bt-cmd${cmd === 'spell' ? ' is-on' : ''}`} disabled={closed} onClick={() => (cmd === 'spell' ? closeTray() : openCmd('spell'))}>
+              <button
+                type="button"
+                className={`bt-cmd${cmd === 'spell' ? ' is-on' : ''}`}
+                disabled={closed}
+                onClick={() => (cmd === 'spell' ? closeTray() : openCmd('spell'))}
+              >
                 <Wand2 aria-hidden="true" /> <span>Магия</span>
               </button>
-              <button type="button" className={`bt-cmd${cmd === 'other' ? ' is-on' : ''}`} disabled={closed} onClick={() => (cmd === 'other' ? closeTray() : openCmd('other'))}>
+              <button
+                type="button"
+                className={`bt-cmd${cmd === 'other' ? ' is-on' : ''}`}
+                disabled={closed}
+                onClick={() => (cmd === 'other' ? closeTray() : openCmd('other'))}
+              >
                 <Zap aria-hidden="true" /> <span>Другое</span>
               </button>
               {(isDm || myTurn) && (
                 <span className="bt-endturn">
-                  <button type="button" className="bt-cmd is-main" disabled={busy || closed} onClick={() => void run(() => nextTurn(roomId, combat.id).then(closeTray))}>
+                  <button
+                    type="button"
+                    className="bt-cmd is-main"
+                    disabled={busy || closed}
+                    onClick={() => void run(() => nextTurn(roomId, combat.id).then(closeTray))}
+                  >
                     <ChevronRight aria-hidden="true" /> <span>{myTurn ? 'Конец хода' : 'Следующий'}</span>
                   </button>
-                  <button type="button" className="tb-round bt-delay" disabled={busy || closed || !current} onClick={() => void run(() => delayTurn(roomId, combat.id).then(closeTray))} title="Отложить ход: в конец очереди" aria-label="Отложить ход">
+                  <button
+                    type="button"
+                    className="tb-round bt-delay"
+                    disabled={busy || closed || !current}
+                    onClick={() => void run(() => delayTurn(roomId, combat.id).then(closeTray))}
+                    title="Отложить ход: в конец очереди"
+                    aria-label="Отложить ход"
+                  >
                     <Hourglass aria-hidden="true" />
                   </button>
                 </span>
@@ -347,20 +401,48 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
       {/* служебное мастера */}
       {isDm && (
         <div className="bt-dmtools">
-          <button type="button" className="tb-round" onClick={() => setAdding((v) => !v)} aria-label="Добавить участников" title="Добавить участников" aria-expanded={adding}>
+          <button
+            type="button"
+            className="tb-round"
+            onClick={() => setAdding((v) => !v)}
+            aria-label="Добавить участников"
+            title="Добавить участников"
+            aria-expanded={adding}
+          >
             <Plus aria-hidden="true" />
           </button>
           {!setup && (
-            <button type="button" className="tb-round" disabled={busy || closed} onClick={() => void run(() => stepBack(roomId, combat.id).then(closeTray))} aria-label="Вернуть ход назад" title="Вернуть ход назад">
+            <button
+              type="button"
+              className="tb-round"
+              disabled={busy || closed}
+              onClick={() => void run(() => stepBack(roomId, combat.id).then(closeTray))}
+              aria-label="Вернуть ход назад"
+              title="Вернуть ход назад"
+            >
               <ChevronLeft aria-hidden="true" />
             </button>
           )}
           {lastAction && !setup && (
-            <button type="button" className="tb-round" disabled={busy || closed} onClick={() => void run(() => revertCombatAction(roomId, combat.id, lastAction).then(() => setLastAction(null)))} aria-label="Отменить последнее действие" title="Отменить последнее действие">
+            <button
+              type="button"
+              className="tb-round"
+              disabled={busy || closed}
+              onClick={() => void run(() => revertCombatAction(roomId, combat.id, lastAction).then(() => setLastAction(null)))}
+              aria-label="Отменить последнее действие"
+              title="Отменить последнее действие"
+            >
               <Undo2 aria-hidden="true" />
             </button>
           )}
-          <button type="button" className="tb-round is-danger" disabled={busy || closed} onClick={() => confirm('Закончить бой?') && void run(() => endCombat(roomId, combat.id))} aria-label="Закончить бой" title="Закончить бой">
+          <button
+            type="button"
+            className="tb-round is-danger"
+            disabled={busy || closed}
+            onClick={() => confirm('Закончить бой?') && void run(() => endCombat(roomId, combat.id))}
+            aria-label="Закончить бой"
+            title="Закончить бой"
+          >
             <Flag aria-hidden="true" />
           </button>
         </div>
@@ -375,10 +457,20 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
                 <span>
                   <b>{unit ? nameOf(unit) : 'Герой'}</b> получил {x.damage} урона: спасбросок концентрации, Сл {x.dc}
                 </span>
-                <button type="button" className="tb-goldbtn" disabled={busy} onClick={() => void run(() => concentrationSave(roomId, combat.id, x.combatant_id))}>
+                <button
+                  type="button"
+                  className="tb-goldbtn"
+                  disabled={busy}
+                  onClick={() => void run(() => concentrationSave(roomId, combat.id, x.combatant_id))}
+                >
                   <Dices aria-hidden="true" /> Бросить
                 </button>
-                <button type="button" className="tb-card-x" onClick={() => setConcChecks((l) => l.filter((y) => y.combatant_id !== x.combatant_id))} aria-label="Скрыть">
+                <button
+                  type="button"
+                  className="tb-card-x"
+                  onClick={() => setConcChecks((l) => l.filter((y) => y.combatant_id !== x.combatant_id))}
+                  aria-label="Скрыть"
+                >
                   <X aria-hidden="true" />
                 </button>
               </div>
@@ -387,7 +479,11 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
         </div>
       )}
 
-      {!isDm && !myUnit && <p className="bt-note"><UserRound aria-hidden="true" /> Вашего героя нет в этом бою</p>}
+      {!isDm && !myUnit && (
+        <p className="bt-note">
+          <UserRound aria-hidden="true" /> Вашего героя нет в этом бою
+        </p>
+      )}
 
       {error && (
         <p className="tb-claimerr" role="alert">
@@ -421,4 +517,3 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
     </div>
   )
 }
-

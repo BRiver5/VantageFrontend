@@ -30,7 +30,7 @@
   justify-content: center;
   gap: calc(var(--t) * 16);
 }
-.tb-scene.is-dm .tb-field { inset: calc(var(--t) * 74) 19% calc(var(--t) * 96); }
+.tb-scene.is-dm .tb-field { inset: calc(var(--t) * 74) 19% calc(var(--t) * 24); }
 .tb-tokens, .tb-loots { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--t) * 10) calc(var(--t) * 18); }
 .tb-carved {
   margin: 0;

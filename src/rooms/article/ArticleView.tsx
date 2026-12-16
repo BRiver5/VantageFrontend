@@ -11,7 +11,6 @@ import { parsePage } from '../kb/mdparse'
 import { PopOutButton, PopOutWindow } from '../../popout/PopOutWindow'
 import { emitRoomCommand, useRoomCommand } from '../commands'
 import { usePopouts } from '../../popout/store'
-import { writeSlotDrag } from '../../hotbar/source'
 
 export interface ArticleNote {
   id: string
@@ -38,11 +37,7 @@ export function ArticleView({ noteId, notes, actions }: { noteId: string; notes:
             <ChevronLeft aria-hidden="true" />
           </button>
         )}
-        {/* заголовок можно перетащить на панель быстрых действий */}
-        <h2 draggable onDragStart={(e) => writeSlotDrag(e.dataTransfer, { kind: 'article', ref: note.id, label: note.title || 'Статья' })} title="Перетащите на панель быстрых действий">
-          {meta.icon ? `${meta.icon} ` : ''}
-          {note.title || 'Без названия'}
-        </h2>
+        <h2>{note.title || 'Без названия'}</h2>
         {note.folder && <i>{note.folder}</i>}
         {actions}
       </header>
@@ -68,10 +63,7 @@ export function ArticleView({ noteId, notes, actions }: { noteId: string; notes:
 function useArticleNotes(dmNotes?: ArticleNote[] | null): ArticleNote[] {
   const { data } = useRoom()
   const shared = data?.sharedNotes
-  return useMemo(
-    () => dmNotes ?? (shared ?? []).filter((n): n is typeof n & { body: string } => typeof n.body === 'string'),
-    [dmNotes, shared],
-  )
+  return useMemo(() => dmNotes ?? (shared ?? []).filter((n): n is typeof n & { body: string } => typeof n.body === 'string'), [dmNotes, shared])
 }
 
 /**

@@ -15,9 +15,6 @@ import { Img } from '../../../media'
 import { errText, nameOf } from './combatMath'
 import { ABILITIES, CUSTOM_TAG, type Cmd, type HeroKit, ROMAN, type SlotPick, slotFor } from './heroKit'
 import { AimBlock } from './AimBlock'
-import { HotbarAction } from '../../../hotbar/HotbarAction'
-import { PRIORITY } from '../../../hotbar/registry'
-import type { HotbarSpec } from '../../../hotbar/source'
 
 function PresetArt({ p }: { p: Preset }) {
   const [broken, setBroken] = useState(false)
@@ -111,7 +108,9 @@ export function ActionTray({
       const c = actor.creature
       // у призванного игроку статблок открыт: действия есть и в его виде
       const acts = c ? (isFullCreature(c) ? c.snapshot.actions : c.actions) : null
-      const own = (acts ?? []).map((a) => presetFromText(String(a.name ?? a.title ?? 'Действие'), String(a.description ?? a.text ?? ''), dict)).filter((p): p is Preset => !!p)
+      const own = (acts ?? [])
+        .map((a) => presetFromText(String(a.name ?? a.title ?? 'Действие'), String(a.description ?? a.text ?? ''), dict))
+        .filter((p): p is Preset => !!p)
       return [...own, ...beastOwn]
     }
     if (cmd === 'spell' && hero && doc) {
@@ -130,10 +129,6 @@ export function ActionTray({
   const allies = alive.filter((c) => c.side === me.side && c.id !== me.id).map((c) => c.id)
   const foes = alive.filter((c) => c.side !== me.side).map((c) => c.id)
   const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x))
-
-  // панель быстрых действий: тот же выбор приёма, что и клик по нему
-  const hotSpec = (p: Preset): HotbarSpec | null =>
-    actor.card ? { kind: p.look === 'spell' ? 'spell' : 'attack', ref: p.look === 'spell' ? (p.spellName ?? p.name) : p.name, label: p.spellName ?? p.name, icon: p.image ?? null } : null
 
   const applyPreset = (p: Preset) => {
     setPicked(p.key)
@@ -184,12 +179,28 @@ export function ActionTray({
     const typeLabel = dict?.damage_types.find((t) => t.value === type)?.label ?? type
     try {
       if (hero && actor.card && doc) {
-        const entry: AttackEntry = { name, type: 'melee', attack_bonus: Number(bonus) || 0, damage: normDice(dice), damage_type: typeLabel, range: '', properties: [CUSTOM_TAG] }
+        const entry: AttackEntry = {
+          name,
+          type: 'melee',
+          attack_bonus: Number(bonus) || 0,
+          damage: normDice(dice),
+          damage_type: typeLabel,
+          range: '',
+          properties: [CUSTOM_TAG],
+        }
         const next = [...(doc.attacks ?? []).filter((a) => a.name !== name), entry]
         await patchRoomCharacter(roomId, actor.card.id, { attacks: next })
         kit.setDoc({ ...doc, attacks: next })
       } else if (actor.creature) {
-        const entry: Preset = { key: `own-${name}`, name, bonus: bonus.trim() === '' ? null : Number(bonus), dice: normDice(dice), type, look: 'beast', custom: true }
+        const entry: Preset = {
+          key: `own-${name}`,
+          name,
+          bonus: bonus.trim() === '' ? null : Number(bonus),
+          dice: normDice(dice),
+          type,
+          look: 'beast',
+          custom: true,
+        }
         const next = [...beastOwn.filter((p) => p.name !== name), entry]
         setBeastOwn(next)
         saveBeastPresets(actor.creature.id, next)
@@ -268,16 +279,34 @@ export function ActionTray({
   }
   const manualAttack = bonus.trim() !== '' ? targets.map((id) => ({ id, name: unitName(id) })) : []
   const manualFaces = facesFor([dice, heal])
-  const canSave = cmd === 'attack' && !!label.trim() && (!!dice.trim() || bonus.trim() !== '') && !presets.some((p) => p.name === label.trim() && !p.custom && p.dice === normDice(dice) && String(p.bonus ?? '') === bonus)
+  const canSave =
+    cmd === 'attack' &&
+    !!label.trim() &&
+    (!!dice.trim() || bonus.trim() !== '') &&
+    !presets.some((p) => p.name === label.trim() && !p.custom && p.dice === normDice(dice) && String(p.bonus ?? '') === bonus)
   const slotText = slot ? `${slot.pool === 'pact' ? 'договор, ' : ''}${slot.level} круг` : 'без ячейки'
-  const aimBlock = <AimBlock cmd={cmd} hasSky={hasSky} slot={slot} slotText={slotText} onSlot={onSlot} me={me} targets={targets} allies={allies} foes={foes} same={same} onTargets={onTargets} needsTarget={needsTarget} mapArea={mapArea} />
+  const aimBlock = (
+    <AimBlock
+      cmd={cmd}
+      hasSky={hasSky}
+      slot={slot}
+      slotText={slotText}
+      onSlot={onSlot}
+      me={me}
+      targets={targets}
+      allies={allies}
+      foes={foes}
+      same={same}
+      onTargets={onTargets}
+      needsTarget={needsTarget}
+      mapArea={mapArea}
+    />
+  )
   const presetList = presets.length > 0 && (
     <ul className={`bt-presets${cmd === 'spell' ? ' is-spells' : ''}${castPick ? ' is-compact' : ''}`}>
       {presets.map((p) => (
         <li key={p.key}>
-          <HotbarAction spec={hotSpec(p)} run={() => applyPreset(p)} priority={PRIORITY.tray} characterId={actor.card?.id}>
-            {({ dragProps }) => (
-            <button type="button" {...dragProps} className={picked === p.key ? 'is-on' : ''} onClick={() => applyPreset(p)}>
+          <button type="button" className={picked === p.key ? 'is-on' : ''} onClick={() => applyPreset(p)}>
             <span className="bt-preset-art">
               <PresetArt p={p} />
             </span>
@@ -287,8 +316,6 @@ export function ActionTray({
               {p.mech ? '' : `${p.bonus != null ? `${p.bonus >= 0 ? '+' : ''}${p.bonus} ` : ''}${p.dice || (p.heal ? `♥ ${p.heal}` : '')}`}
             </i>
           </button>
-            )}
-          </HotbarAction>
         </li>
       ))}
     </ul>
@@ -333,9 +360,7 @@ export function ActionTray({
           <ul className={`bt-presets${cmd === 'spell' ? ' is-spells' : ''}`}>
             {presets.map((p) => (
               <li key={p.key}>
-                <HotbarAction spec={hotSpec(p)} run={() => applyPreset(p)} priority={PRIORITY.tray} characterId={actor.card?.id}>
-            {({ dragProps }) => (
-            <button type="button" {...dragProps} className={picked === p.key ? 'is-on' : ''} onClick={() => applyPreset(p)}>
+                <button type="button" className={picked === p.key ? 'is-on' : ''} onClick={() => applyPreset(p)}>
                   <span className="bt-preset-art">
                     <PresetArt p={p} />
                   </span>
@@ -346,10 +371,15 @@ export function ActionTray({
                     {p.dice || (p.heal ? `♥ ${p.heal}` : '')}
                   </i>
                 </button>
-            )}
-          </HotbarAction>
                 {p.custom && (
-                  <button type="button" className="bt-preset-x" disabled={saving} onClick={() => void dropOwn(p)} aria-label={`Убрать приём: ${p.name}`} title="Убрать приём">
+                  <button
+                    type="button"
+                    className="bt-preset-x"
+                    disabled={saving}
+                    onClick={() => void dropOwn(p)}
+                    aria-label={`Убрать приём: ${p.name}`}
+                    title="Убрать приём"
+                  >
                     <X aria-hidden="true" />
                   </button>
                 )}
@@ -359,9 +389,21 @@ export function ActionTray({
         )}
         {cmd === 'spell' && hero && doc && presets.length === 0 && <p className="bt-empty">В листе нет заклинаний — опишите его ниже</p>}
         <div className="bt-name">
-          <input className="bt-in" value={label} placeholder={cmd === 'spell' ? 'Название заклинания' : cmd === 'attack' ? 'Чем бьёт' : 'Что делает'} aria-label="Название" onChange={(e) => setLabel(e.target.value)} />
+          <input
+            className="bt-in"
+            value={label}
+            placeholder={cmd === 'spell' ? 'Название заклинания' : cmd === 'attack' ? 'Чем бьёт' : 'Что делает'}
+            aria-label="Название"
+            onChange={(e) => setLabel(e.target.value)}
+          />
           {cmd === 'attack' && (
-            <button type="button" className="bt-save" disabled={!canSave || saving} onClick={() => void saveOwn()} title={hero ? 'Сохранить приём в лист героя' : 'Запомнить приём существа'}>
+            <button
+              type="button"
+              className="bt-save"
+              disabled={!canSave || saving}
+              onClick={() => void saveOwn()}
+              title={hero ? 'Сохранить приём в лист героя' : 'Запомнить приём существа'}
+            >
               <BookmarkPlus aria-hidden="true" />
               <span>в приёмы</span>
             </button>
@@ -386,8 +428,21 @@ export function ActionTray({
           ))}
         </select>
         <div className="tb-tri" role="radiogroup" aria-label="Преимущество">
-          {([[null, 'Обычно'], ['adv', 'Преимущество'], ['dis', 'Помеха']] as const).map(([v, text]) => (
-            <button key={text} type="button" role="radio" aria-checked={advantage === v} className={advantage === v ? 'is-on' : ''} onClick={() => setAdvantage(v)}>
+          {(
+            [
+              [null, 'Обычно'],
+              ['adv', 'Преимущество'],
+              ['dis', 'Помеха'],
+            ] as const
+          ).map(([v, text]) => (
+            <button
+              key={text}
+              type="button"
+              role="radio"
+              aria-checked={advantage === v}
+              className={advantage === v ? 'is-on' : ''}
+              onClick={() => setAdvantage(v)}
+            >
               {text}
             </button>
           ))}
@@ -427,7 +482,11 @@ export function ActionTray({
               <div className="bt-pair">
                 <label>
                   <span>Ячейка</span>
-                  <select className="bt-in" value={slot?.level ?? ''} onChange={(e) => onSlot(e.target.value ? { level: Number(e.target.value), pool: slot?.pool ?? 'spell' } : null)}>
+                  <select
+                    className="bt-in"
+                    value={slot?.level ?? ''}
+                    onChange={(e) => onSlot(e.target.value ? { level: Number(e.target.value), pool: slot?.pool ?? 'spell' } : null)}
+                  >
                     <option value="">не тратить</option>
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
                       <option key={n} value={n}>
@@ -438,7 +497,12 @@ export function ActionTray({
                 </label>
                 <label>
                   <span>Откуда</span>
-                  <select className="bt-in" value={slot?.pool ?? 'spell'} disabled={!slot} onChange={(e) => slot && onSlot({ ...slot, pool: e.target.value as 'spell' | 'pact' })}>
+                  <select
+                    className="bt-in"
+                    value={slot?.pool ?? 'spell'}
+                    disabled={!slot}
+                    onChange={(e) => slot && onSlot({ ...slot, pool: e.target.value as 'spell' | 'pact' })}
+                  >
                     <option value="spell">обычная</option>
                     <option value="pact">договор</option>
                   </select>
@@ -459,7 +523,14 @@ export function ActionTray({
                       </option>
                     ))}
                   </select>
-                  <input className="bt-in" type="number" inputMode="numeric" aria-label="Сложность" value={saveDc} onChange={(e) => setSaveDc(e.target.value)} />
+                  <input
+                    className="bt-in"
+                    type="number"
+                    inputMode="numeric"
+                    aria-label="Сложность"
+                    value={saveDc}
+                    onChange={(e) => setSaveDc(e.target.value)}
+                  />
                 </div>
                 <label className="bt-check">
                   <input type="checkbox" checked={half} onChange={(e) => setHalf(e.target.checked)} />
@@ -473,7 +544,14 @@ export function ActionTray({
             </label>
             {effOn && (
               <div className="bt-effect">
-                <input className="bt-in" value={effLabel} maxLength={120} placeholder="Отравлен, Опутан, Благословение…" aria-label="Название эффекта" onChange={(e) => setEffLabel(e.target.value)} />
+                <input
+                  className="bt-in"
+                  value={effLabel}
+                  maxLength={120}
+                  placeholder="Отравлен, Опутан, Благословение…"
+                  aria-label="Название эффекта"
+                  onChange={(e) => setEffLabel(e.target.value)}
+                />
                 <div className="bt-pair">
                   <select className="bt-in" value={effExpiry} aria-label="Сколько длится" onChange={(e) => setEffExpiry(e.target.value as EffectExpiry)}>
                     <option value="rounds">раундов</option>
@@ -484,7 +562,18 @@ export function ActionTray({
                     <option value="short_rest">до короткого отдыха</option>
                     <option value="long_rest">до долгого отдыха</option>
                   </select>
-                  {effExpiry === 'rounds' && <input className="bt-in" type="number" min={1} max={1000} inputMode="numeric" aria-label="Раундов" value={effRounds} onChange={(e) => setEffRounds(e.target.value)} />}
+                  {effExpiry === 'rounds' && (
+                    <input
+                      className="bt-in"
+                      type="number"
+                      min={1}
+                      max={1000}
+                      inputMode="numeric"
+                      aria-label="Раундов"
+                      value={effRounds}
+                      onChange={(e) => setEffRounds(e.target.value)}
+                    />
+                  )}
                   {effExpiry === 'save_ends' && (
                     <span className="bt-pair is-tight">
                       <select className="bt-in" value={effAbility} aria-label="Спасбросок" onChange={(e) => setEffAbility(e.target.value as StatKey)}>
@@ -494,7 +583,15 @@ export function ActionTray({
                           </option>
                         ))}
                       </select>
-                      <input className="bt-in" type="number" inputMode="numeric" aria-label="Сложность" placeholder={hints.dc != null ? String(hints.dc) : 'Сл'} value={effDc} onChange={(e) => setEffDc(e.target.value)} />
+                      <input
+                        className="bt-in"
+                        type="number"
+                        inputMode="numeric"
+                        aria-label="Сложность"
+                        placeholder={hints.dc != null ? String(hints.dc) : 'Сл'}
+                        value={effDc}
+                        onChange={(e) => setEffDc(e.target.value)}
+                      />
                     </span>
                   )}
                 </div>
@@ -516,7 +613,12 @@ export function ActionTray({
       <footer>
         {error && <p className="tb-err">{error}</p>}
         {aimBlock}
-        <button type="button" className="tb-goldbtn" disabled={busy || (needsTarget && targets.length === 0) || (manual && !manualReady(fixed, manualAttack, manualFaces))} onClick={() => void submit()}>
+        <button
+          type="button"
+          className="tb-goldbtn"
+          disabled={busy || (needsTarget && targets.length === 0) || (manual && !manualReady(fixed, manualAttack, manualFaces))}
+          onClick={() => void submit()}
+        >
           {cmd === 'spell' ? <Wand2 aria-hidden="true" /> : <Dices aria-hidden="true" />} {cmd === 'spell' ? 'Сотворить' : 'Бросить кости'}
         </button>
       </footer>

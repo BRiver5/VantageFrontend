@@ -9,7 +9,7 @@ import { creatureArt, creatureName, errText, Hex } from '../parts'
 
 /* ---------- начало боя ---------- */
 
-export function BattleSetup({ onClose }: { onClose: () => void }) {
+export function BattleSetup({ onClose, inPanel = false }: { onClose: () => void; inPanel?: boolean }) {
   const { data, roomId } = useRoom()
   const creatures = (data?.creatures ?? []) as AnyCreature[]
   const [picked, setPicked] = useState<string[]>(() => creatures.filter((c) => !isFullCreature(c) || !c.on_screen_only).map((c) => c.id))
@@ -17,23 +17,30 @@ export function BattleSetup({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null)
   if (!data) return null
   return (
-    <div className="sc-battleset" role="dialog" aria-label="Начать бой">
-      <header>
-        <Swords aria-hidden="true" />
-        <b>Кто вступает в бой?</b>
-        <button type="button" className="tb-card-x" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
-      </header>
-      <p className="tb-hint">Герои идут все. Отметьте существ — скрытые останутся невидимыми для игроков до показа.</p>
+    <div className={inPanel ? 'sc-battleset is-panel' : 'sc-battleset'} role="dialog" aria-label="Начать бой">
+      {!inPanel && (
+        <header>
+          <Swords aria-hidden="true" />
+          <b>Кто вступает в бой?</b>
+          <button type="button" className="tb-card-x" onClick={onClose} aria-label="Закрыть">
+            <X aria-hidden="true" />
+          </button>
+        </header>
+      )}
       <div className="sc-tokens">
         {creatures.map((c) => (
-          <button key={c.id} type="button" className={`sc-token${picked.includes(c.id) ? ' is-on' : ' is-off'}`} aria-pressed={picked.includes(c.id)} onClick={() => setPicked((p) => (p.includes(c.id) ? p.filter((x) => x !== c.id) : [...p, c.id]))}>
+          <button
+            key={c.id}
+            type="button"
+            className={`sc-token${picked.includes(c.id) ? ' is-on' : ' is-off'}`}
+            aria-pressed={picked.includes(c.id)}
+            onClick={() => setPicked((p) => (p.includes(c.id) ? p.filter((x) => x !== c.id) : [...p, c.id]))}
+          >
             <Hex plain={creatureArt(c)} name={creatureName(c)} tone="enemy" />
             <b>{creatureName(c)}</b>
           </button>
         ))}
-        {creatures.length === 0 && <p className="tb-hint">Существ пока нет: добавьте их в разделе «Существа».</p>}
+        {creatures.length === 0 && <p className="tp-empty">Существ пока нет</p>}
       </div>
       <EncounterMeter creatures={creatures.filter((c) => picked.includes(c.id))} />
       <footer>

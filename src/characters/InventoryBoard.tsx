@@ -16,7 +16,6 @@ import { coinOf, inventoryItem } from '../create/startingGear'
 import { InventoryManager } from '../create/steps/InventoryManager'
 import type { InventoryItemInstance } from '../types/character'
 import { Img } from '../media'
-import { HotbarAction } from '../hotbar/HotbarAction'
 import { toggleWorn, wearKind, type WearKind } from './wear'
 
 const COLS = 7
@@ -40,23 +39,11 @@ function firstFree(items: InventoryItemInstance[]): { col: number; row: number }
 const itemName = (it: InventoryItemInstance) => it.equipment?.equipment_name ?? it.magic_item?.item_name ?? 'Предмет'
 const contentsOf = (it: InventoryItemInstance) => it.equipment?.container?.default_contents ?? []
 
-function ItemFace({
-  eq,
-  magic,
-  src: forced,
-}: {
-  eq: Equipment | null | undefined
-  magic?: Item | null
-  src?: string | null
-}) {
+function ItemFace({ eq, magic, src: forced }: { eq: Equipment | null | undefined; magic?: Item | null; src?: string | null }) {
   const [broken, setBroken] = useState(false)
   const src = forced ?? realImage(eq?.equipment_image_gallery) ?? realImage(magic?.item_image_gallery)
   const Icon = magic ? Gem : categoryIcon(eq?.category)
-  return src && !broken ? (
-    <Img src={src} alt="" draggable={false} loading="lazy" onError={() => setBroken(true)} />
-  ) : (
-    <Icon aria-hidden="true" />
-  )
+  return src && !broken ? <Img src={src} alt="" draggable={false} loading="lazy" onError={() => setBroken(true)} /> : <Icon aria-hidden="true" />
 }
 
 export function InventoryBoard({
@@ -96,11 +83,7 @@ export function InventoryBoard({
     const target = byCell.get(cellKey(col, row))
     onChange(
       items.map((i) =>
-        i.instance_id === id
-          ? { ...i, position: { col, row } }
-          : target && i.instance_id === target.instance_id
-            ? { ...i, position: moving.position }
-            : i,
+        i.instance_id === id ? { ...i, position: { col, row } } : target && i.instance_id === target.instance_id ? { ...i, position: moving.position } : i,
       ),
     )
   }
@@ -113,8 +96,7 @@ export function InventoryBoard({
     setDragId(null)
   }
 
-  const patch = (id: string, change: Partial<InventoryItemInstance>) =>
-    onChange(items.map((i) => (i.instance_id === id ? { ...i, ...change } : i)))
+  const patch = (id: string, change: Partial<InventoryItemInstance>) => onChange(items.map((i) => (i.instance_id === id ? { ...i, ...change } : i)))
 
   const wear = current ? wearKind(current) : null
 
@@ -128,9 +110,7 @@ export function InventoryBoard({
     const eq = it.equipment
     if (!eq?.container) return
     const coins: Partial<Record<Currency, number>> = {}
-    let next = items.map((i) =>
-      i.instance_id === it.instance_id ? { ...i, equipment: { ...eq, container: { ...eq.container!, default_contents: [] } } } : i,
-    )
+    let next = items.map((i) => (i.instance_id === it.instance_id ? { ...i, equipment: { ...eq, container: { ...eq.container!, default_contents: [] } } } : i))
     for (const c of eq.container.default_contents) {
       const coin = coinOf(c.slug)
       if (coin) {
@@ -172,9 +152,6 @@ export function InventoryBoard({
               onClick={() => !it && selected && moveTo(selected, col, row)}
             >
               {it && (
-                // панель быстрых действий открывает те же подробности предмета
-                <HotbarAction spec={{ kind: 'item', ref: it.instance_id, label: itemName(it) }} run={() => setSelected(it.instance_id)}>
-                {({ writeDrag }) => (
                 <button
                   type="button"
                   draggable
@@ -182,7 +159,6 @@ export function InventoryBoard({
                     setDragId(it.instance_id)
                     e.dataTransfer.setData('text/plain', it.instance_id)
                     e.dataTransfer.effectAllowed = 'move'
-                    writeDrag(e.dataTransfer)
                   }}
                   onDragEnd={() => setDragId(null)}
                   className={`cw-inv-cell${it.equipped ? ' is-equipped' : ''}${selected === it.instance_id ? ' is-selected' : ''}${dragId === it.instance_id ? ' is-dragging' : ''}${packed ? ' is-container' : ''}`}
@@ -202,8 +178,6 @@ export function InventoryBoard({
                     </span>
                   )}
                 </button>
-                )}
-                </HotbarAction>
               )}
             </div>
           )
@@ -211,9 +185,7 @@ export function InventoryBoard({
       </div>
 
       <div className="cw-ib-bar">
-        <span className="cw-field-note">
-          {current ? 'Нажмите пустую клетку, чтобы переложить предмет' : 'Перетаскивайте предметы; нажмите — подробности'}
-        </span>
+        <span className="cw-field-note">{current ? 'Нажмите пустую клетку, чтобы переложить предмет' : 'Перетаскивайте предметы; нажмите — подробности'}</span>
         {!locked && (
           <button type="button" className="cw-mini-btn" onClick={() => setManage(true)}>
             <Plus aria-hidden="true" /> добавить
@@ -244,19 +216,15 @@ export function InventoryBoard({
                 <b>×{current.quantity}</b>
               </span>
             ) : (
-            <span className="cw-inv-qty-ctl" aria-label="Количество">
-              <button
-                type="button"
-                onClick={() => patch(current.instance_id, { quantity: Math.max(1, current.quantity - 1) })}
-                aria-label="Меньше"
-              >
-                <Minus aria-hidden="true" />
-              </button>
-              <b>{current.quantity}</b>
-              <button type="button" onClick={() => patch(current.instance_id, { quantity: current.quantity + 1 })} aria-label="Больше">
-                <Plus aria-hidden="true" />
-              </button>
-            </span>
+              <span className="cw-inv-qty-ctl" aria-label="Количество">
+                <button type="button" onClick={() => patch(current.instance_id, { quantity: Math.max(1, current.quantity - 1) })} aria-label="Меньше">
+                  <Minus aria-hidden="true" />
+                </button>
+                <b>{current.quantity}</b>
+                <button type="button" onClick={() => patch(current.instance_id, { quantity: current.quantity + 1 })} aria-label="Больше">
+                  <Plus aria-hidden="true" />
+                </button>
+              </span>
             )}
           </div>
           <div className="cw-ib-detail-actions">

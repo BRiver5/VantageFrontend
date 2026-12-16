@@ -53,10 +53,7 @@ export function TableScene({ onSheet }: { onSheet?: () => void }) {
   }, [])
   useEffect(() => () => clearTimeout(sackTimer.current), [])
 
-  const memberOfCard = useCallback(
-    (cardId: string) => data?.members.find((m) => m.room_character_id === cardId),
-    [data?.members],
-  )
+  const memberOfCard = useCallback((cardId: string) => data?.members.find((m) => m.room_character_id === cardId), [data?.members])
 
   const seatEl = (cid: string | null | undefined) => (cid ? document.querySelector(`[data-seat="${cid}"]`) : null)
 
@@ -89,7 +86,13 @@ export function TableScene({ onSheet }: { onSheet?: () => void }) {
     }
     if (msg.type === 'item.transferred' || msg.type === 'currency.transferred') {
       if (msg.ts && Date.now() - Date.parse(msg.ts) > 20000) return
-      const p = msg.payload as { from_character_id: string; to_character_id: string; name?: string; quantity?: number; amount?: Partial<Record<Currency, number>> }
+      const p = msg.payload as {
+        from_character_id: string
+        to_character_id: string
+        name?: string
+        quantity?: number
+        amount?: Partial<Record<Currency, number>>
+      }
       const handOf = (cid: string) => (cid === mine ? document.querySelector('.tb-mysheet-token') : seatEl(cid))
       let content: ReactNode
       if (msg.type === 'item.transferred') {
@@ -147,7 +150,10 @@ export function TableScene({ onSheet }: { onSheet?: () => void }) {
       const p = msg.payload as { item?: RoomItem; target?: string; from_character_id?: string }
       if (!p.item || p.item.holder !== 'table') return
       // кто положил: герой — от его листа, иначе предмет приезжает от ширмы
-      const from = p.from_character_id === mine ? document.querySelector('.tb-mysheet') : (seatEl(p.from_character_id) ?? document.querySelector('[data-dm-prop], .sc-bar'))
+      const from =
+        p.from_character_id === mine
+          ? document.querySelector('.tb-mysheet')
+          : (seatEl(p.from_character_id) ?? document.querySelector('[data-dm-prop], .tp-rail'))
       origins.current.set(p.item.id, originOf(from))
       return
     }
@@ -260,12 +266,7 @@ export function TableScene({ onSheet }: { onSheet?: () => void }) {
         {loot.length > 0 && (
           <div className="tb-loots" aria-label="Находки на столе">
             {loot.map((it) => (
-              <Loot
-                key={it.id}
-                item={it}
-                origin={origins.current.get(it.id)}
-                onOpen={(origin) => setLootOpen({ id: it.id, origin })}
-              />
+              <Loot key={it.id} item={it} origin={origins.current.get(it.id)} onOpen={(origin) => setLootOpen({ id: it.id, origin })} />
             ))}
           </div>
         )}
@@ -336,4 +337,3 @@ export function TableScene({ onSheet }: { onSheet?: () => void }) {
     </div>
   )
 }
-

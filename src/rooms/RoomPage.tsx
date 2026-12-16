@@ -6,7 +6,6 @@
  */
 import { RoomAudioPlayer } from './RoomAudio'
 import { RoomClocks } from './Clocks'
-import { RoomCalendar } from './gm/RoomCalendar'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronDown, DoorOpen, Monitor } from 'lucide-react'
@@ -17,10 +16,10 @@ import { PartyHud } from './party/PartyHud'
 import { TurnCues } from './party/TurnCues'
 import { RoomHero } from './RoomCharacter'
 import { RoomDiceBridge } from './RoomDice'
-import { RoomProvider, useRoom } from './RoomProvider'
+import { RoomProvider, useRoom, useRoomEvents } from './RoomProvider'
 import { BattleScene } from './table/BattleScene'
 import { BattleIntro, BattleOutro } from './table/battle/BattleCurtains'
-import { DmScreen } from './table/DmScreen'
+import { DmRail } from './table/DmRail'
 import { TableScene } from './table/TableScene'
 import { RoomUx } from './ux/RoomUx'
 
@@ -75,7 +74,7 @@ function SheetOver({ characterId, backTo }: { characterId: string; backTo: strin
 }
 
 function Stage() {
-  const { data, roomId, isDm } = useRoom()
+  const { data, roomId, isDm, refresh } = useRoom()
   const { app, rotate, coarse } = useAppShell()
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -86,6 +85,11 @@ function Stage() {
   const inCombat = !!data?.combat && data.combat.status !== 'ended'
 
   useSceneChrome(validHero ? 'sheet' : inCombat ? 'battle' : 'table')
+
+  // содержимое комнаты сменилось целиком (загрузка пакета приключения) — перечитать
+  useRoomEvents((msg) => {
+    if (msg.type === 'content.imported') void refresh().catch(() => undefined)
+  })
 
   // смена сцены сопровождается заставкой; при первом открытии её нет
   const prev = useRef(inCombat)
@@ -100,20 +104,33 @@ function Stage() {
   const openSheet = mine ? () => navigate(`/rooms/${roomId}?hero=me`) : undefined
 
   if (app && isDm) {
-    return <Notice icon={Monitor} title="Ширма ждёт за компьютером" text="Мастер ведёт игру только с компьютера: на телефоне ширме и столу не хватит места. Откройте эту комнату на большом экране." />
+    return (
+      <Notice
+        icon={Monitor}
+        title="Ширма ждёт за компьютером"
+        text="Мастер ведёт игру только с компьютера: на телефоне ширме и столу не хватит места. Откройте эту комнату на большом экране."
+      />
+    )
   }
-  if (rotate) return <RotateGate coarse={coarse} text="Стол и лист героя созданы для горизонтального экрана: так всё важное видно сразу, без прокрутки." backTo="/rooms" backLabel="К комнатам" />
+  if (rotate)
+    return (
+      <RotateGate
+        coarse={coarse}
+        text="Стол и лист героя созданы для горизонтального экрана: так всё важное видно сразу, без прокрутки."
+        backTo="/rooms"
+        backLabel="К комнатам"
+      />
+    )
   if (!data) return null
 
   return (
     <>
       {inCombat ? <BattleScene onSheet={openSheet} /> : <TableScene onSheet={openSheet} />}
       <RoomClocks />
-      <RoomCalendar />
       <RoomAudioPlayer />
       {!validHero && <PartyHud />}
       <TurnCues />
-      {isDm && <DmScreen />}
+      {isDm && <DmRail />}
       {validHero && <SheetOver characterId={validHero} backTo={`/rooms/${roomId}`} />}
       {fx === 'intro' && <BattleIntro onDone={clearFx} />}
       {fx === 'outro' && <BattleOutro onDone={clearFx} />}
@@ -137,9 +154,7 @@ function RoomScreen() {
       <Notice
         title={loadError.status === 404 ? 'Комната не найдена' : 'Не удалось открыть комнату'}
         text={
-          loadError.status === 404
-            ? 'Либо её нет, либо заявка ещё не принята мастером: пока заявка в ожидании, комната закрыта для вас.'
-            : loadError.message
+          loadError.status === 404 ? 'Либо её нет, либо заявка ещё не принята мастером: пока заявка в ожидании, комната закрыта для вас.' : loadError.message
         }
       />
     )

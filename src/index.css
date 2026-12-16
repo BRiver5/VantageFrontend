@@ -150,6 +150,9 @@
 @import './styles/components/tools-quests.css' layer(components);
 @import './styles/components/roll-table.css' layer(components);
 @import './styles/components/companions.css' layer(components);
+@import './styles/components/sound-deck.css' layer(components);
+@import './styles/components/table-panel.css' layer(components);
+@import './styles/components/kb-live.css' layer(components);
 @import './styles/print.css' layer(utilities);
 /* атлас — без слоя: стили Leaflet (leaflet.css из JS) тоже без слоя и иначе перебили бы любой слой */
 @import './styles/details/08-atlas.css';
