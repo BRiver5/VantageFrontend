@@ -135,7 +135,7 @@ npx oxlint
 - [ ] `scene-editor/SceneEditor.tsx` (2055): инструменты (каждый — хук), панели, горячие клавиши, сохранение/история
 - [ ] `tools/GeneratorsPage.tsx` (1893): по генератору на файл в `tools/generators/`, общий каркас страницы
 - [ ] `homebrew/world/map/MapPainterPage.tsx` (1660): кисти и ввод, слои/экспорт (`exportImage`), панели инструментов, значки
-- [ ] `dice/design/wrap.ts` (1529): по видам оплётки, общая геометрия — в `geom.ts`
+- [ ] `dice/design/wrap.ts` (1529): по видам оплётки, общая геометрия — в `geom.ts` — **в работе: Агент-1, 2026-12-16**
 - [ ] `dice/design/patterns.ts` (1434): по семействам узоров, реестр узоров
 - [x] `scene/SceneRenderer.ts` (1267 → 249): слои в `scene/render/` — `assets` (картинки и ссылки биома), `terrain` (вода, рельеф, водопады, камни с кэшами), `groundLayer`, `pathLayer`, `objectLayer`, `wallLayer`, `shapes` (фигуры без состояния). Класс держит контейнеры, порядок пересборки, запекание теней и кадр. 4.3 можно начинать
 - [ ] `dice/workbench/panels.tsx` (1121): по панели на файл
