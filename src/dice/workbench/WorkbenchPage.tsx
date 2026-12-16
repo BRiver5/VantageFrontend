@@ -3,7 +3,7 @@
  * планом, на ней рисуют. Слои кладутся на одну грань, на все грани кубика или
  * на весь набор (так рисунок симметрично повторяется на всех сторонах).
  */
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Brush,
   ChevronDown,
@@ -75,6 +75,7 @@ import {
 import { useDelayedEffect } from '../../hooks/useDelayedEffect'
 import { writeString, readString } from '../../lib/storage'
 import { copyText } from '../../lib/clipboard'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 
 type Panel = 'tool' | 'patterns' | 'numbers' | 'body'
 
@@ -92,17 +93,6 @@ const PANELS = new Set<string>(['patterns', 'numbers', 'body'])
 
 /** Телефон: узкий экран или телефон боком (низкий экран с пальцем вместо мыши) */
 const PHONE_QUERY = '(max-width: 760px), (pointer: coarse) and (max-height: 560px)'
-function usePhone(): boolean {
-  return useSyncExternalStore(
-    (cb) => {
-      const m = window.matchMedia(PHONE_QUERY)
-      m.addEventListener('change', cb)
-      return () => m.removeEventListener('change', cb)
-    },
-    () => window.matchMedia(PHONE_QUERY).matches,
-    () => false,
-  )
-}
 
 const DEFAULT_OPTS: ToolOpts = {
   brush: { size: 0.12, noise: 0, softness: 0, paint: solid('#d8b25a'), mix: null, seed: 1 },
@@ -457,7 +447,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
   const railActive = panel === 'tool' ? tool : panel
 
   // телефон: настройки — в выезжающей снизу панели, 3D — окошком слева сверху
-  const phone = usePhone()
+  const phone = useMediaQuery(PHONE_QUERY)
   const [sheet, setSheet] = useState<'tool' | 'dice' | null>(null)
   const [orbBig, setOrbBig] = useState(false)
   const [menu, setMenu] = useState(false)

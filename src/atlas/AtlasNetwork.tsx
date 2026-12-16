@@ -12,6 +12,7 @@ import type { AtlasGraph, GraphNode } from '../api/atlas'
 import { hashString } from '../lib/random'
 import { screenDpr } from '../lib/canvas'
 import { readString, writeString } from '../lib/storage'
+import { systemPrefersReducedMotion } from '../settings/motion'
 
 interface Body {
   node: GraphNode
@@ -215,7 +216,7 @@ export default function AtlasNetwork({ graph, selected, colorOf, label, onPick }
     const canvas = canvasRef.current!
     const ctx = canvas.getContext('2d')!
     const s = state.current
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const still = systemPrefersReducedMotion()
     let raf = 0
     let w = 0
     let h = 0

@@ -12,6 +12,7 @@ import { baseSet } from '../dice/design/baseSet'
 import type { DiceDesign } from '../dice/design/types'
 import { tween } from '../lib/frame'
 import { useAsync } from '../hooks/useAsync'
+import { systemPrefersReducedMotion } from '../settings/motion'
 
 // Babylon тяжёлый: отдельным куском
 const DesignSpin = lazy(() => import('../dice/design/DesignSpin'))
@@ -148,7 +149,7 @@ export function FlyingDie({ at, dice }: { at: DieSlot; dice: ProfileDiceState })
     }
     let stop = () => {}
     const from = box.current
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = systemPrefersReducedMotion()
     if (!from || reduced) put(target())
     else {
       // цель читается каждый кадр: гнездо в колонке сворачивается, и раскладка под ним едет

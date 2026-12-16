@@ -32,6 +32,7 @@ import { loadMode, loadPosition, READER_MODES, saveMode, savePosition, type Read
 import { Thumbnails } from './Thumbnails'
 import { Outline, type OutlineNode } from './Outline'
 import { attachZoomGestures } from './zoomGestures'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 
 type ViewerKit = {
   viewer: PDFViewer
@@ -138,7 +139,7 @@ export default function ReaderPage() {
   const [pages, setPages] = useState(0)
   const [scale, setScale] = useState(1)
   const [mode, setModeState] = useState<ReaderMode>(() => loadMode())
-  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches)
+  const narrow = useMediaQuery(NARROW)
   const [panel, setPanel] = useState<'pages' | 'toc' | null>(() => (window.matchMedia(NARROW).matches ? null : 'pages'))
   const [outline, setOutline] = useState<OutlineNode[]>([])
   const [zoomMenu, setZoomMenu] = useState(false)
@@ -154,13 +155,6 @@ export default function ReaderPage() {
 
   // разворот на узком экране не помещается — там он ведёт себя как «страница»
   const effectiveMode: ReaderMode = mode === 'spread' && narrow ? 'page' : mode
-
-  useEffect(() => {
-    const mq = window.matchMedia(NARROW)
-    const on = () => setNarrow(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [])
 
   useEffect(() => {
     getBookFull(id).then((b) => setTitle(splitTitle(b.title).ru)).catch(() => {})

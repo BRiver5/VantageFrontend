@@ -1,6 +1,7 @@
 /** Работа туров со страницей: поиск якорей, действия «до шага», где мы сейчас */
 import { at } from './content'
 import type { TourAction, TourContextId } from './types'
+import { systemPrefersReducedMotion } from '../settings/motion'
 
 /** Первый видимый элемент по селектору; кривой селектор — просто null */
 export function query(selector: string): HTMLElement | null {
@@ -69,8 +70,8 @@ export function contextReady(context: TourContextId, path: string): boolean {
   return context === 'room' || !!query(at('gm-screen'))
 }
 
-export const prefersReducedMotion = (): boolean =>
-  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/** Только системная просьба, без настройки профиля (см. «Находки» в docs/REFACTOR_PLAN.md) */
+export const prefersReducedMotion = (): boolean => systemPrefersReducedMotion()
 
 /** Прокрутить к якорю, только если он не виден целиком */
 export function revealElement(el: HTMLElement): void {

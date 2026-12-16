@@ -15,6 +15,7 @@ import { userPath } from '../../users/paths'
 import { claimPageSet, listPageSets, rememberDesign, type PageSet } from './api'
 import { everyFrame, tween } from '../../lib/frame'
 import { useAsync } from '../../hooks/useAsync'
+import { systemPrefersReducedMotion } from '../../settings/motion'
 
 const DesignSpin = lazy(() => import('./DesignSpin'))
 
@@ -188,7 +189,7 @@ function SetDie({
     }
     const from = slotBox(true)
     if (!from) return
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    const reduce = systemPrefersReducedMotion()
     setPhase('fly')
     place(from, true)
     const size = Math.min(window.innerWidth * 0.8, window.innerHeight * 0.62, 560)

@@ -16,6 +16,7 @@ import { shownEdition, type Edition } from '../editions/edition'
 import { isHtmlDescription, parseFeatureEntries, type FeatureEntry } from '../classArticleHtml'
 import { parseProgression, type ClassProgression, type LevelOrder } from './progression'
 import { MAX_CHARACTER_LEVEL } from './rules'
+import { systemPrefersReducedMotion } from '../settings/motion'
 
 export interface ExtraSlot {
   classId: string
@@ -39,7 +40,7 @@ export function withStageTransition(fn: () => void) {
   const doc = document as VTDocument
   const reduce =
     document.documentElement.hasAttribute('data-reduce-motion') ||
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    systemPrefersReducedMotion()
   if (!doc.startViewTransition || reduce) {
     fn()
     return
