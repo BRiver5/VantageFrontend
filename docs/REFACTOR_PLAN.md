@@ -145,7 +145,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 Каждая строка — отдельная задача (один файл = одна задача = один коммит):
 - [ ] `scene-editor/SceneEditor.tsx` (2055): инструменты (каждый — хук), панели, горячие клавиши, сохранение/история — **в работе: Агент-1, 2026-12-16**
 - [x] `tools/GeneratorsPage.tsx` (1867 → 73): разнесён по `tools/generators/` по разделам страницы (каталог, меню, карточка, генератор, наборы). Генераторы приходят с сервера списком, поэтому «по файлу на генератор» не нужно. Компоненты лежат отдельно от хуков и данных
-- [ ] `homebrew/world/map/MapPainterPage.tsx` (1660): кисти и ввод, слои/экспорт (`exportImage`), панели инструментов, значки
+- [ ] `homebrew/world/map/MapPainterPage.tsx` (1660): кисти и ввод, слои/экспорт (`exportImage`), панели инструментов, значки — **в работе: Агент-2, 2026-12-16**
 - [x] `dice/design/wrap.ts` (1529 → 277): генераторы по семействам в `dice/design/wraps/` (`flora`, `strands`, `signs`, `glass`, `anchored`, `matter`), геометрия на сфере — `wraps/sphere.ts` (не в `geom.ts`: тот про плоскость грани)
 - [x] `dice/design/patterns.ts` (1434 → 115): `switch` на 36 веток → реестры функций `(g, PatternCtx)` по семействам в `dice/design/patterns/` (`styles`, `peoples`, `classes`, `arcane`, `creatures`), помощники — `patterns/draw.ts`
 - [x] `scene/SceneRenderer.ts` (1267 → 249): слои в `scene/render/` — `assets` (картинки и ссылки биома), `terrain` (вода, рельеф, водопады, камни с кэшами), `groundLayer`, `pathLayer`, `objectLayer`, `wallLayer`, `shapes` (фигуры без состояния). Класс держит контейнеры, порядок пересборки, запекание теней и кадр. 4.3 можно начинать
