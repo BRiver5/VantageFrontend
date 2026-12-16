@@ -184,7 +184,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 
 - [ ] админка: `registry.ts` (1027), `pages/SoundsPage.tsx` (956), `pages/NovelsPage.tsx` (663), `pages/CharacterSheetPage.tsx` (619)
 
-- [ ] типы `types/rooms.ts` (890), `types/character.ts` (787), `api/types.ts` (530): делить по предметной области.
+- [ ] типы `types/rooms.ts` (890), `types/character.ts` (787), `api/types.ts` (530): делить по предметной области. — **в работе: Агент-2, 2026-12-16**
 
  Данные (`tours/content.ts`, `dice/design/presets.ts`) не трогать, пока не мешают.
 
