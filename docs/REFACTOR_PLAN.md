@@ -166,7 +166,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `app/routers/room_maps.py` (913 → 348): игровые маршруты остались (и `MoveRequest` — имя схемы в OpenAPI зависит от модуля), сами карты — `routers/room_map_edit.py` (323, `main` подключает его прямо перед `room_maps`), помощники — `maps/moves.py`, `maps/tokens.py`, `maps/activation.py`. Вложенный `include_router` не годится: в FastAPI 0.162 `router.routes` хранит ленивый `_IncludedRouter`, а в 0.115 нельзя пустой путь без префикса
 - [x] `app/rooms/combat.py` (827 → 284, очерёдность ходов): `rooms/combat_actions.py` (490, действие на целях, откат, отмена), `rooms/combat_effects.py` (99, эффекты и концентрация)
 - [x] `app/music/engine.py` (716 → 437, таймлайн и действия мастера): `music/pack.py`, `music/playlist.py`, `music/layers.py`, `music/check.py`; прежние имена доступны из `engine`
-- [ ] `app/scenes/runner.py` (715)
+- [ ] `app/scenes/runner.py` (715) — **в работе: Агент-2, 2026-12-16**
 - [ ] `app/routers/characters_engine.py` (709)
 - [ ] сервер 501–660 строк: `namegen/sets.py`, `quests/engine.py`, `engine/blocks.py`, `engine/derive.py`, `terms/glossary.py`, `routers/room_combat.py`, `maps/geometry.py`, `ebooks.py`, `models/documents.py`, `engine/corenodes.py`, `routers/rooms.py`, `routers/library.py`, `routers/homebrew.py` (брать по одному, выписывая строкой)
 
