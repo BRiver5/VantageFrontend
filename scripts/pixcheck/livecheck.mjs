@@ -253,7 +253,8 @@ for (const base of bases) {
       }
       if (modal) await closeAll(page)
     }
-    await page.goto(`${base}/characters/${run.hero}`, { waitUntil: 'networkidle' })
+    await page.goto(`${base}/characters/${run.hero}`, { waitUntil: 'load', timeout: 120000 })
+    await idle()
     await page.waitForTimeout(2500)
     await shot('начало')
     try {
