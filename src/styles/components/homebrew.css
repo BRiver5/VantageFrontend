@@ -641,10 +641,10 @@ button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
   z-index: 40;
   width: 260px;
   padding: 8px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.4);
-  border-radius: var(--radius-md);
-  background: var(--bg-1);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
   color: var(--text);
   text-align: left;
   cursor: default;

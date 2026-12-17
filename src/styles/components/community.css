@@ -195,10 +195,10 @@
   flex-direction: column;
   min-width: 220px;
   padding: 6px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.14);
-  border-radius: var(--radius-xs);
-  background: rgb(var(--bg-1-rgb));
-  box-shadow: 0 18px 40px rgb(var(--black-rgb) / 0.55);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
 }
 .cmty-pick-list button {
   padding: 9px 12px;
@@ -1159,10 +1159,10 @@
   flex-direction: column;
   min-width: 180px;
   padding: 6px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.14);
-  border-radius: var(--radius-xs);
-  background: rgb(var(--bg-1-rgb));
-  box-shadow: 0 18px 40px rgb(var(--black-rgb) / 0.55);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
 }
 .post-menu-list button {
   padding: 8px 12px;
@@ -2125,10 +2125,10 @@
   flex-direction: column;
   width: 300px;
   padding: 6px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.14);
-  border-radius: var(--radius-xs);
-  background: rgb(var(--bg-1-rgb));
-  box-shadow: 0 18px 40px rgb(var(--black-rgb) / 0.55);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
 }
 .hb-access-list button {
   display: flex;
@@ -2774,10 +2774,10 @@ span.pg-cell {
   left: 0;
   z-index: 40;
   width: min(420px, 86vw);
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.14);
-  border-radius: var(--radius-xs);
-  background: rgb(var(--bg-1-rgb));
-  box-shadow: 0 18px 40px rgb(var(--black-rgb) / 0.55);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
 }
 .pn-picker-q {
   display: flex;
@@ -2873,10 +2873,10 @@ span.pg-cell {
   z-index: 50;
   width: min(460px, 92vw);
   padding: 6px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.14);
-  border-radius: var(--radius-xs);
-  background: rgb(var(--bg-1-rgb));
-  box-shadow: 0 18px 40px rgb(var(--black-rgb) / 0.55);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
 }
 .mk {
   display: flex;

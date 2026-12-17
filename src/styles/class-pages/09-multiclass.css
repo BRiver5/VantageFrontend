@@ -416,11 +416,10 @@
   width: min(300px, 80vw);
   display: flex;
   flex-direction: column;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--bg-1), var(--bg-1)) padding-box,
-    linear-gradient(160deg, rgb(var(--gold-2-rgb) / 0.7), rgb(var(--silver-1-rgb) / 0.25) 50%, rgb(var(--gold-2-rgb) / 0.7)) border-box;
-  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
   animation: mc-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   transform-origin: top right;
 }

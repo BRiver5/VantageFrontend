@@ -310,9 +310,10 @@
   max-height: min(70vh, 620px);
   overflow-y: auto;
   padding: var(--space-4) var(--space-5);
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
-  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
-  box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
   animation: gen-menu-in 0.14s ease-out;
 }
 @keyframes gen-menu-in { from { opacity: 0; translate: 0 -4px; } }
@@ -626,9 +627,10 @@
   margin: 0;
   padding: 4px;
   list-style: none;
-  border: 1px solid var(--gen-rule-strong);
-  background: var(--bg-1);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 0.5);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
 }
 .gen-picker-found button { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; padding: 7px 8px; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
 .gen-picker-found button:hover, .gen-picker-found button:focus-visible { outline: none; background: var(--gen-hover); color: var(--gold-4); }
@@ -794,9 +796,10 @@
   gap: 8px;
   width: 260px;
   padding: 10px 12px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
-  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
-  box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
   animation: gen-menu-in 0.14s ease-out;
 }
 .gen-peek-panel ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -821,9 +824,10 @@
   flex-direction: column;
   align-items: stretch;
   padding: 8px 10px 10px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
-  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
-  box-shadow: 0 18px 40px rgb(0 0 0 / 0.55);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
   animation: gen-menu-in 0.14s ease-out;
 }
 .gen-recent-title { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; color: var(--text-muted); font: 600 0.72rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; }

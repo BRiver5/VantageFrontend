@@ -97,10 +97,10 @@
   flex-direction: column;
   min-width: 220px;
   padding: 6px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
-  border-radius: var(--radius-md);
-  background: rgb(var(--bg-1-rgb));
-  box-shadow: 0 18px 40px rgb(var(--black-rgb) / 0.55);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
 }
 .ws-menu-list button {
   display: flex;

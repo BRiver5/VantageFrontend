@@ -853,7 +853,8 @@ button.is-owned:disabled { cursor: default; }
 .att-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.68rem; color: var(--parchment); }
 .att-pop {
   position: fixed; z-index: 400; display: flex; flex-direction: column; gap: 8px; max-height: min(70vh, 520px); overflow: auto; padding: 14px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.4); background: rgb(var(--plate-bottom-rgb) / 0.97); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius); background: var(--menu-bg); box-shadow: var(--menu-shadow);
 }
 .att-pop-title { margin: 0; font-size: 0.92rem; color: var(--gold-4); }
 .att-pop-note { margin: 0; font-size: 0.78rem; color: var(--text-dim); }

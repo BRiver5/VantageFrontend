@@ -169,10 +169,10 @@
   min-width: 200px;
   max-width: 280px;
   padding: 4px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.4);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-deep);
+  border: 1px solid var(--menu-line);
+  border-radius: var(--menu-radius);
+  background: var(--menu-bg);
+  box-shadow: var(--menu-shadow);
   color: var(--text);
   font-family: var(--font-body);
   font-size: 13px;

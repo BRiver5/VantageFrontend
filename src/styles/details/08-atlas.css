@@ -277,8 +277,8 @@
 .atlas-place {
   position: absolute; top: 12px; right: 12px; bottom: 12px; z-index: 600;
   display: flex; flex-direction: column; width: min(380px, calc(100% - 24px));
-  border: 1px solid rgb(var(--silver-0-rgb)); border-radius: 14px;
-  background: rgb(var(--bg-1-rgb) / 0.97); box-shadow: 0 16px 40px rgb(0 0 0 / 0.55);
+  border: 1px solid var(--menu-line); border-radius: var(--menu-radius);
+  background: var(--menu-bg); box-shadow: var(--menu-shadow);
   animation: atlas-slide 0.22s ease-out;
 }
 @keyframes atlas-slide { from { opacity: 0; translate: 16px 0; } }
@@ -380,8 +380,8 @@
 .tl-cats-pop {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 30;
   display: grid; grid-template-columns: repeat(2, minmax(170px, 1fr)); gap: 2px; width: max-content; padding: 8px;
-  border: 1px solid rgb(var(--silver-0-rgb)); border-radius: var(--radius-ml); background: rgb(var(--bg-1-rgb) / 0.98);
-  box-shadow: 0 18px 40px rgb(0 0 0 / 0.5); animation: tl-pop 0.14s ease-out;
+  border: 1px solid var(--menu-line); border-radius: var(--menu-radius); background: var(--menu-bg);
+  box-shadow: var(--menu-shadow); animation: tl-pop 0.14s ease-out;
 }
 @keyframes tl-pop { from { opacity: 0; translate: 0 -4px; } }
 .tl-cat-opt {
@@ -645,7 +645,7 @@
 .atlas-graph-search { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid rgb(var(--gold-2-rgb) / 0.25); border-radius: var(--radius-md); background: rgb(var(--bg-2-rgb) / 0.7); }
 .atlas-graph-search svg { width: 16px; height: 16px; color: var(--text-dim); flex: none; }
 .atlas-graph-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
-.atlas-graph-search ul { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none; border: 1px solid rgb(var(--gold-2-rgb) / 0.3); border-radius: var(--radius-md); background: rgb(var(--bg-1-rgb)); box-shadow: 0 12px 30px rgb(var(--black-rgb) / 0.5); }
+.atlas-graph-search ul { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--menu-line); border-radius: var(--menu-radius); background: var(--menu-bg); box-shadow: var(--menu-shadow); }
 .atlas-graph-search li button, .atlas-graph-list li button { width: 100%; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .atlas-graph-search li button { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius-sm); }
 .atlas-graph-search li button:hover { background: rgb(var(--gold-2-rgb) / 0.12); }
