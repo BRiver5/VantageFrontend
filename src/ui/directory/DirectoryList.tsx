@@ -11,11 +11,9 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent as RMouseEvent } from 'react'
 import {
-  ArrowDownAZ,
   Check,
   ChevronDown,
   ChevronRight,
-  ChevronsDownUp,
   Copy,
   Download,
   ExternalLink,
@@ -26,19 +24,19 @@ import {
   FolderPlus,
   GripVertical,
   KeyRound,
-  ListOrdered,
   MoreHorizontal,
   PenLine,
   Plus,
-  Search,
   Trash2,
 } from 'lucide-react'
 import { PermissionsDialog } from '../../rooms/perms/PermissionsDialog'
 import { DirMenu, type MenuEntry } from './ContextMenu'
+import { DirHead } from './DirHead'
 import { downloadJson } from './download'
 import { allFolderIds, ancestors, buildTree, canNest, dropZone, FOLDER_COLORS, reorder, visibleRows, type DirFolder, type DirItem, type FolderNode, type Row, type SortMode } from './model'
 import { loadCollapsed, loadSort, saveCollapsed, saveSort } from './storage'
 import type { DirectoryListProps } from './types'
+import { RenameInput } from './RenameInput'
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
 const DIR_MIME = 'application/x-vantage-dir'
@@ -46,34 +44,6 @@ const DIR_MIME = 'application/x-vantage-dir'
 type Drag = { type: 'item' | 'folder'; id: string }
 type Over = { id: string | null; zone: 'before' | 'after' | 'inside' }
 type Menu = { x: number; y: number; row: Row<DirItem> }
-
-function RenameInput({ value, label, onDone }: { value: string; label: string; onDone: (name: string | null) => void }) {
-  const [v, setV] = useState(value)
-  const done = useRef(false)
-  const finish = (name: string | null) => {
-    if (done.current) return
-    done.current = true
-    onDone(name)
-  }
-  return (
-    <input
-      className="dir-rename"
-      value={v}
-      aria-label={label}
-      maxLength={200}
-      autoFocus
-      onFocus={(e) => e.currentTarget.select()}
-      onChange={(e) => setV(e.target.value)}
-      onClick={(e) => e.stopPropagation()}
-      onKeyDown={(e) => {
-        e.stopPropagation()
-        if (e.key === 'Enter') finish(v.trim() && v.trim() !== value ? v.trim() : null)
-        else if (e.key === 'Escape') finish(null)
-      }}
-      onBlur={() => finish(v.trim() && v.trim() !== value ? v.trim() : null)}
-    />
-  )
-}
 
 export function DirectoryList<T extends DirItem>(props: DirectoryListProps<T>) {
   const { listId, label, items, folders, ops, actions, selectedId = null, onCreate } = props
@@ -452,44 +422,23 @@ export function DirectoryList<T extends DirItem>(props: DirectoryListProps<T>) {
   return (
     <div className={`dir${props.compact ? ' is-compact' : ''}${props.className ? ` ${props.className}` : ''}${busy ? ' is-busy' : ''}`}>
       {!props.compact && (
-        <div className="dir-head">
-          <div className="dir-head-row">
-            {onCreate && props.createInHeader !== false && (
-              <button type="button" className={`dir-btn is-main${props.createActive ? ' is-on' : ''}`} aria-pressed={props.createActive} onClick={() => onCreate(folderOf(rows.find((r) => r.id === focusId)))}>
-                <Plus aria-hidden="true" /> {props.createLabel ?? 'Создать'}
-              </button>
-            )}
-            {ops && (
-              <button type="button" className="dir-btn" onClick={() => void newFolder(null)} title="Новая папка">
-                <FolderPlus aria-hidden="true" /> Папка
-              </button>
-            )}
-            {props.toolbar}
-          </div>
-          <div className="dir-head-row">
-            <label className="dir-search">
-              <Search aria-hidden="true" />
-              <input type="search" value={query} placeholder={props.searchPlaceholder ?? 'Найти…'} aria-label="Поиск" onChange={(e) => setQuery(e.target.value)} />
-            </label>
-            <button type="button" className="dir-icon-btn" title="Свернуть всё" aria-label="Свернуть всё" onClick={() => setCollapsed(new Set(allFolderIds(buildTree(folders, items, { mode }))))}>
-              <ChevronsDownUp aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={`dir-icon-btn${mode === 'manual' ? ' is-on' : ''}`}
-              aria-pressed={mode === 'manual'}
-              title={mode === 'manual' ? 'Порядок: вручную (нажмите — по алфавиту)' : 'Порядок: по алфавиту (нажмите — вручную)'}
-              aria-label={mode === 'manual' ? 'Порядок вручную' : 'Порядок по алфавиту'}
-              onClick={() => {
-                const next = mode === 'manual' ? 'alpha' : 'manual'
-                setMode(next)
-                saveSort(listId, next)
-              }}
-            >
-              {mode === 'manual' ? <ListOrdered aria-hidden="true" /> : <ArrowDownAZ aria-hidden="true" />}
-            </button>
-          </div>
-        </div>
+        <DirHead
+          create={onCreate && props.createInHeader !== false ? () => onCreate(folderOf(rows.find((r) => r.id === focusId))) : undefined}
+          createLabel={props.createLabel}
+          createActive={props.createActive}
+          newFolder={ops ? () => void newFolder(null) : undefined}
+          toolbar={props.toolbar}
+          query={query}
+          setQuery={setQuery}
+          searchPlaceholder={props.searchPlaceholder}
+          collapseAll={() => setCollapsed(new Set(allFolderIds(buildTree(folders, items, { mode }))))}
+          mode={mode}
+          toggleMode={() => {
+            const next = mode === 'manual' ? 'alpha' : 'manual'
+            setMode(next)
+            saveSort(listId, next)
+          }}
+        />
       )}
       <ul
         ref={treeRef}
