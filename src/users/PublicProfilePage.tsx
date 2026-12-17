@@ -32,7 +32,7 @@ import {
 } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { useBothEditions } from '../characters/useNames'
-import { HeroBanner } from '../pages/CharactersPage'
+import { HeroBanner } from '../pages/heroes/HeroBanner'
 import { HbRows } from '../homebrew/rows'
 import { PostItem, confirmDeletePost } from '../homebrew/posts'
 import { Img } from '../media'
