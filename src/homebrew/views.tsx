@@ -22,7 +22,7 @@ import type {
 import { Img } from '../media'
 import { MarkdownBody } from '../rooms/kb/Markdown'
 import { WorldView } from './world/WorldView'
-import { Dossier } from '../tools/quests/QuestBoardPage'
+import { Dossier } from '../tools/quests/Dossier'
 import { lookupOf, same } from './lookup'
 import { ABILITIES, SIZE_LABEL, abilityMod, crLabel, heroAbilityLabel, proficiencyForCr, signed, skillLabel } from './model'
 

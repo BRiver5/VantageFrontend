@@ -5,10 +5,12 @@
  *
  * В прод уходят только GET (через общий кэш, чтобы обе версии видели одни ответы); всё остальное обрывается.
  * LOGIN=1 — подставить выдуманного пользователя (/api/me/* → 404, 401 → 404, иначе страница разлогинит).
+ * POST_TO=<адрес>[,<префикс>] — не-GET запросы с этим префиксом пути (по умолчанию /api/quests/) отправить на
+ * локальный сервер (например, генератор без базы) вместо обрыва.
  * Math.random — с фиксированным зерном. Картинки: пропорция `--ar` (ставится после загрузки) не сравнивается.
  *
  * Запуск: PLAYWRIGHT=<путь к playwright-core> [SEL=…] [CLICK=…] [LOGIN=1]
- *   node scripts/pixcheck/pagecheck.mjs <старый> <новый> /адрес1 /адрес2 …
+ *   [POST_TO=…] node scripts/pixcheck/pagecheck.mjs <старый> <новый> /адрес1 /адрес2 …
  */
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
@@ -17,6 +19,7 @@ const [OLD, NEW, ...PATHS] = process.argv.slice(2)
 const SEL = process.env.SEL ?? '#root'
 const CLICK = process.env.CLICK
 const LOGIN = !!process.env.LOGIN
+const [POST_TO, POST_PREFIX = '/api/quests/'] = (process.env.POST_TO ?? '').split(',')
 const USER = { id: 'u-test', email: 'test@example.com', nickname: 'tester', display_name: 'Тестер', avatar_url: null, bio: '', role: 'user', is_active: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z', last_login_at: null, preferences: {} }
 const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) })
 const cache = new Map()
@@ -33,6 +36,10 @@ async function run(base) {
     const req = route.request()
     const u = new URL(req.url())
     if (!u.pathname.startsWith('/api') && !u.pathname.startsWith('/media')) return route.continue()
+    if (POST_TO && req.method() === 'POST' && u.pathname.startsWith(POST_PREFIX)) {
+      const r = await route.fetch({ url: POST_TO + u.pathname + u.search })
+      return route.fulfill({ status: r.status(), headers: r.headers(), body: await r.body() })
+    }
     if (req.method() !== 'GET' && req.method() !== 'HEAD') return route.abort()
     if (LOGIN && u.pathname === '/api/auth/me') return route.fulfill(json(USER))
     if (LOGIN && u.pathname.startsWith('/api/me/')) return route.fulfill(json({ detail: 'нет' }, 404))
