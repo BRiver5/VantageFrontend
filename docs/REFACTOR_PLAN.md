@@ -167,6 +167,23 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `homebrew/HomebrewPage.tsx` (837 → 192): `homebrew/workshop/` — model, WorkshopHeader, Grid, useTakeAndTrack, MyLibrary, CommunityView, Aside
 - [x] `tools/EncounterPage.tsx` (834 → 191): `tools/encounter/` — model, Party, MonsterRow, Meter, forecastData, Forecast
 - С 2026-12-17 (решение пользователя) оставшиеся файлы фазы 2 берёт **Агент-2**; Агент-1 и его помощники новых файлов фазы 2 не берут, после фазы 2 переходят к фазе 3.
+- 2026-12-17 07:30 (решение пользователя): Агент-2 остановился (его компьютер уснул), оставшиеся файлы фазы 2 забирает **Агент-1** с помощниками (Агент-3, -4, -5 — подагенты в своих worktree). `SceneEditor.tsx` (522), `MapPainterPage.tsx` (520), `MapField.tsx` (508) уже разрезаны и приняты выше — не трогаем.
+- [ ] `maps/MapCanvas.tsx` (566), по разделам — **в работе: Агент-1, 2026-12-17**
+- [ ] `rooms/kb/live/LiveEditor.tsx` (571), по разделам — **в работе: Агент-3, 2026-12-17**
+- [ ] `rooms/audio/music.ts` (532), по разделам — **в работе: Агент-3, 2026-12-17**
+- [ ] `rooms/table/BattleScene.tsx` (519), по разделам — **в работе: Агент-3, 2026-12-17**
+- [ ] `rooms/table/dm/LeafScreen.tsx` (515), по разделам — **в работе: Агент-3, 2026-12-17**
+- [ ] `rooms/table/SpellCast.tsx` (507), по разделам — **в работе: Агент-3, 2026-12-17**
+- [ ] `characters/useCharacterEngine.ts` (542), по разделам — **в работе: Агент-4, 2026-12-17**
+- [ ] `characters/HeroStage.tsx` (513), по разделам — **в работе: Агент-4, 2026-12-17**
+- [ ] `characters/sheetView.ts` (511), по разделам — **в работе: Агент-4, 2026-12-17**
+- [ ] `pages/details/RaceDetail.tsx` (544), по разделам — **в работе: Агент-4, 2026-12-17**
+- [ ] `pages/details/SpellArea.tsx` (512), по разделам — **в работе: Агент-4, 2026-12-17**
+- [ ] `users/PublicProfilePage.tsx` (558), по разделам — **в работе: Агент-5, 2026-12-17**
+- [ ] `ui/directory/DirectoryList.tsx` (535), по разделам — **в работе: Агент-5, 2026-12-17**
+- [ ] `atlas/AtlasMap.tsx` (535), по разделам — **в работе: Агент-5, 2026-12-17**
+- [ ] `reviews/Reviews.tsx` (518), по разделам — **в работе: Агент-5, 2026-12-17**
+- [ ] `library/LibraryHub.tsx` (503), по разделам — **в работе: Агент-5, 2026-12-17**
 - [ ] остальные ~40 файлов фронта по 500–805 строк. Список: `find src -name '*.ts*' | xargs wc -l | sort -rn`. Перед тем как взять файл, добавь его сюда отдельной строкой.
 - [x] `rooms/applyEvent.ts` (526 → 285, применение событий): состояние и чат — `rooms/roomData.ts`, журнал — `rooms/roomJournal.ts` (не `roomLog`: рядом `RoomLog.tsx`, на macOS имена совпали бы без учёта регистра); прежние имена — из `applyEvent`
 - [x] `characters/lssImport.ts` (598 → 228, создание героя `importHero`): вынесено в `characters/lss/` — `parse` (разбор файла, `pmText`, `splitGear`), `match` (поиск по каталогу, `matchHero`), `skillPrompts` (ответы на вопросы о навыках); прежние имена — из `lssImport`
