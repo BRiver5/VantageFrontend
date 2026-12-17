@@ -105,9 +105,10 @@ body {
   width: 1em;
   height: 1em;
 }
+.st-tab:hover { color: var(--text); }
 .st-tab.is-on {
-  color: var(--gold-3);
-  border-bottom-color: var(--gold-2);
+  color: var(--tab-on);
+  border-bottom-color: var(--tab-line);
 }
 .st-tab:focus-visible,
 .st-btn:focus-visible,
@@ -311,9 +312,9 @@ body {
 }
 .st-row select {
   padding: 6px 8px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg-1);
+  border: 1px solid var(--field-line);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
   color: var(--text);
   font: inherit;
 }

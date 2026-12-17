@@ -139,9 +139,9 @@ a.rm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px r
 .rm-field textarea,
 .rm-field select {
   padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--silver-1) 55%, transparent);
-  border-radius: var(--radius-3xs);
-  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--field-line);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
   color: var(--text);
   font: inherit;
 }
@@ -419,12 +419,12 @@ a.rm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px r
 .rm-qty b { min-width: 3ch; color: var(--parchment); text-align: center; }
 .rm-coins { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
 .rm-coins label { display: flex; align-items: center; gap: 6px; }
-.rm-coins input { flex: 1; min-width: 0; padding: 8px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgb(var(--silver-2-rgb) / 0.4); color: var(--text); font: inherit; }
+.rm-coins input { flex: 1; min-width: 0; padding: 8px; background: var(--field-bg); border: 1px solid var(--field-line); border-radius: var(--field-radius); color: var(--text); font: inherit; }
 .rm-float-error { position: fixed; z-index: 190; bottom: 20px; left: 50%; padding: 8px 14px; background: rgb(var(--bg-1-rgb) / 0.96); translate: -50% 0; }
 
 /* ---------- ширма ---------- */
 
-.rm-select, .rm-form select { width: 100%; padding: 8px 10px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgb(var(--silver-2-rgb) / 0.4); color: var(--text); font: inherit; }
+.rm-select, .rm-form select { width: 100%; padding: 8px 10px; background: var(--field-bg); border: 1px solid var(--field-line); border-radius: var(--field-radius); color: var(--text); font: inherit; }
 
 .rm-content { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 28px; background: rgb(var(--scrim-rgb) / 0.94); animation: rm-toast-in 0.25s ease; }
 .rm-content h2 { margin: 0; color: var(--gold-4); font-family: var(--font-display); letter-spacing: 0.06em; text-align: center; }

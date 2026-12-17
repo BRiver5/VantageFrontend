@@ -958,8 +958,9 @@ button.is-owned:disabled { cursor: default; }
 .cw-conds-remind input {
   width: 54px;
   padding: 3px 6px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.3);
-  background: var(--bg-1);
+  border: 1px solid var(--field-line);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
   color: var(--parchment);
   font: inherit;
   text-align: center;

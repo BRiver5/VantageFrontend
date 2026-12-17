@@ -1845,9 +1845,9 @@
   width: 100%;
   max-width: 560px;
   padding: 8px 10px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.2);
-  border-radius: var(--radius-2xs);
-  background: rgb(var(--bg-0-rgb) / 0.6);
+  border: 1px solid var(--field-line);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
   color: var(--parchment);
   font: inherit;
   resize: vertical;

@@ -39,7 +39,7 @@
 .rv-guest { margin: 0; color: var(--text-dim); font-size: 0.92rem; }
 .rv-guest a { color: var(--gold-3); }
 .rv-compose { display: flex; flex-direction: column; gap: 6px; }
-.rv-compose textarea { width: 100%; min-height: 46px; box-sizing: border-box; padding: 10px 12px; border: 1px solid rgb(var(--silver-2-rgb) / 0.3); background: rgb(var(--bg-0-rgb) / 0.6); color: var(--text); font: inherit; font-size: 0.95rem; line-height: 1.5; resize: none; transition: border-color 0.15s; }
+.rv-compose textarea { width: 100%; min-height: 46px; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--field-line); border-radius: var(--field-radius); background: var(--field-bg); color: var(--text); font: inherit; font-size: 0.95rem; line-height: 1.5; resize: none; transition: border-color 0.15s; }
 .rv-compose textarea:focus { outline: none; border-color: rgb(var(--gold-2-rgb) / 0.6); }
 .rv-compose-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .rv-count { margin-right: auto; color: var(--text-dim); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
@@ -90,7 +90,7 @@
 @keyframes rv-pop { 50% { transform: scale(1.35); } }
 .rv-report-btn { margin-left: auto; opacity: 0.6; }
 .rv-report { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.rv-report input { flex: 1 1 220px; padding: 6px 10px; border: 1px solid rgb(var(--silver-2-rgb) / 0.3); background: rgb(var(--bg-0-rgb) / 0.6); color: var(--text); font: inherit; font-size: 0.88rem; }
+.rv-report input { flex: 1 1 220px; padding: 6px 10px; border: 1px solid var(--field-line); border-radius: var(--field-radius); background: var(--field-bg); color: var(--text); font: inherit; font-size: 0.88rem; }
 .rv-thread, .rv-more { align-self: flex-start; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--gold-2); font: inherit; font-size: 0.85rem; cursor: pointer; }
 .rv-thread:hover, .rv-more:hover { color: var(--gold-3); }
 .rv-more { align-self: center; padding: 8px 18px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); }

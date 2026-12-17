@@ -42,11 +42,11 @@
 .auth-field select,
 .cs-vis-select select {
   padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--silver-1) 55%, transparent);
-  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--field-line);
+  background: var(--field-bg);
   color: var(--text);
   font: inherit;
-  border-radius: var(--radius-3xs);
+  border-radius: var(--field-radius);
 }
 .auth-submit {
   margin-top: 6px;

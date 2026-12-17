@@ -93,9 +93,9 @@
 .lp-tabs::-webkit-scrollbar { display: none; }
 .lp-tabs button { position: relative; display: inline-flex; align-items: center; gap: 8px; flex: none; height: 52px; padding: 0 16px; border: 0; background: none; color: var(--text-dim); font: 600 0.92rem var(--font-body); cursor: pointer; transition: color 0.15s; }
 .lp-tabs button svg { width: 17px; height: 17px; }
-.lp-tabs button::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--gold-grad-h); transform: scaleX(0); transition: transform 0.2s var(--ease-out); }
+.lp-tabs button::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: var(--tab-line); transform: scaleX(0); transition: transform 0.2s var(--ease-out); }
 .lp-tabs button:hover { color: var(--text); }
-.lp-tabs button.is-on { color: var(--gold-3); }
+.lp-tabs button.is-on { color: var(--tab-on); }
 .lp-tabs button.is-on::after { transform: scaleX(1); }
 .lp-tab-count { min-width: 22px; padding: 1px 7px; border-radius: var(--radius-pill); background: rgb(var(--gold-2-rgb) / 0.18); color: var(--gold-3); font-size: 0.74rem; text-align: center; }
 .lp-body { padding: 30px 0 40px; }
@@ -155,7 +155,7 @@
 
 .lt-try { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); grid-template-areas: 'label label' 'input out' 'key out'; gap: 8px 28px; align-items: center; margin-top: 14px; padding: 20px 22px; border: 1px solid rgb(var(--silver-1-rgb) / 0.22); background: rgb(var(--bg-0-rgb) / 0.45); }
 .lt-try > .lt-label { grid-area: label; }
-.lt-try input { grid-area: input; height: 46px; min-width: 0; padding: 0 14px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); background: rgb(var(--bg-0-rgb) / 0.8); color: var(--text); font: 1.02rem var(--font-body); outline: none; transition: border-color 0.15s; }
+.lt-try input { grid-area: input; height: 46px; min-width: 0; padding: 0 14px; border: 1px solid var(--field-line); border-radius: var(--field-radius); background: var(--field-bg); color: var(--text); font: 1.02rem var(--font-body); outline: none; transition: border-color 0.15s; }
 .lt-try input:focus { border-color: var(--gold-2); }
 .lt-try-out { grid-area: out; display: flex; align-items: center; min-width: 0; min-height: 76px; color: var(--gold-3); overflow: hidden; }
 .lt-try-out.is-empty { opacity: 0.35; }
@@ -200,7 +200,7 @@
 .lw-count { color: var(--text-dim); font-size: 0.76rem; }
 .lw-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .lw-field > span { color: var(--text-dim); font: 600 0.68rem var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; }
-.lw-input { width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid rgb(var(--gold-2-rgb) / 0.3); background: rgb(var(--bg-0-rgb) / 0.75); color: var(--text); font: 0.98rem var(--font-body); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+.lw-input { width: 100%; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--field-line); border-radius: var(--field-radius); background: var(--field-bg); color: var(--text); font: 0.98rem var(--font-body); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
 .lw-input:focus { border-color: var(--gold-2); box-shadow: 0 0 0 3px rgb(var(--gold-2-rgb) / 0.12); }
 .lw-textarea { height: auto; min-height: 150px; padding: 11px 12px; line-height: 1.55; resize: vertical; }
 .lw-key { margin: 0; color: var(--text-dim); font: 0.8rem / 1.5 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }

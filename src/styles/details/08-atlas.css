@@ -37,7 +37,7 @@
 .atlas-tab svg { width: 18px; height: 18px; }
 .atlas-tab small { padding: 1px 7px; border-radius: var(--radius-pill); background: rgb(var(--bg-3-rgb)); color: var(--text-dim); font-family: var(--font-body); font-size: 11px; font-weight: 600; }
 .atlas-tab:hover { color: var(--text); background: rgb(var(--bg-3-rgb) / 0.6); }
-.atlas-tab.is-active { border-color: rgb(var(--gold-2-rgb) / 0.55); background: rgb(var(--gold-2-rgb) / 0.12); color: var(--gold-3); }
+.atlas-tab.is-active { border-color: var(--tab-edge); background: var(--tab-fill); color: var(--tab-on); }
 .atlas-tab.is-empty { opacity: 0.55; }
 
 /* ---------- общее ---------- */

@@ -311,9 +311,9 @@
 .ig-search input,
 .hb-publish :is(input, textarea) {
   width: 100%;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: rgb(var(--bg-0-rgb) / 0.6);
+  border: 1px solid var(--field-line);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
   color: var(--text);
   font: inherit;
 }
@@ -337,7 +337,7 @@
   cursor: pointer;
 }
 .ig-tabs button:hover { color: var(--text); }
-.ig-tabs button.is-on { border-color: rgb(var(--gold-2-rgb) / 0.55); background: rgb(var(--gold-2-rgb) / 0.14); color: var(--gold-4); }
+.ig-tabs button.is-on { border-color: var(--tab-edge); background: var(--tab-fill); color: var(--tab-on); }
 .ig-scroll { flex: 1; min-height: 240px; overflow-y: auto; padding: var(--space-2) var(--space-4) var(--space-4); }
 .ig-grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin: 0; padding: 0; }
 .ig-tile {
@@ -423,9 +423,9 @@
   align-items: center;
   gap: 6px;
   padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: rgb(var(--bg-0-rgb) / 0.6);
+  border: 1px solid var(--field-line);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
 }
 .hb-publish .hb-tags-input input { flex: 1; min-width: 140px; padding: 4px 6px; border: 0; background: none; box-shadow: none; }
 .hb-publish-foot { display: flex; justify-content: flex-end; gap: var(--space-2); }

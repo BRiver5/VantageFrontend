@@ -44,8 +44,8 @@
 
 .cmp-card input, .cmp-card select, .cmp-card textarea {
   min-width: 0; padding: 5px 9px;
-  border: 1px solid var(--border); border-radius: var(--radius-sm);
-  background: rgb(var(--bg-0-rgb) / 0.6); color: var(--text); font: inherit;
+  border: 1px solid var(--field-line); border-radius: var(--field-radius);
+  background: var(--field-bg); color: var(--text); font: inherit;
 }
 .cmp-card input:focus-visible, .cmp-card select:focus-visible, .cmp-card textarea:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 

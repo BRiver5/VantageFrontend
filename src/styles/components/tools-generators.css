@@ -463,7 +463,7 @@
 .gen-group-tab { display: inline-flex; align-items: baseline; gap: 6px; flex: none; margin-bottom: -1px; padding: 8px 0; border-bottom: 2px solid transparent; color: var(--text-muted); font-size: 0.92rem; white-space: nowrap; text-decoration: none; }
 .gen-group-tab small { color: var(--gen-num); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 .gen-group-tab:hover { color: var(--text); }
-.gen-group-tab.is-on { border-bottom-color: var(--gold-2); color: var(--gold-4); }
+.gen-group-tab.is-on { border-bottom-color: var(--tab-line); color: var(--tab-on); }
 .gen-group-tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .gen-page .gen-roll-all { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; background: rgb(var(--bg-0-rgb) / 0.55); }
 .gen-roll-all svg { width: 16px; height: 16px; transition: rotate 0.4s ease; }

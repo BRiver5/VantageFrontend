@@ -249,6 +249,17 @@
   --menu-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
   --menu-radius: var(--radius-ms);
 
+  /* поле ввода с рамкой */
+  --field-line: rgb(var(--silver-2-rgb) / 0.26);
+  --field-bg: rgb(var(--bg-0-rgb) / 0.6);
+  --field-radius: var(--radius-sm);
+
+  /* выбранная вкладка: черта снизу (--tab-line) или плашка (--tab-edge и --tab-fill) */
+  --tab-on: var(--gold-3);
+  --tab-line: var(--gold-2);
+  --tab-edge: rgb(var(--gold-2-rgb) / 0.55);
+  --tab-fill: rgb(var(--gold-2-rgb) / 0.14);
+
   /* слои по оси Z — от холста к модалкам */
   --z-canvas: 0;
   --z-hud: 20;

@@ -259,8 +259,9 @@
   width: 100%;
   padding: 8px 12px;
   color: var(--text);
-  background: rgb(var(--bg-0-rgb) / 0.45);
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.22);
+  background: var(--field-bg);
+  border: 1px solid var(--field-line);
+  border-radius: var(--field-radius);
   font: inherit;
   font-size: 0.95rem;
 }
@@ -422,8 +423,9 @@
   width: 100%;
   padding: 9px 12px;
   color: var(--text);
-  background: rgb(var(--bg-0-rgb) / 0.45);
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.22);
+  background: var(--field-bg);
+  border: 1px solid var(--field-line);
+  border-radius: var(--field-radius);
   font-family: var(--font-body);
   font-size: 0.95rem;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;

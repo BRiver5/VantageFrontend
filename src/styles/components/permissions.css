@@ -22,9 +22,9 @@
 .pm-select {
   max-width: 190px;
   padding: 6px 8px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
-  border-radius: var(--radius-ms);
-  background: var(--bg-1);
+  border: 1px solid var(--field-line);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
   color: var(--text);
   font: inherit;
   font-size: 13px;

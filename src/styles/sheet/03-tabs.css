@@ -265,8 +265,9 @@
 .cw-purse.is-live input {
   width: 64px;
   padding: 3px 6px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.22);
-  background: rgb(var(--bg-0-rgb) / 0.45);
+  border: 1px solid var(--field-line);
+  border-radius: var(--field-radius);
+  background: var(--field-bg);
   color: var(--parchment);
   font-family: var(--font-display);
   font-size: 1rem;
