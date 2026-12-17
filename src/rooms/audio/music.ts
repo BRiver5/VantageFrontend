@@ -17,44 +17,19 @@
  *   Фоновая загрузка — по одному файлу и только пока не грузится то, что нужно таймлайну.
  */
 import type { FullMusicPack, MusicCue, MusicSegment, MusicTrack, MusicView } from '../../types/music'
-import { clipWindow, dbToGain, nextSync, parseServerTime, possibleVariants, shaped, trackGainDb, trackVariant, zoneOf } from './musicMath'
+import { clipWindow, dbToGain, nextSync, parseServerTime, possibleVariants, trackGainDb, trackVariant, zoneOf } from './musicMath'
 import { standbyUrls } from './musicStandby'
 import { MusicFiles } from './musicFiles'
+import { clipEnvelope, ramp, type Voice } from './musicVoice'
 
 const LOOKAHEAD = 4 // с: столько вперёд ставим клипы в очередь
 const PRELOAD = 25 // с: файлы сегментов, которые начнутся в это время, грузим заранее
 const TICK_MS = 500
 const KILL_FADE = 0.5
 const REFRESH_LEFT = 300 // с: осталось столько таймлайна — просим новый
-const FADE_STEPS = 12 // столько отрезков у затухания клипа по форме
 const DRIFT = 0.05 // с: часы AudioContext и сервера разошлись больше — пересчитать
 
 export { parseServerTime }
-
-type TrackNode = {
-  track: MusicTrack
-  gain: GainNode
-  /** громкость, к которой идём (без учёта уже запланированного) */
-  level: number
-  variants: Map<number, GainNode>
-  variant: number
-}
-
-type Voice = {
-  key: string
-  cue: MusicCue
-  seg: MusicSegment
-  at: number // с, часы сервера: маркер входа
-  begin: number
-  stopAt: number | null
-  fadeOut: number
-  end: number // когда замолкает совсем
-  gain: GainNode
-  tracks: Map<string, TrackNode>
-  started: Set<string>
-  sources: AudioBufferSourceNode[]
-  dead: boolean
-}
 
 export const cueKey = (c: Pick<MusicCue, 'segment' | 'at' | 'playlist'>) => `${c.segment}|${c.at}|${c.playlist ?? ''}`
 
@@ -397,7 +372,7 @@ export class MusicEngine {
         let node: AudioNode = out
         if (clip.fade_in > 0 || clip.fade_out > 0) {
           const cg = ctx.createGain()
-          this.clipEnvelope(cg, clip, w.segFrom, w.clipEnd, v)
+          clipEnvelope(cg, clip, w.segFrom, w.clipEnd, (pos) => Math.max(ctx.currentTime, this.toCtx(v.at - v.seg.entry + pos)))
           cg.connect(out)
           node = cg
         }
@@ -417,36 +392,6 @@ export class MusicEngine {
         v.sources.push(src)
         v.started.add(id)
       })
-    }
-  }
-
-  /** нарастание и затухание клипа по их формам (опоздавшему — с той же точки) */
-  private clipEnvelope(g: GainNode, clip: MusicTrack['clips'][number], segFrom: number, clipEnd: number, v: Voice) {
-    const ctx = this.ctx!
-    const at = (pos: number) => Math.max(ctx.currentTime, this.toCtx(v.at - v.seg.entry + pos))
-    const p = g.gain
-    const inEnd = clip.at + clip.fade_in
-    const outStart = clipEnd - clip.fade_out
-    const level = (pos: number) => {
-      let k = 1
-      if (clip.fade_in > 0 && pos < inEnd) k *= shaped((pos - clip.at) / clip.fade_in, clip.fade_in_shape)
-      if (clip.fade_out > 0 && pos > outStart) k *= 1 - shaped((pos - outStart) / clip.fade_out, clip.fade_out_shape)
-      return Math.max(0, Math.min(1, k))
-    }
-    p.setValueAtTime(level(segFrom), at(segFrom))
-    const steps = (a: number, b: number) => {
-      for (let i = 1; i <= FADE_STEPS; i++) {
-        const pos = a + ((b - a) * i) / FADE_STEPS
-        p.linearRampToValueAtTime(level(pos), at(pos))
-      }
-    }
-    if (clip.fade_in > 0 && segFrom < inEnd) steps(segFrom, Math.min(inEnd, clipEnd))
-    if (clip.fade_out > 0) {
-      const a = Math.max(segFrom, outStart, clip.fade_in > 0 ? Math.min(inEnd, clipEnd) : segFrom)
-      if (a < clipEnd) {
-        p.linearRampToValueAtTime(level(a), at(a))
-        steps(a, clipEnd)
-      }
     }
   }
 
@@ -522,11 +467,4 @@ export class MusicEngine {
     void this.ctx?.close().catch(() => undefined)
     this.ctx = null
   }
-}
-
-/** громкость от from к to, начиная с момента when (время AudioContext), за dur секунд */
-function ramp(p: AudioParam, from: number, to: number, when: number, dur: number) {
-  p.cancelScheduledValues(when)
-  p.setValueAtTime(from, when)
-  p.linearRampToValueAtTime(to, when + dur)
 }
