@@ -260,9 +260,9 @@ README в крупных папках (за что отвечает, входн�
 
 Шапки файлов (стиль: `/** … */` вверху, что делает и почему так; см. `characters/HeroStage.tsx`). Сейчас без шапки примерно 190 файлов фронта и 32 файла сервера:
 - [ ] **3.15** `src/pages/` (43 файла без шапки)
-- [ ] **3.16** `src/characters/` (29)
+- [ ] **3.16** `src/characters/` (29) — **в работе: Агент-1, 2026-12-17**
 - [ ] **3.17** `src/rooms/` (27)
-- [ ] **3.18** `src/creature/`, `src/api/`, `src/hooks/`, `src/types/`, `src/shell/`, `src/reader/`, `src/books/`, `src/auth/` (~35)
+- [ ] **3.18** `src/creature/`, `src/api/`, `src/hooks/`, `src/types/`, `src/shell/`, `src/reader/`, `src/books/`, `src/auth/` (~35) — **в работе: Агент-1, 2026-12-17**
 - [x] **3.19** остальные папки фронта (`scene-editor`, `dice`, `create`, `maps`, `ui`, `input`, `favorites`, `recent`, `tours`, `homebrew`, файлы в корне `src/`) (~30) Готово: 42 файла (шапки — только комментарии).
 - [x] **3.20** сервер: модули `app/` без docstring (32) Готово: 23 модуля (остальные 9 — пустые `__init__.py`, им шапка не нужна).
 
