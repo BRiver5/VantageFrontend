@@ -164,6 +164,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `homebrew/HomebrewPage.tsx` (837 → 192): `homebrew/workshop/` — model, WorkshopHeader, Grid, useTakeAndTrack, MyLibrary, CommunityView, Aside
 - [x] `tools/EncounterPage.tsx` (834 → 191): `tools/encounter/` — model, Party, MonsterRow, Meter, forecastData, Forecast
 - [ ] остальные ~40 файлов фронта по 500–805 строк. Список: `find src -name '*.ts*' | xargs wc -l | sort -rn`. Перед тем как взять файл, добавь его сюда отдельной строкой.
+- [ ] `print/CharacterPrintPage.tsx` (796), по разделам — **в работе: Агент-1, 2026-12-17**
 
 Сервер:
 - [x] `app/quests/puzzles.py` (1086 → пакет `quests/puzzles/`: `base` 125, `ciphers` 299, `logic` 244, `arithmetic` 240, `documents` 150, `__init__` 70 — реестр `make`/`kinds_json`, прежние имена для импортов)
