@@ -1,34 +1,8 @@
 /* ---------- створки и свиток ---------- */
 
 .tb-drawer-layer{ position: fixed; inset: 0; z-index: 110; background: rgba(8, 4, 1, 0.42); animation: tb-fade 0.2s ease; font-size: calc(var(--t) * 14); }
-.tb-drawer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  width: clamp(300px, calc(var(--t) * 420), 86vw);
-  background: var(--leather);
-  box-shadow: inset 2px 0 0 var(--gold-1), -14px 0 40px rgba(0, 0, 0, 0.65);
-  animation: tb-drawer-in 0.42s cubic-bezier(0.2, 1.05, 0.35, 1);
-  color: var(--text);
-}
 @keyframes tb-drawer-in { from { transform: translateX(104%); } }
-.tb-drawer > header { position: relative; flex: none; display: flex; align-items: center; gap: 10px; padding: calc(var(--t) * 14) calc(var(--t) * 52) calc(var(--t) * 12) calc(var(--t) * 18); border-bottom: 1px dashed rgb(var(--gold-2-rgb) / 0.45); }
-.tb-drawer > header svg:first-child { width: max(18px, calc(var(--t) * 22)); height: max(18px, calc(var(--t) * 22)); color: var(--gold-2); }
-.tb-drawer > header h2 { margin: 0; overflow: hidden; color: var(--gold-3); font-family: var(--font-display); font-size: max(16px, calc(var(--t) * 21)); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .tb-drawer-text { margin: 0 0 12px; color: var(--text); line-height: 1.45; }
-.tb-drawer .rm-panel { margin: 0 0 calc(var(--t) * 16); padding: 0; background: none; border: none; box-shadow: none; }
-.tb-drawer .rm-panel::before, .tb-drawer .rm-panel::after { display: none; }
-.tb-drawer .rm-panel-title { font-size: max(12px, calc(var(--t) * 14)); }
-
-@keyframes tb-unroll {
-  from { clip-path: inset(0 0 calc(100% - var(--t) * 22) 0); }
-  to { clip-path: inset(-20px); }
-}
-
-@keyframes tb-menu-in { from { transform: translateX(-104%); } }
 
 /* ---------- лист поверх стола ---------- */
 
@@ -63,7 +37,6 @@
 .tb-sheetview-back svg { width: 18px; height: 18px; }
 .tb-sheetview-in { max-width: 1320px; margin: 0 auto; padding: 8px 24px 40px; }
 .tb-sheetview-in .back-link { display: none; }
-[data-room-view='sheet'] .sc-root { display: none; }
 @keyframes tb-sheet-up { from { transform: translateY(100%); } }
 [data-room-view='sheet'] .ghud { animation: tb-sheet-up 0.46s cubic-bezier(0.2, 1, 0.35, 1); }
 /* сцена остаётся смонтированной и ловит события, но под экраном героя её не должно быть */

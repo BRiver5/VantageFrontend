@@ -173,7 +173,7 @@ async function domSnap(page) {
 }
 
 const browser = await chromium.launch({
-  executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  executablePath: process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   args: ['--use-angle=metal', '--disable-accelerated-2d-canvas'],
 })
 const only = process.env.ROUTECHECK_ONLY

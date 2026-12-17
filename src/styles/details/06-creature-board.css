@@ -482,9 +482,3 @@ a.chip--link:hover { color: var(--gold-4); --hex-edge: rgb(var(--gold-3-rgb) / 0
 .trait { line-height: 1.58; font-size: 1.08rem; color: var(--text-dim); }
 .trait b { color: var(--gold-3); font-family: var(--font-display); letter-spacing: 0.04em; }
 
-.subclass-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 16px;
-}
-

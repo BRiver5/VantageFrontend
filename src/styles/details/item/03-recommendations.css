@@ -151,42 +151,6 @@
 }
 .rec-filter-reset:hover { color: var(--gold-4); }
 
-.rec-filters { display: flex; flex-wrap: wrap; gap: 6px; }
-.rec-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 11px;
-  clip-path: var(--hex-chip);
-  color: var(--text-dim);
-  --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-  --hex-edge: rgb(var(--silver-2-rgb) / 0.22);
-  background: var(--hex-edge);
-  font-family: var(--font-display);
-  font-size: 0.8rem;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  transition: color 0.16s ease, box-shadow 0.16s ease;
-  --rarity-dot: #b0b6bf;
-}
-.rec-filter[data-rarity='common'] { --rarity-dot: #b0b6bf; }
-.rec-filter[data-rarity='uncommon'] { --rarity-dot: #3fae5a; }
-.rec-filter[data-rarity='rare'] { --rarity-dot: #3b82f6; }
-.rec-filter[data-rarity='very-rare'] { --rarity-dot: #a855f7; }
-.rec-filter[data-rarity='legendary'] { --rarity-dot: #f59e0b; }
-.rec-filter[data-rarity='artifact'] { --rarity-dot: #de4234; }
-.rec-filter::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--rarity-dot);
-}
-.rec-filter:hover { color: var(--silver-3); }
-.rec-filter.is-active {
-  color: var(--parchment);
-  --hex-edge: var(--gold-2);
-}
 .rec-empty {
   padding: 12px 4px;
   color: var(--text-dim);

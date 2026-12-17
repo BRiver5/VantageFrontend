@@ -93,7 +93,7 @@ async function snap(page) {
 export async function runCheck({ runs, patch, clean = (s) => s, viewport = { width: 1400, height: 900 }, phoneViewport = { width: 390, height: 844 } }) {
   const bases = process.argv.slice(2)
   const browser = await chromium.launch({
-    executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    executablePath: process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     args: ['--use-angle=metal', '--disable-accelerated-2d-canvas'],
   })
   const only = process.env.PAGECHECK_RUNS?.split('|')

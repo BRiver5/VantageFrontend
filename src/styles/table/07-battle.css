@@ -337,7 +337,6 @@ textarea.bt-in { resize: vertical; }
 .bt-addunits header b { color: var(--gold-3); font-family: var(--font-display); font-size: max(15px, calc(var(--t) * 18)); }
 .bt-addunits .tb-card-x { top: -4px; right: -4px; }
 
-.bt-yourturn { position: absolute; top: 40%; left: 50%; z-index: 40; translate: -50% -50%; color: var(--gold-4); font-family: var(--font-display); font-size: max(38px, calc(var(--t) * 72)); font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; pointer-events: none; text-shadow: 0 0 34px rgba(246, 200, 90, 0.9), 0 4px 12px #000; animation: bt-yourturn 1.6s ease both; }
 @keyframes bt-yourturn {
   0% { opacity: 0; transform: scale(2.2); letter-spacing: 0.3em; }
   22% { opacity: 1; transform: scale(1); letter-spacing: 0.04em; }

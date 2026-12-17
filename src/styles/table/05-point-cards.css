@@ -74,8 +74,6 @@
 .tb-herocard-vitals { position: relative; display: flex; align-items: center; justify-content: center; gap: calc(var(--t) * 16); margin-top: calc(var(--t) * 16); }
 .tb-herocard .bt-arc { --arc-ink: var(--ink); }
 .tb-herocard-vitals .bt-arc { width: calc(var(--t) * 250); }
-.tb-herocard-fx { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: calc(var(--t) * 14) 0 0; padding: 0; list-style: none; color: #5b2a78; font-size: max(12px, calc(var(--t) * 14)); font-style: italic; font-weight: 600; }
-.tb-herocard-calm { margin: calc(var(--t) * 14) 0 0; color: var(--ink-soft); font-size: max(12px, calc(var(--t) * 13)); font-style: italic; text-align: center; }
 .tb-herocard .tb-card-x { background: rgba(60, 38, 14, 0.25); color: var(--ink); }
 .tb-inkbtn { display: block; margin-top: calc(var(--t) * 16); color: var(--ink); font-family: var(--font-display); font-size: max(13px, calc(var(--t) * 15)); font-weight: 700; text-align: center; text-decoration: underline; text-underline-offset: 4px; }
 .tb-ac { position: relative; display: grid; place-items: center; width: max(40px, calc(var(--t) * 56)); height: max(40px, calc(var(--t) * 56)); color: var(--gold-2); flex: none; }
@@ -174,7 +172,6 @@
 .tb-face-hp .bt-arc { width: calc(var(--t) * 210); }
 .tb-face-text { flex: 1; min-height: 0; overflow-y: auto; padding: calc(var(--t) * 2) calc(var(--t) * 10) calc(var(--t) * 6); scrollbar-width: thin; user-select: text; }
 .tb-face-meta { margin: 0 0 calc(var(--t) * 6); color: var(--gold-3); font-size: max(11px, calc(var(--t) * 12.5)); text-align: center; }
-.tb-face-fx { margin: 0 0 calc(var(--t) * 6); color: #d0a7ff; font-size: max(11px, calc(var(--t) * 12.5)); font-style: italic; text-align: center; }
 .tb-face-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0 0 calc(var(--t) * 8); }
 .tb-face-stats div { display: flex; flex-direction: column; align-items: center; }
 .tb-face-stats dt { color: var(--gold-2); font-size: max(8px, calc(var(--t) * 10)); }

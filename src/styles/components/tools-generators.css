@@ -191,7 +191,6 @@
 .gen-pinned-count { margin-left: 4px; color: var(--text-muted); font-size: 0.74rem; font-weight: 500; }
 .gen-keys { margin-left: auto; font-size: 0.8rem; color: var(--text-dim); }
 .gen-keys kbd { display: inline-block; min-width: 18px; padding: 0 5px; border: 1px solid var(--gen-rule-strong); border-bottom-width: 2px; color: var(--text-muted); font: 500 0.74rem var(--font-body); text-align: center; }
-.gen-name-family { color: var(--text-muted); font-size: 0.88rem; }
 .gen-name-sex { flex: none; margin-left: auto; color: var(--gen-num); font-size: 0.9rem; }
 /* ---------- лист НИП / таверны ---------- */
 
@@ -215,7 +214,6 @@
 .gen-line dd { margin: 0; padding-top: 2px; line-height: 1.45; color: var(--text); }
 .gen-line.is-title dd { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; color: var(--gold-4); padding-top: 0; }
 .gen-reroll { width: 28px; height: 28px; }
-.gen-muted { color: var(--text-muted); }
 
 .gen-tavern-head { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
 .gen-tavern-name {
@@ -228,12 +226,6 @@
   background-clip: text;
   color: transparent;
 }
-
-.gen-menu { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.gen-menu li { display: flex; align-items: baseline; gap: 6px; }
-.gen-menu-dots { flex: 1; min-width: 12px; border-bottom: 1px dotted rgb(var(--text-rgb) / 0.25); }
-.gen-menu b { color: var(--gold-3); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.gen-rumor { font-style: italic; }
 
 /* ---------- история ---------- */
 
@@ -276,7 +268,6 @@
   .gen-line dt { grid-column: 1; }
   .gen-line .gen-reroll { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
   .gen-line dd { grid-column: 1; }
-  .gen-tab { padding: 8px 6px; gap: 6px; font-size: 0.9rem; }
   .gen-actions .it-btn { flex: 1; justify-content: center; }
 }
 
@@ -499,10 +490,6 @@
 .gen-roll-all svg { width: 16px; height: 16px; transition: rotate 0.4s ease; }
 .gen-roll-all:hover svg { rotate: 180deg; }
 
-/* обзор */
-.gen-overview-head { text-align: center; }
-.gen-overview-head h1 { margin: 0; }
-.gen-overview-head p { margin: 4px 0 0; }
 /* готовые наборы: короткий список в две колонки, описание — в подсказке */
 
 .gen-sec-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5) var(--space-6); }
@@ -538,8 +525,6 @@
 .gen-fav svg { width: 18px; height: 18px; }
 .gen-fav.is-on { color: var(--gold-3); }
 .gen-fav.is-on svg { fill: currentColor; }
-.gen-view-desc { max-width: 62ch; margin: 0; }
-.gen-opts-gap { flex: 1; }
 /* широкая страница генератора: результаты слева, история и похожие — справа */
 .gen-view.is-wide { max-width: none; }
 .gen-view-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
@@ -555,7 +540,6 @@
 .gen-similar a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 /* шапка генератора компактнее: путь, название и описание */
 .gen-view.is-wide .gen-view-head { margin-bottom: var(--space-3); gap: 4px; }
-.gen-view.is-wide .gen-view-desc { max-width: 110ch; }
 .gen-view-layout.has-vars { grid-template-columns: 240px minmax(0, 1fr) 300px; }
 @media (max-width: 1440px) {
   .gen-view-layout { grid-template-columns: minmax(0, 1fr) 240px; }

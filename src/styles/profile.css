@@ -3,26 +3,6 @@
    ============================================================ */
 
 .pf-page { display: flex; flex-direction: column; gap: 18px; max-width: 1100px; margin: 0 auto; padding: clamp(18px, 3vw, 34px) 0 110px; }
-.pf-top { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 20px; }
-.pf-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 18px; align-items: stretch; }
-
-.pf-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 28px 26px;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse 70% 45% at 50% 0%, rgb(var(--gold-2-rgb) / 0.14), transparent 70%),
-    linear-gradient(180deg, rgba(30, 32, 38, 0.94), rgba(16, 17, 21, 0.94));
-  box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.22), 0 14px 34px rgba(0, 0, 0, 0.4);
-}
-/* гранёные уголки, как у плашек сайта */
-.pf-card::before, .pf-card::after { content: ''; position: absolute; width: 22px; height: 22px; border-color: var(--gold-2); border-style: solid; opacity: 0.7; pointer-events: none; }
-.pf-card::before { top: 8px; left: 8px; border-width: 1.5px 0 0 1.5px; }
-.pf-card::after { right: 8px; bottom: 8px; border-width: 0 1.5px 1.5px 0; }
 
 /* текстовые и круглые кнопки */
 .pf-text-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; border: none; background: none; cursor: pointer; color: var(--gold-3); font: inherit; font-size: 0.92rem; text-decoration: none; transition: color 0.18s ease; }
@@ -56,15 +36,6 @@
 .pf-url .pf-icon { width: 28px; height: 28px; }
 @keyframes pf-in { from { opacity: 0; transform: translateY(-6px); } }
 
-.pf-name { width: 100%; padding: 2px 0; border: none; border-bottom: 1px solid transparent; outline: none; background: none; color: var(--gold-3); font-family: var(--font-display); font-size: clamp(1.7rem, 3vw, 2.3rem); font-weight: 700; letter-spacing: 0.04em; text-align: center; transition: border-color 0.2s ease; }
-.pf-name:hover { border-bottom-color: rgb(var(--gold-2-rgb) / 0.3); }
-.pf-name:focus { border-bottom-color: var(--gold-2); }
-.pf-handle { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 10px; margin: -8px 0 0; color: var(--parchment); }
-.pf-handle i { color: var(--text-dim); font-size: 0.86rem; font-style: normal; }
-.pf-badge { padding: 1px 8px; border-radius: 99px; background: rgb(var(--gold-2-rgb) / 0.18); color: var(--gold-3); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
-.pf-bio { width: 100%; min-height: 96px; padding: 4px 2px; border: none; outline: none; resize: vertical; background: repeating-linear-gradient(180deg, transparent 0 1.6em, rgb(var(--gold-2-rgb) / 0.16) 1.6em calc(1.6em + 1px)); background-attachment: local; color: var(--text); font: inherit; line-height: calc(1.6em + 1px); }
-.pf-bio::placeholder { color: var(--text-dim); font-style: italic; }
-
 .pf-heroes { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .pf-heroes button { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 82px; padding: 6px 2px; border: none; background: none; cursor: pointer; color: var(--text-dim); transition: transform 0.22s ease, color 0.2s ease; }
 .pf-heroes button:hover:not(:disabled) { transform: translateY(-3px); color: var(--text); }
@@ -76,47 +47,6 @@
 .pf-heroes button.is-on { color: var(--gold-4); }
 .pf-heroes button.is-on .pf-hero-art { background: var(--gold-3); padding: 2px; }
 .pf-heroes button.is-on .pf-hero-art img { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-
-/* ---------- сохранение ---------- */
-
-.pf-savebar {
-  position: fixed;
-  left: 50%;
-  bottom: 18px;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 8px 10px 8px 20px;
-  border-radius: 99px;
-  background: rgba(22, 23, 28, 0.96);
-  box-shadow: inset 0 0 0 1px var(--gold-1), 0 12px 30px rgba(0, 0, 0, 0.6);
-  color: var(--parchment);
-  transform: translate(-50%, 40px);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: transform 0.4s cubic-bezier(0.2, 1.2, 0.35, 1), opacity 0.25s ease, visibility 0s linear 0.4s;
-}
-.pf-savebar.is-shown { transform: translate(-50%, 0); opacity: 1; visibility: visible; pointer-events: auto; transition: transform 0.4s cubic-bezier(0.2, 1.2, 0.35, 1), opacity 0.25s ease; }
-.pf-savebar .auth-error { margin: 0; }
-.pf-saved { display: inline-flex; align-items: center; gap: 6px; color: #9fdfb0; }
-.pf-saved svg { width: 16px; height: 16px; }
-
-@media (max-width: 900px) {
-  .pf-grid { grid-template-columns: minmax(0, 1fr); }
-  .pf-top { justify-content: center; }
-  .pf-savebar { bottom: calc(var(--app-tabbar-h, 0px) + 12px); }
-}
-
-/* ---------- автосохранение ---------- */
-
-.pf-top { align-items: center; }
-.pf-autosave { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; min-height: 1.4em; color: var(--text-dim); font-size: 0.84rem; transition: opacity 0.3s ease; }
-.pf-autosave svg { width: 15px; height: 15px; }
-.pf-autosave.is-saving svg { animation: gs-spin 0.9s linear infinite; }
-.pf-autosave.is-saved { color: #9fdfb0; }
-.pf-autosave.is-error { color: #f4a99f; }
 
 /* кадрированная картинка в шестиугольнике */
 .pf-portrait-face { position: absolute; inset: 4px; overflow: hidden; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
@@ -133,12 +63,6 @@
 
 /* ---------- громкость ---------- */
 
-.pf-volume { display: flex; align-items: center; gap: 12px; width: min(100%, 320px); margin-top: 6px; color: var(--gold-2); }
-.pf-volume svg { width: 20px; height: 20px; flex: none; }
-.pf-volume input { flex: 1; height: 4px; appearance: none; border-radius: 99px; cursor: pointer; background: linear-gradient(90deg, var(--gold-3) var(--vol), rgb(var(--silver-2-rgb) / 0.22) var(--vol)); }
-.pf-volume input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--gold-4); box-shadow: 0 0 0 3px rgba(13, 14, 18, 0.9), 0 0 10px rgb(var(--gold-3-rgb) / 0.6); }
-.pf-volume input::-moz-range-thumb { width: 16px; height: 16px; border: none; border-radius: 50%; background: var(--gold-4); }
-
 .pf-materials-title { color: var(--gold-2); font: 600 0.72rem var(--font-body); letter-spacing: 0.2em; text-transform: uppercase; }
 
 /* объём: блик сверху и тень снизу поверх текстуры */
@@ -151,25 +75,10 @@
 .pf-portrait.is-static { cursor: default; }
 .pf-portrait.is-static:hover { transform: none; }
 .pu-page { gap: 26px; }
-.pu-note { margin-right: auto; color: var(--text-dim); font-size: 0.88rem; font-style: italic; }
-.pu-id { max-width: 640px; width: 100%; margin: 0 auto; }
-.pu-name { margin: 0; }
-.pu-bio { max-width: 52ch; margin: 0; color: var(--text); line-height: 1.6; text-align: center; white-space: pre-line; overflow-wrap: anywhere; }
-.pu-stats { margin: 0; color: var(--text-dim); font-size: 0.88rem; }
-.pu-section { display: flex; flex-direction: column; gap: 12px; }
 .pu-title { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--gold-3); font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .pu-title svg { width: 18px; height: 18px; color: var(--gold-2); }
 .pu-lobby { --slot-h: clamp(260px, 40vh, 340px); min-height: 0; }
 .pu-lobby .lobby-row { justify-content: safe flex-start; padding-top: 8px; }
-.pu-comments { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.pu-comment { padding: 12px 16px; background: rgba(20, 21, 26, 0.7); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.16); }
-.pu-comment header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.pu-comment time { margin-left: auto; color: var(--text-dim); font-size: 0.82rem; }
-.pu-comment p { display: -webkit-box; margin: 6px 0 0; overflow: hidden; -webkit-line-clamp: 4; -webkit-box-orient: vertical; color: var(--text); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
-.pu-reply { width: 15px; height: 15px; color: var(--text-dim); }
-.pu-target { color: var(--gold-3); font-weight: 600; text-decoration: none; }
-.pu-target:hover { color: var(--gold-4); text-decoration: underline; }
-.pu-target.is-gone { color: var(--text-dim); font-style: italic; font-weight: 400; }
 
 /* имя автора — ссылка на его профиль */
 a.user-link { color: inherit; text-decoration: none; }

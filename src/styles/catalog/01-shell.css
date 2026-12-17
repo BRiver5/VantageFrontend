@@ -79,9 +79,6 @@ a.brand, a.cat-btn, a.sidebar-brand, a.sidebar-link { text-decoration: none; col
   color: var(--gold-2);
 }
 
-/* вариант без цветной точки (настройка, книга, цена) */
-.rec-filter--plain::before { display: none; }
-
 /* гекс-кнопка-переключатель (лобби и др.) */
 .sort-btn {
   display: inline-flex;

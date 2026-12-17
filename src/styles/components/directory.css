@@ -227,10 +227,6 @@
 .dir-acts .sc-iconbtn { width: 24px; height: 24px; }
 
 /* где живут директории */
-.sc-shelf .dir { margin: calc(var(--t, 1px) * 8) 0 calc(var(--t, 1px) * 14); }
-.sc-behind-list { width: 100%; }
-.sc-behind-list .dir-tree { max-height: calc(var(--t, 1px) * 170); overflow-y: auto; scrollbar-width: thin; }
-.ms-shelf > .dir { margin-top: var(--space-2); }
 .kb-nav .dir { color: var(--parchment); }
 .kb-nav .kb-new-wrap { position: relative; }
 .kb-nav .dir-row .kb-row-icon { flex: none; }

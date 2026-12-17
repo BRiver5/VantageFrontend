@@ -210,22 +210,11 @@
   padding: 0 10px 0 14px;
   margin-bottom: 4px;
 }
-.sidebar-edition-label {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.02rem;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
 .sidebar-wrap.is-collapsed .sidebar-edition {
   flex-direction: column;
   justify-content: center;
   gap: 2px;
   padding: 4px 0;
-}
-.sidebar-wrap.is-collapsed .sidebar-edition-label {
-  display: none;
 }
 
 /* кодекс на телефоне: под заголовком */

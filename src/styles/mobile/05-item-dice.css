@@ -5,18 +5,6 @@
   .item-tube { align-items: stretch; }
   .item-tube-main,
   .item-tube-recs { min-width: 0; max-width: 100%; }
-  .tube-comment-input { min-width: 0; }
-  .tube-comment-input input {
-    flex: 1 1 0;
-    min-width: 0;
-    width: 0;
-  }
-  .tube-comment-input .soon-badge { flex: none; }
-  .tube-rate {
-    flex-wrap: wrap;
-    gap: 6px 10px;
-    min-width: 0;
-  }
   .parchment-scroll-title-text {
     min-width: 0;
     overflow: hidden;

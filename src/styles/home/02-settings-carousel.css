@@ -265,18 +265,4 @@
 .setting-search input::placeholder { color: var(--text-dim); font-style: italic; }
 .setting-search:focus-within { background: linear-gradient(var(--bg-1), var(--bg-1)) padding-box, linear-gradient(160deg, var(--gold-3), rgb(var(--gold-2-rgb) / 0.35) 40%, var(--gold-3)) border-box; }
 .setting-search-count { flex-shrink: 0; color: var(--gold-3); font-size: 0.78rem; font-style: italic; }
-.soon-badge {
-  flex-shrink: 0;
-  font-family: var(--font-display);
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--gold-3);
-  padding: 3px 9px;
-  clip-path: var(--hex-chip);
-  --hex-in: rgb(var(--gold-2-rgb) / 0.14);
-  --hex-edge: rgb(var(--gold-2-rgb) / 0.4);
-  background: var(--hex-edge);
-}
 

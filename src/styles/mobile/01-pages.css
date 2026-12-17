@@ -60,7 +60,6 @@
     animation: none !important;
     transform: none !important;
   }
-  .quest-filter-panel .rec-filter { min-height: 38px; }
 
   /* ---------- сетки карточек ---------- */
 
@@ -163,7 +162,6 @@
   /* ---------- главная ---------- */
 
   .hero { padding-top: 12px; }
-  .play-wrap { margin-top: 12px; }
   .play-hint { font-size: 0.72rem; }
 
   .loot-grid {

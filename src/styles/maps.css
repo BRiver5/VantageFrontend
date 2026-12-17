@@ -46,13 +46,6 @@
   .mp-joy { width: 96px; height: 96px; }
 }
 
-/* полка карт в ширме */
-.ms-shelf h3, .ms-sub { margin: 4px 0 8px; color: var(--gold-2, #f5d06a); font: 600 12px/1.2 var(--font-body, inherit); letter-spacing: 0.12em; text-transform: uppercase; }
-.ms-sub { margin-top: 18px; }
-.sc-map.is-active { box-shadow: inset 0 0 0 2px #f5d06a, 0 0 18px rgba(245, 208, 106, 0.35); }
-.ms-live { position: absolute; top: 6px; left: 6px; z-index: 1; padding: 2px 8px; border-radius: 999px; background: #f5d06a; color: #1a1208; font: 600 10.5px/1.4 var(--font-body, inherit); font-style: normal; }
-button.sc-map { width: 100%; border: 0; font: inherit; cursor: pointer; }
-
 /* формы свойств редактора карт (scene-editor): поля мастера */
 .me-props { grid-area: props; overflow-y: auto; padding: 10px 14px 24px; border-left: 1px solid rgb(var(--gold-2-rgb) / 0.15); }
 .me-props section { padding: 10px 0 14px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.12); }

@@ -51,7 +51,6 @@
 
 /* ---------- поля страниц: квест, НИП, лавка ---------- */
 
-.kb-type-pick { appearance: none; padding-right: 12px; }
 .kb-typed { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: rgba(255, 250, 235, 0.4); box-shadow: inset 0 0 0 1px rgba(70, 44, 16, 0.2); color: var(--ink); font-family: var(--font-body); }
 .kb-typed select, .kb-typed input:not([type='checkbox']), .kb-typed textarea { padding: 3px 6px; border: 1px solid rgba(70, 44, 16, 0.3); border-radius: 6px; background: rgba(255, 255, 255, 0.55); color: var(--ink); font: inherit; font-size: 14px; }
 .kb-typed input[type='number'] { width: 70px; }
@@ -131,21 +130,6 @@
 .kb-questlog-title:disabled { cursor: default; }
 .kb-questlog-title i { opacity: 0.6; font-size: 12.5px; font-weight: 400; }
 .kb-questlog .kb-hint { margin: 4px 0 0; }
-
-/* ---------- раздел монет (ширма) ---------- */
-
-.sc-split { display: flex; flex-direction: column; gap: 10px; margin: 8px 0; padding: 12px; border-radius: 10px; background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--border); }
-.sc-split header { display: flex; align-items: center; gap: 8px; }
-.sc-split header svg { width: 16px; height: 16px; color: var(--accent); }
-.sc-split header .tb-card-x { position: static; margin-left: auto; }
-.sc-split-coins { display: flex; flex-wrap: wrap; gap: 8px; }
-.sc-split-coins label { display: inline-flex; align-items: center; gap: 4px; }
-.sc-split-coins input { width: 64px; }
-.sc-split-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.sc-split-heroes { display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.sc-split-heroes label { display: inline-flex; align-items: center; gap: 5px; }
-.sc-split input, .sc-split select { padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--text); font: inherit; }
-.sc-split .tb-goldbtn { align-self: flex-start; }
 
 /* @Embed[table:…]: кнопка «Тянуть» и ошибка внутри карточки */
 .kb-card-action { align-self: flex-start; margin-top: 6px; padding: 4px 12px; border: none; border-radius: var(--radius-sm); background: rgb(var(--gold-2-rgb) / 0.22); color: inherit; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }

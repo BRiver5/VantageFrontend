@@ -1,10 +1,5 @@
 /* Пауза игры и настройки пингов */
 
-@keyframes tb-pause-turn {
-  0%, 40% { transform: rotate(0deg); }
-  60%, 100% { transform: rotate(180deg); }
-}
-
 .mp-paused-hint {
   top: 12px;
   bottom: auto;

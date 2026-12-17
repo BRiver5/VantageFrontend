@@ -12,7 +12,6 @@
   justify-content: center;
   padding: clamp(28px, 5vw, 56px) 16px 64px;
 }
-.auth-page--wide .auth-card { max-width: 560px; }
 .auth-card {
   width: 100%;
   max-width: 420px;
@@ -20,13 +19,6 @@
   background: var(--panel);
   border: 1px solid color-mix(in srgb, var(--silver-1) 45%, transparent);
   box-shadow: var(--shadow-deep);
-}
-.auth-card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 8px;
 }
 .auth-lead {
   color: var(--text-dim);
@@ -56,34 +48,6 @@
   font: inherit;
   border-radius: 2px;
 }
-.auth-field--color {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-.auth-field--color input[type='color'] {
-  width: 48px;
-  height: 36px;
-  padding: 2px;
-  cursor: pointer;
-}
-.auth-fieldset {
-  border: 1px solid color-mix(in srgb, var(--silver-1) 40%, transparent);
-  padding: 12px 14px 16px;
-  margin: 4px 0;
-}
-.auth-fieldset legend {
-  padding: 0 8px;
-  color: var(--gold-2);
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.auth-colors {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 .auth-submit {
   margin-top: 6px;
   padding: 12px 18px;
@@ -97,21 +61,12 @@
 }
 .auth-submit:disabled { opacity: 0.6; cursor: wait; }
 .auth-error { color: #e07070; font-size: 0.9rem; }
-.auth-ok { color: #7dba7a; font-size: 0.9rem; }
 .auth-switch {
   margin-top: 18px;
   font-size: 0.9rem;
   color: var(--text-dim);
 }
 .auth-switch a { color: var(--gold-3); }
-.auth-actions-row {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-}
-.auth-actions-row .auth-submit { margin-top: 0; }
 
 .chars-page { padding-top: clamp(24px, 4vw, 44px); }
 .chars-banner {
@@ -508,63 +463,7 @@
 }
 
 
-.cs-toolbar-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.cs-save-state {
-  font-size: 0.82rem;
-  color: var(--text-dim);
-  min-width: 5.5rem;
-}
-.cs-save-state--saved { color: #7dba7a; }
-.cs-save-state--error { color: #e07070; }
-.cs-save-state--saving { color: var(--gold-2); }
-.cs-vis-select {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.82rem;
-  color: var(--text-dim);
-}
-.cs-check--sm {
-  width: 14px;
-  height: 14px;
-  min-width: 14px;
-}
-
-.inv-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 10px 0;
-}
-.inv-row {
-  display: grid;
-  grid-template-columns: 1fr 52px 22px 1fr auto;
-  gap: 6px;
-  align-items: center;
-}
-.inv-del {
-  border: none;
-  background: transparent;
-  color: var(--text-dim);
-  cursor: pointer;
-  padding: 4px;
-}
-.inv-del:hover { color: #e07070; }
-
 .muted { color: var(--text-dim); }
-
-@media (max-width: 720px) {
-  .inv-row {
-    grid-template-columns: 1fr 48px 22px auto;
-  }
-  .inv-row .cs-input:nth-child(4) { grid-column: 1 / -1; }
-}
 
 
 /* ---------- Поиск, фильтры и порядок героев ---------- */

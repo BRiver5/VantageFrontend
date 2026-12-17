@@ -39,19 +39,6 @@ body {
   scroll-behavior: auto !important;
 }
 
-/* ---------- кнопка в боковом меню ---------- */
-.sidebar-link--settings {
-  width: 100%;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  text-align: left;
-}
-.sidebar-link--settings:hover,
-.sidebar-link--settings:focus-visible {
-  color: var(--gold-3);
-}
-
 /* ---------- окно ---------- */
 .st-layer {
   position: fixed;

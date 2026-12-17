@@ -42,7 +42,6 @@
 [data-room]:not([data-hud]) .dice-dock { left: calc(var(--t) * 16) !important; right: auto !important; bottom: calc(var(--t) * 14) !important; align-items: flex-start; }
 [data-room]:not([data-hud]) .dice-stash-tab { left: 0; right: auto; }
 [data-room]:not([data-hud]) .dice-fab { width: max(40px, calc(var(--t) * 46)); height: calc(max(40px, var(--t) * 46) * var(--hex-aspect, 1.1547)); }
-[data-room]:not([data-hud]) .dice-tray-wrap { max-height: calc(100dvh - var(--t) * 96); overflow-y: auto; }
 
 /* ---------- сцена стола ---------- */
 

@@ -51,7 +51,6 @@
 .atlas-btn svg { width: 16px; height: 16px; }
 .atlas-btn:hover { background: rgb(var(--gold-2-rgb) / 0.22); }
 .atlas-btn.is-ghost { border-color: rgb(var(--silver-0-rgb)); background: none; color: var(--text); }
-.atlas-link-btn { margin-left: 8px; padding: 0; border: none; cursor: pointer; background: none; color: var(--gold-3); font: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .atlas-icon-btn { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: none; border-radius: 8px; cursor: pointer; background: none; color: var(--text-dim); }
 .atlas-icon-btn:hover { background: rgb(var(--bg-3-rgb)); color: var(--text); }
 .atlas-icon-btn svg { width: 17px; height: 17px; }

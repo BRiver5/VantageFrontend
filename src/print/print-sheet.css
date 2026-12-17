@@ -143,9 +143,6 @@
   gap: 2.5mm;
   min-width: 0;
 }
-.ps-grow {
-  flex: 1 1 auto;
-}
 .ps-box {
   border: 0.25mm solid var(--ps-line);
   border-radius: 1.5mm;

@@ -20,20 +20,7 @@
 .ab-list li::marker { color: var(--gold-2); }
 .ab-spell-link { color: #cbb8f5; text-decoration-color: rgba(183, 156, 240, 0.5); }
 
-.ab-mech {
-  margin: 14px 0 0;
-  padding: 10px 12px;
-  border-left: 3px solid #8fd194;
-  background: rgba(143, 209, 148, 0.07);
-}
 .ab-mech-title { display: block; margin-bottom: 6px; font-family: var(--font-display); font-size: 0.8rem; letter-spacing: 0.08em; color: #a9dcae; }
-.ab-mech ul { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.ab-mech li { display: grid; grid-template-columns: 14px 120px minmax(0, 1fr); align-items: baseline; gap: 8px; font-size: 0.84rem; }
-.ab-mech li svg { width: 13px; height: 13px; color: #8fd194; align-self: center; }
-.ab-mech li em { font-style: normal; font-size: 0.72rem; color: var(--text-dim); text-transform: lowercase; }
-.ab-mech li span { color: var(--text); }
-.ab-mech.is-compact li { grid-template-columns: 14px minmax(0, 1fr); }
-.ab-mech.is-compact li em { display: none; }
 
 .ab-list-rows { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .ab-row { border: 1px solid rgb(var(--silver-2-rgb) / 0.18); background: rgb(var(--bg-0-rgb) / 0.4); }
@@ -57,11 +44,6 @@
 .ab-row.is-open .ab-row-chev { transform: rotate(180deg); }
 .ab-row-body { padding: 0 14px 12px; }
 .ab-loading { margin: 0; }
-
-@media (max-width: 640px) {
-  .ab-mech li { grid-template-columns: 14px minmax(0, 1fr); }
-  .ab-mech li em { display: none; }
-}
 
 /* ---------- дикий облик: карусель зверей на подиуме ---------- */
 

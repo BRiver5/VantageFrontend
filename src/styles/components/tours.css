@@ -333,12 +333,3 @@
   .tour-dialog,
   .tour-toast { animation: none; }
 }
-
-/* пункт «Обучение» в боковом меню — кнопка в облике ссылки */
-.sidebar-link--tours {
-  width: 100%;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  text-align: left;
-}
