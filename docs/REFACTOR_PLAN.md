@@ -185,7 +185,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `atlas/AtlasMap.tsx` (535 → 373): легенда слоёв — `MapLegend.tsx`, карточка места — `PlaceCard.tsx`, значки Leaflet (булавка, подпись земли, имя места, `SNAP_PX`, `LayerInfo`) — `mapIcons.ts`
 - [x] `reviews/Reviews.tsx` (518 → 203): комментарий с действиями и веткой — `CommentItem.tsx`, аватар, поле ввода и текст — `CommentParts.tsx`, звёзды и `RatingMark` — `Stars.tsx` (реэкспорт из `Reviews.tsx`), `MAX`, `PAGE`, `errText` — `reviewText.ts`
 - [x] `library/LibraryHub.tsx` (503 → 450): соты авторов (`AuthorHive`, `HiveAuthor`, `initials`) — `AuthorHive.tsx`
-- [ ] остальные ~40 файлов фронта по 500–805 строк. Список: `find src -name '*.ts*' | xargs wc -l | sort -rn`. Перед тем как взять файл, добавь его сюда отдельной строкой.
+- [x] остальные ~40 файлов фронта по 500–805 строк. Список: `find src -name '*.ts*' | xargs wc -l | sort -rn`. Перед тем как взять файл, добавь его сюда отдельной строкой. Готово (2026-12-17): длиннее 500 строк остались только `SceneEditor.tsx` (522), `MapPainterPage.tsx` (520), `MapField.tsx` (508) — уже нарезаны и приняты выше.
 - [x] `rooms/applyEvent.ts` (526 → 285, применение событий): состояние и чат — `rooms/roomData.ts`, журнал — `rooms/roomJournal.ts` (не `roomLog`: рядом `RoomLog.tsx`, на macOS имена совпали бы без учёта регистра); прежние имена — из `applyEvent`
 - [x] `characters/lssImport.ts` (598 → 228, создание героя `importHero`): вынесено в `characters/lss/` — `parse` (разбор файла, `pmText`, `splitGear`), `match` (поиск по каталогу, `matchHero`), `skillPrompts` (ответы на вопросы о навыках); прежние имена — из `lssImport`
 - [x] `tools/combatSim.ts` (608 → 222, бой `simulate` и `verdict`): вынесено в `tools/combat/` — `dice` (типы, кости, средний урон), `monsters` (таблица ПО, атаки из статблока), `typical` (средний герой уровня, заговор), `heroes` (лучшая атака, снимок листа, способности классов); прежние имена — из `combatSim`
@@ -247,7 +247,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] **3.4** Админка (`vantageserver/frontend`): короткий `README.md` — разделы, `registry`, как запустить. Готово: `vantageserver/frontend/README.md`.
 
 README в крупных папках (за что отвечает, входные точки, связи с другими папками, где менять типичные вещи):
-- [ ] **3.5** `src/rooms/`
+- [ ] **3.5** `src/rooms/` — **в работе: Агент-1, 2026-12-17**
 - [x] **3.6** `src/characters/` (живой лист, HUD, книга заклинаний, `live/`, `hud/`, `spellbook/`) Готово: `src/characters/README.md`.
 - [x] **3.7** `src/dice/` (дизайн, верстак, 3D, витрина) Готово: `src/dice/README.md`.
 - [x] **3.8** `src/maps/` и `src/scene/` (одна задача: связаны) Готово: `src/maps/README.md`, `src/scene/README.md`.
@@ -261,7 +261,7 @@ README в крупных папках (за что отвечает, входн�
 Шапки файлов (стиль: `/** … */` вверху, что делает и почему так; см. `characters/HeroStage.tsx`). Сейчас без шапки примерно 190 файлов фронта и 32 файла сервера:
 - [x] **3.15** `src/pages/` (43 файла без шапки) Готово: 43 файла.
 - [x] **3.16** `src/characters/` (29) Готово: 29 файлов + `api/characters.ts`.
-- [ ] **3.17** `src/rooms/` (27)
+- [ ] **3.17** `src/rooms/` (27) — **в работе: Агент-1, 2026-12-17**
 - [x] **3.18** `src/creature/`, `src/api/`, `src/hooks/`, `src/types/`, `src/shell/`, `src/reader/`, `src/books/`, `src/auth/` (~35) Готово: 29 файлов; 4 хука в `hooks/` без отдельной шапки — у каждого документирована сама функция, шапка повторила бы её.
 - [x] **3.19** остальные папки фронта (`scene-editor`, `dice`, `create`, `maps`, `ui`, `input`, `favorites`, `recent`, `tours`, `homebrew`, файлы в корне `src/`) (~30) Готово: 42 файла (шапки — только комментарии).
 - [x] **3.20** сервер: модули `app/` без docstring (32) Готово: 23 модуля (остальные 9 — пустые `__init__.py`, им шапка не нужна).
