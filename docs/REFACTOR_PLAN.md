@@ -183,8 +183,8 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `dice/forcedFaces.ts` (556 → 381, запись и показ): геометрия грани — `dice/forcedFacesMath.ts`
 - [x] `atlas/AtlasNetwork.tsx` (659 → 427): физика в `atlas/netPhysics.ts`, отрисовка в `atlas/netDraw.ts`
 - [x] `tools/quests/QuestBoardPage.tsx` (653 → 235): досье в `tools/quests/Dossier.tsx`, листок в `tools/quests/Notice.tsx`
-- [ ] `dice/DiceRoller.tsx` (648), по разделам — **в работе: Агент-2, 2026-12-17**
-- [ ] `rooms/table/battle/ActionTray.tsx` (627), по разделам — **в работе: Агент-2, 2026-12-17**
+- [x] `dice/DiceRoller.tsx` (648 → 479): кнопка и строка кубика в `dice/DockParts.tsx`, формулы журнала в `dice/rollMath.ts`
+- [x] `rooms/table/battle/ActionTray.tsx` (627 → 498): форма «ещё» и картинка приёма в `battle/TrayMore.tsx`, список приёмов в `battle/trayPresets.ts`
 - [x] `classArticleHtml.ts` (683 → 304, `transformClassHtml`): вынесено в `articleHtml/` — `text` (isHtmlDescription, регистр заголовков), `collapse` (→ `<details>`), `features` (умения класса и подкласса, встраивание подкласса), `subclassSection` (HTML секции подкласса), `terms` (`tooltipTerm`, `withTermTips`); прежние имена — из `classArticleHtml`
 - [x] `pages/details/ClassDetail.tsx` (640 → 205): в `pages/details/classDetail/` вынесены `classHooks.ts` (списки подклассов с кэшем для морфа и подклассами 2014, возврат с подкласса, статья класса), `classMulticlass.ts` (классы доски, фигуры сцены), `ClassHeroStage.tsx` (шапка без мультикласса), `ClassBody.tsx` (`ClassText`, `ClassSubclasses`), `ClassProgressionTable.tsx`; точка входа прежняя
 - [x] `reader/ReaderPage.tsx` (703 → 260, состояние, поиск, тело): вынесено `pdfKit.ts` (загрузка PDF.js, стили, постоянные), хуки `useBookLoader` (открытие книги, кеш, позиция, режим) и `useReaderControls` (зум, листание, клавиши, колесо, полный экран), полосы `ReaderBar.tsx` и `ReaderFoot.tsx`
@@ -417,6 +417,8 @@ README в крупных папках (за что отвечает, входн�
 | 2026-12-17 | 1154e23 | Агент-2: tools/quests/QuestBoardPage.tsx 653 → 235 (Dossier, Notice) | tsc, oxlint, prettier 0→0, vitest 1198; pagecheck с POST_TO на локальный генератор без базы: 2 доски, 12 досье, 25 карточек шагов — различий 0 |
 | 2026-12-17 | `abb7236` | 4.1b ленивые маршруты (Агент-1). tsc, vitest 1198, oxlint 186 → 186, prettier 0. Новая сверка `scripts/pixcheck/routecheck.mjs`: 28 прямых заходов (гость/вошёл), переходы кликом и «назад», переход до фоновой подгрузки — 52 состояния. Dev: старый=старый, старый=новый SAME. Боевые сборки (`vite preview`) с `ROUTECHECK_STYLES=1` (вычисленные стили каждого элемента): старый=старый — одна плавающая картинка; старый=новый — только фокус в поиске существ (см. находки) и доли пикселя в ленте; CSS сборки побайтно = leaflet + прежний index. Чувствительность: подпись на ленивой странице → разница ровно в одном маршруте |
 | 2026-12-17 | — | 4.2a замер списков прода (Агент-1), только GET: цифры — в строке 4.2a. Прод отвечает за 0,04–0,5 с, gzip включён (4.2b закрыт). Лишний вес: `edition_sources` в карточках заклинаний (клиент не читает), полное снаряжение на странице предысторий |
+| 2026-12-17 | 1e84706 | Агент-2: dice/DiceRoller.tsx 648 → 479 (DockParts, rollMath) | tsc, oxlint, prettier 90→81, vitest 1198; новый scripts/pixcheck/dockcheck.mjs: 9 состояний меню кубиков, различие только в «бросок» (какая кость выиграла — от физики, так же у старой версии с самой собой) |
+| 2026-12-17 | 844c43f | Агент-2: rooms/table/battle/ActionTray.tsx 627 → 498 (TrayMore, trayPresets) | tsc, oxlint, prettier 0→0, vitest 1198; новый стенд scripts/pixcheck/at-harness + atcheck.mjs: 4 варианта, 54 состояния, различий 0 |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
