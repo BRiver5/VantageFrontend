@@ -1,5 +1,5 @@
 /** Работа туров со страницей: поиск якорей, действия «до шага», где мы сейчас */
-import { at } from './content'
+import { at } from './steps'
 import type { TourAction, TourContextId } from './types'
 import { systemPrefersReducedMotion } from '../settings/motion'
 
