@@ -1,3 +1,7 @@
+/**
+ * Страница расы (/races/:id): герой с портретом, факты, языки, описание и подрасы. Тело показывает и
+ * конструктор героя; подрасы и тексты 2024 — в raceDetail/.
+ */
 import { RaceSizeCard } from '../../creature/HeightChart'
 import { darkvisionLabel } from '../../raceDarkvision'
 import { LanguageText } from '../../languages/LanguageLinks'

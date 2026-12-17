@@ -1,3 +1,6 @@
+/**
+ * Карточки каталога: черта и плашки повышаемых характеристик.
+ */
 import { useState } from 'react'
 import {
   ArrowRight,

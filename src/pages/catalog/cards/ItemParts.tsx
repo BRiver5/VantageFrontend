@@ -1,3 +1,6 @@
+/**
+ * Карточки каталога: арт магического предмета и код книги в углу.
+ */
 import { useState } from 'react'
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'

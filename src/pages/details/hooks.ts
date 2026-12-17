@@ -1,3 +1,7 @@
+/**
+ * Детали справочника: загрузка записи (сначала из кэша списка, потом с сервера), книга-источник,
+ * адрес раздела, из которого пришли.
+ */
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { listSearch } from '../../lib/listSearch'

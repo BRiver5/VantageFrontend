@@ -1,3 +1,6 @@
+/**
+ * Вход (/login): почта и пароль, после входа — обратно туда, откуда пришли.
+ */
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api'

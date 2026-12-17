@@ -1,3 +1,6 @@
+/**
+ * Каталог: шапка списка — поиск, фильтры, сортировка, выбранные фильтры.
+ */
 import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { Loader2, Search, X } from 'lucide-react'

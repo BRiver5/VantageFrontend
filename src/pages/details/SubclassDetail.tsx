@@ -1,3 +1,6 @@
+/**
+ * Страница подкласса (/subclasses/:id); в том же облике — свой подкласс из Мастерской.
+ */
 import { useMemo } from 'react'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'

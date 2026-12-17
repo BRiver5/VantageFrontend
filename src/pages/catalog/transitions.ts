@@ -1,3 +1,6 @@
+/**
+ * Каталог: переходы между маршрутами с view-transition — дождаться, пока новый маршрут действительно отрисован.
+ */
 import { flushSync } from 'react-dom'
 
 import { markPortraitOpenNames } from '../../portraitTransition'

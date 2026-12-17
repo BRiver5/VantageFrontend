@@ -1,3 +1,6 @@
+/**
+ * Классы: каталог и деталь класса в одной оболочке (/classes ⇄ /classes/:id).
+ */
 import { ClassesCatalog } from './CatalogPage'
 import { ClassDetailView } from './details/ClassDetail'
 

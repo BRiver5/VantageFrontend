@@ -1,3 +1,7 @@
+/**
+ * Каталог: настройка раздела (CatalogConfig) — карточка, фильтры, сортировки, таблица, раскрытая запись;
+ * размер листа, роли перелёта, разбор и применение сортировки.
+ */
 import { bayes, type ShortRating } from '../../reviews/api'
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'

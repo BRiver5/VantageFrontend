@@ -1,3 +1,6 @@
+/**
+ * Соты подклассов на странице класса и перелёт соты в обложку страницы подкласса.
+ */
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'

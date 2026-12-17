@@ -1,3 +1,6 @@
+/**
+ * Страница термина (/termins/:id).
+ */
 import { useParams } from 'react-router-dom'
 import {
   BookOpen,

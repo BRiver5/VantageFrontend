@@ -1,3 +1,6 @@
+/**
+ * Карточки каталога: арт снаряжения на гекс-медальоне.
+ */
 import { useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Img } from '../../../media'

@@ -1,3 +1,6 @@
+/**
+ * Страница магического предмета (/items/:id); в том же облике — свой предмет из Мастерской.
+ */
 import { useState } from 'react'
 import { ReviewsPanel } from '../../reviews/Reviews'
 import { useParams } from 'react-router-dom'

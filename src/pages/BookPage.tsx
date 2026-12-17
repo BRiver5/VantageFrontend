@@ -1,3 +1,6 @@
+/**
+ * Страница книги (/books/:id): объёмная обложка, чтение PDF и иллюстрации, содержимое книги по разделам.
+ */
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import {

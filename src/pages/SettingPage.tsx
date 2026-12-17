@@ -1,3 +1,6 @@
+/**
+ * Страница сеттинга (/settings/:id): мир, его книги с фильтром языка и нововведения по разделам.
+ */
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, Hourglass, Landmark, MapPin } from 'lucide-react'

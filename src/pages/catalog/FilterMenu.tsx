@@ -1,3 +1,6 @@
+/**
+ * Каталог: кнопка «Фильтры» с меню.
+ */
 import { useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Check, SlidersHorizontal } from 'lucide-react'

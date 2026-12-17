@@ -1,3 +1,6 @@
+/**
+ * Детали справочника: общие части — текст с разметкой, плашки, рамка страницы и рамка записи сообщества.
+ */
 import { isValidElement, useState } from 'react'
 import { ReviewsPanel } from '../../reviews/Reviews'
 import type { ReviewEntity } from '../../reviews/api'

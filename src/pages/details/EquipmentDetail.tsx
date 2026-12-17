@@ -1,3 +1,6 @@
+/**
+ * Страница снаряжения (/equipment/:id): предмет, цена, вес, свойства, что вмещает контейнер.
+ */
 import { ReviewsPanel } from '../../reviews/Reviews'
 import { Link, useParams } from 'react-router-dom'
 import {

@@ -1,3 +1,7 @@
+/**
+ * Страница предыстории (/backgrounds/:id): шапка с артом, навыки, инструменты, языки, черта,
+ * снаряжение, описание. Тело показывает и конструктор героя.
+ */
 import { useContext, useMemo, useState } from 'react'
 import { ReviewsPanel } from '../../reviews/Reviews'
 import { LanguageText } from '../../languages/LanguageLinks'

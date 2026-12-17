@@ -1,3 +1,6 @@
+/**
+ * Деталь класса: внутри оболочки /classes, в конструкторе героя (embedded) и с мультиклассом в адресе.
+ */
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ReviewsPanel } from '../../reviews/Reviews'
 import { useLocation, useSearchParams } from 'react-router-dom'

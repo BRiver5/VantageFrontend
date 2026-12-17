@@ -1,3 +1,7 @@
+/**
+ * Карточки каталога по разделам: classCard, raceCard, featCard, backgroundCard, spellCard, creatureCard,
+ * equipmentCard, terminCard, itemCard. Ими же рисуются записи сообщества в ленте.
+ */
 import {
   realImage,
   sizeRu,

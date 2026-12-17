@@ -1,3 +1,6 @@
+/**
+ * Каталог: кнопка сортировки и обратный порядок.
+ */
 import { useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, X } from 'lucide-react'
 import { type SortOption, flipSort, parseSort } from './config'

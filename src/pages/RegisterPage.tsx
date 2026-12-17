@@ -1,3 +1,6 @@
+/**
+ * Регистрация (/register): почта, пароль и ник.
+ */
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api'

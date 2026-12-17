@@ -1,3 +1,8 @@
+/**
+ * Страница существа (/bestiary/:id): сцена и панель из src/creature/, особенности и действия,
+ * мир кампании книги, обсуждение.
+ * В том же облике — свой монстр из Мастерской.
+ */
 import { ReviewsPanel } from '../../reviews/Reviews'
 import { Link, useParams } from 'react-router-dom'
 import {

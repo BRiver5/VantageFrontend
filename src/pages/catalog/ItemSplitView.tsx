@@ -1,3 +1,7 @@
+/**
+ * Каталог магических предметов: раскрытый предмет слева и лента остальных предметов справа,
+ * с перелётом картинки при смене предмета.
+ */
 import { applySmartSearch, useSmartRanks } from '../../search/sectionSearch'
 import { useEffect, useState } from 'react'
 import { ReviewsPanel } from '../../reviews/Reviews'

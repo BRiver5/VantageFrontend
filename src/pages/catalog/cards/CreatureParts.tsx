@@ -1,3 +1,6 @@
+/**
+ * Карточки каталога: портрет существа.
+ */
 import { useState } from 'react'
 import {
   Skull,

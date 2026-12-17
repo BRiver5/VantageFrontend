@@ -1,3 +1,6 @@
+/**
+ * Главная и страница сеттинга: жетоны нововведений по разделам.
+ */
 import { useMemo } from 'react'
 import { totalsOf } from '../../api'
 import type { ContentTotals } from '../../api'

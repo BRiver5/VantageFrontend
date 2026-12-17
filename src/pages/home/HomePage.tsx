@@ -1,3 +1,6 @@
+/**
+ * Главная (/): справочник, соты книг, карусель сеттингов с нововведениями, плитка «Играть», лента постов.
+ */
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Award, Backpack, BookMarked, DoorOpen, Gem, Landmark, ScrollText, Skull, Sparkles, Swords, VenetianMask } from 'lucide-react'

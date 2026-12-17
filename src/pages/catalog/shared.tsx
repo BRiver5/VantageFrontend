@@ -1,3 +1,6 @@
+/**
+ * Каталог: мелкие детали карточек — плашка, гекс-жетон, код книги-источника.
+ */
 import { isValidElement } from 'react'
 import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'

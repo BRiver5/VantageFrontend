@@ -1,3 +1,6 @@
+/**
+ * Страница черты (/feats/:id). Тело показывает и окно выбора черты в конструкторе.
+ */
 import { ReviewsPanel } from '../../reviews/Reviews'
 import { useParams } from 'react-router-dom'
 import {

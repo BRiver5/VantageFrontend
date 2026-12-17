@@ -1,3 +1,6 @@
+/**
+ * Карточки каталога: портрет и строка характеристики класса.
+ */
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import {

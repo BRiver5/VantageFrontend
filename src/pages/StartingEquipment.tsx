@@ -1,3 +1,7 @@
+/**
+ * Стартовое снаряжение класса или предыстории: варианты выбора, предметы с картинками, ссылки,
+ * открывающие предмет в правой панели, ряд значков для карточек.
+ */
 import { Fragment, createContext, useContext, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { MouseEvent as ReactMouseEvent } from 'react'

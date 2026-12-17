@@ -1,3 +1,6 @@
+/**
+ * Карточки каталога: предыстория и заголовок, который мягко ужимается под ширину.
+ */
 import { splitBackgroundText } from '../../details/backgroundText'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
