@@ -1,3 +1,6 @@
+/**
+ * Стол: полёт предметов и монет — от стола к цели и из рук в руки через стол.
+ */
 import { type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'

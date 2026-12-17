@@ -1,3 +1,6 @@
+/**
+ * База знаний: открытая страница — чтение и правка, сохранение с проверкой ревизии, обратные ссылки.
+ */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Eye, EyeOff, ImageOff, ImagePlus, MoreHorizontal, MoveHorizontal, Pin, PinOff, Trash2, Users } from 'lucide-react'
 import { uploadMedia } from '../../api'

@@ -1,3 +1,6 @@
+/**
+ * Стол: заметки, которые мастер открыл партии, — каждому по его уровню доступа.
+ */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Feather, PenLine, X } from 'lucide-react'
 import { ApiError, getCharacter, roomCharacterRef, updateCharacter } from '../../../api'

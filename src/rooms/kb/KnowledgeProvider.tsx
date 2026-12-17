@@ -1,3 +1,6 @@
+/**
+ * База знаний комнаты: заметки мастера, открытая страница и операции с ними для всего стола (контекст Ctx).
+ */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../../api'
 import type { ScreenNote } from '../../types/rooms'

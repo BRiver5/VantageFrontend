@@ -1,3 +1,6 @@
+/**
+ * Стол: место игрока с героем и облачко его броска.
+ */
 import { type CSSProperties } from 'react'
 import type { CharacterCard } from '../../../types/rooms'
 import { useRoom } from '../../RoomProvider'

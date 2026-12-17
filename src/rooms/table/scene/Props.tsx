@@ -1,3 +1,6 @@
+/**
+ * Стол: предметы на столешнице — мешок, жетоны существ, добыча, место мастера.
+ */
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Crown, Gem, Backpack } from 'lucide-react'
 import type { AnyCreature, RoomItem } from '../../../types/rooms'

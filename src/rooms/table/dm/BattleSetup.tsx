@@ -1,3 +1,6 @@
+/**
+ * Колонка мастера: «Кто вступает в бой?» — выбрать участников и начать бой.
+ */
 import { useState } from 'react'
 import { Swords, X } from 'lucide-react'
 import type { AnyCreature } from '../../../types/rooms'

@@ -1,3 +1,6 @@
+/**
+ * Бой: выбор целей и ячейки в карточке действия.
+ */
 import { Shield, Sparkles, Swords, UserRound } from 'lucide-react'
 import type { CombatantView } from '../../../types/rooms'
 import { type Cmd, type SlotPick } from './heroKit'

@@ -1,3 +1,6 @@
+/**
+ * База знаний: значок страницы по её типу.
+ */
 import { FileText, ScrollText, Store, UserRound } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { PageType } from '../../types/rooms'

@@ -1,3 +1,7 @@
+/**
+ * Бой: карточка действия внизу сцены — атака, заклинание или другое действие, цели, ячейка, броски;
+ * свой приём можно сохранить. Действие уходит на сервер боя.
+ */
 import { useEffect, useMemo, useState } from 'react'
 import { BookmarkPlus, Hand, Dices, Wand2, X } from 'lucide-react'
 import { getEngineDictionaries, type EngineDictionaries, type Spell } from '../../../api'

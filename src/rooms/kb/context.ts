@@ -1,3 +1,6 @@
+/**
+ * База знаний: контекст с заметками и операциями, ошибка конфликта ревизии.
+ */
 import { createContext, useContext } from 'react'
 import type { ScreenNote } from '../../types/rooms'
 

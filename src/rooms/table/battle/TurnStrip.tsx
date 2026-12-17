@@ -1,3 +1,6 @@
+/**
+ * Бой: полоса порядка хода, идущий сейчас — первым.
+ */
 import type { CombatantView } from '../../../types/rooms'
 import { Hex } from '../parts'
 import { artOf, nameOf } from './combatMath'

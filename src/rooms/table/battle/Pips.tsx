@@ -1,3 +1,6 @@
+/**
+ * Бой: отметки легендарных действий и сопротивлений.
+ */
 
 export function Pips({ n, left, kind, onSpend, disabled }: { n: number; left: number; kind: 'action' | 'resistance'; onSpend?: (amount: number) => void; disabled?: boolean }) {
   if (n <= 0) return null

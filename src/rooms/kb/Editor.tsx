@@ -1,3 +1,7 @@
+/**
+ * Текстовый редактор Markdown базы знаний: панель оформления, подсказки [[ссылок]], вставка страниц
+ * и карточек каталога, картинки. Им же пишут главы книг и страницы миров в Мастерской.
+ */
 import { useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react'
 import {
   Bold,

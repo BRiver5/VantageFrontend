@@ -1,3 +1,6 @@
+/**
+ * База знаний: значок страницы из её текста. Сейчас нигде не импортируется.
+ */
 import type { ScreenNote } from '../../types/rooms'
 import { parsePage } from './mdparse'
 

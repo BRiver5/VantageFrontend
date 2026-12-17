@@ -1,3 +1,6 @@
+/**
+ * Бой: ячейки героя созвездиями.
+ */
 import { Constellation } from '../../../characters/SpellBook'
 import type { SheetSlot } from '../../../types/character'
 import { type SlotPick } from './heroKit'

@@ -1,3 +1,6 @@
+/**
+ * Бой: что герой может сделать — оружие, заклинания, ячейки и магические числа из листа.
+ */
 import { useEffect, useState } from 'react'
 import { getCharacter, getSheet, roomCharacterRef, type Character } from '../../../api'
 import type { AttackEntry, GrantedSpell, NaturalAttack, SheetSlot, SpellKnown } from '../../../types/character'

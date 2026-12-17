@@ -1,3 +1,6 @@
+/**
+ * Бой: фигура участника на сцене — арт по размеру, хиты, эффекты, кнопки мастера.
+ */
 import { useState, type CSSProperties } from 'react'
 import { ChevronsUp } from 'lucide-react'
 import { parsePortrait } from '../../../characters/portrait'

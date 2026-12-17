@@ -1,3 +1,6 @@
+/**
+ * Бой: помощники без React — имя, арт и размер участника, грани костей для 3D, вид цели до удара.
+ */
 import { ApiError } from '../../../api'
 import { parsePortrait } from '../../../characters/portrait'
 import { type ForcedDie } from '../../../dice/diceControl'

@@ -1,3 +1,6 @@
+/**
+ * Колонка мастера: общие помощники — загрузка списка, размеры и характеристики существа, разбор приёмов.
+ */
 import { useCallback, useEffect, useState } from 'react'
 import type { ItemKind } from '../../../types/rooms'
 import { useRoom } from '../../RoomProvider'

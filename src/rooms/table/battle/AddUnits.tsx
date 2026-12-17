@@ -1,3 +1,6 @@
+/**
+ * Бой: добавить в идущий бой героев и существ комнаты.
+ */
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { isFullCreature } from '../../../types/rooms'

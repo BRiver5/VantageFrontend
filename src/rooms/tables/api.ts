@@ -1,3 +1,6 @@
+/**
+ * Таблицы случайных результатов: запросы комнаты — список, создание и правка, тянуть результат, сброс, таблица из папки.
+ */
 import { request } from '../../api'
 import type { DrawResponse, RollTable, TableBody } from './types'
 

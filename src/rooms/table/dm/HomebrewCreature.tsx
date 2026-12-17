@@ -1,3 +1,6 @@
+/**
+ * Колонка мастера, «Существа»: своё существо статблоком-формой, без бестиария.
+ */
 import { useRef, useState } from 'react'
 import { ImagePlus, Plus } from 'lucide-react'
 import { uploadMedia, type Creature } from '../../../api'

@@ -1,3 +1,6 @@
+/**
+ * База знаний: шаблоны новых страниц (локация, НИП, квест, лавка, таблица, доска расследования) — папка, текст и тип.
+ */
 import { Dices, FileText, MapPin, Pin, ScrollText, Store, UserRound } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { PageType } from '../../types/rooms'

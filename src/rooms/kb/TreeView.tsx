@@ -1,3 +1,6 @@
+/**
+ * База знаний: строка страницы вне дерева папок (закреплённые).
+ */
 import { Eye, Pin } from 'lucide-react'
 import type { ScreenNote } from '../../types/rooms'
 import { PageIcon } from './PageIcon'
