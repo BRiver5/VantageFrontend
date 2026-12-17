@@ -108,7 +108,14 @@ export function RoomHero({ characterId, inWindow = false }: { characterId: strin
           onReturn={() => navigate(`/rooms/${roomId}?hero=${characterId}`)}
         />
       )}
-      <LiveCharacter key={characterId} characterRef={roomCharacterRef(roomId, characterId)} tab={tab} onTab={setTab} room={room} />
+      <LiveCharacter
+        key={characterId}
+        characterRef={roomCharacterRef(roomId, characterId)}
+        tab={tab}
+        onTab={setTab}
+        room={room}
+        roomRev={data?.sheetRev[characterId]}
+      />
       {dropError && (
         <p className="auth-error rm-float-error" role="alert">
           {dropError}

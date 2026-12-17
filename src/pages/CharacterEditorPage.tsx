@@ -8,7 +8,7 @@
  * просмотра: бросать кости можно, менять — нет. В шапке такого листа —
  * «Скопировать персонажа себе»: тот же POST /characters, что и при создании.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { getOne, originImage, realImage, type Creature } from '../api'
@@ -29,7 +29,6 @@ import { EngineBanner, EngineWarnings, OutcomeToast, PrepReminder, SaveBadge } f
 import { liveSpellPrep, liveStage, saveStatus, sheetCaster } from '../characters/live/sheetRules'
 import { useSheetSharing } from '../characters/live/useSheetSharing'
 import { useEngineLabels } from '../characters/live/useEngineLabels'
-import { useRoomOptional } from '../rooms/RoomProvider'
 import { syncRoomInventory } from '../rooms/inventorySync'
 import type { HudControls, HudExtra } from '../characters/GameHud'
 import { useAppShell } from '../shell'
@@ -69,6 +68,8 @@ export interface LiveCharacterProps {
   tab: SheetTab
   onTab: (t: SheetTab) => void
   room?: RoomLiveContext
+  /** ревизия листа, о которой сообщила комната (character.sheet_changed) */
+  roomRev?: number
 }
 
 /** Страница /characters/:id: открытая вкладка листа живёт в адресе, чтобы её можно было переслать */
@@ -81,9 +82,9 @@ export default function CharacterEditorPage() {
   return <LiveCharacter key={id} characterRef={id} tab={tab} onTab={setTab} />
 }
 
-export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCharacterProps) {
+/** memo: лист большой, а в комнате вокруг него всё перерисовывается на каждое событие. Контекст комнаты здесь не читать — только пропсы */
+export const LiveCharacter = memo(function LiveCharacter({ characterRef, tab, onTab: setTab, room, roomRev }: LiveCharacterProps) {
   const { user, ready } = useAuth()
-  const roomCtx = useRoomOptional()
   const eng = useCharacterEngine(characterRef)
   const { character, sheet } = eng
   const { names, races, subraces, classes } = useNames(character)
@@ -111,7 +112,6 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
   const canEditSheet = room ? room.isDm : owner
 
   // лист изменили на сервере (мастер, другой клиент): комната сообщает новую ревизию
-  const roomRev = room && character ? roomCtx?.data?.sheetRev[character.id] : undefined
   const { reload } = eng
   const sheetRevision = sheet?.revision ?? 0
   useEffect(() => {
@@ -469,4 +469,4 @@ export function LiveCharacter({ characterRef, tab, onTab: setTab, room }: LiveCh
       )}
     </section>
   )
-}
+})

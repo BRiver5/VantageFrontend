@@ -233,6 +233,17 @@ export function RoomProvider({ roomId, children }: { roomId: string; children: R
   }, [])
   refreshRef.current = refresh
 
+  // постоянные на всё время комнаты: иначе каждое событие меняло бы контекст бросков и перерисовывало открытый лист
+  const actions = useMemo<Pick<RoomContextValue, 'sendRolling' | 'sendEphemeral' | 'sendClientReady' | 'setInviteCode'>>(
+    () => ({
+      sendRolling: (label) => socketRef.current?.sendRolling(label),
+      sendEphemeral: (obj) => socketRef.current?.sendEphemeral(obj),
+      sendClientReady: (id) => socketRef.current?.sendClientReady(id),
+      setInviteCode: (code) => dispatch({ type: 'invite', code }),
+    }),
+    [],
+  )
+
   const value = useMemo<RoomContextValue>(
     () => ({
       roomId,
@@ -244,13 +255,10 @@ export function RoomProvider({ roomId, children }: { roomId: string; children: R
       isOwner: data?.me.role === 'dm',
       can: capabilitiesOf(data?.me, !!data?.room.settings.players_can_draw),
       subscribe,
-      sendRolling: (label) => socketRef.current?.sendRolling(label),
-      sendEphemeral: (obj) => socketRef.current?.sendEphemeral(obj),
-      sendClientReady: (id) => socketRef.current?.sendClientReady(id),
       refresh,
-      setInviteCode: (code) => dispatch({ type: 'invite', code }),
+      ...actions,
     }),
-    [roomId, data, loadError, link, fatal, subscribe, refresh],
+    [roomId, data, loadError, link, fatal, subscribe, refresh, actions],
   )
 
   return <RoomContext.Provider value={value}>{children}</RoomContext.Provider>
