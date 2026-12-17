@@ -127,12 +127,14 @@ export class SceneRenderer {
     if (!app || !map.scene) return
     const size = `${map.grid.cols}x${map.grid.rows}x${map.grid.cell_px}`
     const k = this.key
-    const rest = k.objects === map.objects && k.layers === map.layers && k.biome === biome && k.size === size && k.isDm === isDm
-    if (!force && k.scene === map.scene && rest) return
+    const same = k.layers === map.layers && k.biome === biome && k.size === size && k.isDm === isDm
+    if (!force && k.scene === map.scene && same && k.objects === map.objects) return
     const sc = map.scene
-    // поменялся только мировой свет (время суток): земля и пути те же — пересобрать объекты с тенями
-    if (!force && rest && k.scene && onlyWorldChanged(k.scene, sc)) {
-      this.key = { ...k, scene: sc }
+    // поменялись только мировой свет (время суток) и/или объекты (перетаскивание в редакторе — на каждом
+    // движении): земля, картинки, пути, полы и стены от них не зависят — пересобрать воду (рябь от объектов),
+    // рельеф и мосты (свет), объекты с тенями
+    if (!force && same && k.scene && (k.scene === sc || onlyWorldChanged(k.scene, sc))) {
+      this.key = { ...k, scene: sc, objects: map.objects }
       this.gen++
       for (const c of [this.water, this.relief, this.crossings, this.shadows, this.objects]) for (const ch of c.removeChildren()) ch.destroy()
       this.dropSway()

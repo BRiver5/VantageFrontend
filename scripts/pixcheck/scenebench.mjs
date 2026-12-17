@@ -1,6 +1,6 @@
 /**
  * Замер живой сцены (scene/SceneRenderer) на синтетической карте из sceneFixture.mjs: сколько стоит полная
- * пересборка (sync с force), пересборка только мирового света, кадр (неподвижный и с анимацией ветра и
+ * пересборка (sync с force), пересборка только мирового света, сдвиг одного объекта, кадр (неподвижный и с анимацией ветра и
  * воды) на компьютере и на «ретине». Плюс профиль Chrome: время по функциям сборки слоёв (включая вложенные).
  * Цифры — медиана из N повторов; первый прогон (холодные кэши) — отдельно.
  *
@@ -62,7 +62,7 @@ async function timings(withBiome) {
         sr.sync(map, set, true, true)
         await new Promise((r) => setTimeout(r, 300))
       }
-      const out = { full: [], world: [], still1: [], still2: [], anim1: [], anim2: [] }
+      const out = { full: [], world: [], objects: [], still1: [], still2: [], anim1: [], anim2: [] }
       const t = (f) => {
         const a = performance.now()
         f()
@@ -72,6 +72,10 @@ async function timings(withBiome) {
         out.full.push(t(() => sr.sync(map, set, true, true)))
         const m2 = { ...map, scene: { ...map.scene, world: { ...map.scene.world, shadow_angle: 30 + i, light_intensity: 0.6 } } }
         out.world.push(t(() => sr.sync(m2, set, true)))
+        sr.sync(map, set, true, true)
+        // перетаскивание объекта в редакторе: новый массив objects, сцена та же
+        const m3 = { ...map, objects: map.objects.map((o, j) => (j === 0 ? { ...o, x: o.x + 5 * (i + 1) } : o)) }
+        out.objects.push(t(() => sr.sync(m3, set, true)))
         sr.sync(map, set, true, true)
         // кадр: gl.finish через readPixels не нужен — Pixi рисует синхронно, время до возврата и меряем
         out.still1.push(t(() => sr.render({ x: 0, y: 0, k: 0.45 }, 1100, 760, 1, 1000, true)))

@@ -71,6 +71,26 @@ async function probe(page) {
           frames.push(sr.sunShadow ? url(sr.sunShadow.canvas) : 'nosun')
           // анимированный кадр с фиксированным временем
           frames.push(url(sr.render({ x: -200, y: -100, k: 0.8 }, 800, 600, 1, 98765, false)))
+          // поменялись только объекты (перетаскивание в редакторе): первый сдвинут и повёрнут, тот, что в воде, — тоже
+          const shot = (m) => {
+            frames.push(`gen+${sr.generation - g0}`)
+            frames.push(url(sr.render({ x: 0, y: 0, k: 0.45 }, 1100, 760, 1, 1234, true)))
+            frames.push(sr.sunShadow ? url(sr.sunShadow.canvas) : 'nosun')
+            frames.push(url(sr.render({ x: -200, y: -100, k: 0.8 }, 800, 600, 1, 98765, false)))
+            frames.push(`anim=${sr.animating}`)
+          }
+          const moved = (o, i) => (i === 0 ? { ...o, x: o.x + 70, y: o.y - 35, rotation: 30 } : o.id === 'inwater' ? { ...o, x: o.x + 40 } : o)
+          const m3 = { ...m2, objects: m2.objects.map(moved) }
+          sr.sync(m3, set(map), isDm)
+          shot(m3)
+          // объекты и свет вместе
+          const m4 = { ...m3, objects: m3.objects.filter((_, i) => i !== 1), scene: { ...m3.scene, world: { ...m3.scene.world, shadow_angle: 75 } } }
+          sr.sync(m4, set(map), isDm)
+          shot(m4)
+          // потом обычная правка сцены (путь убран) — полная пересборка
+          const m5 = { ...m4, scene: { ...m4.scene, paths: m4.scene.paths.slice(0, -1) } }
+          sr.sync(m5, set(map), isDm)
+          shot(m5)
           sr.destroy()
           return frames.join('|')
         })
