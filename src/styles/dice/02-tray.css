@@ -126,7 +126,7 @@
 }
 
 .dice-d20-mod-btn--dis {
-  color: #e05a4a;
+  color: var(--dis);
 }
 
 .dice-d20-mod-btn--adv:hover:not(:disabled) {
@@ -136,7 +136,7 @@
 
 .dice-d20-mod-btn--dis:hover:not(:disabled) {
   color: #ff7a6a;
-  filter: drop-shadow(0 0 8px rgba(224, 90, 74, 0.45)) brightness(1.12);
+  filter: drop-shadow(0 0 8px rgb(var(--dis-rgb) / 0.45)) brightness(1.12);
 }
 
 .dice-d20-mod-btn:disabled {

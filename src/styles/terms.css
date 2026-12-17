@@ -11,7 +11,7 @@
   max-width: 280px;
   padding: 9px 12px 10px;
   border-radius: var(--radius-ms);
-  background: linear-gradient(180deg, #23262d, #16181d);
+  background: linear-gradient(180deg, var(--bg-3), var(--bg-1));
   box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.4), 0 12px 30px rgba(0, 0, 0, 0.6);
   color: var(--text);
   font: 400 0.82rem/1.45 var(--font-body);
@@ -39,7 +39,7 @@
   max-width: 300px;
   padding: 9px 12px 10px;
   border-radius: var(--radius-ms);
-  background: linear-gradient(180deg, #23262d, #16181d);
+  background: linear-gradient(180deg, var(--bg-3), var(--bg-1));
   box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.4), 0 12px 30px rgba(0, 0, 0, 0.6);
   color: var(--text);
   font: 400 0.82rem/1.45 var(--font-body);
@@ -79,7 +79,7 @@
 /* страница термина */
 .tm-article { max-width: 760px; margin: 0 auto; }
 .tm-art-head { display: flex; gap: 22px; align-items: flex-start; margin: 10px 0 22px; }
-.tm-icon { flex: none; display: grid; place-items: center; width: 76px; height: 88px; clip-path: var(--hex-point); background: linear-gradient(180deg, #2a2e36, #16181d); }
+.tm-icon { flex: none; display: grid; place-items: center; width: 76px; height: 88px; clip-path: var(--hex-point); background: linear-gradient(180deg, var(--bg-3), var(--bg-1)); }
 .tm-icon .tm-glyph { width: 46px; height: 46px; }
 .tm-rel .chip, .tm-page a.chip { text-decoration: none; }
 .tm-art-head .book-title { margin-top: 4px; }

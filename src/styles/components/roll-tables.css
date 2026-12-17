@@ -91,11 +91,11 @@
 .rt-draw-head em { color: var(--text-dim); }
 .rtb-cards { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .rtb-card { display: flex; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md, var(--radius-ms)); background: var(--paper, rgb(var(--parchment-rgb) / 0.92)); color: var(--ink, #2a1a10); box-shadow: inset 0 0 24px rgb(95 60 20 / 0.3); animation: rtb-card-in 0.35s var(--spring, ease-out); }
-.rtb-card .tb-linkbtn { color: #6b4515; }
+.rtb-card .tb-linkbtn { color: var(--ink-link); }
 .rtb-card .tb-err { color: #a3352a; }
 .rtb-card-art { flex: none; width: calc(var(--t, 1px) * 64); height: calc(var(--t, 1px) * 64); border-radius: var(--radius-sm, var(--radius-sm)); object-fit: cover; }
 .rtb-card-body { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
-.rtb-card-type { color: #7a5a2a; font-size: 0.75em; letter-spacing: 0.06em; text-transform: uppercase; }
+.rtb-card-type { color: var(--ink-faded); font-size: 0.75em; letter-spacing: 0.06em; text-transform: uppercase; }
 .rtb-card-text { font-family: var(--font-display); font-size: max(15px, calc(var(--t, 1px) * 18)); white-space: pre-wrap; }
 .rt-act { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-1); }
 .rtb-done { display: inline-flex; align-items: center; gap: 4px; color: #3d6b2f; font-size: 0.85em; }

@@ -52,7 +52,7 @@
   background-size: cover;
   background-position: center 18%;
   /* лёгкий multiply глушит белые поля миниатюр, но не затемняет арт в ноль */
-  background-color: #a6aab2;
+  background-color: var(--silver-2);
   background-blend-mode: multiply;
   filter: saturate(0.92) contrast(1.03);
 }

@@ -166,12 +166,15 @@
   --rarity-very-rare-rgb: 168 85 247;
   --rarity-legendary: #f59e0b;
   --rarity-legendary-rgb: 245 158 11;
+  --rarity-artifact: #de4236;
   --rarity-artifact-rgb: 222 66 54;
 
   /* Плашки и подложки */
   --plate-top: #1c202a; /* плашка: верх градиента */
   --plate-top-rgb: 28 32 42;
+  --plate-bottom: #0e1016;
   --plate-bottom-rgb: 14 16 22; /* низ градиента */
+  --sunken: #08090c;
   --sunken-rgb: 8 9 12; /* углубление: поля, дорожки */
   --scrim-rgb: 5 6 8; /* затемнение под окном */
 
@@ -181,6 +184,7 @@
   --leather-1: #150d07;
   --leather-2: #24170e;
   --leather-2-rgb: 36 23 14;
+  --leather-panel: #0e0a06;
   --leather-panel-rgb: 14 10 6; /* панели поверх карты */
   --paper-light-rgb: 255 250 235; /* светлый листок */
   --ink-text: #2c1b0b; /* текст на пергаменте */
@@ -196,6 +200,7 @@
   --gold-bright: #f5d06a; /* выбранное на карте */
   --gold-bright-rgb: 245 208 106;
   --on-gold: #1c1007; /* текст на золотой кнопке */
+  --on-gold-rgb: 28 16 7;
   --cream: #f1e4c8; /* текст на тёмной коже */
 
   /* ---------- 3. Формы и шкалы ---------- */

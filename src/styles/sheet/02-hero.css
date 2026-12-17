@@ -424,7 +424,7 @@ button.cw-orb:disabled { cursor: default; }
   display: flex;
   flex-direction: column;
   border: 1px solid rgb(var(--gold-2-rgb) / 0.45);
-  background: rgba(16, 18, 24, 0.98);
+  background: rgb(var(--plate-bottom-rgb) / 0.98);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
   text-align: left;
   animation: cw-modal-rise 0.16s ease;
@@ -632,7 +632,7 @@ button.cw-orb:disabled { cursor: default; }
   width: min(340px, 80vw);
   padding: 10px;
   border: 1px solid rgb(var(--gold-2-rgb) / 0.4);
-  background: rgba(16, 18, 24, 0.98);
+  background: rgb(var(--plate-bottom-rgb) / 0.98);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
   animation: cw-modal-rise 0.16s ease;
 }

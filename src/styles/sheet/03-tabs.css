@@ -319,7 +319,7 @@
   font-weight: 700;
   font-size: 1.7rem;
   line-height: 1;
-  color: #efe8ff;
+  color: var(--arcane-6);
   transition: color 0.18s ease, text-shadow 0.18s ease;
 }
 .cw-bstat--word b { font-size: 1.2rem; padding-bottom: 3px; }
@@ -347,7 +347,7 @@
 .cw-star-hit { fill: transparent; }
 /* лучи: мерцают, при трате расходятся и тают — вспышка гаснущей звезды */
 .cw-star-flare {
-  fill: #f5f0ff;
+  fill: var(--arcane-6);
   transform-box: fill-box;
   transform-origin: center;
   filter: drop-shadow(0 0 1.6px rgb(var(--arcane-3-rgb) / 0.95)) drop-shadow(0 0 4px rgb(var(--arcane-2-rgb) / 0.8));
@@ -403,7 +403,7 @@
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 0.85rem;
-  color: #f6f1ff;
+  color: var(--arcane-6);
 }
 .cw-book-circle-head b { font-family: var(--font-display); font-size: 0.9rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--arcane-4); }
 .cw-book-circle-head i { font-style: normal; font-size: 0.74rem; color: var(--text-dim); }

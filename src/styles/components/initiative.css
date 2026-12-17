@@ -397,7 +397,7 @@
   height: 52px;
 }
 .it-init-hex::before { content: ''; position: absolute; inset: 0; z-index: -2; clip-path: var(--init-shape); background: var(--edge); }
-.it-init-hex::after { content: ''; position: absolute; inset: 1.5px; z-index: -1; clip-path: var(--init-shape); background: radial-gradient(circle at 50% 30%, #2c2820, #111215); }
+.it-init-hex::after { content: ''; position: absolute; inset: 1.5px; z-index: -1; clip-path: var(--init-shape); background: radial-gradient(circle at 50% 30%, #2c2820, var(--plate-bottom)); }
 .it-row.is-active .it-init-hex { --edge: linear-gradient(180deg, var(--gold-4), var(--gold-1)); }
 .it-page .it-init-input {
   width: 40px;
@@ -515,7 +515,7 @@
 }
 .it-slot button.is-used { border-color: rgb(var(--silver-2-rgb) / 0.4); background: transparent; }
 .it-slot button:hover, .it-slot button:focus-visible { outline: none; border-color: var(--gold-4); }
-.it-slot.is-pact button { border-color: #9b7fe0; background: linear-gradient(135deg, #b9a2f0, #6a4fb0); }
+.it-slot.is-pact button { border-color: #9b7fe0; background: linear-gradient(135deg, var(--arcane), #6a4fb0); }
 .it-slot.is-pact button.is-used { border-color: rgb(var(--silver-2-rgb) / 0.4); background: transparent; }
 
 .it-hp { --hp: var(--success); display: flex; flex-direction: column; gap: 5px; }

@@ -11,7 +11,7 @@
   inset: 0;
   z-index: 60;
   overflow-y: auto;
-  background: linear-gradient(180deg, rgba(14, 15, 18, 0.97), rgba(14, 15, 18, 1));
+  background: linear-gradient(180deg, rgb(var(--bg-0-rgb) / 0.97), var(--bg-0));
   animation: tb-sheet-up 0.5s cubic-bezier(0.2, 1, 0.35, 1);
 }
 .tb-sheetview-back {
@@ -24,7 +24,7 @@
   width: max-content;
   margin: 10px 0 0 16px;
   padding: 8px 16px 8px 10px;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: rgba(30, 20, 12, 0.92);
   box-shadow: inset 0 0 0 1.5px var(--gold-1), 0 4px 12px rgba(0, 0, 0, 0.6);
   color: var(--gold-3);

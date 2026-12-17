@@ -381,7 +381,7 @@
   padding: 5px 14px;
   --hex-in: linear-gradient(180deg, rgb(var(--success-deep-rgb) / 0.28), rgb(var(--success-deep-rgb) / 0.1));
   --hex-edge: rgb(var(--success-deep-rgb) / 0.5);
-  color: #a9dcb1;
+  color: var(--success-pale);
   font-size: 0.78rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -455,7 +455,7 @@
 }
 .cw-lvl .cw-feature--sub {
   background:
-    radial-gradient(ellipse at 0 0, rgba(150, 110, 230, 0.16), transparent 60%),
+    radial-gradient(ellipse at 0 0, rgb(var(--arcane-2-rgb) / 0.16), transparent 60%),
     linear-gradient(180deg, rgb(var(--plate-top-rgb) / 0.85), rgb(var(--plate-bottom-rgb) / 0.9));
   box-shadow: inset 2px 0 0 #a58be6;
 }

@@ -17,7 +17,7 @@
 .bug-btn.is-primary:hover:not(:disabled) { color: var(--bg-0); filter: brightness(1.08); }
 .bug-btn.is-danger:hover:not(:disabled) { border-color: rgb(214 104 86 / 0.8); color: #f0a08f; }
 
-.bug-scrim { position: fixed; inset: 0; z-index: 400; border: none; background: rgba(4, 5, 7, 0.55); backdrop-filter: blur(2px); }
+.bug-scrim { position: fixed; inset: 0; z-index: 400; border: none; background: rgb(var(--scrim-rgb) / 0.55); backdrop-filter: blur(2px); }
 .bug-dialog {
   position: fixed; z-index: 401; top: 50%; left: 50%; transform: translate(-50%, -50%);
   display: grid; gap: 20px; width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto;
@@ -66,7 +66,7 @@
 .bug-dialog .bug-actions { margin-top: 4px; }
 .bug-dialog .bug-actions .bug-btn { padding: 10px 20px; }
 .bug-done { display: grid; justify-items: center; gap: 10px; padding: 14px 0 4px; text-align: center; }
-.bug-done > svg { width: 44px; height: 44px; color: #7fc58a; }
+.bug-done > svg { width: 44px; height: 44px; color: var(--success-deep); }
 .bug-done p { margin: 0; line-height: 1.5; }
 
 @media (max-width: 700px) {

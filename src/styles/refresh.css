@@ -359,7 +359,7 @@ a.home-tile:focus-visible .home-tile-ico { color: var(--gold-3); }
 .spell-side-act:hover { color: var(--gold-3); }
 
 .area-viewer { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; }
-.area-viewer-scrim { position: absolute; inset: 0; border: none; background: rgb(4 5 7 / 0.7); backdrop-filter: blur(3px); cursor: default; }
+.area-viewer-scrim { position: absolute; inset: 0; border: none; background: rgb(var(--scrim-rgb) / 0.7); backdrop-filter: blur(3px); cursor: default; }
 .area-viewer-box {
   position: relative;
   display: flex;

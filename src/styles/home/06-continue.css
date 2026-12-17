@@ -23,7 +23,7 @@
 }
 /* тонкая золотая кромка по форме гексагона */
 .cr-card::before { content: ''; position: absolute; inset: 0; clip-path: var(--hex-wide-blunt); background: var(--gold-grad); opacity: 0.55; z-index: -1; }
-.cr-card::after { content: ''; position: absolute; inset: 1px; clip-path: var(--hex-wide-blunt); background: linear-gradient(180deg, #23262d, var(--bg-1)); z-index: -1; }
+.cr-card::after { content: ''; position: absolute; inset: 1px; clip-path: var(--hex-wide-blunt); background: linear-gradient(180deg, var(--bg-3), var(--bg-1)); z-index: -1; }
 .cr-card { isolation: isolate; }
 .cr-card:hover { transform: translateY(-2px); filter: brightness(1.1) drop-shadow(0 0 18px rgb(var(--gold-3-rgb) / 0.25)); }
 .cr-card:focus-visible { outline: none; filter: brightness(1.15) drop-shadow(0 0 0 1px var(--gold-3)); }
@@ -44,7 +44,7 @@
 .cr-meta em { font-style: normal; }
 .cr-status { color: var(--gold-3); }
 .cr-status.is-paused, .cr-status.is-lobby { color: var(--text-dim); }
-.cr-fight { display: inline-flex; align-items: center; gap: 4px; color: #e98a7e; animation: cr-pulse 1.8s ease-in-out infinite; }
+.cr-fight { display: inline-flex; align-items: center; gap: 4px; color: var(--danger-soft); animation: cr-pulse 1.8s ease-in-out infinite; }
 .cr-fight svg { width: 13px; height: 13px; }
 @keyframes cr-pulse { 50% { opacity: 0.65; } }
 .cr-online { display: inline-flex; align-items: center; gap: 5px; }

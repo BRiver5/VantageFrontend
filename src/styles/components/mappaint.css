@@ -10,7 +10,7 @@
   z-index: 400;
   display: flex;
   flex-direction: column;
-  background: #0c0d10;
+  background: var(--bg-0);
   color: var(--parchment);
   font-size: 0.86rem;
 }
@@ -86,8 +86,8 @@
 .wm-btn svg,
 .wm-icon svg { width: 15px; height: 15px; }
 .wm-btn.is-on { border-color: var(--gold-3); background: linear-gradient(180deg, rgb(var(--gold-3-rgb) / 0.3), rgb(var(--gold-3-rgb) / 0.12)); }
-.wm-danger { border-color: rgb(200 90 80 / 0.35); color: #f0b3a8; }
-.wm-danger:hover:not(:disabled) { border-color: rgb(220 110 100 / 0.7); }
+.wm-danger { border-color: rgb(200 90 80 / 0.35); color: var(--danger-pale); }
+.wm-danger:hover:not(:disabled) { border-color: rgb(var(--danger-rgb) / 0.7); }
 
 .wm-save { padding: 6px 14px; }
 .wm-save svg { width: 15px; height: 15px; }
@@ -136,7 +136,7 @@
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at center, #1b1c20 0%, #0b0c0f 70%);
+    radial-gradient(ellipse at center, var(--bg-2) 0%, var(--bg-0) 70%);
   touch-action: none;
   user-select: none;
 }

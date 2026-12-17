@@ -249,8 +249,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(12, 13, 16, 0.55) 0%, transparent 26%),
-    linear-gradient(0deg, rgba(10, 11, 14, 0.94) 0%, rgba(10, 11, 14, 0.72) 24%, transparent 52%);
+    linear-gradient(180deg, rgb(var(--bg-0-rgb) / 0.55) 0%, transparent 26%),
+    linear-gradient(0deg, rgb(var(--sunken-rgb) / 0.94) 0%, rgb(var(--sunken-rgb) / 0.72) 24%, transparent 52%);
 }
 
 .hex-code {
@@ -265,7 +265,7 @@
   padding: 3px 14px;
   clip-path: var(--hex-chip);
   color: var(--gold-4);
-  --hex-in: rgba(13, 14, 18, 0.82);
+  --hex-in: rgb(var(--bg-0-rgb) / 0.82);
   --hex-edge: rgb(var(--silver-2-rgb) / 0.55);
   background: var(--hex-edge);
 }
@@ -382,7 +382,7 @@
   font-size: 0.82rem;
   letter-spacing: 0.05em;
   color: var(--gold-3);
-  --hex-in: rgba(13, 14, 18, 0.82);
+  --hex-in: rgb(var(--bg-0-rgb) / 0.82);
   --hex-edge: rgb(var(--silver-2-rgb) / 0.5);
   background: var(--hex-edge);
 }

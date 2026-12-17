@@ -14,7 +14,7 @@
   height: min(92vh, 960px);
   border: 1px solid transparent;
   background:
-    linear-gradient(170deg, rgba(24, 27, 35, 0.995), rgba(11, 12, 16, 0.995)) padding-box,
+    linear-gradient(170deg, rgb(var(--bg-2-rgb) / 0.995), rgb(var(--bg-0-rgb) / 0.995)) padding-box,
     linear-gradient(155deg, rgb(var(--gold-2-rgb) / 0.55), rgb(var(--silver-2-rgb) / 0.12) 40%, rgb(var(--gold-2-rgb) / 0.4)) border-box;
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
   animation: cw-modal-rise 0.22s ease;
@@ -185,7 +185,7 @@
 /* таблица развития: опыт → уровень; текущая строка подсвечена */
 .ed-xp-field { position: relative; }
 /* таблица всплывает поверх раздела, ничего не сдвигая */
-.ed-xp { position: absolute; z-index: 10; top: 100%; right: 0; width: max(100%, 240px); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; margin-top: 6px; border: 1px solid rgb(var(--gold-2-rgb) / 0.4); background: rgba(16, 18, 24, 0.99); max-height: 320px; overflow-y: auto; }
+.ed-xp { position: absolute; z-index: 10; top: 100%; right: 0; width: max(100%, 240px); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; margin-top: 6px; border: 1px solid rgb(var(--gold-2-rgb) / 0.4); background: rgb(var(--plate-bottom-rgb) / 0.99); max-height: 320px; overflow-y: auto; }
 .ed-xp-row { display: grid; grid-template-columns: 1fr 70px; padding: 3px 12px; border: none; background: none; color: var(--text); font: inherit; font-size: 0.82rem; text-align: left; cursor: pointer; }
 .ed-xp-row span:last-child { text-align: center; font-family: var(--font-display); }
 .ed-xp-row:nth-child(odd):not(.ed-xp-head) { background: rgba(255, 255, 255, 0.025); }
@@ -332,7 +332,7 @@
   overflow-y: auto;
   list-style: none;
   border: 1px solid rgb(var(--gold-2-rgb) / 0.4);
-  background: rgba(16, 18, 24, 0.99);
+  background: rgb(var(--plate-bottom-rgb) / 0.99);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
 }
 .ed-search-list button {

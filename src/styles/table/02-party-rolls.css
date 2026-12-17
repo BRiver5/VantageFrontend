@@ -73,7 +73,7 @@
 .tb-bubble b { color: #fff3c9; font-family: var(--font-display); font-size: max(22px, calc(var(--t) * 38)); font-weight: 700; line-height: 1; text-shadow: 0 0 12px rgba(230, 180, 70, 0.95), 0 2px 5px #000; }
 .tb-bubble i { overflow: hidden; max-width: 100%; color: var(--parchment); font-size: max(9px, calc(var(--t) * 11)); font-style: normal; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px #000; }
 .tb-bubble.is-crit b { color: #ffe276; font-size: max(28px, calc(var(--t) * 50)); }
-.tb-bubble.is-fumble b { color: #ff9c8d; text-shadow: 0 0 12px rgba(220, 60, 40, 0.95), 0 2px 5px #000; }
+.tb-bubble.is-fumble b { color: var(--alert-soft); text-shadow: 0 0 12px rgba(220, 60, 40, 0.95), 0 2px 5px #000; }
 @keyframes tb-bubble {
   0% { opacity: 0; transform: translateY(14px) scale(0.5); }
   8% { opacity: 1; transform: translateY(-4px) scale(1.16); }

@@ -462,7 +462,7 @@ a.se-hex-pick:hover { color: var(--gold-4); }
 .eq-drawer-veil {
   position: absolute;
   inset: 0;
-  background: rgba(6, 7, 9, 0.62);
+  background: rgb(var(--scrim-rgb) / 0.62);
   backdrop-filter: blur(3px);
   opacity: 0;
   pointer-events: auto;
@@ -482,7 +482,7 @@ a.se-hex-pick:hover { color: var(--gold-4); }
   pointer-events: auto;
   overflow: hidden;
   background:
-    linear-gradient(165deg, rgba(28, 31, 38, 0.98), rgba(14, 16, 20, 0.99)) padding-box,
+    linear-gradient(165deg, rgb(var(--bg-2-rgb) / 0.98), rgb(var(--plate-bottom-rgb) / 0.99)) padding-box,
     linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.45), rgb(var(--silver-1-rgb) / 0.22) 40%, rgb(var(--silver-2-rgb) / 0.35)) border-box;
   border-left: 1px solid transparent;
   box-shadow: -18px 0 48px rgba(0, 0, 0, 0.55);

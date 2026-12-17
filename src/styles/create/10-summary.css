@@ -119,7 +119,7 @@
   gap: 10px;
   padding: 7px 8px;
   border-radius: var(--radius-xs);
-  background: linear-gradient(90deg, rgba(36, 40, 50, 0.7), rgb(var(--bg-0-rgb) / 0.4));
+  background: linear-gradient(90deg, rgb(var(--bg-3-rgb) / 0.7), rgb(var(--bg-0-rgb) / 0.4));
   box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.14);
   transition: box-shadow 0.2s ease, background 0.2s ease;
 }
@@ -266,7 +266,7 @@
   width: 11px;
   height: calc(11px * var(--hex-aspect));
   clip-path: var(--hex-point);
-  background: radial-gradient(circle at 40% 35%, #e6dbff, var(--arcane-2));
+  background: radial-gradient(circle at 40% 35%, var(--arcane-5), var(--arcane-2));
 }
 .cw-spell-list { display: flex; flex-wrap: wrap; gap: 5px; }
 .cw-spell-chip {
@@ -322,7 +322,7 @@
   flex-direction: column;
   border: 1px solid transparent;
   background:
-    linear-gradient(rgba(18, 20, 26, 0.97), rgb(var(--bg-0-rgb) / 0.97)) padding-box,
+    linear-gradient(rgb(var(--bg-1-rgb) / 0.97), rgb(var(--bg-0-rgb) / 0.97)) padding-box,
     linear-gradient(160deg, rgb(var(--gold-3-rgb) / 0.65), rgb(var(--silver-2-rgb) / 0.2) 50%, rgb(var(--gold-3-rgb) / 0.45)) border-box;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(6px);

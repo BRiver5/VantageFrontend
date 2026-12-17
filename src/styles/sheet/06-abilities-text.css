@@ -18,7 +18,7 @@
 .ab-list ul { margin: 0 0 0.6em; padding-left: 20px; }
 .ab-list li { margin: 0 0 4px; line-height: 1.55; }
 .ab-list li::marker { color: var(--gold-2); }
-.ab-spell-link { color: #cbb8f5; text-decoration-color: rgb(var(--arcane-rgb) / 0.5); }
+.ab-spell-link { color: var(--arcane-3); text-decoration-color: rgb(var(--arcane-rgb) / 0.5); }
 
 .ab-mech-title { display: block; margin-bottom: 6px; font-family: var(--font-display); font-size: 0.8rem; letter-spacing: 0.08em; color: var(--success-pale); }
 

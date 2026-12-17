@@ -54,11 +54,11 @@
   border: none;
   border-radius: 50%;
   cursor: pointer;
-  background: rgba(20, 12, 6, 0.55);
+  background: rgb(var(--leather-0-rgb) / 0.55);
   color: var(--parchment);
   transition: transform 0.2s var(--spring), background 0.2s ease;
 }
-.tb-card-x:hover { background: rgba(20, 12, 6, 0.85); transform: rotate(90deg); }
+.tb-card-x:hover { background: rgb(var(--leather-0-rgb) / 0.85); transform: rotate(90deg); }
 .tb-card-x svg { width: 55%; height: 55%; }
 
 /* лист напарника */
@@ -110,7 +110,7 @@
 .tb-linkbtn.is-on svg { fill: currentColor; }
 .tb-linkbtn.is-danger { color: #eda69c; }
 .tb-linkbtn:disabled { opacity: 0.45; cursor: default; }
-.tb-err { display: block; color: #f4a99f; font-size: max(11px, calc(var(--t) * 12.5)); }
+.tb-err { display: block; color: var(--danger-pale); font-size: max(11px, calc(var(--t) * 12.5)); }
 .tb-hint { margin: 0; color: var(--text-dim); font-size: max(11px, calc(var(--t) * 13)); font-style: italic; }
 
 /* переключатель из нескольких вариантов */
@@ -181,7 +181,7 @@
 .tb-face-acts b { color: var(--gold-3); }
 .tb-face-desc { margin: calc(var(--t) * 6) 0 0; color: var(--text-dim); font-size: max(11px, calc(var(--t) * 12)); line-height: 1.35; }
 .tb-face-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(var(--t) * 8); padding: calc(var(--t) * 6) calc(var(--t) * 10) calc(var(--t) * 4); }
-.tb-face-state { display: inline-flex; align-items: center; gap: 5px; color: #9fdfb0; font-size: max(11px, calc(var(--t) * 12.5)); }
+.tb-face-state { display: inline-flex; align-items: center; gap: 5px; color: var(--success-pale); font-size: max(11px, calc(var(--t) * 12.5)); }
 .tb-face-state svg { width: 1.15em; height: 1.15em; }
 
 /* хиты мастером */
@@ -247,9 +247,9 @@
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, transparent 33.1%, rgba(60, 36, 12, 0.3) 33.3%, rgba(255, 240, 200, 0.2) 33.6%, transparent 33.9%),
-    linear-gradient(90deg, transparent 66.1%, rgba(60, 36, 12, 0.3) 66.3%, rgba(255, 240, 200, 0.2) 66.6%, transparent 66.9%),
-    linear-gradient(0deg, transparent 49.7%, rgba(60, 36, 12, 0.3) 50%, rgba(255, 240, 200, 0.2) 50.3%, transparent 50.6%);
+    linear-gradient(90deg, transparent 33.1%, rgb(var(--ink-shade-rgb) / 0.3) 33.3%, rgba(255, 240, 200, 0.2) 33.6%, transparent 33.9%),
+    linear-gradient(90deg, transparent 66.1%, rgb(var(--ink-shade-rgb) / 0.3) 66.3%, rgba(255, 240, 200, 0.2) 66.6%, transparent 66.9%),
+    linear-gradient(0deg, transparent 49.7%, rgb(var(--ink-shade-rgb) / 0.3) 50%, rgba(255, 240, 200, 0.2) 50.3%, transparent 50.6%);
 }
 .tb-mapopen .tb-card-x { top: calc(var(--t) * 22); right: calc(var(--t) * 22); background: rgb(var(--ink-shade-rgb) / 0.4); color: #fff3d8; }
 .tb-map-paper {
@@ -284,5 +284,5 @@
 .tb-map-wait { margin: auto; font-style: italic; }
 .tb-map-state { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; min-height: 1.2em; color: var(--ink-soft); font-size: max(10px, calc(var(--t) * 12)); font-style: italic; }
 .tb-map-state svg { width: 1.1em; height: 1.1em; }
-.tb-map-state.is-error { color: #8c2517; }
+.tb-map-state.is-error { color: var(--ink-danger); }
 

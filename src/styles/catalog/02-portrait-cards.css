@@ -104,7 +104,7 @@
     to top,
     rgb(var(--gold-2-rgb) / 0.38) 0%,
     rgb(var(--gold-2-rgb) / 0.2) 38%,
-    rgba(228, 196, 120, 0.08) 68%,
+    rgb(var(--gold-3-rgb) / 0.08) 68%,
     transparent 100%
   );
   pointer-events: none;
@@ -161,7 +161,7 @@
   position: absolute;
   inset: 1.5px;
   clip-path: var(--hex-wide-blunt);
-  background: linear-gradient(168deg, rgba(36, 40, 52, 0.98), rgba(18, 20, 28, 0.99));
+  background: linear-gradient(168deg, rgb(var(--bg-3-rgb) / 0.98), rgb(var(--bg-1-rgb) / 0.99));
   z-index: -1;
 }
 
@@ -254,7 +254,7 @@
   clip-path: var(--hex-chip);
   padding: 0 15px;
   --hex-in: linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.26), rgb(var(--gold-2-rgb) / 0.08));
-  --hex-edge: rgba(228, 196, 120, 0.4);
+  --hex-edge: rgb(var(--gold-3-rgb) / 0.4);
   background: var(--hex-edge);
   font-family: var(--font-display);
   font-size: 0.76rem;

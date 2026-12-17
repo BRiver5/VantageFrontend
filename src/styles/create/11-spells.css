@@ -22,7 +22,7 @@
   display: flex;
   align-items: stretch;
   border-radius: var(--radius-xs);
-  background: linear-gradient(90deg, rgba(36, 40, 50, 0.75), rgb(var(--bg-0-rgb) / 0.45));
+  background: linear-gradient(90deg, rgb(var(--bg-3-rgb) / 0.75), rgb(var(--bg-0-rgb) / 0.45));
   box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.16);
   transition: box-shadow 0.15s ease, background 0.15s ease;
 }
@@ -75,9 +75,9 @@ button.cw-sp-main:disabled { cursor: not-allowed; }
   font-style: normal;
   font-size: 0.66rem;
   font-weight: 700;
-  color: #cbb8ff;
+  color: var(--arcane-3);
 }
-.cw-sp-mark { width: 16px; height: 16px; flex-shrink: 0; color: #cbb8ff; }
+.cw-sp-mark { width: 16px; height: 16px; flex-shrink: 0; color: var(--arcane-3); }
 .cw-sp-more {
   flex-shrink: 0;
   display: grid;
@@ -184,9 +184,9 @@ button.cw-sp-main:disabled { cursor: not-allowed; }
 }
 .cw-granted-text { display: flex; flex-direction: column; }
 .cw-granted-text b { color: var(--parchment); }
-.cw-granted-text i { font-style: normal; font-size: 0.76rem; color: #a9dcb1; }
+.cw-granted-text i { font-style: normal; font-size: 0.76rem; color: var(--success-pale); }
 .cw-granted-item--subclass .cw-granted-text i { color: var(--gold-3); }
 .cw-sp-granted { position: relative; display: flex; flex-direction: column; gap: 3px; }
-.cw-sp-origin { align-self: flex-start; font-size: 0.72rem; color: #a9dcb1; padding-left: 4px; }
+.cw-sp-origin { align-self: flex-start; font-size: 0.72rem; color: var(--success-pale); padding-left: 4px; }
 .cw-sp-origin--subclass { color: var(--gold-3); }
 

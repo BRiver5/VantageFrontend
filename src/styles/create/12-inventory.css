@@ -60,7 +60,7 @@ a.cw-mini-btn { text-decoration: none; }
 .cw-inv-qty-ctl button:hover { color: var(--gold-4); }
 .cw-inv-qty-ctl svg { width: 13px; height: 13px; }
 .cw-inv-qty-ctl b { min-width: 2ch; text-align: center; font-family: var(--font-display); }
-.cw-mini-btn--danger { border-color: rgb(var(--danger-rgb) / 0.45); color: #e88e86; }
+.cw-mini-btn--danger { border-color: rgb(var(--danger-rgb) / 0.45); color: var(--danger-soft); }
 .cw-mini-btn--danger:hover { background: rgb(var(--danger-rgb) / 0.14); color: var(--danger-pale); }
 .cw-inv-catalog {
   display: flex;

@@ -252,7 +252,7 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
   font-family: ui-monospace, monospace;
   font-size: 0.78rem;
   line-height: 1.4;
-  color: #e88;
+  color: var(--danger-soft);
   background: rgba(0, 0, 0, 0.4);
   border: 1px solid rgb(var(--silver-3-rgb) / 0.2);
   border-radius: var(--radius-sm);
@@ -466,7 +466,7 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
   inset: 0;
   z-index: 290;
   border: none;
-  background: rgba(4, 5, 7, 0.55);
+  background: rgb(var(--scrim-rgb) / 0.55);
   backdrop-filter: blur(3px);
   cursor: default;
   animation: site-menu-fade 0.2s ease;

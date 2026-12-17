@@ -151,7 +151,7 @@
 .ct .sort-sheet {
   border: none;
   border-radius: 14px;
-  background: linear-gradient(180deg, #1c1e24, #131418);
+  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
   box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.38), 0 26px 70px rgba(0, 0, 0, 0.7);
 }
 
@@ -183,7 +183,7 @@
 .qf-panel {
   --qf-cut: 14px;
   --qf-edge: rgb(var(--gold-2-rgb) / 0.38);
-  background: var(--qf-edges), linear-gradient(180deg, #1c1e24, #131418);
+  background: var(--qf-edges), linear-gradient(180deg, var(--bg-2), var(--bg-1));
 }
 /* clip-path срезает и внешнюю тень окна — её отбрасывает обёртка */
 .quest-filter:has(> .qf-panel) { filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.6)); }
@@ -437,7 +437,7 @@
   .qf-panel,
   .ct .quest-filter-panel {
     border-radius: 0;
-    background: linear-gradient(180deg, #1c1e24, #131418);
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
     clip-path: none;
   }
   @supports (corner-shape: bevel) {

@@ -35,7 +35,7 @@
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 .atlas-tab svg { width: 18px; height: 18px; }
-.atlas-tab small { padding: 1px 7px; border-radius: 99px; background: rgb(var(--bg-3-rgb)); color: var(--text-dim); font-family: var(--font-body); font-size: 11px; font-weight: 600; }
+.atlas-tab small { padding: 1px 7px; border-radius: var(--radius-pill); background: rgb(var(--bg-3-rgb)); color: var(--text-dim); font-family: var(--font-body); font-size: 11px; font-weight: 600; }
 .atlas-tab:hover { color: var(--text); background: rgb(var(--bg-3-rgb) / 0.6); }
 .atlas-tab.is-active { border-color: rgb(var(--gold-2-rgb) / 0.55); background: rgb(var(--gold-2-rgb) / 0.12); color: var(--gold-3); }
 .atlas-tab.is-empty { opacity: 0.55; }
@@ -128,7 +128,7 @@
   min-height: 460px;
   overflow: hidden;
   border: 1px solid rgb(var(--silver-0-rgb)); border-radius: var(--radius-lg);
-  background: #0b0c0e;
+  background: var(--bg-0);
 }
 .atlas-map-shell .atlas-map { position: absolute; inset: 0; background: #1d2a33; font-family: var(--font-body); }
 /* на общем плане пины мельче: иначе 300 меток закрывают карту */
@@ -376,7 +376,7 @@
 .tl-cats-btn:hover, .tl-cats-btn.is-open { background: rgb(var(--bg-3-rgb) / 0.6); }
 .tl-caret { width: 15px !important; height: 15px !important; transition: rotate 0.2s ease; }
 .tl-cats-btn.is-open .tl-caret { rotate: 180deg; }
-.tl-badge { display: grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px; background: var(--gold-2); color: var(--bg-0); font-size: 11px; font-weight: 800; }
+.tl-badge { display: grid; place-items: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--gold-2); color: var(--bg-0); font-size: 11px; font-weight: 800; }
 .tl-cats-pop {
   position: absolute; top: calc(100% + 8px); right: 0; z-index: 30;
   display: grid; grid-template-columns: repeat(2, minmax(170px, 1fr)); gap: 2px; width: max-content; padding: 8px;
@@ -402,11 +402,11 @@
 .tl-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
 .tl-chip {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px;
-  border-radius: 99px; background: rgb(var(--bg-3-rgb) / 0.8); color: var(--text); font-size: 12.5px;
+  border-radius: var(--radius-pill); background: rgb(var(--bg-3-rgb) / 0.8); color: var(--text); font-size: 12.5px;
 }
 .tl-chip > svg { width: 13px; height: 13px; color: var(--gold-3); }
 .tl-chip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cat); }
-.tl-chip button { display: grid; place-items: center; padding: 2px; border: none; border-radius: 99px; cursor: pointer; background: none; color: var(--text-dim); }
+.tl-chip button { display: grid; place-items: center; padding: 2px; border: none; border-radius: var(--radius-pill); cursor: pointer; background: none; color: var(--text-dim); }
 .tl-chip button:hover { background: rgb(var(--silver-0-rgb) / 0.6); color: var(--text); }
 .tl-chip button svg { width: 12px; height: 12px; }
 .tl-reset { padding: 0 4px; border: none; cursor: pointer; background: none; color: var(--text-dim); font: inherit; font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(var(--text-rgb) / 0.3); }
@@ -482,7 +482,7 @@
   .atlas-lore-toc { position: static; max-height: none; display: flex; flex-wrap: wrap; }
   .atlas-lore-topic { display: contents; }
   .atlas-lore-topic h4 { display: none; }
-  .atlas-lore-topic button { width: auto; border: 1px solid rgb(var(--silver-0-rgb)); border-radius: 99px; }
+  .atlas-lore-topic button { width: auto; border: 1px solid rgb(var(--silver-0-rgb)); border-radius: var(--radius-pill); }
   .atlas-lore-topic button small { display: none; }
   .atlas-infobox { float: none; width: auto; margin: 0 0 14px; }
   .atlas-map-shell { height: 72vh; }

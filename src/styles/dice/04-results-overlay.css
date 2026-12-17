@@ -461,7 +461,7 @@
 }
 
 .dice-clash-arena--dis .is-winner .dice-reveal-value {
-  filter: drop-shadow(0 0 18px rgba(224, 90, 74, 0.55));
+  filter: drop-shadow(0 0 18px rgb(var(--dis-rgb) / 0.55));
 }
 
 .dice-clash-burst {

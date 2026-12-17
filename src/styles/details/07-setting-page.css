@@ -9,7 +9,7 @@
   inset: 1px;
   background-size: cover;
   background-position: center 25%;
-  background-color: #a6aab2;
+  background-color: var(--silver-2);
   background-blend-mode: multiply;
   filter: saturate(0.92);
 }

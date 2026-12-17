@@ -31,7 +31,7 @@
   overflow: visible;
   box-sizing: border-box;
   background:
-    linear-gradient(180deg, rgba(28, 31, 38, 0.96), rgba(16, 18, 22, 0.98)) padding-box,
+    linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.96), rgb(var(--plate-bottom-rgb) / 0.98)) padding-box,
     linear-gradient(160deg, rgb(var(--silver-2-rgb) / 0.7), rgb(var(--silver-1-rgb) / 0.2) 40%, rgb(var(--silver-1-rgb) / 0.2) 60%, rgb(var(--silver-2-rgb) / 0.7)) border-box;
 }
 .card.card--bg:hover {
@@ -241,7 +241,7 @@
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--text-dim);
-  background: linear-gradient(180deg, rgb(var(--bg-3-rgb) / 0.95), rgba(18, 20, 24, 0.98));
+  background: linear-gradient(180deg, rgb(var(--bg-3-rgb) / 0.95), rgb(var(--bg-1-rgb) / 0.98));
 }
 
 /* ряд плашек характеристик на карточке черты (вместо снаряжения у предыстории) */

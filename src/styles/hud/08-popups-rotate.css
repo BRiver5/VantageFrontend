@@ -66,7 +66,7 @@
   text-align: center;
   background:
     radial-gradient(ellipse 80% 50% at 50% 40%, rgb(var(--gold-2-rgb) / 0.15), transparent 70%),
-    linear-gradient(180deg, #14161b, #0b0c0f);
+    linear-gradient(180deg, var(--bg-1), var(--bg-0));
 }
 .hud-rotate-sigil {
   position: absolute;

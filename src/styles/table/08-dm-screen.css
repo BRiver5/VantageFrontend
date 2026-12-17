@@ -23,7 +23,7 @@
 .sc-page-main > header { display: flex; align-items: flex-start; justify-content: space-between; gap: calc(var(--t) * 16); width: 100%; }
 .sc-page-main h3 { margin: 0; color: var(--gold-4); font-family: var(--font-display); font-size: max(20px, calc(var(--t) * 28)); font-weight: 700; line-height: 1.05; }
 .sc-page-main header p { margin: 3px 0 0; color: var(--gold-2); font-size: max(11px, calc(var(--t) * 13)); }
-.sc-page-state { display: inline-flex; flex: none; align-items: center; gap: 6px; color: #9fdfb0; font-size: max(11px, calc(var(--t) * 13)); }
+.sc-page-state { display: inline-flex; flex: none; align-items: center; gap: 6px; color: var(--success-pale); font-size: max(11px, calc(var(--t) * 13)); }
 .sc-page-state svg { width: 1.2em; height: 1.2em; }
 .sc-page-vitals { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--t) * 12) calc(var(--t) * 20); }
 .sc-page-vitals .bt-arc { width: calc(var(--t) * 210); }
@@ -37,7 +37,7 @@
 .sc-page-acts b { color: var(--gold-3); }
 
 /* карты */
-.sc-iconbtn { display: grid; place-items: center; width: max(30px, calc(var(--t) * 34)); height: max(30px, calc(var(--t) * 34)); border: none; border-radius: 50%; background: rgba(20, 12, 6, 0.85); cursor: pointer; color: var(--gold-3); transition: transform 0.18s var(--spring); }
+.sc-iconbtn { display: grid; place-items: center; width: max(30px, calc(var(--t) * 34)); height: max(30px, calc(var(--t) * 34)); border: none; border-radius: 50%; background: rgb(var(--leather-0-rgb) / 0.85); cursor: pointer; color: var(--gold-3); transition: transform 0.18s var(--spring); }
 .sc-iconbtn svg { width: 50%; height: 50%; }
 .sc-iconbtn:hover { transform: scale(1.14); }
 .sc-iconbtn.is-on svg { fill: currentColor; }
@@ -46,7 +46,7 @@
 /* начало боя */
 .sc-battleset { position: absolute; right: calc(var(--t) * 18); bottom: calc(var(--t) * 84); width: clamp(320px, calc(var(--t) * 480), 80vw); padding: calc(var(--t) * 14) calc(var(--t) * 16); border-radius: calc(var(--t) * 10); background: var(--leather); box-shadow: inset 0 0 0 1px #a8473a, 0 14px 40px rgba(0, 0, 0, 0.75); transform-origin: 100% 100%; animation: sc-pop 0.42s var(--spring); }
 @keyframes sc-pop { from { opacity: 0; transform: scale(0.6); } }
-.sc-battleset header { position: relative; display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: #f0b4a6; }
+.sc-battleset header { position: relative; display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: var(--danger-pale); }
 .sc-battleset header svg:first-child { width: 20px; height: 20px; }
 .sc-battleset header b { font-family: var(--font-display); font-size: max(15px, calc(var(--t) * 19)); }
 .sc-battleset .tb-card-x { top: -6px; right: -6px; }

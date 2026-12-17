@@ -17,7 +17,7 @@
   overflow: hidden;
   border: 1px solid transparent;
   background:
-    linear-gradient(150deg, rgba(30, 33, 41, 0.96), rgba(14, 16, 20, 0.98)) padding-box,
+    linear-gradient(150deg, rgb(var(--bg-2-rgb) / 0.96), rgb(var(--plate-bottom-rgb) / 0.98)) padding-box,
     linear-gradient(160deg, rgb(var(--gold-2-rgb) / 0.5), rgb(var(--silver-1-rgb) / 0.2) 45%, rgb(var(--silver-2-rgb) / 0.6)) border-box;
 }
 
@@ -37,7 +37,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, rgba(10, 11, 14, 0.86) 0%, rgba(10, 11, 14, 0.6) 45%, rgba(10, 11, 14, 0.82) 100%);
+  background: linear-gradient(100deg, rgb(var(--sunken-rgb) / 0.86) 0%, rgb(var(--sunken-rgb) / 0.6) 45%, rgb(var(--sunken-rgb) / 0.82) 100%);
 }
 
 /* тёплое свечение из-под арта — «свет прожитой жизни» */
@@ -137,7 +137,7 @@
   padding: 5px 17px;
   clip-path: var(--hex-chip);
   --hex-in: linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.24), rgb(var(--gold-2-rgb) / 0.07));
-  --hex-edge: rgba(228, 196, 120, 0.36);
+  --hex-edge: rgb(var(--gold-3-rgb) / 0.36);
   background: var(--hex-edge);
 }
 .bg-ability b {

@@ -196,7 +196,7 @@
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
     margin-top: 8px;
-    background: rgb(15, 16, 20);
+    background: var(--plate-bottom);
     box-shadow: inset 0 -1px 0 rgb(var(--gold-2-rgb) / 0.35);
   }
   .cw-rtabs button {
@@ -257,7 +257,7 @@
     z-index: -1;
     inset: 1.5px;
     clip-path: var(--hex-point);
-    background: radial-gradient(circle at 50% 40%, #2d313b, #101216 76%);
+    background: radial-gradient(circle at 50% 40%, #2d313b, var(--plate-bottom) 76%);
   }
   .cw-rpane .cw-wpn-art img { max-width: 76%; max-height: 76%; }
   .cw-rpane .cw-wpn-art svg { width: 18px; height: 18px; }

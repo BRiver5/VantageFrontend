@@ -64,7 +64,7 @@
   .lobby-hero-frame { padding: 1.5px; }
   .lobby-hero-art { inset: 1.5px; }
   .lobby-hero-art::after {
-    background: linear-gradient(180deg, transparent 42%, rgba(9, 10, 13, 0.82) 72%, rgb(9, 10, 13));
+    background: linear-gradient(180deg, transparent 42%, rgb(var(--sunken-rgb) / 0.82) 72%, var(--sunken));
   }
   .lobby-hero-plate {
     left: 7px;

@@ -102,7 +102,7 @@
     padding: 8px 12px;
     color: var(--text);
     text-decoration: none;
-    background: rgba(22, 24, 29, 0.88);
+    background: rgb(var(--bg-1-rgb) / 0.88);
     border: 1px solid color-mix(in srgb, var(--silver-1) 28%, transparent);
   }
   .app-codex-link svg { width: 18px; height: 18px; color: var(--gold-3); flex-shrink: 0; }

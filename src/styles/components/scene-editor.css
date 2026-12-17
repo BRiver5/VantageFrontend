@@ -65,8 +65,8 @@
 .se-bbtn { height: 30px; padding: 0 11px; }
 .se-bbtn.is-icon { width: 30px; padding: 0; }
 .se-bbtn svg { width: 16px; height: 16px; flex: none; }
-.se-bbtn.is-accent { color: #1a1208; background: linear-gradient(180deg, #f1d58a, #c59a45); box-shadow: 0 0 0 1px var(--se-edge), inset 0 1px 0 rgb(255 255 255 / 0.4); }
-.se-bbtn.is-danger:hover:not(:disabled) { color: #ffb0a6; box-shadow: 0 0 0 1px var(--se-edge), inset 0 0 0 1px var(--se-red); }
+.se-bbtn.is-accent { color: var(--on-gold); background: linear-gradient(180deg, #f1d58a, #c59a45); box-shadow: 0 0 0 1px var(--se-edge), inset 0 1px 0 rgb(255 255 255 / 0.4); }
+.se-bbtn.is-danger:hover:not(:disabled) { color: var(--danger-pale); box-shadow: 0 0 0 1px var(--se-edge), inset 0 0 0 1px var(--se-red); }
 .se-btn { padding: 6px 11px; }
 .se-btn svg { width: 15px; height: 15px; }
 .se-icon { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-2xs); background: none; color: inherit; opacity: 0.75; cursor: pointer; }
@@ -223,7 +223,7 @@
 .se-win-head:active { cursor: grabbing; }
 .se-win-head h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; color: var(--se-gold); font: 600 17px/1.1 var(--font-display, serif); letter-spacing: 0.05em; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 0 #000; }
 .se-win-x { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--radius-3xs); background: linear-gradient(180deg, var(--se-btn-top), var(--se-btn-bottom)); box-shadow: 0 0 0 1px var(--se-edge), inset 0 0 0 1px rgb(var(--se-bronze-rgb) / 0.55); color: var(--se-ink); cursor: pointer; }
-.se-win-x:hover { color: #ffb0a6; }
+.se-win-x:hover { color: var(--danger-pale); }
 .se-win-x svg { width: 14px; height: 14px; }
 .se-win-body { min-height: 0; padding: 4px 16px 14px; overflow-y: auto; }
 
@@ -281,7 +281,7 @@
 .se-check { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; font-size: 12.5px; cursor: pointer; }
 .se-check input { flex: none; width: auto; margin: 0; }
 .se-x { padding: 0 6px; border: 0; background: none; color: inherit; font-size: 16px; opacity: 0.6; cursor: pointer; }
-.se-x:hover { opacity: 1; color: #ffb0a6; }
+.se-x:hover { opacity: 1; color: var(--danger-pale); }
 .se-span { position: relative; margin: 4px 0; padding: 6px 26px 6px 8px; border-radius: var(--radius-3xs); background: rgb(0 0 0 / 0.3); box-shadow: inset 0 0 0 1px rgb(var(--se-bronze-rgb) / 0.3); }
 .se-span > .se-x { position: absolute; top: 4px; right: 2px; }
 

@@ -3,6 +3,7 @@
  * токенов их значения. Сверяется каждое объявление каждого правила, по порядку.
  *
  * Запуск: node scripts/pixcheck/cssequal.mjs [ветка или коммит, по умолчанию HEAD]
+ * NEAR=0.02 — допуск по цвету (OKLab): для сведения почти одинаковых цветов; остальное должно совпасть точно.
  * Печатает расхождения и имена токенов, которые где-то переопределены ниже :root: внутри такого блока
  * var(--имя) даёт другой цвет, и подставлять его там нельзя.
  */
@@ -55,6 +56,32 @@ const now = reader(
   rest(after).map((f) => fs.readFileSync(f, 'utf8')),
 )
 let bad = 0
+/** Тот же текст, а цвета отличаются не больше допуска. Прозрачность — точно */
+const NEAR = Number(process.env.NEAR ?? 0)
+let near = 0
+let worst = 0
+const COLOR = /rgb\((\d+) (\d+) (\d+) \//g
+const lin = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+function oklab(rgb) {
+  const [r, g, b] = rgb.map(lin)
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b)
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b)
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b)
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ]
+}
+function isNear(a, b) {
+  if (!NEAR || !a || !b || a.replace(COLOR, 'rgb(') !== b.replace(COLOR, 'rgb(')) return false
+  const [x, y] = [a, b].map((t) => [...t.matchAll(COLOR)].map((m) => oklab(m.slice(1, 4).map(Number))))
+  const d = Math.max(...x.map((c, i) => Math.hypot(...c.map((v, k) => v - y[i][k]))))
+  if (d > NEAR) return false
+  near++
+  worst = Math.max(worst, d)
+  return true
+}
 const fail = (s) => {
   if (bad++ < 40) console.log(s)
 }
@@ -82,7 +109,7 @@ for (const f of new Set([...before, ...after])) {
     const [a, b] = [decls(git('show', `${REF}:${f}`), old), decls(fs.readFileSync(f, 'utf8'), now)]
     total += b.length
     for (let i = 0; i < Math.max(a.length, b.length); i++)
-      if (a[i]?.[0] !== b[i]?.[0]) {
+      if (a[i]?.[0] !== b[i]?.[0] && !isNear(a[i]?.[0], b[i]?.[0])) {
         fail(`${f}:${b[i]?.[1]}\n  было  ${a[i]?.[0]}\n  стало ${b[i]?.[0]}`)
         if (a.length !== b.length) break
       }
@@ -94,6 +121,6 @@ for (const f of after)
     postcss.parse(fs.readFileSync(f, 'utf8')).walkDecls(/^--/, (d) => {
       if (d.prop in now.raw && !isPalette(d.parent)) shadow.set(d.prop, [...(shadow.get(d.prop) ?? []), `${f.slice(4)}:${d.source.start.line}`])
     })
-console.log(`сверено ${total}, расхождений ${bad}`)
+console.log(`сверено ${total}, расхождений ${bad}${NEAR ? `, близких ${near}, наибольшее расстояние ${worst.toFixed(4)}` : ''}`)
 for (const [k, v] of shadow) console.log(`переопределён ${k}: ${v.join(', ')}`)
 process.exit(bad ? 1 : 0)
