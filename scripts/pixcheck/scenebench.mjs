@@ -1,6 +1,6 @@
 /**
  * Замер живой сцены (scene/SceneRenderer) на синтетической карте из sceneFixture.mjs: сколько стоит полная
- * пересборка (sync с force), пересборка только мирового света, сдвиг одного объекта, кадр (неподвижный и с анимацией ветра и
+ * пересборка (sync с force), пересборка только мирового света, сдвиг одного объекта, новый мазок воды и рельефа, кадр (неподвижный и с анимацией ветра и
  * воды) на компьютере и на «ретине». Плюс профиль Chrome: время по функциям сборки слоёв (включая вложенные).
  * Цифры — медиана из N повторов; первый прогон (холодные кэши) — отдельно.
  *
@@ -62,7 +62,7 @@ async function timings(withBiome) {
         sr.sync(map, set, true, true)
         await new Promise((r) => setTimeout(r, 300))
       }
-      const out = { full: [], world: [], objects: [], still1: [], still2: [], anim1: [], anim2: [] }
+      const out = { full: [], world: [], objects: [], water: [], relief: [], still1: [], still2: [], anim1: [], anim2: [] }
       const t = (f) => {
         const a = performance.now()
         f()
@@ -76,6 +76,20 @@ async function timings(withBiome) {
         // перетаскивание объекта в редакторе: новый массив objects, сцена та же
         const m3 = { ...map, objects: map.objects.map((o, j) => (j === 0 ? { ...o, x: o.x + 5 * (i + 1) } : o)) }
         out.objects.push(t(() => sr.sync(m3, set, true)))
+        // новый мазок воды и рельефа (кисть в редакторе): поля считаются заново, без кэша
+        const stroke = (id, r) => ({
+          id,
+          points: [
+            { x: 300 + 13 * i, y: 300 },
+            { x: 700, y: 500 + 11 * i },
+          ],
+          radius: r,
+        })
+        const sc = map.scene
+        const mw = { ...map, scene: { ...sc, water: { ...sc.water, strokes: [...sc.water.strokes, stroke('wb' + i, 70)] } } }
+        out.water.push(t(() => sr.sync(mw, set, true)))
+        const mr = { ...map, scene: { ...sc, relief: { strokes: [...sc.relief.strokes, { ...stroke('rb' + i, 110), height_ft: 10, mode: 'raise' }] } } }
+        out.relief.push(t(() => sr.sync(mr, set, true)))
         sr.sync(map, set, true, true)
         // кадр: gl.finish через readPixels не нужен — Pixi рисует синхронно, время до возврата и меряем
         out.still1.push(t(() => sr.render({ x: 0, y: 0, k: 0.45 }, 1100, 760, 1, 1000, true)))
