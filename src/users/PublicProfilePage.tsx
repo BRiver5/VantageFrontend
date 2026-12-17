@@ -6,9 +6,9 @@
  * кнопкой «Готово». Кость, которой человек бросает, стоит под датой регистрации и перелетает
  * на вкладку «Кости» (ProfileDice).
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, CalendarDays, Camera, Check, CornerDownRight, Loader2, LogOut, Pin, PinOff, Settings, ShieldCheck, Trash2, UserRoundX } from 'lucide-react'
+import { ArrowLeft, CalendarDays, CornerDownRight, LogOut, Settings, ShieldCheck, UserRoundX } from 'lucide-react'
 import {
   ApiError,
   DEFAULT_PROFILE_LOOK,
@@ -16,17 +16,10 @@ import {
   listPosts,
   listPublicCharacters,
   listUserHomebrew,
-  uploadMedia,
-  type Character,
   type GameClass,
   type Homebrew,
-  type HomebrewKind,
   type Post,
-  type ProfileAccent,
-  type ProfileDice,
   type ProfileLook,
-  type ProfileRole,
-  type PublicUser,
   type Race,
   type Subrace,
 } from '../api'
@@ -37,61 +30,13 @@ import { HbRows } from '../homebrew/rows'
 import { PostItem, confirmDeletePost } from '../homebrew/posts'
 import { Img } from '../media'
 import { Stars } from '../reviews/Reviews'
-import { commentTargetHref, getUserComments, type UserComment } from '../reviews/api'
+import { commentTargetHref, getUserComments } from '../reviews/api'
 import { UserAvatar } from './UserAvatar'
-import { serverDate, DATE_SHORT, formatServer } from '../lib/time'
 import { openSettings } from '../settings/open'
-import { AvatarEditor } from './OwnProfile'
 import { FlyingDie, SideDie, hasDie, useProfileDice } from './ProfileDice'
 import { DiceTab } from './DiceTab'
-
-const COMMENTS = 20
-const MAX_PINNED = 6
-
-type Loaded = {
-  user: PublicUser
-  heroes: Character[]
-  homebrew: Homebrew[]
-  posts: Post[]
-  comments: { total: number; items: UserComment[] }
-}
-
-export const ACCENTS: Record<ProfileAccent, { name: string; hex: string; rgb: string }> = {
-  gold: { name: 'Золото', hex: '#d9b45a', rgb: '217 180 90' },
-  crimson: { name: 'Кровь', hex: '#e0606a', rgb: '224 96 106' },
-  arcane: { name: 'Аркана', hex: '#a77ff0', rgb: '167 127 240' },
-  emerald: { name: 'Изумруд', hex: '#4fbf8a', rgb: '79 191 138' },
-  frost: { name: 'Лёд', hex: '#6fb7e8', rgb: '111 183 232' },
-  ember: { name: 'Угли', hex: '#ec8a4a', rgb: '236 138 74' },
-  shadow: { name: 'Тень', hex: '#a3a8bd', rgb: '163 168 189' },
-}
-
-const ROLE_LABEL: Record<ProfileRole, string> = { dm: 'Мастер', player: 'Игрок', author: 'Автор', artist: 'Художник', lore: 'Лорщик' }
-
-/** Табы видов в ленте профиля — когда видов больше одного */
-const KIND_TABS: { id: HomebrewKind; label: string }[] = [
-  { id: 'setting', label: 'Миры' },
-  { id: 'book', label: 'Приключения' },
-  { id: 'quest', label: 'Задания' },
-  { id: 'subclass', label: 'Классы' },
-  { id: 'creature', label: 'Бестиарий' },
-  { id: 'spell', label: 'Заклинания' },
-  { id: 'item', label: 'Предметы' },
-  { id: 'race', label: 'Народы' },
-  { id: 'feat', label: 'Черты' },
-  { id: 'background', label: 'Предыстории' },
-]
-
-const MONTHS_OF = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
-function joinedLabel(iso: string | null | undefined): string | null {
-  if (!iso) return null
-  const d = serverDate(iso)
-  return Number.isNaN(d.getTime()) ? null : `На сайте с ${MONTHS_OF[d.getMonth()]} ${d.getFullYear()}`
-}
-const when = (iso: string) => formatServer(iso, DATE_SHORT)
-
-type Tab = 'records' | 'posts' | HomebrewKind | 'heroes' | 'comments' | 'dice'
-type Draft = ProfileLook & { bio: string; display_name: string }
+import { ACCENTS, COMMENTS, KIND_TABS, MAX_PINNED, ROLE_LABEL, joinedLabel, when, type Draft, type Loaded, type Tab } from './profileLook'
+import { PinToggle, Studio } from './ProfileStudio'
 
 export default function PublicProfilePage() {
   const { nickname = '' } = useParams<{ nickname: string }>()
@@ -364,195 +309,6 @@ export default function PublicProfilePage() {
           {body}
         </div>
       </div>
-    </section>
-  )
-}
-
-/**
- * «Показывать мой набор»: сервер хранит в профиле снимок кости (было — цвета обычных кубиков).
- * Теперь это только флаг: показывается набор, которым человек бросает, или базовый Vantage.
- */
-const SHOW_DICE: ProfileDice = { body: '#efd486', number: '#fffaf0', material: 'vantage' }
-
-function PinToggle({ on, full, onClick }: { on: boolean; full: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      className={`pv-pin${on ? ' is-on' : ''}`}
-      onClick={onClick}
-      disabled={!on && full}
-      aria-pressed={on}
-      title={on ? 'Открепить' : 'Закрепить в профиле'}
-    >
-      {on ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
-    </button>
-  )
-}
-
-/* ---------- оформление своего профиля ---------- */
-
-function ImagePick({ value, onChange }: { value: string | null; onChange: (url: string | null) => void }) {
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-  const file = useRef<HTMLInputElement>(null)
-  const upload = async (f: File | undefined) => {
-    if (!f) return
-    setBusy(true)
-    setErr(null)
-    try {
-      onChange((await uploadMedia(f)).url)
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Не удалось загрузить')
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <span className="pv-pick">
-      <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void upload(e.target.files?.[0])} />
-      <button type="button" className="cmty-btn" onClick={() => file.current?.click()} disabled={busy}>
-        {busy ? <Loader2 className="it-spin" aria-hidden="true" /> : <Camera aria-hidden="true" />} {value ? 'Заменить' : 'Загрузить'}
-      </button>
-      {value && (
-        <button type="button" className="cmty-btn is-quiet" onClick={() => onChange(null)}>
-          <Trash2 aria-hidden="true" /> Убрать
-        </button>
-      )}
-      {err && <span className="pv-err">{err}</span>}
-    </span>
-  )
-}
-
-function Studio({
-  draft,
-  setDraft,
-  onCancel,
-  onSave,
-  onDice,
-}: {
-  draft: Draft
-  setDraft: (fn: (d: Draft | null) => Draft | null) => void
-  onCancel: () => void
-  onSave: () => Promise<void>
-  /** перейти на вкладку «Кости» */
-  onDice: () => void
-}) {
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState<string | null>(null)
-  const patch = (p: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...p } : d))
-  const save = async () => {
-    setBusy(true)
-    setErr(null)
-    try {
-      await onSave()
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Не удалось сохранить')
-      setBusy(false)
-    }
-  }
-  return (
-    <section className="pv-studio" aria-label="Оформление профиля">
-      <div className="pv-field">
-        <span>Аватар</span>
-        <span className="pv-studio-ava">
-          <AvatarEditor name={draft.display_name.trim() || '?'} />
-        </span>
-      </div>
-      <label className="pv-field">
-        <span>Имя</span>
-        <input value={draft.display_name} maxLength={80} onChange={(e) => patch({ display_name: e.target.value })} />
-      </label>
-      <div className="pv-field">
-        <span>Обложка</span>
-        <span className="pv-studio-row">
-          <ImagePick value={draft.cover_url} onChange={(url) => patch({ cover_url: url, cover_y: 50 })} />
-          {draft.cover_url && (
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={draft.cover_y}
-              onChange={(e) => patch({ cover_y: Number(e.target.value) })}
-              aria-label="Кадр обложки"
-            />
-          )}
-        </span>
-      </div>
-      <div className="pv-field">
-        <span>Цвет</span>
-        <span className="pv-swatches" role="radiogroup" aria-label="Цвет профиля">
-          {(Object.keys(ACCENTS) as ProfileAccent[]).map((a) => (
-            <button
-              key={a}
-              type="button"
-              role="radio"
-              aria-checked={draft.accent === a}
-              className={draft.accent === a ? 'is-on' : undefined}
-              style={{ '--sw': ACCENTS[a].hex } as CSSProperties}
-              onClick={() => patch({ accent: a })}
-              title={ACCENTS[a].name}
-            >
-              {draft.accent === a && <Check aria-hidden="true" />}
-            </button>
-          ))}
-        </span>
-      </div>
-      <label className="pv-field">
-        <span>Звание</span>
-        <input value={draft.title} maxLength={48} onChange={(e) => patch({ title: e.target.value })} />
-      </label>
-      <div className="pv-field">
-        <span>Кто вы</span>
-        <span className="pv-studio-row">
-          {(Object.keys(ROLE_LABEL) as ProfileRole[]).map((r) => (
-            <label key={r} className="pv-check">
-              <input
-                type="checkbox"
-                checked={draft.roles.includes(r)}
-                onChange={(e) => patch({ roles: e.target.checked ? [...draft.roles, r] : draft.roles.filter((x) => x !== r) })}
-              />
-              {ROLE_LABEL[r]}
-            </label>
-          ))}
-        </span>
-      </div>
-      <label className="pv-field">
-        <span>Коротко о себе</span>
-        <textarea rows={2} maxLength={300} value={draft.bio} onChange={(e) => patch({ bio: e.target.value })} />
-      </label>
-      <label className="pv-field">
-        <span>Обо мне</span>
-        <textarea rows={5} maxLength={4000} value={draft.about} onChange={(e) => patch({ about: e.target.value })} />
-      </label>
-      <div className="pv-field">
-        <span>Картинка к «Обо мне»</span>
-        <ImagePick value={draft.about_image} onChange={(url) => patch({ about_image: url })} />
-      </div>
-      <div className="pv-field">
-        <span>Кости</span>
-        <span className="pv-studio-row">
-          <label className="pv-check">
-            <input type="checkbox" checked={!!draft.dice} onChange={(e) => patch({ dice: e.target.checked ? SHOW_DICE : null })} />
-            Показывать мой набор
-          </label>
-          <button type="button" className="cmty-btn is-quiet" onClick={onDice}>
-            Настроить кости
-          </button>
-        </span>
-      </div>
-      {err && (
-        <p className="pv-err" role="alert">
-          {err}
-        </p>
-      )}
-      <footer>
-        <button type="button" className="cmty-btn is-quiet" onClick={onCancel} disabled={busy}>
-          Отмена
-        </button>
-        <button type="button" className="cmty-btn is-solid" onClick={() => void save()} disabled={busy}>
-          {busy && <Loader2 className="it-spin" aria-hidden="true" />} Готово
-        </button>
-      </footer>
     </section>
   )
 }

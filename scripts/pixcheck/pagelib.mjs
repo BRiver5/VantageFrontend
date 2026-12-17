@@ -10,7 +10,7 @@
  * - снимок — свой обход DOM: атрибуты по алфавиту, id из useId перенумерованы, тост тура вырезан;
  * - тишину в сети ждём по счётчику запросов в полёте (networkidle после первой загрузки не ждёт).
  *
- * Скрипт сверки: `await runCheck({ runs, patch })`, где run = { name, phone?, user?, steps(ctx) },
+ * Скрипт сверки: `await runCheck({ runs, patch, clean? })` (clean(снимок) — вычистить из снимка то, что зависит от раскладки, а не от кода), где run = { name, phone?, user?, steps(ctx) },
  * ctx = { page, go(path, name), step(name, fn, ms?), shot(name), idle() }.
  * Аргументы командной строки — адреса dev-серверов (первым старый). PAGECHECK_DUMP=<папка> — снимки в файлы,
  * PAGECHECK_RUNS=<имя|имя> — только эти сценарии.
@@ -90,7 +90,7 @@ async function snap(page) {
   })
 }
 
-export async function runCheck({ runs, patch, viewport = { width: 1400, height: 900 }, phoneViewport = { width: 390, height: 844 } }) {
+export async function runCheck({ runs, patch, clean = (s) => s, viewport = { width: 1400, height: 900 }, phoneViewport = { width: 390, height: 844 } }) {
   const bases = process.argv.slice(2)
   const browser = await chromium.launch({
     executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -146,7 +146,7 @@ export async function runCheck({ runs, patch, viewport = { width: 1400, height: 
       let n = 0
       const key = (name) => `${run.name} ${String(++n).padStart(2, '0')} ${name}`
       const shot = async (name) => {
-        out[key(name)] = await snap(page)
+        out[key(name)] = clean(await snap(page))
       }
       const step = async (name, fn, ms = 600) => {
         try {
