@@ -1,5 +1,9 @@
 # Что фронтенду нужно от сервера
 
+> **Архив.** Список просьб к серверу на ноябрь 2026, статусы на 2026-11-09. Действующие контракты — в
+> `vantageserver/docs/` (`ROOMS_FRONTEND.md`, `MAPS_FRONTEND.md`, `MUSIC.md` и др., оглавление — в
+> `vantageserver/ARCHITECTURE.md`).
+
 Документ для команды бэкенда (vantageserver). Сверено с `vantageserver/docs/ROOMS_FRONTEND.md` и с живым OpenAPI на проде на 2026-11-04.
 
 ## Статус на 2026-11-05

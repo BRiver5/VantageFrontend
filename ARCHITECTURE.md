@@ -209,6 +209,22 @@ dice/design/types.ts (набор — данные: корпус, слои, чи�
 Узоры берут случайность от зерна набора: порядок вызовов не менять, иначе изменится вид сохранённых наборов.
 Подробно — [`src/dice/README.md`](src/dice/README.md).
 
+## Документы
+
+| Документ | О чём | Состояние |
+|---|---|---|
+| [docs/REFACTOR_PLAN.md](docs/REFACTOR_PLAN.md) | план рефакторинга, журнал, находки | действующий |
+| [docs/REFACTOR_AGENT_PROMPT.md](docs/REFACTOR_AGENT_PROMPT.md) | задание агентам рефакторинга | действующий |
+| [docs/DICE_SUBCLASSES.md](docs/DICE_SUBCLASSES.md) | описания наборов кубиков подклассов | черновик для «стола алхимика» |
+| [docs/SECRET_DICE.md](docs/SECRET_DICE.md) | секретные наборы кубиков | действующий |
+| [docs/SOUNDBOARD.md](docs/SOUNDBOARD.md) | звук в комнатах (ссылка на документ сервера) | действующий |
+| [docs/GUIDE_MAPS_TEST.md](docs/GUIDE_MAPS_TEST.md) | ручная проверка боевых карт | частично устарел (раскладка редактора) |
+| [docs/BACKEND_REQUESTS.md](docs/BACKEND_REQUESTS.md) | просьбы к серверу, ноябрь 2026 | архив |
+| [docs/PLAN_SPELLS_AND_MAPS.md](docs/PLAN_SPELLS_AND_MAPS.md) | план заклинаний и карт, осень 2026 | архив |
+
+Контракты сервера для фронтенда (комнаты, карты, музыка, термины, отзывы, редакции, атлас) — в
+`vantageserver/docs/`, оглавление — в конце `vantageserver/ARCHITECTURE.md`.
+
 ## Проверки
 
 `npm run lint` (oxlint), `npx tsc -p tsconfig.app.json --noEmit`, `npx vitest run`. Сверка вида старой и новой
