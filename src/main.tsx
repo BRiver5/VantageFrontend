@@ -1,6 +1,8 @@
 import './domGuard' // ДО первого рендера: защита от расширений-переводчиков
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
+// стили Leaflet — до своих, как раньше: карты теперь в ленивых чанках, а порядок каскада должен остаться прежним
+import 'leaflet/dist/leaflet.css'
 import './index.css'
 import App from './App.tsx'
 import ErrorBoundary from './ErrorBoundary.tsx'
