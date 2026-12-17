@@ -183,6 +183,8 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `dice/forcedFaces.ts` (556 → 381, запись и показ): геометрия грани — `dice/forcedFacesMath.ts`
 - [x] `atlas/AtlasNetwork.tsx` (659 → 427): физика в `atlas/netPhysics.ts`, отрисовка в `atlas/netDraw.ts`
 - [x] `tools/quests/QuestBoardPage.tsx` (653 → 235): досье в `tools/quests/Dossier.tsx`, листок в `tools/quests/Notice.tsx`
+- [ ] `dice/DiceRoller.tsx` (648), по разделам — **в работе: Агент-2, 2026-12-17**
+- [ ] `rooms/table/battle/ActionTray.tsx` (627), по разделам — **в работе: Агент-2, 2026-12-17**
 - [x] `classArticleHtml.ts` (683 → 304, `transformClassHtml`): вынесено в `articleHtml/` — `text` (isHtmlDescription, регистр заголовков), `collapse` (→ `<details>`), `features` (умения класса и подкласса, встраивание подкласса), `subclassSection` (HTML секции подкласса), `terms` (`tooltipTerm`, `withTermTips`); прежние имена — из `classArticleHtml`
 - [x] `pages/details/ClassDetail.tsx` (640 → 205): в `pages/details/classDetail/` вынесены `classHooks.ts` (списки подклассов с кэшем для морфа и подклассами 2014, возврат с подкласса, статья класса), `classMulticlass.ts` (классы доски, фигуры сцены), `ClassHeroStage.tsx` (шапка без мультикласса), `ClassBody.tsx` (`ClassText`, `ClassSubclasses`), `ClassProgressionTable.tsx`; точка входа прежняя
 - [x] `reader/ReaderPage.tsx` (703 → 260, состояние, поиск, тело): вынесено `pdfKit.ts` (загрузка PDF.js, стили, постоянные), хуки `useBookLoader` (открытие книги, кеш, позиция, режим) и `useReaderControls` (зум, листание, клавиши, колесо, полный экран), полосы `ReaderBar.tsx` и `ReaderFoot.tsx`
