@@ -248,14 +248,14 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 
 README в крупных папках (за что отвечает, входные точки, связи с другими папками, где менять типичные вещи):
 - [ ] **3.5** `src/rooms/`
-- [ ] **3.6** `src/characters/` (живой лист, HUD, книга заклинаний, `live/`, `hud/`, `spellbook/`)
+- [ ] **3.6** `src/characters/` (живой лист, HUD, книга заклинаний, `live/`, `hud/`, `spellbook/`) — **в работе: Агент-1, 2026-12-17**
 - [x] **3.7** `src/dice/` (дизайн, верстак, 3D, витрина) Готово: `src/dice/README.md`.
 - [x] **3.8** `src/maps/` и `src/scene/` (одна задача: связаны) Готово: `src/maps/README.md`, `src/scene/README.md`.
 - [x] **3.9** `src/scene-editor/` (с `furnish/`) Готово: `src/scene-editor/README.md`.
 - [x] **3.10** `src/homebrew/` (Мастерская, мир, карта мира) Готово: `src/homebrew/README.md`.
 - [x] **3.11** `src/create/` и `src/multiclass/` Готово: `src/create/README.md`, `src/multiclass/README.md`.
 - [x] **3.12** `src/tools/` (генераторы, квесты, столкновения) Готово: `src/tools/README.md`.
-- [ ] **3.13** `src/pages/`, `src/api/`, `src/types/` (что где лежит, где писать новый запрос)
+- [ ] **3.13** `src/pages/`, `src/api/`, `src/types/` (что где лежит, где писать новый запрос) — **в работе: Агент-1, 2026-12-17**
 - [x] **3.14** Сервер: `app/engine/`, `app/rooms/`, `app/maps/` + `app/scenes/`, `app/music/` + `app/quests/` (по README в каждой) Готово: README в `app/engine`, `app/rooms`, `app/maps`, `app/scenes`, `app/music`, `app/quests`, ссылки из `ARCHITECTURE.md`.
 
 Шапки файлов (стиль: `/** … */` вверху, что делает и почему так; см. `characters/HeroStage.tsx`). Сейчас без шапки примерно 190 файлов фронта и 32 файла сервера:
