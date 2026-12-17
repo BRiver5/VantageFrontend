@@ -165,7 +165,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `homebrew/HomebrewPage.tsx` (837 → 192): `homebrew/workshop/` — model, WorkshopHeader, Grid, useTakeAndTrack, MyLibrary, CommunityView, Aside
 - [x] `tools/EncounterPage.tsx` (834 → 191): `tools/encounter/` — model, Party, MonsterRow, Meter, forecastData, Forecast
 - [ ] остальные ~40 файлов фронта по 500–805 строк. Список: `find src -name '*.ts*' | xargs wc -l | sort -rn`. Перед тем как взять файл, добавь его сюда отдельной строкой.
-- [ ] `characters/lssImport.ts` (598), по разделам — **в работе: Агент-5, 2026-12-17**
+- [x] `characters/lssImport.ts` (598 → 228, создание героя `importHero`): вынесено в `characters/lss/` — `parse` (разбор файла, `pmText`, `splitGear`), `match` (поиск по каталогу, `matchHero`), `skillPrompts` (ответы на вопросы о навыках); прежние имена — из `lssImport`
 - [x] `tools/combatSim.ts` (608 → 222, бой `simulate` и `verdict`): вынесено в `tools/combat/` — `dice` (типы, кости, средний урон), `monsters` (таблица ПО, атаки из статблока), `typical` (средний герой уровня, заговор), `heroes` (лучшая атака, снимок листа, способности классов); прежние имена — из `combatSim`
 - [ ] `characters/GameHud.tsx` (573), по разделам — **в работе: Агент-1, 2026-12-17**
 - [x] `dice/design/presets.ts` (700 → 30, список `PRESETS`): `dice/design/sets/` — classes, special, parts
@@ -330,6 +330,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 | 2026-12-17 | `f3558ce` | Нарезка `dice/design/presets.ts` (Агент-2): только перенос. tsc, oxlint, prettier 56 → 56, vitest 1198; эталон — JSON всех заготовок (по два вызова `make`, `Math.random` с зерном) из сборок esbuild до и после совпал байт в байт |
 | 2026-12-17 | `1b80a34` | Нарезка `tools/combatSim.ts` (Агент-5): код без правок. Эталон 5029 вызовов всех экспортов (600 монстров с прода, 2048 бойцов из 256 снимков героев × КД × траты, 106 боёв на сеяном rng и с подменённым `Math.random`) — старый=старый, старый=новый байт в байт; порча строки в каждом модуле ловится; tsc, vitest 1198, oxlint 186 → 186 |
 | 2026-12-17 | `62ad142` | `scene/relief.ts` (Агент-2): шейдеры в `reliefShaders.ts`, только перенос строк (сверено построчно), импорт в одну сторону — константы вычисляются при загрузке без цикла. tsc, oxlint, prettier 0 → 0, vitest 1198 (в т. ч. relief.test). Захват в плане сделан после правки, до коммита |
+| 2026-12-17 | `a5a1cdb` | Нарезка `characters/lssImport.ts` (Агент-5): код без правок. Эталон 312 записей: `parseLss` на 7 файлах, `pmText`, `splitGear`; `matchHero` и `importHero` — 8 героев × 8 режимов поддельного API (`vi.mock`: отказы поиска, подкласса, уровней, листа, вопросы о навыках) и ручные сопоставления, с журналом всех вызовов API — старый=старый, старый=новый байт в байт; порча строки в каждом модуле ловится; tsc, vitest 1198, oxlint 186 → 186 |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
