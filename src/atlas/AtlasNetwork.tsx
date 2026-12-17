@@ -9,26 +9,11 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import type { AtlasGraph, GraphNode } from '../api/atlas'
-import { hashString } from '../lib/random'
 import { screenDpr } from '../lib/canvas'
 import { readString, writeString } from '../lib/storage'
 import { systemPrefersReducedMotion } from '../settings/motion'
-
-interface Body {
-  node: GraphNode
-  x: number
-  y: number
-  vx: number
-  vy: number
-  r: number
-  color: string
-  phase: number
-  pinned: boolean
-  /** второстепенная статья (мало связей) — можно скрыть */
-  minor: boolean
-}
-
-type Edge = { a: Body; b: Body; w: number; k: number }
+import { DAMP, GRAVITY, LINK_LEN, REPULSE, SPRING, VMAX, frame, hash, relayout, type Body, type Edge } from './netPhysics'
+import { drawNet } from './netDraw'
 
 interface Props {
   graph: AtlasGraph
@@ -36,95 +21,6 @@ interface Props {
   colorOf: (n: GraphNode) => string
   label: (n: GraphNode) => string
   onPick: (id: string) => void
-}
-
-// подобрано прогоном на графах Планов (86 узлов, 631 связь) и Кринна (447 / ~2800): без ограничения скорости
-// узлы «выстреливают» за край, без ослабления пружин у узлов-хабов всё слипается в комок
-const LINK_LEN = 90
-const REPULSE = 9000
-const SPRING = 0.02
-const GRAVITY = 0.01
-const DAMP = 0.86
-const VMAX = 8
-
-// детерминированный «случайный» старт: одинаковая раскладка при каждом заходе
-const hash = (s: string): number => hashString(s) / 4294967295
-
-/** Камера на всю сеть: по 3–97-му процентилю координат, чтобы одиночки на краю не мельчили всё остальное */
-function frame(bodies: Body[], w: number, h: number) {
-  const xs = bodies.map((b) => b.x).sort((a, b) => a - b)
-  const ys = bodies.map((b) => b.y).sort((a, b) => a - b)
-  const q = (a: number[], p: number) => a[Math.floor(p * (a.length - 1))]
-  const [x0, x1, y0, y1] = [q(xs, 0.03), q(xs, 0.97), q(ys, 0.03), q(ys, 0.97)]
-  return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: Math.min(2, w / (x1 - x0 + 120), h / (y1 - y0 + 120)) }
-}
-
-/**
- * Новая раскладка «вслепую» (для «Встряхнуть»): та же физика, но от новой случайной расстановки и без отрисовки —
- * сеть приходит в другой локальный минимум, то есть заметно меняет вид. ~300 шагов: на Кринне (447 узлов) — доли секунды.
- */
-function relayout(bodies: Body[], edges: Edge[]): [number, number][] {
-  const n = bodies.length
-  const R = 40 * Math.sqrt(n)
-  const idx = new Map(bodies.map((b, i) => [b, i]))
-  const x = new Float64Array(n)
-  const y = new Float64Array(n)
-  const vx = new Float64Array(n)
-  const vy = new Float64Array(n)
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2
-    const d = Math.sqrt(Math.random()) * R
-    x[i] = Math.cos(a) * d
-    y[i] = Math.sin(a) * d
-  }
-  const E = edges.map((e) => [idx.get(e.a)!, idx.get(e.b)!, e.k] as const)
-  let heat = 1
-  for (let step = 0; step < 320; step++) {
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) {
-        let dx = x[i] - x[j]
-        let dy = y[i] - y[j]
-        let d2 = dx * dx + dy * dy
-        if (d2 < 1) {
-          dx = Math.random() - 0.5
-          dy = Math.random() - 0.5
-          d2 = 1
-        }
-        const d = Math.sqrt(d2)
-        const f = (REPULSE * heat) / d2
-        dx = (dx / d) * f
-        dy = (dy / d) * f
-        vx[i] += dx
-        vy[i] += dy
-        vx[j] -= dx
-        vy[j] -= dy
-      }
-    }
-    for (const [a, b, k] of E) {
-      const dx = x[b] - x[a]
-      const dy = y[b] - y[a]
-      const d = Math.sqrt(dx * dx + dy * dy) || 1
-      const f = (d - LINK_LEN) * SPRING * heat * k
-      vx[a] += (dx / d) * f
-      vy[a] += (dy / d) * f
-      vx[b] -= (dx / d) * f
-      vy[b] -= (dy / d) * f
-    }
-    const damp = DAMP - 0.14 * heat
-    for (let i = 0; i < n; i++) {
-      vx[i] = (vx[i] - x[i] * GRAVITY * heat) * damp
-      vy[i] = (vy[i] - y[i] * GRAVITY * heat) * damp
-      const v = Math.hypot(vx[i], vy[i])
-      if (v > VMAX) {
-        vx[i] *= VMAX / v
-        vy[i] *= VMAX / v
-      }
-      x[i] += vx[i]
-      y[i] += vy[i]
-    }
-    heat = Math.max(0.05, heat * 0.99)
-  }
-  return bodies.map((_, i) => [x[i], y[i]])
 }
 
 export default function AtlasNetwork({ graph, selected, colorOf, label, onPick }: Props) {
@@ -370,137 +266,9 @@ export default function AtlasNetwork({ graph, selected, colorOf, label, onPick }
     }
 
     const widths = new Map<string, number>() // ширина подписей: measureText на каждом кадре дорог
+    const paint = { ctx, dpr, gold, text, bg0, widths }
 
-    const toScreen = (x: number, y: number) => ({ x: (x - s.cam.x) * s.cam.k + w / 2, y: (y - s.cam.y) * s.cam.k + h / 2 })
-
-    const draw = () => {
-      const { cam } = s
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, w, h)
-      const focus = s.hover ?? s.selected
-      const near = focus ? s.adj.get(focus) ?? new Set<string>() : null
-      const isLit = (id: string) => !near || id === focus || near.has(id)
-      // скрытые второстепенные всё равно видны, если связаны с выбранной / наведённой статьёй
-      const shown = (b: Body) => !s.hideMinor || !b.minor || b.node.id === focus || b.node.id === s.selected || Boolean(near?.has(b.node.id))
-
-      ctx.save()
-      ctx.translate(w / 2, h / 2)
-      ctx.scale(cam.k, cam.k)
-      ctx.translate(-cam.x, -cam.y)
-
-      // рёбра — двумя проходами (обычные и подсвеченные), а не по одному: на Фаэруне их полторы тысячи
-      ctx.lineCap = 'round'
-      const hot: Edge[] = []
-      ctx.beginPath()
-      for (const e of s.edges) {
-        if (!shown(e.a) || !shown(e.b)) continue
-        if (focus && (e.a.node.id === focus || e.b.node.id === focus)) {
-          hot.push(e)
-          continue
-        }
-        ctx.moveTo(e.a.x, e.a.y)
-        ctx.lineTo(e.b.x, e.b.y)
-      }
-      ctx.globalAlpha = near ? 0.04 : 0.16
-      ctx.strokeStyle = '#a8afba'
-      ctx.lineWidth = 0.7 / Math.sqrt(cam.k)
-      ctx.stroke()
-      if (hot.length) {
-        ctx.beginPath()
-        for (const e of hot) {
-          ctx.moveTo(e.a.x, e.a.y)
-          ctx.lineTo(e.b.x, e.b.y)
-        }
-        ctx.globalAlpha = 0.9
-        ctx.strokeStyle = gold
-        ctx.lineWidth = 1.6 / Math.sqrt(cam.k)
-        ctx.stroke()
-      }
-
-      // узлы — пачками по цвету и яркости; выбранный / наведённый — отдельно, со свечением
-      const packs = new Map<string, Body[]>()
-      let focusBody: Body | null = null
-      for (const b of s.bodies) {
-        if (!shown(b)) continue
-        if (b.node.id === focus) {
-          focusBody = b
-          continue
-        }
-        const key = `${b.color}|${isLit(b.node.id) ? 1 : 0}`
-        const list = packs.get(key)
-        if (list) list.push(b)
-        else packs.set(key, [b])
-      }
-      for (const [key, list] of packs) {
-        const [color, lit] = key.split('|')
-        ctx.globalAlpha = lit === '1' ? 1 : 0.18
-        ctx.fillStyle = color
-        ctx.beginPath()
-        for (const b of list) {
-          ctx.moveTo(b.x + b.r, b.y)
-          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2)
-        }
-        ctx.fill()
-      }
-      if (focusBody) {
-        ctx.globalAlpha = 1
-        ctx.shadowColor = gold
-        ctx.shadowBlur = 24
-        ctx.fillStyle = focusBody.color
-        ctx.beginPath()
-        ctx.arc(focusBody.x, focusBody.y, focusBody.r, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.shadowBlur = 0
-      }
-      const sel = s.selected ? s.byId.get(s.selected) : null
-      if (sel && shown(sel)) {
-        ctx.globalAlpha = 1
-        ctx.strokeStyle = gold
-        ctx.lineWidth = 2.5 / cam.k
-        ctx.beginPath()
-        ctx.arc(sel.x, sel.y, sel.r + 5 / cam.k + 2, 0, Math.PI * 2)
-        ctx.stroke()
-      }
-      ctx.restore()
-
-      // подписи — в экранных координатах (не масштабируются): крупным узлам, соседям выбранного и при приближении
-      ctx.globalAlpha = 1
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'top'
-      ctx.lineJoin = 'round'
-      // жадная раскладка: сначала выбранная/наведённая, потом крупные; подпись, которая наехала бы на уже
-      // поставленную, пропускаем (появится при приближении или наведении)
-      const cands = s.bodies
-        .filter((b) => shown(b))
-        .filter((b) => b.node.id === focus || (near ? near.has(b.node.id) : b.r * cam.k > 7 || cam.k > 1.6))
-        .sort((a, b) => Number(b.node.id === focus) - Number(a.node.id === focus) || b.r - a.r)
-      const boxes: [number, number, number, number][] = []
-      for (const b of cands) {
-        const isFocus = b.node.id === focus
-        const p = toScreen(b.x, b.y)
-        if (p.x < -100 || p.x > w + 100 || p.y < -40 || p.y > h + 40) continue
-        const size = isFocus ? 15 : 12
-        ctx.font = `${isFocus ? 700 : 500} ${size}px Inter, sans-serif`
-        const name = s.labelOf(b.node)
-        const wkey = `${size}|${name}`
-        let tw = widths.get(wkey)
-        if (tw === undefined) {
-          tw = ctx.measureText(name).width
-          widths.set(wkey, tw)
-        }
-        const y = p.y + b.r * cam.k + 4
-        const box: [number, number, number, number] = [p.x - tw / 2 - 3, y - 1, p.x + tw / 2 + 3, y + size + 2]
-        if (!isFocus && boxes.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) continue
-        boxes.push(box)
-        ctx.strokeStyle = bg0
-        ctx.lineWidth = 4
-        ctx.globalAlpha = near && !isLit(b.node.id) ? 0.3 : 1
-        ctx.strokeText(name, p.x, y)
-        ctx.fillStyle = isFocus ? gold : text
-        ctx.fillText(name, p.x, y)
-      }
-      ctx.globalAlpha = 1
-    }
+    const draw = () => drawNet(s, paint, w, h)
 
     // мышь: какой узел под курсором
     const at = (ev: { clientX: number; clientY: number }) => {
