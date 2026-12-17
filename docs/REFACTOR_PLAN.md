@@ -165,6 +165,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `homebrew/HomebrewPage.tsx` (837 → 192): `homebrew/workshop/` — model, WorkshopHeader, Grid, useTakeAndTrack, MyLibrary, CommunityView, Aside
 - [x] `tools/EncounterPage.tsx` (834 → 191): `tools/encounter/` — model, Party, MonsterRow, Meter, forecastData, Forecast
 - [ ] остальные ~40 файлов фронта по 500–805 строк. Список: `find src -name '*.ts*' | xargs wc -l | sort -rn`. Перед тем как взять файл, добавь его сюда отдельной строкой.
+- [ ] `rooms/applyEvent.ts` (526), по разделам — **в работе: Агент-5, 2026-12-17**
 - [x] `characters/lssImport.ts` (598 → 228, создание героя `importHero`): вынесено в `characters/lss/` — `parse` (разбор файла, `pmText`, `splitGear`), `match` (поиск по каталогу, `matchHero`), `skillPrompts` (ответы на вопросы о навыках); прежние имена — из `lssImport`
 - [x] `tools/combatSim.ts` (608 → 222, бой `simulate` и `verdict`): вынесено в `tools/combat/` — `dice` (типы, кости, средний урон), `monsters` (таблица ПО, атаки из статблока), `typical` (средний герой уровня, заговор), `heroes` (лучшая атака, снимок листа, способности классов); прежние имена — из `combatSim`
 - [ ] `characters/GameHud.tsx` (573), по разделам — **в работе: Агент-1, 2026-12-17**
