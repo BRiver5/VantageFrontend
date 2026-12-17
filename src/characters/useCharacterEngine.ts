@@ -36,74 +36,10 @@ import {
   type TurnEvent,
   type VitalsOp,
 } from '../api'
-import type {
-  Character,
-  CharacterInput,
-  LogEntry,
-  MadeDecision,
-  PendingDecision,
-  Prompt,
-  RunInputs,
-  RunResult,
-  Sheet,
-} from '../types/character'
+import type { Character, CharacterInput, MadeDecision, PendingDecision, RunInputs, RunResult, Sheet } from '../types/character'
+import { SAVE_DELAY, TEXT_FIELDS, VITALS_TITLE, errorText, type Flow, type Outcome, type SaveState } from './engineModel'
 
-export type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error'
-
-/** Поля документа, от которых лист не зависит: после них лист не перезапрашиваем */
-const TEXT_FIELDS = new Set<keyof Character>([
-  'companions',
-  'personality',
-  'backstory',
-  'notes',
-  'appearance',
-  'gender',
-  'age',
-  'height',
-  'weight',
-  'eyes',
-  'skin',
-  'hair',
-  'avatar_url',
-  'visibility',
-  'player_display_name',
-  'attacks',
-  'spells',
-])
-
-const SAVE_DELAY = 700
-
-const VITALS_TITLE: Record<VitalsOp, string> = {
-  damage: 'Урон',
-  heal: 'Лечение',
-  temp: 'Временные хиты',
-  inspiration: 'Вдохновение',
-  death_save: 'Спасброски от смерти',
-}
-
-/** Действие с поп-апами: запрос повторяется целиком с накопленными ответами */
-export interface Flow {
-  title: string
-  run: (inputs: RunInputs) => Promise<RunResult>
-  inputs: RunInputs
-  prompt: Prompt | null
-  errors: Record<string, string> | null
-  /** rejected / error — текст для игрока */
-  message: string | null
-  busy: boolean
-  /** после completed — например, сбросить отметки «до отдыха» в документе */
-  onDone?: () => void
-}
-
-/** Итог действия для тоста и истории бросков */
-export interface Outcome {
-  id: number
-  title: string
-  log: LogEntry[]
-  eventId: string | null
-}
-
-const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Ошибка сервера')
+export type { Flow, Outcome, SaveState } from './engineModel'
 
 export function useCharacterEngine(id: string | undefined) {
   const ref = id ?? ''
