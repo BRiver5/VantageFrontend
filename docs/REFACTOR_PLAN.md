@@ -157,7 +157,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `dice/workbench/WorkbenchPage.tsx` (977 → 425): состояние стола и раскладка (компьютер/телефон); `setup.ts` (рельс, постоянные, `topFace`), хуки `useDesignStore` (черновик, «Мои наборы», сохранение, `.dce`, `?design`/`?preset`) и `useWorkbenchKeys`, разметка — `topActions`, `diceChooser`, `faceHead`, `settingsPanel`. `useAsMine` → `adoptAsMine`
 - [x] `characters/SpellBook.tsx` (946 → 369): в `characters/spellbook/` вынесены `spellModel.ts` (заклинание листа, дарованные, `SpellPrep`), `Constellation.tsx`, `SchoolGlyph.tsx`, `SpellModal.tsx`, `AddSpellsModal.tsx`; экспорты остались в `SpellBook.tsx`
 - [ ] `pages/CharacterEditorPage.tsx`, по разделам — **в работе: Агент-1, 2026-12-16**
-- [ ] `pages/CharactersPage.tsx`, по разделам
+- [ ] `pages/CharactersPage.tsx`, по разделам — **в работе: Агент-2, 2026-12-17**
 - [x] `pages/CatalogPage.tsx` (872 → 192, страницы разделов): общий список — `catalog/CatalogList.tsx` (483), загрузка листа — `catalog/catalogLoad.ts`, группы — `catalogGroups.ts` и `GroupedCards.tsx`, view-transition — `transitions.ts`
 - [x] `maps/MapField.tsx` (871 → 508, поле и указатель): события карты — `useMapFeed`, мои существа — `useMyUnits`, время и погода — `radial/useDayWeather`, меню мастера — `radial/DmRadial`, фигура наведения — `aimShape`, джойстик, «Сценарий», «Авторы», меню объекта — `FieldParts`; `errText` теперь один на всю `maps/`
 - [x] `homebrew/HomebrewPage.tsx` (837 → 192): `homebrew/workshop/` — model, WorkshopHeader, Grid, useTakeAndTrack, MyLibrary, CommunityView, Aside
