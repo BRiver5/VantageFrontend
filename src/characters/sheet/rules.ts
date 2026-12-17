@@ -1,3 +1,7 @@
+/**
+ * Лист героя: правила для показа — разбор урона, атак за действие, группы умений по источникам,
+ * статусы автоматизации, поля характера.
+ */
 import type { AttackEntry, SheetView } from '../../types/character'
 
 export const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)

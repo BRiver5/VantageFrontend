@@ -1,3 +1,7 @@
+/**
+ * Игровой экран героя: общие части — просьба повернуть экран, круглые кнопки шапки, окна поверх
+ * экрана и вкладки внутри окна. Ими же пользуется комната.
+ */
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {

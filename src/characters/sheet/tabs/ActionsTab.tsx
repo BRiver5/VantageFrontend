@@ -1,3 +1,6 @@
+/**
+ * Лист героя на телефоне: окно «Действия».
+ */
 import type { ReactNode } from 'react'
 import { EnginePanel, type EngineView } from '../../EnginePanel'
 

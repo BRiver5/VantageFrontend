@@ -1,3 +1,6 @@
+/**
+ * Редактор листа: общие поля — картинка ссылкой или файлом и опыт с таблицей развития.
+ */
 import { useRef, useState } from 'react'
 import {
   BookOpen,

@@ -1,3 +1,6 @@
+/**
+ * Лист героя: страница характера и внешности.
+ */
 import type { ReactNode } from 'react'
 import { Camera } from 'lucide-react'
 import type { SheetView } from '../../../types/character'

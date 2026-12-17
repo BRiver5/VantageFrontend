@@ -1,3 +1,6 @@
+/**
+ * Итог конструктора на телефоне: разделы листа вкладками.
+ */
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 

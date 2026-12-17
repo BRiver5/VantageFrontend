@@ -1,3 +1,6 @@
+/**
+ * Лист героя: главная страница «Лист».
+ */
 import type { ReactNode } from 'react'
 import { EnginePanel, type EngineView } from '../../EnginePanel'
 

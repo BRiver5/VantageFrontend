@@ -1,3 +1,6 @@
+/**
+ * Резервная копия героя файлом: что в неё входит и имя файла.
+ */
 import { characterPayload, type Character, type CharacterCopyInput } from '../types/character'
 import { downloadBlob } from '../lib/download'
 

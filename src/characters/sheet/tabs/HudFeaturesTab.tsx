@@ -1,3 +1,6 @@
+/**
+ * Лист героя на телефоне: окно умений.
+ */
 import type { ReactNode } from 'react'
 import { HudSplit } from '../../hud/HudChrome'
 import { type FeatureRow, SOURCE_GROUPS } from '../rules'

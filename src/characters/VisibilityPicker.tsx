@@ -1,3 +1,6 @@
+/**
+ * Видимость листа героя: все, по ссылке или только вы — выпадающий выбор с иконками.
+ */
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown, Eye, EyeOff, Link2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'

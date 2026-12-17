@@ -1,3 +1,6 @@
+/**
+ * Лист героя: карточка «Бой» — строки оружия и атаки заклинанием с бросками.
+ */
 import type { ReactNode } from 'react'
 import { Crosshair, Hand, Sparkles, Swords } from 'lucide-react'
 import type { SheetView } from '../../types/character'

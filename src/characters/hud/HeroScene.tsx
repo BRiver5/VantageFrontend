@@ -1,3 +1,6 @@
+/**
+ * Игровой экран героя: фигура героя в центре и ресурсы на дуге.
+ */
 import { useEffect, useState, type CSSProperties } from 'react'
 import type { SheetResource } from '../../types/character'
 import { FaceAvatar } from '../FacePortrait'

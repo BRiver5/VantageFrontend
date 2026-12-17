@@ -1,3 +1,7 @@
+/**
+ * Книга заклинаний: окно «Добавить заклинания» — волшебник вписывает в книгу, остальные готовят
+ * из списка класса.
+ */
 import { useMemo, useState } from 'react'
 import { BookPlus, Coins, Search } from 'lucide-react'
 import type { Spell } from '../../api'

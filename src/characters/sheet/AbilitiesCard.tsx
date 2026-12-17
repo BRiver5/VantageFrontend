@@ -1,3 +1,6 @@
+/**
+ * Лист героя: карточка «Характеристики и навыки» с бросками по щелчку.
+ */
 import { Eye, ShieldCheck } from 'lucide-react'
 import { ABILITY_KEYS, ABILITY_LABELS, DEFAULT_SKILLS } from '../../types/character'
 import type { AbilityName, SheetView } from '../../types/character'

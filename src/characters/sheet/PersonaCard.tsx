@@ -1,3 +1,6 @@
+/**
+ * Лист героя: характер — правка прямо в карточке на живом листе и витрина заполненных полей.
+ */
 import { NotebookPen, UserRound } from 'lucide-react'
 import type { SheetView } from '../../types/character'
 import type { SheetPatch } from '../sheetPlay'

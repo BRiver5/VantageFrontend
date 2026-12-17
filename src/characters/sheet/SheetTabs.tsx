@@ -1,3 +1,6 @@
+/**
+ * Лист героя: корешки страниц.
+ */
 import { BellRing } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { countLabel } from '../../lib/plural'

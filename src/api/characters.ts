@@ -1,3 +1,6 @@
+/**
+ * API героев: списки, один герой, создание, правка, удаление и копия, папки героев.
+ */
 import type {
   Character,
   CharacterCopyInput,

@@ -1,3 +1,6 @@
+/**
+ * Лист героя: попап умения с описанием, автоматизацией, ресурсами и действиями.
+ */
 import { BookOpen, Eye, EyeOff } from 'lucide-react'
 import type { SheetAction, SheetResource } from '../../types/character'
 import { ActionButton, type EngineView } from '../EnginePanel'

@@ -1,3 +1,6 @@
+/**
+ * Лист героя: карточка «Инвентарь» — доска предметов и кошелёк.
+ */
 import { Backpack, Send } from 'lucide-react'
 import type { Currency } from '../../api'
 import { CoinImg } from '../../coins'

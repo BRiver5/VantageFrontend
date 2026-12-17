@@ -1,3 +1,6 @@
+/**
+ * Лист героя: плитки умений и карточки «Умения», «Владения», «Особые правила».
+ */
 import type { ReactNode } from 'react'
 import { BookOpen, EyeOff, Languages, Sparkles, Zap } from 'lucide-react'
 import type { SheetView } from '../../types/character'

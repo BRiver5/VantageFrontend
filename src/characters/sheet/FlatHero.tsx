@@ -1,3 +1,6 @@
+/**
+ * Итог конструктора: шапка с портретом и главными числами.
+ */
 import { Award, Dices, Footprints, Heart, Shield, Zap } from 'lucide-react'
 import type { SheetView } from '../../types/character'
 import { formatDice } from '../../equipment'

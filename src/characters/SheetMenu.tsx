@@ -1,3 +1,6 @@
+/**
+ * Меню-бургер в шапке листа для редких действий.
+ */
 import { useRef, useState, type ReactNode } from 'react'
 import { Menu } from 'lucide-react'
 import { useDismiss } from '../input/useDismiss'

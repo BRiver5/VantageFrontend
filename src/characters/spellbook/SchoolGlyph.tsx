@@ -1,3 +1,6 @@
+/**
+ * Книга заклинаний: значок школы магии.
+ */
 import { Sparkles } from 'lucide-react'
 import { Img } from '../../media'
 import { spellSchoolIcon } from '../../spellSchools'

@@ -1,3 +1,6 @@
+/**
+ * Состояния героя на сцене листа: наложенные состояния с раундами и череп истощения.
+ */
 import { useId, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Minus, Plus, TriangleAlert, X } from 'lucide-react'

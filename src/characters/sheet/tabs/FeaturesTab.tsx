@@ -1,3 +1,6 @@
+/**
+ * Лист героя: страница «Умения».
+ */
 import type { ReactNode } from 'react'
 import { type FeatureRow, SOURCE_GROUPS } from '../rules'
 

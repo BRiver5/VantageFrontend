@@ -1,3 +1,7 @@
+/**
+ * Перенос старого листа из браузера (до листов на сервере) в нового героя: разбор плоского листа
+ * и тело создания персонажа.
+ */
 import type { AbilityName, CharacterInput } from '../types/character'
 import { writeString, readJson, readString } from '../lib/storage'
 
