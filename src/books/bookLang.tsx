@@ -1,3 +1,6 @@
+/**
+ * Язык книги (её PDF): фильтр «все / русские / английские» и плашка на постере.
+ */
 import { useState } from 'react'
 import type { Book } from '../api'
 import { readString, removeKey, writeString } from '../lib/storage'

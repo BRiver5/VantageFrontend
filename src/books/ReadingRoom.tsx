@@ -1,3 +1,7 @@
+/**
+ * Чтение книги на её странице: есть ли PDF, где читатель остановился, кнопки чтения
+ * и «Иллюстрации из книги».
+ */
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpenText, Download, Images, Loader2, LogIn, Settings2 } from 'lucide-react'

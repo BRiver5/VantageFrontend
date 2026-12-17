@@ -1,3 +1,6 @@
+/**
+ * Прокрутка в начало при смене адреса, кроме возврата к сотам и перехода портрета.
+ */
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 

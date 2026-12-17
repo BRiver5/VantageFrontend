@@ -1,3 +1,7 @@
+/**
+ * Читалка PDF книги (/books/:id/read) на PDF.js: режимы страницы, разворот и лента, листание,
+ * масштаб, поиск, оглавление и миниатюры. Ссылки на файл — только после входа.
+ */
 import { useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Navigate, useLocation, useParams } from 'react-router-dom'

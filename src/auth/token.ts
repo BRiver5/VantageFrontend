@@ -1,3 +1,6 @@
+/**
+ * Токен доступа в браузере и событие «токен истёк».
+ */
 import { readString, removeKey, writeString } from '../lib/storage'
 const TOKEN_KEY = 'vantage-access-token'
 

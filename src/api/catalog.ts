@@ -1,3 +1,7 @@
+/**
+ * API каталога правил: списки страницами и целиком, запись по id с кэшем, редакции, книги и их содержимое,
+ * подрасы, справочники, поиск.
+ */
 import { registerTermLinks } from '../terms/registry'
 import { API_BASE, request } from './http'
 import type { Background, Book, BookContents, BookFull, BookMap, ContentTotals, Equipment, EquipmentIndex, GameClass, MetaEnums, Paged, SearchResult, Setting, Subrace } from './types'

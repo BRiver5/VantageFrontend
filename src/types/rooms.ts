@@ -1,3 +1,7 @@
+/**
+ * Типы комнат: комната, участники, роли и права документов, настройки, звук, состояние и события.
+ * Броски, бой и ширма — в roomRolls, roomCombat и roomScreen, реэкспорт отсюда.
+ */
 import type { Creature } from '../api'
 import type { CharacterCard, DiceRollEvent } from './roomRolls'
 import type { AnyCreature, CombatView, CreatureVisibility, ItemKind, ItemTarget, RoomItem } from './roomCombat'

@@ -1,3 +1,7 @@
+/**
+ * Клиент API: адрес /api, ошибка ApiError и request() — токен, качество картинок, разбор ответа.
+ * Остальные модули src/api/ ходят через него.
+ */
 import { clearAccessToken, getAccessToken, TOKEN_EXPIRED_EVENT } from '../auth/token'
 import type { ImageQuality } from './media'
 

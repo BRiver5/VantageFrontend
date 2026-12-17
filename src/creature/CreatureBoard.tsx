@@ -1,3 +1,7 @@
+/**
+ * Существо: панель под сценой на странице бестиария — спасброски, навыки, урон, иммунитет к состояниям,
+ * чувства, языки или среда обитания, размер. Значения бросаются щелчком.
+ */
 import { useCallback, useState } from 'react'
 import { LanguageText } from '../languages/LanguageLinks'
 import {

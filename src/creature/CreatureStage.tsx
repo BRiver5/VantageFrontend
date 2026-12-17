@@ -1,3 +1,7 @@
+/**
+ * Сцена-шапка существа: арт с ореолом и табличкой имени, слева защита (DefenseCards), справа роза
+ * характеристик. Ею же пользуются страницы рас, конструктор и редактор героя.
+ */
 import { useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import {

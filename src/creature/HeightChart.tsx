@@ -1,3 +1,6 @@
+/**
+ * Рост и размер: фигура рядом с рыцарем в 1,75 м — для существа, облика героя и страниц рас.
+ */
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import {

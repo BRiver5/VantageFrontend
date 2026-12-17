@@ -1,3 +1,7 @@
+/**
+ * Нижние вкладки на телефоне: главная, кодекс (выпадающий список разделов справочника), герои, комнаты,
+ * профиль или вход.
+ */
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {

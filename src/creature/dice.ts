@@ -1,3 +1,7 @@
+/**
+ * Существо: броски общими 3D-костями (useCreatureDice), модификатор характеристики, знак числа,
+ * разбор формулы костей. Числа нужны и прогнозу боя (src/tools/combat/).
+ */
 import { useCallback } from 'react'
 import { useDice } from '../dice/diceControl'
 

@@ -1,3 +1,6 @@
+/**
+ * Читалка PDF: оглавление книги с подсветкой текущего раздела.
+ */
 import { useEffect, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 

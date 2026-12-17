@@ -1,3 +1,7 @@
+/**
+ * Вход: AuthProvider держит пользователя и токен, выходит при 401 и истёкшем токене;
+ * useAuth и RequireAuth для страниц только для вошедших.
+ */
 import {
   createContext,
   useCallback,

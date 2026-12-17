@@ -1,3 +1,7 @@
+/**
+ * API медиа: загрузка картинок и видео, уменьшенные копии, рамка кадрирования арта в адресе,
+ * галерея картинок записи и свои загрузки.
+ */
 import type { UploadResponse } from '../types/rooms'
 import { ApiError, request } from './http'
 

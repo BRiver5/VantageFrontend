@@ -1,3 +1,6 @@
+/**
+ * Читалка PDF: миниатюры всех страниц, картинки рисуются только для видимых.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { useAsync } from '../hooks/useAsync'

@@ -1,3 +1,6 @@
+/**
+ * Типы пользователя: профиль и его оформление, настройки кубиков и интерфейса, тела запросов входа.
+ */
 export type UserRole = 'user' | 'admin'
 export type Locale = 'ru' | 'en'
 export type CharacterVisibility = 'private' | 'unlisted' | 'public'

@@ -1,3 +1,7 @@
+/**
+ * Типы героя: блоки листа (характеристики, навыки, атаки, умения, заклинания, инвентарь), SheetView от
+ * движка, решения и способности. Части — в characterSheet и characterDefaults, реэкспорт отсюда.
+ */
 import type { Equipment, Item } from '../api'
 import type { CharacterVisibility, PublicAuthor } from './auth'
 import type { Contribution, SheetBase, SheetSlot } from './characterSheet'

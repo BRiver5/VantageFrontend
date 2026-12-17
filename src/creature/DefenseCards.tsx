@@ -1,3 +1,6 @@
+/**
+ * Существо: карточки слева от арта на сцене — КД с источником, хиты с броском формулы, скорости.
+ */
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import {

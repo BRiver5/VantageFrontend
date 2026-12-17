@@ -1,3 +1,6 @@
+/**
+ * Существо: части панели — карточка, всплывающий бросок, полоса урона, «сонар» чувств.
+ */
 import type { CSSProperties, ReactNode } from 'react'
 import {
   Dices,

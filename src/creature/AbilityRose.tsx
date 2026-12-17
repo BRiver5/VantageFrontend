@@ -1,3 +1,7 @@
+/**
+ * Существо: роза характеристик справа от арта — шестиугольник значений, щелчок бросает проверку
+ * или спасбросок.
+ */
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import {

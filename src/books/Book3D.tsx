@@ -1,3 +1,6 @@
+/**
+ * Объёмная книга на CSS для полок и постеров.
+ */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { BookOpen } from 'lucide-react'
