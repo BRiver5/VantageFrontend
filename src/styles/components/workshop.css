@@ -285,8 +285,8 @@
   display: grid;
   place-items: center;
   padding: var(--space-4);
-  background: rgb(var(--black-rgb) / 0.62);
-  backdrop-filter: blur(3px);
+  background: var(--window-veil);
+  backdrop-filter: var(--window-veil-blur);
   animation: ig-fade 0.16s ease;
 }
 @keyframes ig-fade {
@@ -299,10 +299,10 @@
   width: min(980px, 100%);
   max-height: min(860px, calc(100dvh - 32px));
   overflow: hidden;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
-  border-radius: var(--radius-lg);
-  background: var(--bg-1);
-  box-shadow: 0 30px 70px rgb(var(--black-rgb) / 0.7);
+  border: 1px solid var(--window-line);
+  border-radius: var(--window-radius);
+  background: var(--window-bg);
+  box-shadow: var(--window-shadow);
 }
 .ig-box.is-drag { border-color: var(--gold-3); }
 .ig-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4); }
@@ -321,20 +321,6 @@
 .ig-search input:focus,
 .hb-publish :is(input, textarea):focus { outline: none; border-color: rgb(var(--gold-2-rgb) / 0.7); box-shadow: var(--focus-ring); }
 .ig-upload { display: inline-flex; align-items: center; gap: 7px; }
-.ig-close {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-.ig-close:hover { background: rgb(var(--bg-3-rgb) / 0.8); color: var(--text); }
-.ig-close svg { width: 18px; height: 18px; }
 .ig-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 0 var(--space-4) var(--space-2); }
 @media (max-width: 640px) {
   .ig-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
@@ -426,7 +412,7 @@
 .hb-publish-head { display: flex; gap: var(--space-3); align-items: flex-start; }
 .hb-publish-head > svg { flex: none; width: 28px; height: 28px; margin-top: 4px; color: var(--gold-3); }
 .hb-publish-head > div { flex: 1; }
-.hb-publish-head h2 { margin: 0; font-family: var(--font-display); font-size: 1.6rem; letter-spacing: 0.06em; }
+.hb-publish-head h2 { margin: 0; color: var(--gold-3); font: var(--window-title); letter-spacing: 0.04em; }
 .hb-publish-head p { margin: 4px 0 0; color: var(--text-dim); font-size: 0.88rem; line-height: 1.4; }
 .hb-publish textarea { border-radius: var(--radius-md); padding: 10px 12px; resize: vertical; }
 .hb-publish .it-field > span { font-size: 0.8rem; color: var(--text-muted); }

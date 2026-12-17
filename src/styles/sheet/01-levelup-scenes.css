@@ -207,7 +207,7 @@
   .cw-foot-hint { display: none; }
   .cw-pick-grid { --pick-w: calc(50% - 8px); }
   .cw-modal-layer { padding: 0; place-items: end stretch; }
-  .cw-modal { max-height: 94vh; width: 100%; }
+  .cw-modal { max-height: 94vh; width: 100%; border-radius: var(--window-radius) var(--window-radius) 0 0; }
   .cw-modal-scroll { padding: 18px 16px 8px; }
   .cw-modal-hero { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .cw-modal-visual { width: min(240px, 70%); margin: 0 auto; }

@@ -61,7 +61,7 @@ kbd { padding: 1px 6px; border-radius: 5px; background: rgb(var(--silver-2-rgb) 
 
 /* ---------- окно поиска ---------- */
 
-.gs-layer { position: fixed; inset: 0; z-index: 300; display: flex; justify-content: center; padding: clamp(12px, 9vh, 96px) 12px 12px; background: rgb(var(--scrim-rgb) / 0.62); backdrop-filter: blur(3px); animation: gs-fade 0.18s ease; }
+.gs-layer { position: fixed; inset: 0; z-index: 300; display: flex; justify-content: center; padding: clamp(12px, 9vh, 96px) 12px 12px; background: var(--window-veil); backdrop-filter: var(--window-veil-blur); animation: gs-fade 0.18s ease; }
 @keyframes gs-fade { from { opacity: 0; } }
 .gs {
   display: flex;
@@ -69,9 +69,10 @@ kbd { padding: 1px 6px; border-radius: 5px; background: rgb(var(--silver-2-rgb) 
   width: min(100%, 720px);
   max-height: min(78vh, 680px);
   overflow: hidden;
-  border-radius: 14px;
-  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
-  box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.38), 0 26px 70px rgba(0, 0, 0, 0.7);
+  border: 1px solid var(--window-line);
+  border-radius: var(--window-radius);
+  background: var(--window-bg);
+  box-shadow: var(--window-shadow);
   animation: gs-in 0.26s cubic-bezier(0.2, 1.1, 0.35, 1);
 }
 @keyframes gs-in { from { opacity: 0; transform: translateY(-14px) scale(0.98); } }
@@ -81,9 +82,6 @@ kbd { padding: 1px 6px; border-radius: 5px; background: rgb(var(--silver-2-rgb) 
 @keyframes gs-spin { to { transform: rotate(360deg); } }
 .gs-input input { flex: 1; min-width: 0; border: none; outline: none; background: none; color: var(--text); font: inherit; font-size: 1.12rem; }
 .gs-input input::placeholder { color: var(--text-dim); }
-.gs-close { display: grid; place-items: center; width: 34px; height: 34px; border: none; border-radius: 50%; background: none; cursor: pointer; color: var(--text-dim); }
-.gs-close:hover { background: rgb(var(--silver-2-rgb) / 0.12); color: var(--text); }
-.gs-close svg { width: 18px; height: 18px; }
 
 .gs-chips { display: flex; gap: 6px; padding: 10px 14px; overflow-x: auto; border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.1); scrollbar-width: none; }
 .gs-chips button { display: inline-flex; flex: none; align-items: center; gap: 6px; padding: 5px 11px; border: none; border-radius: var(--radius-pill); background: rgb(var(--silver-2-rgb) / 0.08); cursor: pointer; color: var(--text-dim); font: inherit; font-size: 0.84rem; transition: background 0.18s ease, color 0.18s ease; }

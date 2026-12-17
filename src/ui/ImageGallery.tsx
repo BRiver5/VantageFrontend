@@ -194,7 +194,7 @@ export function ImageGallery({
           <button type="button" className="cs-btn ig-upload" onClick={() => fileRef.current?.click()} disabled={uploading}>
             {uploading ? <Loader2 className="it-spin" aria-hidden="true" /> : <Upload aria-hidden="true" />} Загрузить
           </button>
-          <button type="button" className="ig-close" onClick={onClose} aria-label="Закрыть">
+          <button type="button" className="win-close" onClick={onClose} aria-label="Закрыть">
             <X aria-hidden="true" />
           </button>
           <input

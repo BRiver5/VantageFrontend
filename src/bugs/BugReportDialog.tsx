@@ -119,7 +119,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
         <header className="bug-head">
           <Bug aria-hidden="true" />
           <h2 id="bug-title">Сообщить о баге</h2>
-          <button type="button" className="bug-close" onClick={onClose} aria-label="Закрыть" disabled={busy}>
+          <button type="button" className="win-close" onClick={onClose} aria-label="Закрыть" disabled={busy}>
             <X aria-hidden="true" />
           </button>
         </header>

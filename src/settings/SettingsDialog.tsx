@@ -360,7 +360,7 @@ export function SettingsDialog({ onClose, initialTab = 'settings', room }: { onC
               <CircleHelp aria-hidden="true" />
             </button>
           )}
-          <button type="button" className="st-icon st-close" onClick={onClose} aria-label="Закрыть настройки">
+          <button type="button" className="win-close st-close" onClick={onClose} aria-label="Закрыть настройки">
             <X aria-hidden="true" />
           </button>
         </header>

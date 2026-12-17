@@ -194,7 +194,7 @@ export function ShareDialog({ h, onClose, onDone }: { h: Homebrew; onClose: () =
           <div>
             <h2>Поделиться в ленте</h2>
           </div>
-          <button type="button" className="ig-close" onClick={onClose} aria-label="Закрыть">
+          <button type="button" className="win-close" onClick={onClose} aria-label="Закрыть">
             <X aria-hidden="true" />
           </button>
         </header>

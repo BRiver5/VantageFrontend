@@ -234,6 +234,15 @@
   --radius-lg: 16px;
   --radius-pill: 999px;
 
+  /* окно поверх страницы: рамка, фон, тень, затемнение под ним. У стола, боя и редактора сцены свои материалы */
+  --window-line: rgb(var(--gold-2-rgb) / 0.4);
+  --window-bg: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  --window-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  --window-radius: var(--radius-ml);
+  --window-title: 700 1.4rem var(--font-display);
+  --window-veil: rgb(var(--scrim-rgb) / 0.66);
+  --window-veil-blur: blur(3px);
+
   /* слои по оси Z — от холста к модалкам */
   --z-canvas: 0;
   --z-hud: 20;

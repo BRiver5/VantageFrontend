@@ -56,7 +56,7 @@ export function TourPanel() {
         <header className="tour-panel-head">
           <GraduationCap aria-hidden="true" />
           <h2 id="tour-panel-title">Обучение</h2>
-          <button type="button" className="tour-x" onClick={closeToursPanel} aria-label="Закрыть">
+          <button type="button" className="win-close" onClick={closeToursPanel} aria-label="Закрыть">
             <X aria-hidden="true" />
           </button>
         </header>

@@ -280,7 +280,7 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
                     : undefined
             }
           />
-          <button type="button" className="gs-close" onClick={onClose} aria-label="Закрыть">
+          <button type="button" className="win-close" onClick={onClose} aria-label="Закрыть">
             <X aria-hidden="true" />
           </button>
         </label>

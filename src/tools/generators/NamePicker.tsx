@@ -126,7 +126,7 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
           <h2 className="gold-text">
             <Sparkles aria-hidden="true" /> {title}
           </h2>
-          <button type="button" className="it-icon-btn" onClick={onClose} aria-label="Закрыть">
+          <button type="button" className="win-close" onClick={onClose} aria-label="Закрыть">
             <X aria-hidden="true" />
           </button>
         </header>

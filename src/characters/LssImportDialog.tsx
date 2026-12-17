@@ -62,7 +62,7 @@ export function LssImportDialog({ heroes, onClose, onDone }: { heroes: LssHero[]
             <h2>Импорт из Long Story Short</h2>
             <p>Мы сопоставили лист с нашим каталогом по названиям. ✓ — нашлось точно, ? — похоже, выберите сами. Всё, чему нет места в листе, уйдёт в заметки.</p>
           </div>
-          <button type="button" className="lss-x" onClick={onClose} disabled={running} aria-label="Закрыть">
+          <button type="button" className="win-close lss-x" onClick={onClose} disabled={running} aria-label="Закрыть">
             <X aria-hidden="true" />
           </button>
         </header>

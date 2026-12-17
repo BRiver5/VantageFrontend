@@ -593,7 +593,7 @@
 .gen-tavern-name.is-long { font-size: clamp(1.15rem, 3vw, 1.4rem); line-height: 1.3; }
 
 /* ---------- окно «Генератор имён» (создание героя и другие поля имени) ---------- */
-.gen-picker-layer { position: fixed; inset: 0; z-index: 1150; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / 0.6); backdrop-filter: blur(2px); }
+.gen-picker-layer { position: fixed; inset: 0; z-index: 1150; display: grid; place-items: center; padding: 16px; background: var(--window-veil); backdrop-filter: var(--window-veil-blur); }
 .it-page.gen-picker {
   position: relative;
   display: flex;
@@ -604,14 +604,15 @@
   margin: 0;
   padding: var(--space-4) var(--space-5) var(--space-3);
   overflow-y: auto;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
-  background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
-  box-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
+  border: 1px solid var(--window-line);
+  border-radius: var(--window-radius);
+  background: var(--window-bg);
+  box-shadow: var(--window-shadow);
   text-align: left;
 }
 .gen-picker:focus { outline: none; }
 .gen-picker-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.gen-picker-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font: 700 1.35rem var(--font-display); letter-spacing: 0.04em; }
+.gen-picker-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font: var(--window-title); letter-spacing: 0.04em; }
 .gen-picker-head h2 svg { width: 18px; height: 18px; color: var(--gold-2); }
 .gen-picker-gens { display: flex; flex-direction: column; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--gen-rule); }
 .gen-picker-find { position: relative; max-width: 420px; }

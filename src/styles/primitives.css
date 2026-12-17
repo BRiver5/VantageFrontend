@@ -110,8 +110,8 @@ a.cw-mini-btn { text-decoration: none; }
   display: grid;
   place-items: center;
   padding: 24px 16px;
-  background: rgb(var(--sunken-rgb) / 0.72);
-  backdrop-filter: blur(4px);
+  background: var(--window-veil);
+  backdrop-filter: var(--window-veil-blur);
   overscroll-behavior: contain;
   animation: cw-modal-fade 0.18s ease;
 }
@@ -124,11 +124,10 @@ a.cw-mini-btn { text-decoration: none; }
   flex-direction: column;
   width: min(880px, 100%);
   max-height: min(88vh, 900px);
-  border: 1px solid transparent;
-  background:
-    linear-gradient(168deg, rgb(var(--plate-top-rgb) / 0.99), rgb(var(--plate-bottom-rgb) / 0.99)) padding-box,
-    linear-gradient(155deg, rgb(var(--gold-2-rgb) / 0.6), rgb(var(--silver-2-rgb) / 0.14) 45%, rgb(var(--gold-2-rgb) / 0.5)) border-box;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--window-line);
+  border-radius: var(--window-radius);
+  background: var(--window-bg);
+  box-shadow: var(--window-shadow);
   animation: cw-modal-rise 0.22s ease;
 }
 
@@ -139,6 +138,7 @@ a.cw-mini-btn { text-decoration: none; }
   inset: 0 0 auto;
   height: min(520px, 75%);
   overflow: hidden;
+  border-radius: inherit;
   pointer-events: none;
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 100%);
   mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 100%);
@@ -173,23 +173,28 @@ a.cw-mini-btn { text-decoration: none; }
 .cw-modal--sheet .cw-modal-scroll { padding: 28px clamp(16px, 3vw, 40px) 24px; }
 .cw-modal--sheet .cw-modal-world { height: min(680px, 72%); }
 
+/* крестик окна: win-close — в шапке, cw-modal-close — он же в углу */
+.win-close,
 .cw-modal-close {
-  position: absolute;
-  z-index: 3;
-  top: 10px;
-  right: 10px;
   display: grid;
+  flex: none;
   place-items: center;
   width: 36px;
   height: 36px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
+  cursor: pointer;
   background: rgb(var(--bg-0-rgb) / 0.75);
   box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.3);
   color: var(--silver-2);
   transition: color 0.16s ease, box-shadow 0.16s ease;
 }
-.cw-modal-close:hover { color: var(--gold-3); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.6); }
-.cw-modal-close svg { width: 18px; height: 18px; }
+:is(.win-close, .cw-modal-close):hover { color: var(--gold-3); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.6); }
+:is(.win-close, .cw-modal-close):focus-visible { outline: none; box-shadow: var(--focus-ring); }
+:is(.win-close, .cw-modal-close) svg { width: 18px; height: 18px; }
+.win-close:disabled { opacity: 0.45; cursor: default; }
+.cw-modal-close { position: absolute; z-index: 3; top: 10px; right: 10px; }
 
 .cw-modal-scroll {
   overflow-y: auto;

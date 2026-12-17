@@ -170,7 +170,7 @@ export function PublishDialog({ h, onClose, onDone }: { h: Homebrew; onClose: ()
               {KIND_LABEL[h.kind].one} «{h.name}»
             </p>
           </div>
-          <button type="button" className="ig-close" onClick={onClose} aria-label="Закрыть">
+          <button type="button" className="win-close" onClick={onClose} aria-label="Закрыть">
             <X aria-hidden="true" />
           </button>
         </header>
