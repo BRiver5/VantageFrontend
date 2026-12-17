@@ -5,6 +5,8 @@
  * Ответы GET общие для обеих версий (кеш), всё, кроме GET и HEAD, блокируется (dev-прокси ведёт в прод).
  *
  * Запуск: PLAYWRIGHT=<путь к playwright-core> [CHROME=<путь>] node scripts/pixcheck/catcheck.mjs <старый> <новый>
+ * CATCHECK_STRIP='{"spells":["description_html"]}' — во втором прогоне вырезать эти поля из записей списков
+ * раздела (?view=card): так проверяется, что клиент без них рисует то же самое (облегчение ответов сервера).
  */
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
@@ -14,7 +16,17 @@ const cache = new Map()
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true })
 const INIT = `(() => { let s = 12345; Math.random = () => ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648) })()`
 
-async function run(base) {
+const STRIP = process.env.CATCHECK_STRIP ? JSON.parse(process.env.CATCHECK_STRIP) : null
+
+function stripped(path, search, body) {
+  const fields = STRIP?.[path.split('/')[2]]
+  if (!fields || path.split('/').length !== 3 || !search.includes('view=card')) return null
+  const data = JSON.parse(body.toString())
+  for (const item of data.items ?? []) for (const f of fields) delete item[f]
+  return Buffer.from(JSON.stringify(data))
+}
+
+async function run(base, second = false) {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 } })
   await ctx.addInitScript(INIT)
   await ctx.route('**/*', async (route) => {
@@ -28,6 +40,8 @@ async function run(base) {
       cache.set(key, { status: r.status(), headers: r.headers(), body: await r.body() })
     }
     const c = cache.get(key)
+    const slim = second && c.status === 200 ? stripped(u.pathname, u.search, c.body) : null
+    if (slim) return route.fulfill({ status: 200, contentType: 'application/json', body: slim })
     return route.fulfill({ status: c.status, headers: c.headers, body: c.body })
   })
   const page = await ctx.newPage()
@@ -105,7 +119,7 @@ async function run(base) {
 }
 
 const a = await run(OLD)
-const b = await run(NEW)
+const b = await run(NEW, true)
 let diff = 0
 for (const k of Object.keys({ ...a, ...b })) {
   if (a[k] !== b[k]) {
