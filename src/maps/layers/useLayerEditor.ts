@@ -16,10 +16,9 @@ import { createNote, createSound, deleteNote, deleteSound, patchNote, patchSound
 import type { MapNote, MapSound } from './types'
 import { useMapLayers } from './useMapLayers'
 import { layerOnLevel } from '../levels'
+import { errText } from '../errText'
 
 export type LayerTool = 'note' | 'sound'
-
-const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
 
 export function useLayerEditor(opts: {
   roomId: string

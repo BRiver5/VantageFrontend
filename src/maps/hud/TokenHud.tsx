@@ -20,8 +20,8 @@ import { hudPermissions, subjectOf } from './permissions'
 import { targetStore } from './targets'
 import type { HudAnchor } from './useMapHud'
 import { useDismiss } from '../../input/useDismiss'
+import { errText } from '../errText'
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
 const QUICK = CONDITIONS.filter((c) => c.key !== 'concentration')
 const STEP_FT = 5
 

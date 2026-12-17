@@ -19,8 +19,7 @@ import { createNote } from './api'
 import type { MapNote } from './types'
 import { useMapLayers } from './useMapLayers'
 import { layerOnLevel, tableLevelOf } from '../levels'
-
-const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
+import { errText } from '../errText'
 
 export function useFieldLayers(opts: {
   map: BattleMap | null

@@ -13,8 +13,7 @@ import { SceneEditor } from '../scene-editor/SceneEditor'
 import { blankMap, blankSceneMap } from './newMaps'
 import type { BattleMap } from './types'
 import { imageFileSize } from '../lib/image'
-
-const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
+import { errText } from './errText'
 
 export function MapsShelf() {
   const { roomId, data } = useRoom()

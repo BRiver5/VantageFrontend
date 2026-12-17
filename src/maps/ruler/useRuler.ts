@@ -19,6 +19,7 @@ import type { RulerOverlay } from '../render/ruler'
 import type { BattleMap, MapToken, Pt } from '../types'
 import { moveAlong, previewRoute, routeVerdict, type MoveMode, type Provoke, type RoutePreview } from './api'
 import { addWaypoint, elevationStep, feet, floorAt, measure, removeWaypoint, type Cell, type RulerPoint } from './math'
+import { errText } from '../errText'
 
 export interface PendingMove {
   tokenId: string
@@ -35,8 +36,6 @@ interface DragRoute {
   elevation: number | null
   cursor: Cell
 }
-
-const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
 
 /** Печатают в поле — клавиши линейки не трогаем */
 const typing = (e: KeyboardEvent) => {

@@ -10,8 +10,8 @@ import { getCharacter, roomCharacterRef } from '../api'
 import type { InventoryItemInstance } from '../types/character'
 import { dropItem, handTo, patchToken, pickUp, tokenVision, type MyUnit } from './api'
 import type { BattleMap } from './types'
+import { errText } from './errText'
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
 const VISION: Record<string, string> = { normal: 'обычное', darkvision: 'тёмное', blindsight: 'слепое', truesight: 'истинное', tremorsense: 'чувство вибрации' }
 const invName = (x: InventoryItemInstance) => x.equipment?.equipment_name ?? x.magic_item?.item_name ?? 'Предмет'
 

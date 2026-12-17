@@ -18,6 +18,7 @@ import { clearDrawings, createDrawing, deleteDrawing, patchDrawing } from '../la
 import { drawingAt, moveDrawing, polygonAdd, polygonFinish, polygonUndo, rectFrom, smoothStroke, textBox, zFor } from './geometry'
 import { loadStyle, saveStyle } from './style'
 import { tableLevelOf } from '../levels'
+import { errText } from '../errText'
 
 export type DrawTool = 'select' | DrawingKind
 
@@ -310,5 +311,3 @@ export function useDrawTool(opts: { roomId: string; mapId: string | null; layers
 }
 
 const pickStyle = (d: MapDrawing): DrawingStyle => ({ stroke_color: d.stroke_color, stroke_width: d.stroke_width, stroke_opacity: d.stroke_opacity, fill: d.fill, fill_color: d.fill_color, fill_opacity: d.fill_opacity, font_size: d.font_size, text_color: d.text_color })
-
-const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')

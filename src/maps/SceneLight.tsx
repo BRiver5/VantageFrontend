@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { resetFog, setDarkness } from './api'
 import { ambientLevel, darknessAt, darknessMoving, serverNow } from './render/lighting'
 import type { BattleMap } from './types'
+import { errText } from './errText'
 
-const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
 const DURATIONS = [5, 10, 30, 60]
 const LEVEL_NAME = { bright: 'день', dim: 'сумерки', dark: 'ночь' } as const
 
