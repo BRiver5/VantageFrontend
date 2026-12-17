@@ -178,8 +178,8 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `rooms/audio/music.ts` (608 → 532, MusicEngine): загрузка, запас наготове и распакованные буферы — класс `MusicFiles` (`musicFiles.ts`)
 - [x] `homebrew/world/map/vectors.ts` (600 → 423): ущелье — `canyon.ts`, Pt и INK — `vectorBase.ts`
 - [x] `api/userContent.ts` (588 → 119): `api/favorites.ts`, `api/homebrewTypes.ts`, `api/posts.ts`; прежние имена — через `export *`
-- [ ] `tools/EncounterGuidePage.tsx` (672), по разделам — **в работе: Агент-2, 2026-12-17**
-- [ ] `dice/forcedFaces.ts` (556), по разделам — **в работе: Агент-2, 2026-12-17**
+- [x] `tools/EncounterGuidePage.tsx` (672 → 70, оглавление): разделы — `tools/encounterGuide/` (Basics, HeroTurn, Outcome, Section, style)
+- [x] `dice/forcedFaces.ts` (556 → 381, запись и показ): геометрия грани — `dice/forcedFacesMath.ts`
 - [x] `classArticleHtml.ts` (683 → 304, `transformClassHtml`): вынесено в `articleHtml/` — `text` (isHtmlDescription, регистр заголовков), `collapse` (→ `<details>`), `features` (умения класса и подкласса, встраивание подкласса), `subclassSection` (HTML секции подкласса), `terms` (`tooltipTerm`, `withTermTips`); прежние имена — из `classArticleHtml`
 - [ ] `pages/details/ClassDetail.tsx` (640), по разделам — **в работе: Агент-4, 2026-12-17**
 - [x] `reader/ReaderPage.tsx` (703 → 260, состояние, поиск, тело): вынесено `pdfKit.ts` (загрузка PDF.js, стили, постоянные), хуки `useBookLoader` (открытие книги, кеш, позиция, режим) и `useReaderControls` (зум, листание, клавиши, колесо, полный экран), полосы `ReaderBar.tsx` и `ReaderFoot.tsx`
@@ -400,6 +400,8 @@ README в крупных папках (за что отвечает, входн�
 | 2026-12-17 | `e9d9e53` | `rooms/audio/music.ts` (Агент-2): файлы — класс MusicFiles с хозяином (context, disposed, onDecoded); движок решает, что держать наготове и что нужно. Порядок действий прежний. tsc, oxlint, prettier 0 → 0, music.test 30, vitest 1198. 532 строки: остальное — один класс проигрывания, дальше резать без смены устройства нечего |
 | 2026-12-17 | `eea72e9` | `homebrew/world/map/vectors.ts` (Агент-2): только перенос строк (сверено). tsc, oxlint, prettier 0 → 0, vitest 1198; mapcheck — 45 состояний редактора карты мира (все инструменты, в т. ч. ущелье) совпали |
 | 2026-12-17 | `73aba62` | `api/userContent.ts` (Агент-2): только перенос строк (сверено), 71 экспортируемое имя совпало. tsc, oxlint, prettier 13 → 13, vitest 1198 |
+| 2026-12-17 | `76f832e` | `tools/EncounterGuidePage.tsx` (Агент-2): только перенос строк (сверено). tsc, oxlint, prettier 188 → 188, vitest 1198; новая общая сверка `scripts/pixcheck/pagecheck.mjs` — разметка статьи (70 КБ) совпала |
+| 2026-12-17 | `766ecd4` | `dice/forcedFaces.ts` (Агент-2): только перенос строк (сверено). tsc, oxlint, prettier 0 → 0, vitest 1198 |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
