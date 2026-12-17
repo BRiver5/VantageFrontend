@@ -263,7 +263,7 @@ README в крупных папках (за что отвечает, входн�
 - [ ] **3.16** `src/characters/` (29)
 - [ ] **3.17** `src/rooms/` (27)
 - [ ] **3.18** `src/creature/`, `src/api/`, `src/hooks/`, `src/types/`, `src/shell/`, `src/reader/`, `src/books/`, `src/auth/` (~35)
-- [ ] **3.19** остальные папки фронта (`scene-editor`, `dice`, `create`, `maps`, `ui`, `input`, `favorites`, `recent`, `tours`, `homebrew`, файлы в корне `src/`) (~30)
+- [ ] **3.19** остальные папки фронта (`scene-editor`, `dice`, `create`, `maps`, `ui`, `input`, `favorites`, `recent`, `tours`, `homebrew`, файлы в корне `src/`) (~30) — **в работе: Агент-1, 2026-12-17**
 - [x] **3.20** сервер: модули `app/` без docstring (32) Готово: 23 модуля (остальные 9 — пустые `__init__.py`, им шапка не нужна).
 
 Старые документы:
