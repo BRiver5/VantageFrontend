@@ -6,26 +6,20 @@
  * «пул», откуда игрок раскладывает их по характеристикам.
  */
 import { useCallback, useMemo, useState } from 'react'
-import { Check, Dices, Eye, RotateCcw, Undo2 } from 'lucide-react'
-import { ABILITY_KEYS, ABILITY_LABELS, DEFAULT_SKILLS } from '../../types/character'
+import { Dices, RotateCcw, Undo2 } from 'lucide-react'
+import { ABILITY_KEYS, ABILITY_LABELS } from '../../types/character'
 import type { AbilityName } from '../../types/character'
 import { ABILITY_RU } from '../../api'
 import { skillKeysFromNames } from '../../skills'
 import { abilityMod, formatMod, proficiencyBonus } from '../dnd5e'
-import {
-  POINT_BUY_BUDGET,
-  POINT_BUY_COST,
-  STANDARD_ARRAY,
-  pointBuySpent,
-  scoreOf,
-  type AbilityMethod,
-  type StepProps,
-} from '../draft'
+import { POINT_BUY_BUDGET, POINT_BUY_COST, STANDARD_ARRAY, pointBuySpent, scoreOf, type AbilityMethod, type StepProps } from '../draft'
 import { finalScores, racialBonuses } from '../deriveCharacter'
 import { useDice } from '../../dice/diceControl'
 import { FactChip, StepHeader, StepPanel } from './ui'
 import { backgroundAsiOptions, backgroundBonuses, originAsiNote } from '../originAsi'
 import { BackgroundAsiPanel, OriginAsiHint } from './BackgroundAsiPanel'
+import { EmptySlot, ValueSlot } from './RollSlots'
+import { PointsPanel, SkillsPanel } from './AbilityPanels'
 
 const METHODS: { id: AbilityMethod; label: string; hint: string }[] = [
   { id: 'roll', label: 'Броски костей', hint: '6 раз по 4к6, младшая кость отбрасывается' },
@@ -49,95 +43,6 @@ function hasFlexibleBoosts(src: unknown): boolean {
 }
 
 const MAX_ROLLS = 6
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI']
-
-/** Точки на грани к6 — номера ячеек сетки 3×3 */
-const PIPS: Record<number, number[]> = {
-  1: [4],
-  2: [0, 8],
-  3: [0, 4, 8],
-  4: [0, 2, 6, 8],
-  5: [0, 2, 4, 6, 8],
-  6: [0, 2, 3, 5, 6, 8],
-}
-
-/** Маленькая грань к6 с точками; отброшенная — перечёркнута и приглушена */
-function DieFace({ value, dropped }: { value: number; dropped?: boolean }) {
-  const on = new Set(PIPS[value] ?? [])
-  return (
-    <span
-      className={`cw-d6${dropped ? ' is-dropped' : ''}`}
-      title={dropped ? `${value} — отброшено` : String(value)}
-    >
-      {Array.from({ length: 9 }, (_, i) => (
-        <i key={i} className={on.has(i) ? 'is-on' : undefined} />
-      ))}
-    </span>
-  )
-}
-
-/** Ещё не брошенная ячейка: тусклый гекс с римским номером */
-function EmptySlot({ index, rolling }: { index: number; rolling: boolean }) {
-  return (
-    <div className={`cw-rollslot is-empty${rolling ? ' is-rolling' : ''}`}>
-      <span className="cw-rollslot-hex">
-        <span>{rolling ? <Dices aria-hidden="true" /> : ROMAN[index]}</span>
-      </span>
-      <span className="cw-rollslot-caption">{rolling ? 'катятся…' : 'не брошено'}</span>
-    </div>
-  )
-}
-
-/**
- * Карточка значения: итог в гексе, под ним кости (у бросков). Клик по свободной
- * карточке выбирает её, по назначенной — возвращает значение с характеристики.
- */
-function ValueSlot({
-  index,
-  total,
-  values,
-  owner,
-  picked,
-  onClick,
-}: {
-  index: number
-  total: number
-  values: number[] | null
-  owner: AbilityName | null
-  picked: boolean
-  onClick: () => void
-}) {
-  const sorted = values ? [...values].sort((a, b) => b - a) : null
-  const state = owner ? ' is-assigned' : picked ? ' is-picked' : ''
-  return (
-    <button
-      type="button"
-      className={`cw-rollslot${state}`}
-      onClick={onClick}
-      aria-pressed={picked}
-      title={
-        owner
-          ? `Назначено: ${ABILITY_LABELS[owner].label}. Нажмите, чтобы вернуть`
-          : 'Выберите, затем нажмите на характеристику'
-      }
-    >
-      <span className="cw-rollslot-num">{ROMAN[index]}</span>
-      {owner && <span className="cw-rollslot-owner">→ {ABILITY_LABELS[owner].abbr}</span>}
-      <span className="cw-rollslot-hex">
-        <span>
-          <b className="gold-text">{total}</b>
-        </span>
-      </span>
-      {sorted && (
-        <span className="cw-rollslot-dice">
-          {sorted.map((v, j) => (
-            <DieFace key={j} value={v} dropped={j === sorted.length - 1} />
-          ))}
-        </span>
-      )}
-    </button>
-  )
-}
 
 /**
  * Какая карточка какой характеристике отдана. Значения равного номинала
@@ -153,122 +58,6 @@ function slotOwners(totals: number[], scores: Record<AbilityName, number | null>
     if (i !== -1) owners[i] = ability
   }
   return owners
-}
-
-/**
- * Запас очков при покупке: сколько осталось, полоска из 27 делений и цены
- * значений с пометкой, сколько характеристик сейчас стоит на каждом.
- */
-function PointsPanel({
-  spent,
-  scores,
-}: {
-  spent: number
-  scores: Record<AbilityName, number | null>
-}) {
-  const left = POINT_BUY_BUDGET - spent
-  const atScore = (n: number) => ABILITY_KEYS.filter((k) => scoreOf(scores, k) === n).length
-  return (
-    <StepPanel className="cw-roll-panel cw-points">
-      <div className="cw-points-main">
-        <span className={`cw-rollslot-hex cw-points-hex${left === 0 ? ' is-done' : ''}`}>
-          <span>
-            <b key={left} className="gold-text cw-skill-flash">{left}</b>
-          </span>
-        </span>
-        <span className="cw-points-text">
-          <b>{left === 0 ? 'Все очки потрачены' : 'очков осталось'}</b>
-          <i>
-            потрачено {spent} из {POINT_BUY_BUDGET}
-          </i>
-        </span>
-      </div>
-
-      <div className="cw-points-bar" aria-hidden="true">
-        {Array.from({ length: POINT_BUY_BUDGET }, (_, i) => (
-          <i key={i} className={i < left ? 'is-left' : undefined} />
-        ))}
-      </div>
-
-      <div className="cw-points-costs" aria-label="Цена значений">
-        {Object.entries(POINT_BUY_COST).map(([score, cost]) => {
-          const n = atScore(Number(score))
-          return (
-            <span key={score} className={`cw-points-cost${n ? ' is-used' : ''}`}>
-              <b>{score}</b>
-              <i>{cost} оч.</i>
-              {n > 0 && <em>×{n}</em>}
-            </span>
-          )
-        })}
-      </div>
-    </StepPanel>
-  )
-}
-
-/**
- * Навыки с живыми модификаторами: характеристика с расовым бонусом плюс
- * мастерство, если навык уже дают выбранные класс или предыстория.
- * Изменившееся число коротко вспыхивает (новый key перезапускает анимацию).
- */
-function SkillsPanel({
-  scores,
-  assigned,
-  proficient,
-  pb,
-}: {
-  scores: Record<AbilityName, number>
-  assigned: (key: AbilityName) => boolean
-  proficient: Set<string>
-  pb: number
-}) {
-  const passive = assigned('wisdom')
-    ? 10 + abilityMod(scores.wisdom) + (proficient.has('perception') ? pb : 0)
-    : null
-
-  return (
-    <aside className="cw-skills" aria-label="Навыки">
-      <h4 className="cw-skills-title">Навыки</h4>
-      {ABILITY_KEYS.map((ability) => {
-        const skills = DEFAULT_SKILLS.filter((sk) => sk.ability === ability)
-        if (skills.length === 0) return null
-        const ready = assigned(ability)
-        const mod = abilityMod(scores[ability])
-        return (
-          <div key={ability} className={`cw-skill-group${ready ? '' : ' is-pending'}`}>
-            <div className="cw-skill-group-head">
-              <span>{ABILITY_LABELS[ability].label}</span>
-              <b key={ready ? mod : 'x'} className="cw-skill-flash">
-                {ready ? formatMod(mod) : '—'}
-              </b>
-            </div>
-            {skills.map((sk) => {
-              const prof = proficient.has(sk.key)
-              const value = mod + (prof ? pb : 0)
-              return (
-                <div key={sk.key} className={`cw-skill${prof ? ' is-prof' : ''}`}>
-                  <span className="cw-skill-mark" title={prof ? 'Владение навыком' : undefined}>
-                    {prof && <Check aria-hidden="true" />}
-                  </span>
-                  <span className="cw-skill-name">{sk.label}</span>
-                  <b key={ready ? value : 'x'} className="cw-skill-val cw-skill-flash">
-                    {ready ? formatMod(value) : '—'}
-                  </b>
-                </div>
-              )
-            })}
-          </div>
-        )
-      })}
-      <div className="cw-skill-passive">
-        <Eye aria-hidden="true" />
-        <span>Пассивная внимательность</span>
-        <b key={passive ?? 'x'} className="cw-skill-flash">
-          {passive ?? '—'}
-        </b>
-      </div>
-    </aside>
-  )
 }
 
 export default function AbilitiesStep({ draft, update }: StepProps) {
