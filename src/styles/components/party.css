@@ -100,7 +100,7 @@
 }
 .pt-hp-fill, .pt-hp-temp { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
 .pt-hp-fill { width: calc(var(--hp) * 100%); background: var(--success); transition: width 0.3s ease; }
-.pt-chip.is-bloodied .pt-hp-fill { background: #e4c46e; }
+.pt-chip.is-bloodied .pt-hp-fill { background: rgb(var(--gold-3-rgb)); }
 .pt-chip.is-critical .pt-hp-fill { background: var(--danger); }
 .pt-hp-temp { left: auto; right: 0; width: calc(var(--tmp) * 100%); background: rgb(120 180 255 / 0.75); }
 .pt-hp b {

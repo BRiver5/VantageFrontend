@@ -29,7 +29,7 @@
   backdrop-filter: blur(4px);
 }
 .mp-cost { top: 10px; right: 44px; font-variant-numeric: tabular-nums; }
-.mp-note { left: 50%; bottom: 12px; translate: -50% 0; box-shadow: inset 0 0 0 1px rgba(229, 72, 77, 0.5); animation: mp-rise 0.25s ease; }
+.mp-note { left: 50%; bottom: 12px; translate: -50% 0; box-shadow: inset 0 0 0 1px rgb(var(--alert-rgb) / 0.5); animation: mp-rise 0.25s ease; }
 .mp-note.is-soft { box-shadow: none; opacity: 0.7; }
 .mp-aimbar { top: 10px; left: 50%; translate: -50% 0; display: flex; gap: 10px; align-items: baseline; border-radius: 10px; }
 .mp-aimbar b { color: var(--gold-2, #f5d06a); font-weight: 600; }
@@ -59,9 +59,9 @@
 .me-grid label { margin: 4px 0; }
 .me-upload { justify-content: center !important; padding: 10px; border-radius: 10px; background: rgba(245, 208, 106, 0.08); color: #f5d06a; cursor: pointer; }
 .me-upload svg { width: 16px; height: 16px; }
-.me-del { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 10px; border: 0; border-radius: 8px; background: rgba(229, 72, 77, 0.12); color: #ff9a92; font: inherit; font-size: 12.5px; cursor: pointer; }
+.me-del { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 10px; border: 0; border-radius: 8px; background: rgb(var(--alert-rgb) / 0.12); color: #ff9a92; font: inherit; font-size: 12.5px; cursor: pointer; }
 .me-del svg { width: 14px; height: 14px; }
 .me-stamps { display: flex; flex-wrap: wrap; gap: 5px; }
-.me-stamps button { padding: 4px 10px; border: 0; border-radius: 999px; background: rgba(217, 164, 65, 0.12); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
-.me-stamps button.is-foe { background: rgba(200, 73, 60, 0.14); }
+.me-stamps button { padding: 4px 10px; border: 0; border-radius: 999px; background: rgb(var(--side-party-rgb) / 0.12); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.me-stamps button.is-foe { background: rgb(var(--side-enemy-rgb) / 0.14); }
 .me-stamps button.is-on { background: #f5d06a; color: #1a1208; }

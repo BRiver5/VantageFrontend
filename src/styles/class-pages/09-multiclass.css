@@ -495,7 +495,7 @@
   font-size: 0.82rem;
   cursor: pointer;
 }
-.mc-subpop-clear:hover { color: #e0a090; border-color: rgba(224, 112, 112, 0.5); }
+.mc-subpop-clear:hover { color: #e0a090; border-color: rgb(var(--danger-rgb) / 0.5); }
 .mc-subpop-clear svg { width: 14px; height: 14px; }
 
 /* ---------- «+» между классами и кометы ---------- */
@@ -859,7 +859,7 @@ html[data-mc-morph] ::view-transition-old(mc-picker):only-child {
 }
 /* иначе flex-колонка растягивается до ширины таблицы и страница едет вбок */
 .mc-board > * { min-width: 0; width: 100%; }
-.mc-board [data-mc='0'] { --mc-accent: #e4c46e; }
+.mc-board [data-mc='0'] { --mc-accent: rgb(var(--gold-3-rgb)); }
 .mc-board [data-mc='1'] { --mc-accent: #7fb8e6; }
 .mc-board [data-mc='2'] { --mc-accent: #7fd1a4; }
 .mc-board [data-mc='3'] { --mc-accent: #e68fae; }
@@ -989,7 +989,7 @@ html[data-mc-morph] ::view-transition-old(mc-picker):only-child {
   width: 34px;
   aspect-ratio: 0.87;
   clip-path: var(--hex-point);
-  background: linear-gradient(160deg, #b79cf0, #5b3f9a);
+  background: linear-gradient(160deg, var(--arcane), #5b3f9a);
   display: grid;
   place-items: center;
   isolation: isolate;

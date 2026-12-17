@@ -51,7 +51,7 @@
 .rv-ghost { background: rgba(255, 255, 255, 0.06); color: var(--text-dim); }
 .rv-ghost:hover { color: var(--text); }
 .rv-ghost.is-danger { color: #ff9a92; }
-.rv-error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-left: 2px solid #e5484d; background: rgba(229, 72, 77, 0.08); color: #ffb4ae; font-size: 0.88rem; }
+.rv-error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-left: 2px solid var(--alert); background: rgb(var(--alert-rgb) / 0.08); color: #ffb4ae; font-size: 0.88rem; }
 .rv-error button { margin-left: auto; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .rv-error svg { width: 14px; height: 14px; }
 
@@ -74,7 +74,7 @@
 .rv-name { color: var(--parchment); font-weight: 600; font-size: 0.92rem; }
 .rv-item.is-mine > .rv-body > header .rv-name { color: var(--gold-3); }
 .rv-body time, .rv-edited { color: var(--text-dim); font-size: 0.78rem; font-style: normal; }
-.rv-flag { padding: 1px 8px; background: rgba(229, 72, 77, 0.15); color: #ff9a92; font-size: 0.72rem; font-style: normal; }
+.rv-flag { padding: 1px 8px; background: rgb(var(--alert-rgb) / 0.15); color: #ff9a92; font-size: 0.72rem; font-style: normal; }
 .rv-text { margin-top: 4px; color: var(--text); overflow-wrap: anywhere; }
 .rv-text .rich p { margin: 0 0 0.4em; font-size: 0.97rem; line-height: 1.55; white-space: pre-wrap; }
 .rv-gone { margin: 4px 0 0; color: var(--text-dim); font-size: 0.9rem; font-style: italic; }
@@ -105,7 +105,7 @@
 /* модерация */
 .mod-page { max-width: 900px; margin: 0 auto; }
 .mod-list { display: flex; flex-direction: column; gap: 12px; margin: 10px 0 0; padding: 0; list-style: none; }
-.mod-item { padding: 12px 16px; border: 1px solid rgba(229, 72, 77, 0.3); background: var(--panel); }
+.mod-item { padding: 12px 16px; border: 1px solid rgb(var(--alert-rgb) / 0.3); background: var(--panel); }
 .mod-item.is-hidden { border-color: rgb(var(--silver-1-rgb) / 0.3); opacity: 0.8; }
 .mod-item > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .mod-item > header b { color: var(--parchment); }

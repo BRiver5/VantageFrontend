@@ -246,7 +246,7 @@ button.cw-rollslot:focus-visible { outline: none; filter: brightness(1.25); }
   right: -2px;
   top: 50%;
   height: 2px;
-  background: #e07070;
+  background: var(--danger);
   transform: rotate(-35deg);
 }
 

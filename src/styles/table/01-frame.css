@@ -126,7 +126,7 @@
   height: 17px;
   padding: 0 4px;
   border-radius: 9px;
-  background: #c8493c;
+  background: var(--seal);
   color: #fff;
   font-size: 11px;
   font-style: normal;

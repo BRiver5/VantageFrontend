@@ -1,5 +1,5 @@
 /* ---------- Карточка существа: портрет расы + ступень опасности ---------- */
-.card--creature { --danger: #9aa3ad; }
+.card--creature { --threat: #9aa3ad; }
 
 /* свечение цвета опасности за портретом (вместо кости класса) */
 .creature-aura {
@@ -13,8 +13,8 @@
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--danger) 34%, transparent) 0%,
-    color-mix(in srgb, var(--danger) 12%, transparent) 45%,
+    color-mix(in srgb, var(--threat) 34%, transparent) 0%,
+    color-mix(in srgb, var(--threat) 12%, transparent) 45%,
     transparent 70%
   );
   opacity: 0.75;
@@ -59,7 +59,7 @@
   box-shadow:
     0 0 0 1px rgb(var(--silver-2-rgb) / 0.4),
     0 0 0 5px rgba(14, 16, 22, 0.9),
-    0 0 0 6px color-mix(in srgb, var(--danger) 45%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--threat) 45%, transparent),
     0 16px 34px rgba(0, 0, 0, 0.55);
   transition: transform 0.28s ease, filter 0.28s ease;
 }
@@ -105,7 +105,7 @@
   height: 57px;
   padding: 1.5px;
   clip-path: var(--hex-point);
-  background: linear-gradient(160deg, var(--danger), color-mix(in srgb, var(--danger) 35%, #111) 55%, var(--danger));
+  background: linear-gradient(160deg, var(--threat), color-mix(in srgb, var(--threat) 35%, #111) 55%, var(--threat));
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5));
 }
 .creature-cr-inner {
@@ -132,7 +132,7 @@
   font-size: 0.58rem;
   font-weight: 600;
   letter-spacing: 0.1em;
-  color: var(--danger);
+  color: var(--threat);
 }
 
 /* легендарное / уникальное — маленькие гербы в правом углу */

@@ -239,7 +239,7 @@
 /* редкость предметов */
 .chip[data-rarity='common'] { color: #b6bcc4; }
 .chip[data-rarity='common'] svg { color: #9aa0a6; }
-.chip[data-rarity='uncommon'] { color: #8fd194; }
+.chip[data-rarity='uncommon'] { color: var(--success); }
 .chip[data-rarity='uncommon'] svg { color: #5fae64; }
 .chip[data-rarity='rare'] { color: #8fc0e8; }
 .chip[data-rarity='rare'] svg { color: #5a9bd4; }
@@ -247,7 +247,7 @@
 .chip[data-rarity='very-rare'] svg { color: #a06ad4; }
 .chip[data-rarity='legendary'] { color: #f0b46a; }
 .chip[data-rarity='legendary'] svg { color: #e08b3e; }
-.chip[data-rarity='artifact'] { color: #ee8d82; }
+.chip[data-rarity='artifact'] { color: var(--danger-soft); }
 .chip[data-rarity='artifact'] svg { color: #c85a50; }
 
 .card-desc {

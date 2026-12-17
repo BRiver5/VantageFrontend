@@ -174,7 +174,7 @@
 .ed-select option { background: var(--bg-1); color: var(--text); }
 .ed-readout { display: flex; align-items: center; height: 34px; font-family: var(--font-display); font-size: 1.35rem; color: var(--parchment); }
 .ed-note { font-size: 0.7rem; font-style: italic; color: var(--text-dim); }
-.ed-error { font-size: 0.76rem; color: #ee8d82; }
+.ed-error { font-size: 0.76rem; color: var(--danger-soft); }
 .ed-empty { margin: 4px 0; font-size: 0.82rem; font-style: italic; color: var(--text-dim); }
 .ed-img-src { display: flex; gap: 6px; }
 .ed-img-src .ed-input { flex: 1; min-width: 0; }
@@ -308,7 +308,7 @@
 .ed-chips:focus-within { border-color: var(--gold-2); }
 .ed-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 3px 2px 10px; border-radius: 999px; background: rgb(var(--gold-2-rgb) / 0.14); font-size: 0.8rem; color: var(--parchment); }
 .ed-chip button { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: none; border-radius: 50%; background: none; color: var(--text-dim); cursor: pointer; }
-.ed-chip button:hover { color: #ee8d82; background: rgba(224, 112, 112, 0.14); }
+.ed-chip button:hover { color: var(--danger-soft); background: rgb(var(--danger-rgb) / 0.14); }
 .ed-chip button svg { width: 12px; height: 12px; }
 .ed-chip-input { flex: 1; min-width: 120px; padding: 2px 4px; border: none; background: none; color: var(--text); font: inherit; font-size: 0.85rem; }
 .ed-chip-input:focus { outline: none; }
@@ -374,7 +374,7 @@
 .ed-btn:disabled { opacity: 0.4; cursor: default; }
 .ed-btn--icon { justify-content: center; width: 30px; padding: 0; border-color: rgb(var(--silver-2-rgb) / 0.2); background: transparent; color: var(--text-dim); }
 .ed-btn--icon.is-on { color: var(--gold-3); border-color: rgb(var(--gold-2-rgb) / 0.5); }
-.ed-btn.is-danger:hover:not(:disabled) { color: #ee8d82; border-color: rgba(224, 112, 112, 0.5); background: rgba(224, 112, 112, 0.1); }
+.ed-btn.is-danger:hover:not(:disabled) { color: var(--danger-soft); border-color: rgb(var(--danger-rgb) / 0.5); background: rgb(var(--danger-rgb) / 0.1); }
 
 /* таблицы: классы, атаки */
 .ed-table { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
@@ -405,7 +405,7 @@
 .ed-weapon-head > svg { width: 15px; height: 15px; color: var(--gold-2); flex: none; }
 .ed-weapon-name { flex: 1 1 180px; min-width: 0; }
 .ed-weapon-tag { font-style: normal; font-size: 0.64rem; letter-spacing: 0.1em; text-transform: uppercase; color: #8fc3e8; }
-.ed-weapon-tag.is-warn { color: #ee8d82; }
+.ed-weapon-tag.is-warn { color: var(--danger-soft); }
 .ed-weapon-live { margin: 0; font-size: 0.84rem; color: var(--text-dim); }
 .ed-weapon-live b { color: var(--parchment); font-weight: 600; }
 .ed-weapon-nums { grid-template-columns: 130px 104px 92px minmax(80px, 1fr) 84px; }
@@ -478,12 +478,12 @@
   align-items: center;
   gap: 4px;
   padding: 10px 8px;
-  border: 1px solid rgba(183, 156, 240, 0.14);
+  border: 1px solid rgb(var(--arcane-rgb) / 0.14);
   background: rgba(40, 30, 70, 0.14);
   opacity: 0.6;
   transition: opacity 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
-.ed-slot.is-on { opacity: 1; border-color: rgba(183, 156, 240, 0.45); background: linear-gradient(180deg, rgba(140, 110, 224, 0.2), rgb(var(--bg-0-rgb) / 0.3)); }
+.ed-slot.is-on { opacity: 1; border-color: rgb(var(--arcane-rgb) / 0.45); background: linear-gradient(180deg, rgba(140, 110, 224, 0.2), rgb(var(--bg-0-rgb) / 0.3)); }
 .ed-slot:hover { opacity: 1; }
 .ed-slot-num { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; letter-spacing: 0.06em; color: #d9cbff; }
 .ed-slot-label { font-size: 0.56rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); }
@@ -498,11 +498,11 @@
   align-items: center;
   gap: 12px;
   padding: 3px 4px 3px 12px;
-  border-left: 2px solid rgba(183, 156, 240, 0.55);
+  border-left: 2px solid rgb(var(--arcane-rgb) / 0.55);
   background: rgba(140, 110, 224, 0.06);
 }
 .ed-spell b { flex: 1; min-width: 0; font-weight: 600; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ed-spell em { padding: 1px 7px; border-radius: 999px; background: rgba(143, 209, 148, 0.12); font-style: normal; font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: #a9dcae; }
+.ed-spell em { padding: 1px 7px; border-radius: 999px; background: rgb(var(--success-rgb) / 0.12); font-style: normal; font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: #a9dcae; }
 .ed-spell.is-off { opacity: 0.6; border-left-color: rgb(var(--silver-2-rgb) / 0.3); }
 
 /* умения */
@@ -601,7 +601,7 @@
 .cw-spsel .cw-gsel-text { min-width: 0; }
 .cw-spsel .cw-gsel-text b,
 .cw-spsel .cw-gsel-text i { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cw-spsel-face { background: radial-gradient(circle at 50% 40%, rgba(183, 156, 240, 0.35), rgba(30, 22, 60, 0.9) 75%); }
+.cw-spsel-face { background: radial-gradient(circle at 50% 40%, rgb(var(--arcane-rgb) / 0.35), rgba(30, 22, 60, 0.9) 75%); }
 .cw-spsel-face img { width: 72%; height: 72%; object-fit: contain; }
 .cw-spsel-face svg { width: 20px; height: 20px; color: #d9cbff; }
 .cw-spsel-face b { color: #d9cbff; }
@@ -622,7 +622,7 @@
 .cw-spsel-tools svg { width: 14px; height: 14px; }
 .cw-spsel:has(.cw-spsel-tools) .cw-gsel-text { margin-right: 58px; }
 .cw-spsel-tags { display: flex; gap: 3px; margin-left: auto; }
-.cw-spsel-tags em { padding: 0 6px; border-radius: 999px; background: rgba(183, 156, 240, 0.16); color: #d9cbff; font-style: normal; font-size: 0.66rem; }
+.cw-spsel-tags em { padding: 0 6px; border-radius: 999px; background: rgb(var(--arcane-rgb) / 0.16); color: #d9cbff; font-style: normal; font-size: 0.66rem; }
 .cw-spsel-pop .cw-gsel-list { max-height: 360px; }
 
 
@@ -647,7 +647,7 @@
 .ed-value.is-manual .ed-value-name code { color: var(--gold-4); }
 .ed-value.is-manual .ed-value-auto { text-decoration: line-through; }
 .ed-value .ed-input { height: 28px; padding: 2px 8px; font-size: 0.8rem; }
-.ed-input.is-bad { border-color: #e07070; }
+.ed-input.is-bad { border-color: var(--danger); }
 @media (max-width: 560px) {
   .ed-value { grid-template-columns: minmax(0, 1fr) auto; }
   .ed-value-auto { grid-column: 1; }

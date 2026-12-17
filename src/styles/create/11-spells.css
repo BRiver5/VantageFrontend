@@ -44,7 +44,7 @@
 }
 button.cw-sp-main { cursor: pointer; }
 button.cw-sp-main:disabled { cursor: not-allowed; }
-.cw-sp:not(.is-locked):not(.is-fixed):hover { box-shadow: inset 0 0 0 1px rgba(183, 156, 240, 0.6); }
+.cw-sp:not(.is-locked):not(.is-fixed):hover { box-shadow: inset 0 0 0 1px rgb(var(--arcane-rgb) / 0.6); }
 .cw-sp-circle {
   flex-shrink: 0;
   display: grid;
@@ -60,7 +60,7 @@ button.cw-sp-main:disabled { cursor: not-allowed; }
 }
 .cw-sp-school { flex-shrink: 0; display: grid; place-items: center; width: 26px; height: 26px; }
 .cw-sp-school img { width: 26px; height: 26px; object-fit: contain; }
-.cw-sp-school svg { width: 18px; height: 18px; color: #b79cf0; }
+.cw-sp-school svg { width: 18px; height: 18px; color: var(--arcane); }
 .cw-sp-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cw-sp-body b { font-weight: 600; font-size: 0.92rem; color: var(--parchment); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cw-sp-body i { font-style: normal; font-size: 0.74rem; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -71,7 +71,7 @@ button.cw-sp-main:disabled { cursor: not-allowed; }
   width: 18px;
   height: 18px;
   border-radius: 3px;
-  background: rgba(183, 156, 240, 0.16);
+  background: rgb(var(--arcane-rgb) / 0.16);
   font-style: normal;
   font-size: 0.66rem;
   font-weight: 700;
@@ -89,7 +89,7 @@ button.cw-sp-main:disabled { cursor: not-allowed; }
 }
 .cw-sp-more:hover { color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.08); }
 .cw-sp-more svg { width: 15px; height: 15px; }
-.cw-sp-hero { width: 70%; height: auto; margin: auto; filter: drop-shadow(0 0 18px rgba(183, 156, 240, 0.35)); }
+.cw-sp-hero { width: 70%; height: auto; margin: auto; filter: drop-shadow(0 0 18px rgb(var(--arcane-rgb) / 0.35)); }
 
 /* ---------- Магия на итоге: круги, ячейки, сотворение ---------- */
 
@@ -126,15 +126,15 @@ button.cw-sp-main:disabled { cursor: not-allowed; }
   height: calc(16px * var(--hex-aspect));
   clip-path: var(--hex-point);
   background: radial-gradient(circle at 40% 35%, #f1ebff, #8c6ee0 60%, #4a3592);
-  filter: drop-shadow(0 0 6px rgba(183, 156, 240, 0.6));
+  filter: drop-shadow(0 0 6px rgb(var(--arcane-rgb) / 0.6));
   cursor: pointer;
   transition: transform 0.15s ease, filter 0.15s ease, background 0.2s ease;
 }
 .cw-gem:hover { transform: scale(1.15); }
 .cw-gem.is-spent {
-  background: linear-gradient(180deg, rgba(183, 156, 240, 0.25), rgba(40, 30, 70, 0.6));
+  background: linear-gradient(180deg, rgb(var(--arcane-rgb) / 0.25), rgba(40, 30, 70, 0.6));
   filter: none;
-  box-shadow: inset 0 0 0 1px rgba(183, 156, 240, 0.4);
+  box-shadow: inset 0 0 0 1px rgb(var(--arcane-rgb) / 0.4);
 }
 .cw-circle-spells { display: flex; flex-wrap: wrap; gap: 6px; }
 .cw-cast {
@@ -144,7 +144,7 @@ button.cw-sp-main:disabled { cursor: not-allowed; }
   padding: 4px 14px 4px 10px;
   clip-path: var(--hex-chip);
   --hex-in: linear-gradient(180deg, rgba(140, 110, 224, 0.35), rgba(50, 36, 96, 0.75));
-  --hex-edge: rgba(183, 156, 240, 0.5);
+  --hex-edge: rgb(var(--arcane-rgb) / 0.5);
   background: var(--hex-edge);
   color: #f1ebff;
   font: inherit;

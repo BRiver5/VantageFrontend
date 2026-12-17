@@ -14,7 +14,7 @@
   background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.92), rgb(var(--bg-1-rgb) / 0.92));
 }
 .cmp-card.is-hurt { --hp: #e3b341; }
-.cmp-card.is-down { --hp: var(--danger); border-color: rgb(224 112 112 / 0.4); }
+.cmp-card.is-down { --hp: var(--danger); border-color: rgb(var(--danger-rgb) / 0.4); }
 
 .cmp-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .cmp-pic { flex: none; width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgb(var(--gold-2-rgb) / 0.45); object-fit: cover; background: var(--bg-3); }

@@ -57,7 +57,7 @@
 .cw-stat i { font-style: normal; font-size: 0.64rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-dim); }
 .cw-stat--ac { --hex-edge: var(--gold-2); --hex-stroke: 1.5px; }
 .cw-stat--ac b { color: var(--gold-4); font-size: 1.45rem; }
-.cw-stat--hp svg { color: #e07070; }
+.cw-stat--hp svg { color: var(--danger); }
 .cw-stat--hp b { font-size: 1.45rem; }
 .cw-stat--roll { cursor: pointer; transition: box-shadow 0.15s ease, translate 0.15s ease; }
 .cw-stat--roll:hover:not(:disabled) { --hex-edge: rgb(var(--gold-3-rgb) / 0.8); translate: 0 -1px; }
@@ -137,7 +137,7 @@
   box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.4);
 }
 .cw-atk-icon svg { width: 16px; height: 16px; color: var(--gold-3); }
-.cw-atk--spell .cw-atk-icon svg { color: #b79cf0; }
+.cw-atk--spell .cw-atk-icon svg { color: var(--arcane); }
 .cw-atk-name { display: flex; flex-direction: column; min-width: 0; }
 .cw-atk-name b { font-weight: 600; color: var(--parchment); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cw-atk-name i { font-style: normal; font-size: 0.74rem; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -167,7 +167,7 @@
 .cw-atk-btn--hit i { color: rgb(var(--bg-0-rgb) / 0.7); }
 .cw-atk-btn--dmg {
   --hex-in: linear-gradient(180deg, rgba(160, 60, 52, 0.55), rgba(70, 24, 22, 0.85));
-  --hex-edge: rgba(224, 112, 112, 0.5);
+  --hex-edge: rgb(var(--danger-rgb) / 0.5);
   color: #f3d2cd;
 }
 .cw-atk-btn--dmg i { color: rgba(243, 210, 205, 0.7); }
@@ -255,13 +255,13 @@
   padding: 6px;
   border-radius: 3px;
   background: rgba(120, 90, 210, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(183, 156, 240, 0.35);
+  box-shadow: inset 0 0 0 1px rgb(var(--arcane-rgb) / 0.35);
 }
 .cw-magic-stats b { font-family: var(--font-display); font-size: 1.3rem; color: #d9cbff; }
 .cw-magic-stats i { font-style: normal; font-size: 0.66rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); }
 .cw-slots { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 10px; }
 .cw-slot { display: inline-flex; align-items: center; gap: 4px; }
-.cw-slot i { font-style: normal; font-family: var(--font-display); font-size: 0.85rem; color: #b79cf0; margin-right: 2px; }
+.cw-slot i { font-style: normal; font-family: var(--font-display); font-size: 0.85rem; color: var(--arcane); margin-right: 2px; }
 .cw-slot-gem {
   width: 11px;
   height: calc(11px * var(--hex-aspect));
@@ -278,7 +278,7 @@
   background: rgba(120, 90, 210, 0.1);
   font-size: 0.82rem;
 }
-.cw-spell-chip i { font-style: normal; font-size: 0.72rem; color: #b79cf0; }
+.cw-spell-chip i { font-style: normal; font-size: 0.72rem; color: var(--arcane); }
 
 /* умения — компактный список с цветной меткой источника */
 .cw-feat-list {
@@ -377,9 +377,9 @@ body:has(.cw-foot) .cw-rolllog { bottom: 92px; }
   color: var(--gold-3);
 }
 .cw-rolllog-last.is-crit { background: radial-gradient(ellipse at 100% 50%, rgba(95, 174, 100, 0.28), transparent 65%); }
-.cw-rolllog-last.is-crit strong { color: #8fd194; text-shadow: 0 0 12px rgba(95, 174, 100, 0.6); }
+.cw-rolllog-last.is-crit strong { color: var(--success); text-shadow: 0 0 12px rgba(95, 174, 100, 0.6); }
 .cw-rolllog-last.is-fumble { background: radial-gradient(ellipse at 100% 50%, rgba(200, 90, 80, 0.26), transparent 65%); }
-.cw-rolllog-last.is-fumble strong { color: #ee8d82; }
+.cw-rolllog-last.is-fumble strong { color: var(--danger-soft); }
 @keyframes cw-rolllog-in { from { opacity: 0; transform: translateX(16px); } }
 .cw-rolllog-list {
   list-style: none;
@@ -399,8 +399,8 @@ body:has(.cw-foot) .cw-rolllog { bottom: 92px; }
 }
 .cw-rolllog-list li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cw-rolllog-list li b { font-family: var(--font-display); color: var(--text); }
-.cw-rolllog-list li.is-crit b { color: #8fd194; }
-.cw-rolllog-list li.is-fumble b { color: #ee8d82; }
+.cw-rolllog-list li.is-crit b { color: var(--success); }
+.cw-rolllog-list li.is-fumble b { color: var(--danger-soft); }
 
 /* умения — пункты кнопками, описание всплывает рядом */
 .cw-feat-line > button {

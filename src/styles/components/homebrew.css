@@ -103,7 +103,7 @@
 .hb-search-clear:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .hb-search-clear svg { width: 15px; height: 15px; }
 
-.hb-error { border-color: rgb(224 112 112 / 0.4); }
+.hb-error { border-color: rgb(var(--danger-rgb) / 0.4); }
 .hb-error svg { color: var(--danger); }
 .hb-guest .it-btn { margin-top: var(--space-2); }
 
@@ -149,7 +149,7 @@
   background: radial-gradient(circle at 50% 40%, rgb(var(--gold-2-rgb) / 0.18), rgb(var(--bg-0-rgb) / 0.9) 75%);
   color: var(--gold-2);
 }
-.hb-card.is-spell .hb-card-art { color: var(--arcane); background: radial-gradient(circle at 50% 40%, rgb(183 156 240 / 0.16), rgb(var(--bg-0-rgb) / 0.9) 75%); }
+.hb-card.is-spell .hb-card-art { color: var(--arcane); background: radial-gradient(circle at 50% 40%, rgb(var(--arcane-rgb) / 0.16), rgb(var(--bg-0-rgb) / 0.9) 75%); }
 .hb-card-art img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .hb-card-art svg { width: 36px; height: 36px; stroke-width: 1.2; }
 
@@ -356,7 +356,7 @@
 .hb-image-btn img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .hb-image-btn svg { width: 30px; height: 30px; stroke-width: 1.4; }
 .it-icon-btn.hb-image-clear { position: absolute; top: 4px; right: 4px; background: rgb(var(--bg-0-rgb) / 0.8); }
-.hb-image-clear:hover { color: var(--danger-soft); border-color: rgb(224 112 112 / 0.5); }
+.hb-image-clear:hover { color: var(--danger-soft); border-color: rgb(var(--danger-rgb) / 0.5); }
 .hb-image-err { color: var(--danger-soft); font-size: 0.75rem; text-align: center; line-height: 1.25; }
 
 .hb-actions {
@@ -463,7 +463,7 @@
 }
 .fav-note a { color: var(--gold-3); text-decoration: underline; text-underline-offset: 2px; }
 .fav-note a:hover { color: var(--gold-4); }
-.fav-note.is-error { border-color: rgb(224 112 112 / 0.45); background: rgb(224 112 112 / 0.1); color: var(--danger-soft); }
+.fav-note.is-error { border-color: rgb(var(--danger-rgb) / 0.45); background: rgb(var(--danger-rgb) / 0.1); color: var(--danger-soft); }
 
 /* шапка: заголовок, счёт, поиск справа — без орнамента */
 .fav-page { max-width: 1120px; }

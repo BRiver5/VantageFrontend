@@ -108,7 +108,7 @@ a.rm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px r
 .rm-role svg,
 .rm-status svg { width: 12px; height: 12px; }
 .rm-role.is-dm { color: var(--gold-4); box-shadow: inset 0 0 0 1px var(--gold-2); background: rgb(var(--gold-2-rgb) / 0.12); }
-.rm-status.is-active { color: #a9dcae; box-shadow: inset 0 0 0 1px rgba(143, 209, 148, 0.5); background: rgba(143, 209, 148, 0.1); }
+.rm-status.is-active { color: #a9dcae; box-shadow: inset 0 0 0 1px rgb(var(--success-rgb) / 0.5); background: rgb(var(--success-rgb) / 0.1); }
 .rm-status.is-paused { color: #f0c478; box-shadow: inset 0 0 0 1px rgba(240, 196, 120, 0.5); }
 .rm-status.is-closed { color: var(--text-dim); }
 .rm-status.is-wait { color: var(--gold-3); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.5); }
@@ -224,9 +224,9 @@ a.rm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px r
 
 .rm-link { display: inline-flex; align-items: center; gap: 5px; font-size: 0.74rem; color: var(--text-dim); white-space: nowrap; }
 .rm-link svg { width: 13px; height: 13px; }
-.rm-link.is-ok { color: #8fd194; }
+.rm-link.is-ok { color: var(--success); }
 .rm-link.is-wait { color: var(--gold-3); }
-.rm-link.is-bad { color: #ee8d82; }
+.rm-link.is-bad { color: var(--danger-soft); }
 
 /* ---------- экран комнаты ---------- */
 
@@ -254,7 +254,7 @@ a.rm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px r
   text-transform: uppercase;
 }
 .rm-panel-title svg { width: 16px; height: 16px; }
-.rm-panel-title.is-danger { color: #ee8d82; margin-top: 8px; }
+.rm-panel-title.is-danger { color: var(--danger-soft); margin-top: 8px; }
 
 .rm-members { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .rm-member {
@@ -279,10 +279,10 @@ a.rm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px r
 .rm-hero-stats > span { display: inline-flex; align-items: center; gap: 3px; }
 .rm-hero-stats svg { width: 13px; height: 13px; color: var(--gold-3); }
 .rm-hp.is-low svg,
-.rm-hp.is-down svg { color: #ee8d82; }
+.rm-hp.is-down svg { color: var(--danger-soft); }
 .rm-hp.is-mid svg { color: #f0c478; }
-.rm-hp.is-ok svg { color: #8fd194; }
-.rm-hp em { color: #8fd194; font-size: 0.74rem; font-style: normal; }
+.rm-hp.is-ok svg { color: var(--success); }
+.rm-hp em { color: var(--success); font-size: 0.74rem; font-style: normal; }
 .rm-hero-effects { flex-basis: 100%; color: var(--gold-3); font-size: 0.76rem; }
 
 .rm-requests {
@@ -325,7 +325,7 @@ a.rm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px r
 .rm-status-btn.is-on { background: rgb(var(--gold-2-rgb) / 0.16); box-shadow: inset 0 0 0 1.5px var(--gold-3); }
 .rm-status-btn.is-on b { color: var(--gold-4); }
 
-.rm-danger { align-self: flex-start; color: #ee8d82; }
+.rm-danger { align-self: flex-start; color: var(--danger-soft); }
 
 .rm-notice-page {
   display: flex;
@@ -401,7 +401,7 @@ a.rm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px r
 .rm-log-text b { color: var(--parchment); }
 .rm-log-row time { color: var(--text-dim); font-size: 0.74rem; white-space: nowrap; }
 .rm-log-row.is-crit .rm-log-text { color: #f0c14a; }
-.rm-log-row.is-fumble .rm-log-text { color: #ee8d82; }
+.rm-log-row.is-fumble .rm-log-text { color: var(--danger-soft); }
 
 /* ---------- вкладки комнаты и герои для мастера ---------- */
 

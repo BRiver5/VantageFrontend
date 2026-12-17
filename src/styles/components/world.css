@@ -159,7 +159,7 @@
 .hb-page .wd-event-link select { width: auto; max-width: 280px; padding: 3px 8px; font-size: 0.84rem; }
 .wd-del { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-muted); cursor: pointer; }
 .wd-del svg { width: 16px; height: 16px; }
-.wd-del:hover { color: var(--danger-soft); background: rgb(224 112 112 / 0.1); }
+.wd-del:hover { color: var(--danger-soft); background: rgb(var(--danger-rgb) / 0.1); }
 
 @media (max-width: 1100px) {
   .wd-article-grid { grid-template-columns: minmax(0, 1fr); }

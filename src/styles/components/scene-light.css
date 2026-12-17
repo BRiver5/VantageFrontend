@@ -47,7 +47,7 @@
 }
 .mp-scenelight-pop button:disabled { opacity: 0.45; cursor: default; }
 .mp-scenelight-pop select { padding: 2px 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 12px; }
-.mp-scenelight-pop .mp-scenelight-reset { align-self: flex-start; background: rgb(224 112 112 / 0.14); color: var(--danger-soft); }
+.mp-scenelight-pop .mp-scenelight-reset { align-self: flex-start; background: rgb(var(--danger-rgb) / 0.14); color: var(--danger-soft); }
 
 .me-light-adv { display: grid; gap: 8px; margin-top: 4px; }
 .me-light-adv > summary { cursor: pointer; color: var(--gold-3); font-size: 12.5px; }

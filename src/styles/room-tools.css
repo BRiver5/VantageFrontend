@@ -125,7 +125,7 @@ button.ck-mark:hover .ck-cap, .ck-mark.is-open .ck-cap { opacity: 1; }
 .tb-shared h3 { margin: 0; color: var(--ink, #2c1b0b); font-family: var(--font-display); font-size: max(14px, calc(var(--t) * 17)); }
 .tb-shared i { color: var(--ink-soft, #7a5a33); font-size: 0.82em; }
 .tb-shared p { margin: 4px 0 0; color: var(--ink, #2c1b0b); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
-.tb-mapcorner-seal { position: absolute; top: 14%; left: 22%; z-index: 2; display: grid; place-items: center; width: calc(var(--t) * 30); height: calc(var(--t) * 30); min-width: 22px; min-height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #c8493c, #6d1a10); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(255, 200, 170, 0.25); color: #ffe9d6; font-size: max(11px, calc(var(--t) * 13)); font-style: normal; font-weight: 800; transform: rotate(17deg); animation: ck-in 0.5s cubic-bezier(0.2, 1.15, 0.35, 1); }
+.tb-mapcorner-seal { position: absolute; top: 14%; left: 22%; z-index: 2; display: grid; place-items: center; width: calc(var(--t) * 30); height: calc(var(--t) * 30); min-width: 22px; min-height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--seal), #6d1a10); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(255, 200, 170, 0.25); color: #ffe9d6; font-size: max(11px, calc(var(--t) * 13)); font-style: normal; font-weight: 800; transform: rotate(17deg); animation: ck-in 0.5s cubic-bezier(0.2, 1.15, 0.35, 1); }
 
 /* ---------- привал ---------- */
 

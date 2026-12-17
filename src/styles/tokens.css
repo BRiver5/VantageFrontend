@@ -75,6 +75,9 @@
   --feat-martial: #d46458;
   --feat-martial-dim: #a84038;
 
+  --feat-caster-rgb: 200 120 220;
+  --feat-martial-rgb: 212 100 88;
+
   /* ---------- 2. Семантика ---------- */
 
   --surface-0: var(--bg-0);        /* фон страницы */
@@ -93,11 +96,25 @@
   --danger-soft: #ee8d82;
   --success: #8fd194;
   --arcane: #b79cf0;               /* магия, заклинания */
+  --alert: #e5484d;                /* тревога: ошибка формы, удаление, предупреждение на карте */
+  --heal: #3fb950;                 /* лечение */
+  --seal: #c8493c;                 /* сургуч: значок с числом, урон */
+
+  --danger-rgb: 224 112 112;
+  --danger-soft-rgb: 238 141 130;
+  --success-rgb: 143 209 148;
+  --arcane-rgb: 183 156 240;
+  --alert-rgb: 229 72 77;
+  --heal-rgb: 63 185 80;
+  --seal-rgb: 200 73 60;
 
   /* стороны на поле боя (цвета диспозиции) */
   --side-party: #d9a441;
   --side-enemy: #c8493c;
   --side-neutral: #9aa3ad;
+
+  --side-party-rgb: 217 164 65;
+  --side-enemy-rgb: 200 73 60;
 
   /* отношение к наводящему: подсветка жетонов под фигурой */
   --rel-enemy: #e5484d;

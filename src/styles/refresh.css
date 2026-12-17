@@ -172,7 +172,7 @@ a.home-tile:focus-visible .home-tile-ico { color: var(--gold-3); }
 .spell-material-cost { font-size: 0.92rem; }
 .spell-material-flag {
   padding: 2px 8px;
-  border: 1px solid rgb(224 112 112 / 0.5);
+  border: 1px solid rgb(var(--danger-rgb) / 0.5);
   color: var(--danger-soft);
   font-size: 0.74rem;
   font-weight: 600;
@@ -180,7 +180,7 @@ a.home-tile:focus-visible .home-tile-ico { color: var(--gold-3); }
   text-transform: uppercase;
 }
 .spell-material-sub { font-size: 0.8rem; color: var(--text-dim); }
-.spell-material.is-consumed { border-color: rgb(224 112 112 / 0.28); }
+.spell-material.is-consumed { border-color: rgb(var(--danger-rgb) / 0.28); }
 
 /* эффект */
 .spell-effect { display: flex; flex-direction: column; gap: 10px; margin: 0; }

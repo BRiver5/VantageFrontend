@@ -222,7 +222,7 @@ export function creatureCardOf(c: Creature, bookMap: BookMap, framedArt?: boolea
   return (
     <article
       className="card card--portrait card--race card--creature"
-      style={tier ? ({ '--danger': tier.color } as CSSProperties) : undefined}
+      style={tier ? ({ '--threat': tier.color } as CSSProperties) : undefined}
     >
       <div className="class-card-visual">
         <span className="creature-aura" aria-hidden="true" />

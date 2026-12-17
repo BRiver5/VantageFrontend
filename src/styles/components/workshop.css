@@ -8,7 +8,7 @@
 /* оттенок вида записи: знак, рамка, свет */
 :is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card.is-homebrew, .hb-view, .hb-edit) { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
 :is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card, .hb-view, .hb-edit).is-creature { --kind: #e0806e; --kind-rgb: 224 128 110; }
-:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card, .hb-view, .hb-edit).is-spell { --kind: #b79cf0; --kind-rgb: 183 156 240; }
+:is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card, .hb-view, .hb-edit).is-spell { --kind: var(--arcane); --kind-rgb: 183 156 240; }
 :is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card, .hb-view, .hb-edit).is-item { --kind: var(--gold-3); --kind-rgb: var(--gold-3-rgb); }
 :is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card, .hb-view, .hb-edit):is(.is-race, .is-background) { --kind: #7fc4c9; --kind-rgb: 127 196 201; }
 :is(.ws-slot, .hb-post, .hb-tile, .att, .wb-row, .poster, .kb-card, .hb-view, .hb-edit):is(.is-subclass, .is-feat) { --kind: #7fa6e8; --kind-rgb: 127 166 232; }
@@ -510,7 +510,7 @@
 .hb-save { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.82rem; }
 .hb-save svg { width: 14px; height: 14px; }
 .hb-save.is-saved { color: var(--success); }
-.hb-save.is-error { padding: 4px 10px; border: 1px solid rgb(224 112 112 / 0.5); border-radius: var(--radius-pill); background: none; color: var(--danger-soft); font: inherit; font-size: 0.82rem; cursor: pointer; }
+.hb-save.is-error { padding: 4px 10px; border: 1px solid rgb(var(--danger-rgb) / 0.5); border-radius: var(--radius-pill); background: none; color: var(--danger-soft); font: inherit; font-size: 0.82rem; cursor: pointer; }
 .hb-preview-toggle { display: none; }
 
 .hb-edit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: var(--space-5); align-items: start; }

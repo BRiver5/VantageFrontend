@@ -144,14 +144,14 @@
 .class-article--martial .ca-ref.ca-subfeat { color: var(--feat-martial); }
 .class-article--caster .ca-subfeat.ca-link:hover {
   color: #ddb0ec;
-  background: rgba(200, 120, 220, 0.1);
-  box-shadow: 0 0 7px 0 rgba(200, 120, 220, 0.2);
+  background: rgb(var(--feat-caster-rgb) / 0.1);
+  box-shadow: 0 0 7px 0 rgb(var(--feat-caster-rgb) / 0.2);
   text-shadow: 0 0 8px rgba(220, 176, 236, 0.35);
 }
 .class-article--martial .ca-subfeat.ca-link:hover {
   color: #e88880;
-  background: rgba(212, 100, 88, 0.1);
-  box-shadow: 0 0 7px 0 rgba(212, 100, 88, 0.2);
+  background: rgb(var(--feat-martial-rgb) / 0.1);
+  box-shadow: 0 0 7px 0 rgb(var(--feat-martial-rgb) / 0.2);
   text-shadow: 0 0 8px rgba(232, 136, 128, 0.35);
 }
 

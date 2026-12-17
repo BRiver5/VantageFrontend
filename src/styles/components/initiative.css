@@ -92,7 +92,7 @@
 .it-btn.is-main svg { color: var(--bg-0); }
 .it-btn.is-main:hover:not(:disabled) { --hex-edge: var(--gold-4); color: var(--bg-0); filter: drop-shadow(0 0 12px rgb(var(--gold-3-rgb) / 0.45)); }
 .it-btn.is-danger svg { color: var(--danger); }
-.it-btn.is-danger:hover:not(:disabled) { --hex-edge: rgb(224 112 112 / 0.75); color: var(--danger-soft); }
+.it-btn.is-danger:hover:not(:disabled) { --hex-edge: rgb(var(--danger-rgb) / 0.75); color: var(--danger-soft); }
 .it-btn:focus-visible { outline: none; filter: drop-shadow(0 0 6px rgb(var(--gold-3-rgb) / 0.8)); }
 
 /* маленькие кнопки-значки: плоский шестигранник */
@@ -120,8 +120,8 @@
 .it-icon-btn::after { inset: 1px; z-index: -1; background: var(--hex-in), var(--bg-1); }
 .it-icon-btn svg { width: 15px; height: 15px; }
 .it-icon-btn:hover { --hex-edge: rgb(var(--gold-3-rgb) / 0.6); color: var(--gold-4); }
-.it-icon-btn.is-dmg:hover { --hex-edge: var(--danger); --hex-in: linear-gradient(180deg, rgb(200 73 60 / 0.55), rgb(120 40 34 / 0.6)); color: #fff; }
-.it-icon-btn.is-heal:hover { --hex-edge: var(--success); --hex-in: linear-gradient(180deg, rgb(63 185 80 / 0.45), rgb(30 90 40 / 0.6)); color: #fff; }
+.it-icon-btn.is-dmg:hover { --hex-edge: var(--danger); --hex-in: linear-gradient(180deg, rgb(var(--seal-rgb) / 0.55), rgb(120 40 34 / 0.6)); color: #fff; }
+.it-icon-btn.is-heal:hover { --hex-edge: var(--success); --hex-in: linear-gradient(180deg, rgb(var(--heal-rgb) / 0.45), rgb(30 90 40 / 0.6)); color: #fff; }
 .it-icon-btn.is-temp:hover { --hex-edge: #6f9be0; --hex-in: linear-gradient(180deg, rgb(90 140 220 / 0.45), rgb(40 70 120 / 0.6)); color: #fff; }
 .it-icon-btn:focus-visible { outline: none; filter: drop-shadow(0 0 5px rgb(var(--gold-3-rgb) / 0.8)); }
 
@@ -244,7 +244,7 @@
   margin: 0;
   padding: 6px 12px;
   border-left: 2px solid var(--success);
-  background: linear-gradient(90deg, rgb(63 185 80 / 0.16), transparent);
+  background: linear-gradient(90deg, rgb(var(--heal-rgb) / 0.16), transparent);
   color: var(--success);
   font-size: 0.88rem;
 }
@@ -494,7 +494,7 @@
 .it-conc-check b { color: var(--gold-3); }
 .it-conc-check button { padding: 1px 8px; border: 1px solid rgb(var(--gold-2-rgb) / 0.45); background: rgb(var(--bg-0-rgb) / 0.5); color: var(--gold-3); font: 600 0.75rem var(--font-body); cursor: pointer; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 .it-conc-check button:hover { background: rgb(var(--gold-2-rgb) / 0.2); }
-.it-conc-check button.is-lost { border-color: rgb(224 112 112 / 0.5); color: var(--danger); }
+.it-conc-check button.is-lost { border-color: rgb(var(--danger-rgb) / 0.5); color: var(--danger); }
 .it-link { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; color: var(--text-muted); }
 .it-link:hover, .it-link:focus-visible { outline: none; color: var(--gold-4); }
 .it-link svg { width: 13px; height: 13px; }
@@ -564,7 +564,7 @@
 .it-page .it-hp-input { width: 58px; margin-right: 4px; text-align: center; }
 
 .it-remove { --hex-edge: transparent; }
-.it-remove:hover { --hex-edge: rgb(224 112 112 / 0.6); color: var(--danger-soft); }
+.it-remove:hover { --hex-edge: rgb(var(--danger-rgb) / 0.6); color: var(--danger-soft); }
 
 /* кнопка «Следующий ход» всегда под рукой при длинной очереди */
 .it-bar { position: sticky; top: var(--space-2); z-index: var(--z-hud); }

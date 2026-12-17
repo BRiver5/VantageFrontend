@@ -201,7 +201,7 @@
   cursor: pointer;
 }
 .cw-hero-clear svg { width: 16px; height: 16px; }
-.cw-hero-clear:hover { color: #e07070; }
+.cw-hero-clear:hover { color: var(--danger); }
 .cw-hero-plate {
   position: relative;
   z-index: 3;

@@ -60,7 +60,7 @@
   font-weight: 600;
 }
 .auth-submit:disabled { opacity: 0.6; cursor: wait; }
-.auth-error { color: #e07070; font-size: 0.9rem; }
+.auth-error { color: var(--danger); font-size: 0.9rem; }
 .auth-switch {
   margin-top: 18px;
   font-size: 0.9rem;
@@ -413,7 +413,7 @@
 .lobby-hero-del svg { width: 15px; height: 15px; }
 .lobby-hero:hover .lobby-hero-del,
 .lobby-hero-del:focus-visible { opacity: 1; }
-.lobby-hero-del:hover { color: #e07070; }
+.lobby-hero-del:hover { color: var(--danger); }
 
 /* ---------- Нижняя панель: большая кнопка между линиями ---------- */
 

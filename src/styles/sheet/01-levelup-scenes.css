@@ -161,10 +161,10 @@
   animation: celebrate-chip-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .celebrate-chip svg { width: 15px; height: 15px; color: var(--gold-4); }
-.celebrate-chip--hp svg { color: #e07070; }
+.celebrate-chip--hp svg { color: var(--danger); }
 .celebrate-chip--slot svg,
 .celebrate-chip--spell svg,
-.celebrate-chip--cantrip svg { color: #b79cf0; }
+.celebrate-chip--cantrip svg { color: var(--arcane); }
 .celebrate-chip--ability svg { color: #85c98f; }
 /* жетон вылетает из центра экрана, где только что была сцена */
 @keyframes celebrate-chip-in {

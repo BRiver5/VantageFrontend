@@ -150,7 +150,7 @@
 .cw-path-legend svg { width: 15px; height: 15px; }
 .cw-path-mark--sub { color: #9fb6e0; }
 .cw-path-mark--asi { color: var(--gold-3); }
-.cw-path-mark--spell { color: #b79cf0; }
+.cw-path-mark--spell { color: var(--arcane); }
 .cw-path-mark--pb { color: #85c98f; }
 
 .cw-path-legend {
