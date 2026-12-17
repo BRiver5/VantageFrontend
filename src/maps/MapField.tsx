@@ -8,16 +8,15 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { parsePortrait } from '../characters/portrait'
-import { useRoom, useRoomEvents } from '../rooms/RoomProvider'
+import { useRoom } from '../rooms/RoomProvider'
 import { creatureArt } from '../rooms/table/parts'
 import { SceneLight } from './SceneLight'
-import { activateMap, doorAction, editMap, fireTrigger, interactObject, movePreview, myUnits, patchMap, pickUp, type MyUnit } from './api'
-import { getAttribution, sfxFor, type AssetCredit } from './assets'
-import type { BattleMap, MapObject } from './types'
+import { activateMap, doorAction, movePreview, pickUp } from './api'
+import type { MapObject } from './types'
 import { MapUnits } from './MapUnits'
-import { angleTo, areaCells, areaPolygon, cellCenter, cellOf, dist, pathPoints, pxPerFt } from './geometry'
+import { cellCenter, cellOf, dist, pxPerFt, angleTo } from './geometry'
 import { MapCanvas, type MapCanvasHandle } from './MapCanvas'
-import { parsePing, pingColor, pingKindFor, userColor, type PingKind } from './pings'
+import { pingColor, pingKindFor, userColor, type PingKind } from './pings'
 import { PAUSE_HINT, isPausedStatus } from '../rooms/pause'
 import { RulerHud } from './ruler/RulerHud'
 import { useRuler } from './ruler/useRuler'
@@ -25,33 +24,25 @@ import { tokenAt as hitToken } from './render/hit'
 import { TokenHud } from './hud/TokenHud'
 import { useMapHud } from './hud/useMapHud'
 import { onTokenFocus } from './focus'
-import { maskTokenLabels, tokenHealth, turnTokenId } from './partyOverlays'
+import { tokenHealth, turnTokenId } from './partyOverlays'
 import { isAnimated, tokenLooks } from './tokenLooks'
 import { useAttackFx } from './useAttackFx'
-import type { AimInfo, AimRequest, MapToken, MapVfx, Pt, SpellTargeting } from './types'
+import type { AimInfo, AimRequest, MapToken, Pt } from './types'
 import { useFieldLayers } from './layers/useFieldLayers'
 import { DrawBar } from './drawings/DrawBar'
 import { MapSoundsPlayer } from './sounds/MapSoundsPlayer'
 import { NotePopup } from './notes/NotePopup'
 import { mapOnLevel, tokenLevel, viewLevel } from './levels'
 import { LevelSwitcher } from './LevelSwitcher'
-import { clockOf, useCalendar } from '../rooms/gm/useCalendar'
-import { mapAtTime } from '../scene/sun'
-import { RadialMenu } from './radial/RadialMenu'
-import { useHoldPreview } from './radial/useHoldPreview'
-import { MapPin } from 'lucide-react'
-import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { DmRadial } from './radial/DmRadial'
+import { useDayWeather } from './radial/useDayWeather'
+import { aimOverlayOf, aimShape, type AimShape, type AimSpec } from './aimShape'
+import { errText } from './errText'
+import { Credits, DmMapTools, Joystick, ObjectMenu } from './FieldParts'
+import { useMapFeed } from './useMapFeed'
+import { useMyUnits } from './useMyUnits'
 
-/** Что сейчас наводится */
-export interface AimSpec {
-  targeting: SpellTargeting
-  /** жетон заклинателя */
-  casterCombatantId: string
-  color: string
-  spell: string
-}
-
-const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не получилось')
+export type { AimSpec } from './aimShape'
 
 export function MapField({
   targeting,
@@ -83,7 +74,6 @@ export function MapField({
   const [reach, setReach] = useState<Map<string, number> | null>(null)
   const [hover, setHover] = useState<Pt | null>(null)
   const [drags, setDrags] = useState<Record<string, Pt>>({})
-  const [ghosts, setGhosts] = useState<Record<string, { polygon: Pt[]; color: string; at: number }>>({})
   const [aimPt, setAimPt] = useState<Pt | null>(null)
   const [locked, setLocked] = useState(false)
   const [note, setNote] = useState<string | null>(null)
@@ -106,19 +96,7 @@ export function MapField({
     setReach(null)
   }, [frozen])
 
-  // мои существа по серверу: герой и призванные; обновляем после событий карты и боя
-  const [units, setUnits] = useState<MyUnit[]>([])
-  const [unitsTick, setUnitsTick] = useState(0)
-  const [messages, setMessages] = useState<{ id: number; text: string }[]>([])
-  const [fired, setFired] = useState<{ id: number; text: string }[]>([])
-  const mapId = fullMap?.id
-  useDelayedEffect(150, [roomId, mapId, isDm, unitsTick, combat?.revision], () => {
-    if (!mapId || isDm) return
-    myUnits(roomId).then(
-      (r) => setUnits(r.map_id === mapId ? r.units : []),
-      () => setUnits([]),
-    )
-  })
+  const { units, setUnitsTick, myTokens } = useMyUnits({ roomId, fullMap, isDm, combat, meUser, mine })
 
   // Сервер ставит жетоны участникам боя только при «На стол». Начали бой или
   // добавили врагов после этого — мастер повторяет activate: недостающие жетоны
@@ -134,14 +112,6 @@ export function MapField({
     relinked.current = key
     void activateMap(roomId, fullMap.id).catch(() => undefined)
   }, [isDm, fullMap, combat, roomId])
-
-  /** мои жетоны: свой герой и призванные, которыми я управляю (на всех этажах) */
-  const myTokens = useMemo(() => {
-    if (!fullMap) return [] as MapToken[]
-    if (units.length) return fullMap.tokens.filter((t) => units.some((u) => u.token_id === t.id))
-    const ruled = new Set((combat?.combatants ?? []).filter((c) => c.controller_id && c.controller_id === meUser).map((c) => c.id))
-    return fullMap.tokens.filter((t) => (mine && t.character_id === mine) || (t.combatant_id && ruled.has(t.combatant_id)))
-  }, [fullMap, combat, meUser, mine, units])
 
   // этажи: мастер выбирает сам (null — все), игрок видит этаж выбранного или своего жетона
   const [dmLevel, setDmLevel] = useState<string | null>(null)
@@ -170,23 +140,8 @@ export function MapField({
   const characters = data?.characters
   const creatures = data?.creatures
   // время суток комнаты: солнце и тени у всех; мастер тянет время в круговом меню (ПКМ)
-  const { cal, setMinute } = useCalendar()
-  const [dayPreview, setDayPreview] = useState<number | null>(null)
+  const day = useDayWeather(map, creatures, isDm)
   const [radial, setRadial] = useState<{ x: number; y: number; p: Pt } | null>(null)
-  const [weatherPreview, setWeatherPreview] = useState<BattleMap['weather'] | null>(null)
-  // предпросмотр погоды держится, пока сервер не прислал такую же
-  useEffect(() => {
-    if (weatherPreview && JSON.stringify(map?.weather ?? null) === JSON.stringify(weatherPreview)) setWeatherPreview(null)
-  }, [map?.weather, weatherPreview])
-  useHoldPreview(dayPreview, setDayPreview, cal, map?.ambient)
-  const shownMap = useMemo(
-    () => {
-      if (!map) return null
-      const timed = mapAtTime(maskTokenLabels(map, creatures ?? [], isDm), clockOf(cal, dayPreview), dayPreview != null)
-      return weatherPreview ? { ...timed, weather: weatherPreview } : timed
-    },
-    [map, creatures, isDm, cal, dayPreview, weatherPreview],
-  )
   const health = useMemo(() => (map ? tokenHealth(map, { characters: characters ?? [], creatures: creatures ?? [], combat: combat ?? null }, isDm) : {}), [map, characters, creatures, combat, isDm])
   const turnToken = map ? turnTokenId(map, combat ?? null) : null
   // состояния на жетонах (невидим, горит, отравлен…) и анимация атак без map.vfx
@@ -221,120 +176,12 @@ export function MapField({
   )
 
   // события карты: шаги, чужое перетаскивание, пинги, эффекты, чужое наведение
-  useRoomEvents((msg) => {
-    if (!map) return
-    const p = msg.payload as Record<string, unknown>
-    if (msg.type === 'map.token_moved') {
-      const path = (p.path as [number, number][] | undefined) ?? []
-      if (path.length > 1) canvas.current?.walk(String(p.token_id), pathPoints(map.grid, path))
-      setDrags((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== p.token_id)))
-      setUnitsTick((n) => n + 1)
-      return
-    }
-    if (msg.type === 'map.updated' || msg.type === 'map.door') {
-      setUnitsTick((n) => n + 1)
-      return
-    }
-    const live = !msg.ts || Date.now() - Date.parse(msg.ts) < 15000
-    if (msg.type === 'map.item') {
-      setUnitsTick((n) => n + 1)
-      if (!live) return
-      const tk = map.tokens.find((t) => t.id === (p.token_id ?? p.to_token_id))
-      const at = p.x != null ? { x: Number(p.x), y: Number(p.y) } : tk ? { x: tk.x, y: tk.y } : null
-      if (at) canvas.current?.effect(p.action === 'dropped' ? 'impact.bludgeoning' : 'buff.arcane', at, map.grid.cell_px * 0.4)
-      if (p.action === 'handed' && p.name) flash(`Передано: ${p.name}`)
-      return
-    }
-    if (msg.type === 'map.message' && live) {
-      const id = msg.seq ?? Date.now()
-      setMessages((l) => [...l.slice(-2), { id, text: String(p.text ?? '') }])
-      setTimeout(() => setMessages((l) => l.filter((x) => x.id !== id)), 7000)
-      return
-    }
-    if (msg.type === 'map.trigger_fired' && live) {
-      const id = msg.seq ?? Date.now()
-      const n = Array.isArray(p.log) ? p.log.length : 0
-      setFired((l) => [...l.slice(-3), { id, text: `⚡ ${String(p.name ?? 'Триггер')}${n ? ` · ${n} шаг.` : ''}` }])
-      setTimeout(() => setFired((l) => l.filter((x) => x.id !== id)), 6000)
-      return
-    }
-    const fromOther = (p.user_id as string | undefined) !== meUser
-    if (msg.type === 'map.drag' && fromOther && p.map_id === map.id) {
-      const id = String(p.token_id)
-      setDrags((d) => ({ ...d, [id]: { x: Number(p.x), y: Number(p.y) } }))
-      setTimeout(() => setDrags((d) => (d[id]?.x === Number(p.x) ? Object.fromEntries(Object.entries(d).filter(([k]) => k !== id)) : d)), 1500)
-      return
-    }
-    if (msg.type === 'map.ping' && fromOther && p.map_id === map.id) {
-      const pg = parsePing(p)
-      if (!pg) return
-      canvas.current?.ping(pg.at, pingColor(pg.kind, pg.color ?? userColor(pg.userId)), pg.kind)
-      if (pg.kind === 'pan') canvas.current?.panTo(pg.at, pg.zoom)
-      return
-    }
-    if (msg.type === 'map.aim' && fromOther && p.map_id === map.id) {
-      const caster = map.tokens.find((t) => t.id === p.token_id)
-      const origin = (p.origin as [number, number] | undefined) ?? (caster ? [caster.x, caster.y] : [0, 0])
-      const ppf = pxPerFt(map.grid)
-      const poly = areaPolygon(String(p.shape ?? 'sphere'), { x: origin[0], y: origin[1] }, Number(p.size_ft ?? 5) * ppf, Number(p.angle_deg ?? 0), Number(p.width_ft ?? 5) * ppf)
-      const uid = String(p.user_id)
-      setGhosts((g) => ({ ...g, [uid]: { polygon: poly, color: '#b48cff', at: Date.now() } }))
-      setTimeout(() => setGhosts((g) => (g[uid] && Date.now() - g[uid].at > 1400 ? Object.fromEntries(Object.entries(g).filter(([k]) => k !== uid)) : g)), 1600)
-      return
-    }
-    if (msg.type === 'map.vfx') {
-      const v = p as unknown as MapVfx
-      // звуки этапов: первый ассет по тегам, если он есть в библиотеке
-      const pr = v.presentation
-      ;[pr?.cast, pr?.area ?? pr?.impact].forEach((st, i) => {
-        if (!st?.sfx_tags?.length) return
-        void sfxFor(st.sfx_tags).then((a) => {
-          if (!a) return
-          setTimeout(() => {
-            const au = new Audio(a.urls.ogg || a.urls.original)
-            au.volume = 0.7
-            void au.play().catch(() => undefined)
-          }, i ? 450 + (st.delay_ms ?? 0) : 0)
-        })
-      })
-      canvas.current?.vfx(v, (cid) => {
-        const t = map.tokens.find((x) => x.combatant_id === cid)
-        return t ? { x: t.x, y: t.y } : null
-      })
-    }
-  })
+  const { ghosts, messages, fired } = useMapFeed({ map, canvas, meUser, setDrags, setUnitsTick, flash })
 
   const caster = aim && map ? map.tokens.find((t) => t.combatant_id === aim.casterCombatantId) ?? null : null
 
   /** из положения мыши — запрос наведения и своя фигура до ответа сервера */
-  const aimFrom = useCallback(
-    (p: Pt): { req: AimRequest; polygon: Pt[]; origin: Pt } | null => {
-      if (!aim || !map || !caster) return null
-      const g = map.grid
-      const ppf = pxPerFt(g)
-      const tg = aim.targeting
-      const from = { x: caster.x, y: caster.y }
-      const angle = Math.round(angleTo(from, p) / (tg.joystick?.step_deg || 1)) * (tg.joystick?.step_deg || 1)
-      const size = (tg.size_ft ?? 5) * ppf
-      const width = (tg.width_ft ?? 5) * ppf
-      if (tg.mode === 'area_from_self') {
-        const r0 = (caster.size * g.cell_px) / 2
-        const edge = tg.shape === 'emanation' || tg.shape === 'sphere' ? from : { x: from.x + Math.cos((angle * Math.PI) / 180) * r0, y: from.y + Math.sin((angle * Math.PI) / 180) * r0 }
-        return { req: { angle_deg: angle }, polygon: areaPolygon(tg.shape ?? 'cone', edge, size, angle, width, r0), origin: edge }
-      }
-      if (tg.mode === 'area_at_point' || tg.mode === 'point') {
-        const range = (tg.range_ft ?? 60) * ppf
-        const d = Math.min(dist(from, p), range)
-        const a = (angleTo(from, p) * Math.PI) / 180
-        const at = { x: from.x + Math.cos(a) * d, y: from.y + Math.sin(a) * d }
-        return { req: { x: Math.round(at.x), y: Math.round(at.y) }, polygon: areaPolygon(tg.shape ?? 'sphere', at, size, angle, width), origin: at }
-      }
-      // луч до первой цели (атака заклинанием, лук)
-      const range = (tg.range_ft ?? 60) * ppf
-      return { req: { angle_deg: angle }, polygon: areaPolygon('line', from, range, angle, g.cell_px * 0.3), origin: from }
-    },
-    [aim, map, caster],
-  )
+  const aimFrom = useCallback((p: Pt): AimShape | null => (aim && map && caster ? aimShape(aim, map, caster, p) : null), [aim, map, caster])
 
   const pushAim = useCallback(
     (p: Pt) => {
@@ -520,17 +367,7 @@ export function MapField({
 
   // наведение: фигура от сервера, а до ответа — своя
   const local = aimPt ? aimFrom(aimPt) : null
-  const serverPoly = aimInfo?.polygon?.map(([x, y]) => ({ x, y }))
-  const aimPoly = aim && (serverPoly?.length || local) ? (serverPoly?.length ? serverPoly : local!.polygon) : null
-  const aimOverlay = aim && aimPoly
-    ? {
-        polygon: aimPoly,
-        color: aim.color,
-        origin: aimInfo?.origin ? { x: aimInfo.origin[0], y: aimInfo.origin[1] } : local?.origin,
-        ok: aimInfo ? aimInfo.in_range : true,
-        cells: aim.targeting.mode === 'area_from_self' || aim.targeting.mode === 'area_at_point' ? areaCells(aimPoly, map.grid, map.grid.area_rule) : undefined,
-      }
-    : null
+  const aimOverlay = aim ? aimOverlayOf(aim, aimInfo, local, map.grid) : null
   const relations = Object.fromEntries((aimInfo?.tokens ?? []).map((t) => [t.token_id, t.relation]))
   const byCombatant = (cid: string) => map.tokens.find((t) => t.combatant_id === cid)?.id
   const tokenChances = Object.fromEntries(Object.entries(chances ?? {}).map(([cid, ch]) => [byCombatant(cid), ch]).filter(([k]) => !!k))
@@ -539,47 +376,10 @@ export function MapField({
 
   return (
     <div ref={fieldRef} data-tour="map-field" className={`mp-field${aim ? ' is-aiming' : ''}${locked ? ' is-locked' : ''}${ruler.active ? ' is-measuring' : ''}`} onPointerLeave={hud.leave} onDragOver={lay.dragOver} onDrop={lay.drop}>
-      {radial && isDm && (
-        <RadialMenu
-          at={radial}
-          minute={dayPreview ?? cal?.minute ?? null}
-          period={dayPreview == null ? cal?.period : undefined}
-          onMinute={setDayPreview}
-          onCommit={(m) =>
-            void setMinute(m).catch(() => {
-              setDayPreview(null)
-              setNote('Не удалось поменять время')
-            })
-          }
-          weather={weatherPreview ?? map.weather}
-          onWeather={(w, commit) => {
-            setWeatherPreview(w)
-            if (!commit) return
-            void patchMap(roomId, map.id, { weather: w, revision: map.revision } as Partial<BattleMap>).then(
-              () => setTimeout(() => setWeatherPreview((p) => (p === w ? null : p)), 3000),
-              () => {
-                setWeatherPreview(null)
-                setNote('Не удалось поменять погоду')
-              },
-            )
-          }}
-          extra={[
-            {
-              id: 'ping',
-              label: 'Отметить здесь',
-              icon: MapPin,
-              run: () => {
-                sendPing(radial.p)
-                setRadial(null)
-              },
-            },
-          ]}
-          onClose={() => setRadial(null)}
-        />
-      )}
+      {radial && isDm && <DmRadial at={radial} day={day} map={map} roomId={roomId} onPing={sendPing} onNote={setNote} onClose={() => setRadial(null)} />}
       <MapCanvas
         ref={canvas}
-        map={shownMap ?? map}
+        map={day.shownMap ?? map}
         viewer={{ isDm, eyes: myTokens.map((t) => t.id) }}
         artOf={artOf}
         overlays={{
@@ -691,31 +491,7 @@ export function MapField({
           </button>
         </p>
       )}
-      {objMenu && (
-        <div className="mp-objmenu" role="dialog" aria-label={objMenu.name}>
-          <b>{objMenu.name}</b>
-          {(objMenu.interactions ?? []).map((ia) => (
-            <button
-              key={ia.id}
-              type="button"
-              onClick={() => {
-                const who = units.find((u) => u.token_id === selected) ?? units[0]
-                void interactObject(roomId, map.id, objMenu.id, ia.id, who?.token_id).then(
-                  (r) => flash(r.dc != null ? (r.success ? `${ia.label}: успех (Сл ${r.dc})` : `${ia.label}: провал (Сл ${r.dc})`) : `${ia.label}: готово`),
-                  (e) => flash(errText(e)),
-                )
-                setObjMenu(null)
-              }}
-            >
-              {ia.label}
-              {ia.economy === 'action' ? ' · действие' : ia.economy === 'bonus' ? ' · бонусное' : ''}
-            </button>
-          ))}
-          <button type="button" className="mp-objmenu-x" onClick={() => setObjMenu(null)} aria-label="Закрыть">
-            ×
-          </button>
-        </div>
-      )}
+      {objMenu && <ObjectMenu obj={objMenu} roomId={roomId} map={map} units={units} selected={selected} flash={flash} onClose={() => setObjMenu(null)} />}
       {isDm && !aim && <DmMapTools map={fullMap ?? map} roomId={roomId} onError={flash} onDone={flash} />}
       {isDm && !aim && <SceneLight map={fullMap ?? map} roomId={roomId} onError={flash} onDone={flash} />}
       {isDm && fired.length > 0 && (
@@ -727,145 +503,6 @@ export function MapField({
       )}
       {frozen && <p className="mp-note is-soft mp-paused-hint">{PAUSE_HINT}</p>}
       {!isDm && map.fog?.mode !== 'off' && !map.fog?.honest && myTokens.length === 0 && <p className="mp-note is-soft">Вашего героя нет на карте</p>}
-    </div>
-  )
-}
-
-/** Виртуальный джойстик: угол и отклонение 0..1 */
-function Joystick({ onAim }: { onAim: (angle: number, magnitude: number) => void }) {
-  const base = useRef<HTMLDivElement>(null)
-  const [knob, setKnob] = useState<Pt>({ x: 0, y: 0 })
-  const active = useRef(false)
-  const move = (e: RPointerEvent) => {
-    const el = base.current
-    if (!el || !active.current) return
-    const r = el.getBoundingClientRect()
-    const R = r.width / 2
-    const dx = e.clientX - (r.left + R)
-    const dy = e.clientY - (r.top + R)
-    const m = Math.min(1, Math.hypot(dx, dy) / R)
-    const a = Math.atan2(dy, dx)
-    setKnob({ x: Math.cos(a) * m * R, y: Math.sin(a) * m * R })
-    const deg = ((a * 180) / Math.PI + 360) % 360
-    if (m > 0.12 && navigator.vibrate && Math.abs(m - 1) < 0.02) navigator.vibrate(5)
-    onAim(deg, m)
-  }
-  return (
-    <div
-      ref={base}
-      className="mp-joy"
-      onPointerDown={(e) => {
-        active.current = true
-        ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-        move(e)
-      }}
-      onPointerMove={move}
-      onPointerUp={() => {
-        active.current = false
-        setKnob({ x: 0, y: 0 })
-      }}
-      aria-label="Джойстик наведения"
-      role="slider"
-      aria-valuetext="направление"
-    >
-      <span className="mp-joy-knob" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
-    </div>
-  )
-}
-
-/** Мастер на столе: разбудить группу, запустить триггер, туман */
-function DmMapTools({ map, roomId, onError, onDone }: { map: BattleMap; roomId: string; onError: (t: string) => void; onDone: (t: string) => void }) {
-  const [open, setOpen] = useState(false)
-  const groups = [...new Set(map.tokens.filter((t) => t.group && (t.dormant || t.hidden)).map((t) => t.group!))]
-  const triggers = (map.triggers ?? []).filter((t) => t.enabled)
-  const run = (fn: () => Promise<unknown>, ok: string) => fn().then(() => onDone(ok), (e) => onError(errText(e)))
-  if (!groups.length && !triggers.length && map.fog.mode === 'off') return null
-  return (
-    <div className={`mp-dmtools${open ? ' is-open' : ''}`}>
-      <button type="button" className="mp-dmtools-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        Сценарий
-      </button>
-      {open && (
-        <div className="mp-dmtools-pop">
-          {groups.length > 0 && (
-            <section>
-              <b>Разбудить</b>
-              {groups.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() =>
-                    run(
-                      () => editMap(roomId, map.id, { revision: map.revision, tokens: { update: map.tokens.filter((t) => t.group === g).map((t) => ({ id: t.id, dormant: false, hidden: false })) } }),
-                      `Группа «${g}» проснулась`,
-                    )
-                  }
-                >
-                  {g}
-                </button>
-              ))}
-            </section>
-          )}
-          {triggers.length > 0 && (
-            <section>
-              <b>Запустить</b>
-              {triggers.map((t) => (
-                <button key={t.id} type="button" onClick={() => run(() => fireTrigger(roomId, map.id, t.id), `«${t.name}» запущен`)}>
-                  {t.name}
-                </button>
-              ))}
-            </section>
-          )}
-          {map.fog.mode !== 'off' && (
-            <section>
-              <b>Туман</b>
-              <button type="button" onClick={() => run(() => patchMap(roomId, map.id, { fog: { ...map.fog, mode: 'off' }, revision: map.revision } as Partial<BattleMap>), 'Туман снят')}>
-                снять
-              </button>
-            </section>
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/** «Авторы»: ассеты карты под CC-BY требуют подписи */
-function Credits({ map }: { map: BattleMap }) {
-  const ids = useMemo(() => [...new Set([...map.layers, ...map.objects, ...map.tokens, ...map.items].map((x) => x.asset_id).filter((x): x is string => !!x))].sort(), [map.layers, map.objects, map.tokens, map.items])
-  const [open, setOpen] = useState(false)
-  const [list, setList] = useState<AssetCredit[] | null>(null)
-  const key = ids.join(',')
-  useEffect(() => setList(null), [key])
-  if (ids.length === 0) return null
-  const named = (list ?? []).filter((c) => c.attribution || c.license.attribution)
-  return (
-    <div className={`mp-credits${open ? ' is-open' : ''}`}>
-      <button
-        type="button"
-        onClick={() => {
-          setOpen((v) => !v)
-          if (!list) void getAttribution(ids.slice(0, 200)).then(setList, () => setList([]))
-        }}
-        aria-expanded={open}
-        aria-label="Авторы ассетов карты"
-        title="Авторы ассетов"
-      >
-        ©
-      </button>
-      {open && (
-        <div className="mp-credits-pop">
-          {!list && <p>Загружаем…</p>}
-          {list && named.length === 0 && <p>Все ассеты карты — общественное достояние (CC0) или ваши.</p>}
-          {named.length > 0 && (
-            <ul>
-              {[...new Set(named.map((c) => c.attribution || c.license.attribution))].map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
     </div>
   )
 }
