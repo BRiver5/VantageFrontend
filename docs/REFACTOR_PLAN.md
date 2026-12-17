@@ -180,6 +180,8 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `api/userContent.ts` (588 → 119): `api/favorites.ts`, `api/homebrewTypes.ts`, `api/posts.ts`; прежние имена — через `export *`
 - [x] `tools/EncounterGuidePage.tsx` (672 → 70, оглавление): разделы — `tools/encounterGuide/` (Basics, HeroTurn, Outcome, Section, style)
 - [x] `dice/forcedFaces.ts` (556 → 381, запись и показ): геометрия грани — `dice/forcedFacesMath.ts`
+- [ ] `atlas/AtlasNetwork.tsx` (659), по разделам — **в работе: Агент-2, 2026-12-17**
+- [ ] `tools/quests/QuestBoardPage.tsx` (653), по разделам — **в работе: Агент-2, 2026-12-17**
 - [x] `classArticleHtml.ts` (683 → 304, `transformClassHtml`): вынесено в `articleHtml/` — `text` (isHtmlDescription, регистр заголовков), `collapse` (→ `<details>`), `features` (умения класса и подкласса, встраивание подкласса), `subclassSection` (HTML секции подкласса), `terms` (`tooltipTerm`, `withTermTips`); прежние имена — из `classArticleHtml`
 - [ ] `pages/details/ClassDetail.tsx` (640), по разделам — **в работе: Агент-4, 2026-12-17**
 - [x] `reader/ReaderPage.tsx` (703 → 260, состояние, поиск, тело): вынесено `pdfKit.ts` (загрузка PDF.js, стили, постоянные), хуки `useBookLoader` (открытие книги, кеш, позиция, режим) и `useReaderControls` (зум, листание, клавиши, колесо, полный экран), полосы `ReaderBar.tsx` и `ReaderFoot.tsx`
