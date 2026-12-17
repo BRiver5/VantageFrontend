@@ -168,6 +168,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [ ] `pages/details/ClassDetail.tsx` (640), по разделам — **в работе: Агент-4, 2026-12-17**
 - [ ] `reader/ReaderPage.tsx` (703), по разделам — **в работе: Агент-3, 2026-12-17**
 - [ ] `print/CharacterPrintPage.tsx` (796), по разделам — **в работе: Агент-1, 2026-12-17**
+- [ ] `tours/content.ts` (805), по турам — **в работе: Агент-2, 2026-12-17**
 
 Сервер:
 - [x] `app/quests/puzzles.py` (1086 → пакет `quests/puzzles/`: `base` 125, `ciphers` 299, `logic` 244, `arithmetic` 240, `documents` 150, `__init__` 70 — реестр `make`/`kinds_json`, прежние имена для импортов)
