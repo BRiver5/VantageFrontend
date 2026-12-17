@@ -169,7 +169,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `tools/combatSim.ts` (608 → 222, бой `simulate` и `verdict`): вынесено в `tools/combat/` — `dice` (типы, кости, средний урон), `monsters` (таблица ПО, атаки из статблока), `typical` (средний герой уровня, заговор), `heroes` (лучшая атака, снимок листа, способности классов); прежние имена — из `combatSim`
 - [ ] `characters/GameHud.tsx` (573), по разделам — **в работе: Агент-1, 2026-12-17**
 - [x] `dice/design/presets.ts` (700 → 30, список `PRESETS`): `dice/design/sets/` — classes, special, parts
-- [ ] `scene/relief.ts` (680), шейдеры отдельно — **в работе: Агент-2, 2026-12-17**
+- [x] `scene/relief.ts` (680 → 325): GLSL и запись высоты (OFFSET, SCALE) — `scene/reliefShaders.ts`
 - [x] `classArticleHtml.ts` (683 → 304, `transformClassHtml`): вынесено в `articleHtml/` — `text` (isHtmlDescription, регистр заголовков), `collapse` (→ `<details>`), `features` (умения класса и подкласса, встраивание подкласса), `subclassSection` (HTML секции подкласса), `terms` (`tooltipTerm`, `withTermTips`); прежние имена — из `classArticleHtml`
 - [ ] `pages/details/ClassDetail.tsx` (640), по разделам — **в работе: Агент-4, 2026-12-17**
 - [ ] `reader/ReaderPage.tsx` (703), по разделам — **в работе: Агент-3, 2026-12-17**
@@ -327,6 +327,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 | 2026-12-17 | `3b48bf5` | Нарезка `tours/content.ts` (Агент-2): только перенос. tsc, oxlint, prettier 0 → 0 (новый `steps.ts` отформатирован), vitest 1198; эталон — JSON `TOURS`, `CONTEXT_HINT`, `AUDIENCE_LABEL`, `at`, `tourById` из сборок esbuild до и после совпал байт в байт |
 | 2026-12-17 | `f3558ce` | Нарезка `dice/design/presets.ts` (Агент-2): только перенос. tsc, oxlint, prettier 56 → 56, vitest 1198; эталон — JSON всех заготовок (по два вызова `make`, `Math.random` с зерном) из сборок esbuild до и после совпал байт в байт |
 | 2026-12-17 | `1b80a34` | Нарезка `tools/combatSim.ts` (Агент-5): код без правок. Эталон 5029 вызовов всех экспортов (600 монстров с прода, 2048 бойцов из 256 снимков героев × КД × траты, 106 боёв на сеяном rng и с подменённым `Math.random`) — старый=старый, старый=новый байт в байт; порча строки в каждом модуле ловится; tsc, vitest 1198, oxlint 186 → 186 |
+| 2026-12-17 | `62ad142` | `scene/relief.ts` (Агент-2): шейдеры в `reliefShaders.ts`, только перенос строк (сверено построчно), импорт в одну сторону — константы вычисляются при загрузке без цикла. tsc, oxlint, prettier 0 → 0, vitest 1198 (в т. ч. relief.test). Захват в плане сделан после правки, до коммита |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
