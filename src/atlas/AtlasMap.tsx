@@ -7,55 +7,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { BookOpen, Crosshair, Hourglass, Magnet, Route, Search, Undo2, X } from 'lucide-react'
-import { getAtlasArticle, getEvents } from '../api/atlas'
-import type { AtlasArticle, AtlasEvent, AtlasLayer, AtlasMap as MapData, AtlasMarker } from '../api/atlas'
+import { Magnet, Route, Search, Undo2, X } from 'lucide-react'
+import type { AtlasMap as MapData, AtlasMarker } from '../api/atlas'
 import { useAtlas, useWorldParams } from './AtlasContext'
-import { AtlasText } from './AtlasText'
-import { FR_WIKI } from '../api/atlas'
-import { fmtDays, fmtKm, fmtMiles, labelLevel, legendGroups, routeMiles, scaleBar, styleOf, tierOf } from './mapLayers'
+import { fmtDays, fmtKm, fmtMiles, labelLevel, routeMiles, scaleBar, styleOf, tierOf } from './mapLayers'
 import type { RoutePoint } from './mapLayers'
-
-const placeName = (m: AtlasMarker) => m.name_ru ?? m.name
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
-/** экранных пикселей до метки, на которых точка маршрута к ней «примагничивается» */
-const SNAP_PX = 22
-
-function pinSvg(color: string, scale = 1): string {
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${26 * scale}" height="${34 * scale}" viewBox="0 0 26 34">` +
-    `<path d="M13 1C6.4 1 1 6.4 1 13c0 9 12 20 12 20s12-11 12-20C25 6.4 19.6 1 13 1z" fill="${color}" stroke="#1a1510" stroke-width="1.5"/>` +
-    `<circle cx="13" cy="13" r="4.5" fill="#f5eeda"/></svg>`
-  )
-}
-
-function pin(color: string, selected: boolean): L.DivIcon {
-  const s = selected ? 1.35 : 1
-  return L.divIcon({
-    className: `atlas-pin${selected ? ' is-selected' : ''}`,
-    html: pinSvg(color, s),
-    iconSize: [26 * s, 34 * s],
-    iconAnchor: [13 * s, 33 * s],
-    tooltipAnchor: [0, -30 * s],
-  })
-}
-
-/** Подпись земли поверх нарисованной на карте: золотой текст на тёмной плашке, центр — точка метки */
-function areaLabel(text: string, layer: string, selected: boolean): L.DivIcon {
-  return L.divIcon({
-    className: `atlas-area is-${layer}${selected ? ' is-selected' : ''}`,
-    html: `<span>${esc(text)}</span>`,
-    iconSize: [0, 0],
-    iconAnchor: [0, 0],
-  })
-}
-
-interface LayerInfo extends AtlasLayer {
-  tier: number
-  style: 'pin' | 'label'
-  /** номер порога подписи булавок (класс show-tN у карты) */
-  labelIdx: number
-}
+import { areaLabel, pin, placeName, SNAP_PX, type LayerInfo } from './mapIcons'
+import { MapLegend } from './MapLegend'
+import { PlaceCard } from './PlaceCard'
 
 export default function AtlasMap() {
   const { world, map } = useAtlas()
@@ -410,126 +369,5 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
         )}
       </div>
     </div>
-  )
-}
-
-/** Легенда над картой: группы слоёв, образец значка, число меток и ступень зума, с которой слой появляется */
-function MapLegend({ layers, level, hidden, onToggle }: { layers: LayerInfo[]; level: number; hidden: Set<string>; onToggle: (id: string) => void }) {
-  const groups = legendGroups(layers)
-  const maxTier = Math.max(1, ...layers.map((l) => l.tier))
-  return (
-    <div className="atlas-legend" role="group" aria-label="Слои карты" data-tour="atlas-legend">
-      {groups.map((g) => (
-        <section key={g.id} className="atlas-legend-group">
-          <h4>{g.name}</h4>
-          <div className="atlas-legend-items">
-            {g.layers.map((l) => {
-              const off = hidden.has(l.id)
-              const far = level < l.tier - 0.01
-              const steps = Math.round(l.tier * 2)
-              return (
-                <button
-                  key={l.id}
-                  type="button"
-                  className={`atlas-legend-item${off ? ' is-off' : ''}${far ? ' is-far' : ''}`}
-                  onClick={() => onToggle(l.id)}
-                  aria-pressed={!off}
-                  title={`${off ? 'Показать' : 'Скрыть'} слой${far && !off ? ' · появится при приближении' : ''}`}
-                >
-                  {l.style === 'label' ? (
-                    <span className="atlas-legend-sample is-label">Аа</span>
-                  ) : (
-                    <span className="atlas-legend-sample" dangerouslySetInnerHTML={{ __html: pinSvg(l.color, 0.62) }} />
-                  )}
-                  <span className="atlas-legend-name">{l.name_ru}</span>
-                  <span className="atlas-legend-count">{l.count}</span>
-                  <span className="atlas-legend-zoom" aria-hidden="true">
-                    {Array.from({ length: Math.round(maxTier * 2) + 1 }, (_, i) => (
-                      <i key={i} className={i <= steps ? (i <= Math.floor(level * 2 + 0.02) ? 'is-lit' : 'is-need') : ''} />
-                    ))}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </section>
-      ))}
-    </div>
-  )
-}
-
-function PlaceCard({ place, color, layerName, onClose, onFocus }: { place: AtlasMarker; color?: string; layerName: string; onClose: () => void; onFocus: () => void }) {
-  const { world, go, pick, fmtYear } = useAtlas()
-  const wiki = world.wiki ?? FR_WIKI
-  const { set } = useWorldParams()
-  const [article, setArticle] = useState<Pick<AtlasArticle, 'title'> | null>(null)
-  const [events, setEvents] = useState<{ total: number; items: AtlasEvent[] } | null>(null)
-
-  useEffect(() => {
-    let alive = true
-    setArticle(null)
-    setEvents(null)
-    getAtlasArticle(world.world, place.id).then((a) => alive && setArticle(a)).catch(() => undefined)
-    if (place.wiki) getEvents(world.world, { link: place.wiki, limit: 40 }).then((r) => alive && setEvents(r)).catch(() => undefined)
-    return () => {
-      alive = false
-    }
-  }, [world.world, place])
-
-  return (
-    <article className="atlas-place">
-      <header>
-        <span className="atlas-place-kind" style={{ color }}>
-          <span className="atlas-dot" style={{ background: color }} />
-          {layerName}
-        </span>
-        <button type="button" className="atlas-icon-btn" onClick={onFocus} title="Показать на карте">
-          <Crosshair aria-hidden="true" />
-        </button>
-        <button type="button" className="atlas-icon-btn" onClick={onClose} title="Закрыть">
-          <X aria-hidden="true" />
-        </button>
-      </header>
-      <div className="atlas-place-scroll">
-        {place.image && <img className="atlas-place-img" src={place.image} alt={place.name} loading="lazy" />}
-        <h3 className="gold-text">{placeName(place)}</h3>
-        {place.name_ru && <div className="atlas-place-en">{place.name}</div>}
-        {!place.wiki && !article && <p className="atlas-muted">О месте пока нет статьи в {wiki.name}.</p>}
-        {place.summary && <p className="atlas-place-summary">{pick(place.summary_ru, place.summary)}</p>}
-
-        {(article || place.wiki) && (
-          <button
-            type="button"
-            className="atlas-btn"
-            onClick={() => set(article ? { article: place.id, page: null } : { page: place.wiki ?? null, article: null })}
-          >
-            <BookOpen aria-hidden="true" /> Вся статья
-          </button>
-        )}
-
-        {events && events.total > 0 && (
-          <section className="atlas-place-events">
-            <h4>
-              <Hourglass aria-hidden="true" /> В хронологии · {events.total}
-            </h4>
-            <ol>
-              {events.items.map((ev) => (
-                <li key={ev.id}>
-                  <button type="button" className="atlas-year-link" onClick={() => go({ kind: 'year', year: ev.year })}>
-                    {fmtYear(ev.year)}
-                  </button>
-                  <AtlasText src={pick(ev.text_ru, ev.text)} />
-                </li>
-              ))}
-            </ol>
-            {events.total > events.items.length && place.wiki && (
-              <button type="button" className="atlas-btn is-ghost" onClick={() => set({ tab: 'timeline', link: place.wiki, year: null, era: null })}>
-                Все {events.total} — в хронологии
-              </button>
-            )}
-          </section>
-        )}
-      </div>
-    </article>
   )
 }
