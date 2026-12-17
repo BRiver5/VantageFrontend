@@ -164,11 +164,12 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `maps/MapField.tsx` (871 → 508, поле и указатель): события карты — `useMapFeed`, мои существа — `useMyUnits`, время и погода — `radial/useDayWeather`, меню мастера — `radial/DmRadial`, фигура наведения — `aimShape`, джойстик, «Сценарий», «Авторы», меню объекта — `FieldParts`; `errText` теперь один на всю `maps/`
 - [x] `homebrew/HomebrewPage.tsx` (837 → 192): `homebrew/workshop/` — model, WorkshopHeader, Grid, useTakeAndTrack, MyLibrary, CommunityView, Aside
 - [x] `tools/EncounterPage.tsx` (834 → 191): `tools/encounter/` — model, Party, MonsterRow, Meter, forecastData, Forecast
+- С 2026-12-17 (решение пользователя) оставшиеся файлы фазы 2 берёт **Агент-2**; Агент-1 и его помощники новых файлов фазы 2 не берут, после фазы 2 переходят к фазе 3.
 - [ ] остальные ~40 файлов фронта по 500–805 строк. Список: `find src -name '*.ts*' | xargs wc -l | sort -rn`. Перед тем как взять файл, добавь его сюда отдельной строкой.
 - [x] `rooms/applyEvent.ts` (526 → 285, применение событий): состояние и чат — `rooms/roomData.ts`, журнал — `rooms/roomJournal.ts` (не `roomLog`: рядом `RoomLog.tsx`, на macOS имена совпали бы без учёта регистра); прежние имена — из `applyEvent`
 - [x] `characters/lssImport.ts` (598 → 228, создание героя `importHero`): вынесено в `characters/lss/` — `parse` (разбор файла, `pmText`, `splitGear`), `match` (поиск по каталогу, `matchHero`), `skillPrompts` (ответы на вопросы о навыках); прежние имена — из `lssImport`
 - [x] `tools/combatSim.ts` (608 → 222, бой `simulate` и `verdict`): вынесено в `tools/combat/` — `dice` (типы, кости, средний урон), `monsters` (таблица ПО, атаки из статблока), `typical` (средний герой уровня, заговор), `heroes` (лучшая атака, снимок листа, способности классов); прежние имена — из `combatSim`
-- [ ] `characters/GameHud.tsx` (573), по разделам — **в работе: Агент-1, 2026-12-17**
+- [x] `characters/GameHud.tsx` (573 → 237): `characters/hud/` — `hudTypes.ts` (типы, константы, `signed`), `HudLeft.tsx` (хиты, КД, кости, эмблемы, характеристики), `HudCenter.tsx` (фигура, состояния, дуга, ячейки), `HudPops.tsx` (всплывашки, боковое меню); типы по-прежнему экспортирует `GameHud`
 - [x] `dice/design/presets.ts` (700 → 30, список `PRESETS`): `dice/design/sets/` — classes, special, parts
 - [x] `scene/relief.ts` (680 → 325): GLSL и запись высоты (OFFSET, SCALE) — `scene/reliefShaders.ts`
 - [x] `scene/water.ts` (658 → 452): GLSL — `scene/waterShaders.ts`
@@ -338,6 +339,7 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 | 2026-12-17 | `a6b0c53` | `scene/water.ts` (Агент-2): шейдеры в `waterShaders.ts`, только перенос строк (сверено построчно). tsc, oxlint, prettier 0 → 0, vitest 1198 |
 | 2026-12-17 | `da4280c` | `maps/vfx.ts` (Агент-2): только перенос строк (сверено), потребители (MapCanvas, render/zones, scene-editor/useRefs) берут пресеты из `vfxPresets`; порядок вызовов Math.random прежний. tsc, oxlint, prettier 69 → 69, vitest 1198 (одно падение sun.test под нагрузкой, повтор чистый) |
 | 2026-12-17 | `50d0748` | Нарезка `rooms/applyEvent.ts` (Агент-5): код без правок. Эталон 375 записей: 123 события (все ветки `applyEvent` и `describeEvent`, повторы, устаревший seq) для мастера, со-мастера и игрока цепочкой — состояние, подпись журнала, тождество ссылок; `fromSnapshot`, `mergeChat` с переполнением, `pushLog` с пределом; время подменено — старый=старый, старый=новый байт в байт; порча строки в каждом модуле ловится; tsc, vitest 1198, oxlint 186 → 186 |
+| 2026-12-17 | `24bf995` | Нарезка `characters/GameHud.tsx` (Агент-1): код без правок, порядок хуков прежний. tsc, oxlint 186 → 186, prettier 57 → 21 (новые файлы отформатированы), vitest 1198. `livecheck.mjs` (телефон: владелец b, чужой d) дополнен шагами вдохновения и «ещё атаки»: 52 состояния, старый=старый, старый=новый; подмена подписи в `HudLeft` ловится во всех состояниях |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
