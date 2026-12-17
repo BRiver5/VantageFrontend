@@ -342,7 +342,7 @@ button.cw-rollslot:focus-visible { outline: none; filter: brightness(1.25); }
   100% { text-shadow: none; transform: none; }
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1000px) {
   .cw-ab-layout { grid-template-columns: minmax(0, 1fr); }
   .cw-skills { position: static; }
   .cw-rollslots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -465,6 +465,6 @@ button.cw-rollslot:focus-visible { outline: none; filter: brightness(1.25); }
   color: var(--text-dim);
   font-size: 0.88rem;
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .cw-bgasi-rows { flex-direction: column; }
 }

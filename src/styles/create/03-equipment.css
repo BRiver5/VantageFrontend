@@ -340,7 +340,7 @@ button.cw-gear-option-btn { cursor: pointer; }
   white-space: pre-line;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .cw-gear-options { flex-direction: column; }
   .cw-gear-or { align-self: flex-start; }
   .cw-gear-stat { min-width: 0; flex: 1 1 40%; padding: 8px 20px; }

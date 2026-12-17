@@ -450,7 +450,7 @@
 .lobby-start:hover,
 .lobby-start:focus-visible { filter: brightness(1.1) drop-shadow(0 0 16px rgb(var(--gold-3-rgb) / 0.35)); transform: translateY(-1px); outline: none; }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .lobby { --slot-w: 120px; --slot-h: 300px; --hero-w: 170px; }
   .lobby-row { justify-content: flex-start; padding-inline: 16px; }
   .lobby-actions-line { display: none; }
@@ -582,7 +582,7 @@ div.lobby-none > p { margin: 0; }
 
 .lobby-start-group { display: inline-flex; align-items: center; gap: 12px; }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .lobby-ed-filter { flex: 1 1 100%; justify-content: center; }
   .lobby-start-group { flex-direction: column; gap: 8px; }
 }

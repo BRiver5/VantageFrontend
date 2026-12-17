@@ -3056,7 +3056,7 @@ span.pg-cell {
   color: var(--gold-4);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   /* на узком — листаются вбок */
   .pt-row {
     display: flex;

@@ -52,7 +52,7 @@
 .pm-note-edit textarea { min-height: 160px; resize: vertical; }
 .pm-note-edit > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-@media (max-width: 520px) {
+@media (max-width: 560px) {
   .pm-row { grid-template-columns: auto minmax(0, 1fr); }
   .pm-row .pm-select { grid-column: 1 / -1; max-width: none; width: 100%; }
   .pm-row.is-all { grid-template-columns: minmax(0, 1fr); }

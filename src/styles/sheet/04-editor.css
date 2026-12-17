@@ -547,7 +547,7 @@
   .cw-hstage-left .cw-orb,
   .cw-hstage-right .cw-orb { translate: none; }
 }
-@media (max-width: 980px) {
+@media (max-width: 1000px) {
   .cw-fpage,
   .cw-story { grid-template-columns: minmax(0, 1fr); }
   .cw-story-art { position: static; }

@@ -441,7 +441,7 @@
 
 /* ---------- узкие экраны ---------- */
 
-@media (max-width: 980px) {
+@media (max-width: 1000px) {
   .it-layout { grid-template-columns: minmax(0, 1fr); }
   .it-add { position: relative; top: auto; max-height: none; }
   .it-add .it-pane { max-height: 50vh; }

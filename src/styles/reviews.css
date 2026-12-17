@@ -118,7 +118,7 @@
 .mod-reasons b { color: var(--text); font-weight: 600; }
 .mod-acts { display: flex; gap: 8px; }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .rv-summary { grid-template-columns: auto 1fr; }
   .rv-mine { grid-column: 1 / -1; }
 }

@@ -217,7 +217,7 @@
   .pt-chip:hover { transform: none; }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .pt-chip { width: auto; padding-right: 5px; }
   .pt-chip .pt-body { display: none; }
   .pt-fx { width: min(240px, calc(100vw - 16px)); }

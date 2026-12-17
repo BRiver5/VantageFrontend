@@ -120,7 +120,7 @@
   justify-content: center;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .class-detail-stage {
     min-height: clamp(420px, 72vh, 580px);
   }

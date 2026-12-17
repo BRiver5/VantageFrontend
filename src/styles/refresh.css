@@ -218,7 +218,7 @@ a.home-tile:focus-visible .home-tile-ico { color: var(--gold-3); }
 .chip--conc .conc-ring svg { width: 11px; height: 11px; color: var(--gold-3); animation: conc-spin 14s linear infinite reverse; }
 @keyframes conc-spin { to { transform: rotate(360deg); } }
 
-@media (max-width: 980px) {
+@media (max-width: 1000px) {
   .spell-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .spell-side { position: static; }
   .spell-main { max-width: none; }

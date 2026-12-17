@@ -1184,7 +1184,7 @@ button.mc-feat-chip:hover {
 }
 
 /* ---------- Узкие экраны ---------- */
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .class-detail-mc-add {
     left: auto;
     right: 8px;

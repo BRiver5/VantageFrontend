@@ -244,7 +244,7 @@
   background: linear-gradient(to top, rgb(var(--gold-3-rgb) / 0.5), rgb(var(--gold-2-rgb) / 0.22) 40%, transparent 100%);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .cw-catalog-grid { gap: 40px 14px; }
   .cw-pick-slot--catalog { flex-basis: calc(50% - 7px); }
 }
@@ -498,7 +498,7 @@
   margin-top: 84px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .cw-race-tree-branches { gap: 68px 14px; }
 }
 

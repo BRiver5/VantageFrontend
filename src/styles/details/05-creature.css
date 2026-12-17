@@ -390,7 +390,7 @@
   }
   .beast-stage-left, .beast-stage-right { padding-top: 0; }
 }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .beast-stage { grid-template-columns: 1fr; grid-template-areas: 'center' 'right' 'left'; }
   .beast-nameplate { flex-direction: column; text-align: center; width: auto; max-width: 100%; }
   .beast-chips { width: auto; max-width: 100%; }

@@ -23,7 +23,7 @@
   white-space: nowrap;
 }
 .o-title-sub { margin: 0; color: var(--text-dim); font-size: 0.95rem; font-style: italic; letter-spacing: 0.02em; }
-@media (max-width: 520px) {
+@media (max-width: 560px) {
   .o-title-row { gap: 10px; }
   .o-title-text { font-size: 1.8rem; letter-spacing: 0.1em; }
   .o-flourish { min-width: 28px; }
@@ -165,7 +165,7 @@ h1.section-title.gold-text:not(.cw-title)::after {
   mask: var(--o-flourish) right center / 82px 14px no-repeat, linear-gradient(90deg, transparent, #000) left center / calc(100% - 78px) 1px no-repeat;
 }
 h1.section-title.gold-text:not(.cw-title)::after { transform: scaleX(-1); }
-@media (max-width: 520px) {
+@media (max-width: 560px) {
   h1.section-title.gold-text:not(.cw-title) { gap: 8px; }
   h1.section-title.gold-text:not(.cw-title)::before,
   h1.section-title.gold-text:not(.cw-title)::after { flex-basis: 60px; -webkit-mask-size: 54px 10px, calc(100% - 50px) 1px; mask-size: 54px 10px, calc(100% - 50px) 1px; }

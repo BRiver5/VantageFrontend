@@ -716,7 +716,7 @@ button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
 
 /* ---------- узкие экраны ---------- */
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .hb-form { grid-template-columns: minmax(0, 1fr); }
   .hb-abilities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hb-trait { grid-template-columns: minmax(0, 1fr) auto; }

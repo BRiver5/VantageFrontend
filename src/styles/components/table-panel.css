@@ -219,7 +219,7 @@ body:has(.tp-panel.is-right) .tp-panel.is-screen { right: calc(var(--panel-w) + 
 .tp-leaf + .tp-leaf { border-left: 1px solid rgb(var(--gold-2-rgb) / 0.16); }
 .tp-leafsec + .tp-leafsec { margin-top: 22px; }
 .tp-leafsec > .tp-sub { margin: 0 0 6px; }
-@media (max-width: 1400px) {
+@media (max-width: 1440px) {
   .tp-screen { grid-template-columns: repeat(2, minmax(320px, 1fr)); height: auto; overflow: visible; }
   .tp-panel.is-screen .tp-body { overflow-y: auto; }
   .tp-leaf { overflow: visible; }

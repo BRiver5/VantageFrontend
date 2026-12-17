@@ -261,7 +261,7 @@
   outline: none;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   .bg-hero {
     flex-direction: column;
     text-align: center;
@@ -453,7 +453,7 @@
   .subrace-card-visual > img { transition: none; }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .race-detail-stage { min-height: clamp(380px, 64vh, 520px); }
   .race-detail-portrait { width: min(100%, 94vw); height: 86%; }
   .race-detail-name-plate { padding: 13px 30px; font-size: 1.3rem; }

@@ -146,7 +146,7 @@ a.home-tile:hover .home-tile-ico { border-color: var(--gold-3); background: rgb(
   .home-tiles-board { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .home-tile--play { grid-column: span 2; }
 }
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   .home-tiles-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-tile { min-height: 64px; }
   .home-tile-label { font-size: 1.08rem; }

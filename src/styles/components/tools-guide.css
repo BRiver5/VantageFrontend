@@ -201,7 +201,7 @@
 
 /* ---------- узкие экраны ---------- */
 
-@media (max-width: 960px) {
+@media (max-width: 1000px) {
   .gd-layout { grid-template-columns: minmax(0, 1fr); }
   .gd-toc { position: static; }
   .gd-toc ol { flex-direction: row; flex-wrap: wrap; gap: 6px; border-left: 0; }

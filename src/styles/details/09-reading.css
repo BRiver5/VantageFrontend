@@ -267,7 +267,7 @@
 .lightbox-nav { position: absolute; top: 50%; transform: translateY(-50%); }
 .lightbox-nav--prev { left: 16px; }
 .lightbox-nav--next { right: 16px; }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .lightbox-figure { width: 100vw; height: calc(100vh - 120px); }
   .lightbox-nav { display: none; }
 }

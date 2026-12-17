@@ -182,7 +182,7 @@
   .lh-side { position: static; }
   .lh-side { align-items: flex-start; }
 }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .lh-cover { --w: 104px; }
   .lh-head h1 { font-size: 1.9rem; }
 }

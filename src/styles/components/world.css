@@ -165,7 +165,7 @@
   .wd-article-grid { grid-template-columns: minmax(0, 1fr); }
   .wd-article-side { order: -1; }
 }
-@media (max-width: 800px) {
+@media (max-width: 900px) {
   .wd { grid-template-columns: minmax(0, 1fr); }
   .wd-side { position: static; max-height: none; padding-right: 0; border-right: 0; border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.12); }
   .wd-events > li { grid-template-columns: 84px minmax(0, 1fr) 30px; gap: 10px; }

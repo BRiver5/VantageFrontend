@@ -323,7 +323,7 @@
 .class-article .ca-options-table td.ca-opt-level { white-space: nowrap; color: var(--text-dim); }
 .class-article .ca-options-table td.ca-opt-body { min-width: 260px; line-height: 1.5; }
 .class-article .ca-options.ca-flash { animation: none; outline: 1px solid rgb(var(--gold-2-rgb) / 0.6); outline-offset: 4px; }
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   /* на узком экране строки — карточки: название, стоимость, описание друг под другом */
   .class-article .ca-options .table-wrapper { overflow: visible; }
   .class-article .ca-options-table tr.table_header { display: none; }
