@@ -4,7 +4,8 @@ import { useCallback, useRef, type Dispatch, type RefObject, type SetStateAction
 import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin } from '../../../api'
 import { newPartId } from '../../model'
 import { MaskSet, emptyRect, grow, isEmpty, MASK_SCALE, type Channel, type Rect } from './masks'
-import { drawVectors, hitTest, simplify, type Pt, type Selection } from './vectors'
+import { drawVectors, hitTest, simplify, type Selection } from './vectors'
+import type { Pt } from './vectorBase'
 import {
   LABEL_DEFAULT,
   MAX_Z,

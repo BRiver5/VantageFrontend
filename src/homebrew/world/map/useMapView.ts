@@ -1,7 +1,7 @@
 /** Редактор карты мира: сдвиг и масштаб. */
 import { useCallback, useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
 
-import type { Pt } from './vectors'
+import type { Pt } from './vectorBase'
 import { MAX_Z, MIN_Z } from './painterTools'
 
 /** Вид: сдвиг и масштаб карты (колесо, клавиши, «Вся карта»); пока мастер сам не двигал — карта целиком в окне. */
