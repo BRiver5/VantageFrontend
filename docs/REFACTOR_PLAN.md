@@ -181,8 +181,8 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `api/userContent.ts` (588 → 119): `api/favorites.ts`, `api/homebrewTypes.ts`, `api/posts.ts`; прежние имена — через `export *`
 - [x] `tools/EncounterGuidePage.tsx` (672 → 70, оглавление): разделы — `tools/encounterGuide/` (Basics, HeroTurn, Outcome, Section, style)
 - [x] `dice/forcedFaces.ts` (556 → 381, запись и показ): геометрия грани — `dice/forcedFacesMath.ts`
-- [ ] `atlas/AtlasNetwork.tsx` (659), по разделам — **в работе: Агент-2, 2026-12-17**
-- [ ] `tools/quests/QuestBoardPage.tsx` (653), по разделам — **в работе: Агент-2, 2026-12-17**
+- [x] `atlas/AtlasNetwork.tsx` (659 → 427): физика в `atlas/netPhysics.ts`, отрисовка в `atlas/netDraw.ts`
+- [x] `tools/quests/QuestBoardPage.tsx` (653 → 235): досье в `tools/quests/Dossier.tsx`, листок в `tools/quests/Notice.tsx`
 - [x] `classArticleHtml.ts` (683 → 304, `transformClassHtml`): вынесено в `articleHtml/` — `text` (isHtmlDescription, регистр заголовков), `collapse` (→ `<details>`), `features` (умения класса и подкласса, встраивание подкласса), `subclassSection` (HTML секции подкласса), `terms` (`tooltipTerm`, `withTermTips`); прежние имена — из `classArticleHtml`
 - [x] `pages/details/ClassDetail.tsx` (640 → 205): в `pages/details/classDetail/` вынесены `classHooks.ts` (списки подклассов с кэшем для морфа и подклассами 2014, возврат с подкласса, статья класса), `classMulticlass.ts` (классы доски, фигуры сцены), `ClassHeroStage.tsx` (шапка без мультикласса), `ClassBody.tsx` (`ClassText`, `ClassSubclasses`), `ClassProgressionTable.tsx`; точка входа прежняя
 - [x] `reader/ReaderPage.tsx` (703 → 260, состояние, поиск, тело): вынесено `pdfKit.ts` (загрузка PDF.js, стили, постоянные), хуки `useBookLoader` (открытие книги, кеш, позиция, режим) и `useReaderControls` (зум, листание, клавиши, колесо, полный экран), полосы `ReaderBar.tsx` и `ReaderFoot.tsx`
@@ -406,6 +406,8 @@ README в крупных папках (за что отвечает, входн�
 | 2026-12-17 | `76f832e` | `tools/EncounterGuidePage.tsx` (Агент-2): только перенос строк (сверено). tsc, oxlint, prettier 188 → 188, vitest 1198; новая общая сверка `scripts/pixcheck/pagecheck.mjs` — разметка статьи (70 КБ) совпала |
 | 2026-12-17 | `766ecd4` | `dice/forcedFaces.ts` (Агент-2): только перенос строк (сверено). tsc, oxlint, prettier 0 → 0, vitest 1198 |
 | 2026-12-17 | `1958a71` | Нарезка `pages/details/ClassDetail.tsx` (Агент-4): код без правок, хуки в прежнем порядке. tsc, vitest 1198, oxlint 186 → 186, prettier 410 → 99 (новые файлы отформатированы). Новая сверка `scripts/pixcheck/classcheck.mjs` (+ `pagelib.mjs`): 55 состояний — старый=старый, старый=новый; чувствительность — подписи «Сменить архетип» и «Убрать подкласс» (разница ровно в 13 состояниях с выбранным подклассом) |
+| 2026-12-17 | 08dd86e | Агент-2: atlas/AtlasNetwork.tsx 659 → 427 (netPhysics, netDraw) | tsc, oxlint, prettier 9→8, vitest 1198; новый scripts/pixcheck/netcheck.mjs (ручной requestAnimationFrame): 34 состояния canvas совпадают, кроме шума сглаживания в 3 пикселя, который есть и у старой версии против самой себя |
+| 2026-12-17 | 1154e23 | Агент-2: tools/quests/QuestBoardPage.tsx 653 → 235 (Dossier, Notice) | tsc, oxlint, prettier 0→0, vitest 1198; pagecheck с POST_TO на локальный генератор без базы: 2 доски, 12 досье, 25 карточек шагов — различий 0 |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
