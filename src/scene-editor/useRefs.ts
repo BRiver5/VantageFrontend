@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { BlockRefs } from '../maps/blocks'
-import { allPresets, type VfxPreset } from '../maps/vfx'
+import { allPresets, type VfxPreset } from '../maps/vfxPresets'
 import type { BattleMap } from '../maps/types'
 
 /** Ссылки для полей блоков: двери, свет, зоны, объекты, триггеры, пресеты, этажи */

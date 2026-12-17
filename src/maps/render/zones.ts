@@ -1,7 +1,8 @@
 /** Зоны: заливка и контур, плюс постоянный эффект зоны в движке частиц */
 import { cellCenter, circle, pxPerFt } from '../geometry'
 import { fillCell } from './background'
-import { loadPresets, presetOf, type VfxEngine } from '../vfx'
+import type { VfxEngine } from '../vfx'
+import { loadPresets, presetOf } from '../vfxPresets'
 import type { BattleMap } from '../types'
 import type { MapOverlays, View } from './types'
 

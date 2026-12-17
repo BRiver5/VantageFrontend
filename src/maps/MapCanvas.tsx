@@ -9,7 +9,8 @@
  * темнота; в радиусе тёмного зрения темнота становится серо-синей. Без
  * честного тумана (fog.honest) это только вид: данные приходят все.
  */
-import { loadPresets, presetOf, VfxEngine } from './vfx'
+import { VfxEngine } from './vfx'
+import { loadPresets, presetOf } from './vfxPresets'
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, type PointerEvent as RPointerEvent, type WheelEvent as RWheelEvent } from 'react'
 import { pxPerFt } from './geometry'
 import { gridSize } from './hex'
