@@ -74,7 +74,7 @@
 .tb-herocard-vitals { position: relative; display: flex; align-items: center; justify-content: center; gap: calc(var(--t) * 16); margin-top: calc(var(--t) * 16); }
 .tb-herocard .bt-arc { --arc-ink: var(--ink); }
 .tb-herocard-vitals .bt-arc { width: calc(var(--t) * 250); }
-.tb-herocard .tb-card-x { background: rgba(60, 38, 14, 0.25); color: var(--ink); }
+.tb-herocard .tb-card-x { background: rgb(var(--ink-shade-rgb) / 0.25); color: var(--ink); }
 .tb-inkbtn { display: block; margin-top: calc(var(--t) * 16); color: var(--ink); font-family: var(--font-display); font-size: max(13px, calc(var(--t) * 15)); font-weight: 700; text-align: center; text-decoration: underline; text-underline-offset: 4px; }
 .tb-ac { position: relative; display: grid; place-items: center; width: max(40px, calc(var(--t) * 56)); height: max(40px, calc(var(--t) * 56)); color: var(--gold-2); flex: none; }
 .tb-ac svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgba(30, 18, 8, 0.85); stroke-width: 1.4; }
@@ -92,7 +92,7 @@
   cursor: pointer;
   clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
   background: linear-gradient(180deg, var(--gold-3), var(--gold-1));
-  color: #1c1007;
+  color: var(--on-gold);
   font-family: var(--font-display);
   font-size: max(13px, calc(var(--t) * 15));
   font-weight: 700;
@@ -133,7 +133,7 @@
 .tb-tri button svg { width: 1.1em; height: 1.1em; }
 .tb-tri button:first-child { border-radius: 8px 0 0 8px; }
 .tb-tri button:last-child { border-radius: 0 8px 8px 0; }
-.tb-tri button.is-on { background: linear-gradient(180deg, var(--gold-2), var(--gold-1)); color: #1c1007; font-weight: 700; }
+.tb-tri button.is-on { background: linear-gradient(180deg, var(--gold-2), var(--gold-1)); color: var(--on-gold); font-weight: 700; }
 
 /* карта существа */
 .tb-tarot {
@@ -162,7 +162,7 @@
 .tb-tarot.is-simple .tb-face-text { overflow: visible; }
 
 .tb-face { display: flex; flex-direction: column; height: 100%; padding: calc(var(--t) * 8); color: var(--text); }
-.tb-face-art { position: relative; flex: 0 0 46%; min-height: 0; overflow: hidden; border-radius: calc(var(--t) * 8) calc(var(--t) * 8) 0 0; background: radial-gradient(circle at 50% 40%, #3a2518, #120b06); }
+.tb-face-art { position: relative; flex: 0 0 46%; min-height: 0; overflow: hidden; border-radius: calc(var(--t) * 8) calc(var(--t) * 8) 0 0; background: radial-gradient(circle at 50% 40%, #3a2518, var(--leather-0)); }
 .tb-face-art img { width: 100%; height: 100%; object-fit: contain; }
 .tb-face-art .bt-sil { display: block; height: 100%; margin: auto; }
 .tb-face-shade { position: absolute; inset: 50% 0 0; background: linear-gradient(0deg, rgba(10, 6, 3, 0.95), transparent); }
@@ -251,7 +251,7 @@
     linear-gradient(90deg, transparent 66.1%, rgba(60, 36, 12, 0.3) 66.3%, rgba(255, 240, 200, 0.2) 66.6%, transparent 66.9%),
     linear-gradient(0deg, transparent 49.7%, rgba(60, 36, 12, 0.3) 50%, rgba(255, 240, 200, 0.2) 50.3%, transparent 50.6%);
 }
-.tb-mapopen .tb-card-x { top: calc(var(--t) * 22); right: calc(var(--t) * 22); background: rgba(60, 38, 14, 0.4); color: #fff3d8; }
+.tb-mapopen .tb-card-x { top: calc(var(--t) * 22); right: calc(var(--t) * 22); background: rgb(var(--ink-shade-rgb) / 0.4); color: #fff3d8; }
 .tb-map-paper {
   position: absolute;
   inset: 5.5% 6.5%;
@@ -271,7 +271,7 @@
   border: none;
   outline: none;
   resize: none;
-  background: repeating-linear-gradient(180deg, transparent 0 1.55em, rgba(70, 44, 16, 0.28) 1.55em calc(1.55em + 1px));
+  background: repeating-linear-gradient(180deg, transparent 0 1.55em, rgb(var(--ink-line-rgb) / 0.28) 1.55em calc(1.55em + 1px));
   background-attachment: local;
   color: var(--ink);
   font-family: Georgia, 'Times New Roman', serif;
@@ -280,7 +280,7 @@
   line-height: calc(1.55em + 1px);
   user-select: text;
 }
-.tb-map-paper textarea::placeholder { color: rgba(70, 44, 16, 0.55); }
+.tb-map-paper textarea::placeholder { color: rgb(var(--ink-line-rgb) / 0.55); }
 .tb-map-wait { margin: auto; font-style: italic; }
 .tb-map-state { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; min-height: 1.2em; color: var(--ink-soft); font-size: max(10px, calc(var(--t) * 12)); font-style: italic; }
 .tb-map-state svg { width: 1.1em; height: 1.1em; }

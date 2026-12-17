@@ -219,7 +219,7 @@
   inset: 1.5px;
   z-index: -1;
   clip-path: var(--hex-chip);
-  background: linear-gradient(168deg, rgba(40, 44, 56, 0.98), rgba(14, 16, 22, 0.99));
+  background: linear-gradient(168deg, rgba(40, 44, 56, 0.98), rgb(var(--plate-bottom-rgb) / 0.99));
 }
 /* метка цвета класса: она же — в таблице и полосе состава */
 .mc-fig-plate::after {
@@ -1019,7 +1019,7 @@ html[data-mc-morph] ::view-transition-old(mc-picker):only-child {
   color: var(--text-dim);
   align-self: center;
 }
-.mc-pact b { font-size: 1rem !important; color: #d9cbff !important; }
+.mc-pact b { font-size: 1rem !important; color: var(--arcane-4) !important; }
 
 /* ---------- Владения ---------- */
 .mc-prof-lines { display: flex; flex-direction: column; gap: 5px; }
@@ -1094,8 +1094,8 @@ html[data-mc-morph] ::view-transition-old(mc-picker):only-child {
 }
 .mc-tr:not(.is-switch) .mc-cls-chip { opacity: 0.72; }
 .mc-td-hp { color: #e7a3a3; }
-.mc-td-slot { color: #d9cbff; }
-.mc-td-pact { color: #d9cbff; white-space: nowrap; }
+.mc-td-slot { color: var(--arcane-4); }
+.mc-td-pact { color: var(--arcane-4); white-space: nowrap; }
 .mc-up { color: var(--gold-4) !important; font-weight: 700; text-shadow: 0 0 10px rgb(var(--gold-3-rgb) / 0.45); }
 
 .mc-feat-chip {

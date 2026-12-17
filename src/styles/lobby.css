@@ -196,7 +196,7 @@
   width: 100%;
   height: 100%;
   clip-path: var(--lobby-chamfer);
-  background: linear-gradient(180deg, rgba(28, 32, 42, 0.5), rgba(14, 16, 22, 0.78));
+  background: linear-gradient(180deg, rgb(var(--plate-top-rgb) / 0.5), rgb(var(--plate-bottom-rgb) / 0.78));
   transition: background 0.22s ease;
 }
 /* полоса-акцент сверху, проявляется при наведении */
@@ -226,7 +226,7 @@
 }
 .lobby-slot:hover .lobby-slot-inner,
 .lobby-slot:focus-visible .lobby-slot-inner {
-  background: linear-gradient(0deg, rgb(var(--gold-2-rgb) / 0.16), rgba(28, 32, 42, 0.55) 60%, rgba(14, 16, 22, 0.78));
+  background: linear-gradient(0deg, rgb(var(--gold-2-rgb) / 0.16), rgb(var(--plate-top-rgb) / 0.55) 60%, rgb(var(--plate-bottom-rgb) / 0.78));
 }
 .lobby-slot:hover .lobby-slot-inner::before,
 .lobby-slot:focus-visible .lobby-slot-inner::before { opacity: 1; }

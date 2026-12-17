@@ -27,7 +27,7 @@
   content: '';
   position: absolute;
   inset: calc(var(--t) * 46) calc(var(--t) * 14) calc(var(--t) * 14);
-  background: repeating-linear-gradient(180deg, transparent 0 calc(var(--t) * 13), rgba(70, 44, 16, 0.32) calc(var(--t) * 13) calc(var(--t) * 14));
+  background: repeating-linear-gradient(180deg, transparent 0 calc(var(--t) * 13), rgb(var(--ink-line-rgb) / 0.32) calc(var(--t) * 13) calc(var(--t) * 14));
 }
 .tb-seat-paper i { display: block; overflow: hidden; color: var(--ink); font-family: var(--font-display); font-size: calc(var(--t) * 14); font-style: normal; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .tb-seat.is-left .tb-seat-paper { left: calc(var(--t) * -112); transform: rotate(calc(var(--tilt) + 9deg)); text-align: right; }

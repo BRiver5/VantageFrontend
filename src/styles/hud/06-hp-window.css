@@ -6,7 +6,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(5, 6, 8, 0.62);
+  background: rgb(var(--scrim-rgb) / 0.62);
   animation: cw-modal-fade 0.15s ease;
 }
 .hud-hp {
@@ -15,7 +15,7 @@
   grid-template-columns: calc(var(--u) * 148) calc(var(--u) * 188) calc(var(--u) * 148);
   gap: calc(var(--u) * 12);
   padding: calc(var(--u) * 14);
-  background: linear-gradient(168deg, rgb(28, 32, 42), rgb(13, 14, 18));
+  background: linear-gradient(168deg, var(--plate-top), rgb(13, 14, 18));
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--gold-2) 58%, transparent),
     0 18px 44px rgba(0, 0, 0, 0.7);

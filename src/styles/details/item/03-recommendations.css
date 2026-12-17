@@ -173,13 +173,13 @@
     linear-gradient(var(--panel), var(--panel)) padding-box,
     linear-gradient(160deg, rgb(var(--silver-1-rgb) / 0.8), rgb(var(--silver-1-rgb) / 0.22) 38%, rgb(var(--silver-1-rgb) / 0.22) 62%, rgb(var(--silver-1-rgb) / 0.8)) border-box;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-  --rarity-dot: #b0b6bf;
+  --rarity-dot: var(--rarity-common);
 }
-.rec-card[data-rarity='common'] { --rarity-dot: #b0b6bf; }
-.rec-card[data-rarity='uncommon'] { --rarity-dot: #3fae5a; }
-.rec-card[data-rarity='rare'] { --rarity-dot: #3b82f6; }
-.rec-card[data-rarity='very-rare'] { --rarity-dot: #a855f7; }
-.rec-card[data-rarity='legendary'] { --rarity-dot: #f59e0b; }
+.rec-card[data-rarity='common'] { --rarity-dot: var(--rarity-common); }
+.rec-card[data-rarity='uncommon'] { --rarity-dot: var(--rarity-uncommon); }
+.rec-card[data-rarity='rare'] { --rarity-dot: var(--rarity-rare); }
+.rec-card[data-rarity='very-rare'] { --rarity-dot: var(--rarity-very-rare); }
+.rec-card[data-rarity='legendary'] { --rarity-dot: var(--rarity-legendary); }
 .rec-card[data-rarity='artifact'] { --rarity-dot: #de4234; }
 /* уголки-оклад (поверх выступающей картинки) */
 .rec-card::before,

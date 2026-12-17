@@ -1,7 +1,7 @@
 /* ---------- Карточка предмета в сетке: арт со свечением редкости ---------- */
 .card--item {
   gap: 8px;
-  --rarity-glow: rgba(176, 182, 191, 0.5);
+  --rarity-glow: rgb(var(--rarity-common-rgb) / 0.5);
   --rarity-text: #c5c9d0;
 }
 /* Колонка сетки может сжиматься уже самого длинного слова: иначе на средних
@@ -23,12 +23,12 @@
 .card--item { container-type: inline-size; }
 .card--item .card-name { font-size: clamp(0.95rem, 9.4cqi, 1.24rem); }
 .card--item .card-name .item-rarity { display: block; margin: 0 0 2px; font-size: 0.82em; letter-spacing: 0.04em; }
-.card--item[data-rarity='common'] { --rarity-glow: rgba(176, 182, 191, 0.5); --rarity-text: #c5c9d0; }
-.card--item[data-rarity='uncommon'] { --rarity-glow: rgba(63, 174, 90, 0.6); --rarity-text: #6ecf86; }
-.card--item[data-rarity='rare'] { --rarity-glow: rgba(59, 130, 246, 0.6); --rarity-text: #7eb0ff; }
-.card--item[data-rarity='very-rare'] { --rarity-glow: rgba(168, 85, 247, 0.62); --rarity-text: #c084fc; }
-.card--item[data-rarity='legendary'] { --rarity-glow: rgba(245, 158, 11, 0.64); --rarity-text: #f0c14a; }
-.card--item[data-rarity='artifact'] { --rarity-glow: rgba(222, 66, 54, 0.64); --rarity-text: #e07068; }
+.card--item[data-rarity='common'] { --rarity-glow: rgb(var(--rarity-common-rgb) / 0.5); --rarity-text: #c5c9d0; }
+.card--item[data-rarity='uncommon'] { --rarity-glow: rgb(var(--rarity-uncommon-rgb) / 0.6); --rarity-text: #6ecf86; }
+.card--item[data-rarity='rare'] { --rarity-glow: rgb(var(--rarity-rare-rgb) / 0.6); --rarity-text: #7eb0ff; }
+.card--item[data-rarity='very-rare'] { --rarity-glow: rgb(var(--rarity-very-rare-rgb) / 0.62); --rarity-text: #c084fc; }
+.card--item[data-rarity='legendary'] { --rarity-glow: rgb(var(--rarity-legendary-rgb) / 0.64); --rarity-text: #f0c14a; }
+.card--item[data-rarity='artifact'] { --rarity-glow: rgb(var(--rarity-artifact-rgb) / 0.64); --rarity-text: #e07068; }
 
 .item-card-source {
   position: absolute;

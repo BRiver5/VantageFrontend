@@ -3,6 +3,11 @@
    NovelPage и EPUB-читалка EpubReader. Без плашек и рамок: обложки и текст.
    ========================================================================== */
 
+/* цвета этого файла */
+:root {
+  --lh-dim: #a9a39a;
+}
+
 /* ---------- общая страница ---------- */
 .lh {
   display: grid;
@@ -16,7 +21,7 @@
 .lh-main { display: flex; flex-direction: column; gap: 40px; min-width: 0; }
 
 .lh-head h1 { margin: 0; font-family: var(--font-display); font-size: 2.4rem; font-weight: 700; color: var(--gold-3); }
-.lh-head p { margin: 4px 0 0; color: var(--text-dim, #a9a39a); }
+.lh-head p { margin: 4px 0 0; color: var(--text-dim, var(--lh-dim)); }
 
 .lh-tools { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; margin-top: -16px; }
 .lh-search {
@@ -24,16 +29,16 @@
   border-radius: 999px; background: rgb(255 255 255 / 0.05);
 }
 .lh-search:focus-within { background: rgb(255 255 255 / 0.08); }
-.lh-search svg { width: 17px; height: 17px; color: var(--text-dim, #a9a39a); flex-shrink: 0; }
+.lh-search svg { width: 17px; height: 17px; color: var(--text-dim, var(--lh-dim)); flex-shrink: 0; }
 .lh-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
-.lh-search button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text-dim, #a9a39a); cursor: pointer; }
+.lh-search button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text-dim, var(--lh-dim)); cursor: pointer; }
 .lh-kinds { display: flex; gap: 22px; }
-.lh-kinds button { padding: 4px 0; border: 0; border-bottom: 1px solid transparent; background: none; color: var(--text-dim, #a9a39a); font: inherit; font-size: 0.95rem; cursor: pointer; }
+.lh-kinds button { padding: 4px 0; border: 0; border-bottom: 1px solid transparent; background: none; color: var(--text-dim, var(--lh-dim)); font: inherit; font-size: 0.95rem; cursor: pointer; }
 .lh-kinds button:hover { color: var(--text); }
 .lh-kinds button.is-on { color: var(--gold-3); border-bottom-color: var(--gold-2); }
 
 .lh-worlds { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: -18px; }
-.lh-worlds button { padding: 2px 0; border: 0; background: none; color: var(--text-dim, #a9a39a); font: inherit; font-size: 0.92rem; cursor: pointer; }
+.lh-worlds button { padding: 2px 0; border: 0; background: none; color: var(--text-dim, var(--lh-dim)); font: inherit; font-size: 0.92rem; cursor: pointer; }
 .lh-worlds button:hover { color: var(--text); }
 .lh-worlds button.is-on { color: var(--gold-3); }
 .lh-worlds small { margin-left: 3px; font-size: 0.75rem; color: rgb(255 255 255 / 0.35); }
@@ -55,7 +60,7 @@
 .lh-world-head:hover img { opacity: 0.5; }
 .lh-world-head h2, .lh-world-head span { position: relative; }
 .lh-world-head h2 { margin: 0 0 0 0; font-family: var(--font-display); font-size: 2rem; font-weight: 700; color: var(--gold-3); text-shadow: 0 2px 12px rgb(0 0 0 / 0.6); }
-.lh-world-head span { font-size: 0.9rem; color: var(--text-dim, #a9a39a); }
+.lh-world-head span { font-size: 0.9rem; color: var(--text-dim, var(--lh-dim)); }
 .lh-world-head:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* третья сага мира — превью, растворяется книзу */
@@ -77,10 +82,10 @@
   display: inline-flex; align-items: center; gap: 10px; margin: 0;
   font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; color: var(--text);
 }
-.lh-section-meta { font-size: 0.86rem; color: var(--text-dim, #a9a39a); }
+.lh-section-meta { font-size: 0.86rem; color: var(--text-dim, var(--lh-dim)); }
 .lh-hue { width: 8px; height: 8px; border-radius: 50%; background: hsl(var(--hue) 50% 50%); }
 .lh-about {
-  margin: 0; max-width: 78ch; font-size: 0.93rem; line-height: 1.55; color: var(--text-dim, #a9a39a);
+  margin: 0; max-width: 78ch; font-size: 0.93rem; line-height: 1.55; color: var(--text-dim, var(--lh-dim));
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer;
 }
 .lh-about.is-open { -webkit-line-clamp: unset; display: block; }
@@ -118,7 +123,7 @@
   font-size: 0.88rem; font-weight: 500; line-height: 1.25;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.lh-cover-meta { display: flex; align-items: center; gap: 5px; font-size: 0.76rem; color: var(--text-dim, #a9a39a); white-space: nowrap; overflow: hidden; }
+.lh-cover-meta { display: flex; align-items: center; gap: 5px; font-size: 0.76rem; color: var(--text-dim, var(--lh-dim)); white-space: nowrap; overflow: hidden; }
 .lh-dot { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; }
 .lh-dot--official { background: var(--gold-3); }
 .lh-dot--fan { background: #b9c1ca; }
@@ -168,7 +173,7 @@
   display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 2.7em; margin: 12px 0 0;
   text-align: center; font-size: 0.95rem; color: var(--text);
 }
-.lh-hive-caption small { font-size: 0.8rem; color: var(--text-dim, #a9a39a); }
+.lh-hive-caption small { font-size: 0.8rem; color: var(--text-dim, var(--lh-dim)); }
 .lh-credit { margin: 14px 0 0; font-size: 0.75rem; line-height: 1.5; color: rgb(255 255 255 / 0.35); }
 .lh-credit a { color: inherit; }
 
@@ -199,16 +204,16 @@
 .novel-byline { margin: 10px 0 0; font-size: 0.98rem; color: var(--text); }
 .novel-ru--official { color: var(--gold-3); }
 .novel-ru--fan { color: #c3cad2; }
-.novel-ru--none { color: var(--text-dim, #a9a39a); }
+.novel-ru--none { color: var(--text-dim, var(--lh-dim)); }
 .novel-summary { margin: 14px 0 0; max-width: 64ch; font-size: 1rem; line-height: 1.6; color: var(--text); }
-.novel-edition { margin: 12px 0 0; max-width: 64ch; font-size: 0.88rem; line-height: 1.5; color: var(--text-dim, #a9a39a); }
+.novel-edition { margin: 12px 0 0; max-width: 64ch; font-size: 0.88rem; line-height: 1.5; color: var(--text-dim, var(--lh-dim)); }
 .novel-edition b { color: var(--text); font-weight: 600; }
 .hero-read-meta svg { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
 
 .novel-shelf { display: flex; flex-direction: column; gap: 12px; width: 100%; }
 .novel-shelf-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .novel-shelf-title { margin: 0; font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; color: var(--text); }
-.novel-shelf-about { margin: 4px 0 0; max-width: 75ch; font-size: 0.95rem; line-height: 1.55; color: var(--text-dim, #a9a39a); }
+.novel-shelf-about { margin: 4px 0 0; max-width: 75ch; font-size: 0.95rem; line-height: 1.55; color: var(--text-dim, var(--lh-dim)); }
 .novel-steps { display: flex; gap: 14px; }
 
 /* ---------- EPUB-читалка ---------- */
@@ -219,7 +224,7 @@
 .novel-reader:not(.novel-reader--night) .reader-flip { background: rgb(60 40 20 / 0.12); color: #6b4a1f; }
 .novel-reader:not(.novel-reader--night) .reader-flip:hover { background: rgb(60 40 20 / 0.22); }
 .novel-reader:not(.novel-reader--night) .reader-status { color: #6b4a1f; }
-.novel-chapter { max-width: 260px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.85rem; color: var(--text-dim, #a9a39a); }
+.novel-chapter { max-width: 260px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.85rem; color: var(--text-dim, var(--lh-dim)); }
 .novel-themes { display: inline-flex; gap: 4px; }
 .novel-themes button {
   width: 30px; height: 30px; border: 0; border-radius: 50%; cursor: pointer;

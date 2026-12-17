@@ -165,7 +165,7 @@
 .celebrate-chip--slot svg,
 .celebrate-chip--spell svg,
 .celebrate-chip--cantrip svg { color: var(--arcane); }
-.celebrate-chip--ability svg { color: #85c98f; }
+.celebrate-chip--ability svg { color: var(--success-deep); }
 /* жетон вылетает из центра экрана, где только что была сцена */
 @keyframes celebrate-chip-in {
   from { opacity: 0; transform: translateY(32vh) scale(1.8); }

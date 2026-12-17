@@ -130,7 +130,7 @@
   color: inherit;
   text-decoration: none;
   background:
-    linear-gradient(168deg, rgba(28, 32, 42, 0.97), rgba(14, 16, 22, 0.98)) padding-box,
+    linear-gradient(168deg, rgb(var(--plate-top-rgb) / 0.97), rgb(var(--plate-bottom-rgb) / 0.98)) padding-box,
     linear-gradient(155deg, rgb(var(--silver-2-rgb) / 0.45), rgb(var(--silver-2-rgb) / 0.1) 50%, rgb(var(--gold-2-rgb) / 0.4)) border-box;
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }

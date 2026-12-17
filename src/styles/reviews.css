@@ -50,7 +50,7 @@
 .rv-send svg, .rv-ghost svg { width: 14px; height: 14px; }
 .rv-ghost { background: rgba(255, 255, 255, 0.06); color: var(--text-dim); }
 .rv-ghost:hover { color: var(--text); }
-.rv-ghost.is-danger { color: #ff9a92; }
+.rv-ghost.is-danger { color: var(--alert-soft); }
 .rv-error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-left: 2px solid var(--alert); background: rgb(var(--alert-rgb) / 0.08); color: #ffb4ae; font-size: 0.88rem; }
 .rv-error button { margin-left: auto; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .rv-error svg { width: 14px; height: 14px; }
@@ -74,7 +74,7 @@
 .rv-name { color: var(--parchment); font-weight: 600; font-size: 0.92rem; }
 .rv-item.is-mine > .rv-body > header .rv-name { color: var(--gold-3); }
 .rv-body time, .rv-edited { color: var(--text-dim); font-size: 0.78rem; font-style: normal; }
-.rv-flag { padding: 1px 8px; background: rgb(var(--alert-rgb) / 0.15); color: #ff9a92; font-size: 0.72rem; font-style: normal; }
+.rv-flag { padding: 1px 8px; background: rgb(var(--alert-rgb) / 0.15); color: var(--alert-soft); font-size: 0.72rem; font-style: normal; }
 .rv-text { margin-top: 4px; color: var(--text); overflow-wrap: anywhere; }
 .rv-text .rich p { margin: 0 0 0.4em; font-size: 0.97rem; line-height: 1.55; white-space: pre-wrap; }
 .rv-gone { margin: 4px 0 0; color: var(--text-dim); font-size: 0.9rem; font-style: italic; }
@@ -84,7 +84,7 @@
 .rv-actions button:hover:not(:disabled) { color: var(--gold-3); }
 .rv-actions button:disabled { cursor: default; opacity: 0.55; }
 .rv-actions button svg { width: 14px; height: 14px; }
-.rv-actions .is-danger:hover { color: #ff9a92 !important; }
+.rv-actions .is-danger:hover { color: var(--alert-soft) !important; }
 .rv-like.is-on { color: #ff7a8a; }
 .rv-like.is-on svg { fill: currentColor; animation: rv-pop 0.3s ease; }
 @keyframes rv-pop { 50% { transform: scale(1.35); } }
@@ -112,7 +112,7 @@
 .mod-where { display: inline-flex; align-items: center; gap: 4px; color: var(--text-dim); font-size: 0.82rem; }
 .mod-where a { color: var(--gold-2); display: inline-flex; }
 .mod-where svg, .mod-count svg { width: 13px; height: 13px; }
-.mod-count { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: #ff9a92; font-size: 0.85rem; }
+.mod-count { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--alert-soft); font-size: 0.85rem; }
 .mod-text { margin: 8px 0; padding: 8px 12px; background: rgba(255, 255, 255, 0.03); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .mod-reasons { margin: 0 0 10px; padding-left: 18px; color: var(--text-dim); font-size: 0.86rem; }
 .mod-reasons b { color: var(--text); font-weight: 600; }

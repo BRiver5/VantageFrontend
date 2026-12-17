@@ -48,7 +48,7 @@
 .bug-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .bug-shot button {
   position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
-  border: none; border-radius: 50%; background: rgba(8, 9, 12, 0.75); color: #fff; cursor: pointer;
+  border: none; border-radius: 50%; background: rgb(var(--sunken-rgb) / 0.75); color: #fff; cursor: pointer;
 }
 .bug-shot button:hover { background: #b6503f; }
 .bug-shot button svg { width: 15px; height: 15px; }

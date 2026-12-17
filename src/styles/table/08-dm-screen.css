@@ -16,7 +16,7 @@
 /* существа: полка слева, разворот бестиария справа */
 
 .sc-page { display: grid; grid-template-columns: calc(var(--t) * 210) minmax(0, 1fr); gap: calc(var(--t) * 12) calc(var(--t) * 22); animation: tb-fade 0.3s ease; }
-.sc-page-art { display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; border-radius: calc(var(--t) * 8); background: radial-gradient(circle at 50% 40%, #3a2518, #120b06); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.4), 0 8px 18px rgba(0, 0, 0, 0.5); color: var(--gold-1); }
+.sc-page-art { display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; border-radius: calc(var(--t) * 8); background: radial-gradient(circle at 50% 40%, #3a2518, var(--leather-0)); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.4), 0 8px 18px rgba(0, 0, 0, 0.5); color: var(--gold-1); }
 .sc-page-art img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
 .sc-page-art > svg { width: 40%; height: 40%; }
 .sc-page-main { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--t) * 10); min-width: 0; }
@@ -57,7 +57,7 @@
 /* ---------- всплывающие броски поверх сцены ---------- */
 
 [data-room] .rm-toasts { z-index: 105; }
-[data-room] .rm-toast { background: rgba(18, 11, 6, 0.9); box-shadow: inset 0 0 0 1px var(--gold-1), 0 6px 18px rgba(0, 0, 0, 0.6); }
+[data-room] .rm-toast { background: rgb(var(--leather-0-rgb) / 0.9); box-shadow: inset 0 0 0 1px var(--gold-1), 0 6px 18px rgba(0, 0, 0, 0.6); }
 
 /* полноэкранный показ и окна сайта поверх сцены */
 [data-room] .cw-modal-layer { z-index: 125; }

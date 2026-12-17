@@ -9,7 +9,7 @@
   --t: clamp(0.58px, min(calc(100vh / 640), calc(100vw / 1120)), 1.42px);
   --tap: max(36px, calc(var(--t) * 46));
   --sidebar-w: 0px;
-  --ink: #2c1b0b;
+  --ink: var(--ink-text);
   --ink-soft: #5d4426;
   --paper:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .2 0 0 0 0 .08 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"),
@@ -107,7 +107,7 @@
   border-radius: 50%;
   cursor: pointer;
   color: var(--gold-3);
-  background: radial-gradient(circle at 50% 35%, rgba(58, 38, 22, 0.95), rgba(18, 11, 6, 0.95));
+  background: radial-gradient(circle at 50% 35%, rgba(58, 38, 22, 0.95), rgb(var(--leather-0-rgb) / 0.95));
   box-shadow: inset 0 0 0 1.5px var(--gold-1), 0 3px 10px rgba(0, 0, 0, 0.6);
   transition: transform 0.2s var(--spring), box-shadow 0.2s ease, color 0.2s ease;
 }
@@ -115,7 +115,7 @@
 .tb-round:hover:not(:disabled) { transform: translateY(-2px) scale(1.06); color: var(--gold-4); box-shadow: inset 0 0 0 1.5px var(--gold-3), 0 6px 16px rgba(0, 0, 0, 0.7); }
 .tb-round:active:not(:disabled) { transform: scale(0.94); }
 .tb-round:disabled { opacity: 0.45; cursor: default; }
-.tb-round.is-on { color: #1c1007; background: linear-gradient(180deg, var(--gold-3), var(--gold-1)); }
+.tb-round.is-on { color: var(--on-gold); background: linear-gradient(180deg, var(--gold-3), var(--gold-1)); }
 .tb-round.is-alert { animation: tb-alert 1.6s ease-in-out infinite; }
 .tb-round.is-danger { color: #eda69c; box-shadow: inset 0 0 0 1.5px rgba(205, 89, 76, 0.75), 0 3px 10px rgba(0, 0, 0, 0.6); }
 .tb-round em {
@@ -176,7 +176,7 @@
   place-items: center;
   overflow: hidden;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: radial-gradient(circle at 50% 35%, #3f2a18, #150d07);
+  background: radial-gradient(circle at 50% 35%, #3f2a18, var(--leather-1));
   color: var(--gold-3);
 }
 .tb-hex-clip b { font-family: var(--font-display); font-size: calc(var(--hex, var(--t) * 74) * 0.42); font-weight: 700; }
@@ -186,12 +186,12 @@
 .tb-hex-rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; }
 .tb-hex-base { stroke: var(--gold-2); stroke-width: 3; }
 .tb-hex-hp { stroke-width: 4.5; stroke-linecap: round; transition: stroke-dasharray 0.7s ease, stroke 0.4s ease; }
-.tb-hex-hp.is-ok { stroke: #62c47b; }
+.tb-hex-hp.is-ok { stroke: var(--adv); }
 .tb-hex-hp.is-mid { stroke: #e0a83f; }
-.tb-hex-hp.is-low { stroke: #e0573f; }
+.tb-hex-hp.is-low { stroke: var(--dis); }
 .tb-hex-hp.is-down { stroke: #6b6158; }
 .tb-hex.is-enemy .tb-hex-base { stroke: #a8473a; }
 .tb-hex.is-down { filter: grayscale(1) drop-shadow(0 2px 4px #000); }
-.tb-hex-dot { position: absolute; right: 4%; bottom: 10%; width: 22%; aspect-ratio: 1; border-radius: 50%; background: #5a5148; box-shadow: 0 0 0 2px #150d07; }
-.tb-hex-dot.is-on { background: #6bd486; box-shadow: 0 0 0 2px #150d07, 0 0 8px rgba(107, 212, 134, 0.8); }
+.tb-hex-dot { position: absolute; right: 4%; bottom: 10%; width: 22%; aspect-ratio: 1; border-radius: 50%; background: #5a5148; box-shadow: 0 0 0 2px var(--leather-1); }
+.tb-hex-dot.is-on { background: #6bd486; box-shadow: 0 0 0 2px var(--leather-1), 0 0 8px rgba(107, 212, 134, 0.8); }
 

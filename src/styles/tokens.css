@@ -122,6 +122,82 @@
   --rel-self: #f5a524;
   --rel-neutral: #a1a1aa;
 
+  /* ---------- 2б. Материалы: цвета разделов, у которых своя фактура ---------- */
+
+  /* Магия: от глубокого лилового к почти белому, --arcane — середина */
+  --arcane-0: #4a3592;
+  --arcane-1-rgb: 120 90 210;
+  --arcane-2: #8c6ee0; /* свечение, рамки */
+  --arcane-2-rgb: 140 110 224;
+  --arcane-3: #c9b6ff; /* значки */
+  --arcane-3-rgb: 201 182 255;
+  --arcane-4: #d9cbff; /* текст на тёмном */
+  --arcane-4-rgb: 217 203 255;
+  --arcane-5: #e6dcff;
+  --arcane-6: #f1ebff;
+  --arcane-6-rgb: 241 235 255;
+
+  /* Состояния: бледный — текст на тёмной плашке, глубокий — рамка и заливка */
+  --danger-pale: #f3b0a9;
+  --danger-pale-rgb: 243 176 169;
+  --alert-soft: #ff9a92;
+  --success-deep: #85c98f;
+  --success-deep-rgb: 133 201 143;
+  --success-pale: #a9dcae;
+  --crit: #5fae64; /* критический успех */
+  --crit-rgb: 95 174 100;
+  --info: #7fb2e8;
+  --info-rgb: 127 178 232;
+  --amber: #e8a15a; /* чужой облик, черта */
+  --amber-rgb: 232 161 90;
+  --adv: #62c47b; /* преимущество */
+  --adv-rgb: 98 196 123;
+  --dis: #e0573f; /* помеха */
+  --dis-rgb: 224 87 63;
+
+  /* Редкость предметов */
+  --rarity-common: #b0b6bf;
+  --rarity-common-rgb: 176 182 191;
+  --rarity-uncommon: #3fae5a;
+  --rarity-uncommon-rgb: 63 174 90;
+  --rarity-rare: #3b82f6;
+  --rarity-rare-rgb: 59 130 246;
+  --rarity-very-rare: #a855f7;
+  --rarity-very-rare-rgb: 168 85 247;
+  --rarity-legendary: #f59e0b;
+  --rarity-legendary-rgb: 245 158 11;
+  --rarity-artifact-rgb: 222 66 54;
+
+  /* Плашки и подложки */
+  --plate-top: #1c202a; /* плашка: верх градиента */
+  --plate-top-rgb: 28 32 42;
+  --plate-bottom-rgb: 14 16 22; /* низ градиента */
+  --sunken-rgb: 8 9 12; /* углубление: поля, дорожки */
+  --scrim-rgb: 5 6 8; /* затемнение под окном */
+
+  /* Стол: кожа, пергамент, чернила */
+  --leather-0: #120b06;
+  --leather-0-rgb: 18 11 6;
+  --leather-1: #150d07;
+  --leather-2: #24170e;
+  --leather-2-rgb: 36 23 14;
+  --leather-panel-rgb: 14 10 6; /* панели поверх карты */
+  --paper-light-rgb: 255 250 235; /* светлый листок */
+  --ink-text: #2c1b0b; /* текст на пергаменте */
+  --ink-faded: #7a5a33; /* блёклые чернила */
+  --ink-line-rgb: 70 44 16; /* линии и рамки */
+  --ink-shade-rgb: 60 38 14; /* подложка под строкой */
+  --ink-mark-rgb: 160 110 30; /* выделение маркером */
+  --ink-link: #6b3f0a; /* ссылка */
+  --ink-link-rgb: 107 63 10;
+  --ink-danger: #8a2a1a; /* удаление, ошибка */
+
+  /* Золото на коже */
+  --gold-bright: #f5d06a; /* выбранное на карте */
+  --gold-bright-rgb: 245 208 106;
+  --on-gold: #1c1007; /* текст на золотой кнопке */
+  --cream: #f1e4c8; /* текст на тёмной коже */
+
   /* ---------- 3. Формы и шкалы ---------- */
 
   --hex-point: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);

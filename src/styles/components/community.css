@@ -365,7 +365,7 @@
   position: absolute;
   inset: 1.5px;
   clip-path: var(--hex);
-  background: radial-gradient(circle at 50% 35%, #3f2a18, #150d07);
+  background: radial-gradient(circle at 50% 35%, #3f2a18, var(--leather-1));
 }
 .post-ava img,
 .hex-ava img {

@@ -147,7 +147,7 @@
 .rt-picker-tabs { display: flex; flex-wrap: wrap; gap: 2px; }
 .rt-picker-tabs button { display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border: none; border-radius: var(--radius-sm, 6px); background: rgb(var(--gold-2-rgb) / 0.08); color: var(--text); font: inherit; font-size: max(10px, calc(var(--t, 1px) * 11)); cursor: pointer; }
 .rt-picker-tabs button svg { width: 1.1em; height: 1.1em; }
-.rt-picker-tabs button.is-on { background: linear-gradient(180deg, var(--gold-2), var(--gold-1)); color: #1c1007; font-weight: 700; }
+.rt-picker-tabs button.is-on { background: linear-gradient(180deg, var(--gold-2), var(--gold-1)); color: var(--on-gold); font-weight: 700; }
 .rt-picker-tabs button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .rt-picker-list { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
 .rt-picker-list button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 6px; border: none; border-radius: var(--radius-sm, 6px); background: none; color: var(--text); font: inherit; font-size: max(12px, calc(var(--t, 1px) * 12.5)); text-align: left; cursor: grab; }

@@ -25,13 +25,13 @@
 .rm-label { fill: #fffaf0; font-size: 11.5px; opacity: 0.9; pointer-events: none; }
 .rm-hit { fill: transparent; }
 .rm-knob { fill: #fffaf0; stroke: #2a1d10; stroke-width: 2; pointer-events: none; }
-.rm-dial.is-drag .rm-knob { fill: #f5d06a; }
+.rm-dial.is-drag .rm-knob { fill: var(--gold-bright); }
 
 /* погода и ветер */
 .rm-face { fill: #1f3c4c; pointer-events: none; }
 .rm-ring { fill: none; stroke: #f4ead4; stroke-width: 2.5; pointer-events: none; }
 .rm-ring.is-faint { stroke-width: 1; opacity: 0.35; stroke-dasharray: 3 4; }
-.rm-arrow { stroke: #f5d06a; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
+.rm-arrow { stroke: var(--gold-bright); stroke-width: 3; stroke-linecap: round; pointer-events: none; }
 .rm-gauge { fill: none; stroke: rgb(244 234 212 / 0.3); stroke-width: 8; stroke-linecap: round; pointer-events: none; }
 .rm-gauge.is-fill { stroke: #7fd3cb; }
 .rm-toggle { cursor: pointer; }

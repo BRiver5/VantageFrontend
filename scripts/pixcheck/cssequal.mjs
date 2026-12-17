@@ -23,9 +23,12 @@ const hex = (h) => {
   const s = h.length < 6 ? [...h.slice(1)].map((c) => c + c).join('') : h.slice(1)
   return `rgb(${[0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16)).join(' ')} / ${s.length === 8 ? parseInt(s.slice(6), 16) / 255 : 1})`
 }
-function reader(css) {
+/** Палитра файла: правило `:root { --…: …; }` только из переменных. Само правило в сверке пропускается, значения подставляются. */
+const isPalette = (n) => n.type === 'rule' && n.selector === ':root' && n.nodes.every((d) => d.type === 'comment' || d.prop?.startsWith('--'))
+function reader(css, sheets) {
   const raw = {}
   postcss.parse(css).walkDecls(/^--/, (d) => (raw[d.prop] = d.value))
+  for (const s of sheets) postcss.parse(s).each((n) => void (isPalette(n) && n.walkDecls((d) => void (raw[d.prop] = d.value))))
   const expand = (v) => {
     for (let i = 0; i < 9; i++) {
       const next = v.replace(/var\((--[\w-]+)\)/g, (all, n) => raw[n] ?? all)
@@ -42,8 +45,15 @@ function reader(css) {
   }
   return { raw, expand }
 }
-const old = reader(git('show', `${REF}:${TOKENS}`))
-const now = reader(fs.readFileSync(TOKENS, 'utf8'))
+const rest = (list) => list.filter((f) => f !== TOKENS)
+const old = reader(
+  git('show', `${REF}:${TOKENS}`),
+  rest(before).map((f) => git('show', `${REF}:${f}`)),
+)
+const now = reader(
+  fs.readFileSync(TOKENS, 'utf8'),
+  rest(after).map((f) => fs.readFileSync(f, 'utf8')),
+)
 let bad = 0
 const fail = (s) => {
   if (bad++ < 40) console.log(s)
@@ -53,6 +63,7 @@ for (const [k, v] of Object.entries(old.raw)) if (old.expand(v) !== now.expand(n
 function decls(css, { expand }) {
   const out = []
   postcss.parse(css).walk((n) => {
+    if (isPalette(n) || (n.type === 'decl' && isPalette(n.parent))) return
     if (n.type === 'decl')
       out.push([
         `${n.parent.selector ?? n.parent.name} { ${n.prop}: ${expand(n.value)}${n.important ? ' !important' : ''} }`.replace(/\s+/g, ' '),
@@ -81,7 +92,7 @@ const shadow = new Map()
 for (const f of after)
   if (f !== TOKENS)
     postcss.parse(fs.readFileSync(f, 'utf8')).walkDecls(/^--/, (d) => {
-      if (d.prop in now.raw) shadow.set(d.prop, [...(shadow.get(d.prop) ?? []), `${f.slice(4)}:${d.source.start.line}`])
+      if (d.prop in now.raw && !isPalette(d.parent)) shadow.set(d.prop, [...(shadow.get(d.prop) ?? []), `${f.slice(4)}:${d.source.start.line}`])
     })
 console.log(`сверено ${total}, расхождений ${bad}`)
 for (const [k, v] of shadow) console.log(`переопределён ${k}: ${v.join(', ')}`)

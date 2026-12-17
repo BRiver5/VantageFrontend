@@ -55,22 +55,22 @@ a.card-slot { text-decoration: none; color: inherit; }
    (с прозрачным PNG) будто светятся, а не лежат простым квадратом */
 .detail-plate--glow {
   background:
-    radial-gradient(56% 52% at 50% 47%, var(--rarity-glow, rgba(176, 182, 191, 0.45)), transparent 72%),
+    radial-gradient(56% 52% at 50% 47%, var(--rarity-glow, rgb(var(--rarity-common-rgb) / 0.45)), transparent 72%),
     linear-gradient(180deg, var(--bg-2), var(--bg-0)) !important;
   box-shadow:
-    inset 0 0 0 1px var(--rarity-edge, rgba(176, 182, 191, 0.4)),
+    inset 0 0 0 1px var(--rarity-edge, rgb(var(--rarity-common-rgb) / 0.4)),
     inset 0 0 40px -6px var(--rarity-glow, transparent),
     0 0 34px -8px var(--rarity-glow, transparent),
     var(--shadow-deep) !important;
 }
-.detail-plate--glow .detail-plate-fallback { color: var(--rarity-edge, rgba(176, 182, 191, 0.6)); }
+.detail-plate--glow .detail-plate-fallback { color: var(--rarity-edge, rgb(var(--rarity-common-rgb) / 0.6)); }
 
-.detail-plate--glow[data-rarity='common'] { --rarity-glow: rgba(176, 182, 191, 0.42); --rarity-edge: rgba(176, 182, 191, 0.45); }
-.detail-plate--glow[data-rarity='uncommon'] { --rarity-glow: rgba(63, 174, 90, 0.5); --rarity-edge: rgba(63, 174, 90, 0.55); }
-.detail-plate--glow[data-rarity='rare'] { --rarity-glow: rgba(59, 130, 246, 0.5); --rarity-edge: rgba(59, 130, 246, 0.55); }
-.detail-plate--glow[data-rarity='very-rare'] { --rarity-glow: rgba(168, 85, 247, 0.55); --rarity-edge: rgba(168, 85, 247, 0.6); }
-.detail-plate--glow[data-rarity='legendary'] { --rarity-glow: rgba(245, 158, 11, 0.58); --rarity-edge: rgba(245, 158, 11, 0.6); }
-.detail-plate--glow[data-rarity='artifact'] { --rarity-glow: rgba(222, 66, 54, 0.6); --rarity-edge: rgba(222, 66, 54, 0.62); }
+.detail-plate--glow[data-rarity='common'] { --rarity-glow: rgb(var(--rarity-common-rgb) / 0.42); --rarity-edge: rgb(var(--rarity-common-rgb) / 0.45); }
+.detail-plate--glow[data-rarity='uncommon'] { --rarity-glow: rgb(var(--rarity-uncommon-rgb) / 0.5); --rarity-edge: rgb(var(--rarity-uncommon-rgb) / 0.55); }
+.detail-plate--glow[data-rarity='rare'] { --rarity-glow: rgb(var(--rarity-rare-rgb) / 0.5); --rarity-edge: rgb(var(--rarity-rare-rgb) / 0.55); }
+.detail-plate--glow[data-rarity='very-rare'] { --rarity-glow: rgb(var(--rarity-very-rare-rgb) / 0.55); --rarity-edge: rgb(var(--rarity-very-rare-rgb) / 0.6); }
+.detail-plate--glow[data-rarity='legendary'] { --rarity-glow: rgb(var(--rarity-legendary-rgb) / 0.58); --rarity-edge: rgb(var(--rarity-legendary-rgb) / 0.6); }
+.detail-plate--glow[data-rarity='artifact'] { --rarity-glow: rgb(var(--rarity-artifact-rgb) / 0.6); --rarity-edge: rgb(var(--rarity-artifact-rgb) / 0.62); }
 
 /* ---------- Серое свечение от углов плашки — снаряжение (у него нет редкости,
    поэтому вместо цветного пятна из центра — нейтральный отблеск по углам) ---------- */

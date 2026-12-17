@@ -86,7 +86,7 @@
   filter: saturate(0.95) brightness(0.96);
   box-shadow:
     0 0 0 1px rgb(var(--silver-2-rgb) / 0.45),
-    0 0 0 7px rgba(14, 16, 22, 0.92),
+    0 0 0 7px rgb(var(--plate-bottom-rgb) / 0.92),
     0 0 0 8px rgb(var(--gold-2-rgb) / 0.5),
     0 22px 48px rgba(0, 0, 0, 0.55);
 }

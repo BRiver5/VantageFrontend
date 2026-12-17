@@ -125,7 +125,7 @@
   flex-direction: column;
   gap: 10px;
   background:
-    linear-gradient(168deg, rgba(28, 32, 42, 0.97), rgba(14, 16, 22, 0.98)) padding-box,
+    linear-gradient(168deg, rgb(var(--plate-top-rgb) / 0.97), rgb(var(--plate-bottom-rgb) / 0.98)) padding-box,
     linear-gradient(155deg, rgb(var(--silver-2-rgb) / 0.45), rgb(var(--silver-2-rgb) / 0.12) 45%, rgb(var(--silver-2-rgb) / 0.35)) border-box;
   border: 1px solid transparent;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.48);

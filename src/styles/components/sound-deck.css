@@ -8,7 +8,7 @@
 .sd-now { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.18); }
 .sd-now-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sd-now-head b { flex: 1; min-width: 0; overflow: hidden; color: var(--gold-4); font-family: var(--font-display); font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
-.sd-play { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: none; border-radius: 50%; cursor: pointer; color: #1c1007; background: linear-gradient(180deg, var(--gold-3), var(--gold-1)); transition: transform 0.2s var(--spring), filter 0.15s ease; }
+.sd-play { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: none; border-radius: 50%; cursor: pointer; color: var(--on-gold); background: linear-gradient(180deg, var(--gold-3), var(--gold-1)); transition: transform 0.2s var(--spring), filter 0.15s ease; }
 .sd-play svg { width: 40%; height: 40%; fill: currentColor; }
 .sd-play:hover { filter: brightness(1.1); transform: scale(1.05); }
 .sd-play:active { transform: scale(0.94); }
@@ -77,5 +77,5 @@
 .sd-layers li > svg { width: 18px; height: 18px; color: var(--gold-3); }
 .sd-layers li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sd-layers li > button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-dim); cursor: pointer; }
-.sd-layers li > button:hover { color: #ff9a92; }
+.sd-layers li > button:hover { color: var(--alert-soft); }
 .sd-layers li > button svg { width: 14px; height: 14px; }

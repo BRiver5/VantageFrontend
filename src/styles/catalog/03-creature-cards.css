@@ -58,7 +58,7 @@
   filter: saturate(0.85) brightness(0.88);
   box-shadow:
     0 0 0 1px rgb(var(--silver-2-rgb) / 0.4),
-    0 0 0 5px rgba(14, 16, 22, 0.9),
+    0 0 0 5px rgb(var(--plate-bottom-rgb) / 0.9),
     0 0 0 6px color-mix(in srgb, var(--threat) 45%, transparent),
     0 16px 34px rgba(0, 0, 0, 0.55);
   transition: transform 0.28s ease, filter 0.28s ease;
@@ -85,7 +85,7 @@
   filter: saturate(0.92) brightness(0.94);
   box-shadow:
     0 0 0 1px rgb(var(--silver-2-rgb) / 0.4),
-    0 0 0 5px rgba(14, 16, 22, 0.9),
+    0 0 0 5px rgb(var(--plate-bottom-rgb) / 0.9),
     0 0 0 6px rgb(var(--gold-2-rgb) / 0.45),
     0 16px 34px rgba(0, 0, 0, 0.55);
   transition: filter 0.28s ease;

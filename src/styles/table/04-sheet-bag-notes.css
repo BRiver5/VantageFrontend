@@ -27,7 +27,7 @@
   content: '';
   position: absolute;
   inset: calc(var(--t) * 44) calc(var(--t) * 22) 0;
-  background: repeating-linear-gradient(180deg, transparent 0 calc(var(--t) * 13), rgba(70, 44, 16, 0.3) calc(var(--t) * 13) calc(var(--t) * 14));
+  background: repeating-linear-gradient(180deg, transparent 0 calc(var(--t) * 13), rgb(var(--ink-line-rgb) / 0.3) calc(var(--t) * 13) calc(var(--t) * 14));
 }
 .tb-mysheet-paper i, .tb-mysheet-paper u { overflow: hidden; color: var(--ink); text-decoration: none; white-space: nowrap; text-overflow: ellipsis; }
 .tb-mysheet-paper i { max-width: 34%; font-family: var(--font-display); font-size: max(11px, calc(var(--t) * 16)); font-style: normal; font-weight: 700; }
@@ -84,7 +84,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent 49.5%, rgba(70, 44, 16, 0.25) 50%, transparent 50.5%), linear-gradient(0deg, transparent 66%, rgba(70, 44, 16, 0.22) 66.4%, transparent 66.8%);
+  background: linear-gradient(90deg, transparent 49.5%, rgb(var(--ink-line-rgb) / 0.25) 50%, transparent 50.5%), linear-gradient(0deg, transparent 66%, rgb(var(--ink-line-rgb) / 0.22) 66.4%, transparent 66.8%);
 }
 .tb-scene .tb-mapcorner:hover, .tb-scene .tb-mapcorner:focus-visible { transform: translate(calc(var(--t) * -14), calc(var(--t) * -26)) rotate(-11deg); }
 

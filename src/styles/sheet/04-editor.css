@@ -160,7 +160,7 @@
   height: 34px;
   padding: 0 10px;
   border: 1px solid rgb(var(--silver-2-rgb) / 0.2);
-  background: rgba(8, 9, 12, 0.55);
+  background: rgb(var(--sunken-rgb) / 0.55);
   color: var(--text);
   font: inherit;
   font-size: 0.9rem;
@@ -209,7 +209,7 @@
   align-items: stretch;
   height: 34px;
   border: 1px solid rgb(var(--silver-2-rgb) / 0.2);
-  background: rgba(8, 9, 12, 0.55);
+  background: rgb(var(--sunken-rgb) / 0.55);
   transition: border-color 0.15s ease;
 }
 .ed-step:focus-within { border-color: var(--gold-2); }
@@ -270,7 +270,7 @@
 .ed-auto.is-auto .ed-input { border-style: dashed; border-color: rgb(var(--gold-2-rgb) / 0.45); }
 
 /* сегменты */
-.ed-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid rgb(var(--silver-2-rgb) / 0.2); background: rgba(8, 9, 12, 0.55); }
+.ed-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid rgb(var(--silver-2-rgb) / 0.2); background: rgb(var(--sunken-rgb) / 0.55); }
 .ed-seg button {
   height: 28px;
   padding: 0 11px;
@@ -303,7 +303,7 @@
   min-height: 34px;
   padding: 4px 5px;
   border: 1px solid rgb(var(--silver-2-rgb) / 0.2);
-  background: rgba(8, 9, 12, 0.55);
+  background: rgb(var(--sunken-rgb) / 0.55);
 }
 .ed-chips:focus-within { border-color: var(--gold-2); }
 .ed-chip { display: inline-flex; align-items: center; gap: 2px; padding: 2px 3px 2px 10px; border-radius: 999px; background: rgb(var(--gold-2-rgb) / 0.14); font-size: 0.8rem; color: var(--parchment); }
@@ -483,26 +483,26 @@
   opacity: 0.6;
   transition: opacity 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
-.ed-slot.is-on { opacity: 1; border-color: rgb(var(--arcane-rgb) / 0.45); background: linear-gradient(180deg, rgba(140, 110, 224, 0.2), rgb(var(--bg-0-rgb) / 0.3)); }
+.ed-slot.is-on { opacity: 1; border-color: rgb(var(--arcane-rgb) / 0.45); background: linear-gradient(180deg, rgb(var(--arcane-2-rgb) / 0.2), rgb(var(--bg-0-rgb) / 0.3)); }
 .ed-slot:hover { opacity: 1; }
-.ed-slot-num { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; letter-spacing: 0.06em; color: #d9cbff; }
+.ed-slot-num { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; letter-spacing: 0.06em; color: var(--arcane-4); }
 .ed-slot-label { font-size: 0.56rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-dim); }
 .ed-slot .ed-step { width: 100%; height: 30px; }
 
 /* список заклинаний */
 .ed-spells { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
 .ed-spell-group { display: flex; flex-direction: column; gap: 3px; }
-.ed-spell-circle { margin-bottom: 2px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #c9b6ff; }
+.ed-spell-circle { margin-bottom: 2px; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--arcane-3); }
 .ed-spell {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 3px 4px 3px 12px;
   border-left: 2px solid rgb(var(--arcane-rgb) / 0.55);
-  background: rgba(140, 110, 224, 0.06);
+  background: rgb(var(--arcane-2-rgb) / 0.06);
 }
 .ed-spell b { flex: 1; min-width: 0; font-weight: 600; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ed-spell em { padding: 1px 7px; border-radius: 999px; background: rgb(var(--success-rgb) / 0.12); font-style: normal; font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: #a9dcae; }
+.ed-spell em { padding: 1px 7px; border-radius: 999px; background: rgb(var(--success-rgb) / 0.12); font-style: normal; font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--success-pale); }
 .ed-spell.is-off { opacity: 0.6; border-left-color: rgb(var(--silver-2-rgb) / 0.3); }
 
 /* умения */
@@ -517,9 +517,9 @@
 .ed-feat-row > .ed-step { width: 100%; }
 .ed-src--subclass { border-left-color: #a58be6; }
 .ed-src--race,
-.ed-src--subrace { border-left-color: #85c98f; }
-.ed-src--background { border-left-color: #7fb2e8; }
-.ed-src--feat { border-left-color: #e8a15a; }
+.ed-src--subrace { border-left-color: var(--success-deep); }
+.ed-src--background { border-left-color: var(--info); }
+.ed-src--feat { border-left-color: var(--amber); }
 .ed-src--other { border-left-color: var(--silver-2); }
 
 /* подвал */
@@ -603,8 +603,8 @@
 .cw-spsel .cw-gsel-text i { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cw-spsel-face { background: radial-gradient(circle at 50% 40%, rgb(var(--arcane-rgb) / 0.35), rgba(30, 22, 60, 0.9) 75%); }
 .cw-spsel-face img { width: 72%; height: 72%; object-fit: contain; }
-.cw-spsel-face svg { width: 20px; height: 20px; color: #d9cbff; }
-.cw-spsel-face b { color: #d9cbff; }
+.cw-spsel-face svg { width: 20px; height: 20px; color: var(--arcane-4); }
+.cw-spsel-face b { color: var(--arcane-4); }
 /* «подробнее» и «очистить» — поверх правого края выбранного меню */
 .cw-spsel-tools { position: absolute; top: 50%; right: 34px; display: flex; gap: 2px; translate: 0 -50%; }
 .cw-spsel-tools button {
@@ -622,7 +622,7 @@
 .cw-spsel-tools svg { width: 14px; height: 14px; }
 .cw-spsel:has(.cw-spsel-tools) .cw-gsel-text { margin-right: 58px; }
 .cw-spsel-tags { display: flex; gap: 3px; margin-left: auto; }
-.cw-spsel-tags em { padding: 0 6px; border-radius: 999px; background: rgb(var(--arcane-rgb) / 0.16); color: #d9cbff; font-style: normal; font-size: 0.66rem; }
+.cw-spsel-tags em { padding: 0 6px; border-radius: 999px; background: rgb(var(--arcane-rgb) / 0.16); color: var(--arcane-4); font-style: normal; font-size: 0.66rem; }
 .cw-spsel-pop .cw-gsel-list { max-height: 360px; }
 
 

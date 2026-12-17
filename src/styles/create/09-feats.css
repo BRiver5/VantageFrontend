@@ -33,7 +33,7 @@
   gap: 14px;
   padding: 12px;
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-  background: linear-gradient(180deg, rgba(28, 32, 42, 0.92), rgba(14, 16, 22, 0.95));
+  background: linear-gradient(180deg, rgb(var(--plate-top-rgb) / 0.92), rgb(var(--plate-bottom-rgb) / 0.95));
   box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.22);
   color: var(--text);
   font: inherit;
@@ -46,7 +46,7 @@ button.cw-feat-card:hover { transform: translateY(-2px); filter: brightness(1.14
 .cw-feat-card.is-static {
   background:
     radial-gradient(ellipse at 0 0, rgb(var(--gold-2-rgb) / 0.18), transparent 60%),
-    linear-gradient(180deg, rgba(28, 32, 42, 0.92), rgba(14, 16, 22, 0.95));
+    linear-gradient(180deg, rgb(var(--plate-top-rgb) / 0.92), rgb(var(--plate-bottom-rgb) / 0.95));
   box-shadow: inset 0 0 0 1.5px var(--gold-2);
 }
 .cw-feat-art {
@@ -73,7 +73,7 @@ button.cw-feat-card:hover { transform: translateY(-2px); filter: brightness(1.14
 }
 .cw-feat-req svg { width: 13px; height: 13px; flex-shrink: 0; }
 /* требование выполнено — черту можно взять */
-.cw-feat-req.is-met { color: #85c98f; }
+.cw-feat-req.is-met { color: var(--success-deep); }
 .cw-feat-desc { font-size: 0.84rem; line-height: 1.45; color: var(--text-dim); }
 
 /* черта, которую не взять: приглушена, причина — под требованием */

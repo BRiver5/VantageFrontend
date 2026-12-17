@@ -80,7 +80,7 @@
   background: radial-gradient(
     circle,
     rgba(150, 110, 230, 0.4) 0%,
-    rgba(120, 90, 210, 0.14) 45%,
+    rgb(var(--arcane-1-rgb) / 0.14) 45%,
     transparent 70%
   );
   pointer-events: none;
@@ -232,7 +232,7 @@
 
 .cw-catalog-card.is-selected .class-card-panel {
   background:
-    linear-gradient(168deg, rgba(28, 32, 42, 0.97), rgba(14, 16, 22, 0.98)) padding-box,
+    linear-gradient(168deg, rgb(var(--plate-top-rgb) / 0.97), rgb(var(--plate-bottom-rgb) / 0.98)) padding-box,
     var(--gold-grad) border-box;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.48), var(--glow-gold);
 }

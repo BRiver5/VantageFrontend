@@ -380,7 +380,7 @@
 .beast-roll-result span { display: block; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .beast-roll-result b { color: var(--text); }
 .beast-roll-result strong { font-family: var(--font-display); font-size: 1.6rem; color: var(--gold-3); vertical-align: middle; }
-.beast-roll-result.is-crit strong { color: var(--success); text-shadow: 0 0 12px rgba(95, 174, 100, 0.6); }
+.beast-roll-result.is-crit strong { color: var(--success); text-shadow: 0 0 12px rgb(var(--crit-rgb) / 0.6); }
 .beast-roll-result.is-fumble strong { color: var(--danger-soft); text-shadow: 0 0 12px rgba(200, 90, 80, 0.6); }
 
 @media (max-width: 1180px) {

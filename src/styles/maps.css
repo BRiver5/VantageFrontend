@@ -22,8 +22,8 @@
   margin: 0;
   padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(14, 10, 6, 0.82);
-  color: var(--parchment, #f1e4c8);
+  background: rgb(var(--leather-panel-rgb) / 0.82);
+  color: var(--parchment, var(--cream));
   font-size: 12.5px;
   pointer-events: none;
   backdrop-filter: blur(4px);
@@ -32,13 +32,13 @@
 .mp-note { left: 50%; bottom: 12px; translate: -50% 0; box-shadow: inset 0 0 0 1px rgb(var(--alert-rgb) / 0.5); animation: mp-rise 0.25s ease; }
 .mp-note.is-soft { box-shadow: none; opacity: 0.7; }
 .mp-aimbar { top: 10px; left: 50%; translate: -50% 0; display: flex; gap: 10px; align-items: baseline; border-radius: 10px; }
-.mp-aimbar b { color: var(--gold-2, #f5d06a); font-weight: 600; }
+.mp-aimbar b { color: var(--gold-2, var(--gold-bright)); font-weight: 600; }
 .mp-aimbar i { opacity: 0.7; font-style: normal; }
 .mp-aimbar em { color: #ffb4a8; font-style: normal; }
 @keyframes mp-rise { from { opacity: 0; transform: translateY(6px); } }
 
 /* джойстик: только на сенсорных экранах */
-.mp-joy { position: absolute; left: 14px; bottom: 14px; z-index: 4; display: none; width: 112px; height: 112px; border-radius: 50%; background: radial-gradient(circle, rgba(245, 208, 106, 0.08), rgba(14, 10, 6, 0.55) 70%); box-shadow: inset 0 0 0 1.5px rgba(245, 208, 106, 0.35); touch-action: none; }
+.mp-joy { position: absolute; left: 14px; bottom: 14px; z-index: 4; display: none; width: 112px; height: 112px; border-radius: 50%; background: radial-gradient(circle, rgb(var(--gold-bright-rgb) / 0.08), rgb(var(--leather-panel-rgb) / 0.55) 70%); box-shadow: inset 0 0 0 1.5px rgb(var(--gold-bright-rgb) / 0.35); touch-action: none; }
 .mp-joy-knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1c2, var(--gold-2) 70%); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); transition: transform 0.08s linear; pointer-events: none; }
 @media (pointer: coarse) { .mp-joy { display: block; } }
 @media (max-height: 520px) {
@@ -49,7 +49,7 @@
 /* формы свойств редактора карт (scene-editor): поля мастера */
 .me-props { grid-area: props; overflow-y: auto; padding: 10px 14px 24px; border-left: 1px solid rgb(var(--gold-2-rgb) / 0.15); }
 .me-props section { padding: 10px 0 14px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.12); }
-.me-props h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; color: #f5d06a; font: 600 11.5px/1.2 var(--font-body, inherit); letter-spacing: 0.12em; text-transform: uppercase; }
+.me-props h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; color: var(--gold-bright); font: 600 11.5px/1.2 var(--font-body, inherit); letter-spacing: 0.12em; text-transform: uppercase; }
 .me-props h3 svg { width: 14px; height: 14px; }
 .me-props label { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; font-size: 13px; }
 .me-props input:not([type='checkbox']):not([type='color']), .me-props select { width: 112px; padding: 5px 8px; border: 0; border-radius: 7px; background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; }
@@ -57,11 +57,11 @@
 .me-props label.me-check { justify-content: flex-start; }
 .me-props input[type='color'] { width: 40px; height: 26px; padding: 0; border: 0; background: none; }
 .me-grid label { margin: 4px 0; }
-.me-upload { justify-content: center !important; padding: 10px; border-radius: 10px; background: rgba(245, 208, 106, 0.08); color: #f5d06a; cursor: pointer; }
+.me-upload { justify-content: center !important; padding: 10px; border-radius: 10px; background: rgb(var(--gold-bright-rgb) / 0.08); color: var(--gold-bright); cursor: pointer; }
 .me-upload svg { width: 16px; height: 16px; }
-.me-del { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 10px; border: 0; border-radius: 8px; background: rgb(var(--alert-rgb) / 0.12); color: #ff9a92; font: inherit; font-size: 12.5px; cursor: pointer; }
+.me-del { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 10px; border: 0; border-radius: 8px; background: rgb(var(--alert-rgb) / 0.12); color: var(--alert-soft); font: inherit; font-size: 12.5px; cursor: pointer; }
 .me-del svg { width: 14px; height: 14px; }
 .me-stamps { display: flex; flex-wrap: wrap; gap: 5px; }
 .me-stamps button { padding: 4px 10px; border: 0; border-radius: 999px; background: rgb(var(--side-party-rgb) / 0.12); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
 .me-stamps button.is-foe { background: rgb(var(--side-enemy-rgb) / 0.14); }
-.me-stamps button.is-on { background: #f5d06a; color: #1a1208; }
+.me-stamps button.is-on { background: var(--gold-bright); color: #1a1208; }

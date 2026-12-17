@@ -379,8 +379,8 @@
   align-items: center;
   gap: 6px;
   padding: 5px 14px;
-  --hex-in: linear-gradient(180deg, rgba(133, 201, 143, 0.28), rgba(133, 201, 143, 0.1));
-  --hex-edge: rgba(133, 201, 143, 0.5);
+  --hex-in: linear-gradient(180deg, rgb(var(--success-deep-rgb) / 0.28), rgb(var(--success-deep-rgb) / 0.1));
+  --hex-edge: rgb(var(--success-deep-rgb) / 0.5);
   color: #a9dcb1;
   font-size: 0.78rem;
   letter-spacing: 0.12em;
@@ -450,13 +450,13 @@
   clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
   background:
     radial-gradient(ellipse at 0 0, rgb(var(--gold-2-rgb) / 0.14), transparent 60%),
-    linear-gradient(180deg, rgba(28, 32, 42, 0.85), rgba(14, 16, 22, 0.9));
+    linear-gradient(180deg, rgb(var(--plate-top-rgb) / 0.85), rgb(var(--plate-bottom-rgb) / 0.9));
   box-shadow: inset 2px 0 0 var(--gold-2);
 }
 .cw-lvl .cw-feature--sub {
   background:
     radial-gradient(ellipse at 0 0, rgba(150, 110, 230, 0.16), transparent 60%),
-    linear-gradient(180deg, rgba(28, 32, 42, 0.85), rgba(14, 16, 22, 0.9));
+    linear-gradient(180deg, rgb(var(--plate-top-rgb) / 0.85), rgb(var(--plate-bottom-rgb) / 0.9));
   box-shadow: inset 2px 0 0 #a58be6;
 }
 

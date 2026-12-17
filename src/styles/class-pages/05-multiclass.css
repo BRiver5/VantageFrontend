@@ -112,7 +112,7 @@
   position: absolute;
   inset: 1.5px;
   clip-path: var(--hex-wide);
-  background: linear-gradient(168deg, rgba(40, 44, 56, 0.98), rgba(14, 16, 22, 0.99));
+  background: linear-gradient(168deg, rgba(40, 44, 56, 0.98), rgb(var(--plate-bottom-rgb) / 0.99));
   z-index: -1;
 }
 

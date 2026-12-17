@@ -83,7 +83,7 @@
   flex-direction: column;
   width: 100%;
   clip-path: var(--chamfer);
-  background: linear-gradient(180deg, rgba(28, 32, 42, 0.96), rgba(14, 16, 22, 0.98));
+  background: linear-gradient(180deg, rgb(var(--plate-top-rgb) / 0.96), rgb(var(--plate-bottom-rgb) / 0.98));
 }
 .cw-gear-option-btn {
   position: relative;
@@ -105,7 +105,7 @@ button.cw-gear-option-btn { cursor: pointer; }
 .cw-gear-grant.is-choice .cw-gear-option.is-active .cw-gear-option-inner {
   background:
     radial-gradient(ellipse at 50% 120%, rgb(var(--gold-2-rgb) / 0.16), transparent 70%),
-    linear-gradient(180deg, rgba(28, 32, 42, 0.96), rgba(14, 16, 22, 0.98));
+    linear-gradient(180deg, rgb(var(--plate-top-rgb) / 0.96), rgb(var(--plate-bottom-rgb) / 0.98));
 }
 
 .cw-gear-marker {
