@@ -219,8 +219,13 @@
   --space-7: 48px;
   --space-8: 64px;
 
+  --radius-3xs: 2px;
+  --radius-2xs: 3px;
+  --radius-xs: 4px;
   --radius-sm: 6px;
+  --radius-ms: 8px;
   --radius-md: 10px;
+  --radius-ml: 12px;
   --radius-lg: 16px;
   --radius-pill: 999px;
 
