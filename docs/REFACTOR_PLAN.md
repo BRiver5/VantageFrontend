@@ -259,7 +259,7 @@ README в крупных папках (за что отвечает, входн�
 - [x] **3.14** Сервер: `app/engine/`, `app/rooms/`, `app/maps/` + `app/scenes/`, `app/music/` + `app/quests/` (по README в каждой) Готово: README в `app/engine`, `app/rooms`, `app/maps`, `app/scenes`, `app/music`, `app/quests`, ссылки из `ARCHITECTURE.md`.
 
 Шапки файлов (стиль: `/** … */` вверху, что делает и почему так; см. `characters/HeroStage.tsx`). Сейчас без шапки примерно 190 файлов фронта и 32 файла сервера:
-- [ ] **3.15** `src/pages/` (43 файла без шапки)
+- [ ] **3.15** `src/pages/` (43 файла без шапки) — **в работе: Агент-1, 2026-12-17**
 - [x] **3.16** `src/characters/` (29) Готово: 29 файлов + `api/characters.ts`.
 - [ ] **3.17** `src/rooms/` (27)
 - [x] **3.18** `src/creature/`, `src/api/`, `src/hooks/`, `src/types/`, `src/shell/`, `src/reader/`, `src/books/`, `src/auth/` (~35) Готово: 29 файлов; 4 хука в `hooks/` без отдельной шапки — у каждого документирована сама функция, шапка повторила бы её.
