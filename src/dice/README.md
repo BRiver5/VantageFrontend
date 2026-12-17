@@ -55,7 +55,7 @@ design/types.ts (набор: корпус, слои, числа)
 ## Где менять типичные вещи
 
 - **Новый узор на грани** — запись в реестре семейства в `design/patterns/` (`STYLES`, `PEOPLES`, `CLASSES`,
-  `ARCANE`), id в `PatternId` и название в `PATTERN_INFO` (`design/patterns.ts`); узор «через грани» — `design/wraps/` и `design/wrap.ts`. Поле узора в редакторе —
+  `ARCANE`), id в `PATTERN_IDS` (`design/types.ts`) и название в `PATTERN_INFO` (`design/patterns.ts`); узор «через грани» — `design/wraps/` и `design/wrap.ts`. Поле узора в редакторе —
   `workbench/layerProps.tsx`.
 - **Новая заготовка** — `design/sets/` (классы, особые) и список в `design/presets.ts`.
 - **Новое поле дизайна** — `design/types.ts`, проверка извне — `design/sanitize.ts`, рисование —
