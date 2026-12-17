@@ -162,6 +162,10 @@ async function phone(page, step) {
   await step('hud ячейки', () => page.click('.ghud-slots', F), true)
   await step('hud кости хитов', () => page.click('.ghud-hd', F), true)
   await step('hud хиты', () => page.click('.cw-hphex', F), true)
+  // вдохновение: всплывашка с «−/+» (запись на сервер обрывается) — без закрытия между шагами
+  await step('hud вдохновение', () => page.click('.ghud-emblem[aria-label^="Вдохновение"]', F), false)
+  await step('hud вдохновение +', () => page.click('.ghud-insp-pop button[aria-label="Получить вдохновение"]', F), true, 1500)
+  await step('hud ещё атаки', () => page.click('.ghud-more', F), true)
   await step(
     'hud отдых: продолжительный',
     async () => {
