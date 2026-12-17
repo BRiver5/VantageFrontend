@@ -1,3 +1,6 @@
+/**
+ * Типы костей и результата броска, цвет цифры по результату (critClass) и иконка кости в лотке.
+ */
 import { DieImage } from './diceAssets'
 
 export type DieType = 4 | 6 | 8 | 10 | 12 | 20 | 100

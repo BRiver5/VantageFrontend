@@ -1,3 +1,7 @@
+/**
+ * Навыки из текста: по названиям, как их присылает сервер (синонимы, падежи, «X и Y на ваш выбор»),
+ * находит ключи навыков и их характеристики.
+ */
 import { DEFAULT_SKILLS } from './types/character'
 import type { AbilityName } from './types/character'
 

@@ -1,3 +1,6 @@
+/**
+ * Прокачка: что требует уровень (LevelRequirements) и уравнение хитов уровня (HpEquation).
+ */
 import {
   Heart,
 } from 'lucide-react'

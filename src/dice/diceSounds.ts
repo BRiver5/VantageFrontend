@@ -1,3 +1,7 @@
+/**
+ * Звуки кубиков: падение костей (случайная комбинация из трёх записей на каждую кость), сложение
+ * результата и сравнение при преимуществе. Громкость — «Звуки интерфейса» в настройках устройства.
+ */
 import addResultSrc from '../assets/sound_effects/add_result_final.mp3'
 import comparingSrc from '../assets/sound_effects/comparing_final.mp3'
 import { getDeviceSettings, setDeviceSettings } from '../settings/settings'

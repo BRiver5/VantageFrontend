@@ -1,3 +1,6 @@
+/**
+ * Страница показывается, когда готовы шрифты и первый кадр: без чёрного экрана при переходах.
+ */
 import { useEffect, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 

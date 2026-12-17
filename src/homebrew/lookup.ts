@@ -1,3 +1,6 @@
+/**
+ * Главы книги или страницы мира как «страницы» базы знаний для [[ссылок]] и ![[встраиваний]].
+ */
 import type { PageLookup } from '../rooms/kb/Markdown'
 
 export const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()

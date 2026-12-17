@@ -1,3 +1,7 @@
+/**
+ * Общий вход в клиент API: реэкспорт модулей src/api/ и типов. Новые модули API можно импортировать
+ * и напрямую из src/api/.
+ */
 export * from './api/catalog'
 export * from './api/engine'
 export * from './api/characters'

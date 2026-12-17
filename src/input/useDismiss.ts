@@ -1,3 +1,6 @@
+/**
+ * Закрыть поповер или меню: клик мимо, Escape (действие dialog.close), прокрутка и смена размера окна.
+ */
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import { useKeybinding } from './useKeybinding'
 

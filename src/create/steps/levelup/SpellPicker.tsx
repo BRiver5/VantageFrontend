@@ -1,3 +1,7 @@
+/**
+ * Прокачка: выбор заклинаний уровня — столько выпадающих меню, сколько положено, с поиском по обеим
+ * редакциям. Пользуются MagicBlock и ReplaceBlock.
+ */
 import { useSmartRanks } from '../../../search/sectionSearch'
 import { normSpellName } from '../../../spellIndex'
 import { searchBothEditions, useOtherEdition } from '../../../search/otherEdition'

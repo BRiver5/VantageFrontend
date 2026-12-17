@@ -1,3 +1,6 @@
+/**
+ * Избранное: звёздочка на карточках и страницах записей и FavoritesSync — связь списка с аккаунтом.
+ */
 import { useEffect } from 'react'
 import type { MouseEvent } from 'react'
 import { Star } from 'lucide-react'

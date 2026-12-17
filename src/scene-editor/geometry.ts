@@ -1,3 +1,7 @@
+/**
+ * Редактор сцены: геометрия инструментов — расстояние до отрезка, новая стена нужного вида,
+ * клетки по размеру существа, контур зоны для попадания курсором.
+ */
 import { circle, pxPerFt } from '../maps/geometry'
 import type { BattleMap, MapWall, MapZone, Pt } from '../maps/types'
 import { uid } from './batch'

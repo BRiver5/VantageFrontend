@@ -1,3 +1,6 @@
+/**
+ * Экран ошибки отрисовки с текстом ошибки вместо пустого экрана.
+ */
 import { Component, type ReactNode } from 'react'
 
 interface Props {

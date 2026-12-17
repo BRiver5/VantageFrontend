@@ -1,3 +1,7 @@
+/**
+ * Точка входа: защита DOM, стили, настройки до первого кадра, провайдеры (вход, термины,
+ * боковая панель) и роутер вокруг App. Почему без StrictMode — ниже.
+ */
 import './domGuard' // ДО первого рендера: защита от расширений-переводчиков
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'

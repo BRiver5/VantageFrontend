@@ -1,3 +1,6 @@
+/**
+ * Недавнее: адрес, значок и раздел записи — по тем же разделам, что и избранное.
+ */
 import { Star } from 'lucide-react'
 import { favoriteKind } from '../favorites/kinds'
 import type { RecentEntry } from './store'

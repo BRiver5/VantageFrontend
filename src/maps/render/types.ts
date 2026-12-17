@@ -1,3 +1,9 @@
+/**
+ * Холст карты: типы рисования — наложения (досягаемость, путь, прицел, выделение,
+ * линейка, здоровье, заметки и рисунки слоёв), наложение редактора
+ * сцены, ручка MapCanvasHandle,
+ * всплывающий текст, пинги, вид камеры.
+ */
 import type { HealthView } from '../../rooms/health'
 import type { MapVfx, Pt } from '../types'
 import type { PingKind } from '../pings'

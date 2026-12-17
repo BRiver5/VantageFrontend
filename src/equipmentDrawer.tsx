@@ -1,3 +1,7 @@
+/**
+ * Снаряжение в правой панели: открыть предмет без перехода на страницу, тело панели, содержимое наборов
+ * картинками.
+ */
 import { useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { MouseEvent as ReactMouseEvent } from 'react'

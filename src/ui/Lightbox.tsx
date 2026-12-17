@@ -1,3 +1,6 @@
+/**
+ * Просмотр картинки на весь экран: стрелки и свайп листают, Esc и клик по фону закрывают.
+ */
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'

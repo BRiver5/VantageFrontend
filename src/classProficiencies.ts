@@ -1,3 +1,6 @@
+/**
+ * Владения класса из статьи dnd.su: разбор блока «ВЛАДЕНИЕ» и вырезание его из статьи.
+ */
 import { htmlToText } from './api'
 
 export interface ClassProficiencies {

@@ -1,3 +1,7 @@
+/**
+ * Статья класса dnd.su: transformClassHtml приводит HTML к безопасному виду для страницы.
+ * Остальные части разбора — в articleHtml/, прежние имена реэкспортируются отсюда.
+ */
 import { dndSuTarget } from './dndsuLinks'
 import { markRollTables } from './rollTable/dom'
 import { cutProficiencySection } from './classProficiencies'

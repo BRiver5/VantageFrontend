@@ -1,3 +1,7 @@
+/**
+ * Итог броска поверх экрана (после 3D-броска в DiceRoller): числа появляются по одному со знаками «+» и «=», крит и провал к20
+ * отмечаются; при преимуществе или помехе две к20 сталкиваются и остаётся победившая.
+ */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Corners } from '../ornaments'
 import { critClass, type DieResult } from './DiceShapeIcons'

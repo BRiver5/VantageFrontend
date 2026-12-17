@@ -1,3 +1,6 @@
+/**
+ * Хук сочетания клавиш: вызвать обработчик, когда нажато сочетание действия из keybindings.ts.
+ */
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { matches, type ActionId } from './keybindings'
 

@@ -1,3 +1,6 @@
+/**
+ * Список-каталог: типы пропсов и действий — перенос, операции с папками, действия над записями.
+ */
 import type { DragEvent, ReactNode } from 'react'
 import type { PermissionKind } from '../../types/rooms'
 import type { FolderPatch } from './api'

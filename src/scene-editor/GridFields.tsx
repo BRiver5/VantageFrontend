@@ -1,3 +1,8 @@
+/**
+ * Редактор сцены: поля сетки карты в боковой панели — вид (квадраты или шестиугольники), размер клетки,
+ * футы на клетку, число клеток и сдвиг. Числа уходят на сервер при потере фокуса,
+ * вид сетки — сразу.
+ */
 import { useState } from 'react'
 import { isHex, normalizeKind } from '../maps/hex'
 import type { BattleMap, GridKind } from '../maps/types'

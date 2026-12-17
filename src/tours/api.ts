@@ -1,3 +1,6 @@
+/**
+ * Туры: прогресс хранится на сервере в настройках пользователя (/auth/me/tours).
+ */
 import { request } from '../api/http'
 import type { UserMe } from '../types/auth'
 import type { ProgressBackend } from './progress'

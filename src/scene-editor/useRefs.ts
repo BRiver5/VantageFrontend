@@ -1,3 +1,7 @@
+/**
+ * Редактор сцены: списки «на что сослаться» для полей блоков-скриптов — двери, свет, зоны,
+ * объекты, триггеры, пресеты эффектов и этажи текущей карты.
+ */
 import { useEffect, useMemo, useState } from 'react'
 import type { BlockRefs } from '../maps/blocks'
 import { allPresets, type VfxPreset } from '../maps/vfxPresets'

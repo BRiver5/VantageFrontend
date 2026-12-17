@@ -1,3 +1,7 @@
+/**
+ * Верстак кубиков: цикл отрисовки витрины, который рисует только пока холст виден, а в покое — 30 кадров
+ * в секунду.
+ */
 import type { Engine } from './babylon'
 import { createFrameCap } from '../../lib/frame'
 

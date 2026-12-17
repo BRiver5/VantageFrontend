@@ -1,3 +1,7 @@
+/**
+ * Редактор сцены: поиск в бестиарии прямо в панели «Жетон» — найти существо, добавить его в существа комнаты
+ * и сразу ставить жетоном на карту.
+ */
 import { useEffect, useState } from 'react'
 import { fetchPage, type Creature } from '../api'
 import { addCreatures } from '../rooms/roomsApi'

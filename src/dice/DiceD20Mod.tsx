@@ -1,3 +1,7 @@
+/**
+ * Кнопки преимущества и помехи у к20 в лотке (бросок 2к20). Сейчас нигде не подключён: стили остались
+ * в styles/dice/02-tray.css.
+ */
 import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react'
 
 interface DiceD20ModProps {

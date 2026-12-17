@@ -1,3 +1,7 @@
+/**
+ * Предпросмотр времени суток (колесо мастера, редактор сцены): держится, пока сервер не догнал,
+ * чтобы карта не мигнула назад.
+ */
 import { useEffect } from 'react'
 import type { CalendarView } from '../../rooms/gm/api'
 import type { MapAmbient } from '../types'

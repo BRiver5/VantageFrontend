@@ -1,3 +1,6 @@
+/**
+ * Подпись заклинания в списке выбора: круг, школа, время накладывания, дистанция.
+ */
 import type { Spell } from '../../../api'
 
 export const spellMeta = (s: Spell) =>

@@ -1,3 +1,7 @@
+/**
+ * Картинки костей к4–к100: с цифрой на грани и без неё (для своего числа поверх и для декора),
+ * компонент DieImage и hitDieType — кость хитов по числу граней.
+ */
 import d4Url from '../assets/dices/D4.svg'
 import d6Url from '../assets/dices/D6.svg'
 import d8Url from '../assets/dices/D8.svg'

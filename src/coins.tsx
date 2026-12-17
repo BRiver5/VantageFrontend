@@ -1,3 +1,6 @@
+/**
+ * Монеты: цена с миниатюрой монеты своей валюты и картинка монеты для кошелька.
+ */
 import type { Cost } from './api'
 import { CURRENCY_RU, formatCost, formatCostAmount, resolveCost } from './equipment'
 import copperCoin from './assets/coins/copper.webp'

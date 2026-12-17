@@ -1,3 +1,6 @@
+/**
+ * Избранное: разделы, которые можно отмечать звёздочкой, — подпись, значок и адрес записи.
+ */
 import { Award, Backpack, BookMarked, Dices, FlaskConical, Gem, Landmark, Skull, Sparkles, Swords, VenetianMask } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 

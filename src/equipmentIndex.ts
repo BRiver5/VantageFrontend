@@ -1,3 +1,6 @@
+/**
+ * Каталог снаряжения с индексом по slug: один запрос на всё приложение.
+ */
 import { useState } from 'react'
 import { getEquipmentIndex } from './api'
 import type { EquipmentIndex } from './api'
