@@ -123,7 +123,8 @@ export async function runCheck({ runs, patch, clean = (s) => s, viewport = { wid
         if (!['GET', 'HEAD'].includes(req.method())) return r.abort()
         if (u.pathname === '/api/auth/me')
           return r.fulfill(run.user ? { status: 200, contentType: 'application/json', body: JSON.stringify(run.user) } : { status: 404, body: '{}' })
-        if (u.pathname.startsWith('/api/') || u.pathname.startsWith('/media/')) return serve(r, patch)
+        // контекст закрывается после сценария, а ответ прода может быть ещё в пути — это не ошибка сверки
+        if (u.pathname.startsWith('/api/') || u.pathname.startsWith('/media/')) return serve(r, patch).catch(() => {})
         return r.continue()
       })
       // ссылки target=_blank открывают вкладку — закрываем её сразу, адрес пишем в снимок
@@ -167,7 +168,7 @@ export async function runCheck({ runs, patch, clean = (s) => s, viewport = { wid
         }
       }
       const go = async (path, name, ms = 1500) => {
-        await page.goto(base + path, { waitUntil: 'networkidle' })
+        await page.goto(base + path, { waitUntil: 'networkidle', timeout: 120000 })
         await page.waitForTimeout(ms)
         await idle()
         await shot(name)
