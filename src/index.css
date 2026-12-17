@@ -16,6 +16,7 @@
 @import './styles/tokens.css' layer(tokens);
 
 @import './styles/base.css' layer(legacy);
+@import './styles/primitives.css' layer(legacy);
 @import './styles/home/01-hero.css' layer(legacy);
 @import './styles/home/02-settings-carousel.css' layer(legacy);
 @import './styles/home/03-setting-news.css' layer(legacy);
@@ -135,6 +136,7 @@
 @import './styles/components/directory.css' layer(components);
 @import './styles/components/edition-toggle.css' layer(components);
 @import './styles/components/catalog-toolbar.css' layer(components);
+@import './styles/components/controls.css' layer(components);
 @import './styles/components/initiative.css' layer(components);
 @import './styles/components/tools.css' layer(components);
 @import './styles/components/homebrew.css' layer(components);

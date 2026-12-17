@@ -649,8 +649,6 @@ button.cw-orb:disabled { cursor: default; }
 }
 .cw-cond:hover { color: var(--text); border-color: rgb(var(--silver-2-rgb) / 0.45); }
 .cw-cond.is-on { color: var(--danger-pale); border-color: rgb(var(--danger-rgb) / 0.55); background: rgb(var(--danger-rgb) / 0.14); }
-.cw-mini-btn:disabled { opacity: 0.45; cursor: default; }
-
 
 /* чужой лист: чей герой — ссылка на профиль игрока */
 .cw-owner { color: var(--text-dim); font-size: 0.86rem; white-space: nowrap; }

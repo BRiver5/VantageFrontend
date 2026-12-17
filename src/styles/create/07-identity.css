@@ -41,28 +41,6 @@
 .cw-name-row .cw-field--name { flex: 1 1 280px; }
 .cw-name-tools { display: flex; gap: 6px; padding-bottom: 6px; }
 
-/* маленькие кнопки «случайное», «варианты» */
-.cw-mini-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.4);
-  background: rgb(var(--bg-0-rgb) / 0.5);
-  color: var(--gold-3);
-  font: inherit;
-  font-size: 0.78rem;
-  text-transform: none;
-  letter-spacing: 0;
-  cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-.cw-mini-btn svg { width: 14px; height: 14px; transition: transform 0.18s ease; }
-.cw-mini-btn:hover { background: rgb(var(--gold-2-rgb) / 0.14); color: var(--gold-4); }
-.cw-mini-btn.is-on { background: rgb(var(--gold-2-rgb) / 0.2); color: var(--gold-4); }
-.cw-mini-btn.is-on svg:last-child { transform: rotate(180deg); }
-
 /* подсказки имён из статьи расы */
 .cw-names {
   display: flex;

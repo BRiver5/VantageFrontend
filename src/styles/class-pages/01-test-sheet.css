@@ -3,38 +3,6 @@
    ============================================================ */
 .cs { padding-top: clamp(24px, 4vw, 44px); }
 
-.cs-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 18px;
-  clip-path: var(--hex-chip);
-  border: none;
-  cursor: pointer;
-  color: var(--bg-0);
-  background: linear-gradient(180deg, var(--gold-3), var(--gold-2));
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.9rem;
-  letter-spacing: 0.04em;
-  text-decoration: none;
-  transition: filter 0.16s ease, transform 0.16s ease;
-}
-.cs-btn svg { width: 16px; height: 16px; }
-.cs-btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
-/* недоступная кнопка — затемнена и не реагирует (напр. «Все шесть брошены») */
-.cs-btn:disabled {
-  cursor: default;
-  filter: grayscale(0.7) brightness(0.55);
-  opacity: 0.75;
-}
-.cs-btn--ghost {
-  color: var(--silver-2);
-  --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-  --hex-edge: rgb(var(--silver-2-rgb) / 0.3);
-  background: var(--hex-edge);
-}
-
 /* панель-пергамент с окладом */
 .cs-panel {
   position: relative;

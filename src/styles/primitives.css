@@ -1,0 +1,261 @@
+/* ============================================================
+   Общие кнопки и окно
+   Берите готовый класс, прежде чем заводить свой. Что есть и чем отличается — docs/STYLE_INVENTORY.md.
+   Подключён сразу после base.css: правило страницы той же силы перекрывает эти.
+   ============================================================ */
+
+/* ---------- cs-btn: главное действие (золото) и cs-btn--ghost (тёмная) ---------- */
+
+.cs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  clip-path: var(--hex-chip);
+  border: none;
+  cursor: pointer;
+  color: var(--bg-0);
+  background: linear-gradient(180deg, var(--gold-3), var(--gold-2));
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: filter 0.16s ease, transform 0.16s ease;
+}
+.cs-btn svg { width: 16px; height: 16px; }
+.cs-btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+
+/* недоступная кнопка — затемнена и не реагирует (напр. «Все шесть брошены») */
+.cs-btn:disabled {
+  cursor: default;
+  filter: grayscale(0.7) brightness(0.55);
+  opacity: 0.75;
+}
+
+.cs-btn--ghost {
+  color: var(--silver-2);
+  --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
+  --hex-edge: rgb(var(--silver-2-rgb) / 0.3);
+  background: var(--hex-edge);
+}
+
+/* выбранная кнопка: обводка — это сам гекс-контур (::before/::after),
+   а не box-shadow — тот рисуется по прямоугольнику и не повторяет срез углов */
+.cs-btn--ghost.is-active {
+  color: var(--gold-4);
+  --hex-edge: var(--gold-2);
+  --hex-in: linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.2), rgb(var(--gold-2-rgb) / 0.06)), linear-gradient(180deg, var(--bg-3), var(--bg-1));
+  filter: drop-shadow(0 0 8px rgb(var(--gold-3-rgb) / 0.25));
+}
+
+/* ---------- cw-mini-btn: маленькая овальная, «случайное», «варианты» ---------- */
+
+.cw-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.4);
+  background: rgb(var(--bg-0-rgb) / 0.5);
+  color: var(--gold-3);
+  font: inherit;
+  font-size: 0.78rem;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.cw-mini-btn svg { width: 14px; height: 14px; transition: transform 0.18s ease; }
+.cw-mini-btn:hover { background: rgb(var(--gold-2-rgb) / 0.14); color: var(--gold-4); }
+.cw-mini-btn.is-on { background: rgb(var(--gold-2-rgb) / 0.2); color: var(--gold-4); }
+.cw-mini-btn.is-on svg:last-child { transform: rotate(180deg); }
+.cw-mini-btn:disabled { opacity: 0.45; cursor: default; }
+a.cw-mini-btn { text-decoration: none; }
+.cw-mini-btn--danger { border-color: rgb(var(--danger-rgb) / 0.45); color: var(--danger-soft); }
+.cw-mini-btn--danger:hover { background: rgb(var(--danger-rgb) / 0.14); color: var(--danger-pale); }
+
+/* ---------- ed-btn: прямоугольная в редакторах; ed-btn--icon — только значок ---------- */
+
+.ed-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.4);
+  background: rgb(var(--gold-2-rgb) / 0.08);
+  color: var(--gold-3);
+  font: inherit;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.ed-btn svg { width: 14px; height: 14px; }
+.ed-btn:hover:not(:disabled) { background: rgb(var(--gold-2-rgb) / 0.2); color: var(--gold-4); }
+.ed-btn:disabled { opacity: 0.4; cursor: default; }
+.ed-btn.is-on { background: rgb(var(--gold-2-rgb) / 0.22); color: var(--gold-4); }
+.ed-btn--icon { justify-content: center; width: 30px; padding: 0; border-color: rgb(var(--silver-2-rgb) / 0.2); background: transparent; color: var(--text-dim); }
+.ed-btn--icon.is-on { color: var(--gold-3); border-color: rgb(var(--gold-2-rgb) / 0.5); }
+.ed-btn.is-danger:hover:not(:disabled) { color: var(--danger-soft); border-color: rgb(var(--danger-rgb) / 0.5); background: rgb(var(--danger-rgb) / 0.1); }
+
+/* ---------- cw-modal: окно поверх страницы ---------- */
+
+.cw-modal-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: rgb(var(--sunken-rgb) / 0.72);
+  backdrop-filter: blur(4px);
+  overscroll-behavior: contain;
+  animation: cw-modal-fade 0.18s ease;
+}
+@keyframes cw-modal-fade { from { opacity: 0; } }
+@keyframes cw-modal-rise { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+
+.cw-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(880px, 100%);
+  max-height: min(88vh, 900px);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(168deg, rgb(var(--plate-top-rgb) / 0.99), rgb(var(--plate-bottom-rgb) / 0.99)) padding-box,
+    linear-gradient(155deg, rgb(var(--gold-2-rgb) / 0.6), rgb(var(--silver-2-rgb) / 0.14) 45%, rgb(var(--gold-2-rgb) / 0.5)) border-box;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  animation: cw-modal-rise 0.22s ease;
+}
+
+/* арт мира расы за шапкой попапа — как обои в бестиарии, книзу растворяется */
+.cw-modal-world {
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: min(520px, 75%);
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 35%, transparent 100%);
+}
+
+.cw-modal-world > span {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 30%;
+  opacity: 0.5;
+  filter: saturate(0.85) brightness(0.8);
+  animation: beast-world-in 1.2s ease both;
+}
+
+.cw-modal-world > span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(40% 60% at 25% 50%, rgb(var(--bg-0-rgb) / 0.5), transparent 75%),
+    linear-gradient(90deg, rgb(var(--bg-0-rgb) / 0.35) 0%, transparent 14%, transparent 86%, rgb(var(--bg-0-rgb) / 0.35) 100%);
+}
+.cw-modal-scroll,
+.cw-modal-foot { position: relative; z-index: 1; }
+
+/* попап-«страница»: внутри та же разметка и стили, что у страницы расы на сайте */
+.cw-modal--sheet {
+  width: min(1120px, 100%);
+  max-height: min(92vh, 1000px);
+}
+.cw-modal--sheet .cw-modal-scroll { padding: 28px clamp(16px, 3vw, 40px) 24px; }
+.cw-modal--sheet .cw-modal-world { height: min(680px, 72%); }
+
+.cw-modal-close {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgb(var(--bg-0-rgb) / 0.75);
+  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.3);
+  color: var(--silver-2);
+  transition: color 0.16s ease, box-shadow 0.16s ease;
+}
+.cw-modal-close:hover { color: var(--gold-3); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.6); }
+.cw-modal-close svg { width: 18px; height: 18px; }
+
+.cw-modal-scroll {
+  overflow-y: auto;
+  padding: 22px 24px 8px;
+  overscroll-behavior: contain;
+}
+
+.cw-modal-hero {
+  display: grid;
+  grid-template-columns: minmax(180px, 280px) minmax(0, 1fr);
+  gap: 22px;
+  align-items: end;
+}
+
+.cw-modal-visual {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  background: radial-gradient(ellipse at 50% 85%, rgb(var(--silver-2-rgb) / 0.09), transparent 70%);
+}
+
+.cw-modal-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 28px 10px 0;
+}
+
+.cw-modal-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+}
+
+.cw-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.cw-modal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(var(--silver-2-rgb) / 0.14);
+}
+
+.cw-modal-section-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-2);
+  font-size: 0.92rem;
+}
+.cw-modal-section .rich { color: var(--text); font-size: 0.92rem; line-height: 1.6; }
+.cw-modal-section .rich p + p { margin-top: 0.6em; }
+
+.cw-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 24px;
+  border-top: 1px solid rgb(var(--silver-2-rgb) / 0.14);
+}
+.cw-modal-foot .cw-next { margin-left: 0; }

@@ -2,7 +2,7 @@
    Доска заданий (/tools/quests)
    Компоненты: src/tools/quests/. Доска — «предметный» экран: доски, пергамент, булавки (CSS, без фото).
    Досье квеста — без декора: разделы словами, свойства строками «подпись — значение».
-   Кнопки it-btn / it-seg / it-icon-btn — из initiative.css, перекрыты как в генераторах.
+   Кнопки it-btn / it-seg / it-icon-btn — из controls.css, плоский вид общий с генераторами.
    ============================================================ */
 
 /* цвета этого файла */
@@ -13,26 +13,8 @@
 
 .qb-page { --qb-rule: rgb(var(--silver-2-rgb) / 0.12); --qb-rule-strong: rgb(var(--silver-2-rgb) / 0.24); --qb-ink: #2b2116; --qb-ink-soft: #6b4a2a; max-width: 1280px; margin-inline: auto; }
 
-/* ---------- кнопки: прямые тонкие рамки ---------- */
+/* ---------- кнопки: плоский вид — в controls.css, здесь отличия страницы ---------- */
 
-.qb-page .it-btn::before,
-.qb-page .it-btn::after,
-.qb-page .it-seg button::before,
-.qb-page .it-seg button::after,
-.qb-page .it-icon-btn::before,
-.qb-page .it-icon-btn::after { display: none; }
-.qb-page .it-btn { padding: 8px 18px; border: 1px solid var(--qb-rule-strong); color: var(--text-muted); font: 600 0.86rem var(--font-body); letter-spacing: 0; text-transform: none; transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast); }
-.qb-page .it-btn svg { color: currentColor; }
-.qb-page .it-btn:hover:not(:disabled) { border-color: rgb(var(--gold-2-rgb) / 0.6); background: rgb(var(--gold-2-rgb) / 0.06); color: var(--gold-4); }
-.qb-page .it-btn.is-main { border-color: var(--gold-2); color: var(--gold-3); }
-.qb-page .it-btn.is-main:hover:not(:disabled) { background: rgb(var(--gold-2-rgb) / 0.12); color: var(--gold-4); filter: none; }
-.qb-page .it-btn:focus-visible { filter: none; box-shadow: var(--focus-ring); }
-.qb-page .it-seg { gap: 0; border: 1px solid var(--qb-rule-strong); }
-.qb-page .it-seg button { padding: 5px 14px; font-size: 0.85rem; }
-.qb-page .it-seg button + button { border-left: 1px solid var(--qb-rule-strong); }
-.qb-page .it-seg button:hover { color: var(--text); background: rgb(var(--gold-2-rgb) / 0.06); }
-.qb-page .it-seg button.is-on { background: var(--gold-2); color: var(--bg-0); }
-.qb-page .it-icon-btn { width: 30px; height: 30px; color: var(--text-dim); }
 .qb-page .it-icon-btn:hover:not(:disabled) { color: var(--gold-3); }
 .qb-page .it-icon-btn:disabled { opacity: 0.35; }
 

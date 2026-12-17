@@ -15,7 +15,6 @@
   gap: 6px;
 }
 .cw-inv-right .cw-seg-btn { justify-content: center; }
-a.cw-mini-btn { text-decoration: none; }
 .cw-inv-grid--edit { gap: 4px; }
 .cw-inv-slot {
   aspect-ratio: 1;
@@ -60,8 +59,6 @@ a.cw-mini-btn { text-decoration: none; }
 .cw-inv-qty-ctl button:hover { color: var(--gold-4); }
 .cw-inv-qty-ctl svg { width: 13px; height: 13px; }
 .cw-inv-qty-ctl b { min-width: 2ch; text-align: center; font-family: var(--font-display); }
-.cw-mini-btn--danger { border-color: rgb(var(--danger-rgb) / 0.45); color: var(--danger-soft); }
-.cw-mini-btn--danger:hover { background: rgb(var(--danger-rgb) / 0.14); color: var(--danger-pale); }
 .cw-inv-catalog {
   display: flex;
   flex-direction: column;
