@@ -171,8 +171,8 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [ ] `characters/GameHud.tsx` (573), по разделам — **в работе: Агент-1, 2026-12-17**
 - [x] `dice/design/presets.ts` (700 → 30, список `PRESETS`): `dice/design/sets/` — classes, special, parts
 - [x] `scene/relief.ts` (680 → 325): GLSL и запись высоты (OFFSET, SCALE) — `scene/reliefShaders.ts`
-- [ ] `scene/water.ts` (658), по разделам — **в работе: Агент-2, 2026-12-17**
-- [ ] `maps/vfx.ts` (654), по разделам — **в работе: Агент-2, 2026-12-17**
+- [x] `scene/water.ts` (658 → 452): GLSL — `scene/waterShaders.ts`
+- [x] `maps/vfx.ts` (654 → 429, VfxEngine): пресеты — `maps/vfxPresets.ts`, рисование — `maps/vfxDraw.ts`
 - [x] `classArticleHtml.ts` (683 → 304, `transformClassHtml`): вынесено в `articleHtml/` — `text` (isHtmlDescription, регистр заголовков), `collapse` (→ `<details>`), `features` (умения класса и подкласса, встраивание подкласса), `subclassSection` (HTML секции подкласса), `terms` (`tooltipTerm`, `withTermTips`); прежние имена — из `classArticleHtml`
 - [ ] `pages/details/ClassDetail.tsx` (640), по разделам — **в работе: Агент-4, 2026-12-17**
 - [ ] `reader/ReaderPage.tsx` (703), по разделам — **в работе: Агент-3, 2026-12-17**
@@ -332,6 +332,8 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 | 2026-12-17 | `1b80a34` | Нарезка `tools/combatSim.ts` (Агент-5): код без правок. Эталон 5029 вызовов всех экспортов (600 монстров с прода, 2048 бойцов из 256 снимков героев × КД × траты, 106 боёв на сеяном rng и с подменённым `Math.random`) — старый=старый, старый=новый байт в байт; порча строки в каждом модуле ловится; tsc, vitest 1198, oxlint 186 → 186 |
 | 2026-12-17 | `62ad142` | `scene/relief.ts` (Агент-2): шейдеры в `reliefShaders.ts`, только перенос строк (сверено построчно), импорт в одну сторону — константы вычисляются при загрузке без цикла. tsc, oxlint, prettier 0 → 0, vitest 1198 (в т. ч. relief.test). Захват в плане сделан после правки, до коммита |
 | 2026-12-17 | `a5a1cdb` | Нарезка `characters/lssImport.ts` (Агент-5): код без правок. Эталон 312 записей: `parseLss` на 7 файлах, `pmText`, `splitGear`; `matchHero` и `importHero` — 8 героев × 8 режимов поддельного API (`vi.mock`: отказы поиска, подкласса, уровней, листа, вопросы о навыках) и ручные сопоставления, с журналом всех вызовов API — старый=старый, старый=новый байт в байт; порча строки в каждом модуле ловится; tsc, vitest 1198, oxlint 186 → 186 |
+| 2026-12-17 | `a6b0c53` | `scene/water.ts` (Агент-2): шейдеры в `waterShaders.ts`, только перенос строк (сверено построчно). tsc, oxlint, prettier 0 → 0, vitest 1198 |
+| 2026-12-17 | `da4280c` | `maps/vfx.ts` (Агент-2): только перенос строк (сверено), потребители (MapCanvas, render/zones, scene-editor/useRefs) берут пресеты из `vfxPresets`; порядок вызовов Math.random прежний. tsc, oxlint, prettier 69 → 69, vitest 1198 (одно падение sun.test под нагрузкой, повтор чистый) |
 
 Пункты 1a сверены попиксельно со старым main: сцена (вода, рельеф, водопады, пересборка кэша), погода (4 вида), карта мира и биомы, атласы и портреты кубиков, письма — 26 рендеров совпали байт в байт.
 
