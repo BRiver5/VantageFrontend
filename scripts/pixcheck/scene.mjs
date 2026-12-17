@@ -82,6 +82,8 @@ async function probe(page) {
           const moved = (o, i) => (i === 0 ? { ...o, x: o.x + 70, y: o.y - 35, rotation: 30 } : o.id === 'inwater' ? { ...o, x: o.x + 40 } : o)
           const m3 = { ...m2, objects: m2.objects.map(moved) }
           sr.sync(m3, set(map), isDm)
+          // тени после сдвига объекта читаются с видеокарты отложенно: дождаться
+          await new Promise((r) => setTimeout(r, 300))
           shot(m3)
           // объекты и свет вместе
           const m4 = { ...m3, objects: m3.objects.filter((_, i) => i !== 1), scene: { ...m3.scene, world: { ...m3.scene.world, shadow_angle: 75 } } }
@@ -102,7 +104,8 @@ async function probe(page) {
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  args: ['--use-angle=metal', '--disable-accelerated-2d-canvas'],
+  // на Windows metal нет: Chrome молча ушёл бы в программную отрисовку
+  args: [`--use-angle=${process.platform === 'win32' ? 'd3d11' : 'metal'}`, '--disable-accelerated-2d-canvas'],
 })
 const results = []
 for (const base of bases) {

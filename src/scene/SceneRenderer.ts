@@ -8,7 +8,8 @@
  *
  * Здесь — только порядок слоёв и пересборка. Сами слои — в scene/render/: картинки и ссылки биома
  * (assets), вода и рельеф с кэшами (terrain), земля и полы (groundLayer), пути, мосты и лестницы
- * (pathLayer), объекты и солнечные тени (objectLayer), стены с дверьми (wallLayer), фигуры (shapes).
+ * (pathLayer), объекты и солнечные тени (objectLayer), стены с дверьми (wallLayer), фигуры (shapes);
+ * чтение запечённых теней с видеокарты — shadowReadback.
  */
 import { Application, Container, Graphics, RenderTexture, type Mesh, type MeshGeometry, type Shader, type Sprite, type Texture } from 'pixi.js'
 import type { BattleMap, MapObject } from '../maps/types'
@@ -22,6 +23,7 @@ import { buildFloors, buildGround, buildImages } from './render/groundLayer'
 import { buildCrossings, buildPath, isSplat } from './render/pathLayer'
 import { buildObjects } from './render/objectLayer'
 import { buildWall } from './render/wallLayer'
+import { ShadowReadback } from './render/shadowReadback'
 import { mapSize } from './render/shapes'
 
 export type SceneView = { x: number; y: number; k: number }
@@ -81,8 +83,13 @@ export class SceneRenderer {
    * факела на закате одна тень, а не две. Внутри помещений солнечных теней нет вовсе.
    */
   sunShadow: { canvas: HTMLCanvasElement; w: number; h: number; alpha: number } | null = null
-  /** вызывается, когда догрузилась текстура: надо перерисовать кадр */
+  private readback = new ShadowReadback()
+  /** объект сдвинулся, пока тени ещё читались: запечь заново, как только дочитаются */
+  private shadowsDue: (() => void) | null = null
+  /** вызывается, когда догрузилась текстура: надо пересобрать сцену и перерисовать кадр */
   onChange: () => void = () => {}
+  /** вызывается, когда после перетаскивания доехали тени: пересобирать нечего, только перерисовать кадр */
+  onShadow: () => void = () => {}
 
   get canvas(): HTMLCanvasElement | null {
     return (this.app?.canvas as HTMLCanvasElement | undefined) ?? null
@@ -107,6 +114,8 @@ export class SceneRenderer {
       // догрузит сам, а посчитанное в текстуры-рендеры (рельеф) приходит пустым — пересобрать сцену
       app.renderer.runners.contextChange.add({
         contextChange: () => {
+          this.readback.cancel()
+          this.shadowsDue = null
           this.terrain.forget()
           this.invalidate()
           this.onChange()
@@ -117,6 +126,7 @@ export class SceneRenderer {
   }
 
   destroy() {
+    this.readback.cancel()
     this.app?.destroy(true, { children: true })
     this.app = null
   }
@@ -142,7 +152,8 @@ export class SceneRenderer {
       this.terrain.buildRelief(app, this.relief, map, sc)
       buildCrossings(this.crossings, this.assets, this.terrain.fieldOf(map, sc)?.field ?? null, map, sc, biome)
       this.wind = buildObjects(this.objectTargets(), this.assets, map, sc, isDm)
-      this.bakeShadows(map, sc)
+      // перетаскивание: тени догоняют объект через кадр-другой, зато движение не ждёт видеокарту
+      this.bakeShadows(map, sc, k.scene === sc)
       return
     }
     this.key = { scene: map.scene, objects: map.objects, layers: map.layers, biome, size, isDm }
@@ -180,12 +191,19 @@ export class SceneRenderer {
   /**
    * Запечь тени от солнца в маску размером с карту (не больше 1536 px по стороне): тени, затем объекты
    * и стены стирают свою часть — на себя они тень не бросают, как и раньше, когда тени лежали под ними.
+   * later — не ждать видеокарту: до готовности остаются прежние тени, потом onShadow.
    */
-  private bakeShadows(map: BattleMap, sc: MapScene) {
+  private bakeShadows(map: BattleMap, sc: MapScene, later = false) {
     const app = this.app
     const alpha = 0.32 * Math.min(1, sc.world.light_intensity)
+    this.shadowsDue = null
     if (!app || !this.shadows.children.length || alpha <= 0.01) {
+      this.readback.cancel()
       this.sunShadow = null
+      return
+    }
+    if (later && this.readback.busy) {
+      this.shadowsDue = () => this.bakeShadows(map, sc, true)
       return
     }
     const { w, h } = mapSize(map)
@@ -202,7 +220,15 @@ export class SceneRenderer {
     this.root.scale.set(1)
     try {
       app.renderer.render({ container: this.root, target: rt, clear: true })
-      this.sunShadow = { canvas: app.renderer.extract.canvas({ target: rt }) as HTMLCanvasElement, w, h, alpha }
+      const put = (canvas: HTMLCanvasElement) => (this.sunShadow = { canvas, w, h, alpha })
+      const queued =
+        later &&
+        this.readback.readLater(app.renderer, rt, (canvas) => {
+          put(canvas)
+          this.onShadow()
+          this.shadowsDue?.()
+        })
+      if (!queued) put(this.readback.readNow(app.renderer, rt))
     } catch {
       this.sunShadow = null
     } finally {

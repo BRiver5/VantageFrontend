@@ -2,6 +2,7 @@
  * Замер живой сцены (scene/SceneRenderer) на синтетической карте из sceneFixture.mjs: сколько стоит полная
  * пересборка (sync с force), пересборка только мирового света, сдвиг одного объекта, новый мазок воды и рельефа, кадр (неподвижный и с анимацией ветра и
  * воды) на компьютере и на «ретине». Плюс профиль Chrome: время по функциям сборки слоёв (включая вложенные).
+ * drag — промежуток между кадрами, пока объект тащат (60 кадров подряд, вместе с доставкой теней).
  * Цифры — медиана из N повторов; первый прогон (холодные кэши) — отдельно.
  *
  * Запуск: PLAYWRIGHT=<путь к playwright-core> node scripts/pixcheck/scenebench.mjs <адрес vite dev> [повторов]
@@ -32,7 +33,8 @@ const WATCH = [
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  args: ['--use-angle=metal', '--disable-accelerated-2d-canvas'],
+  // на Windows metal нет: Chrome молча ушёл бы в программную отрисовку
+  args: [`--use-angle=${process.platform === 'win32' ? 'd3d11' : 'metal'}`, '--disable-accelerated-2d-canvas'],
 })
 const page = await browser.newPage({ viewport: { width: 1280, height: 860 } })
 await page.route('**/*', (r) => (['GET', 'HEAD'].includes(r.request().method()) ? r.continue() : r.abort()))
@@ -97,6 +99,16 @@ async function timings(withBiome) {
         out.anim1.push(t(() => sr.render({ x: -200, y: -100, k: 0.8 }, 1100, 760, 1, 1000 + i * 16, false)))
         out.anim2.push(t(() => sr.render({ x: -200, y: -100, k: 0.8 }, 1100, 760, 2, 1000 + i * 16, false)))
         await new Promise((r) => setTimeout(r, 50))
+      }
+      // перетаскивание вживую: каждый кадр новое место объекта, как в MapCanvas
+      out.drag = []
+      let last = 0
+      for (let i = 0; i < 60; i++) {
+        const now = await new Promise((r) => requestAnimationFrame(() => r(performance.now())))
+        if (i > 5) out.drag.push(now - last)
+        last = now
+        sr.sync({ ...map, objects: map.objects.map((o, j) => (j === 0 ? { ...o, x: o.x + 3 * i } : o)) }, set, true)
+        sr.render({ x: 0, y: 0, k: 0.45 }, 1100, 760, 1, 1000, true)
       }
       const counts = {
         objects: map.objects.length,

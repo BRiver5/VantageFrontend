@@ -82,6 +82,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
         sr.invalidate()
         dirty.current = true
       }
+      sr.onShadow = () => (dirty.current = true)
       scene.current = sr
       void sr.init().then(
         () => (dirty.current = true),

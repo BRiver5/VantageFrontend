@@ -52,7 +52,8 @@ export class Terrain {
   private ringMemo = new KeyedMemo<{ rocks: WaterRock[]; tex: Texture | null }>((m) => m.tex?.destroy(true))
   /** поле высот: пересчёт только при смене мазков или размера карты */
   private reliefMemo = new KeyedMemo<ReliefMemo>((m) => m.tex.destroy(true))
-  private reliefRt: RenderTexture | null = null
+  /** картинка рельефа: от объектов не зависит, перерисовывается при смене мазков, воды, света, размера карты */
+  private reliefImage = new KeyedMemo<RenderTexture>((rt) => rt.destroy(true))
   /** карта водопадов (рельеф × вода): пересчёт при смене мазков рельефа или воды, ширины уступа, размера */
   private fallMemo = new KeyedMemo<{ rt: RenderTexture; box: Box }>((m) => m.rt.destroy(true))
   /** меши воды, которым каждый кадр двигаем время */
@@ -60,8 +61,7 @@ export class Terrain {
 
   /** Контекст WebGL восстановлен: посчитанное в текстуры пришло пустым — забыть, не освобождая. */
   forget() {
-    this.reliefRt = null
-    for (const m of [this.reliefMemo, this.waterMemo, this.fallMemo, this.ringMemo]) m.forget()
+    for (const m of [this.reliefImage, this.reliefMemo, this.waterMemo, this.fallMemo, this.ringMemo]) m.forget()
   }
 
   /**
@@ -75,16 +75,16 @@ export class Terrain {
       return
     }
     const memo = this.fieldOf(map, sc)!
-    const { w, h } = mapSize(map)
-    const mesh = reliefMesh(memo.tex, this.reliefParams(map, sc, memo.field))
-    const res2 = Math.min(1, 4096 / Math.max(w, h))
-    if (!this.reliefRt || this.reliefRt.width !== w || this.reliefRt.height !== h || this.reliefRt.source.resolution !== res2) {
-      this.reliefRt?.destroy(true)
-      this.reliefRt = RenderTexture.create({ width: w, height: h, resolution: res2 })
-    }
-    app.renderer.render({ container: mesh, target: this.reliefRt, clear: true })
-    mesh.destroy()
-    into.addChild(new Sprite(this.reliefRt))
+    const p = this.reliefParams(map, sc, memo.field)
+    const key = [memo.tex, p.mapW, p.mapH, p.ppf, p.face, p.style, p.sun.x, p.sun.y, p.shadowK, p.shadowA, p.water?.tex]
+    const image = this.reliefImage.get(key, () => {
+      const rt = RenderTexture.create({ width: p.mapW, height: p.mapH, resolution: Math.min(1, 4096 / Math.max(p.mapW, p.mapH)) })
+      const mesh = reliefMesh(memo.tex, p)
+      app.renderer.render({ container: mesh, target: rt, clear: true })
+      mesh.destroy()
+      return rt
+    })
+    into.addChild(new Sprite(image))
   }
 
   /** Вода из мазков: поле расстояний до берега (кэш по мазкам и размеру), меш с волнами */
@@ -222,7 +222,6 @@ export class Terrain {
   private dropRelief() {
     this.fallMemo.drop()
     this.reliefMemo.drop()
-    this.reliefRt?.destroy(true)
-    this.reliefRt = null
+    this.reliefImage.drop()
   }
 }
