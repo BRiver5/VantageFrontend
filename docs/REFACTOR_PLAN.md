@@ -173,6 +173,9 @@ Chrome с ускорением 2D-холста на видеокарте ино�
 - [x] `scene/relief.ts` (680 → 325): GLSL и запись высоты (OFFSET, SCALE) — `scene/reliefShaders.ts`
 - [x] `scene/water.ts` (658 → 452): GLSL — `scene/waterShaders.ts`
 - [x] `maps/vfx.ts` (654 → 429, VfxEngine): пресеты — `maps/vfxPresets.ts`, рисование — `maps/vfxDraw.ts`
+- [ ] `rooms/audio/music.ts` (608), по разделам — **в работе: Агент-2, 2026-12-17**
+- [ ] `homebrew/world/map/vectors.ts` (600), по разделам — **в работе: Агент-2, 2026-12-17**
+- [ ] `api/userContent.ts` (588), по разделам — **в работе: Агент-2, 2026-12-17**
 - [x] `classArticleHtml.ts` (683 → 304, `transformClassHtml`): вынесено в `articleHtml/` — `text` (isHtmlDescription, регистр заголовков), `collapse` (→ `<details>`), `features` (умения класса и подкласса, встраивание подкласса), `subclassSection` (HTML секции подкласса), `terms` (`tooltipTerm`, `withTermTips`); прежние имена — из `classArticleHtml`
 - [ ] `pages/details/ClassDetail.tsx` (640), по разделам — **в работе: Агент-4, 2026-12-17**
 - [ ] `reader/ReaderPage.tsx` (703), по разделам — **в работе: Агент-3, 2026-12-17**
