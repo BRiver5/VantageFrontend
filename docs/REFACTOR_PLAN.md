@@ -252,8 +252,8 @@ README в крупных папках (за что отвечает, входн�
 - [x] **3.7** `src/dice/` (дизайн, верстак, 3D, витрина) Готово: `src/dice/README.md`.
 - [x] **3.8** `src/maps/` и `src/scene/` (одна задача: связаны) Готово: `src/maps/README.md`, `src/scene/README.md`.
 - [x] **3.9** `src/scene-editor/` (с `furnish/`) Готово: `src/scene-editor/README.md`.
-- [ ] **3.10** `src/homebrew/` (Мастерская, мир, карта мира)
-- [ ] **3.11** `src/create/` и `src/multiclass/`
+- [ ] **3.10** `src/homebrew/` (Мастерская, мир, карта мира) — **в работе: Агент-1, 2026-12-17**
+- [ ] **3.11** `src/create/` и `src/multiclass/` — **в работе: Агент-1, 2026-12-17**
 - [x] **3.12** `src/tools/` (генераторы, квесты, столкновения) Готово: `src/tools/README.md`.
 - [ ] **3.13** `src/pages/`, `src/api/`, `src/types/` (что где лежит, где писать новый запрос)
 - [x] **3.14** Сервер: `app/engine/`, `app/rooms/`, `app/maps/` + `app/scenes/`, `app/music/` + `app/quests/` (по README в каждой) Готово: README в `app/engine`, `app/rooms`, `app/maps`, `app/scenes`, `app/music`, `app/quests`, ссылки из `ARCHITECTURE.md`.
