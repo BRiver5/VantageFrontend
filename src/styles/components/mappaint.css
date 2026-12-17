@@ -34,7 +34,7 @@
   max-width: 260px;
   padding: 5px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--gold-4);
   font: inherit;
@@ -70,7 +70,7 @@
   gap: 6px;
   padding: 5px 10px;
   border: 1px solid rgb(var(--gold-2-rgb) / 0.28);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(180deg, #24211b, #191713);
   color: var(--gold-4);
   font: inherit;
@@ -163,7 +163,7 @@
   pointer-events: none;
 }
 .wm-stage.is-erase .wm-cursor { border-style: dashed; border-color: rgb(255 170 150 / 0.95); }
-.wm-stage-msg { position: absolute; inset: 40% 20% auto; padding: 14px 18px; border-radius: 10px; background: rgb(0 0 0 / 0.7); text-align: center; }
+.wm-stage-msg { position: absolute; inset: 40% 20% auto; padding: 14px 18px; border-radius: var(--radius-md); background: rgb(0 0 0 / 0.7); text-align: center; }
 
 .wm-intro {
   position: absolute;
@@ -172,7 +172,7 @@
   width: min(520px, calc(100% - 40px));
   padding: 22px 26px;
   border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
-  border-radius: 12px;
+  border-radius: var(--radius-ml);
   background: rgb(18 17 14 / 0.93);
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
   transform: translate(-50%, -50%);
@@ -180,7 +180,7 @@
 }
 .wm-intro h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 1.6rem; color: var(--gold-4); }
 .wm-intro p { margin: 0 0 12px; color: rgb(var(--parchment-rgb) / 0.85); }
-.wm-intro-note { padding: 8px 10px; border-radius: 8px; background: rgb(var(--gold-3-rgb) / 0.08); }
+.wm-intro-note { padding: 8px 10px; border-radius: var(--radius-ms); background: rgb(var(--gold-3-rgb) / 0.08); }
 .wm-intro-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 14px; }
 .wm-intro-actions .wm-btn { padding: 8px 14px; }
 .wm-intro-keys { font-size: 0.78rem; color: rgb(var(--parchment-rgb) / 0.6) !important; }
@@ -198,13 +198,13 @@
   min-width: 190px;
   padding: 5px;
   border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
-  border-radius: 8px;
+  border-radius: var(--radius-ms);
   background: #16140f;
   box-shadow: 0 14px 34px rgb(0 0 0 / 0.6);
 }
 .wm-menu-list button { padding: 7px 10px; border: 0; border-radius: 5px; background: none; color: var(--parchment); font: inherit; text-align: left; cursor: pointer; }
 .wm-menu-list button:hover { background: rgb(var(--gold-3-rgb) / 0.12); color: var(--gold-4); }
-kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-radius: 4px; background: rgb(255 255 255 / 0.04); font: inherit; font-size: 0.74rem; }
+kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-radius: var(--radius-xs); background: rgb(255 255 255 / 0.04); font: inherit; font-size: 0.74rem; }
 
 /* ---------- нижний док ---------- */
 .wm-dock {
@@ -235,7 +235,7 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
   min-width: 0;
   padding: 5px 8px;
   border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: #0e0d0b;
   color: var(--parchment);
   font: inherit;

@@ -70,7 +70,7 @@
   flex-direction: column;
   width: var(--panel-w);
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--radius-ml);
   background: var(--leather);
   box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.32), 0 18px 50px rgba(0, 0, 0, 0.7);
   color: var(--text);
@@ -123,7 +123,7 @@
   min-height: 38px;
   padding: 4px 6px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-ms);
   background: none;
   cursor: pointer;
   color: var(--text);
@@ -142,7 +142,7 @@ button.tp-row:hover, a.tp-row:hover, .tp-row:has(> .tp-beast-main:hover), .tp-ro
 .tp-menu { display: flex; flex-direction: column; }
 
 .tp-names-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-.tp-search { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.18); }
+.tp-search { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; height: 36px; padding: 0 10px; border-radius: var(--radius-ms); background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.18); }
 .tp-search:focus-within { box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.55); }
 .tp-search > svg { flex: none; width: 15px; height: 15px; color: var(--text-dim); }
 .tp-search input { flex: 1; min-width: 0; border: none; background: none; color: var(--parchment); font: inherit; outline: none; }
@@ -150,7 +150,7 @@ button.tp-row:hover, a.tp-row:hover, .tp-row:has(> .tp-beast-main:hover), .tp-ro
 .tp-search button { display: grid; place-items: center; padding: 0; border: none; background: none; cursor: pointer; color: var(--text-dim); }
 .tp-search button svg { width: 15px; height: 15px; }
 
-.tp-iconbtn { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: none; border-radius: 8px; background: none; cursor: pointer; color: var(--text-dim); transition: color 0.15s ease, background 0.15s ease; }
+.tp-iconbtn { flex: none; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: none; border-radius: var(--radius-ms); background: none; cursor: pointer; color: var(--text-dim); transition: color 0.15s ease, background 0.15s ease; }
 .tp-iconbtn svg { width: 17px; height: 17px; }
 button.tp-iconbtn:hover:not(:disabled) { color: var(--gold-4); background: rgb(var(--parchment-rgb) / 0.07); }
 .tp-iconbtn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -284,7 +284,7 @@ body:has(.tp-panel.is-right) .tp-panel.is-screen { right: calc(var(--panel-w) + 
 
 .tp-names-list { display: flex; flex-direction: column; margin: 0 -6px; padding: 0; list-style: none; transition: opacity 0.15s ease; }
 .tp-names-list.is-busy { opacity: 0.5; }
-.tp-names-list button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 3px 6px; border: none; border-radius: 6px; background: none; cursor: pointer; color: var(--parchment); text-align: left; }
+.tp-names-list button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 3px 6px; border: none; border-radius: var(--radius-sm); background: none; cursor: pointer; color: var(--parchment); text-align: left; }
 .tp-names-list button:hover { background: rgb(var(--parchment-rgb) / 0.06); }
 .tp-names-list button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tp-names-list button svg { flex: none; width: 15px; height: 15px; color: #9fdfb0; }
@@ -307,7 +307,7 @@ body:has(.tp-panel.is-right) .tp-panel.is-screen { right: calc(var(--panel-w) + 
 /* последние сообщения игрока: правый нижний угол, гаснут сами */
 .tp-toasts { position: fixed; right: calc(var(--t) * 14); bottom: calc(var(--t) * 14); z-index: 80; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: min(340px, 60vw); margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .tp-toasts li { max-width: 100%; pointer-events: auto; animation: tp-toast 6s ease forwards; }
-.tp-toasts button { display: block; max-width: 100%; padding: 7px 12px; overflow: hidden; border: none; border-radius: 10px; background: rgba(14, 9, 6, 0.88); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.25), 0 6px 18px rgba(0, 0, 0, 0.5); cursor: pointer; color: var(--text); font: inherit; font-size: 13px; line-height: 1.35; text-align: left; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.tp-toasts button { display: block; max-width: 100%; padding: 7px 12px; overflow: hidden; border: none; border-radius: var(--radius-md); background: rgba(14, 9, 6, 0.88); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.25), 0 6px 18px rgba(0, 0, 0, 0.5); cursor: pointer; color: var(--text); font: inherit; font-size: 13px; line-height: 1.35; text-align: left; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .tp-toasts b { color: var(--gold-3); font-weight: 600; }
 @keyframes tp-toast {
   0% { opacity: 0; transform: translateY(8px); }
@@ -334,22 +334,22 @@ body:has(.tp-panel.is-feed) .tp-toasts { display: none; }
    здесь, а не в kb.css: kb.css в слое legacy и проигрывает directory.css и .po-btn */
 
 .kb-dock .dir { --dir-fs: 14px; }
-.kb-dock .dir-btn { padding: 4px 8px; border: none; border-radius: 8px; background: none; color: var(--text); }
+.kb-dock .dir-btn { padding: 4px 8px; border: none; border-radius: var(--radius-ms); background: none; color: var(--text); }
 .kb-dock .dir-btn:hover, .kb-dock .dir-btn.is-on { background: rgb(var(--parchment-rgb) / 0.07); color: var(--gold-4); }
-.kb-dock .dir-search { height: 36px; padding: 0 10px; border: none; border-radius: 8px; background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.18); }
+.kb-dock .dir-search { height: 36px; padding: 0 10px; border: none; border-radius: var(--radius-ms); background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.18); }
 .kb-dock .dir-search:focus-within { box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.55); }
 .kb-dock .dir-tree { min-height: 0; }
-.kb-act, .kb-pagehead .po-btn { flex: none; display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; border: none; border-radius: 8px; background: none; cursor: pointer; color: var(--ink-soft); transition: background 0.15s ease, color 0.15s ease; }
+.kb-act, .kb-pagehead .po-btn { flex: none; display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; border: none; border-radius: var(--radius-ms); background: none; cursor: pointer; color: var(--ink-soft); transition: background 0.15s ease, color 0.15s ease; }
 .kb-act svg, .kb-pagehead .po-btn svg { width: 18px; height: 18px; }
 .kb-act:hover, .kb-pagehead .po-btn:hover { background: rgb(var(--ink-shade-rgb) / 0.1); color: var(--ink); }
 .kb-act:focus-visible, .kb-pagehead .po-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .kb-pagehead .po-btn > :not(svg) { display: none; }
-.kb-nav .dir-row { min-height: 30px; border-radius: 6px; background-color: transparent; background-image: repeating-linear-gradient(90deg, transparent 0 6.5px, rgb(var(--gold-2-rgb) / 0.2) 6.5px 7.5px, transparent 7.5px 14px); background-position: 6px 0; background-size: calc(var(--dir-depth, 0) * 14px) 100%; background-repeat: no-repeat; }
+.kb-nav .dir-row { min-height: 30px; border-radius: var(--radius-sm); background-color: transparent; background-image: repeating-linear-gradient(90deg, transparent 0 6.5px, rgb(var(--gold-2-rgb) / 0.2) 6.5px 7.5px, transparent 7.5px 14px); background-position: 6px 0; background-size: calc(var(--dir-depth, 0) * 14px) 100%; background-repeat: no-repeat; }
 .kb-nav .dir-row:hover { background-color: rgb(var(--parchment-rgb) / 0.05); }
 .kb-nav .dir-row.is-on { background-color: rgb(var(--gold-2-rgb) / 0.16); }
 .kb-nav .dir-row.is-folder { color: var(--gold-3); font-weight: 600; }
 .kb-nav .dir-row .kb-row-icon svg { opacity: 0.55; }
-.kb-nav .dir-btn { border-radius: 8px; }
+.kb-nav .dir-btn { border-radius: var(--radius-ms); }
 
 @media (prefers-reduced-motion: reduce) {
   .tp-panel, .tp-toasts li, .tp-rail-btn.is-live svg { animation: none !important; }

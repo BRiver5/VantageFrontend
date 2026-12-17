@@ -46,7 +46,7 @@
   background: rgba(0, 0, 0, 0.28);
   color: var(--text);
   font: inherit;
-  border-radius: 2px;
+  border-radius: var(--radius-3xs);
 }
 .auth-submit {
   margin-top: 6px;

@@ -172,7 +172,7 @@
   width: 4px;
   height: 14px;
   margin: -7px -2px;
-  border-radius: 2px;
+  border-radius: var(--radius-3xs);
   background: linear-gradient(180deg, #fff8c8, #ff8c20);
   transform: rotate(var(--spark-angle)) translateY(-18px);
   opacity: 0;

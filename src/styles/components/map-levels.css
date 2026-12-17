@@ -14,14 +14,14 @@
   max-width: calc(100% - 20px);
   margin: 0;
   padding: 4px 6px;
-  border-radius: var(--radius-pill, 999px);
+  border-radius: var(--radius-pill, var(--radius-pill));
   background: rgb(var(--bg-0-rgb) / 0.85);
   color: var(--gold-3);
   font-size: 12.5px;
 }
 .mp-levels svg { width: 14px; height: 14px; margin: 0 2px; }
 .mp-levels.is-readonly { padding: 5px 12px; }
-.mp-levels button { padding: 3px 10px; border: 0; border-radius: var(--radius-pill, 999px); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.mp-levels button { padding: 3px 10px; border: 0; border-radius: var(--radius-pill, var(--radius-pill)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .mp-levels button:hover { background: rgb(var(--gold-2-rgb) / 0.14); }
 .mp-levels button.is-on { background: rgb(var(--gold-2-rgb) / 0.28); color: var(--parchment); }
 .mp-levels button:focus-visible { outline: none; box-shadow: var(--focus-ring); }

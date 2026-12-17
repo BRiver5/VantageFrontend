@@ -104,7 +104,7 @@ a.card-slot { text-decoration: none; color: inherit; }
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(180deg, var(--bg-3), var(--bg-1));
   box-shadow: 0 0 0 1.5px var(--bg-0), inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.4), 0 3px 8px rgba(0, 0, 0, 0.5);
   overflow: hidden;
@@ -129,7 +129,7 @@ a.card-slot { text-decoration: none; color: inherit; }
 .detail-plate-contents--sm .detail-plate-contents-item {
   width: 20px;
   height: 20px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   box-shadow: 0 0 0 1px var(--bg-0), inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.4), 0 2px 5px rgba(0, 0, 0, 0.5);
 }
 .detail-plate-contents--sm .detail-plate-contents-item img { padding: 2px; }

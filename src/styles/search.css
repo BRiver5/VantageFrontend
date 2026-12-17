@@ -55,7 +55,7 @@
 kbd { padding: 1px 6px; border-radius: 5px; background: rgb(var(--silver-2-rgb) / 0.12); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.2); color: var(--text-dim); font-family: var(--font-body); font-size: 0.74rem; white-space: nowrap; }
 
 /* кнопка поиска в боковом меню */
-.sidebar-search { display: flex; align-items: center; gap: 14px; width: calc(100% - 8px); min-height: 42px; margin: 4px 4px 8px; padding: 0 14px; border: none; border-radius: 10px; cursor: pointer; background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.18); color: var(--text-dim); font-family: var(--font-display); font-size: 1.02rem; font-weight: 600; transition: color 0.2s ease, box-shadow 0.2s ease; }
+.sidebar-search { display: flex; align-items: center; gap: 14px; width: calc(100% - 8px); min-height: 42px; margin: 4px 4px 8px; padding: 0 14px; border: none; border-radius: var(--radius-md); cursor: pointer; background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.18); color: var(--text-dim); font-family: var(--font-display); font-size: 1.02rem; font-weight: 600; transition: color 0.2s ease, box-shadow 0.2s ease; }
 .sidebar-search:hover { color: var(--gold-3); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.5); }
 .sidebar-wrap.is-collapsed .sidebar-search { justify-content: center; padding: 0; }
 
@@ -98,7 +98,7 @@ kbd { padding: 1px 6px; border-radius: 5px; background: rgb(var(--silver-2-rgb) 
 .gs-empty p { margin: 0 0 8px; }
 .gs-tip { font-size: 0.86rem; }
 .gs-list { margin: 0; padding: 6px; list-style: none; }
-.gs-hit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: none; border-radius: 10px; background: none; cursor: pointer; color: var(--text); font: inherit; text-align: left; }
+.gs-hit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: none; border-radius: var(--radius-md); background: none; cursor: pointer; color: var(--text); font: inherit; text-align: left; }
 .gs-hit.is-active { background: rgb(var(--gold-2-rgb) / 0.14); }
 .gs-hit-icon { display: grid; place-items: center; width: 36px; aspect-ratio: 100 / 115.47; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: rgb(var(--gold-2-rgb) / 0.16); color: var(--gold-3); }
 .gs-hit-icon svg { width: 17px; height: 17px; }
@@ -107,11 +107,11 @@ kbd { padding: 1px 6px; border-radius: 5px; background: rgb(var(--silver-2-rgb) 
 .gs-hit-body b i { color: var(--text-dim); font-style: normal; font-weight: 400; }
 .gs-hit-snippet { display: -webkit-box; overflow: hidden; color: var(--text-dim); font-size: 0.84rem; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
 .gs-hit-snippet.is-full { -webkit-line-clamp: unset; }
-.gs-hit mark { padding: 0 1px; border-radius: 3px; background: rgb(var(--gold-3-rgb) / 0.28); color: var(--gold-4); }
+.gs-hit mark { padding: 0 1px; border-radius: var(--radius-2xs); background: rgb(var(--gold-3-rgb) / 0.28); color: var(--gold-4); }
 .gs-hit-kind { color: var(--gold-2); font-size: 0.76rem; white-space: nowrap; }
 .gs-hit-enter { width: 16px; height: 16px; color: var(--gold-3); }
 .gs-more { padding: 6px 12px 10px; }
-.gs-more button { width: 100%; padding: 10px; border: none; border-radius: 10px; background: rgb(var(--silver-2-rgb) / 0.06); cursor: pointer; color: var(--gold-3); font: inherit; }
+.gs-more button { width: 100%; padding: 10px; border: none; border-radius: var(--radius-md); background: rgb(var(--silver-2-rgb) / 0.06); cursor: pointer; color: var(--gold-3); font: inherit; }
 .gs-more button:hover:not(:disabled) { background: rgb(var(--gold-2-rgb) / 0.12); }
 .gs-foot { display: flex; gap: 18px; padding: 9px 16px; border-top: 1px solid rgb(var(--silver-2-rgb) / 0.1); color: var(--text-dim); font-size: 0.78rem; }
 

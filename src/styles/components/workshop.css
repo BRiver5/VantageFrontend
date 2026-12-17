@@ -36,7 +36,7 @@
 }
 .ws-sections > button:hover { color: var(--parchment); }
 .ws-sections > button.is-on { color: var(--gold-4); }
-.ws-sections > button.is-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: 2px; background: var(--gold-3); }
+.ws-sections > button.is-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; border-radius: var(--radius-3xs); background: var(--gold-3); }
 .ws-sections > button:focus-visible { outline: none; color: var(--gold-4); text-decoration: underline; text-underline-offset: 6px; }
 
 .ws-loading { display: flex; align-items: center; justify-content: center; gap: 8px; padding: var(--space-6) 0; }
@@ -56,7 +56,7 @@
   gap: 4px;
   height: 28px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-ms);
   background: rgb(var(--bg-0-rgb) / 0.78);
   color: var(--gold-3);
   font-size: 0.8rem;
@@ -71,7 +71,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-ms);
   background: rgb(var(--bg-0-rgb) / 0.78);
   color: var(--text-dim);
   cursor: pointer;
@@ -98,7 +98,7 @@
   min-width: 220px;
   padding: 6px;
   border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: rgb(var(--bg-1-rgb));
   box-shadow: 0 18px 40px rgb(var(--black-rgb) / 0.55);
 }
@@ -108,7 +108,7 @@
   gap: 10px;
   padding: 9px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--parchment);
   font: inherit;
@@ -161,7 +161,7 @@
   position: relative;
   aspect-ratio: 2 / 3;
   overflow: hidden;
-  border-radius: 4px 10px 10px 4px;
+  border-radius: var(--radius-xs) var(--radius-md) var(--radius-md) var(--radius-xs);
   background: rgb(var(--bg-2-rgb));
   box-shadow: inset 6px 0 10px -6px rgb(var(--black-rgb) / 0.7), 0 12px 26px rgb(var(--black-rgb) / 0.5);
   transition: transform var(--dur-fast);
@@ -220,7 +220,7 @@
 /* ---------- плитка: главная и профиль ---------- */
 
 .hb-tile { display: flex; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; }
-.hb-tile-art { display: grid; place-items: center; aspect-ratio: 16 / 10; overflow: hidden; margin-bottom: 6px; border-radius: 10px; background: radial-gradient(circle at 50% 40%, rgb(var(--kind-rgb, var(--gold-3-rgb)) / 0.16), rgb(var(--bg-1-rgb)) 70%); }
+.hb-tile-art { display: grid; place-items: center; aspect-ratio: 16 / 10; overflow: hidden; margin-bottom: 6px; border-radius: var(--radius-md); background: radial-gradient(circle at 50% 40%, rgb(var(--kind-rgb, var(--gold-3-rgb)) / 0.16), rgb(var(--bg-1-rgb)) 70%); }
 .hb-tile-art img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s ease; }
 .hb-tile-art svg { width: 38px; height: 38px; stroke-width: 1.2; color: var(--kind, var(--gold-3)); opacity: 0.8; }
 .hb-tile b { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.2; color: var(--parchment); }
@@ -616,7 +616,7 @@
   align-items: center;
   gap: 6px;
   padding: 3px 10px 3px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--bg-0-rgb) / 0.72);
   color: var(--parchment);
   font-size: 0.74rem;
@@ -698,7 +698,7 @@
 .hb-edit-head .hb-image.is-square .hb-image-btn,
 .hb-edit-head .hb-image.is-cover .hb-image-btn {
   border: 1px solid rgb(var(--gold-2-rgb) / 0.45);
-  border-radius: 50% 50% 6px 6px / 32% 32% 6px 6px;
+  border-radius: 50% 50% var(--radius-sm) var(--radius-sm) / 32% 32% var(--radius-sm) var(--radius-sm);
   background: radial-gradient(ellipse at 50% 100%, rgb(var(--kind-rgb, var(--gold-3-rgb)) / 0.22), transparent 70%), rgb(var(--bg-1-rgb));
   box-shadow: inset 0 0 0 4px rgb(var(--bg-0-rgb)), inset 0 0 0 5px rgb(var(--gold-2-rgb) / 0.2), 0 10px 24px rgb(var(--black-rgb) / 0.45);
   overflow: hidden;

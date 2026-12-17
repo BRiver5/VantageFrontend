@@ -226,7 +226,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 12px 4px 9px;
-  border-radius: 2px;
+  border-radius: var(--radius-3xs);
   background: rgba(var(--band), 0.08);
   box-shadow: inset 0 0 0 1px rgba(var(--band), 0.28);
   font-size: 0.86rem;

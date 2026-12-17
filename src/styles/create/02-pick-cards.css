@@ -94,7 +94,7 @@
   top: 8px;
   left: 8px;
   padding: 2px 8px;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: rgb(var(--bg-0-rgb) / 0.78);
   box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.4);
   color: var(--gold-3);

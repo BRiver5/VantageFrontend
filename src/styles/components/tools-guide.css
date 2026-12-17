@@ -101,7 +101,7 @@
 .gd-legend { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin: 6px 0 0; padding: 0; color: var(--text); font-size: 0.84rem; }
 .gd-legend.is-top { margin: 0 0 10px; }
 .gd-legend li { display: inline-flex; align-items: center; gap: 7px; }
-.gd-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.gd-legend i { width: 12px; height: 12px; border-radius: var(--radius-2xs); }
 
 .gd-tip {
   position: absolute;

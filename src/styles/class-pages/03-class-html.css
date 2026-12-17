@@ -10,7 +10,7 @@
 .class-article p { margin: 0 0 0.85em; }
 .class-article strong, .class-article b { color: var(--parchment); font-weight: 700; }
 .class-article em, .class-article i { font-style: italic; }
-.class-article img { max-width: 100%; height: auto; border-radius: 6px; }
+.class-article img { max-width: 100%; height: auto; border-radius: var(--radius-sm); }
 .class-article > .desc.card__article-body { display: block; }
 
 /* Заголовки dnd.su */
@@ -58,7 +58,7 @@
   color: var(--text);
   border-left: 3px solid var(--gold-2);
   background: rgb(var(--gold-2-rgb) / 0.06);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 
 /* Списки */
@@ -78,7 +78,7 @@
   scrollbar-color: rgb(var(--silver-2-rgb) / 0.3) transparent;
 }
 .class-article .table-wrapper::-webkit-scrollbar { height: 7px; }
-.class-article .table-wrapper::-webkit-scrollbar-thumb { background: rgb(var(--silver-2-rgb) / 0.3); border-radius: 4px; }
+.class-article .table-wrapper::-webkit-scrollbar-thumb { background: rgb(var(--silver-2-rgb) / 0.3); border-radius: var(--radius-xs); }
 .class-article table {
   border-collapse: collapse;
   width: 100%;
@@ -159,7 +159,7 @@
 .class-article .ca-subfeat-block {
   margin: 0.85em 0 1.1em;
   padding: 0.65em 0.85em 0.75em 1em;
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 var(--radius-ms) var(--radius-ms) 0;
   background: rgb(var(--gold-2-rgb) / 0.07);
   box-shadow: inset 3px 0 0 rgb(var(--gold-2-rgb) / 0.42);
 }
@@ -201,7 +201,7 @@
 /* Кликабельная кнопка-умение: ведёт к способности в статье, подсветка по наведению */
 .class-article .ca-link {
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   /* padding даёт «воздух» подсветке, отрицательный margin возвращает раскладку
      (иначе появляются щели перед запятыми между умениями) */
   padding: 0 2px;
@@ -220,7 +220,7 @@
 /* Отступ под липкую шапку при прокрутке к способности + вспышка на цели */
 .class-article h1, .class-article h2, .class-article h3, .class-article h4,
 .class-article [id] { scroll-margin-top: 90px; }
-.class-article .ca-flash { animation: ca-flash 1.4s ease; border-radius: 4px; }
+.class-article .ca-flash { animation: ca-flash 1.4s ease; border-radius: var(--radius-xs); }
 @keyframes ca-flash {
   0%, 100% { background: transparent; }
   12% { background: rgb(var(--gold-2-rgb) / 0.32); }
@@ -232,7 +232,7 @@
   color: var(--gold-4);
   background: rgb(var(--gold-2-rgb) / 0.12);
   padding: 0 0.35em;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   white-space: nowrap;
 }
 
@@ -240,7 +240,7 @@
 .class-article .additionalInfo {
   margin: 1em 0;
   padding: 0.8em 1em;
-  border-radius: 8px;
+  border-radius: var(--radius-ms);
   border: 1px solid rgb(var(--gold-2-rgb) / 0.25);
   background: rgb(var(--gold-2-rgb) / 0.05);
 }
@@ -251,7 +251,7 @@
   gap: 0.3em;
   margin: 1em 0;
   padding: 0.8em 1em;
-  border-radius: 8px;
+  border-radius: var(--radius-ms);
   border: 1px dashed rgb(var(--gold-2-rgb) / 0.35);
   background: rgb(var(--silver-2-rgb) / 0.05);
   font-size: 0.95rem;

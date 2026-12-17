@@ -301,7 +301,7 @@
   left: calc(50% / var(--n));
   right: calc(50% / var(--n));
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--radius-3xs);
   background: linear-gradient(90deg, var(--gold-2) 0 var(--fill), rgb(var(--silver-2-rgb) / 0.18) var(--fill) 100%);
   box-shadow: 0 0 10px rgb(var(--gold-3-rgb) / 0.18);
 }

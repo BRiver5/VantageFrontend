@@ -58,7 +58,7 @@
   list-style: none;
 }
 .bt-strip li { position: relative; flex: none; --hex: calc(var(--t) * 40); transition: opacity 0.3s ease; }
-.bt-strip li i { position: absolute; right: -2px; bottom: -3px; min-width: 1.5em; padding: 0 3px; border-radius: 8px; background: var(--leather-0); color: var(--gold-3); font-size: max(9px, calc(var(--t) * 10.5)); font-style: normal; font-weight: 700; line-height: 1.5; text-align: center; }
+.bt-strip li i { position: absolute; right: -2px; bottom: -3px; min-width: 1.5em; padding: 0 3px; border-radius: var(--radius-ms); background: var(--leather-0); color: var(--gold-3); font-size: max(9px, calc(var(--t) * 10.5)); font-style: normal; font-weight: 700; line-height: 1.5; text-align: center; }
 .bt-strip li.is-now { --hex: calc(var(--t) * 56); margin-right: calc(var(--t) * 8); animation: bt-now 2s ease-in-out infinite; }
 .bt-strip li.is-defeated { opacity: 0.32; filter: grayscale(1); }
 @keyframes bt-now { 50% { filter: drop-shadow(0 0 9px rgba(246, 214, 130, 0.95)); } }
@@ -206,7 +206,7 @@
 
 .bt-fig-name { overflow: hidden; max-width: 100%; margin-top: 2px; color: var(--parchment); font-size: max(10px, calc(var(--t) * 12.5)); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px #000; }
 .bt-fig.is-mine .bt-fig-name { color: var(--gold-3); }
-.bt-fig-init { position: absolute; top: 0; right: 0; z-index: 6; width: max(30px, calc(var(--t) * 40)); padding: 2px 0; border: none; border-radius: 8px; background: rgb(var(--leather-0-rgb) / 0.92); box-shadow: inset 0 0 0 1.5px var(--gold-1); color: var(--gold-4); font: inherit; font-family: var(--font-display); font-size: max(13px, calc(var(--t) * 17)); font-style: normal; font-weight: 700; text-align: center; appearance: textfield; }
+.bt-fig-init { position: absolute; top: 0; right: 0; z-index: 6; width: max(30px, calc(var(--t) * 40)); padding: 2px 0; border: none; border-radius: var(--radius-ms); background: rgb(var(--leather-0-rgb) / 0.92); box-shadow: inset 0 0 0 1.5px var(--gold-1); color: var(--gold-4); font: inherit; font-family: var(--font-display); font-size: max(13px, calc(var(--t) * 17)); font-style: normal; font-weight: 700; text-align: center; appearance: textfield; }
 .bt-fig-init::-webkit-inner-spin-button { appearance: none; }
 
 /* команды */
@@ -282,7 +282,7 @@ textarea.bt-in { resize: vertical; }
 .bt-preset-art svg { width: 56%; height: 56%; }
 .bt-presets.is-spells .bt-preset-art { border-radius: 50%; }
 .bt-presets b { flex: 1; min-width: 0; }
-.bt-circle { display: inline-block; min-width: 2.1em; margin-right: 6px; padding: 0 4px; border-radius: 4px; background: rgba(150, 120, 255, 0.18); color: #cbb8ff; font-style: normal; font-weight: 700; text-align: center; }
+.bt-circle { display: inline-block; min-width: 2.1em; margin-right: 6px; padding: 0 4px; border-radius: var(--radius-xs); background: rgba(150, 120, 255, 0.18); color: #cbb8ff; font-style: normal; font-weight: 700; text-align: center; }
 .bt-scene .bt-preset-x { position: absolute; top: 50%; right: calc(var(--t) * 2); display: grid; place-items: center; width: calc(var(--t) * 24); height: calc(var(--t) * 24); min-width: 22px; min-height: 22px; translate: 0 -50%; border-radius: 50%; color: var(--text-dim); opacity: 0.55; transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease; }
 .bt-scene .bt-preset-x:hover { opacity: 1; color: #ff9a84; background: rgba(255, 120, 100, 0.12); }
 .bt-preset-x svg { width: 60%; height: 60%; }

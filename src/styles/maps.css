@@ -21,7 +21,7 @@
   z-index: 3;
   margin: 0;
   padding: 5px 11px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgb(var(--leather-panel-rgb) / 0.82);
   color: var(--parchment, var(--cream));
   font-size: 12.5px;
@@ -31,7 +31,7 @@
 .mp-cost { top: 10px; right: 44px; font-variant-numeric: tabular-nums; }
 .mp-note { left: 50%; bottom: 12px; translate: -50% 0; box-shadow: inset 0 0 0 1px rgb(var(--alert-rgb) / 0.5); animation: mp-rise 0.25s ease; }
 .mp-note.is-soft { box-shadow: none; opacity: 0.7; }
-.mp-aimbar { top: 10px; left: 50%; translate: -50% 0; display: flex; gap: 10px; align-items: baseline; border-radius: 10px; }
+.mp-aimbar { top: 10px; left: 50%; translate: -50% 0; display: flex; gap: 10px; align-items: baseline; border-radius: var(--radius-md); }
 .mp-aimbar b { color: var(--gold-2, var(--gold-bright)); font-weight: 600; }
 .mp-aimbar i { opacity: 0.7; font-style: normal; }
 .mp-aimbar em { color: #ffb4a8; font-style: normal; }
@@ -57,11 +57,11 @@
 .me-props label.me-check { justify-content: flex-start; }
 .me-props input[type='color'] { width: 40px; height: 26px; padding: 0; border: 0; background: none; }
 .me-grid label { margin: 4px 0; }
-.me-upload { justify-content: center !important; padding: 10px; border-radius: 10px; background: rgb(var(--gold-bright-rgb) / 0.08); color: var(--gold-bright); cursor: pointer; }
+.me-upload { justify-content: center !important; padding: 10px; border-radius: var(--radius-md); background: rgb(var(--gold-bright-rgb) / 0.08); color: var(--gold-bright); cursor: pointer; }
 .me-upload svg { width: 16px; height: 16px; }
-.me-del { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 10px; border: 0; border-radius: 8px; background: rgb(var(--alert-rgb) / 0.12); color: var(--alert-soft); font: inherit; font-size: 12.5px; cursor: pointer; }
+.me-del { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px 10px; border: 0; border-radius: var(--radius-ms); background: rgb(var(--alert-rgb) / 0.12); color: var(--alert-soft); font: inherit; font-size: 12.5px; cursor: pointer; }
 .me-del svg { width: 14px; height: 14px; }
 .me-stamps { display: flex; flex-wrap: wrap; gap: 5px; }
-.me-stamps button { padding: 4px 10px; border: 0; border-radius: 999px; background: rgb(var(--side-party-rgb) / 0.12); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.me-stamps button { padding: 4px 10px; border: 0; border-radius: var(--radius-pill); background: rgb(var(--side-party-rgb) / 0.12); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
 .me-stamps button.is-foe { background: rgb(var(--side-enemy-rgb) / 0.14); }
 .me-stamps button.is-on { background: var(--gold-bright); color: #1a1208; }

@@ -370,7 +370,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center 20%;
-  border-radius: 999px 999px 0 0;
+  border-radius: var(--radius-pill) var(--radius-pill) 0 0;
   filter: none;
 }
 .subrace-card-fallback {

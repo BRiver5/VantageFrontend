@@ -141,7 +141,7 @@
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font-size: 0.74rem;
 }
 
@@ -328,7 +328,7 @@
   min-height: 40px;
   padding: 0 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-ms);
   background: none;
   color: var(--text);
   font: inherit;

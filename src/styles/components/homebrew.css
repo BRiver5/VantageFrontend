@@ -269,7 +269,7 @@
   cursor: pointer;
 }
 .hb-hint:hover { color: var(--gold-4); }
-.hb-hint:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 3px; }
+.hb-hint:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-2xs); }
 
 /* характеристики: шесть ячеек */
 .hb-abilities {
@@ -401,7 +401,7 @@
   left: -2px;
   right: -2px;
   height: 5px;
-  border-radius: 2px;
+  border-radius: var(--radius-3xs);
   background: var(--gold-grad-h);
   box-shadow: 0 1px 6px rgb(var(--black-rgb) / 0.5);
 }
@@ -562,7 +562,7 @@ button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
 .fav-row:hover b, .fav-row:focus-visible b { color: var(--gold-4); }
 .fav-row:focus-visible { outline: none; background: rgb(var(--gold-2-rgb) / 0.06); }
 .fav-rows li:hover { background: rgb(var(--gold-2-rgb) / 0.04); }
-.fav-row-pic { display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: 3px; background: rgb(var(--bg-2-rgb) / 0.9); }
+.fav-row-pic { display: grid; place-items: center; width: 34px; height: 34px; overflow: hidden; border-radius: var(--radius-2xs); background: rgb(var(--bg-2-rgb) / 0.9); }
 .fav-row-pic img { width: 100%; height: 100%; object-fit: cover; }
 .fav-row-pic svg { width: 17px; height: 17px; color: var(--gold-2); stroke-width: 1.6; }
 .fav-row-actions { display: inline-flex; flex: none; align-items: center; gap: 2px; padding-right: 4px; }
@@ -659,7 +659,7 @@ button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
   width: 100%;
   padding: 6px;
   border: 0;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, var(--radius-sm));
   background: none;
   color: var(--text);
   font: inherit;
@@ -669,7 +669,7 @@ button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
 }
 .fav-pick-list button:hover,
 .fav-pick-list button:focus-visible { outline: none; background: rgb(var(--gold-2-rgb) / 0.14); }
-.fav-pick-check { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border: 1px solid var(--border); border-radius: 4px; }
+.fav-pick-check { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border: 1px solid var(--border); border-radius: var(--radius-xs); }
 .fav-pick-list button.is-on .fav-pick-check { border-color: var(--gold-2); background: rgb(var(--gold-2-rgb) / 0.25); color: var(--gold-4); }
 .fav-pick-check svg { width: 12px; height: 12px; }
 .fav-pick-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -684,7 +684,7 @@ button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
   min-width: 0;
   padding: 6px 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, var(--radius-sm));
   background: var(--bg-0);
   color: var(--text);
   font: inherit;
@@ -697,7 +697,7 @@ button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
   place-items: center;
   width: 32px;
   border: 1px solid rgb(var(--gold-2-rgb) / 0.5);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, var(--radius-sm));
   background: rgb(var(--gold-2-rgb) / 0.16);
   color: var(--gold-4);
   cursor: pointer;

@@ -6,7 +6,7 @@
 
 .bug-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 14px;
-  border: 1px solid rgb(var(--silver-0-rgb)); border-radius: 10px; cursor: pointer;
+  border: 1px solid rgb(var(--silver-0-rgb)); border-radius: var(--radius-md); cursor: pointer;
   background: rgb(var(--bg-2-rgb) / 0.8); color: var(--text); font: inherit; font-weight: 600;
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
@@ -29,13 +29,13 @@
 .bug-head { display: flex; align-items: center; gap: 12px; margin-bottom: 2px; }
 .bug-head > svg { width: 26px; height: 26px; color: #f0a08f; }
 .bug-head h2 { flex: 1; margin: 0; color: var(--gold-3); font-family: var(--font-display); font-size: 1.6rem; }
-.bug-close { display: grid; place-items: center; padding: 4px; border: none; border-radius: 8px; background: none; color: var(--text-dim); cursor: pointer; }
+.bug-close { display: grid; place-items: center; padding: 4px; border: none; border-radius: var(--radius-ms); background: none; color: var(--text-dim); cursor: pointer; }
 .bug-close:hover { color: var(--text); background: rgb(var(--bg-3-rgb) / 0.6); }
 .bug-close svg { width: 18px; height: 18px; }
 .bug-field { display: grid; gap: 8px; }
 .bug-field > span { color: var(--text-dim); font-size: 13.5px; font-weight: 600; letter-spacing: 0.02em; }
 .bug-field input, .bug-field textarea {
-  width: 100%; padding: 9px 11px; border: 1px solid rgb(var(--silver-0-rgb)); border-radius: 10px;
+  width: 100%; padding: 9px 11px; border: 1px solid rgb(var(--silver-0-rgb)); border-radius: var(--radius-md);
   background: rgb(var(--bg-0-rgb) / 0.7); color: var(--text); font: inherit; resize: vertical;
 }
 .bug-dialog .bug-field input, .bug-dialog .bug-field textarea { padding: 12px 14px; font-size: 15.5px; line-height: 1.55; }
@@ -44,7 +44,7 @@
 
 /* скриншоты: превью + плитка «добавить» (Ctrl+V, перетаскивание, файл) */
 .bug-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.bug-shot { position: relative; margin: 0; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid rgb(var(--silver-0-rgb)); border-radius: 10px; background: rgb(var(--bg-0-rgb)); }
+.bug-shot { position: relative; margin: 0; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid rgb(var(--silver-0-rgb)); border-radius: var(--radius-md); background: rgb(var(--bg-0-rgb)); }
 .bug-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .bug-shot button {
   position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
@@ -54,13 +54,13 @@
 .bug-shot button svg { width: 15px; height: 15px; }
 .bug-shot-add {
   display: grid; place-items: center; align-content: center; gap: 6px; aspect-ratio: 16 / 10; padding: 8px;
-  border: 1px dashed rgb(var(--silver-1-rgb) / 0.6); border-radius: 10px; background: rgb(var(--bg-0-rgb) / 0.45);
+  border: 1px dashed rgb(var(--silver-1-rgb) / 0.6); border-radius: var(--radius-md); background: rgb(var(--bg-0-rgb) / 0.45);
   color: var(--text-dim); font: inherit; font-size: 12px; line-height: 1.45; text-align: center; cursor: pointer;
   transition: border-color 0.15s ease, color 0.15s ease;
 }
 .bug-shot-add:hover, .bug-dialog.is-drag .bug-shot-add { border-color: var(--gold-3); color: var(--gold-4); }
 .bug-shot-add svg { width: 24px; height: 24px; }
-.bug-shot-add kbd { padding: 0 4px; border: 1px solid rgb(var(--silver-0-rgb)); border-radius: 4px; font: inherit; font-size: 11px; }
+.bug-shot-add kbd { padding: 0 4px; border: 1px solid rgb(var(--silver-0-rgb)); border-radius: var(--radius-xs); font: inherit; font-size: 11px; }
 .bug-field input:focus, .bug-field textarea:focus { outline: none; border-color: rgb(var(--gold-2-rgb) / 0.7); }
 .bug-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .bug-dialog .bug-actions { margin-top: 4px; }

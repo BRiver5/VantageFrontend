@@ -131,8 +131,8 @@
   transition: background 0.2s ease, color 0.2s ease;
 }
 .tb-tri button svg { width: 1.1em; height: 1.1em; }
-.tb-tri button:first-child { border-radius: 8px 0 0 8px; }
-.tb-tri button:last-child { border-radius: 0 8px 8px 0; }
+.tb-tri button:first-child { border-radius: var(--radius-ms) 0 0 var(--radius-ms); }
+.tb-tri button:last-child { border-radius: 0 var(--radius-ms) var(--radius-ms) 0; }
 .tb-tri button.is-on { background: linear-gradient(180deg, var(--gold-2), var(--gold-1)); color: var(--on-gold); font-weight: 700; }
 
 /* карта существа */

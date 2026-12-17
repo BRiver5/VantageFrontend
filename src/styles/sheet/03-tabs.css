@@ -243,7 +243,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: radial-gradient(circle at 50% 55%, rgb(var(--cw-vessel-rgb) / 0.14), rgb(var(--bg-0-rgb) / 0.7) 72%);
   box-shadow: inset 0 0 0 1px rgb(var(--cw-vessel-rgb) / 0.3);
   transition: box-shadow 0.15s ease;
@@ -447,7 +447,7 @@
 .cw-scard-body i { font-style: normal; font-size: 0.74rem; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cw-scard-tags { position: relative; z-index: 1; grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
 .cw-scard-tags:empty { display: none; }
-.cw-scard-tags em { padding: 1px 8px; border-radius: 999px; background: rgb(var(--arcane-rgb) / 0.16); color: var(--arcane-4); font-style: normal; font-size: 0.64rem; letter-spacing: 0.04em; }
+.cw-scard-tags em { padding: 1px 8px; border-radius: var(--radius-pill); background: rgb(var(--arcane-rgb) / 0.16); color: var(--arcane-4); font-style: normal; font-size: 0.64rem; letter-spacing: 0.04em; }
 .cw-scard-tags em.is-origin { background: rgb(var(--success-rgb) / 0.15); color: var(--success-pale); }
 .cw-scard-tags em.is-off { background: rgb(var(--danger-rgb) / 0.14); color: var(--danger-pale); }
 .cw-scard.is-race { border-color: rgb(var(--success-rgb) / 0.35); }

@@ -61,7 +61,7 @@
   gap: 7px;
   padding: 8px 14px;
   border: 1px solid rgb(var(--gold-2-rgb) / 0.55);
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: none;
   color: var(--gold-4);
   font: 600 0.88rem/1 var(--font-body);
@@ -169,7 +169,7 @@
   height: 30px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: none;
   color: var(--text-muted);
   cursor: pointer;
@@ -196,14 +196,14 @@
   min-width: 220px;
   padding: 6px;
   border: 1px solid rgb(var(--silver-2-rgb) / 0.14);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb));
   box-shadow: 0 18px 40px rgb(var(--black-rgb) / 0.55);
 }
 .cmty-pick-list button {
   padding: 9px 12px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: none;
   color: var(--text-dim);
   font: 500 1rem/1.2 var(--font-body);
@@ -252,7 +252,7 @@
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: none;
   color: var(--text-muted);
   cursor: pointer;
@@ -321,7 +321,7 @@
   margin: 22px auto 0;
   padding: 9px 22px;
   border: 1px solid rgb(var(--silver-2-rgb) / 0.2);
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: none;
   color: var(--text-dim);
   font: inherit;
@@ -405,7 +405,7 @@
 }
 .side-box {
   padding: 16px 18px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb) / 0.6);
 }
 .side-list {
@@ -470,7 +470,7 @@
   display: block;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: rgb(var(--bg-2-rgb));
 }
 .wotw-art img {
@@ -557,7 +557,7 @@
   width: 34px;
   height: 34px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: rgb(var(--bg-0-rgb) / 0.85);
   color: var(--parchment);
   cursor: pointer;
@@ -594,7 +594,7 @@
   place-items: center;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: rgb(var(--bg-2-rgb));
 }
 .poster-art img {
@@ -801,14 +801,14 @@
 }
 .post-md code {
   padding: 0.05em 0.35em;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: rgb(var(--silver-2-rgb) / 0.1);
   font-family: 'JetBrains Mono', Consolas, monospace;
   font-size: 0.86em;
 }
 .post-md .kb-code {
   margin: 0 0 0.7em;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb));
   color: var(--text);
 }
@@ -826,7 +826,7 @@
 }
 .post-md .kb-img {
   margin: 0.6em 0;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   box-shadow: none;
 }
 .post-md .kb-tag {
@@ -932,7 +932,7 @@
   position: relative;
   display: block;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb) / 0.7);
   color: inherit;
   text-decoration: none;
@@ -1018,7 +1018,7 @@
   width: 76px;
   height: 76px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: radial-gradient(circle at 50% 40%, rgb(var(--kind-rgb) / 0.18), rgb(var(--bg-2-rgb)) 75%);
 }
 .att-pic img {
@@ -1160,14 +1160,14 @@
   min-width: 180px;
   padding: 6px;
   border: 1px solid rgb(var(--silver-2-rgb) / 0.14);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb));
   box-shadow: 0 18px 40px rgb(var(--black-rgb) / 0.55);
 }
 .post-menu-list button {
   padding: 8px 12px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: none;
   color: var(--parchment);
   font: inherit;
@@ -1269,7 +1269,7 @@
   max-width: 560px;
   padding: 0 4px 0 10px;
   border: 1px solid rgb(var(--silver-2-rgb) / 0.16);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   color: var(--text-muted);
 }
 .pe-link > svg {
@@ -1340,7 +1340,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb) / 0.7);
 }
 .rec > .att {
@@ -1470,7 +1470,7 @@
   width: 38px;
   height: 38px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: rgb(var(--kind-rgb) / 0.14);
   color: var(--kind);
 }
@@ -1537,7 +1537,7 @@
   gap: 6px;
   padding: 5px 10px;
   border: 1px solid rgb(var(--gold-2-rgb) / 0.45);
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   color: var(--gold-4);
   font-size: 0.84rem;
   font-weight: 600;
@@ -1723,7 +1723,7 @@
   align-items: start;
   margin-bottom: 18px;
   padding: 20px 22px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb) / 0.6);
 }
 .pv-about h2 {
@@ -1753,7 +1753,7 @@
   width: 30px;
   height: 28px;
   border: 1px solid rgb(var(--silver-2-rgb) / 0.25);
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: none;
   color: var(--text-dim);
   cursor: pointer;
@@ -1782,7 +1782,7 @@
 }
 .pv-comments li {
   padding: 12px 16px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb) / 0.6);
 }
 .pv-comments header {
@@ -1826,7 +1826,7 @@
   gap: 12px;
   margin-bottom: 20px;
   padding: 18px 20px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb) / 0.85);
   box-shadow: inset 0 0 0 1px rgb(var(--pa-rgb) / 0.4);
 }
@@ -1846,7 +1846,7 @@
   max-width: 560px;
   padding: 8px 10px;
   border: 1px solid rgb(var(--silver-2-rgb) / 0.2);
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: rgb(var(--bg-0-rgb) / 0.6);
   color: var(--parchment);
   font: inherit;
@@ -2074,7 +2074,7 @@
   width: 100%;
   max-height: 52vh;
   margin: 8px 0 26px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   object-fit: cover;
 }
 .hv-own-head {
@@ -2126,7 +2126,7 @@
   width: 300px;
   padding: 6px;
   border: 1px solid rgb(var(--silver-2-rgb) / 0.14);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb));
   box-shadow: 0 18px 40px rgb(var(--black-rgb) / 0.55);
 }
@@ -2137,7 +2137,7 @@
   gap: 2px;
   padding: 9px 12px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: none;
   font: inherit;
   text-align: left;
@@ -2518,7 +2518,7 @@
   gap: 3px;
   max-width: 680px;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .pg--2 {
   grid-template-columns: 1fr 1fr;
@@ -2609,7 +2609,7 @@ span.pg-cell {
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--black-rgb) / 0.4);
   color: var(--parchment);
   cursor: pointer;
@@ -2664,7 +2664,7 @@ span.pg-cell {
   justify-content: center;
   padding: 0 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: none;
   color: var(--text-muted);
   font: inherit;
@@ -2707,7 +2707,7 @@ span.pg-cell {
   width: 96px;
   height: 96px;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb));
 }
 .pn-media li.is-error {
@@ -2756,7 +2756,7 @@ span.pg-cell {
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--black-rgb) / 0.6);
   color: var(--parchment);
   cursor: pointer;
@@ -2775,7 +2775,7 @@ span.pg-cell {
   z-index: 40;
   width: min(420px, 86vw);
   border: 1px solid rgb(var(--silver-2-rgb) / 0.14);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb));
   box-shadow: 0 18px 40px rgb(var(--black-rgb) / 0.55);
 }
@@ -2819,7 +2819,7 @@ span.pg-cell {
   width: 100%;
   padding: 8px 10px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: none;
   color: var(--parchment);
   font: inherit;
@@ -2874,7 +2874,7 @@ span.pg-cell {
   width: min(460px, 92vw);
   padding: 6px;
   border: 1px solid rgb(var(--silver-2-rgb) / 0.14);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb));
   box-shadow: 0 18px 40px rgb(var(--black-rgb) / 0.55);
 }
@@ -2910,7 +2910,7 @@ span.pg-cell {
   width: 100%;
   padding: 8px 10px;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: none;
   color: var(--parchment);
   font: inherit;
@@ -2957,7 +2957,7 @@ span.pg-cell {
   gap: 10px;
   height: 100%;
   padding: 14px 16px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(var(--bg-1-rgb) / 0.7);
   color: var(--text);
   text-decoration: none;
@@ -2994,7 +2994,7 @@ span.pg-cell {
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   background: rgb(var(--black-rgb) / 0.3);
   object-fit: cover;
   object-position: center 25%;

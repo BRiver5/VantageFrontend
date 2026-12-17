@@ -148,7 +148,7 @@
   right: calc(var(--u) * -5);
   min-width: calc(var(--u) * 15);
   padding: 0 calc(var(--u) * 3);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--gold-3);
   color: var(--bg-0);
   font-size: calc(var(--u) * 10);

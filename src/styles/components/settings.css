@@ -63,7 +63,7 @@ body {
   background: var(--bg-1);
   color: var(--text);
   border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-ml);
   box-shadow: var(--shadow-deep);
   font-family: var(--font-body);
   font-size: 0.95rem;
@@ -130,7 +130,7 @@ body {
   min-width: 200px;
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-ms);
   background: var(--bg-2);
 }
 .st-search svg {
@@ -157,7 +157,7 @@ body {
   gap: 6px;
   padding: 6px 12px;
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-ms);
   background: var(--bg-2);
   color: var(--text);
   font: inherit;
@@ -185,7 +185,7 @@ body {
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--text-dim);
   cursor: pointer;
@@ -234,7 +234,7 @@ body {
   gap: 2px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-2);
 }
 .st-section > header {
@@ -258,7 +258,7 @@ body {
   margin-left: auto;
   padding: 2px 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--text-dim);
   font-size: 0.8em;
 }
@@ -311,7 +311,7 @@ body {
 .st-row select {
   padding: 6px 8px;
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--bg-1);
   color: var(--text);
   font: inherit;
@@ -397,7 +397,7 @@ body {
   padding: 2px 8px;
   border: 1px solid var(--border-strong);
   border-bottom-width: 2px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--bg-3);
   font-family: inherit;
   font-size: 0.85em;

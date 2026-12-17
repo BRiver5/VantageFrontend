@@ -403,7 +403,7 @@ a.se-tile:hover {
   bottom: -5px;
   min-width: 20px;
   padding: 1px 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: linear-gradient(180deg, var(--bg-2), var(--bg-0));
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgb(var(--gold-3-rgb) / 0.45);
   font-family: var(--font-display);

@@ -171,7 +171,7 @@
   flex-shrink: 0;
   width: 34px;
   height: 34px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(180deg, var(--bg-3), var(--bg-0));
   box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.35);
 }
@@ -181,7 +181,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .eq-icon-face--empty,
 .eq-icon-face--choice {
@@ -210,7 +210,7 @@
   align-items: center;
   gap: 1px;
   padding: 1px 4px 1px 2px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: linear-gradient(180deg, var(--bg-2), var(--bg-0));
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgb(var(--gold-3-rgb) / 0.45);
   z-index: 1;
@@ -260,7 +260,7 @@
   gap: 5px;
   flex-shrink: 0;
   padding: 5px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(180deg, var(--bg-3), var(--bg-0));
   box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.35);
   font-family: var(--font-display);

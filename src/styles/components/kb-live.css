@@ -14,16 +14,16 @@
 .kb-live .kb-list.is-tasks li[data-checked='true'] > div { color: var(--ink-soft); text-decoration: line-through; text-decoration-color: rgb(var(--ink-line-rgb) / 0.45); }
 
 /* блоки: тайна, выноска, доска, таблица, карточка */
-.kb-live-block { position: relative; margin: 0 0 1em; border-radius: 10px; }
+.kb-live-block { position: relative; margin: 0 0 1em; border-radius: var(--radius-md); }
 .kb-live-block.is-selected, .kb-live .ProseMirror-selectednode { outline: 2px solid rgb(var(--ink-mark-rgb) / 0.55); outline-offset: 3px; }
 .kb-live-block > .kb-embed-block, .kb-live-block > .kb-random, .kb-live-block > .kb-board { margin-bottom: 0; }
-.kb-live-x { position: absolute; top: 6px; right: 6px; z-index: 2; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: none; border-radius: 6px; cursor: pointer; background: rgb(var(--leather-2-rgb) / 0.82); color: var(--parchment); opacity: 0; transition: opacity 0.15s ease; }
+.kb-live-x { position: absolute; top: 6px; right: 6px; z-index: 2; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: none; border-radius: var(--radius-sm); cursor: pointer; background: rgb(var(--leather-2-rgb) / 0.82); color: var(--parchment); opacity: 0; transition: opacity 0.15s ease; }
 .kb-live-x.is-edit { right: 38px; }
 .kb-live-x svg { width: 14px; height: 14px; }
 .kb-live-block:hover > .kb-live-x, .kb-live-block.is-selected > .kb-live-x, .kb-live-x:focus-visible { opacity: 1; }
 .kb-live-table > .kb-doc { cursor: text; }
 .kb-live-table table { margin-bottom: 0; }
-.kb-live-raw { display: block; width: 100%; padding: 10px 12px; border: none; border-radius: 8px; background: rgb(var(--ink-shade-rgb) / 0.08); box-shadow: inset 0 0 0 1px rgb(var(--ink-line-rgb) / 0.25); color: var(--ink); font: 13px/1.55 'JetBrains Mono', Consolas, monospace; resize: vertical; }
+.kb-live-raw { display: block; width: 100%; padding: 10px 12px; border: none; border-radius: var(--radius-ms); background: rgb(var(--ink-shade-rgb) / 0.08); box-shadow: inset 0 0 0 1px rgb(var(--ink-line-rgb) / 0.25); color: var(--ink); font: 13px/1.55 'JetBrains Mono', Consolas, monospace; resize: vertical; }
 .kb-live-raw:focus { outline: none; box-shadow: inset 0 0 0 1px rgb(var(--ink-link-rgb) / 0.6); }
 .kb-live-inline { display: inline-block; vertical-align: middle; }
 
@@ -47,7 +47,7 @@
 .kb-random-add svg { width: 15px; height: 15px; }
 
 /* меню «/» и «[[» */
-.kb-live-menu { position: fixed; z-index: 120; width: 280px; max-height: 340px; padding: 6px; overflow-y: auto; border-radius: 10px; background: var(--leather-2); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.3), 0 14px 30px rgba(0, 0, 0, 0.5); color: var(--parchment); font-family: var(--font-body); font-size: 13.5px; animation: ck-pop 0.14s ease; }
+.kb-live-menu { position: fixed; z-index: 120; width: 280px; max-height: 340px; padding: 6px; overflow-y: auto; border-radius: var(--radius-md); background: var(--leather-2); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.3), 0 14px 30px rgba(0, 0, 0, 0.5); color: var(--parchment); font-family: var(--font-body); font-size: 13.5px; animation: ck-pop 0.14s ease; }
 .kb-live-menu.is-wide { width: 360px; max-height: 420px; }
 .kb-live-menu ul { margin: 0; padding: 0; list-style: none; }
 .kb-live-menu [role='option'] { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 4px 8px; border: none; border-radius: 7px; cursor: pointer; background: none; color: inherit; font: inherit; text-align: left; }
@@ -57,7 +57,7 @@
 
 /* панель над выделенным текстом */
 .kb-live-bubble { display: flex; gap: 2px; padding: 4px; border-radius: 9px; background: var(--leather-2); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.3), 0 10px 24px rgba(0, 0, 0, 0.45); }
-.kb-live-bubble > button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: none; border-radius: 6px; cursor: pointer; background: none; color: var(--parchment); }
+.kb-live-bubble > button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: none; border-radius: var(--radius-sm); cursor: pointer; background: none; color: var(--parchment); }
 .kb-live-bubble > button:hover { background: rgb(var(--gold-2-rgb) / 0.14); }
 .kb-live-bubble > button.is-on { color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.2); }
 .kb-live-bubble > button svg { width: 15px; height: 15px; }

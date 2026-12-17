@@ -114,7 +114,7 @@
   background: rgb(0 0 0 / 0.25);
   color: var(--parchment);
   padding: 5px 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
 }
 .dw-top-actions > button:hover:not(:disabled) {
@@ -143,7 +143,7 @@
   width: 28px;
   height: 28px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -253,7 +253,7 @@
   background: rgb(0 0 0 / 0.25);
   color: var(--parchment);
   padding: 5px 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
 }
 .dw-try button:hover {
@@ -270,7 +270,7 @@
   margin-top: 6px;
   padding: 8px 10px;
   border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: rgb(0 0 0 / 0.25);
   text-align: left;
   display: flex;
@@ -312,7 +312,7 @@
   border: 1px solid #d9b061;
   color: #fff8e6;
   padding: 4px 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
 }
 .dw-copy-box .dw-primary:disabled {
@@ -333,7 +333,7 @@
   gap: 2px;
   padding: 5px 7px 3px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: rgb(var(--parchment-rgb) / 0.7);
   cursor: pointer;
@@ -359,7 +359,7 @@
 .dw-choice {
   display: inline-flex;
   border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   overflow: hidden;
 }
 .dw-choice button {
@@ -443,7 +443,7 @@
 .dw-set-swatch {
   width: 16px;
   height: 16px;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
 }
 
@@ -458,7 +458,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 6px 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(180deg, #3a2716, #24170d);
   box-shadow:
     inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.25),
@@ -471,7 +471,7 @@
   width: 38px;
   height: 38px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: transparent;
   color: rgb(var(--parchment-rgb) / 0.75);
   cursor: pointer;
@@ -661,7 +661,7 @@
   position: relative;
   min-height: 0;
   display: flex;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   /* старая карта: тёмный картон, двойная позолоченная рамка */
   background:
     radial-gradient(ellipse 90% 50% at 50% 0%, rgb(255 190 120 / 0.07), transparent 70%),
@@ -677,7 +677,7 @@
   content: '';
   position: absolute;
   pointer-events: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .dw-right::before {
   inset: 7px;
@@ -910,7 +910,7 @@
   height: 14px;
   margin: 0;
   border: 1px solid rgb(var(--gold-3-rgb) / 0.55);
-  border-radius: 2px;
+  border-radius: var(--radius-3xs);
   background: transparent;
   cursor: pointer;
   display: inline-grid;
@@ -1011,7 +1011,7 @@
   width: 100%;
   height: 64px;
   margin: 0 0 10px;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
 }
 
@@ -1027,7 +1027,7 @@
   place-items: center;
   padding: 4px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: none;
   cursor: pointer;
 }
@@ -1054,7 +1054,7 @@
   gap: 4px;
   padding: 4px 2px 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: none;
   color: rgb(var(--parchment-rgb) / 0.6);
   font-size: 0.7rem;
@@ -1133,7 +1133,7 @@
   gap: 0;
   min-height: 28px;
   padding: 0 0 0 2px;
-  border-radius: 3px;
+  border-radius: var(--radius-2xs);
 }
 .dw-layers li:hover {
   background: rgb(var(--parchment-rgb) / 0.04);
@@ -1265,7 +1265,7 @@
   transform: translateX(-50%);
   max-width: 90vw;
   padding: 7px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: rgb(20 13 8 / 0.94);
   box-shadow:
     0 0 0 1px rgb(var(--gold-2-rgb) / 0.3),
@@ -1285,7 +1285,7 @@
   flex-direction: column;
   min-width: 230px;
   padding: 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-ms);
   background: linear-gradient(180deg, #24180f, #18100a);
   box-shadow:
     0 0 0 1px rgb(var(--gold-2-rgb) / 0.35),
@@ -1294,7 +1294,7 @@
 .dw-menu button {
   padding: 11px 12px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: none;
   color: var(--parchment);
   font: inherit;
@@ -1448,12 +1448,12 @@
 .dw-sheet::before {
   inset: 6px 6px 0;
   border-bottom: 0;
-  border-radius: 10px 10px 0 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
 }
 .dw-sheet::after {
   inset: 10px 10px 0;
   border-bottom: 0;
-  border-radius: 8px 8px 0 0;
+  border-radius: var(--radius-ms) var(--radius-ms) 0 0;
 }
 .dw-sheet-head {
   position: relative;
@@ -1467,7 +1467,7 @@
   width: 38px;
   height: 4px;
   margin-top: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-3xs);
   background: rgb(var(--gold-3-rgb) / 0.45);
 }
 .dw-sheet-head .dw-icon {
@@ -1555,7 +1555,7 @@
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: rgb(var(--parchment-rgb) / 0.75);
 }
@@ -1663,12 +1663,12 @@
     inset: 6px 0 6px 6px;
     border: 1px solid rgb(var(--gold-3-rgb) / 0.45);
     border-right: 0;
-    border-radius: 10px 0 0 10px;
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
   }
   .dw-sheet::after {
     inset: 10px 0 10px 10px;
     border: 1px solid rgb(var(--gold-3-rgb) / 0.16);
     border-right: 0;
-    border-radius: 8px 0 0 8px;
+    border-radius: var(--radius-ms) 0 0 var(--radius-ms);
   }
 }
