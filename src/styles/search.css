@@ -61,7 +61,7 @@ kbd { padding: 1px 6px; border-radius: 5px; background: rgb(var(--silver-2-rgb) 
 
 /* ---------- окно поиска ---------- */
 
-.gs-layer { position: fixed; inset: 0; z-index: 300; display: flex; justify-content: center; padding: clamp(12px, 9vh, 96px) 12px 12px; background: var(--window-veil); backdrop-filter: var(--window-veil-blur); animation: gs-fade 0.18s ease; }
+.gs-layer { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; justify-content: center; padding: clamp(12px, 9vh, 96px) 12px 12px; background: var(--window-veil); backdrop-filter: var(--window-veil-blur); animation: gs-fade 0.18s ease; }
 @keyframes gs-fade { from { opacity: 0; } }
 .gs {
   display: flex;

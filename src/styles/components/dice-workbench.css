@@ -8,7 +8,7 @@
 .dw-page {
   position: fixed;
   inset: 0;
-  z-index: 400;
+  z-index: var(--z-screen);
   display: flex;
   flex-direction: column;
   color: var(--parchment);

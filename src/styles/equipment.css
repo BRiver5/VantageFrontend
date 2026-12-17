@@ -455,7 +455,7 @@ a.se-hex-pick:hover { color: var(--gold-4); }
 .eq-drawer-layer {
   position: fixed;
   inset: 0;
-  z-index: 1210;
+  z-index: var(--z-over-page);
   pointer-events: none;
 }
 

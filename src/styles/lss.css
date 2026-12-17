@@ -5,7 +5,7 @@
 .lobby-import-btn:hover { color: var(--gold-3); }
 .lobby-import-btn svg { width: 16px; height: 16px; }
 
-.lss-backdrop { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 16px; background: var(--window-veil); backdrop-filter: var(--window-veil-blur); }
+.lss-backdrop { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; padding: 16px; background: var(--window-veil); backdrop-filter: var(--window-veil-blur); }
 .lss-dialog { display: flex; flex-direction: column; width: min(860px, 100%); max-height: min(88vh, 900px); border: 1px solid var(--window-line); border-radius: var(--window-radius); background: var(--window-bg); box-shadow: var(--window-shadow); }
 .lss-head { display: flex; align-items: flex-start; gap: 14px; padding: 18px 20px 14px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.18); }
 .lss-head > svg { flex: none; width: 26px; height: 26px; margin-top: 3px; color: var(--gold-2); }

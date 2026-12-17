@@ -33,7 +33,7 @@
 
 .term-tip-float {
   position: fixed;
-  z-index: 1220; /* над боковой панелью (1210) */
+  z-index: var(--z-tip); /* над выдвижной карточкой */
   display: block;
   width: max-content;
   max-width: 300px;

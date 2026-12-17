@@ -464,7 +464,7 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
 .site-menu-scrim {
   position: fixed;
   inset: 0;
-  z-index: 290;
+  z-index: calc(var(--z-menu) - 1);
   border: none;
   background: rgb(var(--scrim-rgb) / 0.55);
   backdrop-filter: blur(3px);
@@ -476,7 +476,7 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
   position: fixed;
   top: 12px;
   left: calc(var(--sidebar-w) + 8px);
-  z-index: 300;
+  z-index: var(--z-menu);
   display: flex;
   flex-direction: column;
   width: min(880px, calc(100vw - var(--sidebar-w) - 32px));

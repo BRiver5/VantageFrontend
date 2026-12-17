@@ -308,7 +308,7 @@
   position: fixed;
   left: 50%;
   bottom: 28px;
-  z-index: 300;
+  z-index: var(--z-toast);
   display: flex;
   align-items: center;
   gap: 12px;

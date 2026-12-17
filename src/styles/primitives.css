@@ -106,7 +106,7 @@ a.cw-mini-btn { text-decoration: none; }
 .cw-modal-layer {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: var(--z-sheet);
   display: grid;
   place-items: center;
   padding: 24px 16px;
