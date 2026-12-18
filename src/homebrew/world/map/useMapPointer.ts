@@ -1,11 +1,13 @@
 /** Редактор карты мира: мышь и пальцы. */
-import { useCallback, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
+import { useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
 
 import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin } from '../../../api'
 import { newPartId } from '../../model'
 import { MaskSet, emptyRect, grow, isEmpty, MASK_SCALE, type Channel, type Rect } from './masks'
-import { drawVectors, hitTest, simplify, type Selection } from './vectors'
+import { hitTest, simplify, type Selection } from './vectors'
 import type { Pt } from './vectorBase'
+import { sculptDab, masksFromHeights } from './sculpt'
+import { sketchHit } from './overlays'
 import {
   LABEL_DEFAULT,
   MAX_Z,
@@ -14,7 +16,9 @@ import {
   isLine,
   round4,
   type BrushTool,
+  type HeightBase,
   type LineTool,
+  type SketchColor,
   type Live,
   type Schedule,
   type Undo,
@@ -46,7 +50,9 @@ export function useMapPointer({
   markDirty,
   lastVecKey,
   focusDock,
-  pageTitle,
+  repaint,
+  sculpt,
+  onClick,
 }: {
   ready: boolean
   W: number
@@ -71,7 +77,17 @@ export function useMapPointer({
   markDirty: () => void
   lastVecKey: RefObject<{ key: string; at: number } | null>
   focusDock: RefObject<boolean>
-  pageTitle: (pid?: string | null) => string
+  /** перерисовать векторный слой (с черновиками линии и наброска) */
+  repaint: () => void
+  /** кисть рельефа правит высоты прямо в движке */
+  sculpt: {
+    begin: () => Float32Array | null
+    show: (z: Float32Array) => void
+    end: (z: Float32Array | null) => void
+    base: () => HeightBase
+  }
+  /** щелчок инструментом без перетаскивания: исток, линейка (button 2 — правая) */
+  onClick: (tool: 'spring' | 'measure', p: Pt, button: number) => void
 }) {
   const drag = useRef<
     | null
@@ -85,6 +101,19 @@ export function useMapPointer({
       }
     | { t: 'line'; kind: LineTool; pts: Pt[] }
     | {
+        t: 'sculpt'
+        z: Float32Array
+        touched: Uint8Array
+        last: Pt
+        level: number
+        invert: boolean
+        n: number
+        before: [Uint8ClampedArray, Uint8ClampedArray]
+        base: HeightBase
+        dirty: Rect
+      }
+    | { t: 'sketch'; color: SketchColor; pts: Pt[] }
+    | {
         t: 'move'
         target: NonNullable<Selection>
         start: Pt
@@ -97,22 +126,48 @@ export function useMapPointer({
     width: number
     points: Pt[]
   } | null>(null)
+  const sketchDraft = useRef<{ color: SketchColor; points: Pt[] } | null>(null)
   const spaceDown = useRef(false)
+  const redrawVec = repaint
 
-  const redrawVec = useCallback(() => {
-    const c = vecCanvas.current
-    if (!c) return
-    const ctx = c.getContext('2d')!
-    ctx.clearRect(0, 0, c.width, c.height)
+  /** Кисть рельефа от точки до точки: отпечатки по высотам, суша и горы в масках — по новым высотам */
+  const sculptLine = (from: Pt, to: Pt) => {
+    const d = drag.current
+    const m = masks.current
+    if (!m || d?.t !== 'sculpt') return
     const l = live.current
-    drawVectors(ctx, l.vec, {
-      style: l.style,
-      selection: l.sel,
-      pins: true,
-      pinTitle: (p) => p.label || pageTitle(p.page_id),
-      draft: draftRef.current,
-    })
-  }, [pageTitle, live, vecCanvas])
+    const b = l.brushes.relief
+    const r = b.size / 2 / MASK_SCALE
+    const dist = Math.hypot(to[0] - from[0], to[1] - from[1]) / MASK_SCALE
+    const n = Math.max(1, Math.ceil(dist / Math.max(1, r * 0.25)))
+    let mode = l.sculptMode
+    if (d.invert) mode = mode === 'raise' ? 'lower' : mode === 'lower' ? 'raise' : mode
+    const rect = emptyRect()
+    for (let i = 1; i <= n; i++) {
+      const k = i / n
+      sculptDab(
+        d.z,
+        m.w,
+        m.h,
+        {
+          x: (from[0] + (to[0] - from[0]) * k) / MASK_SCALE,
+          y: (from[1] + (to[1] - from[1]) * k) / MASK_SCALE,
+          r,
+          mode,
+          strength: b.strength,
+          level: d.level,
+          seed: l.seed * 31 + d.n++,
+        },
+        rect,
+        d.touched,
+      )
+    }
+    if (isEmpty(rect)) return
+    masksFromHeights(d.z, m.data[0], m.w, rect, d.touched)
+    grow(d.dirty, rect.x0, rect.y0, rect.x1, rect.y1)
+    sculpt.show(d.z)
+    schedule({ upload: rect, glyphs: { x0: rect.x0 * MASK_SCALE, y0: rect.y0 * MASK_SCALE, x1: rect.x1 * MASK_SCALE, y1: rect.y1 * MASK_SCALE } })
+  }
 
   const stampLine = (from: Pt, to: Pt, erase: boolean, dirty: Rect) => {
     const m = masks.current!
@@ -138,6 +193,7 @@ export function useMapPointer({
       })
       return
     }
+    if (t === 'relief') return
     const channel: Channel = t === 'sea' ? 'land' : t
     const brush = {
       channel,
@@ -214,7 +270,48 @@ export function useMapPointer({
     }
     if (e.button !== 0 && e.button !== 2) return
     setIntro(false)
+    if (l.pick && e.button === 0) {
+      l.pick(p)
+      return
+    }
     const tl = l.tool
+    if (tl === 'relief') {
+      const m = masks.current!
+      const base = sculpt.base()
+      const z = sculpt.begin()
+      if (!z) return
+      const cx = Math.min(m.w - 1, Math.max(0, Math.floor(p[0] / MASK_SCALE)))
+      const cy = Math.min(m.h - 1, Math.max(0, Math.floor(p[1] / MASK_SCALE)))
+      drag.current = {
+        t: 'sculpt',
+        z,
+        touched: new Uint8Array(m.w * m.h),
+        last: p,
+        level: z[cy * m.w + cx],
+        invert: e.button === 2 || l.erase,
+        n: 0,
+        before: m.snapshot(),
+        base,
+        dirty: emptyRect(),
+      }
+      sculptLine(p, p)
+      return
+    }
+    if (tl === 'spring' || tl === 'measure') {
+      onClick(tl, p, e.button)
+      return
+    }
+    if (tl === 'sketch') {
+      if (e.button === 2) {
+        const c = vecCanvas.current!
+        const id = sketchHit(l.vec.sketch, p[0], p[1], c.width, c.height, 6 / view.current.z)
+        if (id) changeVec((v) => ({ ...v, sketch: v.sketch.filter((x) => x.id !== id) }))
+        return
+      }
+      drag.current = { t: 'sketch', color: l.sketchColor, pts: [p] }
+      sketchDraft.current = { color: l.sketchColor, points: [p] }
+      return
+    }
     if (isBrush(tl)) {
       const m = masks.current!
       drag.current = {
@@ -317,6 +414,16 @@ export function useMapPointer({
     } else if (d.t === 'brush') {
       stampLine(d.last, p, d.erase, d.dirty)
       d.last = p
+    } else if (d.t === 'sculpt') {
+      sculptLine(d.last, p)
+      d.last = p
+    } else if (d.t === 'sketch') {
+      const last = d.pts[d.pts.length - 1]
+      if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 2 / Math.max(0.5, view.current.z)) {
+        d.pts.push([Math.min(W, Math.max(0, p[0])), Math.min(H, Math.max(0, p[1]))])
+        sketchDraft.current = { color: d.color, points: d.pts }
+        redrawVec()
+      }
     } else if (d.t === 'line') {
       const last = d.pts[d.pts.length - 1]
       if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 3 / Math.max(0.5, view.current.z)) {
@@ -363,9 +470,29 @@ export function useMapPointer({
     const d = drag.current
     drag.current = null
     if (!d) return
-    if (d.t === 'line' && !commit) {
+    if ((d.t === 'line' || d.t === 'sketch') && !commit) {
       draftRef.current = null
+      sketchDraft.current = null
       redrawVec()
+      return
+    }
+    if (d.t === 'sculpt') {
+      const m = masks.current!
+      sculpt.end(d.z)
+      if (!isEmpty(d.dirty)) {
+        pushUndo({ t: 'relief', rect: d.dirty, parts: m.copyRect(d.dirty, d.before), base: d.base })
+        markDirty()
+        setBlank(m.isBlank())
+      }
+      return
+    }
+    if (d.t === 'sketch') {
+      sketchDraft.current = null
+      const pts = simplify(d.pts, 0.8)
+      if (pts.length >= 2) {
+        const stroke = { id: newPartId(), color: d.color, points: pts.slice(0, 2000).map(([x, y]): [number, number] => [round4(x / W), round4(y / H)]) }
+        changeVec((v) => ({ ...v, sketch: [...v.sketch, stroke] }))
+      } else redrawVec()
       return
     }
     // второй палец коснулся — значит, это был не мазок, а начало щипка: стираем след первого
@@ -427,5 +554,5 @@ export function useMapPointer({
     finishDrag(true)
   }
 
-  return { onPointerDown, onPointerMove, onPointerUp, draftRef, spaceDown }
+  return { onPointerDown, onPointerMove, onPointerUp, draftRef, sketchDraft, spaceDown }
 }

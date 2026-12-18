@@ -1,8 +1,13 @@
 /** Редактор карты мира: инструменты (кисти, линии, подписи, значки), их настройки по умолчанию и типы отмены. */
 import type { ClimateOpts } from './climate'
+import type { SculptMode } from './sculpt'
 import {
   Blend,
+  Droplet,
   Droplets,
+  MountainSnow,
+  Pencil,
+  Ruler,
   Mountain,
   MousePointer2,
   Paintbrush,
@@ -19,19 +24,22 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, MapLabelStyle, MapPinIcon } from '../../../api'
+import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewMapSketch, MapLabelStyle, MapPinIcon } from '../../../api'
 import type { Channel, Rect } from './masks'
 import type { MapStyle } from './terrainGL'
 import type { Selection } from './vectors'
 
-export type BrushTool = Channel | 'sea' | 'smooth'
+export type BrushTool = Channel | 'sea' | 'smooth' | 'relief'
 export type LineTool = HomebrewMapLine['kind']
-export type Tool = 'select' | BrushTool | LineTool | 'label' | 'pin'
+/** spring — исток реки, measure — линейка, sketch — карандаш */
+export type Tool = 'select' | BrushTool | LineTool | 'spring' | 'label' | 'pin' | 'measure' | 'sketch'
+export type SketchColor = HomebrewMapSketch['color']
 
 export interface Vec {
   pins: HomebrewMapPin[]
   labels: HomebrewMapLabel[]
   lines: HomebrewMapLine[]
+  sketch: HomebrewMapSketch[]
 }
 
 export interface ToolInfo {
@@ -109,6 +117,13 @@ export const TOOL_GROUPS: ToolInfo[][] = [
       key: 'S',
       hint: 'Смягчает берега и края лесов, гор, пустынь — убирает кляксы.',
     },
+    {
+      id: 'relief',
+      label: 'Рельеф',
+      icon: MountainSnow,
+      key: 'H',
+      hint: 'Лепите высоты: поднять, опустить, сгладить, выровнять, размыть дождём.',
+    },
   ],
   [
     {
@@ -117,6 +132,13 @@ export const TOOL_GROUPS: ToolInfo[][] = [
       icon: Spline,
       key: 'R',
       hint: 'Ведите от истока к устью — река расширяется к концу.',
+    },
+    {
+      id: 'spring',
+      label: 'Исток',
+      icon: Droplet,
+      key: 'I',
+      hint: 'Щёлкните, где бьёт родник, — река сама найдёт путь вниз, к морю или озеру.',
     },
     {
       id: 'road',
@@ -156,10 +178,26 @@ export const TOOL_GROUPS: ToolInfo[][] = [
       hint: 'Город, храм, подземелье. Метку можно связать со статьёй — на странице мира она будет открывать её.',
     },
   ],
+  [
+    {
+      id: 'measure',
+      label: 'Линейка',
+      icon: Ruler,
+      key: 'U',
+      hint: 'Щёлкайте по карте — длина пути в км. Щелчок по первой точке замыкает и считает площадь. Esc или правая кнопка — заново.',
+    },
+    {
+      id: 'sketch',
+      label: 'Набросок',
+      icon: Pencil,
+      key: 'K',
+      hint: 'Карандаш для заметок — его видите только вы, в редакторе. Правая кнопка стирает штрих.',
+    },
+  ],
 ]
 export const TOOLS = TOOL_GROUPS.flat()
 export const TOOL = Object.fromEntries(TOOLS.map((t) => [t.id, t])) as Record<Tool, ToolInfo>
-export const isBrush = (t: Tool): t is BrushTool => ['land', 'sea', 'mountain', 'forest', 'desert', 'snow', 'swamp', 'smooth'].includes(t)
+export const isBrush = (t: Tool): t is BrushTool => ['land', 'sea', 'mountain', 'forest', 'desert', 'snow', 'swamp', 'smooth', 'relief'].includes(t)
 export const isLine = (t: Tool): t is LineTool => t === 'river' || t === 'road' || t === 'border' || t === 'canyon'
 
 export interface BrushSet {
@@ -176,6 +214,7 @@ export const DEFAULT_BRUSH: Record<BrushTool, BrushSet> = {
   snow: { size: 110, strength: 0.5, noise: 0.5 },
   swamp: { size: 60, strength: 0.6, noise: 0.6 },
   smooth: { size: 90, strength: 0.7, noise: 0 },
+  relief: { size: 80, strength: 0.5, noise: 0 },
 }
 
 export const LABEL_DEFAULT: Record<MapLabelStyle, string> = {
@@ -192,6 +231,8 @@ export type Undo =
   | { t: 'vec'; vec: Vec }
   /** новый мир из генератора: маски целиком, слой векторов (реки) и основа рельефа — одним шагом */
   | { t: 'gen'; rect: Rect; parts: [Uint8ClampedArray, Uint8ClampedArray]; vec: Vec; base: HeightBase }
+  /** мазок кисти рельефа: кусок масок и прежняя основа высот */
+  | { t: 'relief'; rect: Rect; parts: [Uint8ClampedArray, Uint8ClampedArray]; base: HeightBase }
 
 /** Основа рельефа для отмены: высоты и их точка отсчёта (см. HeightModel) */
 export type HeightBase = { base: Float32Array | null; dbase: Float32Array | null }
@@ -217,6 +258,10 @@ export interface Live {
   erase: boolean
   /** климат генератора */
   climate: ClimateOpts
+  sculptMode: SculptMode
+  sketchColor: SketchColor
+  /** следующий щелчок по карте — сюда (совмещение подложки); null — обычная работа инструмента */
+  pick: ((p: [number, number]) => void) | null
 }
 
 /** Отложить перерисовку до кадра: залить кусок масок, перестроить рельеф, расставить значки */

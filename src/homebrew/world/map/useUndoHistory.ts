@@ -75,6 +75,12 @@ export function useUndoHistory({
         schedule({ upload: u.rect, terrain: true, glyphs: 'all' })
         heightBase.set(u.base)
         setBlank(m.isBlank())
+      } else if (u.t === 'relief') {
+        to.current.push({ t: 'relief', rect: u.rect, parts: m.copyRect(u.rect), base: heightBase.get() })
+        m.pasteRect(u.rect, u.parts)
+        schedule({ upload: u.rect, terrain: true })
+        heightBase.set(u.base)
+        setBlank(m.isBlank())
       } else {
         to.current.push({ t: 'mask', rect: u.rect, parts: m.copyRect(u.rect) })
         m.pasteRect(u.rect, u.parts)

@@ -217,6 +217,9 @@ export const MAP_FONTS = [
   '700 40px Cormorant',
 ]
 
+/** Разрядка букв подписи в долях кегля: своя у вида плюс ручная */
+const gapOf = (lb: HomebrewMapLabel, base: number) => base + (lb.spacing ?? 0) * 0.6
+
 /** Насколько дуга подписи провисает по высоте */
 function arcSag(width: number, curve: number): number {
   const theta = Math.abs(curve) * 1.8
@@ -237,7 +240,7 @@ function labelBox(ctx: CanvasRenderingContext2D, lb: HomebrewMapLabel, W: number
   const look = LABEL_LOOK[lb.style] ?? LABEL_LOOK.region
   const px = look.px * lb.size
   ctx.font = look.font(px)
-  ctx.letterSpacing = `${look.spacing * px}px`
+  ctx.letterSpacing = `${gapOf(lb, look.spacing) * px}px`
   const text = look.upper ? lb.text.toUpperCase() : lb.text
   const w = ctx.measureText(text || ' ').width
   const sag = arcSag(w, lb.curve ?? 0)
@@ -259,7 +262,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, lb: HomebrewMapLabel, style: M
   ctx.translate(box.cx, box.cy)
   ctx.rotate(box.angle)
   ctx.font = look.font(px)
-  ctx.letterSpacing = `${look.spacing * px}px`
+  ctx.letterSpacing = `${gapOf(lb, look.spacing) * px}px`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   const text = look.upper ? lb.text.toUpperCase() : lb.text
@@ -280,7 +283,7 @@ function drawLabel(ctx: CanvasRenderingContext2D, lb: HomebrewMapLabel, style: M
     ctx.fillText(text, 0, 0)
   } else {
     // по дуге: каждая буква на своём месте и повёрнута по касательной; сначала все ореолы, потом буквы
-    const gap = look.spacing * px
+    const gap = gapOf(lb, look.spacing) * px
     ctx.letterSpacing = '0px'
     const chars = [...text]
     const widths = chars.map((ch) => ctx.measureText(ch).width + gap)

@@ -406,3 +406,27 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 }
 .wm-busy svg { width: 16px; height: 16px; color: var(--gold-3); }
 .wm-relief { max-height: calc(100vh - 120px); overflow-y: auto; }
+/* подложка: картинка под векторами, только в редакторе */
+.wm-world .wm-underlay { position: absolute; max-width: none; transform-origin: 0 0; pointer-events: none; user-select: none; }
+.wm-align { border-color: var(--gold-3); }
+.wm-underlay-show { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+/* режимы кисти рельефа, цвета карандаша */
+.wm-modes { display: flex; flex-wrap: wrap; gap: 4px; }
+.wm-modes button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.25);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--parchment);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.wm-modes button:hover { border-color: rgb(var(--gold-3-rgb) / 0.55); }
+.wm-modes button.is-on { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.18); color: var(--gold-4); }
+.wm-ink { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.wm-measure { font-size: 0.88rem; }
+.wm-measure b { color: var(--gold-4); }

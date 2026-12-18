@@ -19,6 +19,7 @@ export function useMapKeys({
   fit,
   zoomAt,
   setTool,
+  onEscape,
 }: {
   live: RefObject<Live>
   changeVec: (fn: (v: Vec) => Vec, key?: string) => void
@@ -32,7 +33,11 @@ export function useMapKeys({
   fit: () => void
   zoomAt: (factor: number, sx: number, sy: number) => void
   setTool: Dispatch<SetStateAction<Tool>>
+  /** Esc: кроме снятия выбора — сбросить линейку, совмещение подложки */
+  onEscape?: () => void
 }) {
+  const escRef = useRef(onEscape)
+  escRef.current = onEscape
   const deleteSelected = useCallback(() => {
     const s = live.current.sel
     if (!s) return
@@ -78,8 +83,10 @@ export function useMapKeys({
         e.preventDefault()
         return
       }
-      if (e.key === 'Escape') setSel(null)
-      else if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected()
+      if (e.key === 'Escape') {
+        setSel(null)
+        escRef.current?.()
+      } else if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected()
       else if (k === '[' || k === ']') {
         const t = live.current.tool
         if (isBrush(t)) {

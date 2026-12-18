@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Download, Check, Dices, Eye, Loader2, Maximize, Mountain, Redo2, Save, Undo2, Wand2 } from 'lucide-react'
+import { ArrowLeft, Download, Check, Dices, Eye, Image as ImageIcon, Loader2, Maximize, Mountain, Redo2, Save, Undo2, Wand2 } from 'lucide-react'
 
 import { useAuth } from '../../../auth/AuthContext'
 import {
@@ -18,6 +18,7 @@ import {
   type HomebrewMapLabel,
   type HomebrewMapLine,
   type HomebrewMapPin,
+  type HomebrewMapUnderlay,
   type HomebrewOf,
   type HomebrewWikiPage,
   type MapLabelStyle,
@@ -29,7 +30,19 @@ import { PRESET_LABEL, type Preset, type Rect } from './masks'
 import type { MapStyle } from './terrainGL'
 import { drawVectors, LINE_LOOK, type Selection } from './vectors'
 import { useAsync } from '../../../hooks/useAsync'
-import { DEFAULT_BRUSH, TOOL, TOOL_GROUPS, isBrush, isLine, type LineTool, type SaveState, type Tool, type Live, type Vec } from './painterTools'
+import {
+  DEFAULT_BRUSH,
+  TOOL,
+  TOOL_GROUPS,
+  isBrush,
+  isLine,
+  type LineTool,
+  type SaveState,
+  type SketchColor,
+  type Tool,
+  type Live,
+  type Vec,
+} from './painterTools'
 import { useMapEngine } from './useMapEngine'
 import { useMapView } from './useMapView'
 import { useUndoHistory } from './useUndoHistory'
@@ -45,6 +58,12 @@ import { WorldGenClient } from './worldgenClient'
 import { DEFAULT_CLIMATE, type ClimateOpts } from './climate'
 import type { River } from './hydrology'
 import type { HeightBase } from './painterTools'
+import type { SculptMode } from './sculpt'
+import { drawMeasure, drawSketch, type Measure } from './overlays'
+import { UnderlayMenu } from './UnderlayPanel'
+import { ALIGN_HINT, alignUnderlay, type AlignStep } from './underlay'
+import { MASK_SCALE } from './masks'
+import type { Pt } from './vectorBase'
 
 export default function MapPainterPage() {
   const { id = '' } = useParams()
@@ -125,6 +144,14 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const [kmPerPx, setKmPerPx] = useState<number | null>(initial?.km_per_px ?? null)
   const [reliefMenu, setReliefMenu] = useState(false)
   const [climate, setClimate] = useState<ClimateOpts>(() => ({ ...DEFAULT_CLIMATE, ...initial?.climate }))
+  const [sculptMode, setSculptMode] = useState<SculptMode>('raise')
+  const [sketchColor, setSketchColor] = useState<SketchColor>('red')
+  const [showSketch, setShowSketch] = useState(true)
+  const [measure, setMeasure] = useState<Measure>({ pts: [], closed: false })
+  const [underlay, setUnderlay] = useState<HomebrewMapUnderlay | null>(initial?.underlay ?? null)
+  const [underlayMenu, setUnderlayMenu] = useState(false)
+  // совмещение подложки: шаг и точки (на подложке, на карте, …)
+  const [align, setAlign] = useState<{ step: AlignStep; pts: Pt[] } | null>(null)
   // генератор мира в воркере: «busy» — что сейчас считается (подпись на холсте)
   const [busy, setBusy] = useState<string | null>(null)
   const gen = useRef<WorldGenClient | null>(null)
@@ -134,6 +161,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     pins: initial?.pins ?? [],
     labels: initial?.labels ?? [],
     lines: initial?.lines ?? [],
+    sketch: initial?.sketch ?? [],
   }))
   const [newPages, setNewPages] = useState<HomebrewWikiPage[]>([])
   const [sel, setSel] = useState<Selection>(null)
@@ -153,12 +181,45 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const vecCanvas = useRef<HTMLCanvasElement>(null)
   const cursorRef = useRef<HTMLDivElement>(null)
   // свежие значения для обработчиков мыши и клавиатуры
-  const live = useRef<Live>({ tool, brushes, lineWidth, labelStyle, pinIcon, style, seed, roughness, vec, sel, erase, climate })
-  live.current = { tool, brushes, lineWidth, labelStyle, pinIcon, style, seed, roughness, vec, sel, erase, climate }
+  const pick = useRef<Live['pick']>(null)
+  const live = useRef<Live>({
+    tool,
+    brushes,
+    lineWidth,
+    labelStyle,
+    pinIcon,
+    style,
+    seed,
+    roughness,
+    vec,
+    sel,
+    erase,
+    climate,
+    sculptMode,
+    sketchColor,
+    pick: null,
+  })
+  live.current = {
+    tool,
+    brushes,
+    lineWidth,
+    labelStyle,
+    pinIcon,
+    style,
+    seed,
+    roughness,
+    vec,
+    sel,
+    erase,
+    climate,
+    sculptMode,
+    sketchColor,
+    pick: pick.current,
+  }
 
   const markDirty = useCallback(() => setSave((s) => (s === 'saving' ? s : 'dirty')), [])
 
-  const { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow } = useMapEngine({
+  const { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt } = useMapEngine({
     W,
     H,
     initial,
@@ -177,20 +238,26 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
 
   // векторный слой
   const pageTitle = useCallback((pid?: string | null) => (pid ? (pages.find((p) => p.id === pid)?.title ?? '') : ''), [pages])
-  useEffect(() => {
+  // векторный слой целиком: линии, подписи, метки, набросок, линейка; мышь перерисовывает его же
+  const paintRef = useRef<() => void>(() => {})
+  paintRef.current = () => {
     const c = vecCanvas.current
     if (!c || !ready) return
     const ctx = c.getContext('2d')!
     ctx.clearRect(0, 0, c.width, c.height)
-    drawVectors(ctx, vec, {
-      style,
-      selection: sel,
+    const l = live.current
+    drawVectors(ctx, l.vec, {
+      style: l.style,
+      selection: l.sel,
       pins: true,
       pinTitle: (p) => p.label || pageTitle(p.page_id),
       draft: draftRef.current,
     })
-    if (kmPerPx) drawScaleBar(ctx, kmPerPx, c.width, c.height, style)
-  })
+    if (kmPerPx) drawScaleBar(ctx, kmPerPx, c.width, c.height, l.style)
+    if (showSketch || sketchDraft.current) drawSketch(ctx, showSketch ? l.vec.sketch : [], sketchDraft.current)
+    if (measure.pts.length) drawMeasure(ctx, measure, kmPerPx, view.current.z)
+  }
+  useEffect(() => paintRef.current())
 
   const { view, userMoved, applyView, fit, zoomAt, toMap } = useMapView({ W, H, stageRef, worldRef, setZoom })
   const heightBase = useMemo(() => ({ get: getBase, set: (b: HeightBase) => setBase(b.base, b.dbase) }), [getBase, setBase])
@@ -205,7 +272,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     heightBase,
   })
   const focusDock = useRef(false)
-  const { onPointerDown, onPointerMove, onPointerUp, draftRef, spaceDown } = useMapPointer({
+  const { onPointerDown, onPointerMove, onPointerUp, draftRef, sketchDraft, spaceDown } = useMapPointer({
     ready,
     W,
     H,
@@ -229,9 +296,41 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     markDirty,
     lastVecKey,
     focusDock,
-    pageTitle,
+    repaint: () => paintRef.current(),
+    sculpt: { begin: beginSculpt, show: showSculpt, end: endSculpt, base: getBase },
+    onClick: (t, p, button) => {
+      if (t === 'spring') {
+        if (button === 0) void addSpring(p)
+        return
+      }
+      setMeasure((m) => {
+        if (button === 2) return { pts: [], closed: false }
+        if (m.closed) return { pts: [p], closed: false }
+        // щелчок по первой точке замыкает многоугольник
+        const f = m.pts[0]
+        if (m.pts.length > 2 && Math.hypot(f[0] - p[0], f[1] - p[1]) < 10 / view.current.z) return { pts: m.pts, closed: true }
+        return { pts: [...m.pts, p], closed: false }
+      })
+    },
   })
-  const { deleteSelected, saveRef } = useMapKeys({ live, changeVec, setSel, doUndo, doRedo, spaceDown, stageRef, setBrushes, setErase, fit, zoomAt, setTool })
+  const { deleteSelected, saveRef } = useMapKeys({
+    live,
+    changeVec,
+    setSel,
+    doUndo,
+    doRedo,
+    spaceDown,
+    stageRef,
+    setBrushes,
+    setErase,
+    fit,
+    zoomAt,
+    setTool,
+    onEscape: () => {
+      setMeasure({ pts: [], closed: false })
+      setAlign(null)
+    },
+  })
 
   // незаконченная работа — предупредить при уходе
   useEffect(() => {
@@ -324,6 +423,43 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     }
   }
 
+  /** Исток: река сама стекает по рельефу до моря или озера */
+  const addSpring = async (p: Pt) => {
+    const m = masks.current
+    if (!m || !ready || !gen.current) return
+    const ticket = ++genTicket.current
+    setBusy('Река ищет путь вниз…')
+    try {
+      const z = await heightsNow()
+      const points = await gen.current.trace(z, m.w, m.h, p[0] / MASK_SCALE, p[1] / MASK_SCALE)
+      if (ticket !== genTicket.current) return
+      const line: HomebrewMapLine = { id: newPartId(), kind: 'river', width: lineWidth.river * 0.7, points }
+      changeVec((v) => ({ ...v, lines: [...v.lines, line] }))
+      setSaveError(null)
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Реки не вышло')
+    } finally {
+      if (ticket === genTicket.current) setBusy(null)
+    }
+  }
+
+  // совмещение подложки: щелчки по карте идут сюда, пока не набрано 4 точки
+  pick.current = align
+    ? (p: Pt) => {
+        const pts = [...align.pts, p]
+        if (align.step < 3) {
+          setAlign({ step: (align.step + 1) as AlignStep, pts })
+          return
+        }
+        setAlign(null)
+        if (underlay) {
+          setUnderlay(alignUnderlay(underlay, W, H, pts[0], pts[1], pts[2], pts[3]))
+          markDirty()
+        }
+      }
+    : null
+  live.current.pick = pick.current
+
   const { doSave, download } = useMapSave({
     W,
     H,
@@ -339,7 +475,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     glyphCanvas,
     live,
     flush,
-    relief: { snowLine, contour, kmPerPx, climate },
+    relief: { snowLine, contour, kmPerPx, climate, underlay },
     heightsNow,
   })
   saveRef.current = () => void doSave()
@@ -505,6 +641,19 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     patchLine,
     createArticle,
     deleteSelected,
+    kmPerPx,
+    W,
+    H,
+    sculptMode,
+    setSculptMode,
+    sketchColor,
+    setSketchColor,
+    showSketch,
+    setShowSketch,
+    sketchCount: vec.sketch.length,
+    clearSketch: () => changeVec((v) => ({ ...v, sketch: [] })),
+    measure,
+    clearMeasure: () => setMeasure({ pts: [], closed: false }),
   })
 
   const saveLabel =
@@ -595,6 +744,33 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
                 void rerunRivers()
               }}
               onClose={() => setReliefMenu(false)}
+            />
+          )}
+        </div>
+        <div className="wm-menu">
+          <button
+            type="button"
+            className="wm-btn"
+            onClick={() => setUnderlayMenu((v) => !v)}
+            disabled={!ready}
+            aria-expanded={underlayMenu}
+            title="Картинка под картой, чтобы обвести"
+          >
+            <ImageIcon aria-hidden="true" /> Подложка
+          </button>
+          {underlayMenu && (
+            <UnderlayMenu
+              value={underlay}
+              onChange={(u) => {
+                setUnderlay(u)
+                markDirty()
+              }}
+              onAlign={() => {
+                setUnderlayMenu(false)
+                setUnderlay((u) => u && { ...u, visible: true })
+                setAlign({ step: 0, pts: [] })
+              }}
+              onClose={() => setUnderlayMenu(false)}
             />
           )}
         </div>
@@ -698,7 +874,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
 
         <div
           ref={stageRef}
-          className={`wm-stage is-${isBrush(tool) ? 'brush' : isLine(tool) || tool === 'label' || tool === 'pin' ? 'place' : 'select'}${erase && isBrush(tool) && tool !== 'land' && tool !== 'sea' && tool !== 'smooth' ? ' is-erase' : ''}`}
+          className={`wm-stage is-${isBrush(tool) ? 'brush' : isLine(tool) || align || ['label', 'pin', 'spring', 'measure', 'sketch'].includes(tool) ? 'place' : 'select'}${erase && isBrush(tool) && tool !== 'land' && tool !== 'sea' && tool !== 'smooth' ? ' is-erase' : ''}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -709,10 +885,30 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           <div ref={worldRef} className="wm-world" style={{ width: W, height: H }}>
             <canvas ref={glCanvas} width={W} height={H} />
             <canvas ref={glyphCanvas} width={W} height={H} />
+            {underlay?.visible && (
+              <img
+                className="wm-underlay"
+                src={underlay.url}
+                alt=""
+                draggable={false}
+                style={{
+                  left: underlay.x * W,
+                  top: underlay.y * H,
+                  width: underlay.scale * W,
+                  opacity: underlay.opacity,
+                  transform: `rotate(${underlay.angle}deg)`,
+                }}
+              />
+            )}
             <canvas ref={vecCanvas} width={W} height={H} />
             <div ref={cursorRef} className="wm-cursor" />
           </div>
           {glError && <p className="wm-stage-msg">{glError}</p>}
+          {align && (
+            <p className="wm-busy wm-align" role="status">
+              {ALIGN_HINT[align.step]} · Esc — отмена
+            </p>
+          )}
           {busy && (
             <p className="wm-busy" role="status">
               <Loader2 className="spin" aria-hidden="true" /> {busy}
