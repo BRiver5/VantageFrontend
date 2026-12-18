@@ -230,7 +230,7 @@ export default function HomebrewEditPage() {
     const h = await save(data)
     if (!h) return
     markReturn(h.id)
-    navigate(`/homebrew/${h.id}/map`)
+    navigate(`/homebrew/${h.id}/map?wizard=1`)
   }
 
   const big = kind === 'book' || kind === 'setting' || kind === 'quest'
