@@ -137,3 +137,35 @@ export function takeReturn(worldId: string): boolean {
     return false
   }
 }
+
+/* ---------- мини-мастера развилки ---------- */
+
+/** Внутренние шаги мини-мастеров: хронология — три шага, разделы статей — один */
+export const SUB_STEPS = {
+  timeline: [
+    { id: 'eras', label: 'Эпохи' },
+    { id: 'events', label: 'События' },
+    { id: 'check', label: 'Шкала' },
+  ],
+  pages: [{ id: 'list', label: 'Статьи' }],
+} as const
+
+/** Вопросы-подсказки к новой статье по разделу: ответы становятся началом её текста */
+export const PAGE_PROMPTS: Record<WorldCategory, readonly string[]> = {
+  place: ['Кто здесь правит?', 'Чем это место известно?', 'Что здесь опасно?'],
+  people: ['Где живут?', 'С кем враждуют, с кем дружат?', 'Чем отличаются от других?'],
+  faction: ['Чего хотят?', 'Кто во главе?', 'Кто их враги?'],
+  character: ['Кто это и чем известен?', 'Чего хочет?', 'Где его найти?'],
+  deity: ['Чем ведает?', 'Какой у него символ?', 'Кто ему поклоняется?'],
+  lore: ['О чём это?', 'Кто об этом знает?'],
+  other: ['О чём эта статья?'],
+}
+
+/** Текст статьи из ответов: «**Вопрос** ответ» абзацами, пустые ответы пропускаются */
+export function promptBody(prompts: readonly string[], answers: readonly string[]): string {
+  return prompts
+    .map((q, i) => [q, (answers[i] ?? '').trim()] as const)
+    .filter(([, a]) => a)
+    .map(([q, a]) => `**${q}** ${a}`)
+    .join('\n\n')
+}

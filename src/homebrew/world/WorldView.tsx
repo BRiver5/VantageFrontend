@@ -14,6 +14,7 @@ import { Img } from '../../media'
 import { MarkdownBody } from '../../rooms/kb/Markdown'
 import { lookupOf } from '../lookup'
 import { CATEGORIES, CATEGORY, breadcrumbs, categoryOf, categoryTree, worldMap, yearLabel } from './worldModel'
+import { TimelineScale } from './TimelineScale'
 import { pinSvg } from './map/pinIcons'
 import { useAsync } from '../../hooks/useAsync'
 
@@ -55,7 +56,7 @@ export function WorldView({ h }: { h: HomebrewOf<'setting'> }) {
     { id: 'overview', label: 'Обзор', show: true },
     { id: 'map', label: 'Карта', show: !!map?.image },
     { id: 'pages', label: 'Статьи', n: pages.length, show: pages.length > 0 },
-    { id: 'timeline', label: 'Хронология', n: events.length, show: events.length > 0 },
+    { id: 'timeline', label: 'Хронология', n: events.length, show: events.length > 0 || !!d.eras?.length },
     { id: 'books', label: 'Книги', n: books?.length, show: !!books?.length },
   ]
 
@@ -79,7 +80,10 @@ export function WorldView({ h }: { h: HomebrewOf<'setting'> }) {
       ) : tab === 'pages' ? (
         <AllPages pages={pages} onOpen={(id) => go({ page: id })} />
       ) : tab === 'timeline' ? (
-        <TimelineView events={events} era={d.era} pages={pages} onOpen={(id) => go({ page: id })} />
+        <>
+          <TimelineScale eras={d.eras} events={events} current={d.current_year} era={d.era} />
+          <TimelineView events={events} era={d.era} pages={pages} onOpen={(id) => go({ page: id })} />
+        </>
       ) : tab === 'books' && books ? (
         <ul className="hb-books wv-books">
           {books.map((b) => (

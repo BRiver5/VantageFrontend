@@ -16,6 +16,8 @@ import { ImagePicker, type Setter } from '../fields'
 import { newPartId } from '../model'
 import { CATEGORIES, CATEGORY, breadcrumbs, categoryOf, categoryTree, emptyMap, worldMap, yearLabel } from './worldModel'
 import { WorldStarts } from './WorldStarts'
+import { TimelineScale } from './TimelineScale'
+import { EraRows } from './EraRows'
 
 export type View = { at: 'overview' } | { at: 'map' } | { at: 'timeline' } | { at: 'page'; id: string }
 
@@ -252,6 +254,11 @@ function Timeline({ d, set, onOpen }: { d: HomebrewSettingData; set: Setter<Home
           <Plus aria-hidden="true" /> Событие
         </button>
       </header>
+      <TimelineScale eras={d.eras} events={events} current={d.current_year} era={d.era} />
+      <details className="wd-eras" open={!d.eras?.length ? undefined : true}>
+        <summary>Эпохи{d.eras?.length ? ` · ${d.eras.length}` : ''}</summary>
+        <EraRows d={d} set={set} />
+      </details>
       {!events.length && <p className="wd-map-empty">Эпохи, войны, основания городов. Год — число (до начала летоисчисления — со знаком минус), событие можно связать со статьёй.</p>}
       <ol className="wd-events">
         {events.map((e) => (

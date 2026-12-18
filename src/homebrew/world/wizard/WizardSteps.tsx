@@ -227,6 +227,8 @@ export function SummaryStep({ d, worldId, onFinish }: { d: HomebrewSettingData; 
           <dd>{skipped(purposes.join(', '))}</dd>
           <dt>Сейчас</dt>
           <dd>{skipped(d.current_year != null ? yearLabel(d.current_year, d.era) : d.era)}</dd>
+          <dt>Эпохи</dt>
+          <dd>{d.eras?.length ? d.eras.map((e) => e.name || 'Эпоха').join(' → ') : skipped(null)}</dd>
           <dt>Хронология</dt>
           <dd>{events ? `${events} ${plural(events, ['событие', 'события', 'событий'])}` : skipped(null)}</dd>
           <dt>Статьи</dt>
