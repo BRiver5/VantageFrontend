@@ -276,6 +276,17 @@ export interface HomebrewWorldMap {
   pins: HomebrewMapPin[]
   labels: HomebrewMapLabel[]
   lines: HomebrewMapLine[]
+  /** 2 — у карты есть слой высот; 1 (или нет) — только маски */
+  version?: number
+  /** высоты в метрах: 16-битная PNG размера маски (старший байт в R, младший в G), 0…65535 ↔ height_min…height_max */
+  heightmap?: string | null
+  height_min?: number
+  height_max?: number
+  /** уровень моря и снеговая линия, м */
+  sea_level?: number
+  snow_line?: number | null
+  /** масштаб: км на пиксель карты */
+  km_per_px?: number | null
 }
 
 export interface HomebrewSettingData {

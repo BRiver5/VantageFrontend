@@ -248,13 +248,27 @@ export class MaskSet {
     const n = w * h
     const P = PRESETS[preset]
     const elev = new Float32Array(n)
+    const ridges = new Float32Array(n)
     const sx = P.freq / (w * 0.32)
+    const warp = P.warp ?? 0.7
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        const nx = x / w - 0.5
-        const ny = y / h - 0.5
-        const v = fbm(x * sx, y * sx, seed, 6) * 0.8 + fbm(x * sx * 0.45, y * sx * 0.45, seed + 33, 3) * (P.low ?? 0.45)
+        const px = x * sx
+        const py = y * sx
+        // искажение координат в два слоя: берега закручиваются в заливы и полуострова, а не «облака» шума
+        const q1x = fbm(px * 0.5 + 3.7, py * 0.5 + 1.9, seed + 401, 3) - 0.5
+        const q1y = fbm(px * 0.5 + 8.3, py * 0.5 + 2.8, seed + 409, 3) - 0.5
+        const ax = px + q1x * 4 * warp
+        const ay = py + q1y * 4 * warp
+        const q2x = fbm(ax * 1.1 + 1.7, ay * 1.1 + 9.2, seed + 419, 3) - 0.5
+        const q2y = fbm(ax * 1.1 + 6.1, ay * 1.1 + 4.4, seed + 431, 3) - 0.5
+        const wx = ax + q2x * 2 * warp
+        const wy = ay + q2y * 2 * warp
+        const nx = x / w - 0.5 + q1x * 0.06 * warp
+        const ny = y / h - 0.5 + q1y * 0.06 * warp
+        const v = fbm(wx, wy, seed, 6) * 0.8 + fbm(px * 0.45, py * 0.45, seed + 33, 3) * (P.low ?? 0.45)
         elev[y * w + x] = v + P.shape(nx, ny)
+        ridges[y * w + x] = 1 - Math.abs(2 * fbm(wx * 1.6, wy * 1.6, seed + 71, 4) - 1)
       }
     }
     const sorted = Float32Array.from(elev).sort()
@@ -271,7 +285,7 @@ export class MaskSet {
         const e = elev[i] - t
         const land = ss(-0.03, 0.03, e)
         const inland = ss(0.02, 0.12, e)
-        const ridge = 1 - Math.abs(2 * fbm(x * sx * 1.6, y * sx * 1.6, seed + 71, 4) - 1)
+        const ridge = ridges[i]
         const mountain = ss(0.87, 0.95, ridge) * inland
         const forest = ss(0.52, 0.6, fbm(x * sx * 2.2, y * sx * 2.2, seed + 113, 4)) * land * (1 - mountain) * (1 - ss(0.8, 0.9, lat))
         const snow = ss(0.82, 0.94, lat + (fbm(x * sx * 3, y * sx * 3, seed + 151, 3) - 0.5) * 0.3) * land
@@ -327,7 +341,8 @@ export type Preset = 'continent' | 'archipelago' | 'twin' | 'inland'
 
 const gauss = (dx: number, dy: number, s: number) => Math.exp(-(dx * dx + dy * dy) / (2 * s * s))
 
-const PRESETS: Record<Preset, { land: number; freq: number; low?: number; shape: (nx: number, ny: number) => number }> = {
+/** land — доля суши; freq — частота шума; low — вес крупного шума; warp — сила искажения берегов (0 — без); shape — общий рисунок */
+const PRESETS: Record<Preset, { land: number; freq: number; low?: number; warp?: number; shape: (nx: number, ny: number) => number }> = {
   continent: {
     land: 0.4,
     freq: 1,
@@ -337,6 +352,7 @@ const PRESETS: Record<Preset, { land: number; freq: number; low?: number; shape:
     land: 0.24,
     freq: 2.8,
     low: 0.08,
+    warp: 0.45,
     shape: (nx, ny) => -Math.pow(Math.max(Math.abs(nx) * 2, Math.abs(ny) * 2), 4) * 0.4,
   },
   twin: {
