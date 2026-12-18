@@ -8,6 +8,7 @@ import { ImagePlus, Loader2, Trash2 } from 'lucide-react'
 import { uploadMedia } from '../../api'
 import type { Equipment, Item } from '../../api'
 import { Img } from '../../media'
+import { GenInput } from '../../tools/generators/genField'
 import type { InventoryItemInstance } from '../../types/character'
 
 export const CUSTOM_CATEGORIES = [
@@ -167,12 +168,13 @@ export function CustomItemEditor({
           }}
         />
         <div className="cw-custom-fields">
-          <input
+          <GenInput
+            gen="items-treasure"
+            hint="Название: «Гребень из слоновой кости»"
             className="ed-input"
             value={v.name}
             maxLength={120}
-            placeholder="Название: «Гребень из слоновой кости»"
-            onChange={(e) => set({ name: e.target.value })}
+            onValue={(name) => set({ name })}
             aria-label="Название предмета"
             autoFocus
           />

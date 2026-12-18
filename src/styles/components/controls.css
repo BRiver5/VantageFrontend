@@ -160,3 +160,13 @@
 :is(.gen-page, .qb-page) .it-seg button:hover { color: var(--text); background: rgb(var(--gold-2-rgb) / 0.06); }
 :is(.gen-page, .qb-page) .it-seg button.is-on { background: var(--gold-2); color: var(--bg-0); }
 :is(.gen-page, .qb-page) .it-icon-btn { width: 30px; height: 30px; color: var(--text-dim); }
+
+/* Поле с генератором (tools/generators/genField): пример в placeholder, 🎲 и ссылка на генератор */
+.gen-input { display: flex; align-items: center; gap: 2px; min-width: 0; width: 100%; }
+.gen-input > input { flex: 1 1 auto; min-width: 0; }
+.gen-tools { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+.gen-btn { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-ms); background: none; color: var(--text-muted); cursor: pointer; text-decoration: none; }
+.gen-btn svg { width: 16px; height: 16px; }
+.gen-btn:hover:not(:disabled) { color: var(--gold-3); background: color-mix(in srgb, var(--gold-3) 12%, transparent); }
+.gen-btn:disabled { cursor: progress; opacity: 0.6; }
+.gen-tools .gen-btn + .gen-btn svg { width: 14px; height: 14px; }

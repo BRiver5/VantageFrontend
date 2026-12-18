@@ -462,3 +462,4 @@
   .ww-events li > .ww-chip, .ww-events li > .ww-linked { grid-column: 2; justify-self: start; }
   .ww-cards { grid-template-columns: minmax(0, 1fr); }
 }
+.ww-quick > .gen-input { flex: 1 1 260px; width: auto; }

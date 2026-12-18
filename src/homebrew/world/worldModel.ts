@@ -12,6 +12,20 @@ export const CATEGORIES: { id: WorldCategory; many: string; one: string; icon: L
   { id: 'lore', many: 'История и лор', one: 'Статья лора', icon: BookMarked, hint: 'Легенды, магия, обычаи' },
   { id: 'other', many: 'Прочее', one: 'Статья', icon: FileText, hint: '' },
 ]
+
+/** Генератор названий статьи по разделу (серверный /namegen): пример в поле и 🎲 */
+export const CATEGORY_NAMEGEN: Partial<Record<WorldCategory, string>> = {
+  place: 'settlements-city',
+  people: 'groups-tribe',
+  faction: 'groups-knightly-order',
+  character: 'characters-fantasy-name',
+  deity: 'religion-god-full',
+  lore: 'misc-ballad',
+}
+
+/** Генераторы названия мира и эпох */
+export const WORLD_NAMEGEN = 'geography-world'
+export const ERA_NAMEGEN = 'misc-era'
 export const CATEGORY = Object.fromEntries(CATEGORIES.map((c) => [c.id, c])) as Record<WorldCategory, (typeof CATEGORIES)[number]>
 
 export const categoryOf = (p: HomebrewWikiPage): WorldCategory => p.category ?? 'other'

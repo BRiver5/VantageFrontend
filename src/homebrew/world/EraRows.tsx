@@ -4,6 +4,8 @@ import type { HomebrewEra, HomebrewSettingData } from '../../api/homebrewTypes'
 import type { Setter } from '../fields'
 import { newPartId } from '../model'
 import { exampleEras } from './timelineModel'
+import { GenInput } from '../../tools/generators/genField'
+import { ERA_NAMEGEN } from './worldModel'
 
 const toYear = (v: string) => Math.max(-1e6, Math.min(1e6, Math.trunc(Number(v) || 0)))
 
@@ -26,14 +28,17 @@ export function EraRows({ d, set }: { d: HomebrewSettingData; set: Setter<Homebr
       )}
       {!!eras.length && (
         <ul className="wt-era-rows">
-          {eras.map((e) => (
+          {eras.map((e, i) => (
             <li key={e.id}>
-              <input
+              <GenInput
+                gen={ERA_NAMEGEN}
+                sample={i}
+                hint="Эпоха Драконов"
+                what="название эпохи"
                 value={e.name}
                 maxLength={200}
-                placeholder="Эпоха Драконов"
                 aria-label="Название эпохи"
-                onChange={(ev) => patch(e.id, { name: ev.target.value })}
+                onValue={(name) => patch(e.id, { name })}
               />
               <input
                 type="number"

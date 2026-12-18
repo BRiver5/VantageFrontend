@@ -3,16 +3,16 @@
  * статей раздела с вопросами-подсказками. Шагами управляет подвал мастера мира (WorldWizard).
  */
 import { useState } from 'react'
-import { BookText, Check, Dices, Loader2, Plus, Trash2 } from 'lucide-react'
+import { BookText, Check, Plus, Trash2 } from 'lucide-react'
 import type { HomebrewSettingData, HomebrewTimelineEvent, HomebrewWikiPage, WorldCategory } from '../../../api/homebrewTypes'
-import { generateNames } from '../../../api/namegen'
 import { StepHeader } from '../../../create/steps/ui'
 import type { Setter } from '../../fields'
 import { newPartId } from '../../model'
 import { EraRows } from '../EraRows'
 import { TimelineScale } from '../TimelineScale'
 import { anchorsFor, eraOf } from '../timelineModel'
-import { CATEGORY, categoryOf, yearLabel } from '../worldModel'
+import { GenInput } from '../../../tools/generators/genField'
+import { CATEGORY, CATEGORY_NAMEGEN, categoryOf, yearLabel } from '../worldModel'
 import { PAGE_PROMPTS, promptBody } from './wizardModel'
 
 type Props = { d: HomebrewSettingData; set: Setter<HomebrewSettingData> }
@@ -142,22 +142,12 @@ function EventsStep({ d, set }: Props) {
 
 /* ---------- быстрый ввод статей раздела ---------- */
 
-/** Генератор названия по разделу (серверный /namegen) */
-const NAMEGEN: Partial<Record<WorldCategory, string>> = {
-  place: 'settlements-city',
-  people: 'groups-tribe',
-  faction: 'groups-knightly-order',
-  character: 'characters-fantasy-name',
-  deity: 'religion-god-full',
-}
-
 export function PagesSub({ d, set, category }: Props & { category: WorldCategory }) {
   const pages = d.pages ?? []
   const cat = CATEGORY[category]
   const prompts = PAGE_PROMPTS[category]
   const [title, setTitle] = useState('')
   const [parent, setParent] = useState('')
-  const [busy, setBusy] = useState(false)
   // ответы на вопросы и текст, который мы из них собрали: чужой (правленый в редакторе) текст не трогаем
   const [answers, setAnswers] = useState<Record<string, string[]>>({})
   const [made, setMade] = useState<Record<string, string>>({})
@@ -179,19 +169,6 @@ export function PagesSub({ d, set, category }: Props & { category: WorldCategory
     setMade((m) => ({ ...m, [p.id]: body }))
     set({ pages: pages.map((x) => (x.id === p.id ? { ...x, body } : x)) })
   }
-  const suggest = async () => {
-    const gen = NAMEGEN[category]
-    if (!gen) return
-    setBusy(true)
-    try {
-      const r = await generateNames(gen, { count: 1, gender: 'any', family: false })
-      if (r.items[0]) setTitle(r.items[0].text)
-    } catch {
-      /* без подсказки — название можно ввести самому */
-    } finally {
-      setBusy(false)
-    }
-  }
 
   return (
     <div className="ww-step">
@@ -201,20 +178,17 @@ export function PagesSub({ d, set, category }: Props & { category: WorldCategory
         lead="Название и Enter — статья готова. Ответы на вопросы под ней станут началом её текста; остальное допишете в редакторе."
       />
       <div className="ww-quick">
-        <input
+        <GenInput
+          gen={CATEGORY_NAMEGEN[category]}
+          sample={mine.length}
+          hint={cat.hint}
           value={title}
           maxLength={200}
           autoFocus
-          placeholder={cat.hint}
           aria-label={`${cat.one}: название`}
-          onChange={(e) => setTitle(e.target.value)}
+          onValue={setTitle}
           onKeyDown={(e) => e.key === 'Enter' && add()}
         />
-        {NAMEGEN[category] && (
-          <button type="button" className="wd-del" onClick={() => void suggest()} disabled={busy} title="Предложить название" aria-label="Предложить название">
-            {busy ? <Loader2 className="it-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />}
-          </button>
-        )}
         {category === 'place' && parents.length > 0 && (
           <select value={parent} onChange={(e) => setParent(e.target.value)} aria-label="Входит в">
             <option value="">— ни во что —</option>
