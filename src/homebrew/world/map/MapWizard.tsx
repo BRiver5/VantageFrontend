@@ -2,7 +2,8 @@
  * Мастер карты мира — панель поверх холста, каждое решение сразу видно на карте за ней:
  * способ (сгенерировать / нарисовать / загрузить) → форма (миниатюры пресетов, «ещё варианты») →
  * вид (стиль, неровность берега) → ключевые места (клик по карте ставит метку; при «Готово» каждая
- * метка получает статью раздела «Места»). Масштаб и климат появятся вместе с высотами (A0, A4).
+ * метка получает статью раздела «Места»). Между формой и видом — масштаб (км на карте, линейка в углу);
+ * климат появится вместе с A4.
  */
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Dices, Loader2, MapPin, Paintbrush, Trash2, Upload, Wand2, X } from 'lucide-react'
@@ -12,12 +13,14 @@ import { ImagePicker } from '../../fields'
 import { PRESET_LABEL, type Preset } from './masks'
 import { genrePreset, genreStyle, mapPreview, previewSeeds } from './preview'
 import { PIN_ICONS } from './pinIcons'
+import { ScalePicker } from './ReliefPanel'
 import type { MapStyle } from './terrainGL'
 
-export type MapWizardStep = 'way' | 'shape' | 'look' | 'places'
+export type MapWizardStep = 'way' | 'shape' | 'scale' | 'look' | 'places'
 const STEPS: { id: MapWizardStep; label: string }[] = [
   { id: 'way', label: 'Способ' },
   { id: 'shape', label: 'Форма' },
+  { id: 'scale', label: 'Масштаб' },
   { id: 'look', label: 'Вид' },
   { id: 'places', label: 'Места' },
 ]
@@ -49,6 +52,9 @@ export function MapWizard({
   hadUpload,
   style,
   roughness,
+  W,
+  kmPerPx,
+  onKmPerPx,
   pins,
   newPinIds,
   picked,
@@ -71,6 +77,10 @@ export function MapWizard({
   hadUpload: boolean
   style: MapStyle
   roughness: number
+  /** ширина карты в пикселях — для масштаба */
+  W: number
+  kmPerPx: number | null
+  onKmPerPx: (v: number | null) => void
   pins: HomebrewMapPin[]
   /** метки, поставленные в этом мастере */
   newPinIds: ReadonlySet<string>
@@ -124,6 +134,13 @@ export function MapWizard({
       <div className="wm-wiz-body">
         {step === 'way' && <WayStep blank={blank} hadUpload={hadUpload} onGenerate={() => go('shape')} onDraw={onDraw} onUpload={onUpload} />}
         {step === 'shape' && <ShapeStep genre={genre} style={style} picked={picked} onGenerate={onGenerate} />}
+        {step === 'scale' && (
+          <>
+            <h2>Насколько велик мир?</h2>
+            <p className="wm-wiz-lead">Масштаб нужен для линейки на карте и для расстояний в пути. Можно пропустить и задать позже в «Рельефе».</p>
+            <ScalePicker W={W} kmPerPx={kmPerPx} onChange={onKmPerPx} />
+          </>
+        )}
         {step === 'look' && <LookStep genre={genre} style={style} roughness={roughness} onStyle={onStyle} onRoughness={onRoughness} />}
         {step === 'places' && <PlacesStep pins={pins.filter((p) => newPinIds.has(p.id))} onPatch={onPinPatch} onRemove={onPinRemove} />}
       </div>

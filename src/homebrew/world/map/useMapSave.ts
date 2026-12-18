@@ -4,6 +4,7 @@ import { useCallback, type Dispatch, type RefObject, type SetStateAction } from 
 import { getHomebrew, updateHomebrew, uploadMedia, type HomebrewOf, type HomebrewWikiPage, type HomebrewWorldMap } from '../../../api'
 import { MaskSet } from './masks'
 import { deriveHeights, HEIGHT_MAX, HEIGHT_MIN, heightsBlob, inputFromBiomes } from './height'
+import { drawScaleBar, SNOW_AUTO } from './relief'
 import { TerrainGL } from './terrainGL'
 import { drawVectors } from './vectors'
 import { canvas2d, canvasBlob } from '../../../lib/canvas'
@@ -26,6 +27,7 @@ export function useMapSave({
   glyphCanvas,
   live,
   flush,
+  relief,
 }: {
   W: number
   H: number
@@ -41,6 +43,8 @@ export function useMapSave({
   glyphCanvas: RefObject<HTMLCanvasElement | null>
   live: RefObject<Live>
   flush: () => void
+  /** снеговая линия, шаг горизонталей и масштаб — пишутся в карту */
+  relief: { snowLine: number; contour: number | null; kmPerPx: number | null }
 }) {
   const exportImage = useCallback(
     async (type: 'image/webp' | 'image/png' = 'image/webp'): Promise<Blob> => {
@@ -51,9 +55,10 @@ export function useMapSave({
       ctx.drawImage(glCanvas.current!, 0, 0)
       ctx.drawImage(glyphCanvas.current!, 0, 0)
       drawVectors(ctx, l.vec, { style: l.style })
+      if (relief.kmPerPx) drawScaleBar(ctx, relief.kmPerPx, W, H, l.style)
       return canvasBlob(c, type, 0.9, 'Не удалось собрать картинку')
     },
-    [W, H, terrain, glCanvas, glyphCanvas, live],
+    [W, H, terrain, glCanvas, glyphCanvas, live, relief.kmPerPx],
   )
 
   const doSave = useCallback(async () => {
@@ -93,6 +98,9 @@ export function useMapSave({
         heightmap: uh.url,
         height_min: HEIGHT_MIN,
         height_max: HEIGHT_MAX,
+        snow_line: relief.snowLine === SNOW_AUTO ? null : relief.snowLine,
+        contour_step: relief.contour,
+        km_per_px: relief.kmPerPx,
       }
       const have = new Set(fresh.data.pages.map((p) => p.id))
       const pagesNext = [...fresh.data.pages, ...newPages.filter((p) => !have.has(p.id))]
@@ -105,7 +113,24 @@ export function useMapSave({
       setSave('error')
       setSaveError(e instanceof Error ? e.message : 'Не удалось сохранить карту')
     }
-  }, [W, H, world.id, newPages, exportImage, flush, save, terrain, setNewPages, setSaveError, setSave, masks, live])
+  }, [
+    W,
+    H,
+    world.id,
+    newPages,
+    exportImage,
+    flush,
+    save,
+    terrain,
+    setNewPages,
+    setSaveError,
+    setSave,
+    masks,
+    live,
+    relief.snowLine,
+    relief.contour,
+    relief.kmPerPx,
+  ])
 
   const download = async () => {
     if (!terrain.current) return

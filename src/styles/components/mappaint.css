@@ -331,3 +331,35 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
   /* на телефоне мастер — шторка снизу: карта над ним видна */
   .wm-wiz { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 58%; }
 }
+
+/* рельеф: масштаб, снег, горизонтали */
+.wm-relief { left: 0; right: auto; width: 330px; gap: 8px; padding: 10px 12px 12px; }
+.wm-relief h3 { margin: 4px 0 0; color: var(--gold-4); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.02em; }
+.wm-relief .wm-slider input[type='range'] { flex: 1; width: auto; }
+.wm-relief-steps { display: flex; flex-wrap: wrap; gap: 4px; }
+.wm-menu-list .wm-relief-steps button { padding: 4px 9px; border: 1px solid rgb(var(--gold-2-rgb) / 0.25); border-radius: var(--radius-sm); font-size: 0.8rem; }
+.wm-menu-list .wm-relief-steps button.is-on { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.18); color: var(--gold-4); }
+.wm-scale { display: flex; flex-direction: column; gap: 8px; }
+.wm-scale-presets { display: grid; gap: 6px; }
+.wm-scale-presets button {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 12px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.2);
+  border-radius: var(--radius-md);
+  background: rgb(var(--bg-1-rgb) / 0.7);
+  color: var(--parchment);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wm-menu-list .wm-scale-presets button { padding: 7px 10px; border: 1px solid rgb(var(--gold-2-rgb) / 0.2); }
+.wm-scale-presets button:hover { border-color: rgb(var(--gold-3-rgb) / 0.55); }
+.wm-scale-presets button.is-on,
+.wm-menu-list .wm-scale-presets button.is-on { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.14); }
+.wm-scale-presets small { color: rgb(var(--parchment-rgb) / 0.6); font-size: 0.78rem; }
+.wm-scale-own input { width: 110px; }
+.wm-scale-note { margin: 0; color: rgb(var(--parchment-rgb) / 0.6); font-size: 0.78rem; }
+.wm-scale-note .wm-link,
+.wm-menu-list .wm-scale-note .wm-link { padding: 0; border: 0; background: none; color: var(--gold-3); font: inherit; text-decoration: underline; cursor: pointer; }
