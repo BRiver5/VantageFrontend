@@ -350,6 +350,8 @@ export function tidy<K extends HomebrewKind>(kind: K, data: HomebrewDataByKind[K
       era: blank(w.era),
       pages: w.pages.map((p) => ({ ...p, title: p.title.trim() || 'Без названия', tags: list(p.tags) })),
       timeline: (w.timeline ?? []).map((e) => ({ ...e, title: e.title.trim() })),
+      // год конца вводят по цифре — пока он меньше начала, сохраняем эпоху перевёрнутой (сервер такую не примет)
+      eras: (w.eras ?? []).map((e) => (e.end != null && e.end < e.start ? { ...e, name: e.name.trim(), start: e.end, end: e.start } : { ...e, name: e.name.trim() })),
       // только для карточек ленты
       page_count: undefined,
       page_counts: undefined,

@@ -381,7 +381,84 @@
 .cw-rail-step.is-skipped { color: var(--text-muted); }
 .cw-rail-step.is-skipped .cw-rail-hex { background: linear-gradient(180deg, var(--bg-2), var(--bg-1)); color: var(--text-muted); }
 
+/* ---------- шкала хронологии (TimelineScale): эпохи полосами, события ромбами ---------- */
+.wt-scale { margin: 18px 0 8px; }
+.wt-eras { position: relative; height: 30px; }
+.wt-era {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  background: rgb(var(--gold-2-rgb) / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.3);
+}
+.wt-era.is-1 { background: rgb(var(--silver-2-rgb) / 0.14); box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.28); }
+.wt-era.is-2 { background: rgb(var(--gold-3-rgb) / 0.1); }
+.wt-era.is-3 { background: rgb(var(--silver-2-rgb) / 0.08); }
+.wt-era b { overflow: hidden; color: var(--parchment); font-size: 0.78rem; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.wt-line { position: relative; height: 34px; margin-top: 6px; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.45); }
+.wt-dot {
+  position: absolute;
+  top: -6px;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  padding: 0;
+  border: 0;
+  background: var(--gold-3);
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 3px rgb(var(--bg-0-rgb));
+  cursor: pointer;
+}
+.wt-dot:disabled { cursor: default; }
+.wt-dot:not(:disabled):hover { background: var(--gold-4); }
+.wt-now { position: absolute; top: -14px; bottom: 0; width: 2px; margin-left: -1px; background: var(--danger-soft, #d9785f); }
+.wt-now i { position: absolute; top: 16px; left: 6px; color: var(--danger-soft, #d9785f); font-size: 0.74rem; font-style: normal; white-space: nowrap; }
+/* «сейчас» у правого края — подпись слева от черты */
+.wt-now.is-end i { left: auto; right: 6px; }
+.wt-ends { display: flex; justify-content: space-between; color: var(--text-muted); font-size: 0.74rem; }
+
+.wt-eras-edit { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 14px; }
+.wt-era-rows { display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.wt-era-rows li { display: grid; grid-template-columns: minmax(0, 1fr) 124px 14px 124px 32px; gap: 8px; align-items: center; }
+.wt-era-rows span { color: var(--text-muted); text-align: center; }
+.wd-eras { margin: 6px 0 14px; }
+.wd-eras summary { color: var(--text-dim); font-size: 0.9rem; cursor: pointer; }
+
+/* ---------- мини-мастера развилки (SubWizards) ---------- */
+.ww-events { display: flex; flex-direction: column; gap: 6px; margin: 16px 0 10px; padding: 0; list-style: none; }
+.ww-events li { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto 32px; gap: 8px; align-items: center; }
+.ww-linked { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; color: var(--gold-4); font-size: 0.86rem; }
+.ww-linked svg { width: 14px; height: 14px; }
+.ww-chrono { margin: 14px 0 0; padding: 0; list-style: none; }
+.ww-chrono li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.1); }
+.ww-chrono b { min-width: 90px; color: var(--gold-4); }
+.ww-chrono small { margin-left: auto; color: var(--text-muted); font-size: 0.8rem; }
+
+.ww-quick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 18px; }
+.ww-quick input { flex: 1 1 260px; min-width: 0; }
+.ww-quick select { flex: 0 1 240px; }
+.ww-quick-empty { margin-top: 14px; }
+.ww-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; margin: 16px 0 10px; padding: 0; list-style: none; }
+.ww-cards li { padding: 12px 14px; border: 1px solid rgb(var(--silver-2-rgb) / 0.14); border-radius: var(--radius-md); background: rgb(var(--bg-1-rgb) / 0.7); }
+.ww-cards header { display: flex; align-items: center; gap: 8px; }
+.ww-cards header > svg { flex: none; width: 18px; height: 18px; color: var(--gold-3); }
+.ww-cards header small { color: var(--text-muted); font-size: 0.78rem; white-space: nowrap; }
+.hb-page input.ww-card-title { flex: 1; min-width: 0; padding: 2px 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--parchment); font-weight: 700; }
+.ww-prompts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ww-prompts label { display: flex; flex-direction: column; gap: 4px; }
+.ww-prompts span { color: var(--text-muted); font-size: 0.8rem; }
+.ww-card-note { margin: 8px 0 0; color: var(--text-muted); font-size: 0.85rem; }
+
 @media (max-width: 760px) {
   .ww-skip-all { position: static; }
   .ww-about, .ww-summary, .ww-era { grid-template-columns: minmax(0, 1fr); }
+  .wt-era-rows li { grid-template-columns: minmax(0, 1fr) 80px 10px 80px 28px; gap: 4px; }
+  .ww-events li { grid-template-columns: 76px minmax(0, 1fr) 28px; }
+  .ww-events li > .ww-chip, .ww-events li > .ww-linked { grid-column: 2; justify-self: start; }
+  .ww-cards { grid-template-columns: minmax(0, 1fr); }
 }

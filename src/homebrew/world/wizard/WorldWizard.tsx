@@ -1,20 +1,21 @@
 /**
  * Мастер создания мира — по шагам, как создание героя: название → жанр → для чего → о мире →
- * летоисчисление → развилка «С чего начнём?» → итог. Обязательно только название; остальное
+ * летоисчисление → развилка «С чего начнём?» → итог. С развилки — мини-мастера (SubWizards): хронология,
+ * быстрый ввод статей раздела; карта — свой мастер на странице карты. Обязательно только название; остальное
  * пропускается и остаётся в строке шагов серым. Мир сохраняется сам (HomebrewEditPage), здесь —
  * только где мы в мастере: прогресс по id мира в localStorage (wizardModel).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, LayoutPanelLeft, Wand2 } from 'lucide-react'
-import type { HomebrewSettingData, HomebrewWikiPage } from '../../../api/homebrewTypes'
+import type { HomebrewSettingData, WorldCategory } from '../../../api/homebrewTypes'
 import { Stepper } from '../../../ui/Stepper'
 import { Divider } from '../../../ornaments'
 import type { Setter } from '../../fields'
-import { newPartId } from '../../model'
 import type { View } from '../WorldEditor'
+import { PagesSub, TimelineSub } from './SubWizards'
 import { AboutStep, EraStep, GenreStep, HubStep, NameStep, PurposeStep, SummaryStep } from './WizardSteps'
-import { WIZARD_STEPS, isSkipped, saveProgress, stepIndex, type HubPath, type WizardStepId } from './wizardModel'
+import { SUB_STEPS, WIZARD_STEPS, isSkipped, saveProgress, stepIndex, type HubPath, type WizardStepId } from './wizardModel'
 
 export function WorldWizard({
   d,
@@ -41,6 +42,13 @@ export function WorldWizard({
   const [max, setMax] = useState(() => (start ? Math.max(start.max, stepIndex(start.step)) : 0))
   const step = WIZARD_STEPS[idx].id
   const named = !!d.name.trim()
+  // мини-мастер, открытый с развилки
+  const [sub, setSub] = useState<{ kind: 'timeline'; step: number } | { kind: 'pages'; category: WorldCategory; step: number } | null>(null)
+  const subSteps = sub ? SUB_STEPS[sub.kind] : null
+  const subGo = (n: number | null) => {
+    setSub((s) => (s && n != null ? { ...s, step: n } : null))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   // где мы в мастере — переживает уход на карту и закрытую вкладку
   useEffect(() => {
@@ -51,6 +59,7 @@ export function WorldWizard({
     const next = Math.max(0, Math.min(WIZARD_STEPS.length - 1, i))
     setIdx(next)
     setMax((m) => Math.max(m, next))
+    setSub(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [])
 
@@ -65,10 +74,8 @@ export function WorldWizard({
 
   const pick = (p: HubPath) => {
     if (p === 'map') return onOpenMap()
-    if (p === 'timeline') return leave({ at: 'timeline' }, true)
-    const page: HomebrewWikiPage = { id: newPartId(), title: '', body: '', tags: [], category: p, parent_id: null }
-    set({ pages: [...(d.pages ?? []), page] })
-    leave({ at: 'page', id: page.id }, true)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setSub(p === 'timeline' ? { kind: 'timeline', step: 0 } : { kind: 'pages', category: p, step: 0 })
   }
 
   const optional = step === 'genre' || step === 'purpose' || step === 'about' || step === 'era'
@@ -94,7 +101,13 @@ export function WorldWizard({
       <Stepper steps={steps} current={idx} maxVisited={reach} onJump={go} label="Шаги создания мира" />
       <Divider />
 
-      <div className="cw-stage" key={step}>
+      {sub && (
+        <div className="cw-stage" key={`${sub.kind}-${sub.step}`}>
+          {sub.kind === 'timeline' && <TimelineSub d={d} set={set} step={sub.step} />}
+          {sub.kind === 'pages' && <PagesSub d={d} set={set} category={sub.category} />}
+        </div>
+      )}
+      <div className="cw-stage" key={step} hidden={!!sub}>
         {step === 'name' && <NameStep d={d} set={set} nameHint={nameHint} onNext={() => go(idx + 1)} />}
         {step === 'genre' && <GenreStep d={d} set={set} />}
         {step === 'purpose' && <PurposeStep d={d} set={set} />}
@@ -107,11 +120,30 @@ export function WorldWizard({
       {createPortal(
         <footer className="cw-foot">
           <div className="cw-foot-inner">
-            <button type="button" className="cs-btn cs-btn--ghost" onClick={() => go(idx - 1)} disabled={idx === 0}>
-              <ChevronLeft aria-hidden="true" /> Назад
-            </button>
-            <span className="cw-foot-hint">{!named && 'Миру нужно название'}</span>
-            {step === 'summary' ? (
+            {sub ? (
+              <button type="button" className="cs-btn cs-btn--ghost" onClick={() => subGo(sub.step > 0 ? sub.step - 1 : null)}>
+                <ChevronLeft aria-hidden="true" /> {sub.step > 0 ? 'Назад' : 'К развилке'}
+              </button>
+            ) : (
+              <button type="button" className="cs-btn cs-btn--ghost" onClick={() => go(idx - 1)} disabled={idx === 0}>
+                <ChevronLeft aria-hidden="true" /> Назад
+              </button>
+            )}
+            <span className="cw-foot-hint">
+              {!named && 'Миру нужно название'}
+              {sub && subSteps && subSteps.length > 1 && `${subSteps[sub.step].label} · ${sub.step + 1} из ${subSteps.length}`}
+            </span>
+            {sub && subSteps ? (
+              sub.step < subSteps.length - 1 ? (
+                <button type="button" className="cs-btn cw-next" onClick={() => subGo(sub.step + 1)}>
+                  Далее <ChevronRight aria-hidden="true" />
+                </button>
+              ) : (
+                <button type="button" className="cs-btn cw-next" onClick={() => subGo(null)}>
+                  Готово — к развилке
+                </button>
+              )
+            ) : step === 'summary' ? (
               <button type="button" className="cs-btn cw-next" onClick={() => leave(undefined, false)}>
                 Готово
               </button>
