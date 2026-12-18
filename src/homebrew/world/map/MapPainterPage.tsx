@@ -8,12 +8,13 @@
  * картинку и пишет карту в данные мира.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Download, Check, Dices, Eye, Loader2, Maximize, Paintbrush, Redo2, Save, Undo2 } from 'lucide-react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, Download, Check, Dices, Eye, Loader2, Maximize, Redo2, Save, Undo2, Wand2 } from 'lucide-react'
 
 import { useAuth } from '../../../auth/AuthContext'
 import {
   getHomebrew,
+  updateHomebrew,
   type HomebrewMapLabel,
   type HomebrewMapLine,
   type HomebrewMapPin,
@@ -23,7 +24,7 @@ import {
   type MapPinIcon,
 } from '../../../api'
 import { newPartId } from '../../model'
-import { worldMap } from '../worldModel'
+import { emptyMap, worldMap } from '../worldModel'
 import { PRESET_LABEL, type Preset, type Rect } from './masks'
 import type { MapStyle } from './terrainGL'
 import { drawVectors, LINE_LOOK, type Selection } from './vectors'
@@ -36,6 +37,8 @@ import { useMapPointer } from './useMapPointer'
 import { useMapKeys } from './useMapKeys'
 import { useMapSave } from './useMapSave'
 import { mapDock } from './mapDock'
+import { MapWizard, type MapWizardStep } from './MapWizard'
+import { genreStyle } from './preview'
 
 export default function MapPainterPage() {
   const { id = '' } = useParams()
@@ -79,6 +82,9 @@ function MapMessage({ id, text }: { id: string; text: string }) {
 
 function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const navigate = useNavigate()
+  // пришли из мастера мира: по «Готово» — обратно на его развилку
+  const [search] = useSearchParams()
+  const fromWorldWizard = search.get('wizard') === '1'
   const initial = useMemo(() => worldMap(world.data), [world])
   const W = initial?.width ?? 2048
   const H = initial?.height ?? 1440
@@ -200,14 +206,15 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
 
   // ---------- генератор ----------
   const [genMenu, setGenMenu] = useState(false)
-  const generate = (preset: Preset = 'continent') => {
+  /** quiet — без вопроса «поверх?»: мастер перебирает свои же варианты (отмена всё равно есть) */
+  const generate = (preset: Preset = 'continent', seedArg?: number, quiet = false) => {
     setGenMenu(false)
     const m = masks.current
     if (!m || !ready) return
-    if (!blank && !window.confirm('Нарисовать новый материк поверх? Текущие кисти пропадут (можно отменить Ctrl+Z).')) return
+    if (!blank && !quiet && !window.confirm('Нарисовать новый материк поверх? Текущие кисти пропадут (можно отменить Ctrl+Z).')) return
     const full: Rect = { x0: 0, y0: 0, x1: m.w, y1: m.h }
     pushUndo({ t: 'mask', rect: full, parts: m.copyRect(full) })
-    const s = Math.floor(Math.random() * 1e6) + 1
+    const s = seedArg ?? Math.floor(Math.random() * 1e6) + 1
     m.generate(s, preset)
     setSeed(s)
     setBlank(false)
@@ -233,6 +240,75 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     flush,
   })
   saveRef.current = () => void doSave()
+
+  // ---------- мастер карты ----------
+  const [wiz, setWiz] = useState<MapWizardStep | null>(null)
+  const [wizKey, setWizKey] = useState(0)
+  const [picked, setPicked] = useState<{ preset: Preset; seed: number } | null>(null)
+  // метки, что были до мастера: статьи получают только поставленные в нём
+  const [wizBase, setWizBase] = useState<ReadonlySet<string>>(() => new Set())
+  const newPinIds = useMemo(() => new Set(vec.pins.filter((p) => !wizBase.has(p.id)).map((p) => p.id)), [vec.pins, wizBase])
+  const openWizard = useCallback(
+    (step: MapWizardStep) => {
+      setWizBase(new Set(live.current.vec.pins.map((p) => p.id)))
+      setWizKey((k) => k + 1)
+      setWiz(step)
+    },
+    [live],
+  )
+  // пустая карта открывается мастером; из мастера мира с готовой картой — сразу на «Места»
+  const wizInit = useRef(false)
+  useEffect(() => {
+    if (!ready || wizInit.current) return
+    wizInit.current = true
+    if (intro) {
+      if (!initial) setStyle(genreStyle(world.data.genre))
+      openWizard('way')
+    } else if (fromWorldWizard) openWizard('places')
+  }, [ready, intro, initial, fromWorldWizard, openWizard, world.data.genre])
+
+  const onPlaces = useCallback(() => {
+    setTool('pin')
+    setSel(null)
+  }, [])
+  const uploadPicture = async (url: string) => {
+    try {
+      const fresh = await getHomebrew(world.id)
+      if (fresh.kind !== 'setting') throw new Error('Запись больше не мир')
+      await updateHomebrew(world.id, { data: { ...fresh.data, map: { ...emptyMap(), image: url }, map_image: null } })
+      navigate(`/homebrew/${world.id}/edit`)
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Не удалось сохранить картинку')
+    }
+  }
+  // «Готово»: каждой новой метке — статья раздела «Места», затем сохранение (после перерисовки — со свежими данными)
+  const [finishing, setFinishing] = useState<'queued' | 'saving' | null>(null)
+  const finishWizard = () => {
+    const pagesNew: HomebrewWikiPage[] = []
+    const link = new Map<string, string>()
+    for (const pin of vec.pins) {
+      if (!newPinIds.has(pin.id) || pin.page_id) continue
+      const page: HomebrewWikiPage = { id: newPartId(), title: pin.label.trim() || 'Новое место', body: '', tags: [], category: 'place', parent_id: null }
+      pagesNew.push(page)
+      link.set(pin.id, page.id)
+    }
+    if (pagesNew.length) {
+      setNewPages((ps) => [...ps, ...pagesNew])
+      changeVec((v) => ({ ...v, pins: v.pins.map((p) => (link.has(p.id) ? { ...p, page_id: link.get(p.id)!, label: '' } : p)) }))
+    }
+    setFinishing('queued')
+  }
+  useEffect(() => {
+    if (finishing === 'queued') {
+      setFinishing('saving')
+      void doSave()
+    } else if (finishing === 'saving' && (save === 'saved' || save === 'error')) {
+      setFinishing(null)
+      if (save === 'error') return
+      setWiz(null)
+      if (fromWorldWizard) navigate(`/homebrew/${world.id}/edit`)
+    }
+  }, [finishing, save, doSave, fromWorldWizard, navigate, world.id])
 
   const leave = (to: string) => {
     if ((save === 'dirty' || save === 'error') && !window.confirm('Карта не сохранена. Уйти без сохранения?')) return
@@ -378,6 +454,17 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
         <button type="button" className="wm-icon" onClick={doRedo} disabled={!redoN} title="Вернуть (Ctrl+Shift+Z)" aria-label="Вернуть">
           <Redo2 aria-hidden="true" />
         </button>
+        {!wiz && (
+          <button
+            type="button"
+            className="wm-btn"
+            onClick={() => openWizard(blank ? 'way' : 'places')}
+            disabled={!ready}
+            title="Мастер карты: форма, вид, главные места"
+          >
+            <Wand2 aria-hidden="true" /> Мастер
+          </button>
+        )}
         <div className="wm-menu">
           <button
             type="button"
@@ -475,39 +562,45 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
             <div ref={cursorRef} className="wm-cursor" />
           </div>
           {glError && <p className="wm-stage-msg">{glError}</p>}
-          {ready && intro && blank && (
-            <div className="wm-intro" onPointerDown={(e) => e.stopPropagation()}>
-              <h2>С чего начать</h2>
-              <p>
-                Нарисуйте сушу кистью — берега сами станут неровными, у побережья появятся волны. Потом горы и леса: значки встанут сами. Реки, подписи и метки
-                городов — в конце.
-              </p>
-              {hadUpload && <p className="wm-intro-note">У мира сейчас загруженная карта-картинка. Нарисованная заменит её, когда вы сохраните.</p>}
-              <p className="wm-intro-sub">Случайный мир — потом всё можно перерисовать:</p>
-              <div className="wm-presets">
-                {(Object.keys(PRESET_LABEL) as Preset[]).map((p) => (
-                  <button key={p} type="button" className="wm-btn" onClick={() => generate(p)}>
-                    <Dices aria-hidden="true" /> {PRESET_LABEL[p]}
-                  </button>
-                ))}
-              </div>
-              <div className="wm-intro-actions">
-                <button
-                  type="button"
-                  className="wm-btn"
-                  onClick={() => {
-                    setTool('land')
-                    setIntro(false)
-                  }}
-                >
-                  <Paintbrush aria-hidden="true" /> Рисовать с нуля
-                </button>
-              </div>
-              <p className="wm-intro-keys">
-                <kbd>B</kbd> суша · <kbd>W</kbd> вода · <kbd>M</kbd> горы · <kbd>F</kbd> лес · <kbd>[</kbd> <kbd>]</kbd> размер кисти · правая кнопка — стереть
-                · <kbd>Пробел</kbd> — двигать карту
-              </p>
-            </div>
+          {ready && wiz && (
+            <MapWizard
+              key={wizKey}
+              start={wiz}
+              genre={world.data.genre}
+              blank={blank}
+              hadUpload={hadUpload}
+              style={style}
+              roughness={roughness}
+              pins={vec.pins}
+              newPinIds={newPinIds}
+              picked={picked}
+              saving={!!finishing}
+              onStyle={(v) => {
+                setStyle(v)
+                markDirty()
+              }}
+              onRoughness={(r) => {
+                setRoughness(r)
+                markDirty()
+              }}
+              onGenerate={(preset, s) => {
+                generate(preset, s, true)
+                setPicked({ preset, seed: s })
+              }}
+              onDraw={() => {
+                setTool('land')
+                setWiz(null)
+              }}
+              onUpload={(url) => void uploadPicture(url)}
+              onPlaces={onPlaces}
+              onPinPatch={(pid, p, key) => changeVec((v) => ({ ...v, pins: v.pins.map((x) => (x.id === pid ? { ...x, ...p } : x)) }), key)}
+              onPinRemove={(pid) => {
+                changeVec((v) => ({ ...v, pins: v.pins.filter((x) => x.id !== pid) }))
+                setSel(null)
+              }}
+              onFinish={finishWizard}
+              onClose={() => setWiz(null)}
+            />
           )}
         </div>
       </div>
