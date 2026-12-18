@@ -4,7 +4,9 @@
  * чтобы следующие шаги (светотень и изолинии по высотам, реки, кисти «поднять/опустить») опирались на них.
  * Шум и расстояния считаются в долях ширины карты — маленькая и большая карта дают одно и то же.
  */
-import { fbm, MASK_SCALE, type MaskSet } from './masks'
+import { MASK_SCALE, type MaskSet } from './masks'
+import { fbm } from './noise'
+import { blur } from './fields'
 import type { Biomes } from './terrainGL'
 import { canvas2d, canvasBlob } from '../../../lib/canvas'
 
@@ -114,38 +116,7 @@ export function coastDistance(w: number, h: number, isLand: Uint8Array): Float32
   return out
 }
 
-/** Размытие по квадрату радиуса r в обе стороны; три прохода — почти гаусс */
-export function blur(src: Float32Array, w: number, h: number, r: number, passes = 3): Float32Array {
-  let a = Float32Array.from(src)
-  let b = new Float32Array(src.length)
-  const line = new Float32Array(Math.max(w, h))
-  const run = (get: (j: number) => number, set: (j: number, v: number) => void, n: number) => {
-    for (let j = 0; j < n; j++) line[j] = get(j)
-    let acc = 0
-    for (let j = -r; j <= r; j++) acc += line[Math.min(n - 1, Math.max(0, j))]
-    for (let j = 0; j < n; j++) {
-      set(j, acc / (2 * r + 1))
-      acc += line[Math.min(n - 1, j + r + 1)] - line[Math.max(0, j - r)]
-    }
-  }
-  for (let p = 0; p < passes; p++) {
-    for (let y = 0; y < h; y++)
-      run(
-        (x) => a[y * w + x],
-        (x, v) => (b[y * w + x] = v),
-        w,
-      )
-    ;[a, b] = [b, a]
-    for (let x = 0; x < w; x++)
-      run(
-        (y) => a[y * w + x],
-        (y, v) => (b[y * w + x] = v),
-        h,
-      )
-    ;[a, b] = [b, a]
-  }
-  return a
-}
+export { blur } from './fields'
 
 const ease = (d: number, scale: number) => 1 - Math.exp(-d / scale)
 const smooth = (e0: number, e1: number, v: number) => {
@@ -229,4 +200,45 @@ export async function loadHeights(url: string, min = HEIGHT_MIN, max = HEIGHT_MA
   const { width: w, height: h } = bmp
   bmp.close()
   return { w, h, z: decodeHeights(ctx.getImageData(0, 0, w, h).data, min, max) }
+}
+
+/**
+ * Высоты в редакторе: основа (сгенерированный мир или сохранённая карта) плюс то, что кисти поменяли
+ * с тех пор. Разница считается по «выведенным из масок» высотам: сейчас минус в момент появления основы.
+ * Так долины и хребты генератора не пропадают, а кисть гор по-прежнему поднимает горы.
+ * Где кисть поменяла сушу на море или наоборот, основа не годится — там высоты просто из масок.
+ */
+export class HeightModel {
+  base: Float32Array | null = null
+  dbase: Float32Array | null = null
+
+  setBase(base: Float32Array | null, dbase: Float32Array | null = null) {
+    this.base = base
+    this.dbase = base ? dbase : null
+  }
+
+  /** Высоты по суше и горам; первый расчёт после новой основы — её точка отсчёта (возвращается, чтобы хранить для отмены) */
+  compute(inp: HeightInput, seed: number): { z: Float32Array; dbase?: Float32Array } {
+    const now = deriveHeights(inp, seed)
+    const { base } = this
+    if (!base || base.length !== now.length) return { z: now }
+    let fresh: Float32Array | undefined
+    if (!this.dbase || this.dbase.length !== now.length) {
+      this.dbase = now
+      fresh = Float32Array.from(now)
+    }
+    return { z: combineHeights(base, this.dbase, now, inp.land), dbase: fresh }
+  }
+}
+
+export function combineHeights(base: Float32Array, dbase: Float32Array, now: Float32Array, land: Float32Array): Float32Array {
+  const out = new Float32Array(now.length)
+  for (let i = 0; i < now.length; i++) {
+    const isLand = land[i] >= 0.5
+    if (base[i] > 0 === isLand) {
+      const v = base[i] + now[i] - dbase[i]
+      out[i] = isLand ? Math.max(1, v) : Math.min(-1, v)
+    } else out[i] = now[i]
+  }
+  return out
 }

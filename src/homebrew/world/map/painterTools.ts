@@ -1,4 +1,5 @@
 /** Редактор карты мира: инструменты (кисти, линии, подписи, значки), их настройки по умолчанию и типы отмены. */
+import type { ClimateOpts } from './climate'
 import {
   Blend,
   Droplets,
@@ -186,7 +187,14 @@ export const LABEL_DEFAULT: Record<MapLabelStyle, string> = {
   city: 'Город',
 }
 
-export type Undo = { t: 'mask'; rect: Rect; parts: [Uint8ClampedArray, Uint8ClampedArray] } | { t: 'vec'; vec: Vec }
+export type Undo =
+  | { t: 'mask'; rect: Rect; parts: [Uint8ClampedArray, Uint8ClampedArray] }
+  | { t: 'vec'; vec: Vec }
+  /** новый мир из генератора: маски целиком, слой векторов (реки) и основа рельефа — одним шагом */
+  | { t: 'gen'; rect: Rect; parts: [Uint8ClampedArray, Uint8ClampedArray]; vec: Vec; base: HeightBase }
+
+/** Основа рельефа для отмены: высоты и их точка отсчёта (см. HeightModel) */
+export type HeightBase = { base: Float32Array | null; dbase: Float32Array | null }
 
 export type SaveState = 'clean' | 'dirty' | 'saving' | 'saved' | 'error'
 
@@ -207,6 +215,8 @@ export interface Live {
   vec: Vec
   sel: Selection
   erase: boolean
+  /** климат генератора */
+  climate: ClimateOpts
 }
 
 /** Отложить перерисовку до кадра: залить кусок масок, перестроить рельеф, расставить значки */

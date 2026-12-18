@@ -1,0 +1,67 @@
+/** Генератор мира из главного потока: задания в воркер, ответы — обещаниями; без воркеров считает на месте */
+import { generateWorld, reclimate, rerivers, type Preset, type World } from './worldgen'
+import type { ClimateOpts } from './climate'
+import type { River } from './hydrology'
+import type { GenMsg } from './worldgen.worker'
+
+type Pending = { resolve: (v: never) => void; reject: (e: Error) => void }
+
+/** Распределяет тип ответа по виду задания */
+type Distribute<T> = T extends GenMsg ? Omit<T, 'id'> : never
+
+export class WorldGenClient {
+  private worker: Worker | null | undefined
+  private id = 0
+  private pending = new Map<number, Pending>()
+
+  private ensure(): Worker | null {
+    if (this.worker !== undefined) return this.worker
+    try {
+      const w = new Worker(new URL('./worldgen.worker.ts', import.meta.url), { type: 'module' })
+      w.onmessage = (e: MessageEvent<{ id: number; error?: string }>) => {
+        const p = this.pending.get(e.data.id)
+        if (!p) return
+        this.pending.delete(e.data.id)
+        if (e.data.error) p.reject(new Error(e.data.error))
+        else p.resolve(e.data as never)
+      }
+      this.worker = w
+    } catch {
+      this.worker = null
+    }
+    return this.worker
+  }
+
+  private run<R>(msg: Distribute<GenMsg>, local: () => R): Promise<R> {
+    const w = this.ensure()
+    if (!w) return Promise.resolve().then(local)
+    const id = ++this.id
+    return new Promise<R>((resolve, reject) => {
+      this.pending.set(id, { resolve: resolve as (v: never) => void, reject })
+      w.postMessage({ ...msg, id })
+    })
+  }
+
+  world(w: number, h: number, seed: number, preset: Preset, climate: ClimateOpts): Promise<World> {
+    return this.run<{ world: World }>({ t: 'gen', w, h, seed, preset, climate }, () => ({ world: generateWorld(w, h, seed, preset, { climate }) })).then(
+      (r) => r.world,
+    )
+  }
+
+  climate(heights: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArray, w: number, h: number, seed: number, climate: ClimateOpts) {
+    return this.run<{ A: Uint8ClampedArray; B: Uint8ClampedArray }>({ t: 'climate', w, h, seed, heights, A, B, climate }, () =>
+      reclimate(heights, A, B, w, h, seed, climate),
+    )
+  }
+
+  rivers(heights: Float32Array, w: number, h: number, climate: ClimateOpts): Promise<River[]> {
+    return this.run<{ rivers: River[] }>({ t: 'rivers', w, h, heights, climate }, () => ({ rivers: rerivers(heights, w, h, climate) })).then((r) => r.rivers)
+  }
+
+  dispose() {
+    this.worker?.terminate()
+    this.worker = undefined
+    for (const p of this.pending.values()) p.reject(new Error('Генератор остановлен'))
+    this.pending.clear()
+  }
+}

@@ -1,6 +1,7 @@
 /** Редактор карты мира: масштаб (заготовки и своя ширина), снеговая линия и горизонтали. */
 import { useEffect, useRef, useState } from 'react'
 
+import { LATITUDE_LABEL, type ClimateOpts, type Latitude } from './climate'
 import { CONTOUR_STEPS, fmtKm, kmPerPxFor, MAX_WIDTH_KM, MIN_WIDTH_KM, SCALES, scaleOf, SNOW_OFF } from './relief'
 
 /** Выбор масштаба: «остров / страна / континент» или своя ширина карты в км */
@@ -58,6 +59,48 @@ export function ScalePicker({ W, kmPerPx, onChange }: { W: number; kmPerPx: numb
   )
 }
 
+/** Климат: где холодно, теплее/холоднее, суше/влажнее */
+export function ClimatePicker({ value, onChange }: { value: ClimateOpts; onChange: (c: ClimateOpts) => void }) {
+  const word = (v: number, lo: string, mid: string, hi: string) => (v < -0.33 ? lo : v > 0.33 ? hi : mid)
+  return (
+    <div className="wm-climate">
+      <div className="wm-climate-lat" role="radiogroup" aria-label="Где холодно">
+        {(Object.keys(LATITUDE_LABEL) as Latitude[]).map((l) => (
+          <button
+            key={l}
+            type="button"
+            role="radio"
+            aria-checked={value.latitude === l}
+            className={value.latitude === l ? 'is-on' : undefined}
+            onClick={() => onChange({ ...value, latitude: l })}
+          >
+            {LATITUDE_LABEL[l]}
+          </button>
+        ))}
+      </div>
+      <label className="wm-slider">
+        <span>Холоднее</span>
+        <input
+          type="range"
+          min={-1}
+          max={1}
+          step={0.05}
+          value={value.temperature}
+          onChange={(e) => onChange({ ...value, temperature: Number(e.target.value) })}
+        />
+        <span>Теплее</span>
+        <output>{word(value.temperature, 'холодный', 'умеренный', 'жаркий')}</output>
+      </label>
+      <label className="wm-slider">
+        <span>Суше</span>
+        <input type="range" min={-1} max={1} step={0.05} value={value.humidity} onChange={(e) => onChange({ ...value, humidity: Number(e.target.value) })} />
+        <span>Влажнее</span>
+        <output>{word(value.humidity, 'сухой', 'обычный', 'влажный')}</output>
+      </label>
+    </div>
+  )
+}
+
 /** Выпадающая панель «Рельеф» в верхней строке редактора */
 export function ReliefMenu({
   W,
@@ -67,6 +110,10 @@ export function ReliefMenu({
   onKmPerPx,
   onSnowLine,
   onContour,
+  climate,
+  onClimate,
+  onApplyClimate,
+  onRivers,
   onClose,
 }: {
   W: number
@@ -76,6 +123,12 @@ export function ReliefMenu({
   onKmPerPx: (v: number | null) => void
   onSnowLine: (v: number) => void
   onContour: (v: number | null) => void
+  climate: ClimateOpts
+  onClimate: (c: ClimateOpts) => void
+  /** перекрасить биомы по климату */
+  onApplyClimate: () => void
+  /** проложить реки заново по рельефу */
+  onRivers: () => void
   onClose: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -120,6 +173,16 @@ export function ReliefMenu({
         ))}
       </div>
       <p className="wm-scale-note">Каждая пятая линия жирнее. На море — линии глубин.</p>
+      <h3>Климат</h3>
+      <ClimatePicker value={climate} onChange={onClimate} />
+      <div className="wm-relief-acts">
+        <button type="button" className="wm-btn" onClick={onApplyClimate} title="Лес, пустыни, снег и болота — по температуре и дождям">
+          Перекрасить по климату
+        </button>
+        <button type="button" className="wm-btn" onClick={onRivers} title="Реки стекут по нынешнему рельефу; прежние реки заменятся">
+          Проложить реки заново
+        </button>
+      </div>
     </div>
   )
 }

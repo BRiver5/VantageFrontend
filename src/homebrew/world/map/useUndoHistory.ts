@@ -3,7 +3,7 @@ import { useCallback, useRef, useState, type Dispatch, type RefObject, type SetS
 
 import { MaskSet, MASK_SCALE } from './masks'
 import type { Selection } from './vectors'
-import type { Live, Schedule, Undo, Vec } from './painterTools'
+import type { HeightBase, Live, Schedule, Undo, Vec } from './painterTools'
 
 /** Отмена и повтор: мазки хранят кусок масок, правки векторов — прежний слой целиком (до 60 шагов). */
 export function useUndoHistory({
@@ -14,6 +14,7 @@ export function useUndoHistory({
   setBlank,
   schedule,
   markDirty,
+  heightBase,
 }: {
   masks: RefObject<MaskSet | null>
   live: RefObject<Live>
@@ -22,6 +23,8 @@ export function useUndoHistory({
   setBlank: Dispatch<SetStateAction<boolean>>
   schedule: Schedule
   markDirty: () => void
+  /** основа рельефа в движке — генерацию отменяем вместе с ней */
+  heightBase: { get: () => HeightBase; set: (b: HeightBase) => void }
 }) {
   const [undoN, setUndoN] = useState(0)
   const [redoN, setRedoN] = useState(0)
@@ -63,6 +66,15 @@ export function useUndoHistory({
         live.current.vec = u.vec
         setVec(u.vec)
         setSel(null)
+      } else if (u.t === 'gen') {
+        to.current.push({ t: 'gen', rect: u.rect, parts: m.copyRect(u.rect), vec: live.current.vec, base: heightBase.get() })
+        m.pasteRect(u.rect, u.parts)
+        live.current.vec = u.vec
+        setVec(u.vec)
+        setSel(null)
+        schedule({ upload: u.rect, terrain: true, glyphs: 'all' })
+        heightBase.set(u.base)
+        setBlank(m.isBlank())
       } else {
         to.current.push({ t: 'mask', rect: u.rect, parts: m.copyRect(u.rect) })
         m.pasteRect(u.rect, u.parts)
@@ -79,7 +91,7 @@ export function useUndoHistory({
       setRedoN(redo.current.length)
       markDirty()
     },
-    [schedule, markDirty, setSel, setBlank, live, setVec, masks],
+    [schedule, markDirty, setSel, setBlank, live, setVec, masks, heightBase],
   )
   const doUndo = useCallback(() => swap(undo, redo), [swap])
   const doRedo = useCallback(() => swap(redo, undo), [swap])

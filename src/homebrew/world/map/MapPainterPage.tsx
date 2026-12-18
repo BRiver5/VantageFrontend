@@ -41,6 +41,10 @@ import { MapWizard, type MapWizardStep } from './MapWizard'
 import { genreStyle } from './preview'
 import { drawScaleBar, snowLineOf } from './relief'
 import { ReliefMenu } from './ReliefPanel'
+import { WorldGenClient } from './worldgenClient'
+import { DEFAULT_CLIMATE, type ClimateOpts } from './climate'
+import type { River } from './hydrology'
+import type { HeightBase } from './painterTools'
 
 export default function MapPainterPage() {
   const { id = '' } = useParams()
@@ -82,6 +86,16 @@ function MapMessage({ id, text }: { id: string; text: string }) {
   )
 }
 
+/** Реки генератора вместо прежних рек; всего линий не больше, чем примет сервер */
+const MAX_LINES = 400
+function withRivers(lines: HomebrewMapLine[], rivers: River[]): HomebrewMapLine[] {
+  const rest = lines.filter((l) => l.kind !== 'river')
+  return [
+    ...rest,
+    ...rivers.slice(0, Math.max(0, MAX_LINES - rest.length)).map((r) => ({ id: newPartId(), kind: 'river' as const, width: r.width, points: r.points })),
+  ]
+}
+
 function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const navigate = useNavigate()
   // пришли из мастера мира: по «Готово» — обратно на его развилку
@@ -110,6 +124,12 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const [contour, setContour] = useState<number | null>(initial?.contour_step ?? null)
   const [kmPerPx, setKmPerPx] = useState<number | null>(initial?.km_per_px ?? null)
   const [reliefMenu, setReliefMenu] = useState(false)
+  const [climate, setClimate] = useState<ClimateOpts>(() => ({ ...DEFAULT_CLIMATE, ...initial?.climate }))
+  // генератор мира в воркере: «busy» — что сейчас считается (подпись на холсте)
+  const [busy, setBusy] = useState<string | null>(null)
+  const gen = useRef<WorldGenClient | null>(null)
+  gen.current ??= new WorldGenClient()
+  useEffect(() => () => gen.current?.dispose(), [])
   const [vec, setVec] = useState<Vec>(() => ({
     pins: initial?.pins ?? [],
     labels: initial?.labels ?? [],
@@ -133,12 +153,12 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const vecCanvas = useRef<HTMLCanvasElement>(null)
   const cursorRef = useRef<HTMLDivElement>(null)
   // свежие значения для обработчиков мыши и клавиатуры
-  const live = useRef<Live>({ tool, brushes, lineWidth, labelStyle, pinIcon, style, seed, roughness, vec, sel, erase })
-  live.current = { tool, brushes, lineWidth, labelStyle, pinIcon, style, seed, roughness, vec, sel, erase }
+  const live = useRef<Live>({ tool, brushes, lineWidth, labelStyle, pinIcon, style, seed, roughness, vec, sel, erase, climate })
+  live.current = { tool, brushes, lineWidth, labelStyle, pinIcon, style, seed, roughness, vec, sel, erase, climate }
 
   const markDirty = useCallback(() => setSave((s) => (s === 'saving' ? s : 'dirty')), [])
 
-  const { glCanvas, glyphCanvas, masks, terrain, flush, schedule } = useMapEngine({
+  const { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow } = useMapEngine({
     W,
     H,
     initial,
@@ -173,7 +193,17 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   })
 
   const { view, userMoved, applyView, fit, zoomAt, toMap } = useMapView({ W, H, stageRef, worldRef, setZoom })
-  const { undoN, redoN, pushUndo, changeVec, lastVecKey, doUndo, doRedo } = useUndoHistory({ masks, live, setVec, setSel, setBlank, schedule, markDirty })
+  const heightBase = useMemo(() => ({ get: getBase, set: (b: HeightBase) => setBase(b.base, b.dbase) }), [getBase, setBase])
+  const { undoN, redoN, pushUndo, changeVec, lastVecKey, doUndo, doRedo } = useUndoHistory({
+    masks,
+    live,
+    setVec,
+    setSel,
+    setBlank,
+    schedule,
+    markDirty,
+    heightBase,
+  })
   const focusDock = useRef(false)
   const { onPointerDown, onPointerMove, onPointerUp, draftRef, spaceDown } = useMapPointer({
     ready,
@@ -216,20 +246,82 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   // ---------- генератор ----------
   const [genMenu, setGenMenu] = useState(false)
   /** quiet — без вопроса «поверх?»: мастер перебирает свои же варианты (отмена всё равно есть) */
-  const generate = (preset: Preset = 'continent', seedArg?: number, quiet = false) => {
+  const genTicket = useRef(0)
+  const climateTimer = useRef(0)
+  /** Новый мир из генератора (воркер): маски, основа рельефа и реки — одним шагом отмены */
+  const generate = async (preset: Preset = 'continent', seedArg?: number, quiet = false) => {
     setGenMenu(false)
     const m = masks.current
-    if (!m || !ready) return
-    if (!blank && !quiet && !window.confirm('Нарисовать новый материк поверх? Текущие кисти пропадут (можно отменить Ctrl+Z).')) return
-    const full: Rect = { x0: 0, y0: 0, x1: m.w, y1: m.h }
-    pushUndo({ t: 'mask', rect: full, parts: m.copyRect(full) })
+    if (!m || !ready || !gen.current) return
+    if (!blank && !quiet && !window.confirm('Нарисовать новый мир поверх? Текущие кисти и реки пропадут (можно отменить Ctrl+Z).')) return
     const s = seedArg ?? Math.floor(Math.random() * 1e6) + 1
-    m.generate(s, preset)
-    setSeed(s)
-    setBlank(false)
-    setIntro(false)
-    schedule({ upload: full, terrain: true, glyphs: 'all' })
-    markDirty()
+    const ticket = ++genTicket.current
+    setBusy('Создаю мир: плиты, эрозия, реки, климат…')
+    try {
+      const world = await gen.current.world(m.w, m.h, s, preset, live.current.climate)
+      // пока считали, выбрали другую миниатюру — этот мир уже не нужен
+      if (ticket !== genTicket.current || masks.current !== m) return
+      const full: Rect = { x0: 0, y0: 0, x1: m.w, y1: m.h }
+      const before = live.current.vec
+      pushUndo({ t: 'gen', rect: full, parts: m.copyRect(full), vec: before, base: getBase() })
+      m.data[0].set(world.A)
+      m.data[1].set(world.B)
+      const vec = { ...before, lines: withRivers(before.lines, world.rivers) }
+      live.current.vec = vec
+      setVec(vec)
+      setSeed(s)
+      live.current.seed = s
+      setBlank(false)
+      setIntro(false)
+      schedule({ upload: full, terrain: true, glyphs: 'all' })
+      setBase(world.heights)
+      markDirty()
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Не удалось создать мир')
+    } finally {
+      if (ticket === genTicket.current) setBusy(null)
+    }
+  }
+
+  /** Климат заново по высотам: лес, пустыни, снег и болота перекрашиваются (суша и горы — как были) */
+  const applyClimate = async (cl: ClimateOpts) => {
+    const m = masks.current
+    if (!m || !ready || !gen.current) return
+    const ticket = ++genTicket.current
+    setBusy('Пересчитываю климат…')
+    try {
+      const z = await heightsNow()
+      const r = await gen.current.climate(z, m.data[0].slice(), m.data[1].slice(), m.w, m.h, live.current.seed, cl)
+      if (ticket !== genTicket.current || masks.current !== m) return
+      const full: Rect = { x0: 0, y0: 0, x1: m.w, y1: m.h }
+      pushUndo({ t: 'mask', rect: full, parts: m.copyRect(full) })
+      m.data[0].set(r.A)
+      m.data[1].set(r.B)
+      schedule({ upload: full, glyphs: 'all' })
+      markDirty()
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Не удалось пересчитать климат')
+    } finally {
+      if (ticket === genTicket.current) setBusy(null)
+    }
+  }
+
+  /** Реки заново по нынешнему рельефу: прежние реки заменяются (отмена вернёт) */
+  const rerunRivers = async () => {
+    const m = masks.current
+    if (!m || !ready || !gen.current) return
+    const ticket = ++genTicket.current
+    setBusy('Прокладываю реки…')
+    try {
+      const z = await heightsNow()
+      const rivers = await gen.current.rivers(z, m.w, m.h, live.current.climate)
+      if (ticket !== genTicket.current) return
+      changeVec((v) => ({ ...v, lines: withRivers(v.lines, rivers) }))
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Не удалось проложить реки')
+    } finally {
+      if (ticket === genTicket.current) setBusy(null)
+    }
   }
 
   const { doSave, download } = useMapSave({
@@ -247,7 +339,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     glyphCanvas,
     live,
     flush,
-    relief: { snowLine, contour, kmPerPx },
+    relief: { snowLine, contour, kmPerPx, climate },
+    heightsNow,
   })
   saveRef.current = () => void doSave()
 
@@ -486,6 +579,21 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
                 setContour(v)
                 markDirty()
               }}
+              climate={climate}
+              onClimate={(c) => {
+                setClimate(c)
+                markDirty()
+              }}
+              onApplyClimate={() => {
+                if (window.confirm('Перекрасить лес, пустыни, снег и болота по климату? Нарисованное этими кистями заменится (можно отменить Ctrl+Z).')) {
+                  setReliefMenu(false)
+                  void applyClimate(climate)
+                }
+              }}
+              onRivers={() => {
+                setReliefMenu(false)
+                void rerunRivers()
+              }}
               onClose={() => setReliefMenu(false)}
             />
           )}
@@ -522,7 +630,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           {genMenu && (
             <div className="wm-menu-list" role="menu">
               {(Object.keys(PRESET_LABEL) as Preset[]).map((p) => (
-                <button key={p} type="button" role="menuitem" onClick={() => generate(p)}>
+                <button key={p} type="button" role="menuitem" onClick={() => void generate(p)}>
                   {PRESET_LABEL[p]}
                 </button>
               ))}
@@ -605,6 +713,11 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
             <div ref={cursorRef} className="wm-cursor" />
           </div>
           {glError && <p className="wm-stage-msg">{glError}</p>}
+          {busy && (
+            <p className="wm-busy" role="status">
+              <Loader2 className="spin" aria-hidden="true" /> {busy}
+            </p>
+          )}
           {ready && wiz && (
             <MapWizard
               key={wizKey}
@@ -615,6 +728,15 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
               style={style}
               roughness={roughness}
               W={W}
+              climate={climate}
+              onClimate={(c) => {
+                setClimate(c)
+                live.current.climate = c
+                markDirty()
+                // мир только что из генератора — климат можно перекрашивать смело
+                window.clearTimeout(climateTimer.current)
+                climateTimer.current = window.setTimeout(() => void applyClimate(c), 250)
+              }}
               kmPerPx={kmPerPx}
               onKmPerPx={(v) => {
                 setKmPerPx(v)
@@ -633,7 +755,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
                 markDirty()
               }}
               onGenerate={(preset, s) => {
-                generate(preset, s, true)
+                void generate(preset, s, true)
                 setPicked({ preset, seed: s })
               }}
               onDraw={() => {

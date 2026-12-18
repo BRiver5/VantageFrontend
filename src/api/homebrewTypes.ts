@@ -265,6 +265,14 @@ export interface HomebrewMapLine {
  * Карта мира. Нарисованная: layers — PNG-маски кистей (RGB: [0] суша, горы, лес;
  * [1] пустыня, снег, болото), image — готовая картинка. Загруженная — только image.
  */
+export interface HomebrewMapClimate {
+  latitude: 'globe' | 'north' | 'south'
+  /** −1…1: холоднее ↔ теплее */
+  temperature: number
+  /** −1…1: суше ↔ влажнее */
+  humidity: number
+}
+
 export interface HomebrewWorldMap {
   width: number
   height: number
@@ -289,6 +297,8 @@ export interface HomebrewWorldMap {
   km_per_px?: number | null
   /** шаг горизонталей, м (null — без них) */
   contour_step?: number | null
+  /** климат генератора: где холодно, теплее/холоднее, суше/влажнее */
+  climate?: HomebrewMapClimate | null
 }
 
 export interface HomebrewSettingData {
