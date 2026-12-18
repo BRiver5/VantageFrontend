@@ -18,6 +18,7 @@ import {
   type HomebrewMapLabel,
   type HomebrewMapLine,
   type HomebrewMapPin,
+  type HomebrewMapRoute,
   type HomebrewMapUnderlay,
   type HomebrewOf,
   type HomebrewWikiPage,
@@ -60,7 +61,10 @@ import { DEFAULT_CLIMATE, type ClimateOpts } from './climate'
 import type { River } from './hydrology'
 import type { HeightBase } from './painterTools'
 import type { SculptMode } from './sculpt'
-import { drawMeasure, drawSketch, type Measure } from './overlays'
+import { drawMeasure, drawRoute, drawSketch, type Measure } from './overlays'
+import { plan as planTrip, type Leg } from './travel'
+import { TravelPanel } from './TravelPanel'
+import type { TravelMode, TravelPace } from '../../../api'
 import { UnderlayMenu } from './UnderlayPanel'
 import { ALIGN_HINT, alignUnderlay, type AlignStep } from './underlay'
 import { MASK_SCALE } from './masks'
@@ -167,6 +171,17 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const [underlayMenu, setUnderlayMenu] = useState(false)
   // совмещение подложки: шаг и точки (на подложке, на карте, …)
   const [align, setAlign] = useState<{ step: AlignStep; pts: Pt[] } | null>(null)
+  // путешествие: остановки в пикселях карты, пути между ними из воркера, сохранённые маршруты
+  const [routes, setRoutes] = useState<HomebrewMapRoute[]>(initial?.routes ?? [])
+  const [trip, setTrip] = useState<{ id: string | null; name: string; mode: TravelMode; pace: TravelPace; stops: Pt[] }>({
+    id: null,
+    name: '',
+    mode: 'foot',
+    pace: 'normal',
+    stops: [],
+  })
+  const [legs, setLegs] = useState<(Leg | null)[]>([])
+  const [routing, setRouting] = useState(false)
   // генератор мира в воркере: «busy» — что сейчас считается (подпись на холсте)
   const [busy, setBusy] = useState<string | null>(null)
   const gen = useRef<WorldGenClient | null>(null)
@@ -271,6 +286,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     if (kmPerPx) drawScaleBar(ctx, kmPerPx, c.width, c.height, l.style)
     if (showSketch || sketchDraft.current) drawSketch(ctx, showSketch ? l.vec.sketch : [], sketchDraft.current)
     if (measure.pts.length) drawMeasure(ctx, measure, kmPerPx, view.current.z)
+    if (tool === 'travel' && trip.stops.length)
+      drawRoute(ctx, trip.stops, legs.length === trip.stops.length - 1 ? legs : [], tripPlan?.nights ?? [], view.current.z)
   }
   useEffect(() => paintRef.current())
 
@@ -316,6 +333,16 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     onClick: (t, p, button) => {
       if (t === 'spring') {
         if (button === 0) void addSpring(p)
+        return
+      }
+      if (t === 'travel') {
+        setTrip((tr) => {
+          if (button === 2) return { ...tr, stops: tr.stops.slice(0, -1) }
+          // рядом с меткой — остановка ровно в ней
+          const tol = 16 / view.current.z
+          const pin = live.current.vec.pins.find((x) => Math.hypot(x.x * W - p[0], x.y * H - p[1]) <= tol)
+          return { ...tr, stops: [...tr.stops, pin ? ([pin.x * W, pin.y * H] as Pt) : p] }
+        })
         return
       }
       setMeasure((m) => {
@@ -475,6 +502,53 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     : null
   live.current.pick = pick.current
 
+  // ---------- путешествие ----------
+  // пути между остановками — в воркере, после короткой паузы (щелчки подряд не пересчитывают всё)
+  useEffect(() => {
+    if (!ready || trip.stops.length < 2 || !gen.current) {
+      setLegs([])
+      return
+    }
+    let alive = true
+    const t = window.setTimeout(async () => {
+      const m = masks.current
+      if (!m || !gen.current) return
+      setRouting(true)
+      try {
+        const z = await heightsNow()
+        const v = live.current.vec
+        const res = await gen.current.route(z, m.data[0].slice(), m.data[1].slice(), m.w, m.h, {
+          stops: trip.stops.map(([x, y]) => [x / W, y / H]),
+          mode: trip.mode,
+          roads: v.lines.filter((l) => l.kind === 'road').map((l) => l.points),
+          rivers: v.lines.filter((l) => l.kind === 'river').map((l) => l.points),
+        })
+        if (alive) setLegs(res)
+      } catch (e) {
+        if (alive) setSaveError(e instanceof Error ? e.message : 'Не удалось проложить путь')
+      } finally {
+        if (alive) setRouting(false)
+      }
+    }, 200)
+    return () => {
+      alive = false
+      window.clearTimeout(t)
+    }
+  }, [ready, trip.stops, trip.mode, W, H, heightsNow, masks, live])
+  const tripPlan = useMemo(() => {
+    if (!kmPerPx || legs.length !== trip.stops.length - 1 || !legs.length) return null
+    const places = vec.pins.map((p) => ({ x: p.x, y: p.y, name: p.label || pageTitle(p.page_id) || 'безымянное место' }))
+    return planTrip(legs, { kmPerPx, W, H, mode: trip.mode, pace: trip.pace, places })
+  }, [legs, kmPerPx, W, H, trip.mode, trip.pace, trip.stops.length, vec.pins, pageTitle])
+  const saveTrip = () => {
+    const stops = trip.stops.map(([x, y]): [number, number] => [round4(x / W), round4(y / H)])
+    const id = trip.id ?? newPartId()
+    const r: HomebrewMapRoute = { id, name: trip.name.trim() || `Маршрут ${routes.length + 1}`, mode: trip.mode, pace: trip.pace, stops }
+    setRoutes((rs) => (rs.some((x) => x.id === id) ? rs.map((x) => (x.id === id ? r : x)) : [...rs, r]))
+    setTrip((t) => ({ ...t, id, name: r.name }))
+    markDirty()
+  }
+
   // ---------- заселение ----------
   const [settleMenu, setSettleMenu] = useState(false)
   /** Города, дороги и подписи по рельефу; названия — из генераторов имён. Одним шагом отмены */
@@ -561,7 +635,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     glyphCanvas,
     live,
     flush,
-    relief: { snowLine, contour, kmPerPx, climate, underlay },
+    relief: { snowLine, contour, kmPerPx, climate, underlay, routes },
     heightsNow,
   })
   saveRef.current = () => void doSave()
@@ -984,7 +1058,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
 
         <div
           ref={stageRef}
-          className={`wm-stage is-${isBrush(tool) ? 'brush' : isLine(tool) || align || ['label', 'pin', 'spring', 'measure', 'sketch'].includes(tool) ? 'place' : 'select'}${erase && isBrush(tool) && tool !== 'land' && tool !== 'sea' && tool !== 'smooth' ? ' is-erase' : ''}`}
+          className={`wm-stage is-${isBrush(tool) ? 'brush' : isLine(tool) || align || ['label', 'pin', 'spring', 'measure', 'sketch', 'travel'].includes(tool) ? 'place' : 'select'}${erase && isBrush(tool) && tool !== 'land' && tool !== 'sea' && tool !== 'smooth' ? ' is-erase' : ''}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -1014,6 +1088,33 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
             <div ref={cursorRef} className="wm-cursor" />
           </div>
           {glError && <p className="wm-stage-msg">{glError}</p>}
+          {ready && tool === 'travel' && !wiz && (
+            <TravelPanel
+              mode={trip.mode}
+              pace={trip.pace}
+              name={trip.name}
+              stops={trip.stops.length}
+              plan={tripPlan}
+              busy={routing}
+              kmPerPx={kmPerPx}
+              routes={routes}
+              routeId={trip.id}
+              onMode={(mode) => setTrip((t) => ({ ...t, mode }))}
+              onPace={(pace) => setTrip((t) => ({ ...t, pace }))}
+              onName={(name) => setTrip((t) => ({ ...t, name }))}
+              onClear={() => setTrip((t) => ({ ...t, id: null, name: '', stops: [] }))}
+              onSave={saveTrip}
+              onOpen={(rid) => {
+                const r = routes.find((x) => x.id === rid)
+                if (r) setTrip({ id: r.id, name: r.name, mode: r.mode, pace: r.pace, stops: r.stops.map(([x, y]): Pt => [x * W, y * H]) })
+              }}
+              onDelete={() => {
+                setRoutes((rs) => rs.filter((x) => x.id !== trip.id))
+                setTrip((t) => ({ ...t, id: null, name: '', stops: [] }))
+                markDirty()
+              }}
+            />
+          )}
           {align && (
             <p className="wm-busy wm-align" role="status">
               {ALIGN_HINT[align.step]} · Esc — отмена

@@ -3,12 +3,14 @@ import { generateWorld, reclimate, rerivers, type Preset } from './worldgen'
 import type { ClimateOpts } from './climate'
 import { traceRiver } from './hydrology'
 import { settle, type SettleOpts } from './settle'
+import { routeLegs, type RouteInput } from './travel'
 
 export type GenMsg =
   | { t: 'gen'; id: number; w: number; h: number; seed: number; preset: Preset; climate: ClimateOpts }
   | { t: 'climate'; id: number; w: number; h: number; seed: number; heights: Float32Array; A: Uint8ClampedArray; B: Uint8ClampedArray; climate: ClimateOpts }
   | { t: 'rivers'; id: number; w: number; h: number; heights: Float32Array; climate: ClimateOpts }
   | { t: 'trace'; id: number; w: number; h: number; heights: Float32Array; x: number; y: number }
+  | { t: 'route'; id: number; w: number; h: number; heights: Float32Array; A: Uint8ClampedArray; B: Uint8ClampedArray; route: RouteInput }
   | { t: 'settle'; id: number; w: number; h: number; heights: Float32Array; A: Uint8ClampedArray; B: Uint8ClampedArray; opts: SettleOpts }
 
 const post = (msg: unknown, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(msg, transfer)
@@ -22,6 +24,8 @@ self.onmessage = (e: MessageEvent<GenMsg>) => {
     } else if (m.t === 'climate') {
       const r = reclimate(m.heights, m.A, m.B, m.w, m.h, m.seed, m.climate)
       post({ id: m.id, ...r }, [r.A.buffer, r.B.buffer])
+    } else if (m.t === 'route') {
+      post({ id: m.id, legs: routeLegs(m.heights, m.A, m.B, m.w, m.h, m.route) })
     } else if (m.t === 'settle') {
       post({ id: m.id, ...settle(m.heights, m.A, m.B, m.w, m.h, m.opts) })
     } else if (m.t === 'trace') {
