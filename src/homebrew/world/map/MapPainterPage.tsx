@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Download, Check, Dices, Eye, Image as ImageIcon, Loader2, Maximize, Mountain, Redo2, Save, Undo2, Wand2 } from 'lucide-react'
+import { ArrowLeft, Castle, Download, Check, Dices, Eye, Image as ImageIcon, Loader2, Maximize, Mountain, Redo2, Save, Undo2, Wand2 } from 'lucide-react'
 
 import { useAuth } from '../../../auth/AuthContext'
 import {
@@ -36,6 +36,7 @@ import {
   TOOL_GROUPS,
   isBrush,
   isLine,
+  round4,
   type LineTool,
   type SaveState,
   type SketchColor,
@@ -64,6 +65,9 @@ import { UnderlayMenu } from './UnderlayPanel'
 import { ALIGN_HINT, alignUnderlay, type AlignStep } from './underlay'
 import { MASK_SCALE } from './masks'
 import type { Pt } from './vectorBase'
+import { SettleMenu, type SettleChoice } from './SettleMenu'
+import type { PlaceKind } from './settle'
+import { LABEL_GENERATOR, LABEL_STYLE, PLACE_ICON, labelGenerator, nameBatch, pinGenerator, placeGenerator, suggestName } from './placeNames'
 
 export default function MapPainterPage() {
   const { id = '' } = useParams()
@@ -107,6 +111,17 @@ function MapMessage({ id, text }: { id: string; text: string }) {
 
 /** Реки генератора вместо прежних рек; всего линий не больше, чем примет сервер */
 const MAX_LINES = 400
+const MAX_PINS = 500
+const MAX_LABELS = 500
+/** Метка как место для заселения: значок → вид места */
+const KIND_OF_ICON: Partial<Record<HomebrewMapPin['icon'], PlaceKind>> = {
+  capital: 'capital',
+  city: 'city',
+  town: 'town',
+  port: 'port',
+  castle: 'castle',
+  ruin: 'ruin',
+}
 function withRivers(lines: HomebrewMapLine[], rivers: River[]): HomebrewMapLine[] {
   const rest = lines.filter((l) => l.kind !== 'river')
   return [
@@ -460,6 +475,77 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     : null
   live.current.pick = pick.current
 
+  // ---------- заселение ----------
+  const [settleMenu, setSettleMenu] = useState(false)
+  /** Города, дороги и подписи по рельефу; названия — из генераторов имён. Одним шагом отмены */
+  const settleWorld = async (c: SettleChoice) => {
+    const m = masks.current
+    if (!m || !ready || !gen.current) return
+    const ticket = ++genTicket.current
+    setBusy('Заселяю мир: города, дороги, названия…')
+    try {
+      const z = await heightsNow()
+      const v0 = live.current.vec
+      const res = await gen.current.settle(z, m.data[0].slice(), m.data[1].slice(), m.w, m.h, {
+        seed: live.current.seed,
+        towns: c.towns,
+        roads: c.roads,
+        labels: c.labels,
+        rivers: v0.lines.filter((l) => l.kind === 'river').map((l) => l.points),
+        existing: v0.pins.flatMap((p) => (KIND_OF_ICON[p.icon] ? [{ x: p.x, y: p.y, kind: KIND_OF_ICON[p.icon]! }] : [])),
+      })
+      if (ticket !== genTicket.current) return
+      const genre = world.data.genre
+      const need = new Map<string, number>()
+      const add = (g: string) => need.set(g, (need.get(g) ?? 0) + 1)
+      for (const p of res.places) add(placeGenerator(p.kind, p.realm, genre))
+      for (const l of res.labels) add(LABEL_GENERATOR[l.what])
+      setBusy('Придумываю названия…')
+      const names = await nameBatch(need, live.current.seed)
+      if (ticket !== genTicket.current) return
+      const take = (g: string) => names.get(g)?.shift() ?? ''
+      changeVec((v) => {
+        const pins: HomebrewMapPin[] = res.places.slice(0, Math.max(0, MAX_PINS - v.pins.length)).map((p) => ({
+          id: newPartId(),
+          x: p.x,
+          y: p.y,
+          label: take(placeGenerator(p.kind, p.realm, genre)),
+          icon: PLACE_ICON[p.kind],
+          page_id: null,
+        }))
+        const roads: HomebrewMapLine[] = res.roads
+          .slice(0, Math.max(0, MAX_LINES - v.lines.length))
+          .map((points) => ({ id: newPartId(), kind: 'road', width: 1, points }))
+        const labels: HomebrewMapLabel[] = res.labels.slice(0, Math.max(0, MAX_LABELS - v.labels.length)).map((l) => {
+          const text = take(LABEL_GENERATOR[l.what]) || '—'
+          // длинное название мельче, и вся подпись остаётся на карте
+          const size = Math.round(Math.max(0.4, Math.min(l.size, (0.34 * W) / (text.length * 26))) * 100) / 100
+          const half = (text.length * 26 * size) / 2 / W
+          return { id: newPartId(), x: round4(Math.min(1 - half, Math.max(half, l.x))), y: l.y, text, style: LABEL_STYLE[l.what], size, angle: l.angle }
+        })
+        return { ...v, pins: [...v.pins, ...pins], lines: [...v.lines, ...roads], labels: [...v.labels, ...labels] }
+      })
+      setSaveError(null)
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Не удалось заселить мир')
+    } finally {
+      if (ticket === genTicket.current) setBusy(null)
+    }
+  }
+
+  /** «Предложить название» для выбранной метки или подписи */
+  const [naming, setNaming] = useState(false)
+  const suggest = async (gen: string, exclude: string, apply: (t: string) => void) => {
+    setNaming(true)
+    try {
+      apply(await suggestName(gen, [exclude]))
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Не удалось придумать название')
+    } finally {
+      setNaming(false)
+    }
+  }
+
   const { doSave, download } = useMapSave({
     W,
     H,
@@ -654,6 +740,9 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     clearSketch: () => changeVec((v) => ({ ...v, sketch: [] })),
     measure,
     clearMeasure: () => setMeasure({ pts: [], closed: false }),
+    naming,
+    suggestPin: () => selPin && void suggest(pinGenerator(selPin.icon, world.data.genre), selPin.label, (t) => patchPin({ label: t })),
+    suggestLabel: () => selLabel && void suggest(labelGenerator(selLabel.style), selLabel.text, (t) => patchLabel({ text: t })),
   })
 
   const saveLabel =
@@ -771,6 +860,27 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
                 setAlign({ step: 0, pts: [] })
               }}
               onClose={() => setUnderlayMenu(false)}
+            />
+          )}
+        </div>
+        <div className="wm-menu">
+          <button
+            type="button"
+            className="wm-btn"
+            onClick={() => setSettleMenu((v) => !v)}
+            disabled={!ready || blank}
+            aria-expanded={settleMenu}
+            title={blank ? 'Сначала нарисуйте или создайте сушу' : 'Города, дороги и названия земель — сами'}
+          >
+            <Castle aria-hidden="true" /> Заселить
+          </button>
+          {settleMenu && (
+            <SettleMenu
+              onSettle={(c) => {
+                setSettleMenu(false)
+                void settleWorld(c)
+              }}
+              onClose={() => setSettleMenu(false)}
             />
           )}
         </div>

@@ -430,3 +430,8 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wm-ink { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
 .wm-measure { font-size: 0.88rem; }
 .wm-measure b { color: var(--gold-4); }
+/* меню «Заселить» */
+.wm-settle-row { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; cursor: pointer; }
+.wm-settle-row input { margin-top: 3px; }
+.wm-settle-row span { display: flex; flex-direction: column; gap: 2px; }
+.wm-settle-row small { color: rgb(var(--parchment-rgb) / 0.6); font-size: 0.76rem; }

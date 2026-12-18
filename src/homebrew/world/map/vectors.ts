@@ -134,6 +134,110 @@ function drawLine(ctx: CanvasRenderingContext2D, line: HomebrewMapLine, style: M
   ctx.setLineDash([])
 }
 
+// ---------- мосты ----------
+
+interface Bridge {
+  x: number
+  y: number
+  /** направление дороги (единичный вектор) */
+  dx: number
+  dy: number
+  /** ширина реки в этом месте, px */
+  span: number
+}
+
+const bridgeCache = new WeakMap<HomebrewMapLine[], { W: number; H: number; list: Bridge[] }>()
+
+/** Где дорога пересекает реку — там мост (считается один раз на набор линий) */
+export function findBridges(lines: HomebrewMapLine[], W: number, H: number): Bridge[] {
+  const hit = bridgeCache.get(lines)
+  if (hit && hit.W === W && hit.H === H) return hit.list
+  const prep = (l: HomebrewMapLine) => {
+    const pts = smooth(toPx(l.points, W, H))
+    let x0 = Infinity
+    let y0 = Infinity
+    let x1 = -Infinity
+    let y1 = -Infinity
+    for (const [x, y] of pts) {
+      x0 = Math.min(x0, x)
+      y0 = Math.min(y0, y)
+      x1 = Math.max(x1, x)
+      y1 = Math.max(y1, y)
+    }
+    return { l, pts, x0, y0, x1, y1 }
+  }
+  const roads = lines.filter((l) => l.kind === 'road').map(prep)
+  const rivers = lines.filter((l) => l.kind === 'river').map(prep)
+  const list: Bridge[] = []
+  for (const rd of roads) {
+    for (const rv of rivers) {
+      if (rd.x1 < rv.x0 || rv.x1 < rd.x0 || rd.y1 < rv.y0 || rv.y1 < rd.y0) continue
+      // ширина реки растёт к устью, как при рисовании
+      let len = 0
+      const acc = [0]
+      for (let i = 1; i < rv.pts.length; i++) acc.push((len += Math.hypot(rv.pts[i][0] - rv.pts[i - 1][0], rv.pts[i][1] - rv.pts[i - 1][1])))
+      for (let a = 1; a < rd.pts.length; a++) {
+        const [px, py] = rd.pts[a - 1]
+        const [qx, qy] = rd.pts[a]
+        for (let b = 1; b < rv.pts.length; b++) {
+          const [ux, uy] = rv.pts[b - 1]
+          const [vx, vy] = rv.pts[b]
+          const rx = qx - px
+          const ry = qy - py
+          const sx = vx - ux
+          const sy = vy - uy
+          const den = rx * sy - ry * sx
+          if (Math.abs(den) < 1e-9) continue
+          const t = ((ux - px) * sy - (uy - py) * sx) / den
+          const u = ((ux - px) * ry - (uy - py) * rx) / den
+          if (t < 0 || t > 1 || u < 0 || u > 1) continue
+          const rl = Math.hypot(rx, ry) || 1
+          const k = len ? (acc[b - 1] + u * (acc[b] - acc[b - 1])) / len : 1
+          const span = rv.l.width * (0.6 + 2.6 * Math.pow(k, 0.8))
+          const bx = px + t * rx
+          const by = py + t * ry
+          // соседние мосты одной реки и дороги — один мост
+          if (list.some((o) => Math.hypot(o.x - bx, o.y - by) < 6)) continue
+          list.push({ x: bx, y: by, dx: rx / rl, dy: ry / rl, span })
+        }
+      }
+    }
+  }
+  bridgeCache.set(lines, { W, H, list })
+  return list
+}
+
+function drawBridges(ctx: CanvasRenderingContext2D, lines: HomebrewMapLine[], style: MapStyle, W: number, H: number) {
+  const parch = style === 'parchment'
+  ctx.save()
+  ctx.setLineDash([])
+  ctx.lineCap = 'butt'
+  for (const b of findBridges(lines, W, H)) {
+    const half = b.span / 2 + 3
+    const nx = -b.dy
+    const ny = b.dx
+    const wdt = 2.6
+    // настил поперёк реки и два перила вдоль дороги
+    ctx.beginPath()
+    ctx.moveTo(b.x - b.dx * half + nx * wdt, b.y - b.dy * half + ny * wdt)
+    ctx.lineTo(b.x + b.dx * half + nx * wdt, b.y + b.dy * half + ny * wdt)
+    ctx.lineTo(b.x + b.dx * half - nx * wdt, b.y + b.dy * half - ny * wdt)
+    ctx.lineTo(b.x - b.dx * half - nx * wdt, b.y - b.dy * half - ny * wdt)
+    ctx.closePath()
+    ctx.fillStyle = parch ? '#e7d7b0' : '#c9a777'
+    ctx.fill()
+    ctx.lineWidth = 1.2
+    ctx.strokeStyle = parch ? INK : '#4a3220'
+    for (const sgn of [1, -1]) {
+      ctx.beginPath()
+      ctx.moveTo(b.x - b.dx * half + nx * wdt * sgn, b.y - b.dy * half + ny * wdt * sgn)
+      ctx.lineTo(b.x + b.dx * half + nx * wdt * sgn, b.y + b.dy * half + ny * wdt * sgn)
+      ctx.stroke()
+    }
+  }
+  ctx.restore()
+}
+
 export const LABEL_LOOK: Record<
   MapLabelStyle,
   {
@@ -389,6 +493,7 @@ export function drawVectors(ctx: CanvasRenderingContext2D, map: Pick<HomebrewWor
   const order = { canyon: -1, border: 0, road: 1, river: 2 }
   for (const line of [...map.lines].sort((a, b) => order[a.kind] - order[b.kind]))
     drawLine(ctx, line, o.style, W, H, sel?.kind === 'line' && sel.id === line.id)
+  drawBridges(ctx, map.lines, o.style, W, H)
   if (o.draft && o.draft.points.length > 1) {
     drawLine(
       ctx,
