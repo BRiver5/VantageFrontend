@@ -1,6 +1,7 @@
 /** Панель «Путешествие»: способ и темп, итог по правилам 5e, ночлеги по дням, сохранённые маршруты. */
 import type { HomebrewMapRoute, TravelMode, TravelPace } from '../../../api'
 import { fmtKm } from './relief'
+import { GenInput } from '../../../tools/generators/genField'
 import { DIFFICULT, MODES, PACES, TERRAIN_LABEL, fmtDuration, plural, speedOf, type Plan, type Terrain } from './travel'
 
 export function TravelPanel({
@@ -149,7 +150,7 @@ export function TravelPanel({
         </>
       ) : null}
       <div className="wm-travel-save">
-        <input value={name} placeholder="Название маршрута" maxLength={120} onChange={(e) => onName(e.target.value)} />
+        <GenInput gen="geography-road" hint="Название маршрута" what="название маршрута" value={name} maxLength={120} aria-label="Название маршрута" onValue={onName} />
         <button type="button" className="wm-btn" onClick={onSave} disabled={stops < 2} title="Маршрут сохранится с картой; его видите только вы">
           Сохранить
         </button>

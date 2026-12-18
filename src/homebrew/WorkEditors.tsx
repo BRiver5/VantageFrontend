@@ -9,6 +9,8 @@ import { listHomebrew, type HomebrewBookData, type HomebrewChapter } from '../ap
 import { Editor } from '../rooms/kb/Editor'
 import { Area, ImagePicker, Text, type Setter } from './fields'
 import { newPartId } from './model'
+import { GenInput } from '../tools/generators/genField'
+import { slotOf } from '../tools/generators/genNames'
 
 interface Part {
   id: string
@@ -165,7 +167,17 @@ export function BookEditor({ d, set }: { d: HomebrewBookData; set: Setter<Homebr
         {ch ? (
           <div className="hb-work-page" key={ch.id}>
             <div className="hb-work-page-head">
-              <input className="hb-work-page-title" value={ch.title} maxLength={200} placeholder="Название главы" aria-label="Название главы" onChange={(e) => patch(ch.id, { title: e.target.value })} />
+              <GenInput
+                gen="misc-book"
+                sample={slotOf(ch.id)}
+                hint="Название главы"
+                what="название главы"
+                className="hb-work-page-title"
+                value={ch.title}
+                maxLength={200}
+                aria-label="Название главы"
+                onValue={(title) => patch(ch.id, { title })}
+              />
               <ImagePicker value={ch.image} onChange={(image) => patch(ch.id, { image })} query={ch.title} shape="art" label="Арт главы" />
             </div>
             <Editor value={ch.body} onChange={(body) => patch(ch.id, { body })} titles={titles} pages={pages} />

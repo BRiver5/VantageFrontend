@@ -8,6 +8,7 @@ import { useRoom } from '../../RoomProvider'
 import { addCreatures } from '../../roomsApi'
 import { errText, SIZE_RU } from '../parts'
 import { Img } from '../../../media'
+import { GenInput } from '../../../tools/generators/genField'
 import { SIZES, STAT_KEYS, newId, traitsOf } from './common'
 
 /** Своё существо: статблок формой, без бестиария */
@@ -112,7 +113,7 @@ export function HomebrewCreature({ count, onDone }: { count: number; onDone: () 
           }}
         />
         <div className="sc-hb-name">
-          <input className="bt-in" value={name} maxLength={80} placeholder="Имя: Болотная карга" onChange={(e) => setName(e.target.value)} autoFocus />
+          <GenInput gen="creatures-monster-epithet" hint="Имя: Болотная карга" what="имя" className="bt-in" value={name} maxLength={80} aria-label="Имя" onValue={setName} autoFocus />
           <div className="sc-hb-row">
             <input className="bt-in" value={type} maxLength={40} placeholder="вид: фея, нежить…" onChange={(e) => setType(e.target.value)} />
             <select className="bt-in" value={size} aria-label="Размер" onChange={(e) => setSize(e.target.value as (typeof SIZES)[number])}>

@@ -60,6 +60,7 @@ import { HomebrewBody } from './views'
 import { Sigil } from '../ui/Ornate'
 import { TIME } from '../lib/time'
 import { useAsync } from '../hooks/useAsync'
+import { GenInput } from '../tools/generators/genField'
 
 type AnyData = HomebrewDataByKind[HomebrewKind]
 type Status = 'idle' | 'needs-name' | 'needs-class' | 'pending' | 'saving' | 'saved' | 'error'
@@ -77,6 +78,33 @@ const NAME_HINT: Record<HomebrewKind, string> = {
   book: 'Тени Невервинтера',
   setting: 'Осколки Аэрона',
   quest: 'Пропавшая дочь мельника',
+}
+
+/** Генератор названия по виду записи; у подкласса — по классу. Без генератора — подсказка NAME_HINT */
+const NAME_GEN: Partial<Record<HomebrewKind, string>> = {
+  creature: 'creatures-monster-epithet',
+  spell: 'magic-spell',
+  item: 'items-artifact',
+  book: 'misc-book',
+  setting: 'geography-world',
+  quest: 'misc-book',
+}
+const SUBCLASS_GEN: Record<string, string> = {
+  друид: 'groups-druid-circle',
+  волшебник: 'magic-school',
+  жрец: 'religion-god-domain',
+  паладин: 'religion-vow',
+  воин: 'groups-knightly-order',
+  бард: 'groups-bardic-college',
+  монах: 'religion-monastic-order',
+  плут: 'groups-thieves-guild',
+  следопыт: 'groups-monster-hunters',
+  изобретатель: 'magic-discipline',
+}
+function nameGen(kind: HomebrewKind, data: AnyData): string | undefined {
+  if (kind !== 'subclass') return NAME_GEN[kind]
+  const cls = (data as HomebrewSubclassData).parent_class_name?.trim().toLowerCase() ?? ''
+  return Object.entries(SUBCLASS_GEN).find(([k]) => cls.startsWith(k))?.[1]
 }
 
 /** Данные новой записи: название из ?name=, у книги — мир из ?setting= (кнопка в итоге мастера мира) */
@@ -307,14 +335,15 @@ export default function HomebrewEditPage() {
                 <span className="hb-edit-kind">
                   {Icon && <Sigil icon={Icon} size={26} />} {KIND_LABEL[kind].one}
                 </span>
-                <input
+                <GenInput
+                  gen={nameGen(kind, data)}
+                  hint={NAME_HINT[kind]}
                   className="hb-edit-name"
                   value={data.name}
                   maxLength={120}
                   autoFocus={!data.name}
-                  placeholder={NAME_HINT[kind]}
                   aria-label="Название"
-                  onChange={(e) => set({ name: e.target.value })}
+                  onValue={(name) => set({ name })}
                 />
                 {status === 'needs-name' && <small className="hb-edit-need">Дайте название — и запись сохранится сама</small>}
                 {status === 'needs-class' && <small className="hb-edit-need">Выберите класс подкласса — без него сохранить нельзя</small>}

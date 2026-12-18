@@ -8,7 +8,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Dices, Loader2, MapPin, Paintbrush, Trash2, Upload, Wand2, X } from 'lucide-react'
 import type { HomebrewMapPin, MapPinIcon } from '../../../api'
-import { generateNames } from '../../../api/namegen'
+import { GenInput } from '../../../tools/generators/genField'
+import { slotOf } from '../../../tools/generators/genNames'
 import { ImagePicker } from '../../fields'
 import { PRESET_LABEL, type Preset } from './masks'
 import { genrePreset, genreStyle, mapPreview, previewSeeds } from './preview'
@@ -362,20 +363,6 @@ function PlacesStep({
   onPatch: (id: string, p: Partial<HomebrewMapPin>, key?: string) => void
   onRemove: (id: string) => void
 }) {
-  const [busy, setBusy] = useState<string | null>(null)
-  const suggest = async (pin: HomebrewMapPin) => {
-    const gen = PIN_NAMEGEN[pin.icon]
-    if (!gen) return
-    setBusy(pin.id)
-    try {
-      const r = await generateNames(gen, { count: 1, gender: 'any', family: false })
-      if (r.items[0]) onPatch(pin.id, { label: r.items[0].text })
-    } catch {
-      /* без подсказки — название можно ввести самому */
-    } finally {
-      setBusy(null)
-    }
-  }
   return (
     <>
       <h2>Главные места</h2>
@@ -397,25 +384,15 @@ function PlacesStep({
                 </option>
               ))}
             </select>
-            <input
+            <GenInput
+              gen={PIN_NAMEGEN[pin.icon]}
+              sample={slotOf(pin.id)}
+              hint="Название"
               value={pin.label}
               maxLength={200}
-              placeholder="Название"
               aria-label="Название места"
-              onChange={(e) => onPatch(pin.id, { label: e.target.value }, `wiz-label-${pin.id}`)}
+              onValue={(label) => onPatch(pin.id, { label }, `wiz-label-${pin.id}`)}
             />
-            {PIN_NAMEGEN[pin.icon] && (
-              <button
-                type="button"
-                className="wm-icon"
-                onClick={() => void suggest(pin)}
-                disabled={busy === pin.id}
-                title="Предложить название"
-                aria-label="Предложить название"
-              >
-                {busy === pin.id ? <Loader2 className="spin" aria-hidden="true" /> : <Dices aria-hidden="true" />}
-              </button>
-            )}
             <button type="button" className="wm-icon" onClick={() => onRemove(pin.id)} title="Убрать место" aria-label="Убрать место">
               <Trash2 aria-hidden="true" />
             </button>

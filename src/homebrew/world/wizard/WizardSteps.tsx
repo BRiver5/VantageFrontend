@@ -8,7 +8,8 @@ import { StepHeader } from '../../../create/steps/ui'
 import { Img } from '../../../media'
 import { plural } from '../../../lib/plural'
 import { ImagePicker, type Setter } from '../../fields'
-import { CATEGORIES, categoryOf, worldMap, yearLabel } from '../worldModel'
+import { GenInput } from '../../../tools/generators/genField'
+import { CATEGORIES, WORLD_NAMEGEN, categoryOf, worldMap, yearLabel } from '../worldModel'
 import { WorldStarts } from '../WorldStarts'
 import { ABOUT_PROMPTS, GENRE, GENRES, PURPOSES, genreLabel, hubOrder, type HubPath } from './wizardModel'
 
@@ -24,7 +25,7 @@ export function NameStep({ d, set, nameHint, onNext }: StepProps & { nameHint: s
     setBusy(true)
     setFailed(false)
     try {
-      const r = await generateNames('geography-world', { count: 8, gender: 'any', family: false, exclude: ideas })
+      const r = await generateNames(WORLD_NAMEGEN, { count: 8, gender: 'any', family: false, exclude: ideas })
       setIdeas(r.items.map((x) => x.text))
     } catch {
       setFailed(true)
@@ -35,14 +36,16 @@ export function NameStep({ d, set, nameHint, onNext }: StepProps & { nameHint: s
   return (
     <div className="ww-step">
       <StepHeader kicker="Шаг первый" title="Как называется ваш мир?" lead="Название можно поменять когда угодно. Как только оно есть, мир сохраняется сам." />
-      <input
+      <GenInput
+        gen={WORLD_NAMEGEN}
+        hint={nameHint}
+        what="название мира"
         className="ww-name"
         value={d.name}
         maxLength={120}
         autoFocus
-        placeholder={nameHint}
         aria-label="Название мира"
-        onChange={(e) => set({ name: e.target.value })}
+        onValue={(name) => set({ name })}
         onKeyDown={(e) => e.key === 'Enter' && d.name.trim() && onNext()}
       />
       <div className="ww-ideas">

@@ -14,7 +14,9 @@ import { plural } from '../../lib/plural'
 import { Editor } from '../../rooms/kb/Editor'
 import { ImagePicker, type Setter } from '../fields'
 import { newPartId } from '../model'
-import { CATEGORIES, CATEGORY, breadcrumbs, categoryOf, categoryTree, emptyMap, worldMap, yearLabel } from './worldModel'
+import { GenInput } from '../../tools/generators/genField'
+import { slotOf } from '../../tools/generators/genNames'
+import { CATEGORIES, CATEGORY, CATEGORY_NAMEGEN, WORLD_NAMEGEN, breadcrumbs, categoryOf, categoryTree, emptyMap, worldMap, yearLabel } from './worldModel'
 import { WorldStarts } from './WorldStarts'
 import { TimelineScale } from './TimelineScale'
 import { EraRows } from './EraRows'
@@ -72,7 +74,17 @@ export function WorldEditor({
   return (
     <div className="wd">
       <aside className="wd-side">
-        <input className="wd-name" value={d.name} maxLength={120} autoFocus={!d.name} placeholder={nameHint} aria-label="Название мира" onChange={(e) => set({ name: e.target.value })} />
+        <GenInput
+          gen={WORLD_NAMEGEN}
+          hint={nameHint}
+          what="название мира"
+          className="wd-name"
+          value={d.name}
+          maxLength={120}
+          autoFocus={!d.name}
+          aria-label="Название мира"
+          onValue={(name) => set({ name })}
+        />
         {needsName && <small className="hb-edit-need">Дайте миру название — и он сохранится сам</small>}
         {onWizard && (
           <button type="button" className={`wd-wizard${wizardOpen ? ' is-open' : ''}`} onClick={onWizard}>
@@ -354,7 +366,17 @@ function Article({
           </span>
         ))}
       </p>
-      <input className="wd-title" value={page.title} maxLength={200} autoFocus={!page.title} placeholder={cat.hint || 'Название статьи'} aria-label="Название статьи" onChange={(e) => onPatch({ title: e.target.value })} />
+      <GenInput
+        gen={CATEGORY_NAMEGEN[categoryOf(page)]}
+        sample={slotOf(page.id)}
+        hint={cat.hint || 'Название статьи'}
+        className="wd-title"
+        value={page.title}
+        maxLength={200}
+        autoFocus={!page.title}
+        aria-label="Название статьи"
+        onValue={(title) => onPatch({ title })}
+      />
 
       <div className="wd-article-grid">
         <div className="wd-article-text">
