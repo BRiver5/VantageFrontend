@@ -3,6 +3,7 @@ import { useCallback, type Dispatch, type RefObject, type SetStateAction } from 
 
 import { getHomebrew, updateHomebrew, uploadMedia, type HomebrewOf, type HomebrewWikiPage, type HomebrewWorldMap } from '../../../api'
 import { MaskSet } from './masks'
+import { deriveHeights, HEIGHT_MAX, HEIGHT_MIN, heightsBlob, inputFromBiomes } from './height'
 import { TerrainGL } from './terrainGL'
 import { drawVectors } from './vectors'
 import { canvas2d, canvasBlob } from '../../../lib/canvas'
@@ -62,14 +63,22 @@ export function useMapSave({
     setSaveError(null)
     try {
       flush()
-      const [a, b, img] = await Promise.all([m.toBlob(0), m.toBlob(1), exportImage()])
-      const [ua, ub, ui] = await Promise.all([
+      const l = live.current
+      // высоты по суше и горам такими, как их нарисовал шейдер: берег высот совпадает с картинкой
+      const z = deriveHeights(inputFromBiomes(terrain.current.classify(l.seed, l.roughness)), l.seed)
+      const [a, b, img, hm] = await Promise.all([m.toBlob(0), m.toBlob(1), exportImage(), heightsBlob(z, m.w, m.h)])
+      const [ua, ub, ui, uh] = await Promise.all([
         uploadMedia(new File([a], 'world-mask-a.png', { type: 'image/png' })),
         uploadMedia(new File([b], 'world-mask-b.png', { type: 'image/png' })),
         uploadMedia(new File([img], 'world-map.webp', { type: 'image/webp' })),
+        uploadMedia(new File([hm], 'world-height.png', { type: 'image/png' })),
       ])
-      const l = live.current
+      // берём свежие данные мира: статьи могли поменяться в соседней вкладке
+      const fresh = await getHomebrew(world.id)
+      if (fresh.kind !== 'setting') throw new Error('Запись больше не мир')
       const map: HomebrewWorldMap = {
+        // уровень моря, масштаб и прочие настройки карты, которых нет в редакторе, — как были
+        ...fresh.data.map,
         width: W,
         height: H,
         layers: [ua.url, ub.url],
@@ -80,10 +89,11 @@ export function useMapSave({
         pins: l.vec.pins,
         labels: l.vec.labels.filter((x) => x.text.trim()),
         lines: l.vec.lines,
+        version: 2,
+        heightmap: uh.url,
+        height_min: HEIGHT_MIN,
+        height_max: HEIGHT_MAX,
       }
-      // берём свежие данные мира: статьи могли поменяться в соседней вкладке
-      const fresh = await getHomebrew(world.id)
-      if (fresh.kind !== 'setting') throw new Error('Запись больше не мир')
       const have = new Set(fresh.data.pages.map((p) => p.id))
       const pagesNext = [...fresh.data.pages, ...newPages.filter((p) => !have.has(p.id))]
       await updateHomebrew(world.id, {
