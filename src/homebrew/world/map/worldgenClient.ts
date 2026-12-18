@@ -1,7 +1,7 @@
 /** Генератор мира из главного потока: задания в воркер, ответы — обещаниями; без воркеров считает на месте */
 import { generateWorld, reclimate, rerivers, type Preset, type World } from './worldgen'
 import type { ClimateOpts } from './climate'
-import type { River } from './hydrology'
+import { traceRiver, type River } from './hydrology'
 import type { GenMsg } from './worldgen.worker'
 
 type Pending = { resolve: (v: never) => void; reject: (e: Error) => void }
@@ -56,6 +56,13 @@ export class WorldGenClient {
 
   rivers(heights: Float32Array, w: number, h: number, climate: ClimateOpts): Promise<River[]> {
     return this.run<{ rivers: River[] }>({ t: 'rivers', w, h, heights, climate }, () => ({ rivers: rerivers(heights, w, h, climate) })).then((r) => r.rivers)
+  }
+
+  /** Река от истока (клетка высот x, y): точки в долях карты или причина, почему не вышло */
+  async trace(heights: Float32Array, w: number, h: number, x: number, y: number): Promise<[number, number][]> {
+    const r = await this.run<{ points?: [number, number][]; error?: string }>({ t: 'trace', w, h, heights, x, y }, () => traceRiver(heights, w, h, x, y))
+    if (!r.points) throw new Error(r.error ?? 'Реки не вышло')
+    return r.points
   }
 
   dispose() {

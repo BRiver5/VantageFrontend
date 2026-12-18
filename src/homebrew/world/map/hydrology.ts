@@ -76,16 +76,12 @@ const NB = [
   [1, 1],
 ] as const
 
-export function hydrology(
-  z: Float32Array,
-  w: number,
-  h: number,
-  opts: { rain?: Float32Array; minArea?: number; lakeDepth?: number; maxRivers?: number } = {},
-): Hydro {
+/**
+ * Заливка впадин от моря вверх (priority-flood): уровень воды filled, куда течёт каждая клетка (recv,
+ * −1 — море или край) и порядок заливки (order[0…on) — от устьев к верховьям).
+ */
+export function flood(z: Float32Array, w: number, h: number) {
   const n = w * h
-  const minArea = opts.minArea ?? 0.0028
-  const lakeDepth = opts.lakeDepth ?? 12
-  const maxRivers = opts.maxRivers ?? 90
   const filled = new Float32Array(z)
   const recv = new Int32Array(n).fill(-1)
   const closed = new Uint8Array(n)
@@ -131,6 +127,21 @@ export function hydrology(
       heap.push(filled[j], j)
     }
   }
+
+  return { filled, recv, order, on }
+}
+
+export function hydrology(
+  z: Float32Array,
+  w: number,
+  h: number,
+  opts: { rain?: Float32Array; minArea?: number; lakeDepth?: number; maxRivers?: number } = {},
+): Hydro {
+  const n = w * h
+  const minArea = opts.minArea ?? 0.0028
+  const lakeDepth = opts.lakeDepth ?? 12
+  const maxRivers = opts.maxRivers ?? 90
+  const { filled, recv, order, on } = flood(z, w, h)
 
   // озёра: глубокие залитые впадины, мелкие лужи не в счёт
   const depth = new Float32Array(n)
@@ -254,4 +265,32 @@ export function simplify(pts: [number, number][], tol: number): [number, number]
     }
   }
   return pts.filter((_, i) => keep[i])
+}
+
+/**
+ * Река от истока: вода идёт вниз по залитому рельефу, пока не дойдёт до моря, озера или края карты.
+ * x, y — клетка высот. null и причина, если реки не выйдет.
+ */
+export function traceRiver(z: Float32Array, w: number, h: number, x: number, y: number, lakeDepth = 12): { points: [number, number][] } | { error: string } {
+  const cx = Math.min(w - 1, Math.max(0, Math.floor(x)))
+  const cy = Math.min(h - 1, Math.max(0, Math.floor(y)))
+  let c = cy * w + cx
+  if (z[c] <= 0) return { error: 'Исток должен быть на суше' }
+  const { filled, recv } = flood(z, w, h)
+  const cells = [c]
+  // исток в озере — сначала выходим из него, дальше река
+  for (let guard = 0; guard < w * h; guard++) {
+    const r = recv[c]
+    if (r < 0) break
+    cells.push(r)
+    if (z[r] <= 0) break
+    if (filled[r] - z[r] > lakeDepth && filled[c] - z[c] <= lakeDepth) break
+    c = r
+  }
+  if (cells.length < 4) return { error: 'Воде здесь некуда течь — попробуйте выше по склону' }
+  const pts = simplify(
+    cells.map((i): [number, number] => [(i % w) + 0.5, Math.floor(i / w) + 0.5]),
+    0.7,
+  )
+  return { points: pts.map(([px, py]) => [Math.round((px / w) * 10000) / 10000, Math.round((py / h) * 10000) / 10000]) }
 }

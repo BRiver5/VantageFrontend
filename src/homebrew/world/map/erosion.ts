@@ -5,10 +5,11 @@
  */
 import { rng } from './noise'
 
-export function erode(z: Float32Array, w: number, h: number, seed: number, amount = 1) {
+/** scaleW — ширина всей карты, если размывается её кусок (кисть): перепады считаются по ней */
+export function erode(z: Float32Array, w: number, h: number, seed: number, amount = 1, scaleW = w) {
   const n = w * h
   // в «клетках»: перепад на клетку как у карты 512 пикселей — поведение капли не зависит от размера
-  const k = w / 512 / 1000
+  const k = scaleW / 512 / 1000
   const H = new Float32Array(n)
   const wasLand = new Uint8Array(n)
   let land = 0
@@ -22,7 +23,7 @@ export function erode(z: Float32Array, w: number, h: number, seed: number, amoun
   if (!land) return
   const r = rng(seed * 13 + 5)
   const drops = Math.floor(land * 0.35 * amount)
-  const life = Math.round(24 + 30 * (w / 512))
+  const life = Math.round(24 + 30 * (scaleW / 512))
   const inertia = 0.06
   const capacity = 4
   const minSlope = 0.01

@@ -1,11 +1,14 @@
 /** Редактор карты мира: нижняя панель настроек. */
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
-import { Eraser, Shuffle, Type, MapPin, FilePlus2 } from 'lucide-react'
+import { Eraser, Shuffle, Type, MapPin, FilePlus2, Trash2, Eye, EyeOff } from 'lucide-react'
 
 import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewWikiPage, MapLabelStyle, MapPinIcon } from '../../../api'
 import { CATEGORIES, categoryOf } from '../worldModel'
 import { LINE_LOOK } from './vectors'
-import { TOOL, isLine, type BrushSet, type BrushTool, type LineTool, type Tool, type ToolInfo } from './painterTools'
+import { TOOL, isLine, type BrushSet, type BrushTool, type LineTool, type SketchColor, type Tool, type ToolInfo } from './painterTools'
+import { SCULPT_MODES, type SculptMode } from './sculpt'
+import { SKETCH_INK, measureText, pathLength, type Measure } from './overlays'
+import { fmtKm } from './relief'
 import { DeleteBtn, DockTitle, IconRow, Slider, StyleSelect } from './DockParts'
 
 /** Нижняя панель: настройки выбранной метки, подписи или линии, иначе — текущего инструмента. */
@@ -38,6 +41,19 @@ export function mapDock({
   patchLine,
   createArticle,
   deleteSelected,
+  kmPerPx,
+  W,
+  H,
+  sculptMode,
+  setSculptMode,
+  sketchColor,
+  setSketchColor,
+  showSketch,
+  setShowSketch,
+  sketchCount,
+  clearSketch,
+  measure,
+  clearMeasure,
 }: {
   selPin: HomebrewMapPin | undefined
   selLabel: HomebrewMapLabel | undefined
@@ -67,7 +83,23 @@ export function mapDock({
   patchLine: (p: Partial<HomebrewMapLine>, key?: string) => unknown
   createArticle: () => void
   deleteSelected: () => void
+  /** масштаб карты: км на пиксель (null — не задан) */
+  kmPerPx: number | null
+  W: number
+  H: number
+  sculptMode: SculptMode
+  setSculptMode: (m: SculptMode) => void
+  sketchColor: SketchColor
+  setSketchColor: (c: SketchColor) => void
+  showSketch: boolean
+  setShowSketch: (v: boolean) => void
+  sketchCount: number
+  clearSketch: () => void
+  measure: Measure
+  clearMeasure: () => void
 }): ReactNode {
+  /** Размер кисти в пикселях и, если задан масштаб, в км поперёк */
+  const sizeShow = (px: number) => (kmPerPx ? `${px} · ${fmtKm(px * kmPerPx)}` : `${px}`)
   let dock: ReactNode
   if (selPin) {
     dock = (
@@ -146,6 +178,15 @@ export function mapDock({
           show={`${Math.round((selLabel.curve ?? 0) * 100)}`}
           onChange={(v) => patchLabel({ curve: Math.abs(v) < 0.03 ? 0 : v }, `label-curve-${selLabel.id}`)}
         />
+        <Slider
+          label="Разрядка"
+          min={0}
+          max={1}
+          step={0.02}
+          value={selLabel.spacing ?? 0}
+          show={`${Math.round((selLabel.spacing ?? 0) * 100)}`}
+          onChange={(v) => patchLabel({ spacing: v }, `label-spacing-${selLabel.id}`)}
+        />
         <DeleteBtn onClick={deleteSelected} />
       </>
     )
@@ -172,6 +213,11 @@ export function mapDock({
           show={selLine.width.toFixed(1)}
           onChange={(v) => patchLine({ width: v }, `line-w-${selLine.id}`)}
         />
+        {kmPerPx && (
+          <span className="wm-hint" title="Длина линии по карте">
+            {fmtKm(pathLength(selLine.points.map(([x, y]): [number, number] => [x * W, y * H])) * kmPerPx)}
+          </span>
+        )}
         {selLine.kind === 'river' && (
           <button
             type="button"
@@ -195,7 +241,24 @@ export function mapDock({
     dock = (
       <>
         <DockTitle icon={info.icon} title={info.label} />
-        <Slider label="Размер" min={8} max={400} step={1} value={b.size} show={`${b.size}`} onChange={(v) => setB({ size: v })} />
+        {brushTool === 'relief' && (
+          <div className="wm-modes" role="radiogroup" aria-label="Что делает кисть">
+            {SCULPT_MODES.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                role="radio"
+                aria-checked={sculptMode === m.id}
+                className={sculptMode === m.id ? 'is-on' : ''}
+                title={m.hint}
+                onClick={() => setSculptMode(m.id)}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <Slider label="Размер" min={8} max={400} step={1} value={b.size} show={sizeShow(b.size)} onChange={(v) => setB({ size: v })} />
         <Slider
           label="Нажим"
           min={0.05}
@@ -205,11 +268,17 @@ export function mapDock({
           show={`${Math.round(b.strength * 100)}%`}
           onChange={(v) => setB({ strength: v })}
         />
-        {brushTool !== 'smooth' && (
+        {brushTool !== 'smooth' && brushTool !== 'relief' && (
           <Slider label="Рваный край" min={0} max={1} step={0.01} value={b.noise} show={`${Math.round(b.noise * 100)}%`} onChange={(v) => setB({ noise: v })} />
         )}
-        {brushTool !== 'land' && brushTool !== 'sea' && brushTool !== 'smooth' && (
-          <button type="button" className={`wm-btn${erase ? ' is-on' : ''}`} aria-pressed={erase} onClick={() => setErase((v) => !v)} title="Кисть стирает (E). Правая кнопка мыши тоже стирает">
+        {brushTool !== 'land' && brushTool !== 'sea' && brushTool !== 'smooth' && brushTool !== 'relief' && (
+          <button
+            type="button"
+            className={`wm-btn${erase ? ' is-on' : ''}`}
+            aria-pressed={erase}
+            onClick={() => setErase((v) => !v)}
+            title="Кисть стирает (E). Правая кнопка мыши тоже стирает"
+          >
             <Eraser aria-hidden="true" /> Стирать
           </button>
         )}
@@ -241,7 +310,7 @@ export function mapDock({
             </button>
           </>
         )}
-        <span className="wm-hint">{info.hint} · [ ] — размер</span>
+        <span className="wm-hint">{brushTool === 'relief' ? SCULPT_MODES.find((m) => m.id === sculptMode)!.hint : info.hint} · [ ] — размер</span>
       </>
     )
   } else if (isLine(tool)) {
@@ -257,6 +326,59 @@ export function mapDock({
           show={lineWidth[tool].toFixed(1)}
           onChange={(v) => setLineWidth((w) => ({ ...w, [tool]: v }))}
         />
+        <span className="wm-hint">{info.hint}</span>
+      </>
+    )
+  } else if (tool === 'measure') {
+    const t = measureText(measure, kmPerPx)
+    dock = (
+      <>
+        <DockTitle icon={info.icon} title={info.label} />
+        {measure.pts.length > 1 ? (
+          <>
+            <span className="wm-measure">
+              {measure.closed ? 'Периметр' : 'Путь'}: <b>{t.length}</b>
+              {t.area && (
+                <>
+                  {' · '}Площадь: <b>{t.area}</b>
+                </>
+              )}
+            </span>
+            <button type="button" className="wm-btn" onClick={clearMeasure}>
+              <Eraser aria-hidden="true" /> Заново
+            </button>
+          </>
+        ) : null}
+        {!kmPerPx && <span className="wm-hint">Масштаб не задан — длина в пикселях. Задайте его в меню «Рельеф».</span>}
+        <span className="wm-hint">{info.hint}</span>
+      </>
+    )
+  } else if (tool === 'sketch') {
+    dock = (
+      <>
+        <DockTitle icon={info.icon} title={info.label} />
+        <div className="wm-modes" role="radiogroup" aria-label="Цвет карандаша">
+          {(Object.keys(SKETCH_INK) as SketchColor[]).map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={sketchColor === c}
+              className={sketchColor === c ? 'is-on' : ''}
+              onClick={() => setSketchColor(c)}
+            >
+              <i className="wm-ink" style={{ background: SKETCH_INK[c].color }} aria-hidden="true" /> {SKETCH_INK[c].label}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="wm-btn" aria-pressed={!showSketch} onClick={() => setShowSketch(!showSketch)}>
+          {showSketch ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />} {showSketch ? 'Скрыть' : 'Показать'}
+        </button>
+        {sketchCount > 0 && (
+          <button type="button" className="wm-btn wm-danger" onClick={clearSketch}>
+            <Trash2 aria-hidden="true" /> Стереть весь набросок
+          </button>
+        )}
         <span className="wm-hint">{info.hint}</span>
       </>
     )

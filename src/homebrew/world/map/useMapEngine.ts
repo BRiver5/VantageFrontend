@@ -66,6 +66,8 @@ export function useMapEngine({
     z: null as Float32Array | null,
     base: null as Float32Array | null,
     dbase: null as Float32Array | null,
+    /** идёт мазок кисти рельефа: высоты правятся прямо здесь, пересчёт по маскам ждёт */
+    hold: false,
     waiters: new Map<number, (z: Float32Array) => void>(),
   })
 
@@ -122,6 +124,7 @@ export function useMapEngine({
     (b: Biomes, seed: number) => {
       const j = hjob.current
       window.clearTimeout(j.timer)
+      if (j.hold) return
       j.timer = window.setTimeout(() => runHeights(b, seed), 250)
     },
     [runHeights],
@@ -145,6 +148,16 @@ export function useMapEngine({
     [worker],
   )
 
+  /** Мазок закончен: его высоты — новая основа рельефа (кисти масок дальше прибавляются к ней) */
+  const endSculpt = useCallback(
+    (z: Float32Array | null) => {
+      const j = hjob.current
+      j.hold = false
+      if (z) setBase(z)
+    },
+    [setBase],
+  )
+
   /** Основа рельефа сейчас — чтобы вернуть её отменой */
   const getBase = useCallback(() => ({ base: hjob.current.base, dbase: hjob.current.dbase }), [])
 
@@ -160,6 +173,27 @@ export function useMapEngine({
     return new Promise((resolve) => j.waiters.set(id, resolve))
   }, [runHeights, live])
   const flushRef = useRef<() => void>(() => {})
+
+  /** Начать мазок кисти рельефа: копия нынешних высот (null — их ещё нет); ответы старых расчётов отбрасываются */
+  const beginSculpt = useCallback((): Float32Array | null => {
+    const j = hjob.current
+    if (!j.z) return null
+    window.clearTimeout(j.timer)
+    j.hold = true
+    j.id++
+    return Float32Array.from(j.z)
+  }, [])
+
+  /** Показать высоты мазка сразу, без воркера */
+  const showSculpt = useCallback((z: Float32Array) => {
+    const gl = terrain.current
+    if (!gl) return
+    hjob.current.z = z
+    gl.setHeights(z)
+    const f = frame.current
+    f.terrain = true
+    if (!f.raf) f.raf = requestAnimationFrame(() => flushRef.current())
+  }, [])
 
   /** Перерисовать то, что накопилось: маски → текстуры → картинка → значки */
   const flush = useCallback(() => {
@@ -274,5 +308,5 @@ export function useMapEngine({
     if (ready) schedule({ terrain: true, glyphs: 'all' })
   }, [style, seed, roughness, ready, schedule])
 
-  return { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow }
+  return { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt }
 }

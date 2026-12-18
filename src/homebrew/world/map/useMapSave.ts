@@ -1,7 +1,7 @@
 /** Редактор карты мира: сохранение и скачивание. */
 import { useCallback, type Dispatch, type RefObject, type SetStateAction } from 'react'
 
-import { getHomebrew, updateHomebrew, uploadMedia, type HomebrewOf, type HomebrewWikiPage, type HomebrewWorldMap } from '../../../api'
+import { getHomebrew, updateHomebrew, uploadMedia, type HomebrewMapUnderlay, type HomebrewOf, type HomebrewWikiPage, type HomebrewWorldMap } from '../../../api'
 import { MaskSet } from './masks'
 import { HEIGHT_MAX, HEIGHT_MIN, heightsBlob } from './height'
 import type { ClimateOpts } from './climate'
@@ -46,7 +46,7 @@ export function useMapSave({
   live: RefObject<Live>
   flush: () => void
   /** снеговая линия, шаг горизонталей и масштаб — пишутся в карту */
-  relief: { snowLine: number; contour: number | null; kmPerPx: number | null; climate: ClimateOpts }
+  relief: { snowLine: number; contour: number | null; kmPerPx: number | null; climate: ClimateOpts; underlay: HomebrewMapUnderlay | null }
   /** свежие высоты из движка: основа рельефа плюс правки кистей */
   heightsNow: () => Promise<Float32Array>
 }) {
@@ -106,6 +106,8 @@ export function useMapSave({
         contour_step: relief.contour,
         km_per_px: relief.kmPerPx,
         climate: relief.climate,
+        sketch: l.vec.sketch,
+        underlay: relief.underlay,
       }
       const have = new Set(fresh.data.pages.map((p) => p.id))
       const pagesNext = [...fresh.data.pages, ...newPages.filter((p) => !have.has(p.id))]
@@ -136,6 +138,7 @@ export function useMapSave({
     relief.contour,
     relief.kmPerPx,
     relief.climate,
+    relief.underlay,
     heightsNow,
   ])
 

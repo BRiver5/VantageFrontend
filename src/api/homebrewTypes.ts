@@ -252,6 +252,8 @@ export interface HomebrewMapLabel {
   angle: number
   /** изгиб дугой: 0 — прямо, ±1 — сильно */
   curve?: number
+  /** разрядка букв: 0 — обычно, 1 — очень широко */
+  spacing?: number
 }
 
 export interface HomebrewMapLine {
@@ -271,6 +273,38 @@ export interface HomebrewMapClimate {
   temperature: number
   /** −1…1: суше ↔ влажнее */
   humidity: number
+}
+
+/** Набросок карандашом: виден только в редакторе */
+export interface HomebrewMapSketch {
+  id: string
+  color: 'red' | 'blue' | 'graphite'
+  points: [number, number][]
+}
+
+/** Картинка под картой (обвести карту из книги): видна только в редакторе */
+export interface HomebrewMapUnderlay {
+  url: string
+  /** левый верхний угол картинки — доли карты; scale — ширина картинки в долях ширины карты */
+  x: number
+  y: number
+  scale: number
+  /** поворот вокруг левого верхнего угла, градусы */
+  angle: number
+  opacity: number
+  visible: boolean
+}
+
+export type TravelMode = 'foot' | 'horse' | 'cart' | 'ship'
+export type TravelPace = 'fast' | 'normal' | 'slow'
+
+/** Маршрут путешествия: точки остановок в долях карты; виден только в редакторе */
+export interface HomebrewMapRoute {
+  id: string
+  name: string
+  mode: TravelMode
+  pace: TravelPace
+  stops: [number, number][]
 }
 
 export interface HomebrewWorldMap {
@@ -299,6 +333,9 @@ export interface HomebrewWorldMap {
   contour_step?: number | null
   /** климат генератора: где холодно, теплее/холоднее, суше/влажнее */
   climate?: HomebrewMapClimate | null
+  sketch?: HomebrewMapSketch[]
+  underlay?: HomebrewMapUnderlay | null
+  routes?: HomebrewMapRoute[]
 }
 
 export interface HomebrewSettingData {
