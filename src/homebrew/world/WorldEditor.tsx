@@ -7,7 +7,7 @@
  */
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarRange, Compass, Map as MapIcon, Paintbrush, Plus, Search, Trash2, X } from 'lucide-react'
+import { CalendarRange, Compass, Map as MapIcon, Paintbrush, Plus, Search, Trash2, Wand2, X } from 'lucide-react'
 import type { HomebrewSettingData, HomebrewTimelineEvent, HomebrewWikiPage, WorldCategory } from '../../api'
 import { Img } from '../../media'
 import { plural } from '../../lib/plural'
@@ -15,8 +15,9 @@ import { Editor } from '../../rooms/kb/Editor'
 import { ImagePicker, type Setter } from '../fields'
 import { newPartId } from '../model'
 import { CATEGORIES, CATEGORY, breadcrumbs, categoryOf, categoryTree, emptyMap, worldMap, yearLabel } from './worldModel'
+import { WorldStarts } from './WorldStarts'
 
-type View = { at: 'overview' } | { at: 'map' } | { at: 'timeline' } | { at: 'page'; id: string }
+export type View = { at: 'overview' } | { at: 'map' } | { at: 'timeline' } | { at: 'page'; id: string }
 
 export function WorldEditor({
   d,
@@ -24,6 +25,9 @@ export function WorldEditor({
   worldId,
   nameHint,
   needsName,
+  initialView,
+  onWizard,
+  wizardOpen = false,
 }: {
   d: HomebrewSettingData
   set: Setter<HomebrewSettingData>
@@ -31,9 +35,15 @@ export function WorldEditor({
   worldId: string | null
   nameHint: string
   needsName: boolean
+  /** куда открыть редактор: мастер уводит сюда с развилки (хронология, новая статья) */
+  initialView?: View
+  /** вернуться в мастер настройки мира */
+  onWizard?: () => void
+  /** мастер не закончен — кнопка возврата заметнее */
+  wizardOpen?: boolean
 }) {
   const pages = useMemo(() => d.pages ?? [], [d.pages])
-  const [view, setView] = useState<View>({ at: 'overview' })
+  const [view, setView] = useState<View>(initialView ?? { at: 'overview' })
   const [q, setQ] = useState('')
   const page = view.at === 'page' ? pages.find((p) => p.id === view.id) ?? null : null
 
@@ -62,6 +72,11 @@ export function WorldEditor({
       <aside className="wd-side">
         <input className="wd-name" value={d.name} maxLength={120} autoFocus={!d.name} placeholder={nameHint} aria-label="Название мира" onChange={(e) => set({ name: e.target.value })} />
         {needsName && <small className="hb-edit-need">Дайте миру название — и он сохранится сам</small>}
+        {onWizard && (
+          <button type="button" className={`wd-wizard${wizardOpen ? ' is-open' : ''}`} onClick={onWizard}>
+            <Wand2 aria-hidden="true" /> {wizardOpen ? 'Продолжить настройку мира' : 'Мастер настройки'}
+          </button>
+        )}
 
         <nav className="wd-nav" aria-label="Мир">
           <button type="button" className={view.at === 'overview' ? 'is-on' : undefined} onClick={() => setView({ at: 'overview' })}>
@@ -153,7 +168,6 @@ export function WorldEditor({
 /* ---------- обзор ---------- */
 
 function Overview({ d, set, onAdd, onView }: { d: HomebrewSettingData; set: Setter<HomebrewSettingData>; onAdd: (c: WorldCategory) => void; onView: (v: View) => void }) {
-  const pages = d.pages ?? []
   return (
     <div className="wd-overview">
       <ImagePicker value={d.image} onChange={(image) => set({ image })} query={d.name} shape="banner" label="Баннер мира — главная картинка" />
@@ -167,34 +181,7 @@ function Overview({ d, set, onAdd, onView }: { d: HomebrewSettingData; set: Sett
       </label>
 
       <h3 className="wd-h">С чего начать</h3>
-      <ul className="wd-starts">
-        {CATEGORIES.filter((c) => c.id !== 'other').map((c) => {
-          const n = pages.filter((p) => categoryOf(p) === c.id).length
-          return (
-            <li key={c.id}>
-              <button type="button" onClick={() => onAdd(c.id)}>
-                <c.icon aria-hidden="true" />
-                <b>{c.many}</b>
-                <small>{n ? `${n} · добавить ещё` : c.hint}</small>
-              </button>
-            </li>
-          )
-        })}
-        <li>
-          <button type="button" onClick={() => onView({ at: 'map' })}>
-            <Paintbrush aria-hidden="true" />
-            <b>Карта</b>
-            <small>{worldMap(d)?.image ? 'открыть' : 'нарисовать кистями'}</small>
-          </button>
-        </li>
-        <li>
-          <button type="button" onClick={() => onView({ at: 'timeline' })}>
-            <CalendarRange aria-hidden="true" />
-            <b>Хронология</b>
-            <small>{d.timeline?.length ? `${d.timeline.length} событий` : 'эпохи и события'}</small>
-          </button>
-        </li>
-      </ul>
+      <WorldStarts d={d} onPick={(p) => (p === 'map' || p === 'timeline' ? onView({ at: p }) : onAdd(p))} />
     </div>
   )
 }
