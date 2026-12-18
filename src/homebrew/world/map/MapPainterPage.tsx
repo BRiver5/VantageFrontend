@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Download, Check, Dices, Eye, Loader2, Maximize, Redo2, Save, Undo2, Wand2 } from 'lucide-react'
+import { ArrowLeft, Download, Check, Dices, Eye, Loader2, Maximize, Mountain, Redo2, Save, Undo2, Wand2 } from 'lucide-react'
 
 import { useAuth } from '../../../auth/AuthContext'
 import {
@@ -39,6 +39,8 @@ import { useMapSave } from './useMapSave'
 import { mapDock } from './mapDock'
 import { MapWizard, type MapWizardStep } from './MapWizard'
 import { genreStyle } from './preview'
+import { drawScaleBar, snowLineOf } from './relief'
+import { ReliefMenu } from './ReliefPanel'
 
 export default function MapPainterPage() {
   const { id = '' } = useParams()
@@ -104,6 +106,10 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const [style, setStyle] = useState<MapStyle>(initial?.style ?? 'painted')
   const [seed, setSeed] = useState(initial?.seed ?? 1)
   const [roughness, setRoughness] = useState(initial?.roughness ?? 0.5)
+  const [snowLine, setSnowLine] = useState(() => snowLineOf(initial?.snow_line))
+  const [contour, setContour] = useState<number | null>(initial?.contour_step ?? null)
+  const [kmPerPx, setKmPerPx] = useState<number | null>(initial?.km_per_px ?? null)
+  const [reliefMenu, setReliefMenu] = useState(false)
   const [vec, setVec] = useState<Vec>(() => ({
     pins: initial?.pins ?? [],
     labels: initial?.labels ?? [],
@@ -140,6 +146,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     style,
     seed,
     roughness,
+    snowLine,
+    contour: contour ?? 0,
     ready,
     setReady,
     setGlError,
@@ -161,6 +169,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
       pinTitle: (p) => p.label || pageTitle(p.page_id),
       draft: draftRef.current,
     })
+    if (kmPerPx) drawScaleBar(ctx, kmPerPx, c.width, c.height, style)
   })
 
   const { view, userMoved, applyView, fit, zoomAt, toMap } = useMapView({ W, H, stageRef, worldRef, setZoom })
@@ -238,6 +247,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     glyphCanvas,
     live,
     flush,
+    relief: { snowLine, contour, kmPerPx },
   })
   saveRef.current = () => void doSave()
 
@@ -447,6 +457,39 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
             </button>
           ))}
         </nav>
+        <div className="wm-menu">
+          <button
+            type="button"
+            className="wm-btn"
+            onClick={() => setReliefMenu((v) => !v)}
+            disabled={!ready}
+            aria-expanded={reliefMenu}
+            title="Масштаб, снег на вершинах, горизонтали"
+          >
+            <Mountain aria-hidden="true" /> Рельеф
+          </button>
+          {reliefMenu && (
+            <ReliefMenu
+              W={W}
+              kmPerPx={kmPerPx}
+              snowLine={snowLine}
+              contour={contour}
+              onKmPerPx={(v) => {
+                setKmPerPx(v)
+                markDirty()
+              }}
+              onSnowLine={(v) => {
+                setSnowLine(v)
+                markDirty()
+              }}
+              onContour={(v) => {
+                setContour(v)
+                markDirty()
+              }}
+              onClose={() => setReliefMenu(false)}
+            />
+          )}
+        </div>
         <span className="wm-top-gap" />
         <button type="button" className="wm-icon" onClick={doUndo} disabled={!undoN} title="Отменить (Ctrl+Z)" aria-label="Отменить">
           <Undo2 aria-hidden="true" />
@@ -571,6 +614,12 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
               hadUpload={hadUpload}
               style={style}
               roughness={roughness}
+              W={W}
+              kmPerPx={kmPerPx}
+              onKmPerPx={(v) => {
+                setKmPerPx(v)
+                markDirty()
+              }}
               pins={vec.pins}
               newPinIds={newPinIds}
               picked={picked}

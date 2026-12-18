@@ -6,6 +6,8 @@ import { MaskSet, emptyRect, grow, type Rect } from './masks'
 import { TerrainGL, type Biomes, type MapStyle } from './terrainGL'
 import { drawGlyphs } from './glyphs'
 import { MAP_FONTS } from './vectors'
+import { deriveHeights, inputFromBiomes } from './height'
+import type { HeightJob } from './height.worker'
 import type { Live } from './painterTools'
 
 /** Движок карты: маски, WebGL-рельеф и значки. Перерисовка копится и выполняется раз в кадр (flush). */
@@ -17,6 +19,8 @@ export function useMapEngine({
   style,
   seed,
   roughness,
+  snowLine,
+  contour,
   ready,
   setReady,
   setGlError,
@@ -30,6 +34,10 @@ export function useMapEngine({
   style: MapStyle
   seed: number
   roughness: number
+  /** снеговая линия, м */
+  snowLine: number
+  /** шаг горизонталей, м; 0 — без них */
+  contour: number
   ready: boolean
   setReady: Dispatch<SetStateAction<boolean>>
   setGlError: Dispatch<SetStateAction<string | null>>
@@ -48,6 +56,43 @@ export function useMapEngine({
     glyphsAt: 0,
     raf: 0,
   })
+  // высоты: пересчёт в воркере после мазка; ответ старого задания отбрасывается
+  const hjob = useRef({ id: 0, timer: 0, worker: null as Worker | null })
+
+  const gotHeights = useCallback((id: number, z: Float32Array) => {
+    const gl = terrain.current
+    if (id !== hjob.current.id || !gl) return
+    gl.setHeights(z)
+    const f = frame.current
+    f.terrain = true
+    if (!f.raf) f.raf = requestAnimationFrame(() => flushRef.current())
+  }, [])
+
+  /** Пересчитать высоты по суше и горам, как их нарисовал шейдер — не чаще, чем раз в паузу кисти */
+  const requestHeights = useCallback(
+    (b: Biomes, seed: number) => {
+      const j = hjob.current
+      window.clearTimeout(j.timer)
+      j.timer = window.setTimeout(() => {
+        const inp = inputFromBiomes(b)
+        const id = ++j.id
+        if (!j.worker) {
+          try {
+            j.worker = new Worker(new URL('./height.worker.ts', import.meta.url), { type: 'module' })
+            j.worker.onmessage = (e: MessageEvent<{ id: number; z: Float32Array }>) => gotHeights(e.data.id, e.data.z)
+          } catch {
+            j.worker = null
+          }
+        }
+        if (j.worker) {
+          const job: HeightJob = { id, seed, ...inp }
+          j.worker.postMessage(job, [inp.land.buffer, inp.mountain.buffer])
+        } else gotHeights(id, deriveHeights(inp, seed))
+      }, 250)
+    },
+    [gotHeights],
+  )
+  const flushRef = useRef<() => void>(() => {})
 
   /** Перерисовать то, что накопилось: маски → текстуры → картинка → значки */
   const flush = useCallback(() => {
@@ -73,12 +118,14 @@ export function useMapEngine({
       }
       f.glyphsAt = now
       biomes.current = gl.classify(sd, rg)
+      requestHeights(biomes.current, sd)
       const ctx = glyphCanvas.current!.getContext('2d')!
       const r = f.glyphs
       drawGlyphs(ctx, biomes.current, st, sd, r.x0 === -1 ? undefined : r)
       f.glyphs = null
     }
-  }, [live])
+  }, [live, requestHeights])
+  flushRef.current = flush
 
   const schedule = useCallback(
     (what: { upload?: Rect; terrain?: boolean; glyphs?: Rect | 'all' }) => {
@@ -102,6 +149,7 @@ export function useMapEngine({
   useEffect(() => {
     let alive = true
     const f = frame.current
+    const j = hjob.current
     const m = new MaskSet(W, H)
     masks.current = m
     ;(async () => {
@@ -130,8 +178,18 @@ export function useMapEngine({
       f.raf = 0
       terrain.current?.dispose()
       terrain.current = null
+      window.clearTimeout(j.timer)
+      j.worker?.terminate()
+      j.worker = null
+      j.id++
     }
   }, [W, H, initial, schedule, setBlank, setReady, setGlError, setIntro])
+
+  // снеговая линия и горизонтали — только перерисовка, высоты те же
+  useEffect(() => {
+    terrain.current?.setLook({ snowLine, contour })
+    if (ready) schedule({ terrain: true })
+  }, [snowLine, contour, ready, schedule])
 
   // стиль, узор шума и изрезанность берегов меняют всю картинку
   useEffect(() => {

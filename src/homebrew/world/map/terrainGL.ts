@@ -1,9 +1,12 @@
 /**
  * Рельеф карты мира на WebGL2: из масок кистей и шума строит берег, мелководье с волнами,
  * цвета биомов и светотень гор. Два стиля: рисованная карта и пергамент.
+ * Когда готовы высоты в метрах (height.ts, считаются в воркере после мазка), светотень, глубина моря,
+ * снег выше снеговой линии и горизонтали берутся из них; до того — из шума по маскам, как раньше.
  */
 import { MASK_SCALE, type MaskSet, type Rect } from './masks'
 import { glslNoise } from '../../../lib/gl/noise'
+import { SNOW_AUTO } from './relief'
 import { clampedTexture, linkProgram, uniformLocations, vertexAttribute } from '../../../lib/gl/webgl'
 
 export type MapStyle = 'painted' | 'parchment'
@@ -25,6 +28,12 @@ uniform vec2 uSize;
 uniform float uSeed;
 uniform float uRough;
 uniform int uStyle;
+// высоты в метрах (R16F, размер маски); uHasH = 0 — высот ещё нет
+uniform sampler2D uH;
+uniform float uHasH;
+uniform float uSnowLine;
+// шаг горизонталей, м; 0 — не рисовать
+uniform float uContour;
 // 0 — картинка; 1 — суша, горы, лес; 2 — пустыня, снег, болото (для расстановки значков)
 uniform int uMode;
 out vec4 outColor;
@@ -61,6 +70,8 @@ float heightAt(vec2 p, vec2 off) {
   return land * (0.1 + 0.05 * fbm(q * 6.0, 3)) + m * (0.25 + 0.4 * r);
 }
 
+float hAt(vec2 p) { return texture(uH, p / uSize).r; }
+
 void main() {
   vec2 px = vUv * uSize;
   vec2 off = vec2(mod(uSeed, 997.0) * 1.37, mod(uSeed * 0.37, 991.0) * 1.71);
@@ -83,14 +94,41 @@ void main() {
   float desert = smoothstep(0.38, 0.6, B.r + rough2) * land;
   float snow = smoothstep(0.38, 0.6, B.g + rough2) * land;
   float swamp = smoothstep(0.38, 0.6, B.b + rough2) * land;
+  float hm = uHasH > 0.5 ? hAt(px) : 0.0;
+  // снег по высоте: выше снеговой линии, край рваный
+  snow = max(snow, uHasH * land * smoothstep(uSnowLine, uSnowLine + 350.0, hm + (n2 - 0.5) * 500.0));
   if (uMode == 1) { outColor = vec4(land, mountain, forest, 1.0); return; }
   if (uMode == 2) { outColor = vec4(desert, snow, swamp, 1.0); return; }
 
   // светотень: честные разности высоты по соседям (dFdx даёт ступеньки 2×2)
   float e = 2.0;
   vec2 grad = vec2(heightAt(px + vec2(e, 0.0), off) - heightAt(px - vec2(e, 0.0), off), heightAt(px + vec2(0.0, e), off) - heightAt(px - vec2(0.0, e), off)) * (40.0 / e);
+  if (uHasH > 0.5) {
+    // наклон по высотам (м на пиксель карты), мелкие гребни гор — из шума поверх
+    float eh = 3.0;
+    vec2 gH = vec2(hAt(px + vec2(eh, 0.0)) - hAt(px - vec2(eh, 0.0)), hAt(px + vec2(0.0, eh)) - hAt(px - vec2(0.0, eh))) / (2.0 * eh);
+    grad = gH * 0.022 * land + grad * (0.3 + 0.4 * mountain);
+  }
   vec3 nrm = normalize(vec3(-grad, 1.0));
   float shade = clamp(dot(nrm, normalize(vec3(-0.6, -0.7, 0.55))), 0.0, 1.0);
+  if (uHasH > 0.5) {
+    // отмывка с трёх сторон: склоны в тени не проваливаются в черноту
+    float s2 = dot(nrm, normalize(vec3(-0.9, 0.15, 0.6)));
+    float s3 = dot(nrm, normalize(vec3(0.15, -0.9, 0.6)));
+    shade = clamp(shade * 0.6 + s2 * 0.2 + s3 * 0.2, 0.0, 1.0);
+  }
+
+  // горизонтали: каждая пятая жирнее; нулевую не рисуем — это берег
+  float contour = 0.0;
+  if (uHasH > 0.5 && uContour > 0.0) {
+    float v = hm / uContour;
+    float idx = floor(v + 0.5);
+    float major = 1.0 - step(0.5, mod(idx, 5.0));
+    float dd = abs(fract(v - 0.5) - 0.5) / (fwidth(v) + 1e-5);
+    contour = (1.0 - smoothstep(0.4 + major * 0.5, 1.4 + major * 0.5, dd)) * step(0.5, abs(idx)) * (0.55 + 0.45 * major);
+  }
+  // глубина моря по высотам
+  float depth = uHasH * (1.0 - land) * smoothstep(20.0, 3000.0, -hm);
 
   // мелководье и волны вдоль берега — по размытой маске суши
   float coastFar = Ab.r + (n1 - 0.5) * 0.35;
@@ -111,7 +149,8 @@ void main() {
   if (uStyle == 0) {
     vec3 deep = vec3(0.12, 0.29, 0.40);
     vec3 shal = vec3(0.30, 0.55, 0.63);
-    vec3 water = mix(deep, shal, shallow) * (0.94 + 0.1 * n1);
+    float sh = uHasH > 0.5 ? max(shallow * 0.6, 1.0 - depth) : shallow;
+    vec3 water = mix(deep * (1.0 - 0.25 * depth), shal, sh) * (0.94 + 0.1 * n1);
     water = mix(water, vec3(0.62, 0.80, 0.83), ripples * 0.45);
 
     vec3 grass = mix(vec3(0.55, 0.63, 0.36), vec3(0.67, 0.70, 0.42), smoothstep(0.35, 0.7, n2));
@@ -128,13 +167,15 @@ void main() {
     g *= 0.62 + 0.62 * shade;
     g *= 0.93 + 0.12 * grain;
     col = mix(water, g, land);
+    col = mix(col, mix(vec3(0.72, 0.86, 0.90), vec3(0.32, 0.23, 0.14), land), contour * mix(0.3, 0.5, land));
     col = mix(col, vec3(0.16, 0.15, 0.12), coast * 0.85);
     col *= 0.9 + 0.12 * paper;
   } else {
     vec3 ink = vec3(0.23, 0.17, 0.11);
     vec3 pap = mix(vec3(0.86, 0.79, 0.62), vec3(0.93, 0.88, 0.74), paper);
     pap *= 0.96 + 0.06 * grain;
-    vec3 water = pap * mix(vec3(0.80, 0.83, 0.82), vec3(0.90, 0.90, 0.86), shallow);
+    float sh = uHasH > 0.5 ? max(shallow * 0.6, 1.0 - depth) : shallow;
+    vec3 water = pap * mix(vec3(0.80, 0.83, 0.82), vec3(0.90, 0.90, 0.86), sh);
     water = mix(water, ink, ripples * 0.35);
     vec3 g = pap;
     g = mix(g, g * vec3(0.86, 0.88, 0.74), forest * 0.7);
@@ -146,6 +187,7 @@ void main() {
     g = mix(g, ink, (1.0 - shade) * mountain * (0.1 + 0.22 * hatch));
     g = mix(g, ink * 1.6, (1.0 - smoothstep(0.2, 0.6, shade)) * land * 0.08);
     col = mix(water, g, land);
+    col = mix(col, ink, contour * mix(0.18, 0.4, land));
     col = mix(col, ink, coast);
     vec2 q = vUv - 0.5;
     col *= 1.0 - smoothstep(0.4, 0.9, dot(q, q) * 2.2) * 0.22;
@@ -160,6 +202,9 @@ export class TerrainGL {
   private u: Record<string, WebGLUniformLocation | null>
   private masks: MaskSet
   private fbo: { fb: WebGLFramebuffer; t: WebGLTexture } | null = null
+  private hTex: WebGLTexture
+  private hasH = false
+  private look = { snowLine: SNOW_AUTO, contour: 0 }
 
   constructor(canvas: HTMLCanvasElement, masks: MaskSet) {
     const gl = canvas.getContext('webgl2', {
@@ -174,8 +219,28 @@ export class TerrainGL {
     // четырёхугольник полосой: по нему шейдер считает биомы для значков — геометрию не менять
     vertexAttribute(gl, this.prog, 'aPos', new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]))
     this.tex = [this.makeTex(), this.makeTex()]
-    this.u = uniformLocations(gl, this.prog, ['uA', 'uB', 'uSize', 'uSeed', 'uRough', 'uStyle', 'uMode'])
+    this.u = uniformLocations(gl, this.prog, ['uA', 'uB', 'uSize', 'uSeed', 'uRough', 'uStyle', 'uMode', 'uH', 'uHasH', 'uSnowLine', 'uContour'])
+    this.hTex = clampedTexture(gl, gl.LINEAR)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, 1, 1, 0, gl.RED, gl.FLOAT, new Float32Array(1))
     this.upload()
+  }
+
+  /** Высоты в метрах размера маски (строки сверху вниз); null — рисовать по шуму, как без высот */
+  setHeights(z: Float32Array | null) {
+    const { gl, masks } = this
+    this.hasH = !!z && z.length === masks.w * masks.h
+    if (!this.hasH) return
+    gl.bindTexture(gl.TEXTURE_2D, this.hTex)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, masks.w, masks.h, 0, gl.RED, gl.FLOAT, z)
+  }
+
+  get hasHeights() {
+    return this.hasH
+  }
+
+  /** Снеговая линия (м) и шаг горизонталей (м, 0 — нет) */
+  setLook(look: { snowLine: number; contour: number }) {
+    this.look = look
   }
 
   private makeTex(): WebGLTexture {
@@ -215,8 +280,14 @@ export class TerrainGL {
       gl.activeTexture(gl.TEXTURE0 + k)
       gl.bindTexture(gl.TEXTURE_2D, this.tex[k])
     }
+    gl.activeTexture(gl.TEXTURE2)
+    gl.bindTexture(gl.TEXTURE_2D, this.hTex)
     gl.uniform1i(this.u.uA, 0)
     gl.uniform1i(this.u.uB, 1)
+    gl.uniform1i(this.u.uH, 2)
+    gl.uniform1f(this.u.uHasH, this.hasH ? 1 : 0)
+    gl.uniform1f(this.u.uSnowLine, this.look.snowLine)
+    gl.uniform1f(this.u.uContour, this.look.contour)
     // шум считается в пикселях карты, так что классификация в половинном размере совпадает с картинкой
     gl.uniform2f(this.u.uSize, c.width, c.height)
     gl.uniform1f(this.u.uSeed, seed % 100000)
@@ -264,6 +335,7 @@ export class TerrainGL {
     const { gl } = this
     gl.deleteTexture(this.tex[0])
     gl.deleteTexture(this.tex[1])
+    gl.deleteTexture(this.hTex)
     gl.deleteProgram(this.prog)
     if (this.fbo) {
       gl.deleteFramebuffer(this.fbo.fb)

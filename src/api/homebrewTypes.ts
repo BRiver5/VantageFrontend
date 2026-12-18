@@ -287,6 +287,8 @@ export interface HomebrewWorldMap {
   snow_line?: number | null
   /** масштаб: км на пиксель карты */
   km_per_px?: number | null
+  /** шаг горизонталей, м (null — без них) */
+  contour_step?: number | null
 }
 
 export interface HomebrewSettingData {

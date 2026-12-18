@@ -258,12 +258,12 @@ export class MaskSet {
         // искажение координат в два слоя: берега закручиваются в заливы и полуострова, а не «облака» шума
         const q1x = fbm(px * 0.5 + 3.7, py * 0.5 + 1.9, seed + 401, 3) - 0.5
         const q1y = fbm(px * 0.5 + 8.3, py * 0.5 + 2.8, seed + 409, 3) - 0.5
-        const ax = px + q1x * 4 * warp
-        const ay = py + q1y * 4 * warp
+        const ax = px + q1x * 1.6 * warp
+        const ay = py + q1y * 1.6 * warp
         const q2x = fbm(ax * 1.1 + 1.7, ay * 1.1 + 9.2, seed + 419, 3) - 0.5
         const q2y = fbm(ax * 1.1 + 6.1, ay * 1.1 + 4.4, seed + 431, 3) - 0.5
-        const wx = ax + q2x * 2 * warp
-        const wy = ay + q2y * 2 * warp
+        const wx = ax + q2x * 0.8 * warp
+        const wy = ay + q2y * 0.8 * warp
         const nx = x / w - 0.5 + q1x * 0.06 * warp
         const ny = y / h - 0.5 + q1y * 0.06 * warp
         const v = fbm(wx, wy, seed, 6) * 0.8 + fbm(px * 0.45, py * 0.45, seed + 33, 3) * (P.low ?? 0.45)
