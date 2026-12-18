@@ -46,6 +46,34 @@ export interface SettleOpts {
   rivers?: [number, number][][]
   /** метки, что уже стоят: новые города их сторонятся, дороги их связывают */
   existing?: { x: number; y: number; kind: PlaceKind }[]
+  /** густота поселений: 1 — обычно, 0.3 — редкие, 2.5 — плотно */
+  density?: number
+  /** сколько королевств; 0 или нет — по размеру суши */
+  realms?: number
+  /** какие места ставить (по умолчанию все) */
+  kinds?: Partial<Record<SettleKind, boolean>>
+  /** где заселять: маска размера w×h, 1 — здесь; нет или пустая — по всей карте */
+  area?: Uint8Array | null
+}
+
+export type SettleKind = 'capital' | 'town' | 'castle' | 'ruin'
+
+/** Область заселения на сетке: клетка в области, если в ней закрашен центр; null — область не задана */
+export function areaGrid(area: Uint8Array | null | undefined, w: number, h: number, gw: number, gh: number): Uint8Array | null {
+  if (!area || area.length !== w * h) return null
+  const out = new Uint8Array(gw * gh)
+  let any = false
+  for (let y = 0; y < gh; y++) {
+    const my = Math.min(h - 1, Math.floor(((y + 0.5) * h) / gh))
+    for (let x = 0; x < gw; x++) {
+      const mx = Math.min(w - 1, Math.floor(((x + 0.5) * w) / gw))
+      if (area[my * w + mx]) {
+        out[y * gw + x] = 1
+        any = true
+      }
+    }
+  }
+  return any ? out : null
 }
 
 const smooth = (e0: number, e1: number, v: number) => {
@@ -308,10 +336,15 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
   const r = rng(opts.seed * 7 + 11)
   const land = (i: number) => g.z[i] > 0
   const { id: island, sizes: islandSize } = components(gw, gh, land)
+  const allowed = areaGrid(opts.area, w, h, gw, gh)
+  const inArea = (i: number) => !allowed || allowed[i] === 1
+  const cellAt = (x: number, y: number) => Math.min(gh - 1, Math.max(0, Math.floor(y * gh))) * gw + Math.min(gw - 1, Math.max(0, Math.floor(x * gw)))
   let L = 0
-  for (const s of islandSize) L += s
+  for (let i = 0; i < n; i++) if (land(i) && inArea(i)) L++
   const out: Settled = { places: [], roads: [], labels: [] }
   if (!L) return out
+  const density = Math.min(3, Math.max(0.2, opts.density ?? 1))
+  const want = { capital: true, town: true, castle: true, ruin: true, ...opts.kinds }
   const river = rasterRivers(opts.rivers ?? [], gw, gh)
   const dRiver = bfs(gw, gh, (i) => !!river[i])
   const dSea = bfs(gw, gh, (i) => g.z[i] <= 0)
@@ -340,24 +373,24 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
     }
   }
   const order = Array.from({ length: n }, (_, i) => i)
-    .filter((i) => suit[i] > 0.05)
+    .filter((i) => suit[i] > 0.05 && inArea(i))
     .sort((a, b) => suit[b] - suit[a])
   const frac = L / n
-  const nCap = Math.max(1, Math.min(6, Math.round(frac * 10)))
-  const nTown = Math.max(4, Math.min(26, Math.round(frac * 55)))
+  const nCap = opts.realms && opts.realms > 0 ? Math.min(8, Math.round(opts.realms)) : Math.max(1, Math.min(6, Math.round(frac * 10)))
+  const nTown = Math.max(1, Math.round(Math.max(4, Math.min(26, frac * 55)) * density))
   const dCap = 0.55 * Math.sqrt(L / nCap)
   const dTown = 0.42 * Math.sqrt(L / (nTown + nCap))
   const cells: { i: number; kind: PlaceKind; realm: number; old?: boolean }[] = []
   for (const e of opts.existing ?? []) {
-    const i = Math.min(gh - 1, Math.max(0, Math.floor(e.y * gh))) * gw + Math.min(gw - 1, Math.max(0, Math.floor(e.x * gw)))
-    if (land(i)) cells.push({ i, kind: e.kind, realm: -1, old: true })
+    const i = cellAt(e.x, e.y)
+    if (land(i) && inArea(i)) cells.push({ i, kind: e.kind, realm: -1, old: true })
   }
   const far = (i: number, d: number, list = cells) => list.every((c) => Math.hypot((c.i % gw) - (i % gw), Math.floor(c.i / gw) - Math.floor(i / gw)) >= d)
 
   if (opts.towns !== false) {
     const caps: typeof cells = cells.filter((c) => c.kind === 'capital')
     caps.forEach((c, k) => (c.realm = k))
-    for (const i of order) {
+    for (const i of want.capital ? order : []) {
       if (caps.length >= nCap) break
       if (islandSize[island[i]] < L * 0.03) continue
       if (far(i, dCap, caps) && far(i, dTown)) {
@@ -367,7 +400,7 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
       }
     }
     let towns = 0
-    for (const i of order) {
+    for (const i of want.town ? order : []) {
       if (towns >= nTown) break
       if (!far(i, dTown)) continue
       cells.push({ i, kind: dSea[i] <= 3 ? 'port' : 'town', realm: -1 })
@@ -379,14 +412,15 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
     // крепости — в предгорьях, руины — где жить уже неудобно
     const castleAt = order.filter((i) => g.z[i] > 350 && g.z[i] < 1700 && g.mountain[i] < 0.5 && g.mountain[i] + (g.z[i] > 900 ? 0.3 : 0) > 0.15)
     let castles = 0
-    for (const i of castleAt) {
-      if (castles >= nCap + 1) break
+    for (const i of want.castle ? castleAt : []) {
+      if (castles >= Math.round((nCap + 1) * Math.sqrt(density))) break
       if (!far(i, dTown * 0.8)) continue
       cells.push({ i, kind: 'castle', realm: -1 })
       castles++
     }
-    const poor = Array.from({ length: n }, (_, i) => i).filter((i) => land(i) && suit[i] > 0 && suit[i] < 0.5)
-    for (let k = 0, tries = 0; k < 2 && tries < 60 && poor.length; tries++) {
+    const poor = Array.from({ length: n }, (_, i) => i).filter((i) => land(i) && inArea(i) && suit[i] > 0 && suit[i] < 0.5)
+    const nRuin = want.ruin ? Math.round(2 * density) : 0
+    for (let k = 0, tries = 0; k < nRuin && tries < 60 && poor.length; tries++) {
       const i = poor[Math.floor(r() * poor.length)]
       if (!far(i, dTown * 0.8)) continue
       cells.push({ i, kind: 'ruin', realm: -1 })
@@ -419,7 +453,7 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
   }
 
   if (opts.roads !== false && cells.length > 1) out.roads = roads(g, cells, island, river)
-  if (opts.labels !== false) out.labels = labels(g, island, cells, r)
+  if (opts.labels !== false) out.labels = labels(g, island, cells, r, inArea).filter((l) => l.what === 'kingdom' || inArea(cellAt(l.x, l.y)))
   return out
 }
 
@@ -498,7 +532,13 @@ function roads(g: Grid, cells: { i: number; kind: PlaceKind }[], island: Int32Ar
 }
 
 /** Подписи: хребты, моря и озёра, леса, пустыни, болота, королевства */
-function labels(g: Grid, island: Int32Array, cells: { i: number; kind: PlaceKind; realm: number }[], r: () => number): AutoLabel[] {
+function labels(
+  g: Grid,
+  island: Int32Array,
+  cells: { i: number; kind: PlaceKind; realm: number }[],
+  r: () => number,
+  inArea: (i: number) => boolean = () => true,
+): AutoLabel[] {
   const { w, h } = g
   const n = w * h
   const out: AutoLabel[] = []
@@ -620,7 +660,7 @@ function labels(g: Grid, island: Int32Array, cells: { i: number; kind: PlaceKind
   if (caps.length) {
     const sum = caps.map(() => ({ x: 0, y: 0, m: 0 }))
     for (let i = 0; i < n; i++) {
-      if (g.z[i] <= 0) continue
+      if (g.z[i] <= 0 || !inArea(i)) continue
       let best = -1
       let bd = Infinity
       for (let k = 0; k < caps.length; k++) {

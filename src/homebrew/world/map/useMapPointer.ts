@@ -1,15 +1,15 @@
 /** Редактор карты мира: мышь и пальцы. */
 import { useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
 
-import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin } from '../../../api'
+import type { HomebrewMapLine, HomebrewMapPin } from '../../../api'
 import { newPartId } from '../../model'
 import { MaskSet, emptyRect, grow, isEmpty, MASK_SCALE, type Channel, type Rect } from './masks'
 import { hitTest, simplify, type Selection } from './vectors'
 import type { Pt } from './vectorBase'
 import { sculptDab, masksFromHeights } from './sculpt'
 import { sketchHit } from './overlays'
+import { filterVec, layerOfTool, open, type LayerId } from './layers'
 import {
-  LABEL_DEFAULT,
   MAX_Z,
   MIN_Z,
   isBrush,
@@ -53,6 +53,9 @@ export function useMapPointer({
   repaint,
   sculpt,
   onClick,
+  onLabelAt,
+  onBlocked,
+  area,
 }: {
   ready: boolean
   W: number
@@ -88,6 +91,12 @@ export function useMapPointer({
   }
   /** щелчок инструментом без перетаскивания: исток, линейка (button 2 — правая) */
   onClick: (tool: 'spring' | 'measure' | 'travel', p: Pt, button: number) => void
+  /** щелчок инструментом «Подпись» по пустому месту: меню «что подписать» у курсора */
+  onLabelAt: (p: Pt, e: { clientX: number; clientY: number }) => void
+  /** инструмент работает в скрытом или запертом слое */
+  onBlocked: (layer: LayerId) => void
+  /** кисть области заселения */
+  area: { paint: (from: Pt, to: Pt, erase: boolean) => void; end: () => void }
 }) {
   const drag = useRef<
     | null
@@ -113,6 +122,7 @@ export function useMapPointer({
         dirty: Rect
       }
     | { t: 'sketch'; color: SketchColor; pts: Pt[] }
+    | { t: 'area'; erase: boolean; last: Pt }
     | {
         t: 'move'
         target: NonNullable<Selection>
@@ -227,11 +237,11 @@ export function useMapPointer({
     const c = cursorRef.current
     if (!c) return
     const t = live.current.tool
-    if (!isBrush(t)) {
+    if (!isBrush(t) && t !== 'area') {
       c.style.display = 'none'
       return
     }
-    const s = live.current.brushes[t].size
+    const s = t === 'area' ? live.current.areaSize : live.current.brushes[t].size
     c.style.display = 'block'
     c.style.width = c.style.height = `${s}px`
     c.style.transform = `translate(${p[0] - s / 2}px, ${p[1] - s / 2}px)`
@@ -275,6 +285,16 @@ export function useMapPointer({
       return
     }
     const tl = l.tool
+    const layer = layerOfTool(tl)
+    if (layer && !open(l.layers, layer)) {
+      onBlocked(layer)
+      return
+    }
+    if (tl === 'area') {
+      drag.current = { t: 'area', erase: e.button === 2 || l.erase, last: p }
+      area.paint(p, p, drag.current.erase)
+      return
+    }
     if (tl === 'relief') {
       const m = masks.current!
       const base = sculpt.base()
@@ -331,7 +351,7 @@ export function useMapPointer({
     }
     // выбор, подпись, метка: щелчок по существующему — выбрать и тащить
     const ctx = vecCanvas.current!.getContext('2d')!
-    const hit = hitTest(ctx, l.vec, p[0], p[1], 6 / view.current.z)
+    const hit = hitTest(ctx, filterVec(l.vec, l.layers, true), p[0], p[1], 6 / view.current.z)
     if (hit && (tl === 'select' || (tl === 'label' && hit.kind === 'label') || (tl === 'pin' && hit.kind === 'pin'))) {
       setSel(hit)
       drag.current = {
@@ -344,18 +364,8 @@ export function useMapPointer({
       return
     }
     if (tl === 'label' && e.button === 0) {
-      const lb: HomebrewMapLabel = {
-        id: newPartId(),
-        x: round4(p[0] / W),
-        y: round4(p[1] / H),
-        text: LABEL_DEFAULT[l.labelStyle],
-        style: l.labelStyle,
-        size: 1,
-        angle: 0,
-      }
-      changeVec((v) => ({ ...v, labels: [...v.labels, lb] }))
-      setSel({ kind: 'label', id: lb.id })
-      focusDock.current = true
+      setSel(null)
+      onLabelAt(p, e)
       return
     }
     if (tl === 'pin' && e.button === 0) {
@@ -417,6 +427,9 @@ export function useMapPointer({
     } else if (d.t === 'sculpt') {
       sculptLine(d.last, p)
       d.last = p
+    } else if (d.t === 'area') {
+      area.paint(d.last, p, d.erase)
+      d.last = p
     } else if (d.t === 'sketch') {
       const last = d.pts[d.pts.length - 1]
       if (Math.hypot(p[0] - last[0], p[1] - last[1]) >= 2 / Math.max(0.5, view.current.z)) {
@@ -474,6 +487,10 @@ export function useMapPointer({
       draftRef.current = null
       sketchDraft.current = null
       redrawVec()
+      return
+    }
+    if (d.t === 'area') {
+      area.end()
       return
     }
     if (d.t === 'sculpt') {

@@ -469,3 +469,106 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wm-travel-save { display: flex; gap: 6px; }
 .wm-travel-save input { flex: 1; min-width: 0; }
 .wm-travel select { max-width: 100%; }
+
+/* Рамка трансформации подписи (LabelGizmo): внутри .wm-world, ручки держат размер через --z */
+.wm-gizmo { position: absolute; pointer-events: none; --gz: calc(1px / var(--z, 1)); }
+.wm-gizmo::before { content: ''; position: absolute; inset: 0; border: calc(1.2 * var(--gz)) solid rgb(255 214 120 / 0.9); border-radius: calc(2 * var(--gz)); box-shadow: 0 0 0 var(--gz) rgb(0 0 0 / 0.35); }
+.wm-gz-body { position: absolute; inset: 0; pointer-events: none; }
+.wm-gz-stalk { position: absolute; left: 50%; bottom: 100%; width: calc(1.2 * var(--gz)); height: calc(22 * var(--gz)); background: rgb(255 214 120 / 0.9); transform: translateX(-50%); }
+.wm-gz-h {
+  position: absolute;
+  width: calc(11 * var(--gz));
+  height: calc(11 * var(--gz));
+  border: calc(1.5 * var(--gz)) solid #1b1610;
+  border-radius: calc(2 * var(--gz));
+  background: #ffd678;
+  box-shadow: 0 0 0 var(--gz) rgb(255 255 255 / 0.4);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  touch-action: none;
+}
+.wm-gz-h:hover { background: #fff1c7; }
+.wm-gz-h.is-nw { left: 0; top: 0; cursor: nwse-resize; }
+.wm-gz-h.is-ne { left: 100%; top: 0; cursor: nesw-resize; }
+.wm-gz-h.is-se { left: 100%; top: 100%; cursor: nwse-resize; }
+.wm-gz-h.is-sw { left: 0; top: 100%; cursor: nesw-resize; }
+.wm-gz-h.is-rotate { left: 50%; top: calc(-22 * var(--gz)); border-radius: 50%; width: calc(13 * var(--gz)); height: calc(13 * var(--gz)); cursor: grab; }
+.wm-gizmo.is-drag .wm-gz-h.is-rotate { cursor: grabbing; }
+.wm-gz-h.is-curve { left: 50%; top: 100%; transform: translate(-50%, -50%) rotate(45deg); cursor: ns-resize; background: #9fd0ff; }
+.wm-gz-read {
+  position: absolute;
+  left: 50%;
+  top: calc(-48 * var(--gz));
+  padding: calc(2 * var(--gz)) calc(7 * var(--gz));
+  border-radius: calc(4 * var(--gz));
+  background: rgb(22 20 15 / 0.92);
+  color: #ffd678;
+  font: 600 calc(12 * var(--gz)) / 1.3 system-ui, sans-serif;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.wm-gz-read.is-curve,
+.wm-gz-read.is-se,
+.wm-gz-read.is-sw { top: calc(100% + 16 * var(--gz)); }
+
+/* Текст подписи прямо на карте */
+.wm-label-edit {
+  position: absolute;
+  z-index: 2;
+  padding: 0 calc(6px / var(--z, 1));
+  border: calc(1.5px / var(--z, 1)) dashed rgb(255 214 120 / 0.95);
+  border-radius: calc(3px / var(--z, 1));
+  outline: none;
+  background: rgb(255 248 228 / 0.18);
+  text-align: center;
+  caret-color: #ffd678;
+}
+
+/* Меню «что подписать» у курсора */
+.wm-kind-menu {
+  position: absolute;
+  z-index: 6;
+  width: 290px;
+  padding: 8px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.45);
+  border-radius: var(--radius-ms);
+  background: #16140f;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 0.6);
+  cursor: default;
+}
+.wm-kind-head { margin: 0 0 6px 4px; color: var(--gold-4); font-size: 0.8rem; font-weight: 600; }
+.wm-kind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.wm-kind-grid button { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border: 1px solid rgb(var(--gold-2-rgb) / 0.2); border-radius: 5px; background: none; color: var(--parchment); font: inherit; font-size: 0.84rem; text-align: left; cursor: pointer; }
+.wm-kind-grid button:hover:not(:disabled) { border-color: var(--gold-3); background: rgb(var(--gold-3-rgb) / 0.12); color: var(--gold-4); }
+.wm-kind-grid button:disabled { opacity: 0.45; cursor: not-allowed; }
+.wm-kind-grid svg { flex: none; width: 15px; height: 15px; color: var(--gold-3); }
+.wm-kind-grid span { flex: 1; }
+.wm-kind-grid kbd { padding: 0 4px; border: 1px solid rgb(var(--parchment-rgb) / 0.2); border-radius: 3px; color: rgb(var(--parchment-rgb) / 0.55); font: 0.7rem system-ui, sans-serif; }
+
+/* Слои */
+.wm-layers { width: 340px; }
+.wm-layers ul { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.wm-layers li { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 5px; }
+.wm-layers li:hover { background: rgb(var(--gold-3-rgb) / 0.06); }
+.wm-layers li.is-hidden .wm-layer-name,
+.wm-layers li.is-hidden .wm-layer-ico { opacity: 0.45; }
+.wm-layers li.is-locked .wm-layer-name { font-style: italic; }
+.wm-layer-ico { flex: none; width: 15px; height: 15px; color: var(--gold-3); }
+.wm-layer-name { display: flex; flex: 1; flex-direction: column; color: var(--parchment); font-size: 0.85rem; }
+.wm-layer-name small { color: rgb(var(--parchment-rgb) / 0.5); font-size: 0.72rem; }
+.wm-layer-n { color: rgb(var(--parchment-rgb) / 0.55); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.wm-menu-list .wm-layers button.wm-icon,
+.wm-layers .wm-icon { padding: 4px; }
+
+/* Заселение: виды мест, густота, область */
+.wm-settle { width: 360px; }
+.wm-menu-list .wm-settle-kinds { margin: -2px 0 4px 26px; }
+.wm-menu-list .wm-settle-kinds button { padding: 3px 8px; font-size: 0.78rem; }
+.wm-settle-field { display: flex; justify-content: space-between; }
+.wm-settle-field input[type='range'] { flex: 1; width: auto; }
+.wm-settle-field select { max-width: 210px; }
+.wm-settle-field b { color: var(--gold-4); font-weight: 600; }
+.wm-settle-area { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 2px; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.18); }
+.wm-settle-area > .wm-btn { align-self: flex-start; border: 1px solid rgb(var(--gold-2-rgb) / 0.3); font-size: 0.8rem; }
+.wm-notice { top: auto; bottom: 18px; }
+.wm-layers .wm-lock.is-on { border-radius: 5px; background: rgb(var(--gold-2-rgb) / 0.22); color: var(--gold-4); }

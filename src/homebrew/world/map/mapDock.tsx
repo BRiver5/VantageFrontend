@@ -1,6 +1,6 @@
 /** Редактор карты мира: нижняя панель настроек. */
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
-import { Dices, Eraser, Loader2, Shuffle, Type, MapPin, FilePlus2, Trash2, Eye, EyeOff } from 'lucide-react'
+import { Castle, Dices, Eraser, Loader2, PenLine, Shuffle, Type, MapPin, FilePlus2, Trash2, Eye, EyeOff } from 'lucide-react'
 
 import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewWikiPage, MapLabelStyle, MapPinIcon } from '../../../api'
 import { CATEGORIES, categoryOf } from '../worldModel'
@@ -10,6 +10,7 @@ import { SCULPT_MODES, type SculptMode } from './sculpt'
 import { SKETCH_INK, measureText, pathLength, type Measure } from './overlays'
 import { fmtKm } from './relief'
 import { DeleteBtn, DockTitle, IconRow, Slider, StyleSelect } from './DockParts'
+import { LABEL_KINDS } from './labelKinds'
 
 /** Нижняя панель: настройки выбранной метки, подписи или линии, иначе — текущего инструмента. */
 export function mapDock({
@@ -30,7 +31,6 @@ export function mapDock({
   lineWidth,
   setLineWidth,
   labelStyle,
-  setLabelStyle,
   pinIcon,
   setPinIcon,
   pages,
@@ -57,6 +57,8 @@ export function mapDock({
   naming,
   suggestPin,
   suggestLabel,
+  editLabel,
+  area,
 }: {
   selPin: HomebrewMapPin | undefined
   selLabel: HomebrewMapLabel | undefined
@@ -75,7 +77,6 @@ export function mapDock({
   lineWidth: Record<LineTool, number>
   setLineWidth: Dispatch<SetStateAction<Record<LineTool, number>>>
   labelStyle: MapLabelStyle
-  setLabelStyle: Dispatch<SetStateAction<MapLabelStyle>>
   pinIcon: MapPinIcon
   setPinIcon: Dispatch<SetStateAction<MapPinIcon>>
   pages: HomebrewWikiPage[]
@@ -104,6 +105,10 @@ export function mapDock({
   naming: boolean
   suggestPin: () => void
   suggestLabel: () => void
+  /** править текст подписи прямо на карте */
+  editLabel: () => void
+  /** кисть области заселения: размер, доля карты, стереть, открыть «Заселить» */
+  area: { size: number; setSize: (v: number) => void; share: number; clear: () => void; settle: () => void }
 }): ReactNode {
   const dice = (onClick: () => void) => (
     <button type="button" className="wm-icon" onClick={onClick} disabled={naming} title="Предложить название" aria-label="Предложить название">
@@ -164,6 +169,15 @@ export function mapDock({
           <input ref={dockInput} value={selLabel.text} maxLength={200} onChange={(e) => patchLabel({ text: e.target.value }, `label-text-${selLabel.id}`)} />
         </label>
         {dice(suggestLabel)}
+        <button
+          type="button"
+          className="wm-icon"
+          onClick={editLabel}
+          title="Править текст на карте (Enter, двойной щелчок)"
+          aria-label="Править текст на карте"
+        >
+          <PenLine aria-hidden="true" />
+        </button>
         <StyleSelect value={selLabel.style} onChange={(s) => patchLabel({ style: s })} />
         <Slider
           label="Размер"
@@ -176,8 +190,8 @@ export function mapDock({
         />
         <Slider
           label="Наклон"
-          min={-90}
-          max={90}
+          min={-180}
+          max={180}
           step={1}
           value={selLabel.angle}
           show={`${Math.round(selLabel.angle)}°`}
@@ -397,10 +411,41 @@ export function mapDock({
       </>
     )
   } else if (tool === 'label') {
+    const last = LABEL_KINDS.find((k) => k.style === labelStyle)
     dock = (
       <>
         <DockTitle icon={info.icon} title={info.label} />
-        <StyleSelect value={labelStyle} onChange={setLabelStyle} />
+        {last && <span className="wm-hint">Последняя: {last.label.toLowerCase()}.</span>}
+        <span className="wm-hint">{info.hint}</span>
+      </>
+    )
+  } else if (tool === 'area') {
+    dock = (
+      <>
+        <DockTitle icon={info.icon} title={info.label} />
+        <Slider label="Размер" min={20} max={600} step={1} value={area.size} show={sizeShow(area.size)} onChange={area.setSize} />
+        <button
+          type="button"
+          className={`wm-btn${erase ? ' is-on' : ''}`}
+          aria-pressed={erase}
+          onClick={() => setErase((v) => !v)}
+          title="Кисть стирает (E). Правая кнопка мыши тоже стирает"
+        >
+          <Eraser aria-hidden="true" /> Стирать
+        </button>
+        {area.share > 0 && (
+          <>
+            <span className="wm-measure">
+              Закрашено: <b>{area.share < 0.01 ? '<1' : Math.round(area.share * 100)}%</b> карты
+            </span>
+            <button type="button" className="wm-btn wm-danger" onClick={area.clear}>
+              <Trash2 aria-hidden="true" /> Стереть область
+            </button>
+            <button type="button" className="wm-btn" onClick={area.settle}>
+              <Castle aria-hidden="true" /> Заселить область…
+            </button>
+          </>
+        )}
         <span className="wm-hint">{info.hint}</span>
       </>
     )

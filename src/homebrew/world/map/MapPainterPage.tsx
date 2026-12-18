@@ -9,7 +9,23 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Castle, Download, Check, Dices, Eye, Image as ImageIcon, Loader2, Maximize, Mountain, Redo2, Save, Undo2, Wand2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Castle,
+  Download,
+  Check,
+  Dices,
+  Eye,
+  Image as ImageIcon,
+  Layers as LayersIcon,
+  Loader2,
+  Maximize,
+  Mountain,
+  Redo2,
+  Save,
+  Undo2,
+  Wand2,
+} from 'lucide-react'
 
 import { useAuth } from '../../../auth/AuthContext'
 import {
@@ -29,7 +45,7 @@ import { newPartId } from '../../model'
 import { emptyMap, worldMap } from '../worldModel'
 import { PRESET_LABEL, type Preset, type Rect } from './masks'
 import type { MapStyle } from './terrainGL'
-import { drawVectors, LINE_LOOK, type Selection } from './vectors'
+import { drawVectors, hitTest, labelFrame, LINE_LOOK, type Selection } from './vectors'
 import { useAsync } from '../../../hooks/useAsync'
 import {
   DEFAULT_BRUSH,
@@ -72,6 +88,11 @@ import type { Pt } from './vectorBase'
 import { SettleMenu, type SettleChoice } from './SettleMenu'
 import type { PlaceKind } from './settle'
 import { LABEL_GENERATOR, LABEL_STYLE, PLACE_ICON, labelGenerator, nameBatch, pinGenerator, placeGenerator, suggestName } from './placeNames'
+import { LabelGizmo, LabelTextEdit } from './LabelGizmo'
+import { LabelKindMenu } from './LabelKindMenu'
+import type { LabelKind } from './labelKinds'
+import { LayersMenu } from './LayersMenu'
+import { LAYERS, filterVec, layerOfLabel, layerOfLine, layerOfStyle, loadLayers, open, storeLayers, type LayerId, type Layers } from './layers'
 
 export default function MapPainterPage() {
   const { id = '' } = useParams()
@@ -165,7 +186,28 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const [climate, setClimate] = useState<ClimateOpts>(() => ({ ...DEFAULT_CLIMATE, ...initial?.climate }))
   const [sculptMode, setSculptMode] = useState<SculptMode>('raise')
   const [sketchColor, setSketchColor] = useState<SketchColor>('red')
-  const [showSketch, setShowSketch] = useState(true)
+  // слои редактора: что видно и что заперто (помнятся в браузере)
+  const [layers, setLayersState] = useState<Layers>(loadLayers)
+  const [layersMenu, setLayersMenu] = useState(false)
+  const showSketch = !layers.sketch.hidden
+  // подпись: меню «что подписать» у курсора, правка текста на карте
+  const [kindMenu, setKindMenu] = useState<{ p: Pt; x: number; y: number } | null>(null)
+  const [kindBusy, setKindBusy] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
+  const gizmoKey = useRef('')
+  // кисть области заселения
+  const [areaSize, setAreaSize] = useState(160)
+  const [areaShare, setAreaShare] = useState(0)
+  const area = useRef<Uint8Array | null>(null)
+  const areaCanvas = useRef<HTMLCanvasElement | null>(null)
+  // короткая подсказка поверх карты
+  const [notice, setNotice] = useState<string | null>(null)
+  const noticeTimer = useRef(0)
+  const say = (t: string) => {
+    setNotice(t)
+    window.clearTimeout(noticeTimer.current)
+    noticeTimer.current = window.setTimeout(() => setNotice(null), 2800)
+  }
   const [measure, setMeasure] = useState<Measure>({ pts: [], closed: false })
   const [underlay, setUnderlay] = useState<HomebrewMapUnderlay | null>(initial?.underlay ?? null)
   const [underlayMenu, setUnderlayMenu] = useState(false)
@@ -227,6 +269,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     climate,
     sculptMode,
     sketchColor,
+    layers,
+    areaSize,
     pick: null,
   })
   live.current = {
@@ -244,6 +288,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     climate,
     sculptMode,
     sketchColor,
+    layers,
+    areaSize,
     pick: pick.current,
   }
 
@@ -276,12 +322,21 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     const ctx = c.getContext('2d')!
     ctx.clearRect(0, 0, c.width, c.height)
     const l = live.current
-    drawVectors(ctx, l.vec, {
+    if (areaCanvas.current && (tool === 'area' || settleMenu)) {
+      ctx.save()
+      ctx.imageSmoothingEnabled = true
+      ctx.drawImage(areaCanvas.current, 0, 0, c.width, c.height)
+      ctx.restore()
+    }
+    // у подписи с рамкой трансформации пунктир не нужен — рамку рисуют ручки
+    const gizmo = l.sel?.kind === 'label' && (tool === 'select' || tool === 'label')
+    drawVectors(ctx, filterVec(l.vec, layers), {
       style: l.style,
-      selection: l.sel,
+      selection: gizmo ? null : l.sel,
       pins: true,
       pinTitle: (p) => p.label || pageTitle(p.page_id),
       draft: draftRef.current,
+      hideLabel: editing,
     })
     if (kmPerPx) drawScaleBar(ctx, kmPerPx, c.width, c.height, l.style)
     if (showSketch || sketchDraft.current) drawSketch(ctx, showSketch ? l.vec.sketch : [], sketchDraft.current)
@@ -291,7 +346,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   }
   useEffect(() => paintRef.current())
 
-  const { view, userMoved, applyView, fit, zoomAt, toMap } = useMapView({ W, H, stageRef, worldRef, setZoom })
+  const { view, userMoved, applyView, fit, zoomAt, toMap, focusOn } = useMapView({ W, H, stageRef, worldRef, setZoom })
   const heightBase = useMemo(() => ({ get: getBase, set: (b: HeightBase) => setBase(b.base, b.dbase) }), [getBase, setBase])
   const { undoN, redoN, pushUndo, changeVec, lastVecKey, doUndo, doRedo } = useUndoHistory({
     masks,
@@ -330,6 +385,14 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     focusDock,
     repaint: () => paintRef.current(),
     sculpt: { begin: beginSculpt, show: showSculpt, end: endSculpt, base: getBase },
+    onLabelAt: (p, e) => {
+      const r = stageRef.current!.getBoundingClientRect()
+      setEditing(null)
+      setKindMenu({ p, x: e.clientX - r.left, y: e.clientY - r.top })
+    },
+    onBlocked: (layer) =>
+      say(`Слой «${LAYERS.find((x) => x.id === layer)!.label}» ${live.current.layers[layer].hidden ? 'скрыт' : 'заперт'} — откройте его в «Слоях»`),
+    area: { paint: (a, b, erase) => paintArea(a, b, erase), end: () => endArea() },
     onClick: (t, p, button) => {
       if (t === 'spring') {
         if (button === 0) void addSpring(p)
@@ -567,12 +630,16 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
         labels: c.labels,
         rivers: v0.lines.filter((l) => l.kind === 'river').map((l) => l.points),
         existing: v0.pins.flatMap((p) => (KIND_OF_ICON[p.icon] ? [{ x: p.x, y: p.y, kind: KIND_OF_ICON[p.icon]! }] : [])),
+        density: c.density,
+        realms: c.realms,
+        kinds: c.kinds,
+        area: c.onlyArea ? (area.current?.slice() ?? null) : null,
       })
       if (ticket !== genTicket.current) return
       const genre = world.data.genre
       const need = new Map<string, number>()
       const add = (g: string) => need.set(g, (need.get(g) ?? 0) + 1)
-      for (const p of res.places) add(placeGenerator(p.kind, p.realm, genre))
+      for (const p of res.places) add(placeGenerator(p.kind, p.realm, genre, c.culture))
       for (const l of res.labels) add(LABEL_GENERATOR[l.what])
       setBusy('Придумываю названия…')
       const names = await nameBatch(need, live.current.seed)
@@ -583,7 +650,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           id: newPartId(),
           x: p.x,
           y: p.y,
-          label: take(placeGenerator(p.kind, p.realm, genre)),
+          label: take(placeGenerator(p.kind, p.realm, genre, c.culture)),
           icon: PLACE_ICON[p.kind],
           page_id: null,
         }))
@@ -600,12 +667,154 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
         return { ...v, pins: [...v.pins, ...pins], lines: [...v.lines, ...roads], labels: [...v.labels, ...labels] }
       })
       setSaveError(null)
+      if (!res.places.length && !res.labels.length && !res.roads.length) say('Здесь некого селить: в области нет удобной суши')
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Не удалось заселить мир')
     } finally {
       if (ticket === genTicket.current) setBusy(null)
     }
   }
+
+  // ---------- область заселения ----------
+  /** Кисть области: круги по пути мыши в маске размера масок; закрашенное — полупрозрачной заливкой */
+  const paintArea = (from: Pt, to: Pt, erase: boolean) => {
+    const m = masks.current
+    if (!m) return
+    if (!area.current || area.current.length !== m.w * m.h) {
+      area.current = new Uint8Array(m.w * m.h)
+      const cv = document.createElement('canvas')
+      cv.width = m.w
+      cv.height = m.h
+      areaCanvas.current = cv
+    }
+    const a = area.current
+    const r = Math.max(1, live.current.areaSize / 2 / MASK_SCALE)
+    const [fx, fy] = [from[0] / MASK_SCALE, from[1] / MASK_SCALE]
+    const [tx, ty] = [to[0] / MASK_SCALE, to[1] / MASK_SCALE]
+    const n = Math.max(1, Math.ceil(Math.hypot(tx - fx, ty - fy) / Math.max(1, r * 0.4)))
+    let x0 = m.w
+    let y0 = m.h
+    let x1 = -1
+    let y1 = -1
+    for (let k = 0; k <= n; k++) {
+      const cx = fx + ((tx - fx) * k) / n
+      const cy = fy + ((ty - fy) * k) / n
+      const ya = Math.max(0, Math.floor(cy - r))
+      const yb = Math.min(m.h - 1, Math.ceil(cy + r))
+      const xa = Math.max(0, Math.floor(cx - r))
+      const xb = Math.min(m.w - 1, Math.ceil(cx + r))
+      for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) a[y * m.w + x] = erase ? 0 : 1
+      x0 = Math.min(x0, xa)
+      y0 = Math.min(y0, ya)
+      x1 = Math.max(x1, xb)
+      y1 = Math.max(y1, yb)
+    }
+    if (x1 < x0 || y1 < y0) return
+    const ctx = areaCanvas.current!.getContext('2d')!
+    const img = ctx.createImageData(x1 - x0 + 1, y1 - y0 + 1)
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        if (!a[y * m.w + x]) continue
+        const o = ((y - y0) * img.width + (x - x0)) * 4
+        img.data[o] = 255
+        img.data[o + 1] = 190
+        img.data[o + 2] = 60
+        img.data[o + 3] = 100
+      }
+    ctx.putImageData(img, x0, y0)
+    paintRef.current()
+  }
+  const endArea = () => {
+    const a = area.current
+    if (!a) return
+    let s = 0
+    for (let i = 0; i < a.length; i++) s += a[i]
+    setAreaShare(s / a.length)
+  }
+  const clearArea = () => {
+    area.current = null
+    areaCanvas.current = null
+    setAreaShare(0)
+  }
+
+  // ---------- слои ----------
+  const setLayers = (ls: Layers) => {
+    setLayersState(ls)
+    storeLayers(ls)
+    live.current.layers = ls
+    // выбранное в скрытом или запертом слое — снять
+    const s = live.current.sel
+    const v = live.current.vec
+    const lay =
+      s?.kind === 'pin'
+        ? 'places'
+        : s?.kind === 'label'
+          ? layerOfLabel(v.labels.find((x) => x.id === s.id) ?? { style: 'region' })
+          : s?.kind === 'line'
+            ? layerOfLine(v.lines.find((x) => x.id === s.id) ?? { kind: 'river' })
+            : null
+    if (lay && !open(ls, lay)) {
+      setSel(null)
+      setEditing(null)
+    }
+  }
+  const layerCounts = useMemo(() => {
+    const c: Partial<Record<LayerId, number>> = { places: vec.pins.length, realms: 0, nature: 0, borders: 0, roads: 0, rivers: 0, sketch: vec.sketch.length }
+    for (const lb of vec.labels) c[layerOfLabel(lb)] = (c[layerOfLabel(lb)] ?? 0) + 1
+    for (const l of vec.lines) c[layerOfLine(l)] = (c[layerOfLine(l)] ?? 0) + 1
+    return c
+  }, [vec])
+
+  // ---------- подпись: вид у курсора, камера на неё, текст на месте ----------
+  /** Камера на подпись: в середину окна, крупно настолько, чтобы читалась, но целиком */
+  const focusLabel = (lb: HomebrewMapLabel) => {
+    const st = stageRef.current
+    if (!st) return
+    const f = labelFrame(lb, W, H)
+    const cur = view.current.z
+    const whole = Math.min((0.8 * st.clientWidth) / f.w, (0.5 * st.clientHeight) / f.h)
+    const readable = Math.min(1.6, (0.3 * st.clientWidth) / f.w)
+    focusOn(f.cx, f.cy, Math.min(whole, Math.max(cur, readable)))
+  }
+  const pickKind = async (k: LabelKind) => {
+    const menu = kindMenu
+    if (!menu || kindBusy) return
+    setKindBusy(k.id)
+    let text = k.fallback
+    try {
+      text = await Promise.race([
+        suggestName(
+          k.gen,
+          live.current.vec.labels.map((x) => x.text),
+        ),
+        new Promise<string>((_, no) => window.setTimeout(() => no(new Error('долго')), 2500)),
+      ])
+    } catch {
+      /* без сети — название по виду, его тут же можно переписать */
+    }
+    setKindBusy(null)
+    setKindMenu(null)
+    setLabelStyle(k.style)
+    const lb: HomebrewMapLabel = { id: newPartId(), x: round4(menu.p[0] / W), y: round4(menu.p[1] / H), text, style: k.style, size: k.size ?? 1, angle: 0 }
+    changeVec((v) => ({ ...v, labels: [...v.labels, lb] }))
+    setSel({ kind: 'label', id: lb.id })
+    focusLabel(lb)
+    setEditing(lb.id)
+  }
+  // Enter или F2 — править текст выбранной подписи на карте
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== 'F2') return
+      const t = e.target
+      if (t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(t.tagName))) return
+      const s = live.current.sel
+      if (s?.kind !== 'label') return
+      e.preventDefault()
+      setEditing(s.id)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [live])
 
   /** «Предложить название» для выбранной метки или подписи */
   const [naming, setNaming] = useState(false)
@@ -790,7 +999,6 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     lineWidth,
     setLineWidth,
     labelStyle,
-    setLabelStyle,
     pinIcon,
     setPinIcon,
     pages,
@@ -809,7 +1017,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     sketchColor,
     setSketchColor,
     showSketch,
-    setShowSketch,
+    setShowSketch: (v: boolean) => setLayers({ ...layers, sketch: { ...layers.sketch, hidden: !v } }),
     sketchCount: vec.sketch.length,
     clearSketch: () => changeVec((v) => ({ ...v, sketch: [] })),
     measure,
@@ -817,7 +1025,10 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     naming,
     suggestPin: () => selPin && void suggest(pinGenerator(selPin.icon, world.data.genre), selPin.label, (t) => patchPin({ label: t })),
     suggestLabel: () => selLabel && void suggest(labelGenerator(selLabel.style), selLabel.text, (t) => patchLabel({ text: t })),
+    editLabel: () => selLabel && setEditing(selLabel.id),
+    area: { size: areaSize, setSize: setAreaSize, share: areaShare, clear: clearArea, settle: () => setSettleMenu(true) },
   })
+  const editLabel = editing ? vec.labels.find((x) => x.id === editing) : undefined
 
   const saveLabel =
     save === 'saving' ? (
@@ -950,13 +1161,33 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           </button>
           {settleMenu && (
             <SettleMenu
+              areaShare={areaShare}
               onSettle={(c) => {
                 setSettleMenu(false)
                 void settleWorld(c)
               }}
+              onPaintArea={() => {
+                setSettleMenu(false)
+                setSel(null)
+                setTool('area')
+              }}
+              onClearArea={clearArea}
               onClose={() => setSettleMenu(false)}
             />
           )}
+        </div>
+        <div className="wm-menu">
+          <button
+            type="button"
+            className={`wm-btn${LAYERS.some((l) => layers[l.id].hidden || layers[l.id].locked) ? ' is-on' : ''}`}
+            onClick={() => setLayersMenu((v) => !v)}
+            disabled={!ready}
+            aria-expanded={layersMenu}
+            title="Слои: скрыть или запереть ландшафт, названия, города…"
+          >
+            <LayersIcon aria-hidden="true" /> Слои
+          </button>
+          {layersMenu && <LayersMenu layers={layers} counts={layerCounts} onChange={setLayers} onClose={() => setLayersMenu(false)} />}
         </div>
         <span className="wm-top-gap" />
         <button type="button" className="wm-icon" onClick={doUndo} disabled={!undoN} title="Отменить (Ctrl+Z)" aria-label="Отменить">
@@ -1065,10 +1296,20 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           onPointerCancel={onPointerUp}
           onPointerLeave={() => cursorRef.current && (cursorRef.current.style.display = 'none')}
           onContextMenu={(e) => e.preventDefault()}
+          onDoubleClick={(e) => {
+            const c = vecCanvas.current
+            if (!c || !ready) return
+            const p = toMap(e)
+            const hit = hitTest(c.getContext('2d')!, filterVec(vec, layers, true), p[0], p[1], 6 / view.current.z)
+            if (hit?.kind !== 'label') return
+            setKindMenu(null)
+            setSel(hit)
+            setEditing(hit.id)
+          }}
         >
           <div ref={worldRef} className="wm-world" style={{ width: W, height: H }}>
-            <canvas ref={glCanvas} width={W} height={H} />
-            <canvas ref={glyphCanvas} width={W} height={H} />
+            <canvas ref={glCanvas} width={W} height={H} style={layers.terrain.hidden ? { visibility: 'hidden' } : undefined} />
+            <canvas ref={glyphCanvas} width={W} height={H} style={layers.terrain.hidden ? { visibility: 'hidden' } : undefined} />
             {underlay?.visible && (
               <img
                 className="wm-underlay"
@@ -1086,7 +1327,47 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
             )}
             <canvas ref={vecCanvas} width={W} height={H} />
             <div ref={cursorRef} className="wm-cursor" />
+            {selLabel && !editing && (tool === 'select' || tool === 'label') && open(layers, layerOfLabel(selLabel)) && (
+              <LabelGizmo
+                label={selLabel}
+                W={W}
+                H={H}
+                toMap={toMap}
+                onBegin={() => (gizmoKey.current = `gizmo-${selLabel.id}-${Date.now()}`)}
+                onChange={(p) => patchLabel(p, gizmoKey.current)}
+                onEdit={() => setEditing(selLabel.id)}
+              />
+            )}
+            {editLabel && (
+              <LabelTextEdit
+                key={editLabel.id}
+                label={editLabel}
+                W={W}
+                H={H}
+                style={style}
+                onCommit={(text) => {
+                  if (text !== editLabel.text) changeVec((v) => ({ ...v, labels: v.labels.map((x) => (x.id === editLabel.id ? { ...x, text } : x)) }))
+                  setEditing(null)
+                }}
+                onCancel={() => setEditing(null)}
+              />
+            )}
           </div>
+          {kindMenu && (
+            <LabelKindMenu
+              x={kindMenu.x}
+              y={kindMenu.y}
+              busy={kindBusy}
+              blocked={(k) => !open(layers, layerOfStyle(k.style))}
+              onPick={(k) => void pickKind(k)}
+              onClose={() => !kindBusy && setKindMenu(null)}
+            />
+          )}
+          {notice && (
+            <p className="wm-busy wm-notice" role="status">
+              {notice}
+            </p>
+          )}
           {glError && <p className="wm-stage-msg">{glError}</p>}
           {ready && tool === 'travel' && !wiz && (
             <TravelPanel
