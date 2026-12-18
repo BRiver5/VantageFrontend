@@ -2,8 +2,8 @@
  * Мастер карты мира — панель поверх холста, каждое решение сразу видно на карте за ней:
  * способ (сгенерировать / нарисовать / загрузить) → форма (миниатюры пресетов, «ещё варианты») →
  * вид (стиль, неровность берега) → ключевые места (клик по карте ставит метку; при «Готово» каждая
- * метка получает статью раздела «Места»). Между формой и видом — масштаб (км на карте, линейка в углу);
- * климат появится вместе с A4.
+ * метка получает статью раздела «Места»). Между формой и видом — масштаб (км на карте, линейка в углу)
+ * и климат (где холодно, теплее/холоднее, суше/влажнее — карта перекрашивается сразу).
  */
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Dices, Loader2, MapPin, Paintbrush, Trash2, Upload, Wand2, X } from 'lucide-react'
@@ -13,14 +13,16 @@ import { ImagePicker } from '../../fields'
 import { PRESET_LABEL, type Preset } from './masks'
 import { genrePreset, genreStyle, mapPreview, previewSeeds } from './preview'
 import { PIN_ICONS } from './pinIcons'
-import { ScalePicker } from './ReliefPanel'
+import { ClimatePicker, ScalePicker } from './ReliefPanel'
+import type { ClimateOpts } from './climate'
 import type { MapStyle } from './terrainGL'
 
-export type MapWizardStep = 'way' | 'shape' | 'scale' | 'look' | 'places'
+export type MapWizardStep = 'way' | 'shape' | 'scale' | 'climate' | 'look' | 'places'
 const STEPS: { id: MapWizardStep; label: string }[] = [
   { id: 'way', label: 'Способ' },
   { id: 'shape', label: 'Форма' },
   { id: 'scale', label: 'Масштаб' },
+  { id: 'climate', label: 'Климат' },
   { id: 'look', label: 'Вид' },
   { id: 'places', label: 'Места' },
 ]
@@ -53,6 +55,8 @@ export function MapWizard({
   style,
   roughness,
   W,
+  climate,
+  onClimate,
   kmPerPx,
   onKmPerPx,
   pins,
@@ -79,6 +83,8 @@ export function MapWizard({
   roughness: number
   /** ширина карты в пикселях — для масштаба */
   W: number
+  climate: ClimateOpts
+  onClimate: (c: ClimateOpts) => void
   kmPerPx: number | null
   onKmPerPx: (v: number | null) => void
   pins: HomebrewMapPin[]
@@ -139,6 +145,15 @@ export function MapWizard({
             <h2>Насколько велик мир?</h2>
             <p className="wm-wiz-lead">Масштаб нужен для линейки на карте и для расстояний в пути. Можно пропустить и задать позже в «Рельефе».</p>
             <ScalePicker W={W} kmPerPx={kmPerPx} onChange={onKmPerPx} />
+          </>
+        )}
+        {step === 'climate' && (
+          <>
+            <h2>Какой климат?</h2>
+            <p className="wm-wiz-lead">
+              Леса, пустыни, снег и болота раскладываются по температуре и дождям: за хребтами — сухо, у экватора — джунгли. Карта перекрасится сразу.
+            </p>
+            <ClimatePicker value={climate} onChange={onClimate} />
           </>
         )}
         {step === 'look' && <LookStep genre={genre} style={style} roughness={roughness} onStyle={onStyle} onRoughness={onRoughness} />}

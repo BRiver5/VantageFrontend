@@ -23,8 +23,9 @@ describe('превью мастера карты', () => {
   it('миниатюра — уменьшенная копия настоящей карты с тем же зерном', () => {
     const seed = 913
     const small = new MaskSet(128 * MASK_SCALE, 90 * MASK_SCALE)
-    small.generate(seed, 'archipelago')
-    const big = new MaskSet(1024 * MASK_SCALE, 720 * MASK_SCALE)
+    small.generate(seed, 'archipelago', { quality: 'preview' })
+    // большая — как в редакторе: с эрозией, озёрами и реками
+    const big = new MaskSet(512 * MASK_SCALE, 360 * MASK_SCALE)
     big.generate(seed, 'archipelago')
     const k = big.w / small.w
     let same = 0
@@ -35,7 +36,7 @@ describe('превью мастера карты', () => {
         if (s === b) same++
       }
     }
-    expect(same / (small.w * small.h)).toBeGreaterThan(0.95)
+    expect(same / (small.w * small.h)).toBeGreaterThan(0.93)
   })
 
   it('«ещё варианты» дают новые зёрна в допустимых границах', () => {

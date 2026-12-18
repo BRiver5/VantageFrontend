@@ -363,3 +363,46 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wm-scale-note { margin: 0; color: rgb(var(--parchment-rgb) / 0.6); font-size: 0.78rem; }
 .wm-scale-note .wm-link,
 .wm-menu-list .wm-scale-note .wm-link { padding: 0; border: 0; background: none; color: var(--gold-3); font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* климат и фоновые расчёты генератора */
+.wm-climate { display: flex; flex-direction: column; gap: 8px; }
+.wm-climate-lat { display: grid; gap: 4px; }
+.wm-climate-lat button,
+.wm-menu-list .wm-climate-lat button {
+  padding: 6px 10px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.2);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--bg-1-rgb) / 0.7);
+  color: var(--parchment);
+  font: inherit;
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+.wm-climate-lat button.is-on,
+.wm-menu-list .wm-climate-lat button.is-on { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.14); color: var(--gold-4); }
+.wm-climate .wm-slider { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; }
+.wm-climate .wm-slider input[type='range'] { width: auto; }
+.wm-climate .wm-slider output { grid-column: 1 / -1; min-width: 0; }
+.wm-relief-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.wm-menu-list .wm-relief-acts .wm-btn { border: 1px solid rgb(var(--gold-2-rgb) / 0.3); font-size: 0.8rem; }
+.wm-busy {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
+  border-radius: var(--radius-ms);
+  background: rgb(22 20 15 / 0.92);
+  color: var(--parchment);
+  font-size: 0.85rem;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.wm-busy svg { width: 16px; height: 16px; color: var(--gold-3); }
+.wm-relief { max-height: calc(100vh - 120px); overflow-y: auto; }

@@ -3,7 +3,8 @@ import { useCallback, type Dispatch, type RefObject, type SetStateAction } from 
 
 import { getHomebrew, updateHomebrew, uploadMedia, type HomebrewOf, type HomebrewWikiPage, type HomebrewWorldMap } from '../../../api'
 import { MaskSet } from './masks'
-import { deriveHeights, HEIGHT_MAX, HEIGHT_MIN, heightsBlob, inputFromBiomes } from './height'
+import { HEIGHT_MAX, HEIGHT_MIN, heightsBlob } from './height'
+import type { ClimateOpts } from './climate'
 import { drawScaleBar, SNOW_AUTO } from './relief'
 import { TerrainGL } from './terrainGL'
 import { drawVectors } from './vectors'
@@ -28,6 +29,7 @@ export function useMapSave({
   live,
   flush,
   relief,
+  heightsNow,
 }: {
   W: number
   H: number
@@ -44,7 +46,9 @@ export function useMapSave({
   live: RefObject<Live>
   flush: () => void
   /** снеговая линия, шаг горизонталей и масштаб — пишутся в карту */
-  relief: { snowLine: number; contour: number | null; kmPerPx: number | null }
+  relief: { snowLine: number; contour: number | null; kmPerPx: number | null; climate: ClimateOpts }
+  /** свежие высоты из движка: основа рельефа плюс правки кистей */
+  heightsNow: () => Promise<Float32Array>
 }) {
   const exportImage = useCallback(
     async (type: 'image/webp' | 'image/png' = 'image/webp'): Promise<Blob> => {
@@ -69,8 +73,8 @@ export function useMapSave({
     try {
       flush()
       const l = live.current
-      // высоты по суше и горам такими, как их нарисовал шейдер: берег высот совпадает с картинкой
-      const z = deriveHeights(inputFromBiomes(terrain.current.classify(l.seed, l.roughness)), l.seed)
+      // высоты такими, как их видит редактор: основа рельефа плюс правки кистей
+      const z = await heightsNow()
       const [a, b, img, hm] = await Promise.all([m.toBlob(0), m.toBlob(1), exportImage(), heightsBlob(z, m.w, m.h)])
       const [ua, ub, ui, uh] = await Promise.all([
         uploadMedia(new File([a], 'world-mask-a.png', { type: 'image/png' })),
@@ -101,6 +105,7 @@ export function useMapSave({
         snow_line: relief.snowLine === SNOW_AUTO ? null : relief.snowLine,
         contour_step: relief.contour,
         km_per_px: relief.kmPerPx,
+        climate: relief.climate,
       }
       const have = new Set(fresh.data.pages.map((p) => p.id))
       const pagesNext = [...fresh.data.pages, ...newPages.filter((p) => !have.has(p.id))]
@@ -130,6 +135,8 @@ export function useMapSave({
     relief.snowLine,
     relief.contour,
     relief.kmPerPx,
+    relief.climate,
+    heightsNow,
   ])
 
   const download = async () => {

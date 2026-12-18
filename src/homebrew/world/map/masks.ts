@@ -5,6 +5,8 @@
  */
 import { loadImage } from '../../../lib/image'
 import { canvas2d, canvasBlob } from '../../../lib/canvas'
+import { hash2 } from './noise'
+import { generateWorld, type Preset, type World, type WorldOpts } from './worldgen'
 
 export const MASK_SCALE = 2
 
@@ -43,41 +45,7 @@ export function grow(r: Rect, x0: number, y0: number, x1: number, y1: number) {
 
 // ---------- шум ----------
 
-function hash2(x: number, y: number, seed: number): number {
-  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 2246822519)) | 0
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-}
-
-/** Плавный шум значений 0…1 */
-export function vnoise(x: number, y: number, seed: number): number {
-  const ix = Math.floor(x)
-  const iy = Math.floor(y)
-  const fx = x - ix
-  const fy = y - iy
-  const ux = fx * fx * (3 - 2 * fx)
-  const uy = fy * fy * (3 - 2 * fy)
-  const a = hash2(ix, iy, seed)
-  const b = hash2(ix + 1, iy, seed)
-  const c = hash2(ix, iy + 1, seed)
-  const d = hash2(ix + 1, iy + 1, seed)
-  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy
-}
-
-export function fbm(x: number, y: number, seed: number, octaves = 5): number {
-  let s = 0
-  let a = 0.5
-  let norm = 0
-  for (let i = 0; i < octaves; i++) {
-    s += a * vnoise(x, y, seed + i * 101)
-    norm += a
-    x = x * 2.03 + 17.1
-    y = y * 2.03 + 9.2
-    a *= 0.5
-  }
-  return s / norm
-}
-
+export { fbm, vnoise } from './noise'
 /** Детерминированное «случайное» число для клетки сетки — значки не прыгают при перерисовке */
 export const cellRandom = hash2
 
@@ -239,67 +207,14 @@ export class MaskSet {
   }
 
   /**
-   * Случайная суша по заготовке: шум плюс общий рисунок (один материк, архипелаг, два континента,
-   * материк с внутренним морем); порог подбирается под нужную долю суши. Горы по хребтам,
-   * снег к полюсам, пустыни у экватора, болота у берегов.
+   * Случайный мир по заготовке (worldgen): плиты, высоты, климат → маски. Возвращает и высоты с реками —
+   * редактор берёт их в основу рельефа; миниатюрам («preview») хватает масок.
    */
-  generate(seed: number, preset: Preset = 'continent') {
-    const { w, h } = this
-    const n = w * h
-    const P = PRESETS[preset]
-    const elev = new Float32Array(n)
-    const ridges = new Float32Array(n)
-    const sx = P.freq / (w * 0.32)
-    const warp = P.warp ?? 0.7
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const px = x * sx
-        const py = y * sx
-        // искажение координат в два слоя: берега закручиваются в заливы и полуострова, а не «облака» шума
-        const q1x = fbm(px * 0.5 + 3.7, py * 0.5 + 1.9, seed + 401, 3) - 0.5
-        const q1y = fbm(px * 0.5 + 8.3, py * 0.5 + 2.8, seed + 409, 3) - 0.5
-        const ax = px + q1x * 1.6 * warp
-        const ay = py + q1y * 1.6 * warp
-        const q2x = fbm(ax * 1.1 + 1.7, ay * 1.1 + 9.2, seed + 419, 3) - 0.5
-        const q2y = fbm(ax * 1.1 + 6.1, ay * 1.1 + 4.4, seed + 431, 3) - 0.5
-        const wx = ax + q2x * 0.8 * warp
-        const wy = ay + q2y * 0.8 * warp
-        const nx = x / w - 0.5 + q1x * 0.06 * warp
-        const ny = y / h - 0.5 + q1y * 0.06 * warp
-        const v = fbm(wx, wy, seed, 6) * 0.8 + fbm(px * 0.45, py * 0.45, seed + 33, 3) * (P.low ?? 0.45)
-        elev[y * w + x] = v + P.shape(nx, ny)
-        ridges[y * w + x] = 1 - Math.abs(2 * fbm(wx * 1.6, wy * 1.6, seed + 71, 4) - 1)
-      }
-    }
-    const sorted = Float32Array.from(elev).sort()
-    const t = sorted[Math.floor(n * (1 - P.land))]
-    const [A, B] = this.data
-    const ss = (e0: number, e1: number, v: number) => {
-      const k = Math.min(1, Math.max(0, (v - e0) / (e1 - e0)))
-      return k * k * (3 - 2 * k)
-    }
-    for (let y = 0; y < h; y++) {
-      const lat = Math.abs(y / h - 0.5) * 2
-      for (let x = 0; x < w; x++) {
-        const i = y * w + x
-        const e = elev[i] - t
-        const land = ss(-0.03, 0.03, e)
-        const inland = ss(0.02, 0.12, e)
-        const ridge = ridges[i]
-        const mountain = ss(0.87, 0.95, ridge) * inland
-        const forest = ss(0.52, 0.6, fbm(x * sx * 2.2, y * sx * 2.2, seed + 113, 4)) * land * (1 - mountain) * (1 - ss(0.8, 0.9, lat))
-        const snow = ss(0.82, 0.94, lat + (fbm(x * sx * 3, y * sx * 3, seed + 151, 3) - 0.5) * 0.3) * land
-        const desert = ss(0.56, 0.64, fbm(x * sx * 1.4, y * sx * 1.4, seed + 191, 4)) * (1 - ss(0.35, 0.5, lat)) * inland * (1 - forest)
-        const swamp = ss(0.66, 0.72, fbm(x * sx * 2.6, y * sx * 2.6, seed + 233, 4)) * land * (1 - inland * 0.8) * (1 - desert) * (1 - snow)
-        const p = i * 4
-        A[p] = land * 255
-        A[p + 1] = mountain * 255
-        A[p + 2] = forest * 255
-        B[p] = desert * 255
-        B[p + 1] = snow * 255
-        B[p + 2] = swamp * 255
-      }
-    }
+  generate(seed: number, preset: Preset = 'continent', opts?: WorldOpts): World {
+    const world = generateWorld(this.w, this.h, seed, preset, opts)
+    this.data[0].set(world.A)
+    this.data[1].set(world.B)
+    return world
   }
 
   /** Кисть «Сгладить»: среднее по соседям во всех слоях — убирает кляксы и ступеньки */
@@ -337,39 +252,4 @@ export class MaskSet {
   }
 }
 
-export type Preset = 'continent' | 'archipelago' | 'twin' | 'inland'
-
-const gauss = (dx: number, dy: number, s: number) => Math.exp(-(dx * dx + dy * dy) / (2 * s * s))
-
-/** land — доля суши; freq — частота шума; low — вес крупного шума; warp — сила искажения берегов (0 — без); shape — общий рисунок */
-const PRESETS: Record<Preset, { land: number; freq: number; low?: number; warp?: number; shape: (nx: number, ny: number) => number }> = {
-  continent: {
-    land: 0.4,
-    freq: 1,
-    shape: (nx, ny) => -Math.pow(Math.max(Math.abs(nx) * 2, Math.abs(ny) * 2), 3) * 0.55,
-  },
-  archipelago: {
-    land: 0.24,
-    freq: 2.8,
-    low: 0.08,
-    warp: 0.45,
-    shape: (nx, ny) => -Math.pow(Math.max(Math.abs(nx) * 2, Math.abs(ny) * 2), 4) * 0.4,
-  },
-  twin: {
-    land: 0.42,
-    freq: 1.15,
-    shape: (nx, ny) => (Math.max(gauss(nx + 0.22, ny + 0.04, 0.16), gauss(nx - 0.22, ny - 0.05, 0.15)) - 0.5) * 0.7,
-  },
-  inland: {
-    land: 0.55,
-    freq: 1,
-    shape: (nx, ny) => -Math.pow(Math.max(Math.abs(nx) * 2, Math.abs(ny) * 2), 3) * 0.55 - gauss(nx, ny, 0.12) * 0.45,
-  },
-}
-
-export const PRESET_LABEL: Record<Preset, string> = {
-  continent: 'Материк',
-  archipelago: 'Архипелаг',
-  twin: 'Два континента',
-  inland: 'Внутреннее море',
-}
+export { PRESET_LABEL, type Preset } from './worldgen'
