@@ -3,6 +3,7 @@
  * (длина пути и площадь в км). Всё в пикселях карты; доли — только в сохранённом наброске.
  */
 import type { HomebrewMapSketch } from '../../../api'
+import type { Leg, Night } from './travel'
 import { fmtKm } from './relief'
 import { segDist } from './vectors'
 import type { Pt } from './vectorBase'
@@ -135,5 +136,77 @@ export function drawMeasure(ctx: CanvasRenderingContext2D, m: Measure, kmPerPx: 
   ctx.fillStyle = '#ffe9b0'
   ctx.strokeText(text, lx + 8 * k, ly - 6 * k)
   ctx.fillText(text, lx + 8 * k, ly - 6 * k)
+  ctx.restore()
+}
+
+// ---------- маршрут путешествия ----------
+
+/** Маршрут: путь по местности, остановки с номерами, ночлеги (дом — в городе, треугольник — лагерь) */
+export function drawRoute(ctx: CanvasRenderingContext2D, stops: Pt[], legs: (Leg | null)[], nights: Night[], zoom: number) {
+  const W = ctx.canvas.width
+  const H = ctx.canvas.height
+  const k = 1 / Math.max(0.2, zoom)
+  ctx.save()
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
+  legs.forEach((leg, i) => {
+    ctx.beginPath()
+    if (leg) leg.pts.forEach(([x, y], j) => (j ? ctx.lineTo(x * W, y * H) : ctx.moveTo(x * W, y * H)))
+    else {
+      // пути нет — прямая пунктиром красным
+      ctx.moveTo(stops[i][0], stops[i][1])
+      ctx.lineTo(stops[i + 1][0], stops[i + 1][1])
+    }
+    ctx.setLineDash([])
+    ctx.lineWidth = 6 * k
+    ctx.strokeStyle = 'rgba(255, 247, 225, .85)'
+    ctx.stroke()
+    ctx.setLineDash(leg ? [10 * k, 6 * k] : [4 * k, 6 * k])
+    ctx.lineWidth = 3 * k
+    ctx.strokeStyle = leg ? '#8a2b1a' : '#d0342c'
+    ctx.stroke()
+  })
+  ctx.setLineDash([])
+  for (const n of nights) {
+    const x = n.x * W
+    const y = n.y * H
+    const r = 6 * k
+    ctx.beginPath()
+    if (n.town) ctx.rect(x - r, y - r, r * 2, r * 2)
+    else {
+      ctx.moveTo(x, y - r * 1.2)
+      ctx.lineTo(x + r * 1.1, y + r)
+      ctx.lineTo(x - r * 1.1, y + r)
+      ctx.closePath()
+    }
+    ctx.fillStyle = n.town ? '#f3e6c4' : '#e0b75c'
+    ctx.fill()
+    ctx.lineWidth = 1.5 * k
+    ctx.strokeStyle = '#3a2410'
+    ctx.stroke()
+    ctx.font = `700 ${11 * k}px Cormorant, serif`
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.lineWidth = 3 * k
+    ctx.strokeStyle = 'rgba(255, 247, 225, .9)'
+    ctx.strokeText(String(n.day), x + r + 2 * k, y)
+    ctx.fillStyle = '#3a2410'
+    ctx.fillText(String(n.day), x + r + 2 * k, y)
+  }
+  stops.forEach(([x, y], i) => {
+    const r = 9 * k
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fillStyle = '#8a2b1a'
+    ctx.fill()
+    ctx.lineWidth = 2 * k
+    ctx.strokeStyle = '#fff7e1'
+    ctx.stroke()
+    ctx.font = `700 ${11 * k}px sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillStyle = '#fff7e1'
+    ctx.fillText(String(i + 1), x, y + 0.5 * k)
+  })
   ctx.restore()
 }

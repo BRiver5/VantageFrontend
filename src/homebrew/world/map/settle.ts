@@ -62,7 +62,7 @@ const N4 = [
 const N8 = [...N4, [1, 1], [1, -1], [-1, 1], [-1, -1]] as const
 
 /** Сетка: высоты и маски средним по клеткам */
-interface Grid {
+export interface Grid {
   w: number
   h: number
   z: Float32Array
@@ -79,7 +79,7 @@ interface Grid {
 
 export const SETTLE_MAX_W = 320
 
-function grid(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArray, w: number, h: number): Grid {
+export function grid(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArray, w: number, h: number): Grid {
   const gw = Math.min(w, SETTLE_MAX_W)
   const gh = Math.max(1, Math.round((h * gw) / w))
   const n = gw * gh
@@ -191,8 +191,8 @@ function components(w: number, h: number, mask: (i: number) => boolean): { id: I
   return { id, sizes }
 }
 
-/** Клетки рек: ломаные в долях — растром на сетку */
-function rasterRivers(rivers: [number, number][][], w: number, h: number): Uint8Array {
+/** Клетки рек (и любых ломаных в долях) — растром на сетку */
+export function rasterRivers(rivers: [number, number][][], w: number, h: number): Uint8Array {
   const out = new Uint8Array(w * h)
   for (const r of rivers) {
     for (let k = 1; k < r.length; k++) {

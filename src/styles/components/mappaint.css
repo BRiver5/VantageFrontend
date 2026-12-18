@@ -435,3 +435,37 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wm-settle-row input { margin-top: 3px; }
 .wm-settle-row span { display: flex; flex-direction: column; gap: 2px; }
 .wm-settle-row small { color: rgb(var(--parchment-rgb) / 0.6); font-size: 0.76rem; }
+/* панель «Путешествие» */
+.wm-travel {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
+  border-radius: var(--radius-ms);
+  background: rgb(22 20 15 / 0.94);
+  color: var(--parchment);
+  font-size: 0.85rem;
+}
+.wm-travel h3 { margin: 0; color: var(--gold-4); font-size: 0.95rem; }
+.wm-travel-note { margin: 0; color: rgb(var(--parchment-rgb) / 0.7); font-size: 0.78rem; line-height: 1.4; }
+.wm-travel-warn { margin: 0; color: #f0a37a; font-size: 0.8rem; }
+.wm-travel-sum { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; }
+.wm-travel-sum dt { color: rgb(var(--parchment-rgb) / 0.6); }
+.wm-travel-sum dd { margin: 0; color: var(--gold-4); font-weight: 600; }
+.wm-travel-sum small { color: rgb(var(--parchment-rgb) / 0.6); font-weight: 400; }
+.wm-travel-terr { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.wm-travel-terr li { padding: 2px 7px; border: 1px solid rgb(var(--gold-2-rgb) / 0.25); border-radius: var(--radius-sm); font-size: 0.76rem; }
+.wm-travel-terr li.is-hard { border-color: #b9663f; color: #f0b38f; }
+.wm-travel-nights { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 6px 0 0; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.2); list-style: none; font-size: 0.8rem; }
+.wm-travel-nights b { color: var(--gold-4); font-weight: 600; }
+.wm-travel-save { display: flex; gap: 6px; }
+.wm-travel-save input { flex: 1; min-width: 0; }
+.wm-travel select { max-width: 100%; }

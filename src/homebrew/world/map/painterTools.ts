@@ -5,6 +5,7 @@ import {
   Blend,
   Droplet,
   Droplets,
+  Footprints,
   MountainSnow,
   Pencil,
   Ruler,
@@ -32,7 +33,7 @@ import type { Selection } from './vectors'
 export type BrushTool = Channel | 'sea' | 'smooth' | 'relief'
 export type LineTool = HomebrewMapLine['kind']
 /** spring — исток реки, measure — линейка, sketch — карандаш */
-export type Tool = 'select' | BrushTool | LineTool | 'spring' | 'label' | 'pin' | 'measure' | 'sketch'
+export type Tool = 'select' | BrushTool | LineTool | 'spring' | 'label' | 'pin' | 'measure' | 'sketch' | 'travel'
 export type SketchColor = HomebrewMapSketch['color']
 
 export interface Vec {
@@ -192,6 +193,13 @@ export const TOOL_GROUPS: ToolInfo[][] = [
       icon: Pencil,
       key: 'K',
       hint: 'Карандаш для заметок — его видите только вы, в редакторе. Правая кнопка стирает штрих.',
+    },
+    {
+      id: 'travel',
+      label: 'Путешествие',
+      icon: Footprints,
+      key: 'L',
+      hint: 'Маршрут по правилам 5e: щёлкайте остановки — путь пройдёт по местности, справа — дни, ночлеги и припасы.',
     },
   ],
 ]

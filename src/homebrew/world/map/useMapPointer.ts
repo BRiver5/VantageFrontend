@@ -87,7 +87,7 @@ export function useMapPointer({
     base: () => HeightBase
   }
   /** щелчок инструментом без перетаскивания: исток, линейка (button 2 — правая) */
-  onClick: (tool: 'spring' | 'measure', p: Pt, button: number) => void
+  onClick: (tool: 'spring' | 'measure' | 'travel', p: Pt, button: number) => void
 }) {
   const drag = useRef<
     | null
@@ -297,7 +297,7 @@ export function useMapPointer({
       sculptLine(p, p)
       return
     }
-    if (tl === 'spring' || tl === 'measure') {
+    if (tl === 'spring' || tl === 'measure' || tl === 'travel') {
       onClick(tl, p, e.button)
       return
     }

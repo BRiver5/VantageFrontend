@@ -4,6 +4,7 @@ import type { ClimateOpts } from './climate'
 import { traceRiver, type River } from './hydrology'
 import type { GenMsg } from './worldgen.worker'
 import { settle, type SettleOpts, type Settled } from './settle'
+import { routeLegs, type Leg, type RouteInput } from './travel'
 
 type Pending = { resolve: (v: never) => void; reject: (e: Error) => void }
 
@@ -69,6 +70,13 @@ export class WorldGenClient {
   /** Города, дороги и подписи по рельефу и маскам */
   settle(heights: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArray, w: number, h: number, opts: SettleOpts): Promise<Settled> {
     return this.run<Settled>({ t: 'settle', w, h, heights, A, B, opts }, () => settle(heights, A, B, w, h, opts))
+  }
+
+  /** Пути маршрута между остановками по местности */
+  route(heights: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArray, w: number, h: number, route: RouteInput): Promise<(Leg | null)[]> {
+    return this.run<{ legs: (Leg | null)[] }>({ t: 'route', w, h, heights, A, B, route }, () => ({ legs: routeLegs(heights, A, B, w, h, route) })).then(
+      (r) => r.legs,
+    )
   }
 
   dispose() {
