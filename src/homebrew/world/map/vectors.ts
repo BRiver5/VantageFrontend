@@ -332,7 +332,7 @@ function arcSag(width: number, curve: number): number {
   return R * (1 - Math.cos(theta / 2))
 }
 
-interface LabelBox {
+export interface LabelBox {
   cx: number
   cy: number
   w: number
@@ -355,6 +355,15 @@ function labelBox(ctx: CanvasRenderingContext2D, lb: HomebrewMapLabel, W: number
     h: px * 1.15 + sag,
     angle: (lb.angle * Math.PI) / 180,
   }
+}
+
+let measureCtx: CanvasRenderingContext2D | null = null
+/** Рамка подписи (пиксели карты) без холста карты: для рамки трансформации и правки текста на месте */
+export function labelFrame(lb: HomebrewMapLabel, W: number, H: number): LabelBox {
+  measureCtx ??= document.createElement('canvas').getContext('2d')!
+  const b = labelBox(measureCtx, lb, W, H)
+  measureCtx.letterSpacing = '0px'
+  return b
 }
 
 function drawLabel(ctx: CanvasRenderingContext2D, lb: HomebrewMapLabel, style: MapStyle, W: number, H: number, selected: boolean) {
@@ -481,6 +490,8 @@ export interface DrawOpts {
   pins?: boolean
   /** подпись метки: своя или название статьи */
   pinTitle?: (p: HomebrewMapPin) => string
+  /** подпись, текст которой правят прямо на карте: её рисует поле ввода */
+  hideLabel?: string | null
   /** линия, которую сейчас ведут мышью (в пикселях карты) */
   draft?: { kind: HomebrewMapLine['kind']; width: number; points: Pt[] } | null
 }
@@ -509,7 +520,7 @@ export function drawVectors(ctx: CanvasRenderingContext2D, map: Pick<HomebrewWor
       false,
     )
   }
-  for (const lb of map.labels) drawLabel(ctx, lb, o.style, W, H, sel?.kind === 'label' && sel.id === lb.id)
+  for (const lb of map.labels) if (lb.id !== o.hideLabel) drawLabel(ctx, lb, o.style, W, H, sel?.kind === 'label' && sel.id === lb.id)
   if (o.pins) for (const p of map.pins) drawPin(ctx, p, W, H, sel?.kind === 'pin' && sel.id === p.id, o.pinTitle?.(p) ?? p.label)
 }
 

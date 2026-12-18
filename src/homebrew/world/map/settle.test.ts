@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { generateWorld } from './worldgen'
-import { astar, settle } from './settle'
+import { areaGrid, astar, settle } from './settle'
 import { findBridges } from './vectors'
 import type { HomebrewMapLine } from '../../../api'
 
@@ -46,6 +46,38 @@ describe('заселение', () => {
     const existing = s.places.slice(0, 3).map((p) => ({ x: p.x, y: p.y, kind: p.kind }))
     const more = settle(world.heights, world.A, world.B, 512, 360, { seed: 7, rivers, existing, roads: false, labels: false })
     for (const e of existing) for (const p of more.places) expect(Math.hypot(p.x - e.x, p.y - e.y)).toBeGreaterThan(0.005)
+  })
+})
+
+describe('заселение по частям', () => {
+  // область — левая половина карты
+  const area = new Uint8Array(512 * 360)
+  for (let y = 0; y < 360; y++) for (let x = 0; x < 256; x++) area[y * 512 + x] = 1
+
+  it('только в закрашенной области: места и подписи земель', () => {
+    const s = settle(world.heights, world.A, world.B, 512, 360, { seed: 7, rivers, area })
+    expect(s.places.length).toBeGreaterThan(0)
+    for (const p of s.places) expect(p.x).toBeLessThan(0.52)
+    for (const l of s.labels) if (l.what !== 'kingdom') expect(l.x).toBeLessThan(0.52)
+  })
+
+  it('пустая область — как без области', () => {
+    expect(areaGrid(new Uint8Array(512 * 360), 512, 360, 64, 45)).toBeNull()
+    const a = settle(world.heights, world.A, world.B, 512, 360, { seed: 7, rivers, area: new Uint8Array(512 * 360), roads: false, labels: false })
+    const b = settle(world.heights, world.A, world.B, 512, 360, { seed: 7, rivers, roads: false, labels: false })
+    expect(a.places).toEqual(b.places)
+  })
+
+  it('густота, число королевств и виды мест', () => {
+    const base = { seed: 7, rivers, roads: false, labels: false }
+    const sparse = settle(world.heights, world.A, world.B, 512, 360, { ...base, density: 0.4 })
+    const dense = settle(world.heights, world.A, world.B, 512, 360, { ...base, density: 2.2 })
+    expect(dense.places.length).toBeGreaterThan(sparse.places.length)
+    const two = settle(world.heights, world.A, world.B, 512, 360, { ...base, realms: 2 })
+    expect(two.places.filter((p) => p.kind === 'capital').length).toBeLessThanOrEqual(2)
+    const onlyCastles = settle(world.heights, world.A, world.B, 512, 360, { ...base, kinds: { capital: false, town: false, ruin: false } })
+    expect(onlyCastles.places.length).toBeGreaterThan(0)
+    expect(onlyCastles.places.every((p) => p.kind === 'castle')).toBe(true)
   })
 })
 

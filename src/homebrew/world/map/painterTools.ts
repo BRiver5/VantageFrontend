@@ -18,6 +18,7 @@ import {
   Sun,
   Trees,
   Type,
+  Lasso,
   Waves,
   Fence,
   Zap,
@@ -29,11 +30,12 @@ import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewMapSket
 import type { Channel, Rect } from './masks'
 import type { MapStyle } from './terrainGL'
 import type { Selection } from './vectors'
+import type { Layers } from './layers'
 
 export type BrushTool = Channel | 'sea' | 'smooth' | 'relief'
 export type LineTool = HomebrewMapLine['kind']
 /** spring — исток реки, measure — линейка, sketch — карандаш */
-export type Tool = 'select' | BrushTool | LineTool | 'spring' | 'label' | 'pin' | 'measure' | 'sketch' | 'travel'
+export type Tool = 'select' | BrushTool | LineTool | 'spring' | 'label' | 'pin' | 'area' | 'measure' | 'sketch' | 'travel'
 export type SketchColor = HomebrewMapSketch['color']
 
 export interface Vec {
@@ -169,7 +171,7 @@ export const TOOL_GROUPS: ToolInfo[][] = [
       label: 'Подпись',
       icon: Type,
       key: 'T',
-      hint: 'Щёлкните по карте — появится подпись. Текст, размер и наклон — внизу.',
+      hint: 'Щёлкните по карте и выберите, что подписать. Ручки рамки: углы — размер, кружок — поворот, ромб — дуга; двойной щелчок или Enter — править текст.',
     },
     {
       id: 'pin',
@@ -177,6 +179,13 @@ export const TOOL_GROUPS: ToolInfo[][] = [
       icon: MapPin,
       key: 'P',
       hint: 'Город, храм, подземелье. Метку можно связать со статьёй — на странице мира она будет открывать её.',
+    },
+    {
+      id: 'area',
+      label: 'Область заселения',
+      icon: Lasso,
+      key: 'A',
+      hint: 'Закрасьте, где заселять, — «Заселить» поставит города и названия только там. Правая кнопка стирает.',
     },
   ],
   [
@@ -268,6 +277,10 @@ export interface Live {
   climate: ClimateOpts
   sculptMode: SculptMode
   sketchColor: SketchColor
+  /** слои редактора: скрытые и запертые не выбираются и не рисуются */
+  layers: Layers
+  /** размер кисти области заселения, px карты */
+  areaSize: number
   /** следующий щелчок по карте — сюда (совмещение подложки); null — обычная работа инструмента */
   pick: ((p: [number, number]) => void) | null
 }

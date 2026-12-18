@@ -22,10 +22,28 @@ const DEFAULT_CULTURES = ['settlements-fantasy', 'settlements-germanic', 'settle
 
 export const culturesFor = (genre: string | null | undefined) => CULTURES[genre ?? ''] ?? DEFAULT_CULTURES
 
-/** Генератор для места: города — по культуре королевства, остальное — своё */
-export function placeGenerator(kind: PlaceKind, realm: number, genre: string | null | undefined): string {
+/** «В каком духе» заселять: пусто — по жанру мира, у королевств разная фонетика */
+export const CULTURE_OPTIONS: { id: string; label: string }[] = [
+  { id: '', label: 'По жанру мира — у королевств разный' },
+  { id: 'settlements-germanic', label: 'Германский: -бах, -штадт' },
+  { id: 'settlements-celtic', label: 'Кельтский: Кил-, Пен-' },
+  { id: 'settlements-slavic', label: 'Славянский: -ец, -но' },
+  { id: 'settlements-nordic', label: 'Северный: -вик, -хольм' },
+  { id: 'settlements-mediterranean', label: 'Южный, средиземноморский' },
+  { id: 'settlements-eastern', label: 'Восточный: -абад, -зад' },
+  { id: 'settlements-far-east', label: 'Дальневосточный' },
+  { id: 'settlements-steppe', label: 'Степной' },
+  { id: 'settlements-elf', label: 'Эльфийский' },
+  { id: 'settlements-dwarf', label: 'Дварфийский' },
+  { id: 'settlements-orc', label: 'Орочий' },
+  { id: 'settlements-fantasy', label: 'Просто фэнтези' },
+]
+
+/** Генератор для места: города — по культуре королевства (или выбранной), остальное — своё */
+export function placeGenerator(kind: PlaceKind, realm: number, genre: string | null | undefined, culture?: string | null): string {
   if (kind === 'castle') return 'settlements-fortress'
   if (kind === 'ruin') return 'settlements-ruins'
+  if (culture) return culture
   const c = culturesFor(genre)
   return c[(realm < 0 ? 0 : realm) % c.length]
 }

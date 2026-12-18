@@ -75,11 +75,42 @@ export function useMapView({
     return () => st.removeEventListener('wheel', onWheel)
   }, [zoomAt, stageRef])
 
+  /** Плавно навести камеру: точка карты (mx, my) — в середину окна, масштаб — z (или прежний) */
+  const anim = useRef(0)
+  const focusOn = useCallback(
+    (mx: number, my: number, z?: number) => {
+      const st = stageRef.current
+      if (!st) return
+      const r = st.getBoundingClientRect()
+      const from = { ...view.current }
+      const z1 = Math.min(MAX_Z, Math.max(MIN_Z, z ?? from.z))
+      // ведём центр окна по карте и масштаб — без «качелей», когда меняются оба
+      const c0: Pt = [(r.width / 2 - from.x) / from.z, (r.height / 2 - from.y) / from.z]
+      userMoved.current = true
+      cancelAnimationFrame(anim.current)
+      const t0 = performance.now()
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / 360)
+        const e = 1 - (1 - k) ** 3
+        const zz = from.z * (z1 / from.z) ** e
+        const cx = c0[0] + (mx - c0[0]) * e
+        const cy = c0[1] + (my - c0[1]) * e
+        view.current = { z: zz, x: r.width / 2 - cx * zz, y: r.height / 2 - cy * zz }
+        applyView()
+        if (k < 1) anim.current = requestAnimationFrame(step)
+        else setZoom(z1)
+      }
+      anim.current = requestAnimationFrame(step)
+    },
+    [applyView, setZoom, stageRef],
+  )
+  useEffect(() => () => cancelAnimationFrame(anim.current), [])
+
   const toMap = (e: { clientX: number; clientY: number }): Pt => {
     const r = stageRef.current!.getBoundingClientRect()
     const v = view.current
     return [(e.clientX - r.left - v.x) / v.z, (e.clientY - r.top - v.y) / v.z]
   }
 
-  return { view, userMoved, applyView, fit, zoomAt, toMap }
+  return { view, userMoved, applyView, fit, zoomAt, toMap, focusOn }
 }
