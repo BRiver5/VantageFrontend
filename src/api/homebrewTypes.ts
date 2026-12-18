@@ -215,6 +215,17 @@ export interface HomebrewTimelineEvent {
   page_id?: string | null
 }
 
+/** Эпоха хронологии: без конца — длится до сих пор */
+export interface HomebrewEra {
+  id: string
+  name: string
+  start: number
+  end?: number | null
+}
+
+/** Для чего мир: от этого зависят подсказки мастера мира */
+export type WorldPurpose = 'campaign' | 'oneshot' | 'book' | 'lore'
+
 export type MapPinIcon = 'capital' | 'city' | 'town' | 'castle' | 'ruin' | 'dungeon' | 'temple' | 'port' | 'camp' | 'poi'
 
 /** Координаты на карте — доли ширины и высоты (0…1) */
@@ -279,6 +290,12 @@ export interface HomebrewSettingData {
   /** летоисчисление: «ЛД», «год Долин» */
   era?: string | null
   timeline?: HomebrewTimelineEvent[]
+  /** жанр и тон: id из мастера мира («classic», «dark»…) или свой текст */
+  genre?: string | null
+  purpose?: WorldPurpose[]
+  /** «сейчас идёт 1492 ЛД» */
+  current_year?: number | null
+  eras?: HomebrewEra[]
   /** только в карточках ленты */
   page_count?: number
   page_counts?: Partial<Record<WorldCategory, number>>

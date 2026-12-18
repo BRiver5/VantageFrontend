@@ -31,7 +31,9 @@ import {
 import { Area, Box, Check as CheckField, ImagePicker, ListText, Num, Select, Text, Traits, type Setter } from './fields'
 import { BackgroundForm, FeatForm, RaceForm, SubclassForm } from './OriginForms'
 import { BookEditor } from './WorkEditors'
-import { WorldEditor } from './world/WorldEditor'
+import { WorldEditor, type View as WorldView } from './world/WorldEditor'
+import { WorldWizard } from './world/wizard/WorldWizard'
+import { WIZARD_STEPS, loadProgress, markReturn, takeReturn, type WizardStepId } from './world/wizard/wizardModel'
 import { KIND_ICON } from './kinds'
 import {
   ABILITIES,
@@ -77,6 +79,14 @@ const NAME_HINT: Record<HomebrewKind, string> = {
   quest: 'Пропавшая дочь мельника',
 }
 
+/** Данные новой записи: название из ?name=, у книги — мир из ?setting= (кнопка в итоге мастера мира) */
+function startData(kind: HomebrewKind, search: URLSearchParams): AnyData {
+  const d = { ...emptyData(kind), name: (search.get('name') ?? '').slice(0, 120) } as AnyData
+  const setting = search.get('setting')
+  if (kind === 'book' && setting) Object.assign(d, { setting_id: setting, setting_name: search.get('setting_name') || null })
+  return d
+}
+
 /** Что сохранять нельзя и почему: без названия записи нет, подкласс без класса сервер не примет */
 function blocker(kind: HomebrewKind, data: AnyData): Status | null {
   if (!data.name.trim()) return 'needs-name'
@@ -90,9 +100,12 @@ export default function HomebrewEditPage() {
   const { user, ready } = useAuth()
   const navigate = useNavigate()
   const [kind, setKind] = useState<HomebrewKind | null>(isHomebrewKind(kindParam) ? kindParam : null)
-  const [data, setData] = useState<AnyData | null>(() =>
-    isHomebrewKind(kindParam) ? ({ ...emptyData(kindParam), name: (search.get('name') ?? '').slice(0, 120) } as AnyData) : null,
-  )
+  const [data, setData] = useState<AnyData | null>(() => (isHomebrewKind(kindParam) ? startData(kindParam, search) : null))
+  // мир: новый создаётся мастером по шагам; null — открыт редактор
+  const [wizard, setWizard] = useState<{ step: WizardStepId; max: number } | 'new' | null>(kindParam === 'setting' ? 'new' : null)
+  const [worldView, setWorldView] = useState<WorldView | undefined>(undefined)
+  // мастер мира не закончен — в редакторе кнопка «Продолжить настройку»
+  const [wizardOpen, setWizardOpen] = useState(false)
   // запись на сервере: есть id — правим, нет — создадим при первом сохранении
   const [saved, setSaved] = useState<Homebrew | null>(null)
   const [status, setStatus] = useState<Status>('idle')
@@ -120,6 +133,12 @@ export default function HomebrewEditPage() {
       setData(full)
       setSaved(h)
       setStatus('saved')
+      if (h.kind === 'setting') {
+        const progress = loadProgress(h.id)
+        setWizardOpen(!!progress?.open)
+        // вернулись с карты, куда увёл мастер, или мастер попросили явно (?wizard=1)
+        if (takeReturn(h.id) || search.get('wizard') === '1') setWizard({ step: progress?.step ?? 'hub', max: WIZARD_STEPS.length - 1 })
+      }
     },
     (e: unknown) => setError(e instanceof Error ? e.message : 'Не удалось открыть запись'),
   )
@@ -205,6 +224,15 @@ export default function HomebrewEditPage() {
     if (h) navigate(`/homebrew/${h.id}`)
   }
 
+  // мастер мира уводит на страницу карты: сначала сохранить, оттуда вернёт на развилку
+  const openWorldMap = async () => {
+    if (!data) return
+    const h = await save(data)
+    if (!h) return
+    markReturn(h.id)
+    navigate(`/homebrew/${h.id}/map`)
+  }
+
   const big = kind === 'book' || kind === 'setting' || kind === 'quest'
   const Icon = kind ? KIND_ICON[kind] : null
   // превью: та же отрисовка, что на странице записи
@@ -233,8 +261,35 @@ export default function HomebrewEditPage() {
       {!data && !error && <p className="it-note">Загружаем…</p>}
       {error && !data && <p className="fav-note is-error" role="alert">{error}</p>}
 
-      {data && kind === 'setting' && (
-        <WorldEditor d={data as HomebrewSettingData} set={set} worldId={saved?.id ?? null} nameHint={NAME_HINT.setting} needsName={status === 'needs-name'} />
+      {data && kind === 'setting' && wizard && (
+        <WorldWizard
+          d={data as HomebrewSettingData}
+          set={set}
+          worldId={saved?.id ?? null}
+          nameHint={NAME_HINT.setting}
+          start={wizard === 'new' ? undefined : wizard}
+          onExit={(view, keepOpen) => {
+            setWorldView(view)
+            setWizardOpen(keepOpen)
+            setWizard(null)
+          }}
+          onOpenMap={() => void openWorldMap()}
+        />
+      )}
+      {data && kind === 'setting' && !wizard && (
+        <WorldEditor
+          d={data as HomebrewSettingData}
+          set={set}
+          worldId={saved?.id ?? null}
+          nameHint={NAME_HINT.setting}
+          needsName={status === 'needs-name'}
+          initialView={worldView}
+          wizardOpen={wizardOpen}
+          onWizard={() => {
+            const progress = saved ? loadProgress(saved.id) : null
+            setWizard({ step: progress?.open ? progress.step : 'hub', max: WIZARD_STEPS.length - 1 })
+          }}
+        />
       )}
 
       {data && kind && kind !== 'setting' && (

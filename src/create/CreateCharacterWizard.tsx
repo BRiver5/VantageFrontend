@@ -44,6 +44,7 @@ import SpellsStep from './steps/SpellsStep'
 import { casterKind } from './dnd5e'
 import { childEdition, editionFromSearch, mixedSteps, stepEdition, withHeroEdition } from './createEdition'
 import { EditionToggle } from '../ui/EditionToggle'
+import { Stepper } from '../ui/Stepper'
 
 type StepId =
   | 'race'
@@ -61,40 +62,6 @@ type StepId =
 interface StepDef {
   id: StepId
   label: string
-}
-
-function Stepper({
-  steps,
-  current,
-  maxVisited,
-  onJump,
-}: {
-  steps: StepDef[]
-  current: number
-  maxVisited: number
-  onJump: (index: number) => void
-}) {
-  return (
-    <nav className="cw-rail" aria-label="Шаги создания" data-tour="create-steps">
-      {steps.map((step, i) => {
-        const state = i === current ? 'is-current' : i < current ? 'is-done' : ''
-        const reachable = i <= maxVisited
-        return (
-          <button
-            key={step.id}
-            type="button"
-            className={`cw-rail-step ${state}`}
-            onClick={() => reachable && onJump(i)}
-            disabled={!reachable}
-            aria-current={i === current ? 'step' : undefined}
-          >
-            <span className="cw-rail-hex">{i + 1}</span>
-            <span className="cw-rail-label">{step.label}</span>
-          </button>
-        )
-      })}
-    </nav>
-  )
 }
 
 export default function CreateCharacterWizard() {
@@ -308,7 +275,7 @@ export default function CreateCharacterWizard() {
         </div>
       </header>
 
-      <Stepper steps={steps} current={safeIdx} maxVisited={maxVisited} onJump={go} />
+      <Stepper steps={steps} current={safeIdx} maxVisited={maxVisited} onJump={go} tour="create-steps" />
 
       <Divider />
 
