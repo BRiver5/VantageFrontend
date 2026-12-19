@@ -11,7 +11,12 @@ import { blur } from './fields'
 export type Latitude = 'globe' | 'north' | 'south'
 
 export interface ClimateOpts {
+  /** прежний выбор «весь мир / север / юг»; share и center, если заданы, — вместо него */
   latitude: Latitude
+  /** доля пути от полюса до полюса по высоте карты: 1 — весь мир, 0.2 — одна область */
+  share?: number | null
+  /** широта середины карты: −1 — южный полюс, 0 — экватор, 1 — северный */
+  center?: number | null
   /** −1 — холоднее, 1 — теплее */
   temperature: number
   /** −1 — суше, 1 — влажнее */
@@ -26,13 +31,37 @@ export const LATITUDE_LABEL: Record<Latitude, string> = {
   south: 'Южное полушарие: холод снизу',
 }
 
-/** Удалённость от экватора 0…1 (1 — полюс) для строки y */
-export function latOf(y: number, h: number, latitude: Latitude): number {
-  const t = (y + 0.5) / h
-  if (latitude === 'north') return 0.92 - 0.84 * t
-  if (latitude === 'south') return 0.08 + 0.84 * t
-  return Math.abs(t - 0.5) * 2
+/** Положение карты на планете для прежних трёх вариантов */
+export const LATITUDE_PLACE: Record<Latitude, { share: number; center: number }> = {
+  globe: { share: 1, center: 0 },
+  north: { share: 0.42, center: 0.5 },
+  south: { share: 0.42, center: -0.5 },
 }
+
+/** Где карта на планете: заданные share и center или прежний вариант */
+export function planetSpan(o: Pick<ClimateOpts, 'latitude' | 'share' | 'center'>): { share: number; center: number } {
+  const d = LATITUDE_PLACE[o.latitude] ?? LATITUDE_PLACE.globe
+  return { share: o.share ?? d.share, center: o.center ?? d.center }
+}
+
+/** Широта со знаком (−1…1) для доли высоты t: верх карты — севернее */
+const signedLat = (t: number, p: { share: number; center: number }) => p.center + p.share * (1 - 2 * t)
+
+/** Удалённость от экватора 0…1 (1 — полюс) для строки y; карта за полюсом — снова к экватору */
+export function latOf(y: number, h: number, o: Latitude | Pick<ClimateOpts, 'latitude' | 'share' | 'center'>): number {
+  const a = Math.abs(signedLat((y + 0.5) / h, planetSpan(typeof o === 'string' ? { latitude: o } : o)))
+  return Math.min(1, a > 1 ? 2 - a : a)
+}
+
+/** Широты верха и низа карты, градусы (север — плюс), до ±90 */
+export function latitudeRange(o: Pick<ClimateOpts, 'latitude' | 'share' | 'center'>): [number, number] {
+  const p = planetSpan(o)
+  const deg = (s: number) => Math.round(Math.max(-1, Math.min(1, s)) * 90)
+  return [deg(signedLat(0, p)), deg(signedLat(1, p))]
+}
+
+/** «40° с. ш.», «12° ю. ш.», «экватор» */
+export const latWord = (d: number) => (d === 0 ? 'экватор' : `${Math.abs(d)}° ${d > 0 ? 'с' : 'ю'}. ш.`)
 
 const smooth = (e0: number, e1: number, v: number) => {
   const k = Math.min(1, Math.max(0, (v - e0) / (e1 - e0)))
@@ -101,7 +130,7 @@ export function climate(z: Float32Array, w: number, h: number, opts: ClimateOpts
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x
-      const lat = Math.min(1, Math.max(0, latOf(y, h, opts.latitude) + (fbm((x / w) * 4, (y / w) * 4, 397, 4) - 0.5) * 0.36))
+      const lat = Math.min(1, Math.max(0, latOf(y, h, opts) + (fbm((x / w) * 4, (y / w) * 4, 397, 4) - 0.5) * 0.36))
       latN[i] = lat
       temp[i] = 30 - 45 * Math.pow(lat, 1.6) + opts.temperature * 14 - (6.5 * Math.max(0, z[i])) / 1000
     }

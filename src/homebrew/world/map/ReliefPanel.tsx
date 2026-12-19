@@ -1,7 +1,15 @@
 /** Редактор карты мира: масштаб (заготовки и своя ширина), снеговая линия и горизонтали. */
 import { useEffect, useRef, useState } from 'react'
 
-import { LATITUDE_LABEL, type ClimateOpts, type Latitude } from './climate'
+import { latitudeRange, latWord, planetSpan, type ClimateOpts } from './climate'
+
+/** Быстрый выбор положения на планете */
+const PLACES: { id: string; label: string; share: number; center: number }[] = [
+  { id: 'globe', label: 'Весь мир', share: 1, center: 0 },
+  { id: 'north', label: 'Север', share: 0.42, center: 0.5 },
+  { id: 'equator', label: 'Экватор', share: 0.3, center: 0 },
+  { id: 'south', label: 'Юг', share: 0.42, center: -0.5 },
+]
 import { CONTOUR_STEPS, fmtKm, kmPerPxFor, MAX_WIDTH_KM, MIN_WIDTH_KM, SCALES, scaleOf, SNOW_OFF } from './relief'
 
 /** Выбор масштаба: «остров / страна / континент» или своя ширина карты в км */
@@ -59,25 +67,50 @@ export function ScalePicker({ W, kmPerPx, onChange }: { W: number; kmPerPx: numb
   )
 }
 
-/** Климат: где холодно, теплее/холоднее, суше/влажнее */
+/**
+ * Климат: где карта на планете (доля пути от полюса до полюса и широта середины — по ним пояса
+ * температуры и ветров), теплее/холоднее, суше/влажнее
+ */
 export function ClimatePicker({ value, onChange }: { value: ClimateOpts; onChange: (c: ClimateOpts) => void }) {
   const word = (v: number, lo: string, mid: string, hi: string) => (v < -0.33 ? lo : v > 0.33 ? hi : mid)
+  const span = planetSpan(value)
+  const [top, bottom] = latitudeRange(value)
+  const setSpan = (p: Partial<typeof span>) => onChange({ ...value, ...span, ...p })
   return (
     <div className="wm-climate">
-      <div className="wm-climate-lat" role="radiogroup" aria-label="Где холодно">
-        {(Object.keys(LATITUDE_LABEL) as Latitude[]).map((l) => (
-          <button
-            key={l}
-            type="button"
-            role="radio"
-            aria-checked={value.latitude === l}
-            className={value.latitude === l ? 'is-on' : undefined}
-            onClick={() => onChange({ ...value, latitude: l })}
-          >
-            {LATITUDE_LABEL[l]}
-          </button>
-        ))}
+      <div className="wm-climate-lat" role="radiogroup" aria-label="Где карта на планете">
+        {PLACES.map((p) => {
+          const on = Math.abs(span.share - p.share) < 0.01 && Math.abs(span.center - p.center) < 0.01
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              className={on ? 'is-on' : undefined}
+              onClick={() => setSpan({ share: p.share, center: p.center })}
+            >
+              {p.label}
+            </button>
+          )
+        })}
       </div>
+      <label className="wm-slider">
+        <span>Область</span>
+        <input type="range" min={0.1} max={1} step={0.05} value={span.share} onChange={(e) => setSpan({ share: Number(e.target.value) })} />
+        <span>Весь мир</span>
+        <output>{Math.round(span.share * 100)}%</output>
+      </label>
+      <label className="wm-slider">
+        <span>Юг</span>
+        <input type="range" min={-0.9} max={0.9} step={0.05} value={span.center} onChange={(e) => setSpan({ center: Number(e.target.value) })} />
+        <span>Север</span>
+        <output>{latWord(Math.round(span.center * 90))}</output>
+      </label>
+      <p className="wm-climate-span">
+        Верх карты — {latWord(top)}, низ — {latWord(bottom)}
+        {Math.abs(span.center) + span.share > 1 ? ' (карта заходит за полюс)' : ''}
+      </p>
       <label className="wm-slider">
         <span>Холоднее</span>
         <input

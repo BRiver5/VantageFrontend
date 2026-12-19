@@ -1,12 +1,13 @@
 /**
  * Мастер карты мира — панель поверх холста, каждое решение сразу видно на карте за ней:
- * способ (сгенерировать / нарисовать / загрузить) → форма (миниатюры пресетов, «ещё варианты») →
+ * способ (сгенерировать / нарисовать / загрузить) → мир (бросок: форма, место на планете, климат, королевства,
+ * названия; замки оставляют часть при следующем броске; или форма вручную из миниатюр) →
  * вид (стиль, неровность берега) → ключевые места (клик по карте ставит метку; при «Готово» каждая
  * метка получает статью раздела «Места»). Между формой и видом — масштаб (км на карте, линейка в углу)
  * и климат (где холодно, теплее/холоднее, суше/влажнее — карта перекрашивается сразу).
  */
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Dices, Loader2, MapPin, Paintbrush, Trash2, Upload, Wand2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Dices, Loader2, Lock, LockOpen, MapPin, Paintbrush, Trash2, Upload, Wand2, X } from 'lucide-react'
 import type { HomebrewMapPin, MapPinIcon } from '../../../api'
 import { GenInput } from '../../../tools/generators/genField'
 import { slotOf } from '../../../tools/generators/genNames'
@@ -16,12 +17,14 @@ import { genrePreset, genreStyle, mapPreview, previewSeeds } from './preview'
 import { PIN_ICONS } from './pinIcons'
 import { ClimatePicker, ScalePicker } from './ReliefPanel'
 import type { ClimateOpts } from './climate'
+import type { WorldRollPart } from '../../../api'
+import { newRoll, rollText, rollWorld, ROLL_PART_LABEL, ROLL_PARTS, type WorldRoll } from '../gen/worldRoll'
 import type { MapStyle } from './terrainGL'
 
 export type MapWizardStep = 'way' | 'shape' | 'scale' | 'climate' | 'look' | 'places'
 const STEPS: { id: MapWizardStep; label: string }[] = [
   { id: 'way', label: 'Способ' },
-  { id: 'shape', label: 'Форма' },
+  { id: 'shape', label: 'Мир' },
   { id: 'scale', label: 'Масштаб' },
   { id: 'climate', label: 'Климат' },
   { id: 'look', label: 'Вид' },
@@ -63,6 +66,10 @@ export function MapWizard({
   pins,
   newPinIds,
   picked,
+  roll,
+  locks,
+  onLocks,
+  onRoll,
   saving,
   onStyle,
   onRoughness,
@@ -93,6 +100,12 @@ export function MapWizard({
   newPinIds: ReadonlySet<string>
   /** последняя выбранная миниатюра */
   picked: { preset: Preset; seed: number } | null
+  /** мир нынешнего броска (с климатом карты); null — броска не было */
+  roll: WorldRoll | null
+  locks: WorldRollPart[]
+  onLocks: (l: WorldRollPart[]) => void
+  /** выбран мир броска: климат, рецепт и форма — на карту */
+  onRoll: (w: WorldRoll) => void
   saving: boolean
   onStyle: (s: MapStyle) => void
   onRoughness: (r: number) => void
@@ -120,6 +133,27 @@ export function MapWizard({
 
   const canNext = step === 'shape' ? !blank : step !== 'way' && step !== 'places'
 
+  // история бросков живёт, пока открыт мастер: можно вернуться к прошлому миру
+  const [hist, setHist] = useState<WorldRoll[]>(() => (roll ? [roll] : []))
+  const [pos, setPos] = useState(hist.length - 1)
+  const dice = () => {
+    const w = rollWorld(newRoll(), new Set(locks), roll, genre)
+    const next = [...hist.slice(0, pos + 1), w].slice(-30)
+    setHist(next)
+    setPos(next.length - 1)
+    onRoll(w)
+  }
+  const goPos = (i: number) => {
+    if (!hist[i]) return
+    setPos(i)
+    onRoll(hist[i])
+  }
+  // форма из миниатюр — запирается, чтобы следующий бросок её оставил
+  const pickShape = (preset: Preset, seed: number) => {
+    onGenerate(preset, seed)
+    if (!locks.includes('shape')) onLocks([...locks, 'shape'])
+  }
+
   return (
     <aside className="wm-wiz" onPointerDown={(e) => e.stopPropagation()} aria-label="Мастер карты">
       <header className="wm-wiz-head">
@@ -140,7 +174,21 @@ export function MapWizard({
 
       <div className="wm-wiz-body">
         {step === 'way' && <WayStep blank={blank} hadUpload={hadUpload} onGenerate={() => go('shape')} onDraw={onDraw} onUpload={onUpload} />}
-        {step === 'shape' && <ShapeStep genre={genre} style={style} picked={picked} onGenerate={onGenerate} />}
+        {step === 'shape' && (
+          <ShapeStep
+            genre={genre}
+            style={style}
+            picked={picked}
+            roll={roll}
+            locks={locks}
+            hist={hist}
+            pos={pos}
+            onLocks={onLocks}
+            onPos={goPos}
+            onDice={dice}
+            onGenerate={pickShape}
+          />
+        )}
         {step === 'scale' && (
           <>
             <h2>Насколько велик мир?</h2>
@@ -237,66 +285,169 @@ function WayStep({
   )
 }
 
-/* ---------- форма ---------- */
+/* ---------- форма: бросок мира ---------- */
 
 function ShapeStep({
   genre,
   style,
   picked,
+  roll,
+  locks,
+  hist,
+  pos,
+  onLocks,
+  onPos,
+  onDice,
   onGenerate,
 }: {
   genre?: string | null
   style: MapStyle
   picked: { preset: Preset; seed: number } | null
+  roll: WorldRoll | null
+  locks: WorldRollPart[]
+  hist: WorldRoll[]
+  pos: number
+  onLocks: (l: WorldRollPart[]) => void
+  onPos: (i: number) => void
+  onDice: () => void
   onGenerate: (preset: Preset, seed: number) => void
 }) {
-  const [roll, setRoll] = useState(() => Math.floor(Math.random() * 1e6) + 1)
+  const [thumbRoll, setThumbRoll] = useState(() => Math.floor(Math.random() * 1e6) + 1)
   const fit = genrePreset(genre)
   const order = [fit, ...PRESETS.filter((p) => p !== fit)]
+  const text = roll ? rollText(roll) : null
+  const toggle = (p: WorldRollPart) => onLocks(locks.includes(p) ? locks.filter((x) => x !== p) : [...locks, p])
+  // видны последние 6 миров; текущий — в их числе
+  const from = Math.max(0, Math.min(pos - 2, hist.length - 6))
   return (
     <>
-      <h2>Какой формы мир?</h2>
-      <p className="wm-wiz-lead">Нажмите на вариант — он появится на карте. Не нравится ни один — «Ещё варианты».</p>
-      {order.map((preset, row) => (
-        <section key={preset} className="wm-wiz-shape">
-          <h3>
-            {PRESET_LABEL[preset]} <small>{PRESET_HINT[preset]}</small>
-            {preset === fit && genre && <em>к жанру</em>}
-          </h3>
-          <div className="wm-wiz-thumbs">
-            {previewSeeds(roll + row * 7919, THUMBS).map((seed, i) => (
+      <h2>Какой мир?</h2>
+      <p className="wm-wiz-lead">
+        «Другой мир» бросает всё сразу: форму суши, место на планете, климат, число королевств и стиль названий. Что нравится — заприте замком, оно останется
+        при следующих бросках.
+      </p>
+      <section className="wm-roll" aria-label="Бросок мира">
+        <div className="wm-roll-nav">
+          <button type="button" className="wm-icon" onClick={() => onPos(pos - 1)} disabled={pos <= 0} aria-label="Предыдущий мир" title="Предыдущий мир">
+            <ChevronLeft aria-hidden="true" />
+          </button>
+          <button type="button" className="cs-btn" onClick={onDice}>
+            <Dices aria-hidden="true" /> {roll ? 'Другой мир' : 'Бросить мир'}
+          </button>
+          <button
+            type="button"
+            className="wm-icon"
+            onClick={() => onPos(pos + 1)}
+            disabled={pos >= hist.length - 1}
+            aria-label="Следующий мир"
+            title="Следующий мир"
+          >
+            <ChevronRight aria-hidden="true" />
+          </button>
+        </div>
+        {hist.length > 1 && (
+          <div className="wm-roll-strip">
+            {hist.slice(from, from + 6).map((w, i) => (
               <Thumb
-                key={`${preset}-${seed}`}
-                preset={preset}
-                seed={seed}
+                key={`${w.roll}-${w.preset}-${w.terrain}-${from + i}`}
+                preset={w.preset}
+                seed={w.terrain}
                 style={style}
-                delay={(row * THUMBS + i) * 24}
-                on={picked?.preset === preset && picked.seed === seed}
-                onPick={() => onGenerate(preset, seed)}
+                climate={rollClimate(w)}
+                delay={i * 24}
+                on={from + i === pos}
+                onPick={() => onPos(from + i)}
               />
             ))}
           </div>
-        </section>
-      ))}
-      <button type="button" className="wm-btn wm-wiz-more" onClick={() => setRoll((r) => r + 1)}>
-        <Dices aria-hidden="true" /> Ещё варианты
-      </button>
+        )}
+        <ul className="wm-roll-parts">
+          {ROLL_PARTS.map((p) => {
+            const on = locks.includes(p)
+            return (
+              <li key={p}>
+                <button
+                  type="button"
+                  className="wm-roll-lock"
+                  aria-pressed={on}
+                  onClick={() => toggle(p)}
+                  title={on ? 'Заперто: не меняется при новом мире' : 'Запереть: оставить при новом мире'}
+                  aria-label={`${on ? 'Отпереть' : 'Запереть'}: ${ROLL_PART_LABEL[p]}`}
+                >
+                  {on ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
+                </button>
+                <b>{ROLL_PART_LABEL[p]}</b>
+                <small>{text ? text[p] : '—'}</small>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+      <details className="wm-wiz-own">
+        <summary>Или выберите форму сами</summary>
+        {order.map((preset, row) => (
+          <section key={preset} className="wm-wiz-shape">
+            <h3>
+              {PRESET_LABEL[preset]} <small>{PRESET_HINT[preset]}</small>
+              {preset === fit && genre && <em>к жанру</em>}
+            </h3>
+            <div className="wm-wiz-thumbs">
+              {previewSeeds(thumbRoll + row * 7919, THUMBS).map((seed, i) => (
+                <Thumb
+                  key={`${preset}-${seed}`}
+                  preset={preset}
+                  seed={seed}
+                  style={style}
+                  delay={(row * THUMBS + i) * 24}
+                  on={picked?.preset === preset && picked.seed === seed}
+                  onPick={() => onGenerate(preset, seed)}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+        <button type="button" className="wm-btn wm-wiz-more" onClick={() => setThumbRoll((r) => r + 1)}>
+          <Dices aria-hidden="true" /> Ещё варианты
+        </button>
+      </details>
     </>
   )
 }
 
-function Thumb({ preset, seed, style, delay, on, onPick }: { preset: Preset; seed: number; style: MapStyle; delay: number; on: boolean; onPick: () => void }) {
+/** Климат мира из броска — для миниатюры */
+const rollClimate = (w: WorldRoll): ClimateOpts => ({ latitude: 'globe', share: w.share, center: w.center, temperature: w.temperature, humidity: w.humidity })
+
+function Thumb({
+  preset,
+  seed,
+  style,
+  climate,
+  delay,
+  on,
+  onPick,
+}: {
+  preset: Preset
+  seed: number
+  style: MapStyle
+  climate?: ClimateOpts
+  delay: number
+  on: boolean
+  onPick: () => void
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
+  // климат — по значению: новый объект с теми же числами не пересчитывает миниатюру
+  const ck = climate ? JSON.stringify(climate) : ''
   useEffect(() => {
+    const climate = ck ? (JSON.parse(ck) as ClimateOpts) : undefined
     // миниатюры считаются по очереди, чтобы панель не замирала
     const t = window.setTimeout(() => {
       const c = ref.current
       if (!c) return
-      const p = mapPreview(seed, preset, c.width, c.height, style)
+      const p = mapPreview(seed, preset, c.width, c.height, style, climate)
       c.getContext('2d')?.putImageData(new ImageData(p.rgba, p.w, p.h), 0, 0)
     }, delay)
     return () => window.clearTimeout(t)
-  }, [seed, preset, style, delay])
+  }, [seed, preset, style, ck, delay])
   return (
     <button
       type="button"

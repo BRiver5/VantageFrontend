@@ -5,6 +5,7 @@
  */
 import { MASK_SCALE, MaskSet, type Preset } from './masks'
 import type { MapStyle } from './terrainGL'
+import type { ClimateOpts } from './climate'
 
 type RGB = [number, number, number]
 const PAINTED: Record<'deep' | 'land' | 'forest' | 'desert' | 'swamp' | 'snow' | 'rock', RGB> = {
@@ -35,10 +36,11 @@ export function mapPreview(
   w: number,
   h: number,
   style: MapStyle = 'painted',
+  climate?: ClimateOpts,
 ): { w: number; h: number; rgba: Uint8ClampedArray<ArrayBuffer>; land: number } {
   // MaskSet делит размер карты на MASK_SCALE: просим больше, чтобы маска была w×h
   const m = new MaskSet(w * MASK_SCALE, h * MASK_SCALE)
-  m.generate(seed, preset, { quality: 'preview' })
+  m.generate(seed, preset, { quality: 'preview', climate })
   const C = style === 'parchment' ? PARCHMENT : PAINTED
   const [A, B] = m.data
   const out = new Uint8ClampedArray(m.w * m.h * 4)
