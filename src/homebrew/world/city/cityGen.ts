@@ -6,11 +6,12 @@
  * в стене ворота, от ворот к площади — главные улицы, за стеной поля и слободы. Кварталы режутся на дома
  * рекурсивно, поперёк длинной стороны, с переулками.
  */
-import type { CityCoast, CityEdit, CitySize } from '../../../api/worldCities'
+import type { CityCoast, CityEdit, CitySize, CityTrade } from '../../../api/worldCities'
 
 export type Pt = [number, number]
 
-export const CITY_GEN_VERSION = 1
+/** 2 — занятия города (trades) меняют доли кварталов; у городов версии 1 план прежний */
+export const CITY_GEN_VERSION = 2
 /** сторона плана в условных метрах (≈ 1 единица = 1 м) */
 export const CITY_SIZE = 1000
 
@@ -81,6 +82,10 @@ export interface CityRecipe {
   coast: CityCoast
   river?: boolean | null
   culture?: string | null
+  /** версия генератора (CityData.gen); нет — 1 */
+  gen?: number
+  /** чем живёт город — с версии 2 больше рынков, мастерских, пристаней, полей */
+  trades?: CityTrade[] | null
 }
 
 // ---------- случайность ----------
@@ -332,10 +337,18 @@ export function generateCity(recipe: CityRecipe, edits: CityEdit[] = []): CityPl
   const S = CITY_SIZE
   const C: Pt = [S / 2, S / 2]
   const rnd = rng(recipe.seed * 7919 + 17)
-  const tr = traitsOf(recipe.culture)
+  // занятия меняют только пороги, не число бросков: тот же сид даёт тот же каркас
+  const has = (t: CityTrade) => (recipe.gen ?? 1) >= 2 && !!recipe.trades?.includes(t)
+  const tr0 = traitsOf(recipe.culture)
+  const tr = {
+    ...tr0,
+    craft: tr0.craft + (has('crafts') ? 0.15 : 0) + (has('mining') ? 0.15 : 0),
+    parks: tr0.parks + (has('court') ? 0.05 : 0),
+  }
+  const merchantUpTo = has('trade') || has('harbor') || has('court') ? 0.75 : 0.55
   const nIn = INNER[recipe.size]
   const walled = wallsOf(recipe)
-  const citadel = citadelOf(recipe) && walled
+  const citadel = (recipe.citadel ?? (citadelOf(recipe) || has('garrison') || has('court'))) && walled
 
   // 1. точки по спирали: плотно в городе, реже за стеной
   const pts: Pt[] = [C]
@@ -397,10 +410,10 @@ export function generateCity(recipe: CityRecipe, edits: CityEdit[] = []): CityPl
   for (const i of innerList) {
     const t = dist(i) / (rIn || 1)
     const r = rnd()
-    kind[i] = t > 0.8 && r < tr.slums ? 'slum' : r < tr.parks ? 'park' : r < tr.parks + tr.craft ? 'craft' : t < 0.55 ? 'merchant' : 'residential'
+    kind[i] = t > 0.8 && r < tr.slums ? 'slum' : r < tr.parks ? 'park' : r < tr.parks + tr.craft ? 'craft' : t < merchantUpTo ? 'merchant' : 'residential'
   }
   kind[innerList[0]] = 'market'
-  const temples = { village: 1, town: 1, city: 2, capital: 3 }[recipe.size]
+  const temples = { village: 1, town: 1, city: 2, capital: 3 }[recipe.size] + (has('faith') ? 1 : 0)
   for (let k = 0, tries = 0; k < temples && tries < 40; tries++) {
     const i = innerList[1 + Math.floor(rnd() * (innerList.length - 1))]
     if (i !== undefined && kind[i] !== 'market' && kind[i] !== 'temple') {
@@ -408,7 +421,8 @@ export function generateCity(recipe: CityRecipe, edits: CityEdit[] = []): CityPl
       k++
     }
   }
-  for (const i of innerList) if (water && kind[i] !== 'market' && touches(i, 'water') && rnd() < 0.7) kind[i] = 'harbour'
+  for (const i of innerList)
+    if (water && kind[i] !== 'market' && touches(i, 'water') && rnd() < (has('harbor') || has('fishing') ? 0.95 : 0.7)) kind[i] = 'harbour'
   if (citadel) {
     const edge = innerList.slice(Math.floor(innerList.length * 0.6)).filter((i) => kind[i] !== 'harbour')
     const i = edge[Math.floor(rnd() * edge.length)]
@@ -418,7 +432,7 @@ export function generateCity(recipe: CityRecipe, edits: CityEdit[] = []): CityPl
   for (const i of order) {
     if (innerSet.has(i) || kind[i] === 'water' || cells[i].length < 3) continue
     const t = dist(i) / (rIn || 1)
-    kind[i] = t < 1.35 ? (rnd() < 0.55 ? 'suburb' : 'farm') : t < 2.6 ? (rnd() < 0.85 ? 'farm' : 'wild') : 'wild'
+    kind[i] = t < 1.35 ? (rnd() < (has('farming') ? 0.3 : 0.55) ? 'suburb' : 'farm') : t < 2.6 ? (rnd() < 0.85 ? 'farm' : 'wild') : 'wild'
   }
   if (!walled) for (const i of innerList) if (kind[i] === 'slum') kind[i] = 'residential'
 

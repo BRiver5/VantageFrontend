@@ -245,8 +245,10 @@ export function drawCity(ctx: CanvasRenderingContext2D, plan: CityPlan, o: CityD
     ctx.fillText(w.name, w.center[0], w.center[1])
   }
 
-  // места
-  for (const p of o.places ?? []) {
+  // места; подписи, налезающие на уже нарисованные, пропускаем (кроме выбранного места)
+  const taken: [number, number, number, number][] = []
+  const places = [...(o.places ?? [])].sort((x, y) => (x.id === o.place ? -1 : y.id === o.place ? 1 : 0))
+  for (const p of places) {
     const at = placeAt(plan, p)
     if (!at) continue
     const look = PLACE_LOOK[p.kind]
@@ -263,6 +265,12 @@ export function drawCity(ctx: CanvasRenderingContext2D, plan: CityPlan, o: CityD
     ctx.fillText(look.glyph, at[0], at[1] + 0.5)
     if (p.name) {
       ctx.font = `600 ${11 / Math.sqrt(z)}px Georgia, serif`
+      const w = ctx.measureText(p.name).width / 2 + 2 / Math.sqrt(z)
+      const y = at[1] + r + 8 / Math.sqrt(z)
+      const h = 7 / Math.sqrt(z)
+      const box: [number, number, number, number] = [at[0] - w, y - h, at[0] + w, y + h]
+      if (taken.some((t) => t[0] < box[2] && box[0] < t[2] && t[1] < box[3] && box[1] < t[3])) continue
+      taken.push(box)
       ctx.lineWidth = 3 / Math.sqrt(z)
       ctx.strokeStyle = 'rgba(245,238,220,0.92)'
       ctx.strokeText(p.name, at[0], at[1] + r + 8 / Math.sqrt(z))

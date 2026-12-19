@@ -690,3 +690,19 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 }
 .wl-note.is-corner { top: auto; bottom: 14px; transform: translateX(-50%); font-size: 0.8rem; }
 .wl-err { color: #f0a37a; font-size: 0.8rem; }
+
+/* профиль города: занятия и действия */
+.wc-trades { display: flex; flex-wrap: wrap; gap: 4px; }
+.wc-trades button {
+  padding: 4px 9px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.2);
+  border-radius: 999px;
+  background: rgb(var(--bg-1-rgb) / 0.7);
+  color: rgb(var(--parchment-rgb) / 0.7);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.wc-trades button.is-on { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.16); color: var(--gold-4); }
+.wc-trades button:disabled { cursor: default; }
+.wc-acts { display: flex; flex-wrap: wrap; gap: 6px; }
