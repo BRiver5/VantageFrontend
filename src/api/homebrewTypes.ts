@@ -299,6 +299,23 @@ export interface HomebrewMapClimate {
   temperature: number
   /** −1…1: суше ↔ влажнее */
   humidity: number
+  /** доля пути от полюса до полюса по высоте карты (вместо latitude, если задана) */
+  share?: number | null
+  /** широта середины карты: −1 — южный полюс, 0 — экватор, 1 — северный */
+  center?: number | null
+}
+
+/** Что заперто при новом броске мира */
+export type WorldRollPart = 'shape' | 'place' | 'warmth' | 'peoples'
+
+/** Рецепт мира от сида: номер броска, замки, королевства и культура названий для «Заселить» */
+export interface HomebrewMapGen {
+  roll: number
+  /** заготовка формы суши (сид формы — map.seed) */
+  preset?: 'continent' | 'archipelago' | 'twin' | 'inland' | null
+  locks: WorldRollPart[]
+  realms: number
+  culture?: string | null
 }
 
 /** Набросок карандашом: виден только в редакторе */
@@ -359,6 +376,7 @@ export interface HomebrewWorldMap {
   contour_step?: number | null
   /** климат генератора: где холодно, теплее/холоднее, суше/влажнее */
   climate?: HomebrewMapClimate | null
+  gen?: HomebrewMapGen | null
   sketch?: HomebrewMapSketch[]
   underlay?: HomebrewMapUnderlay | null
   routes?: HomebrewMapRoute[]

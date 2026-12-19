@@ -82,7 +82,9 @@ import { drawMeasure, drawRoute, drawSketch, type Measure } from './overlays'
 import { plan as planTrip, type Leg } from './travel'
 import { TravelPanel } from './TravelPanel'
 import { journey, type Season } from './journey'
-import type { TravelMode, TravelPace } from '../../../api'
+import type { HomebrewMapGen, TravelMode, TravelPace, WorldRollPart } from '../../../api'
+import { newRoll, type WorldRoll } from '../gen/worldRoll'
+import { planetSpan } from './climate'
 import { UnderlayMenu } from './UnderlayPanel'
 import { ALIGN_HINT, alignUnderlay, type AlignStep } from './underlay'
 import { MASK_SCALE } from './masks'
@@ -180,6 +182,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const [kmPerPx, setKmPerPx] = useState<number | null>(initial?.km_per_px ?? null)
   const [reliefMenu, setReliefMenu] = useState(false)
   const [climate, setClimate] = useState<ClimateOpts>(() => ({ ...DEFAULT_CLIMATE, ...initial?.climate }))
+  /** рецепт мира от сида: бросок, замки, королевства и культура для «Заселить» */
+  const [genRecipe, setGenRecipe] = useState<HomebrewMapGen | null>(() => initial?.gen ?? null)
   const [sculptMode, setSculptMode] = useState<SculptMode>('raise')
   const [sculptLimit, setSculptLimit] = useState<SculptLimit>({ kind: 'all', height: 1000 })
   const [sketchColor, setSketchColor] = useState<SketchColor>('red')
@@ -965,7 +969,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     glyphCanvas,
     live,
     flush,
-    relief: { snowLine, contour, kmPerPx, climate, underlay, routes },
+    relief: { snowLine, contour, kmPerPx, climate, underlay, routes, gen: genRecipe },
     heightsNow,
   })
   saveRef.current = () => void doSave()
@@ -973,6 +977,33 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   // ---------- мастер карты ----------
   const [wiz, setWiz] = useState<MapWizardStep | null>(null)
   const [wizKey, setWizKey] = useState(0)
+  // нынешний мир броска: место и климат — как на карте сейчас (их могли поправить на шаге «Климат»)
+  const rollNow = useMemo((): WorldRoll | null => {
+    if (!genRecipe) return null
+    return {
+      roll: genRecipe.roll,
+      preset: genRecipe.preset ?? 'continent',
+      terrain: seed,
+      ...planetSpan(climate),
+      temperature: climate.temperature,
+      humidity: climate.humidity,
+      realms: genRecipe.realms,
+      culture: genRecipe.culture ?? '',
+    }
+  }, [genRecipe, seed, climate])
+  const applyRoll = (w: WorldRoll) => {
+    const cl: ClimateOpts = { ...climate, share: w.share, center: w.center, temperature: w.temperature, humidity: w.humidity }
+    setClimate(cl)
+    live.current.climate = cl
+    setGenRecipe((g) => ({ roll: w.roll, preset: w.preset, locks: g?.locks ?? [], realms: w.realms, culture: w.culture || null }))
+    markDirty()
+    void generate(w.preset, w.terrain, true)
+    setPicked({ preset: w.preset, seed: w.terrain })
+  }
+  const setLocks = (locks: WorldRollPart[]) => {
+    setGenRecipe((g) => ({ ...(g ?? { roll: newRoll(), preset: picked?.preset ?? null, realms: 0, culture: null }), locks }))
+    markDirty()
+  }
   const [picked, setPicked] = useState<{ preset: Preset; seed: number } | null>(null)
   // метки, что были до мастера: статьи получают только поставленные в нём
   const [wizBase, setWizBase] = useState<ReadonlySet<string>>(() => new Set())
@@ -1370,6 +1401,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           </button>
           {settleMenu && (
             <SettleMenu
+              recipe={genRecipe}
               areaShare={areaShare}
               onSettle={(c) => {
                 setSettleMenu(false)
@@ -1657,9 +1689,14 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
                 setRoughness(r)
                 markDirty()
               }}
+              roll={rollNow}
+              locks={genRecipe?.locks ?? []}
+              onLocks={setLocks}
+              onRoll={applyRoll}
               onGenerate={(preset, s) => {
                 void generate(preset, s, true)
                 setPicked({ preset, seed: s })
+                setGenRecipe((g) => (g ? { ...g, preset } : { roll: newRoll(), preset, locks: [], realms: 0, culture: null }))
               }}
               onDraw={() => {
                 setTool('land')

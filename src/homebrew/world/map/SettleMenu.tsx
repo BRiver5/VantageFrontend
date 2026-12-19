@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Lasso, Trash2 } from 'lucide-react'
 import { CULTURE_OPTIONS } from './placeNames'
 import type { SettleKind } from './settle'
+import type { HomebrewMapGen } from '../../../api'
 
 export interface SettleChoice {
   towns: boolean
@@ -36,15 +37,21 @@ let last: SettleChoice = {
   onlyArea: true,
 }
 
+// бросок мира, чьи королевства и культура уже подставлены: дальше — как выбрал человек
+let lastRoll: number | null = null
+
 const densityWord = (d: number) => (d < 0.6 ? 'редко' : d < 1.4 ? 'обычно' : d < 2 ? 'густо' : 'очень густо')
 
 export function SettleMenu({
+  recipe,
   areaShare,
   onSettle,
   onPaintArea,
   onClearArea,
   onClose,
 }: {
+  /** рецепт мира: новый бросок подставляет число королевств и стиль названий */
+  recipe?: HomebrewMapGen | null
   /** доля карты в закрашенной области, 0 — области нет */
   areaShare: number
   onSettle: (c: SettleChoice) => void
@@ -53,7 +60,13 @@ export function SettleMenu({
   onClose: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [c, setC0] = useState<SettleChoice>(last)
+  const [c, setC0] = useState<SettleChoice>(() => {
+    if (recipe && recipe.roll !== lastRoll) {
+      lastRoll = recipe.roll
+      last = { ...last, realms: recipe.realms, culture: recipe.culture ?? '' }
+    }
+    return last
+  })
   const setC = (next: SettleChoice) => {
     last = next
     setC0(next)

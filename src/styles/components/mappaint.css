@@ -230,6 +230,33 @@
 .wm-wiz-thumb.is-on { border-color: var(--gold-3); box-shadow: var(--glow-gold); }
 .wm-wiz-more { width: 100%; justify-content: center; }
 
+/* бросок мира: листать миры, замки частей */
+.wm-roll { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.wm-roll-nav { display: flex; align-items: center; gap: 6px; }
+.wm-roll-nav .cs-btn { flex: 1; justify-content: center; }
+.wm-roll-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.wm-roll-strip .wm-wiz-thumb { border-width: 1px; }
+.wm-roll-parts { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.wm-roll-parts li { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 8px; }
+.wm-roll-parts b { color: var(--parchment); font-size: 0.85rem; font-weight: 600; }
+.wm-roll-parts small { grid-column: 2; color: rgb(var(--parchment-rgb) / 0.65); font-size: 0.78rem; }
+.wm-roll-lock {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.2);
+  border-radius: var(--radius-sm);
+  background: rgb(var(--bg-1-rgb) / 0.7);
+  color: rgb(var(--parchment-rgb) / 0.55);
+  cursor: pointer;
+}
+.wm-roll-lock svg { width: 15px; height: 15px; }
+.wm-roll-lock[aria-pressed='true'] { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.14); color: var(--gold-4); }
+.wm-wiz-own summary { margin-bottom: 8px; color: var(--gold-3); font-size: 0.85rem; cursor: pointer; }
+
 .wm-wiz-styles { display: grid; gap: 8px; }
 .wm-wiz-styles button { grid-template-columns: 1fr; }
 .wm-wiz-styles button.is-on { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.14); }
@@ -366,7 +393,7 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 
 /* климат и фоновые расчёты генератора */
 .wm-climate { display: flex; flex-direction: column; gap: 8px; }
-.wm-climate-lat { display: grid; gap: 4px; }
+.wm-climate-lat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .wm-climate-lat button,
 .wm-menu-list .wm-climate-lat button {
   padding: 6px 10px;
@@ -376,7 +403,7 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
   color: var(--parchment);
   font: inherit;
   font-size: 0.82rem;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
 }
 .wm-climate-lat button.is-on,
@@ -384,6 +411,7 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wm-climate .wm-slider { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; }
 .wm-climate .wm-slider input[type='range'] { width: auto; }
 .wm-climate .wm-slider output { grid-column: 1 / -1; min-width: 0; }
+.wm-climate-span { margin: 0; color: rgb(var(--parchment-rgb) / 0.7); font-size: 0.8rem; }
 .wm-relief-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .wm-menu-list .wm-relief-acts .wm-btn { border: 1px solid rgb(var(--gold-2-rgb) / 0.3); font-size: 0.8rem; }
 .wm-busy {

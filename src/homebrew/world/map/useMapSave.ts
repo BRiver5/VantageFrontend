@@ -5,6 +5,7 @@ import {
   getHomebrew,
   updateHomebrew,
   uploadMedia,
+  type HomebrewMapGen,
   type HomebrewMapRoute,
   type HomebrewMapUnderlay,
   type HomebrewOf,
@@ -62,6 +63,8 @@ export function useMapSave({
     climate: ClimateOpts
     underlay: HomebrewMapUnderlay | null
     routes: HomebrewMapRoute[]
+    /** рецепт мира от сида; null — не трогать прежний */
+    gen: HomebrewMapGen | null
   }
   /** свежие высоты из движка: основа рельефа плюс правки кистей */
   heightsNow: () => Promise<Float32Array>
@@ -131,6 +134,7 @@ export function useMapSave({
         realms: l.vec.realms,
         underlay: relief.underlay,
         routes: relief.routes,
+        gen: relief.gen ?? fresh.data.map?.gen ?? null,
       }
       const have = new Set(fresh.data.pages.map((p) => p.id))
       const pagesNext = [...fresh.data.pages, ...newPages.filter((p) => !have.has(p.id))]
@@ -163,6 +167,7 @@ export function useMapSave({
     relief.climate,
     relief.underlay,
     relief.routes,
+    relief.gen,
     heightsNow,
   ])
 
