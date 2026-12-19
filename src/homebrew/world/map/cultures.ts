@@ -192,6 +192,10 @@ export const CULTURE_SETS: Record<string, { label: string; cultures: string[] }>
     label: 'Европейский набор',
     cultures: ['settlements-germanic', 'settlements-celtic', 'settlements-slavic', 'settlements-nordic', 'settlements-mediterranean'],
   },
+  antique: {
+    label: 'Античный набор',
+    cultures: ['settlements-antique', 'settlements-mediterranean', 'settlements-eastern', 'settlements-celtic', 'settlements-steppe'],
+  },
   eastern: { label: 'Восточный набор', cultures: ['settlements-eastern', 'settlements-far-east', 'settlements-steppe', 'settlements-cathay'] },
   highfantasy: {
     label: 'Высокое фэнтези',
@@ -206,6 +210,7 @@ export const CULTURE_SETS: Record<string, { label: string; cultures: string[] }>
       'settlements-slavic',
       'settlements-nordic',
       'settlements-mediterranean',
+      'settlements-antique',
       'settlements-eastern',
       'settlements-far-east',
       'settlements-steppe',
@@ -221,9 +226,9 @@ export const CULTURE_SETS: Record<string, { label: string; cultures: string[] }>
 export const KIND_CULTURES: Record<RealmKind, string[]> = {
   nomad: ['settlements-steppe', 'settlements-eastern', 'settlements-orc', 'settlements-cathay'],
   highland: ['settlements-dwarf', 'settlements-celtic', 'settlements-nordic', 'settlements-gnome'],
-  naval: ['settlements-nordic', 'settlements-mediterranean', 'settlements-celtic', 'settlements-far-east'],
+  naval: ['settlements-nordic', 'settlements-mediterranean', 'settlements-antique', 'settlements-celtic', 'settlements-far-east'],
   lake: ['settlements-slavic', 'settlements-celtic', 'settlements-elf', 'settlements-elf-markov'],
-  river: ['settlements-germanic', 'settlements-slavic', 'settlements-mediterranean', 'settlements-cathay', 'settlements-halfling'],
+  river: ['settlements-germanic', 'settlements-slavic', 'settlements-mediterranean', 'settlements-antique', 'settlements-cathay', 'settlements-halfling'],
   hunter: ['settlements-nordic', 'settlements-slavic', 'settlements-elf', 'settlements-elf-markov', 'settlements-goblin'],
   generic: [],
 }

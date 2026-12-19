@@ -32,6 +32,7 @@ const LOOKS: Record<string, Partial<CityLook>> = {
   'settlements-nordic': { roof: '#7a6a58', roofBig: '#5b4c3e', land: '#e2ddd0', field: '#ccd0b3' },
   'settlements-slavic': { roof: '#9b7d5a', roofBig: '#6f8a5a' },
   'settlements-mediterranean': { roof: '#c8744f', roofBig: '#d9c9a8', land: '#efe4c8' },
+  'settlements-antique': { roof: '#c27a52', roofBig: '#e6dfd0', land: '#efe6cc', park: '#b4c493' },
   'settlements-eastern': { roof: '#d8c49a', roofBig: '#4f8aa0', land: '#efe2bf', field: '#dccf9a', street: '#f6edd2' },
   'settlements-far-east': { roof: '#6d6f73', roofBig: '#a8433a', park: '#a9c08f' },
   'settlements-elf': { roof: '#8fa58a', roofBig: '#c9d6c0', park: '#9fbd85', land: '#e4e6cf' },
