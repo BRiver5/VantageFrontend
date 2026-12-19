@@ -123,6 +123,8 @@ export function useMapSave({
         km_per_px: relief.kmPerPx,
         climate: relief.climate,
         sketch: l.vec.sketch,
+        fords: l.vec.fords,
+        realms: l.vec.realms,
         underlay: relief.underlay,
         routes: relief.routes,
       }

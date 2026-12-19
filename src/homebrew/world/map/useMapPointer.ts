@@ -456,6 +456,8 @@ export function useMapPointer({
         redrawVec()
       }
     } else if (d.t === 'move') {
+      // мост не двигается: он там, где дорога пересекает реку
+      if (d.target.kind === 'bridge') return
       const dx = (p[0] - d.start[0]) / W
       const dy = (p[1] - d.start[1]) / H
       if (!d.moved && Math.hypot(p[0] - d.start[0], p[1] - d.start[1]) < 3 / view.current.z) return

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
 
 import { keyOf } from '../../../input/keybindings'
-import type { Selection } from './vectors'
+import { toggleFord, type Selection } from './vectors'
 import { TOOLS, isBrush, type BrushSet, type BrushTool, type Tool, type Live, type Vec } from './painterTools'
 
 /** Клавиатура: Ctrl+S/Z/Y, пробел — сдвиг, Esc и Delete для выбранного, [ ] — размер кисти, E, 0, + −, буквы инструментов. */
@@ -20,6 +20,7 @@ export function useMapKeys({
   zoomAt,
   setTool,
   onEscape,
+  mapSize,
 }: {
   live: RefObject<Live>
   changeVec: (fn: (v: Vec) => Vec, key?: string) => void
@@ -33,6 +34,8 @@ export function useMapKeys({
   fit: () => void
   zoomAt: (factor: number, sx: number, sy: number) => void
   setTool: Dispatch<SetStateAction<Tool>>
+  /** ширина и высота карты, px: для поиска брода у моста */
+  mapSize: [number, number]
   /** Esc: кроме снятия выбора — сбросить линейку, совмещение подложки */
   onEscape?: () => void
 }) {
@@ -41,6 +44,11 @@ export function useMapKeys({
   const deleteSelected = useCallback(() => {
     const s = live.current.sel
     if (!s) return
+    if (s.kind === 'bridge') {
+      // мост не удаляется, а становится бродом (и обратно)
+      changeVec((v) => ({ ...v, fords: toggleFord(v.fords, s.id, mapSize[0], mapSize[1]) }))
+      return
+    }
     changeVec((v) =>
       s.kind === 'pin'
         ? { ...v, pins: v.pins.filter((x) => x.id !== s.id) }
@@ -49,7 +57,7 @@ export function useMapKeys({
           : { ...v, lines: v.lines.filter((x) => x.id !== s.id) },
     )
     setSel(null)
-  }, [changeVec, setSel, live])
+  }, [changeVec, setSel, live, mapSize])
 
   const saveRef = useRef<() => void>(() => {})
 

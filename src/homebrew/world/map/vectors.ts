@@ -9,7 +9,8 @@ import { PIN_ICON } from './pinIcons'
 import { INK, type Pt } from './vectorBase'
 import { CANYON_HALF, drawCanyon } from './canyon'
 
-export type Selection = { kind: 'pin' | 'label' | 'line'; id: string } | null
+/** bridge — пересечение дороги и реки, id — «x:y» в долях карты */
+export type Selection = { kind: 'pin' | 'label' | 'line' | 'bridge'; id: string } | null
 
 // ---------- линии ----------
 
@@ -207,7 +208,39 @@ export function findBridges(lines: HomebrewMapLine[], W: number, H: number): Bri
   return list
 }
 
-function drawBridges(ctx: CanvasRenderingContext2D, lines: HomebrewMapLine[], style: MapStyle, W: number, H: number) {
+/** Брод ближе этого (px карты) к пересечению — моста там нет */
+const FORD_PX = 10
+
+export type Ford = [number, number]
+
+/** Брод ли на этом пересечении (x, y — пиксели карты) */
+export function isFord(fords: readonly Ford[] | undefined, x: number, y: number, W: number, H: number): boolean {
+  return !!fords?.some(([fx, fy]) => Math.hypot(fx * W - x, fy * H - y) <= FORD_PX)
+}
+
+/** id выбранного пересечения: доли карты */
+export function bridgeId(b: { x: number; y: number }, W: number, H: number): string {
+  return `${(b.x / W).toFixed(4)}:${(b.y / H).toFixed(4)}`
+}
+
+/** Убрать мост (станет брод) или вернуть его: брод рядом с пересечением убирается, иначе добавляется */
+export function toggleFord(fords: readonly Ford[], id: string, W: number, H: number): Ford[] {
+  const [fx, fy] = id.split(':').map(Number)
+  const x = fx * W
+  const y = fy * H
+  if (isFord(fords, x, y, W, H)) return fords.filter(([a, b]) => Math.hypot(a * W - x, b * H - y) > FORD_PX)
+  return [...fords, [fx, fy]]
+}
+
+function drawBridges(
+  ctx: CanvasRenderingContext2D,
+  lines: HomebrewMapLine[],
+  fords: readonly Ford[] | undefined,
+  style: MapStyle,
+  W: number,
+  H: number,
+  sel: string | null,
+) {
   const parch = style === 'parchment'
   ctx.save()
   ctx.setLineDash([])
@@ -216,6 +249,31 @@ function drawBridges(ctx: CanvasRenderingContext2D, lines: HomebrewMapLine[], st
     const half = b.span / 2 + 3
     const nx = -b.dy
     const ny = b.dx
+    if (sel === bridgeId(b, W, H)) {
+      ctx.beginPath()
+      ctx.arc(b.x, b.y, half + 5, 0, Math.PI * 2)
+      ctx.setLineDash([4, 3])
+      ctx.lineWidth = 1.5
+      ctx.strokeStyle = '#ffd34d'
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
+    if (isFord(fords, b.x, b.y, W, H)) {
+      // брод: камни поперёк реки вдоль дороги
+      const n = Math.max(3, Math.round(half / 2.6))
+      ctx.fillStyle = parch ? '#d9c79c' : '#b9ad95'
+      ctx.strokeStyle = parch ? INK : '#4d4538'
+      ctx.lineWidth = 0.9
+      for (let i = 0; i < n; i++) {
+        const t = -half + ((i + 0.5) * 2 * half) / n
+        const j = i % 2 ? 1.2 : -1.2
+        ctx.beginPath()
+        ctx.ellipse(b.x + b.dx * t + nx * j, b.y + b.dy * t + ny * j, 1.9, 1.5, Math.atan2(b.dy, b.dx), 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+      }
+      continue
+    }
     const wdt = 2.6
     // настил поперёк реки и два перила вдоль дороги
     ctx.beginPath()
@@ -496,7 +554,9 @@ export interface DrawOpts {
   draft?: { kind: HomebrewMapLine['kind']; width: number; points: Pt[] } | null
 }
 
-export function drawVectors(ctx: CanvasRenderingContext2D, map: Pick<HomebrewWorldMap, 'pins' | 'labels' | 'lines'>, o: DrawOpts) {
+type VecMap = Pick<HomebrewWorldMap, 'pins' | 'labels' | 'lines' | 'fords'>
+
+export function drawVectors(ctx: CanvasRenderingContext2D, map: VecMap, o: DrawOpts) {
   const W = ctx.canvas.width
   const H = ctx.canvas.height
   const sel = o.selection
@@ -504,7 +564,7 @@ export function drawVectors(ctx: CanvasRenderingContext2D, map: Pick<HomebrewWor
   const order = { canyon: -1, border: 0, road: 1, river: 2 }
   for (const line of [...map.lines].sort((a, b) => order[a.kind] - order[b.kind]))
     drawLine(ctx, line, o.style, W, H, sel?.kind === 'line' && sel.id === line.id)
-  drawBridges(ctx, map.lines, o.style, W, H)
+  drawBridges(ctx, map.lines, map.fords, o.style, W, H, sel?.kind === 'bridge' ? sel.id : null)
   if (o.draft && o.draft.points.length > 1) {
     drawLine(
       ctx,
@@ -525,7 +585,7 @@ export function drawVectors(ctx: CanvasRenderingContext2D, map: Pick<HomebrewWor
 }
 
 /** Что под курсором (пиксели карты); tol — допуск в пикселях карты */
-export function hitTest(ctx: CanvasRenderingContext2D, map: Pick<HomebrewWorldMap, 'pins' | 'labels' | 'lines'>, x: number, y: number, tol: number): Selection {
+export function hitTest(ctx: CanvasRenderingContext2D, map: VecMap, x: number, y: number, tol: number): Selection {
   const W = ctx.canvas.width
   const H = ctx.canvas.height
   for (let i = map.pins.length - 1; i >= 0; i--) {
@@ -543,6 +603,7 @@ export function hitTest(ctx: CanvasRenderingContext2D, map: Pick<HomebrewWorldMa
     if (Math.abs(lx) <= b.w / 2 + tol && Math.abs(ly) <= b.h / 2 + tol) return { kind: 'label', id: map.labels[i].id }
   }
   ctx.letterSpacing = '0px'
+  for (const b of findBridges(map.lines, W, H)) if (Math.hypot(b.x - x, b.y - y) <= b.span / 2 + 3 + tol) return { kind: 'bridge', id: bridgeId(b, W, H) }
   for (let i = map.lines.length - 1; i >= 0; i--) {
     const line = map.lines[i]
     const pts = toPx(line.points, W, H)

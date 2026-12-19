@@ -27,7 +27,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewMapSketch, MapLabelStyle, MapPinIcon } from '../../../api'
+import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewMapRealm, HomebrewMapSketch, MapLabelStyle, MapPinIcon } from '../../../api'
 import type { Channel, Rect } from './masks'
 import type { MapStyle } from './terrainGL'
 import type { Selection } from './vectors'
@@ -44,6 +44,9 @@ export interface Vec {
   labels: HomebrewMapLabel[]
   lines: HomebrewMapLine[]
   sketch: HomebrewMapSketch[]
+  /** убранные мосты (доли карты) */
+  fords: [number, number][]
+  realms: HomebrewMapRealm[]
 }
 
 export interface ToolInfo {
