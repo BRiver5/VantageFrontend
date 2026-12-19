@@ -107,7 +107,7 @@ void main() {
     // наклон по высотам (м на пиксель карты), мелкие гребни гор — из шума поверх
     float eh = 3.0;
     vec2 gH = vec2(hAt(px + vec2(eh, 0.0)) - hAt(px - vec2(eh, 0.0)), hAt(px + vec2(0.0, eh)) - hAt(px - vec2(0.0, eh))) / (2.0 * eh);
-    grad = gH * 0.022 * land + grad * (0.3 + 0.4 * mountain);
+    grad = gH * (0.022 + 0.012 * mountain) * land + grad * (0.3 + 0.4 * mountain);
   }
   vec3 nrm = normalize(vec3(-grad, 1.0));
   float shade = clamp(dot(nrm, normalize(vec3(-0.6, -0.7, 0.55))), 0.0, 1.0);
@@ -159,12 +159,14 @@ void main() {
     g = mix(g, vec3(0.85, 0.74, 0.50), desert);
     g = mix(g, vec3(0.42, 0.46, 0.33), swamp * 0.9);
     g = mix(g, vec3(0.93, 0.94, 0.95), snow);
-    // под значками гор — спокойная каменистая подложка, без пятен
-    vec3 rock = mix(vec3(0.60, 0.56, 0.45), vec3(0.68, 0.64, 0.52), n2);
-    rock = mix(rock, vec3(0.88, 0.89, 0.90), snow * 0.7);
-    g = mix(g, rock, mountain * 0.75);
+    // горы — рельефом, без значков: бурый камень у подножий, выше светлее и серее, тени глубже
+    float alt = uHasH > 0.5 ? smoothstep(900.0, 3800.0, hm) : mountain;
+    vec3 rock = mix(vec3(0.53, 0.41, 0.28), vec3(0.67, 0.60, 0.50), alt);
+    rock = mix(rock, rock * vec3(1.08, 1.04, 0.98), n2 * 0.6);
+    rock = mix(rock, vec3(0.92, 0.93, 0.95), snow * 0.8);
+    g = mix(g, rock, mountain * 0.9);
     g = mix(g, vec3(0.88, 0.80, 0.60), beach * 0.75);
-    g *= 0.62 + 0.62 * shade;
+    g *= mix(0.62 + 0.62 * shade, 0.34 + 1.0 * shade, mountain);
     g *= 0.93 + 0.12 * grain;
     col = mix(water, g, land);
     col = mix(col, mix(vec3(0.72, 0.86, 0.90), vec3(0.32, 0.23, 0.14), land), contour * mix(0.3, 0.5, land));
@@ -184,7 +186,8 @@ void main() {
     g = mix(g, vec3(0.97, 0.96, 0.93), snow * 0.6);
     // горы — штриховкой: светотень в тоне чернил
     float hatch = aaLine(fract((px.x + px.y) / 5.0) - 0.5, 0.9);
-    g = mix(g, ink, (1.0 - shade) * mountain * (0.1 + 0.22 * hatch));
+    g = mix(g, g * vec3(0.9, 0.82, 0.7), mountain * 0.55);
+    g = mix(g, ink, (1.0 - shade) * mountain * (0.16 + 0.3 * hatch));
     g = mix(g, ink * 1.6, (1.0 - smoothstep(0.2, 0.6, shade)) * land * 0.08);
     col = mix(water, g, land);
     col = mix(col, ink, contour * mix(0.18, 0.4, land));
