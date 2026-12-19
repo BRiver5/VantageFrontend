@@ -34,6 +34,7 @@ import {
   type HomebrewMapLabel,
   type HomebrewMapLine,
   type HomebrewMapPin,
+  type HomebrewMapRealm,
   type HomebrewMapRoute,
   type HomebrewMapUnderlay,
   type HomebrewOf,
@@ -45,7 +46,8 @@ import { newPartId } from '../../model'
 import { emptyMap, worldMap } from '../worldModel'
 import { PRESET_LABEL, type Preset, type Rect } from './masks'
 import type { MapStyle } from './terrainGL'
-import { drawVectors, hitTest, isFord, labelFrame, LINE_LOOK, type Selection } from './vectors'
+import { drawVectors, hitTest, isFord, labelFrame, LINE_LOOK, segDist, type Selection } from './vectors'
+import { createCity } from '../../../api/worldCities'
 import { useAsync } from '../../../hooks/useAsync'
 import {
   DEFAULT_BRUSH,
@@ -139,6 +141,7 @@ function MapMessage({ id, text }: { id: string; text: string }) {
 /** Реки генератора вместо прежних рек; всего линий не больше, чем примет сервер */
 const MAX_LINES = 400
 const MAX_PINS = 500
+const MAX_REALMS = 64
 const MAX_LABELS = 500
 /** Метка как место для заселения: значок → вид места */
 const KIND_OF_ICON: Partial<Record<HomebrewMapPin['icon'], PlaceKind>> = {
@@ -766,7 +769,13 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
       const names = await nameBatch(need, live.current.seed, namesOnMap(live.current.vec))
       if (ticket !== genTicket.current) return
       const take = (g: string) => names.get(g)?.shift() ?? ''
+      // королевства этого заселения: культура (генератор названий городов) хранится в карте —
+      // по ней потом строятся карты городов, NPC и таверны
+      const realmIds = new Map<number, string>()
+      for (const p of [...res.places, ...res.labels]) if (p.realm >= 0 && !realmIds.has(p.realm)) realmIds.set(p.realm, newPartId())
       changeVec((v) => {
+        const room = Math.max(0, MAX_REALMS - v.realms.length)
+        const realmOf = (k: number) => (k >= 0 && [...realmIds.keys()].indexOf(k) < room ? (realmIds.get(k) ?? null) : null)
         const pins: HomebrewMapPin[] = res.places.slice(0, Math.max(0, MAX_PINS - v.pins.length)).map((p) => ({
           id: newPartId(),
           x: p.x,
@@ -774,6 +783,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           label: take(placeGenerator(p.kind, p.realm, genre, c.culture)),
           icon: PLACE_ICON[p.kind],
           page_id: null,
+          ...(realmOf(p.realm) ? { realm: realmOf(p.realm) } : {}),
         }))
         const roads: HomebrewMapLine[] = res.roads
           .slice(0, Math.max(0, MAX_LINES - v.lines.length))
@@ -794,7 +804,12 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
             ...(l.curve ? { curve: l.curve } : {}),
           }
         })
-        return { ...v, pins: [...v.pins, ...pins], lines: [...v.lines, ...roads], labels: [...v.labels, ...labels] }
+        const realms: HomebrewMapRealm[] = [...realmIds].flatMap(([k, id]) => {
+          if (!realmOf(k)) return []
+          const li = res.labels.findIndex((l) => l.what === 'kingdom' && l.realm === k)
+          return [{ id, name: li >= 0 ? (labels[li]?.text ?? '') : '', culture: placeGenerator('capital', k, genre, c.culture) }]
+        })
+        return { ...v, pins: [...v.pins, ...pins], lines: [...v.lines, ...roads], labels: [...v.labels, ...labels], realms: [...v.realms, ...realms] }
       })
       setSaveError(null)
       if (!res.places.length && !res.labels.length && !res.roads.length) say('Здесь некого селить: в области нет удобной суши')
@@ -1097,6 +1112,79 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
       key,
     )
 
+  // ---------- карта города ----------
+  /** город метки: открыть; нет — создать с берегом и рекой отсюда, культурой королевства; карта сначала сохраняется */
+  const [cityGo, setCityGo] = useState<{ id: string; phase: 'queued' | 'saving' } | null>(null)
+  const openCity = async () => {
+    const pin = selPin
+    if (!pin || busy || cityGo) return
+    if (pin.city_id) {
+      setCityGo({ id: pin.city_id, phase: 'queued' })
+      return
+    }
+    setBusy('Строю город…')
+    try {
+      let coast: 'none' | 'n' | 's' | 'e' | 'w' = 'none'
+      const m = masks.current
+      if (m && ready) {
+        const z = await heightsNow()
+        const cx = pin.x * m.w
+        const cy = pin.y * m.h
+        const reach = Math.max(4, Math.round(m.w * 0.012))
+        let most = 1
+        for (const [d, dx, dy] of [
+          ['n', 0, -1],
+          ['s', 0, 1],
+          ['e', 1, 0],
+          ['w', -1, 0],
+        ] as const) {
+          let wet = 0
+          for (let k = 1; k <= reach; k++) {
+            const x = Math.round(cx + dx * k)
+            const y = Math.round(cy + dy * k)
+            if (x >= 0 && y >= 0 && x < m.w && y < m.h && z[y * m.w + x] <= 0) wet++
+          }
+          if (wet > most) {
+            most = wet
+            coast = d
+          }
+        }
+      }
+      const px: [number, number] = [pin.x * W, pin.y * H]
+      const river = live.current.vec.lines.some(
+        (l) => l.kind === 'river' && l.points.some((q, i) => i > 0 && segDist(px, [l.points[i - 1][0] * W, l.points[i - 1][1] * H], [q[0] * W, q[1] * H]) < 18),
+      )
+      const realm = pin.realm ? live.current.vec.realms.find((r) => r.id === pin.realm) : undefined
+      const size = ({ capital: 'capital', city: 'city', port: 'town', town: 'town', castle: 'village' } as const)[pin.icon as 'city'] ?? 'town'
+      const made = await createCity(world.id, pin.id, {
+        name: pin.label.trim() || pageTitle(pin.page_id) || 'Город',
+        seed: Math.floor(Math.random() * 2 ** 31),
+        size,
+        coast,
+        river,
+        culture: realm?.culture ?? placeGenerator('capital', 0, world.data.genre, null),
+        ...(pin.icon === 'castle' ? { citadel: true, walls: true } : {}),
+      })
+      changeVec((v) => ({ ...v, pins: v.pins.map((x) => (x.id === pin.id ? { ...x, city_id: made.id } : x)) }))
+      setCityGo({ id: made.id, phase: 'queued' })
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Не удалось создать город')
+    } finally {
+      setBusy(null)
+    }
+  }
+  useEffect(() => {
+    if (!cityGo) return
+    if (cityGo.phase === 'queued') {
+      if (save === 'clean' || save === 'saved') navigate(`/homebrew/${world.id}/city/${cityGo.id}`)
+      else {
+        setCityGo({ ...cityGo, phase: 'saving' })
+        void doSave()
+      }
+    } else if (save === 'saved') navigate(`/homebrew/${world.id}/city/${cityGo.id}`)
+    else if (save === 'error') setCityGo(null)
+  }, [cityGo, save, doSave, navigate, world.id])
+
   const createArticle = () => {
     if (!selPin) return
     const title = selPin.label.trim() || 'Новое место'
@@ -1143,6 +1231,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     patchLabel,
     patchLine,
     createArticle,
+    openCity: () => void openCity(),
+    realms: vec.realms,
     deleteSelected,
     kmPerPx,
     W,

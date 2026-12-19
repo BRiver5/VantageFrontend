@@ -17,6 +17,7 @@ const NovelReaderPage = lazy(() => import('./library/EpubReader'))
 // печать листа и карточек заклинаний — своя вёрстка A4, грузится по требованию
 const CharacterPrintPage = lazy(() => import('./print/CharacterPrintPage'))
 const MapPainterPage = lazy(() => import('./homebrew/world/map/MapPainterPage'))
+const CityPage = lazy(() => import('./homebrew/world/city/CityPage'))
 const DiceWorkbenchPage = lazy(() => import('./dice/workbench/WorkbenchPage'))
 const SpellCardsPage = lazy(() => import('./print/SpellCardsPage'))
 // демо сцены — только в разработке: в сборку для сайта не попадает
@@ -161,6 +162,14 @@ export default function App() {
                   element={
                     <Suspense fallback={<p className="status-line">Открываю редактор карты…</p>}>
                       <MapPainterPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/homebrew/:id/city/:cityId"
+                  element={
+                    <Suspense fallback={<p className="status-line">Открываю город…</p>}>
+                      <CityPage />
                     </Suspense>
                   }
                 />
