@@ -13,7 +13,7 @@
 import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewMapRealm, MapPinIcon } from '../../../api/homebrewTypes'
 import { reconcile, stamp, untouched } from '../gen/origin'
 import { round4 } from './painterTools'
-import { LABEL_GENERATOR, LABEL_STYLE, PLACE_ICON, placeGenerator } from './placeNames'
+import { LABEL_GENERATOR, LABEL_STYLE, PLACE_ICON, placeGenerator, withMeaning } from './placeNames'
 import type { AutoLabel, PlaceKind, SettleKind, Settled } from './settle'
 
 export const SETTLE_STAGE = 'settle'
@@ -164,7 +164,8 @@ export function settleMerge(
       ...(realm ? { realm } : {}),
       origin: { stage: S, key: placeKeys[i], h: '' },
     }
-    genOfPin.set(pin, placeGenerator(p.kind, p.realm, ctx.genre, ctx.culture, res.kinds[p.realm]))
+    const gen = placeGenerator(p.kind, p.realm, ctx.genre, ctx.culture, res.kinds[p.realm])
+    genOfPin.set(pin, p.meaning ? withMeaning(gen, p.meaning) : gen)
     return pin
   })
   const pins = reconcile('pin', S, v.pins, wantPins, {

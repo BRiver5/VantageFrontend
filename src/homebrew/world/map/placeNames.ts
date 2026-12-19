@@ -168,13 +168,22 @@ const serverExclude = (taken: string[]) => taken.slice(-50)
  * Названия пачкой: { генератор: сколько } → { генератор: [названия] }. Один запрос на генератор;
  * повторов нет ни внутри пачки, ни с тем, что уже на карте (taken), ни между генераторами.
  */
+/** Ключ генератора со смыслом места: «settlements-germanic~ford» (nameBatch передаёт смысл серверу) */
+export const withMeaning = (gen: string, meaning: string) => `${gen}~${meaning}`
+const splitMeaning = (key: string): [string, string | undefined] => {
+  const [gen, meaning] = key.split('~')
+  return [gen, meaning]
+}
+
 export async function nameBatch(need: Map<string, number>, seed: number, taken: string[] = []): Promise<Map<string, string[]>> {
   const used = new Set(taken.map(nameKey))
   const got = new Map<string, string[]>()
   await Promise.all(
     [...need].map(async ([gen, count]) => {
       try {
-        const r = await generateNames(gen, {
+        const [id, meaning] = splitMeaning(gen)
+        const r = await generateNames(id, {
+          ...(meaning ? { meaning } : {}),
           count: Math.min(50, count + 6),
           gender: 'any',
           family: false,
@@ -202,7 +211,7 @@ export async function nameBatch(need: Map<string, number>, seed: number, taken: 
       names.push(t)
     }
     for (let k = 0; names.length < count; k++) {
-      const t = fallbackName(gen, k)
+      const t = fallbackName(splitMeaning(gen)[0], k)
       if (used.has(nameKey(t))) continue
       used.add(nameKey(t))
       names.push(t)

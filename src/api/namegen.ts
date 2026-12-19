@@ -119,6 +119,10 @@ export interface GenerateOpts {
   seed?: number
   /** выдуманные имена латиницей (если генератор их выдумывает) */
   latin?: boolean
+  /** смысл места (брод, гавань…): звучанием культуры; у генераторов без таблицы смыслов не влияет */
+  meaning?: string
+  /** имя реки у места: из него названия вроде «Вельск» */
+  river?: string
 }
 
 export interface GenerateResult {
@@ -126,8 +130,7 @@ export interface GenerateResult {
   seed: number
 }
 
-export const generateNames = (id: string, opts: GenerateOpts) =>
-  request<GenerateResult>('/namegen/generate', { method: 'POST', body: { id, ...opts } })
+export const generateNames = (id: string, opts: GenerateOpts) => request<GenerateResult>('/namegen/generate', { method: 'POST', body: { id, ...opts } })
 
 /* ---------- наборы в общем формате ---------- */
 
@@ -217,8 +220,7 @@ export const generateSet = (
   kind: string,
   /** fixed — готовые значения полей, state — начальное состояние («Открыть как НИП»: имя, народ, пол) */
   opts: { seed?: number; theme?: ThemeChoice; options?: Record<string, string>; fixed?: Record<string, string>; state?: Record<string, string> } = {},
-) =>
-  request<GeneratedSet>(`/namegen/set/${encodeURIComponent(kind)}`, { method: 'POST', body: opts })
+) => request<GeneratedSet>(`/namegen/set/${encodeURIComponent(kind)}`, { method: 'POST', body: opts })
 
 export const rerollSet = (set: GeneratedSet, field: string) =>
   request<GeneratedSet>(`/namegen/set/${encodeURIComponent(set.kind)}/reroll`, {
