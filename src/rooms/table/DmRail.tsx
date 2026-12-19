@@ -2,11 +2,11 @@
  * Колонка мастера (только компьютер): узкий столбец значков у левого края стола.
  * Раздел открывается панелью рядом, карта сдвигается вправо и остаётся видна.
  *
- * Разделы: существа (строку тащат на стол), заметки кампании, карты, звуки и
+ * Разделы: существа (строку тащат на стол), заметки кампании, карты, карта мира с туманом (rooms/world), звуки и
  * ширма во весь стол (отряд, тайные проверки, справочник, имена, часы). Внизу — «В бой».
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { BookOpen, LayoutList, Map as MapIcon, Music, Skull, Swords } from 'lucide-react'
+import { BookOpen, Globe2, LayoutList, Map as MapIcon, Music, Skull, Swords } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { KnowledgeProvider } from '../kb/KnowledgeProvider'
 import { useKnowledge } from '../kb/context'
@@ -20,13 +20,15 @@ import { BattleSetup } from './dm/BattleSetup'
 import { LeafCreatures } from './dm/LeafCreatures'
 import { LeafMaps } from './dm/LeafMaps'
 import { ScreenPanel } from './dm/LeafScreen'
+import { WorldLensHost } from '../world/WorldLens'
 
-type Leaf = 'creatures' | 'notes' | 'maps' | 'sound' | 'screen' | 'fight'
+type Leaf = 'creatures' | 'notes' | 'maps' | 'world' | 'sound' | 'screen' | 'fight'
 
 const LEAVES: { id: Exclude<Leaf, 'fight'>; label: string; icon: LucideIcon }[] = [
   { id: 'creatures', label: 'Существа', icon: Skull },
   { id: 'notes', label: 'Заметки', icon: BookOpen },
   { id: 'maps', label: 'Карты', icon: MapIcon },
+  { id: 'world', label: 'Карта мира', icon: Globe2 },
   { id: 'sound', label: 'Звуки', icon: Music },
   { id: 'screen', label: 'Ширма', icon: LayoutList },
 ]
@@ -77,7 +79,7 @@ function DmRailIn() {
     if (inCombat && leaf === 'fight') setLeaf(null)
   }, [inCombat, leaf])
 
-  const body: Record<Exclude<Leaf, 'notes' | 'screen'>, { title: string; node: ReactNode }> = {
+  const body: Record<Exclude<Leaf, 'notes' | 'screen' | 'world'>, { title: string; node: ReactNode }> = {
     creatures: { title: 'Существа', node: <LeafCreatures /> },
     maps: { title: 'Карты', node: <LeafMaps /> },
     sound: { title: 'Звуки', node: <SoundPanel /> },
@@ -117,7 +119,8 @@ function DmRailIn() {
         )}
       </nav>
       {active === 'screen' && <ScreenPanel onClose={() => setLeaf(null)} />}
-      {active && active !== 'notes' && active !== 'screen' && (
+      {active === 'world' && <WorldLensHost onClose={() => setLeaf(null)} />}
+      {active && active !== 'notes' && active !== 'screen' && active !== 'world' && (
         <Panel side="left" title={body[active].title} onClose={() => setLeaf(null)} className={`is-${active}`}>
           {body[active].node}
         </Panel>

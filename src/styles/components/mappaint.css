@@ -635,3 +635,30 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wc-reroll { display: inline-flex; padding: 1px; border: 0; background: none; color: rgb(var(--gold-4-rgb) / 0.55); cursor: pointer; }
 .wc-reroll:hover { color: var(--gold-4); }
 .wc-reroll svg { width: 13px; height: 13px; }
+
+/* ---------- карта мира в комнате (src/rooms/world/WorldLens.tsx) ---------- */
+.wl-lens { z-index: calc(var(--z-screen) + 1); }
+.wl-lens .wm-top { flex-wrap: wrap; }
+.wl-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; cursor: grab; }
+.wl-stage.is-look:active { cursor: grabbing; }
+.wl-stage.is-reveal { cursor: crosshair; }
+.wl-stage.is-party { cursor: copy; }
+.wl-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wl-note {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
+  border-radius: var(--radius-sm);
+  background: rgb(14 13 11 / 0.85);
+  color: var(--parchment);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.wl-note.is-corner { top: auto; bottom: 14px; transform: translateX(-50%); font-size: 0.8rem; }
+.wl-err { color: #f0a37a; font-size: 0.8rem; }

@@ -5,7 +5,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, DoorOpen, Expand, Home, Library, MessageCircle, Settings, SlidersHorizontal, UserRound, WifiOff } from 'lucide-react'
+import { ChevronRight, DoorOpen, Expand, Globe2, Home, Library, MessageCircle, Settings, SlidersHorizontal, UserRound, WifiOff } from 'lucide-react'
 import { ChatPanel, useChatUnread } from '../Chat'
 import { InvitePanel, LeavePanel, PartyPanel, PartyRestPanel, RoomSettingsPanel } from '../Lobby'
 import { RollingNow } from '../RoomDice'
@@ -16,6 +16,8 @@ import { Round } from './parts'
 import { Panel } from './Panel'
 import { PingSettingsPanel } from './PingSettings'
 import { SettingsDialog } from '../../settings/SettingsDialog'
+import { WorldLens } from '../world/WorldLens'
+import { useWorldLens } from '../world/lensApi'
 
 type Tab = 'feed' | 'people' | 'room'
 
@@ -66,6 +68,10 @@ export function TopBar({ center, onSheet }: { center?: ReactNode; onSheet?: () =
   const [prefs, setPrefs] = useState(false)
   const unread = useChatUnread(tab === 'feed')
   useRoomCommand('panel.open', (cmd) => setTab(cmd.tab))
+  // карта мира: игроку кнопка появляется, когда мастер её показал (у мастера — в колонке слева)
+  const world = useWorldLens()
+  const [worldOpen, setWorldOpen] = useState(false)
+  const worldShown = !isDm && !!world.view?.visible
 
   if (!data) return null
   const pending = isOwner ? data.members.filter((m) => m.status === 'pending').length : 0
@@ -95,6 +101,7 @@ export function TopBar({ center, onSheet }: { center?: ReactNode; onSheet?: () =
         </div>
         <div className="tb-rounds">
           {onSheet && <Round icon={UserRound} label="Лист героя" onClick={onSheet} tour="room-sheet" />}
+          {worldShown && <Round icon={Globe2} label="Карта мира" on={worldOpen} onClick={() => setWorldOpen((v) => !v)} tour="room-world" />}
           <Round icon={MessageCircle} label="Лента" badge={unread || undefined} on={tab === 'feed'} onClick={() => toggle('feed')} tour="room-chat" />
           <Round
             icon={Settings}
@@ -155,6 +162,7 @@ export function TopBar({ center, onSheet }: { center?: ReactNode; onSheet?: () =
           )}
         </Panel>
       )}
+      {worldShown && worldOpen && <WorldLens view={world.view} setView={world.setView} onClose={() => setWorldOpen(false)} />}
       {prefs && (
         <SettingsDialog
           onClose={() => setPrefs(false)}
