@@ -8,6 +8,9 @@ import type { HomebrewMapLabel } from './homebrewTypes'
 export type CitySize = 'village' | 'town' | 'city' | 'capital'
 export type CityCoast = 'auto' | 'none' | 'n' | 's' | 'e' | 'w'
 export type CityPlaceKind = 'tavern' | 'shop' | 'temple' | 'guild' | 'gang' | 'npc' | 'hook' | 'home' | 'other'
+/** Чем живёт город */
+export type CityTrade = 'mining' | 'fishing' | 'harbor' | 'trade' | 'crafts' | 'farming' | 'timber' | 'hunting' | 'herding' | 'garrison' | 'court' | 'faith'
+export type CityWealth = 'poor' | 'modest' | 'rich'
 
 /** Правка мастера поверх генератора: квартал другого вида, снесённый дом, имя квартала */
 export interface CityEdit {
@@ -26,6 +29,8 @@ export interface CityPlace {
   name: string
   seed?: number | null
   fixed?: Record<string, string>
+  /** тема набора (горы, побережье…): с ней тот же сид даёт тот же набор */
+  theme?: string | null
   page_id?: string | null
   note?: string
 }
@@ -41,6 +46,9 @@ export interface CityData {
   coast: CityCoast
   river?: boolean | null
   culture?: string | null
+  /** чем живёт и насколько богат; нет — по карте мира (не хранится, пока не поправили) */
+  trades?: CityTrade[] | null
+  wealth?: CityWealth | null
   edits: CityEdit[]
   places: CityPlace[]
   labels: HomebrewMapLabel[]

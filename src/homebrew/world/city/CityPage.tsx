@@ -5,20 +5,32 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Dices, Loader2, MapPin, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, BookOpen, Dices, Loader2, MapPin, RotateCcw, Save, Trash2, Users } from 'lucide-react'
 
 import { useAuth } from '../../../auth/AuthContext'
-import { getHomebrew, type HomebrewOf } from '../../../api'
+import { getHomebrew, updateHomebrew, type HomebrewOf, type HomebrewWikiPage } from '../../../api'
 import { generateSet, rerollSet, type GeneratedSet } from '../../../api/namegen'
-import { getCity, updateCity, type CityData, type CityEdit, type CityPlace, type CityPlaceKind, type WorldCity } from '../../../api/worldCities'
+import {
+  getCity,
+  updateCity,
+  type CityData,
+  type CityEdit,
+  type CityPlace,
+  type CityPlaceKind,
+  type CityTrade,
+  type CityWealth,
+  type WorldCity,
+} from '../../../api/worldCities'
 import { useAsync } from '../../../hooks/useAsync'
 import { newPartId } from '../../model'
 import { CULTURE_OPTIONS } from '../map/placeNames'
-import { CITY_SIZE, WARD_CHOICES, WARD_LABEL, cityHit, generateCity, type Pt } from './cityGen'
+import { CITY_GEN_VERSION, CITY_SIZE, WARD_CHOICES, WARD_LABEL, cityHit, generateCity, type Pt } from './cityGen'
+import { MaskSet } from '../map/masks'
+import { cityContext, cityProfile, sampleLand, TRADE_LABEL, TRADES, WEALTH_LABEL, type CityLand, type CityProfile } from './profile'
+import { populate, SET_OF } from './populate'
+import { buildArticle, inBatches, placeSet, templeName } from './article'
 import { PLACE_LOOK, drawCity, lookOf, placeAt } from './cityDraw'
 
-/** Какие места собирает генератор наборов (остальные — просто имя и заметка) */
-const SET_OF: Partial<Record<CityPlaceKind, string>> = { tavern: 'tavern', shop: 'shop', gang: 'gang', npc: 'npc', hook: 'hook' }
 const PLACE_KINDS = Object.keys(PLACE_LOOK) as CityPlaceKind[]
 const SIZE_LABEL = { village: 'Деревня', town: 'Городок', city: 'Город', capital: 'Столица' } as const
 const COAST_LABEL = { auto: 'Нет', none: 'Нет', n: 'Север', s: 'Юг', e: 'Восток', w: 'Запад' } as const
@@ -78,14 +90,50 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
     setDirty(true)
   }, [])
 
+  // земля вокруг метки — из масок карты мира (для профиля: горы, лес, пустыня…); без масок — null
+  const [land, setLand] = useState<CityLand | null | 'loading'>('loading')
+  useEffect(() => {
+    const map = world.data.map
+    const pin = map?.pins.find((p) => p.id === city.pin_id)
+    if (!map || !pin || (map.layers?.length ?? 0) < 2) {
+      setLand(null)
+      return
+    }
+    let live = true
+    const m = new MaskSet(map.width, map.height)
+    m.load(map.layers)
+      .then(() => live && setLand(sampleLand(m.data[0], m.data[1], m.w, m.h, pin.x, pin.y)))
+      .catch(() => live && setLand(null))
+    return () => {
+      live = false
+    }
+  }, [world.data.map, city.pin_id])
+  const realm = world.data.map?.realms?.find((r) => r.id === world.data.map?.pins.find((p) => p.id === city.pin_id)?.realm) ?? null
+  // профиль не хранится: по карте и сиду; поправленное мастером — поверх
+  const profile = useMemo<CityProfile>(
+    () =>
+      cityProfile(cityContext(world.data.map, city.pin_id, data, land === 'loading' ? null : land), data.seed, { trades: data.trades, wealth: data.wealth }),
+    [world.data.map, city.pin_id, data, land],
+  )
+
   // рецепт → план; «auto» у берега — без воды (берег задаёт карта мира при создании)
   const plan = useMemo(
     () =>
       generateCity(
-        { seed: data.seed, size: data.size, walls: data.walls, citadel: data.citadel, coast: data.coast, river: data.river, culture: data.culture },
+        {
+          seed: data.seed,
+          size: data.size,
+          walls: data.walls,
+          citadel: data.citadel,
+          coast: data.coast,
+          river: data.river,
+          culture: data.culture,
+          gen: data.gen,
+          trades: profile.trades,
+        },
         data.edits,
       ),
-    [data.seed, data.size, data.walls, data.citadel, data.coast, data.river, data.culture, data.edits],
+    [data.seed, data.size, data.walls, data.citadel, data.coast, data.river, data.culture, data.gen, profile.trades, data.edits],
   )
   const look = useMemo(() => lookOf(data.culture), [data.culture])
 
@@ -192,7 +240,7 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
 
   const addPlace = (kind: CityPlaceKind) => {
     if (!building) return
-    const pl: CityPlace = { id: newPartId(), building: building.id, kind, name: '', seed: Math.floor(Math.random() * 2 ** 31) }
+    const pl: CityPlace = { id: newPartId(), building: building.id, kind, name: '', seed: Math.floor(Math.random() * 2 ** 31), theme: profile.theme ?? 'none' }
     change((d) => ({ ...d, places: [...d.places, pl] }))
     setSel({ ...NONE, place: pl.id })
   }
@@ -235,6 +283,8 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
     change((d) => ({
       ...d,
       seed: Math.floor(Math.random() * 2 ** 31),
+      // новый план — уже новым генератором (занятия меняют кварталы)
+      gen: CITY_GEN_VERSION,
       edits: [],
       places: d.places.map((p) => {
         const at = placeAt(plan, p)
@@ -242,6 +292,60 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
       }),
     }))
     setSel(NONE)
+  }
+
+  // ---------- населить и статья ----------
+  const [work, setWork] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+  const populateCity = async () => {
+    const add = populate(plan, profile, data.size, data.seed, data.places, newPartId)
+    if (!add.length) {
+      setNote('Город уже населён: всем местам нашлись дома')
+      return
+    }
+    setWork(`Населяю город: ${add.length} мест…`)
+    // названия — сразу, чтобы список мест читался; остальное соберётся по сиду при открытии места
+    const names = await inBatches(add, 4, async (p) => {
+      if (p.kind === 'temple') return templeName(p)
+      const set = await placeSet(p)
+      const v = set?.fields.find((f) => f.key === set.title_field)?.value
+      return typeof v === 'string' ? v : ''
+    })
+    change((d) => ({ ...d, places: [...d.places, ...add.map((p, i) => ({ ...p, name: names[i] ?? '' }))] }))
+    setWork(null)
+    setNote(`Добавлено мест: ${add.length}. Сохраните город, чтобы они остались`)
+  }
+  const fillArticle = async () => {
+    setWork('Пишу статью о городе…')
+    try {
+      const body = await buildArticle({
+        name: data.name || 'Город',
+        size: data.size,
+        seed: data.seed,
+        profile,
+        realm: realm?.name || null,
+        people: realm?.kind ?? null,
+        places: data.places,
+      })
+      const fresh = await getHomebrew(world.id)
+      if (fresh.kind !== 'setting') throw new Error('Запись больше не мир')
+      const fd = (fresh as HomebrewOf<'setting'>).data
+      const map = fd.map
+      const pin = map?.pins.find((p) => p.id === city.pin_id)
+      const old = pin?.page_id ? fd.pages.find((p) => p.id === pin.page_id) : undefined
+      if (old?.body.trim() && !window.confirm(`У города уже есть статья «${old.title}». Заменить её текст новым?`)) return
+      const page: HomebrewWikiPage = old
+        ? { ...old, body }
+        : { id: newPartId(), title: data.name || 'Город', body, tags: ['город'], category: 'place', parent_id: null }
+      const pages = old ? fd.pages.map((p) => (p.id === old.id ? page : p)) : [...fd.pages, page]
+      const nextMap = map && pin && !old ? { ...map, pins: map.pins.map((p) => (p.id === pin.id ? { ...p, page_id: page.id } : p)) } : map
+      await updateHomebrew(world.id, { data: { ...fd, pages, map: nextMap } })
+      setNote(`Статья «${page.title}» ${old ? 'обновлена' : 'создана'} — она в разделе «Места» мира`)
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Не удалось написать статью')
+    } finally {
+      setWork(null)
+    }
   }
 
   const houses = plan.wards.reduce((s, w) => s + w.buildings.filter((b) => !b.removed).length, 0)
@@ -348,7 +452,13 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
               change={change}
               newPlan={newPlan}
               pick={(pid) => setSel({ ...NONE, place: pid })}
-              realmCulture={world.data.map?.realms?.find((r) => r.id === world.data.map?.pins.find((p) => p.id === city.pin_id)?.realm)?.culture ?? null}
+              realmCulture={realm?.culture ?? null}
+              profile={profile}
+              landReady={land !== 'loading'}
+              work={work}
+              note={note}
+              onPopulate={() => void populateCity()}
+              onArticle={() => void fillArticle()}
             />
           )}
         </aside>
@@ -365,6 +475,12 @@ function CityPanel({
   newPlan,
   pick,
   realmCulture,
+  profile,
+  landReady,
+  work,
+  note,
+  onPopulate,
+  onArticle,
 }: {
   data: CityData
   editable: boolean
@@ -373,7 +489,18 @@ function CityPanel({
   newPlan: () => void
   pick: (id: string) => void
   realmCulture: string | null
+  profile: CityProfile
+  landReady: boolean
+  work: string | null
+  note: string | null
+  onPopulate: () => void
+  onArticle: () => void
 }) {
+  const toggleTrade = (t: CityTrade) => {
+    const now = profile.trades
+    const next = now.includes(t) ? now.filter((x) => x !== t) : [...now, t].slice(-4)
+    set({ trades: next.length ? next : null })
+  }
   const set = (p: Partial<CityData>) => change((d) => ({ ...d, ...p }))
   const tri = (v: boolean | null | undefined) => (v == null ? '' : v ? '1' : '0')
   const untri = (s: string) => (s === '' ? null : s === '1')
@@ -440,6 +567,63 @@ function CityPanel({
         </button>
       )}
       <span className="wm-hint">Домов: {houses}. Щёлкните квартал или дом, чтобы изменить его; на доме можно открыть таверну, лавку, поселить жителя.</span>
+      <h3>Чем живёт</h3>
+      <div className="wc-trades" role="group" aria-label="Чем живёт город">
+        {TRADES.map((t) => (
+          <button
+            key={t}
+            type="button"
+            className={profile.trades.includes(t) ? 'is-on' : undefined}
+            aria-pressed={profile.trades.includes(t)}
+            disabled={!editable}
+            onClick={() => toggleTrade(t)}
+          >
+            {TRADE_LABEL[t]}
+          </button>
+        ))}
+      </div>
+      <label className="wm-field">
+        <span>Достаток</span>
+        <select value={data.wealth ?? ''} disabled={!editable} onChange={(e) => set({ wealth: (e.target.value || null) as CityWealth | null })}>
+          <option value="">По месту — {WEALTH_LABEL[profile.wealth]}</option>
+          {(Object.keys(WEALTH_LABEL) as CityWealth[]).map((w) => (
+            <option key={w} value={w}>
+              {WEALTH_LABEL[w]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="wm-hint">
+        {data.trades?.length ? 'Поправлено вручную' : landReady ? 'По карте мира: горы, лес, берег, дороги вокруг' : 'Смотрю карту мира…'}
+        {data.gen < 2 ? ' · на план не влияет, пока не нажать «Другой план»' : ''}
+      </span>
+      {editable && data.trades?.length ? (
+        <button type="button" className="wm-btn" onClick={() => set({ trades: null })}>
+          <RotateCcw aria-hidden="true" /> По карте мира
+        </button>
+      ) : null}
+      {editable && (
+        <div className="wc-acts">
+          <button
+            type="button"
+            className="wm-btn"
+            onClick={onPopulate}
+            disabled={!!work || !landReady}
+            title="Таверны, лавки, храмы, гильдии, жители — по размеру и занятиям"
+          >
+            <Users aria-hidden="true" /> Населить город
+          </button>
+          <button type="button" className="wm-btn" onClick={onArticle} disabled={!!work} title="Статья вики: чем живёт, кто правит, беда, слухи, места">
+            <BookOpen aria-hidden="true" /> Заполнить статью
+          </button>
+        </div>
+      )}
+      {work && (
+        <span className="wm-hint">
+          <Loader2 className="spin" aria-hidden="true" /> {work}
+        </span>
+      )}
+      {note && !work && <span className="wm-hint">{note}</span>}
       {data.places.length > 0 && (
         <>
           <h3>Места</h3>
@@ -473,7 +657,7 @@ function PlacePanel({ place, editable, patch, remove }: { place: CityPlace; edit
     if (!kind || place.seed == null) return
     let live = true
     setBusy(true)
-    generateSet(kind, { seed: place.seed, fixed: place.fixed ?? {} })
+    generateSet(kind, { seed: place.seed, fixed: place.fixed ?? {}, ...(place.theme ? { theme: place.theme } : {}) })
       .then((s) => {
         if (!live) return
         setSet(s)
@@ -487,7 +671,7 @@ function PlacePanel({ place, editable, patch, remove }: { place: CityPlace; edit
     }
     // patch меняется каждый рендер — набор зависит только от зерна и закреплённого
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, place.seed, JSON.stringify(place.fixed ?? {})])
+  }, [kind, place.seed, place.theme, JSON.stringify(place.fixed ?? {})])
   const reroll = async (field: string) => {
     if (!set) return
     const next = await rerollSet(set, field)
