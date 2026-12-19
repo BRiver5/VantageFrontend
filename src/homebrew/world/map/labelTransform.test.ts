@@ -65,6 +65,8 @@ describe('слои', () => {
       },
     ],
     sketch: [],
+    fords: [],
+    realms: [],
   }
   it('скрытый слой не рисуется, запертый — рисуется, но не выбирается', () => {
     expect(filterVec(vec, DEFAULT_LAYERS)).toBe(vec)

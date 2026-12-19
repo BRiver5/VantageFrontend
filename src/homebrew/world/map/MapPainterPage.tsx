@@ -45,7 +45,7 @@ import { newPartId } from '../../model'
 import { emptyMap, worldMap } from '../worldModel'
 import { PRESET_LABEL, type Preset, type Rect } from './masks'
 import type { MapStyle } from './terrainGL'
-import { drawVectors, hitTest, labelFrame, LINE_LOOK, type Selection } from './vectors'
+import { drawVectors, hitTest, isFord, labelFrame, LINE_LOOK, type Selection } from './vectors'
 import { useAsync } from '../../../hooks/useAsync'
 import {
   DEFAULT_BRUSH,
@@ -165,6 +165,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const initial = useMemo(() => worldMap(world.data), [world])
   const W = initial?.width ?? 2048
   const H = initial?.height ?? 1440
+  const mapSize = useMemo((): [number, number] => [W, H], [W, H])
   const hadUpload = !!initial?.image && !initial.layers.length
 
   const [tool, setTool] = useState<Tool>('land')
@@ -237,6 +238,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     labels: initial?.labels ?? [],
     lines: initial?.lines ?? [],
     sketch: initial?.sketch ?? [],
+    fords: initial?.fords ?? [],
+    realms: initial?.realms ?? [],
   }))
   const [newPages, setNewPages] = useState<HomebrewWikiPage[]>([])
   const [sel, setSel] = useState<Selection>(null)
@@ -448,6 +451,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     fit,
     zoomAt,
     setTool,
+    mapSize,
     onEscape: () => {
       setMeasure({ pts: [], closed: false })
       setAlign(null)
@@ -878,7 +882,9 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           ? layerOfLabel(v.labels.find((x) => x.id === s.id) ?? { style: 'region' })
           : s?.kind === 'line'
             ? layerOfLine(v.lines.find((x) => x.id === s.id) ?? { kind: 'river' })
-            : null
+            : s?.kind === 'bridge'
+              ? 'roads'
+              : null
     if (lay && !open(ls, lay)) {
       setSel(null)
       setEditing(null)
@@ -1050,6 +1056,11 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const selPin = sel?.kind === 'pin' ? vec.pins.find((x) => x.id === sel.id) : undefined
   const selLabel = sel?.kind === 'label' ? vec.labels.find((x) => x.id === sel.id) : undefined
   const selLine = sel?.kind === 'line' ? vec.lines.find((x) => x.id === sel.id) : undefined
+  const selBridge = useMemo(() => {
+    if (sel?.kind !== 'bridge') return null
+    const [fx, fy] = sel.id.split(':').map(Number)
+    return { ford: isFord(vec.fords, fx * W, fy * H, W, H) }
+  }, [sel, vec.fords, W, H])
   const dockInput = useCallback((el: HTMLInputElement | null) => {
     if (el && focusDock.current) {
       focusDock.current = false
@@ -1108,6 +1119,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     selPin,
     selLabel,
     selLine,
+    selBridge,
     brushTool,
     tool,
     info,

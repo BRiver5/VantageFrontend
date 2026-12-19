@@ -236,6 +236,18 @@ export interface HomebrewMapPin {
   label: string
   icon: MapPinIcon
   page_id?: string | null
+  /** королевство (HomebrewMapRealm.id): город берёт у него культуру */
+  realm?: string | null
+  /** карта города (WorldCity.id) */
+  city_id?: string | null
+}
+
+/** Королевство: культура — код генератора названий поселений («settlements-slavic»…) */
+export interface HomebrewMapRealm {
+  id: string
+  name: string
+  culture?: string | null
+  people_page?: string | null
 }
 
 export type MapLabelStyle = 'realm' | 'region' | 'sea' | 'mountains' | 'forest' | 'city'
@@ -336,6 +348,9 @@ export interface HomebrewWorldMap {
   sketch?: HomebrewMapSketch[]
   underlay?: HomebrewMapUnderlay | null
   routes?: HomebrewMapRoute[]
+  /** убранные мосты: пересечение дороги и реки рядом с точкой рисуется бродом */
+  fords?: [number, number][]
+  realms?: HomebrewMapRealm[]
 }
 
 export interface HomebrewSettingData {

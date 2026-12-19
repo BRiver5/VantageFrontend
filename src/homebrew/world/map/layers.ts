@@ -51,6 +51,8 @@ export function filterVec(v: Vec, ls: Layers, pickable = false): Vec {
     labels: v.labels.filter((lb) => ok(layerOfLabel(lb))),
     lines: v.lines.filter((l) => ok(layerOfLine(l))),
     sketch: ok('sketch') ? v.sketch : [],
+    fords: v.fords,
+    realms: v.realms,
   }
 }
 

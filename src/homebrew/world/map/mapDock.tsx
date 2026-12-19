@@ -1,6 +1,6 @@
 /** Редактор карты мира: нижняя панель настроек. */
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
-import { Castle, Dices, Eraser, Loader2, PenLine, Shuffle, Type, MapPin, FilePlus2, Trash2, Eye, EyeOff } from 'lucide-react'
+import { Castle, Dices, Eraser, Loader2, PenLine, Shuffle, Type, MapPin, FilePlus2, Trash2, Eye, EyeOff, Waves } from 'lucide-react'
 
 import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewWikiPage, MapLabelStyle, MapPinIcon } from '../../../api'
 import { CATEGORIES, categoryOf } from '../worldModel'
@@ -23,6 +23,7 @@ export function mapDock({
   selPin,
   selLabel,
   selLine,
+  selBridge,
   brushTool,
   tool,
   info,
@@ -71,6 +72,8 @@ export function mapDock({
   selPin: HomebrewMapPin | undefined
   selLabel: HomebrewMapLabel | undefined
   selLine: HomebrewMapLine | undefined
+  /** выбрано пересечение дороги и реки: ford — там брод вместо моста */
+  selBridge: { ford: boolean } | null
   brushTool: BrushTool | null
   tool: Tool
   info: ToolInfo
@@ -226,6 +229,16 @@ export function mapDock({
           onChange={(v) => patchLabel({ spacing: v }, `label-spacing-${selLabel.id}`)}
         />
         <DeleteBtn onClick={deleteSelected} />
+      </>
+    )
+  } else if (selBridge) {
+    dock = (
+      <>
+        <DockTitle icon={Waves} title={selBridge.ford ? 'Брод' : 'Мост'} />
+        <span className="wm-hint">{selBridge.ford ? 'Дорога переходит реку вброд' : 'Мост ставится сам там, где дорога пересекает реку'}</span>
+        <button type="button" className="wm-btn" onClick={deleteSelected} title="Delete — то же самое">
+          {selBridge.ford ? 'Вернуть мост' : 'Убрать мост'}
+        </button>
       </>
     )
   } else if (selLine) {
