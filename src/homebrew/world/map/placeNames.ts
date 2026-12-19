@@ -138,32 +138,70 @@ function fallbackName(gen: string, k: number): string {
   return s[0].toUpperCase() + s.slice(1)
 }
 
+/** Ключ сравнения названий: без регистра, ё = е, без лишних пробелов */
+export const nameKey = (t: string) => t.trim().toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ')
+
+/** Все названия, что уже стоят на карте: метки и подписи */
+export function namesOnMap(v: { pins: { label: string }[]; labels: { text: string }[] }): string[] {
+  return [...v.pins.map((p) => p.label), ...v.labels.map((l) => l.text)].map((t) => t.trim()).filter(Boolean)
+}
+
+/** Сервер принимает до 50 исключений — отдаём последние (недавние ближе всего к делу), остальное отсеиваем здесь */
+const serverExclude = (taken: string[]) => taken.slice(-50)
+
 /**
  * Названия пачкой: { генератор: сколько } → { генератор: [названия] }. Один запрос на генератор;
- * повторов внутри одной пачки нет (у генератора просим с запасом).
+ * повторов нет ни внутри пачки, ни с тем, что уже на карте (taken), ни между генераторами.
  */
-export async function nameBatch(need: Map<string, number>, seed: number): Promise<Map<string, string[]>> {
-  const out = new Map<string, string[]>()
+export async function nameBatch(need: Map<string, number>, seed: number, taken: string[] = []): Promise<Map<string, string[]>> {
+  const used = new Set(taken.map(nameKey))
+  const got = new Map<string, string[]>()
   await Promise.all(
     [...need].map(async ([gen, count]) => {
-      let names: string[] = []
       try {
-        const r = await generateNames(gen, { count: Math.min(50, count + 4), gender: 'any', family: false, seed: (seed + gen.length * 977) % 2 ** 31 })
-        names = [...new Set(r.items.map((x) => x.text.trim()).filter(Boolean))]
+        const r = await generateNames(gen, {
+          count: Math.min(50, count + 6),
+          gender: 'any',
+          family: false,
+          seed: (seed + gen.length * 977) % 2 ** 31,
+          exclude: serverExclude(taken),
+        })
+        got.set(
+          gen,
+          r.items.map((x) => x.text.trim()),
+        )
       } catch {
-        names = []
+        got.set(gen, [])
       }
-      for (let k = names.length; k < count; k++) names.push(fallbackName(gen, k))
-      out.set(gen, names)
     }),
   )
+  // разбор по порядку пачки: одинаковое имя от двух генераторов достаётся первому
+  const out = new Map<string, string[]>()
+  for (const [gen, count] of need) {
+    const names: string[] = []
+    for (const t of got.get(gen) ?? []) {
+      if (names.length >= count) break
+      const k = nameKey(t)
+      if (!t || used.has(k)) continue
+      used.add(k)
+      names.push(t)
+    }
+    for (let k = 0; names.length < count; k++) {
+      const t = fallbackName(gen, k)
+      if (used.has(nameKey(t))) continue
+      used.add(nameKey(t))
+      names.push(t)
+    }
+    out.set(gen, names)
+  }
   return out
 }
 
-/** Одно название (кнопка «Предложить») */
-export async function suggestName(gen: string, exclude: string[] = []): Promise<string> {
-  const r = await generateNames(gen, { count: 1, gender: 'any', family: false, exclude: exclude.filter(Boolean).slice(0, 50) })
-  const t = r.items[0]?.text?.trim()
+/** Одно название (кнопка «Предложить», новая метка, новое озеро) — не из тех, что уже есть (taken) */
+export async function suggestName(gen: string, taken: string[] = []): Promise<string> {
+  const used = new Set(taken.map(nameKey))
+  const r = await generateNames(gen, { count: 6, gender: 'any', family: false, exclude: serverExclude(taken.filter(Boolean)) })
+  const t = r.items.map((x) => x.text.trim()).find((x) => x && !used.has(nameKey(x)))
   if (!t) throw new Error('Генератор не ответил')
   return t
 }

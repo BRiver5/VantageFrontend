@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { blur, coastDistance, decodeHeights, deriveHeights, encodeHeights, HEIGHT_MAX, HEIGHT_MIN, inputFromMasks } from './height'
+import { blur, coastDistance, decodeHeights, deriveHeights, encodeHeights, HEIGHT_MAX, HEIGHT_MIN, inputFromMasks, seaMask } from './height'
+import { fillBasin } from './basin'
 import { MaskSet } from './masks'
 
 function world(mw: number, mh: number, seed = 7) {
@@ -127,5 +128,69 @@ describe('encode/decode', () => {
     const back = decodeHeights(encodeHeights(Float32Array.from([-9000, 9000]), -4000, 5000), -4000, 5000)
     expect(back[0]).toBeCloseTo(-4000)
     expect(back[1]).toBeCloseTo(5000)
+  })
+})
+
+describe('lakes', () => {
+  // остров посреди моря: вода по краю карты — море
+  const island = (w: number, lake: boolean) => {
+    const land = new Float32Array(w * w)
+    const mountain = new Float32Array(w * w)
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) if (Math.hypot(x - w / 2, y - w / 2) < w * 0.4) land[y * w + x] = 1
+    if (lake) for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) if (Math.hypot(x - w / 2, y - w / 2) < w * 0.06) land[y * w + x] = 0
+    return { w, h: w, land, mountain }
+  }
+
+  it('tells the sea (touches the edge) from an inland lake', () => {
+    const inp = island(60, true)
+    const isLand = new Uint8Array(inp.land.length).map((_, i) => (inp.land[i] >= 0.5 ? 1 : 0))
+    const sea = seaMask(60, 60, isLand)
+    expect(sea[0]).toBe(1)
+    expect(sea[30 * 60 + 30]).toBe(0)
+  })
+
+  it('a painted lake does not drag the land around it down', () => {
+    const w = 80
+    const dry = deriveHeights(island(w, false), 3)
+    const wet = deriveHeights(island(w, true), 3)
+    const c = (w / 2) * w + w / 2
+    expect(wet[c]).toBeLessThan(0)
+    expect(wet[c]).toBeGreaterThan(-200)
+    // кольцо суши вокруг озера — как было без него
+    const ring = (w / 2) * w + w / 2 + Math.round(w * 0.12)
+    expect(wet[ring]).toBeCloseTo(dry[ring], 3)
+  })
+})
+
+describe('fillBasin', () => {
+  // чаша: края высокие, середина ниже, порог на востоке; вокруг — море
+  const bowl = (w: number) => {
+    const z = new Float32Array(w * w)
+    for (let y = 0; y < w; y++) {
+      for (let x = 0; x < w; x++) {
+        const r = Math.hypot(x - w / 2, y - w / 2)
+        z[y * w + x] = x === 0 || y === 0 || x === w - 1 || y === w - 1 ? -10 : 200 + 300 * Math.min(1, r / (w * 0.3)) - (r > w * 0.3 ? (r - w * 0.3) * 20 : 0)
+      }
+    }
+    return z
+  }
+
+  it('fills the bowl up to its rim and nothing outside', () => {
+    const w = 40
+    const z = bowl(w)
+    const b = fillBasin(z, w, w, w / 2, w / 2, { maxShare: 0.5 })
+    if ('error' in b) throw new Error(b.error)
+    expect(b.level).toBeGreaterThan(450)
+    expect(b.cells).toContain((w / 2) * w + w / 2)
+    expect(b.cells.every((c) => z[c] < b.level)).toBe(true)
+    expect(b.cells.every((c) => Math.hypot((c % w) - w / 2, Math.floor(c / w) - w / 2) < w * 0.32)).toBe(true)
+  })
+
+  it('refuses water, slopes to the sea and huge basins', () => {
+    const w = 40
+    const z = bowl(w)
+    expect('error' in fillBasin(z, w, w, 0, 0)).toBe(true)
+    expect('error' in fillBasin(z, w, w, 2, w / 2)).toBe(true)
+    expect('error' in fillBasin(z, w, w, w / 2, w / 2, { maxShare: 0.05 })).toBe(true)
   })
 })

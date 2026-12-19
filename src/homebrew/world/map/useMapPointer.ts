@@ -55,6 +55,7 @@ export function useMapPointer({
   onClick,
   onLabelAt,
   onBlocked,
+  onPinPlaced,
   area,
 }: {
   ready: boolean
@@ -90,7 +91,9 @@ export function useMapPointer({
     base: () => HeightBase
   }
   /** щелчок инструментом без перетаскивания: исток, линейка (button 2 — правая) */
-  onClick: (tool: 'spring' | 'measure' | 'travel', p: Pt, button: number) => void
+  onClick: (tool: 'spring' | 'lake' | 'measure' | 'travel', p: Pt, button: number) => void
+  /** новая метка поставлена — ей можно придумать название */
+  onPinPlaced?: (pin: HomebrewMapPin) => void
   /** щелчок инструментом «Подпись» по пустому месту: меню «что подписать» у курсора */
   onLabelAt: (p: Pt, e: { clientX: number; clientY: number }) => void
   /** инструмент работает в скрытом или запертом слое */
@@ -317,7 +320,7 @@ export function useMapPointer({
       sculptLine(p, p)
       return
     }
-    if (tl === 'spring' || tl === 'measure' || tl === 'travel') {
+    if (tl === 'spring' || tl === 'lake' || tl === 'measure' || tl === 'travel') {
       onClick(tl, p, e.button)
       return
     }
@@ -377,9 +380,10 @@ export function useMapPointer({
         icon: l.pinIcon,
         page_id: null,
       }
-      changeVec((v) => ({ ...v, pins: [...v.pins, pin] }))
+      changeVec((v) => ({ ...v, pins: [...v.pins, pin] }), `pin-name:${pin.id}`)
       setSel({ kind: 'pin', id: pin.id })
       focusDock.current = true
+      onPinPlaced?.(pin)
       return
     }
     setSel(null)

@@ -2,6 +2,7 @@
 import { generateWorld, reclimate, rerivers, type Preset } from './worldgen'
 import type { ClimateOpts } from './climate'
 import { traceRiver } from './hydrology'
+import { fillBasin } from './basin'
 import { settle, type SettleOpts } from './settle'
 import { routeLegs, type RouteInput } from './travel'
 
@@ -10,6 +11,7 @@ export type GenMsg =
   | { t: 'climate'; id: number; w: number; h: number; seed: number; heights: Float32Array; A: Uint8ClampedArray; B: Uint8ClampedArray; climate: ClimateOpts }
   | { t: 'rivers'; id: number; w: number; h: number; heights: Float32Array; climate: ClimateOpts }
   | { t: 'trace'; id: number; w: number; h: number; heights: Float32Array; x: number; y: number }
+  | { t: 'basin'; id: number; w: number; h: number; heights: Float32Array; x: number; y: number }
   | { t: 'route'; id: number; w: number; h: number; heights: Float32Array; A: Uint8ClampedArray; B: Uint8ClampedArray; route: RouteInput }
   | { t: 'settle'; id: number; w: number; h: number; heights: Float32Array; A: Uint8ClampedArray; B: Uint8ClampedArray; opts: SettleOpts }
 
@@ -30,6 +32,8 @@ self.onmessage = (e: MessageEvent<GenMsg>) => {
       post({ id: m.id, ...settle(m.heights, m.A, m.B, m.w, m.h, m.opts) })
     } else if (m.t === 'trace') {
       post({ id: m.id, ...traceRiver(m.heights, m.w, m.h, m.x, m.y) })
+    } else if (m.t === 'basin') {
+      post({ id: m.id, ...fillBasin(m.heights, m.w, m.h, m.x, m.y) })
     } else {
       post({ id: m.id, rivers: rerivers(m.heights, m.w, m.h, m.climate) })
     }
