@@ -316,6 +316,7 @@ const TRAITS: Record<string, Partial<CultureTraits>> = {
   'settlements-nordic': { parks: 0.02, house: 1.25, gaps: 0.12 },
   'settlements-eastern': { parks: 0.08, house: 0.85, gaps: 0.03 },
   'settlements-mediterranean': { parks: 0.06, house: 0.9, gaps: 0.04 },
+  'settlements-antique': { parks: 0.08, house: 0.95, gaps: 0.04, craft: 0.3 },
   'settlements-far-east': { parks: 0.15, house: 1, gaps: 0.06 },
   'settlements-steppe': { parks: 0, house: 1.3, gaps: 0.2, slums: 0.3 },
 }

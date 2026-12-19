@@ -15,7 +15,7 @@ import { CULTURE_SETS, cultureFor, type RealmKind } from './cultures'
 const CULTURES: Record<string, string[]> = {
   classic: ['settlements-germanic', 'settlements-celtic', 'settlements-fantasy', 'settlements-nordic', 'settlements-slavic', 'settlements-dwarf'],
   dark: ['settlements-slavic', 'settlements-germanic', 'settlements-orc', 'settlements-nordic'],
-  sea: ['settlements-mediterranean', 'settlements-celtic', 'settlements-nordic', 'settlements-eastern'],
+  sea: ['settlements-mediterranean', 'settlements-antique', 'settlements-celtic', 'settlements-nordic', 'settlements-eastern'],
   desert: ['settlements-eastern', 'settlements-mediterranean', 'settlements-steppe'],
   north: ['settlements-nordic', 'settlements-slavic', 'settlements-dwarf'],
   magitech: ['settlements-germanic', 'settlements-fantasy', 'settlements-dwarf', 'settlements-mediterranean'],
@@ -34,6 +34,7 @@ export const CULTURE_OPTIONS: { id: string; label: string }[] = [
   { id: 'settlements-slavic', label: 'Славянский: -ец, -но' },
   { id: 'settlements-nordic', label: 'Северный: -вик, -хольм' },
   { id: 'settlements-mediterranean', label: 'Южный, средиземноморский' },
+  { id: 'settlements-antique', label: 'Античный: -полис, -ум' },
   { id: 'settlements-eastern', label: 'Восточный: -абад, -зад' },
   { id: 'settlements-far-east', label: 'Дальневосточный' },
   { id: 'settlements-steppe', label: 'Степной' },
