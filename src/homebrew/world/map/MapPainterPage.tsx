@@ -12,6 +12,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Castle,
+  ChevronLeft,
   Download,
   Check,
   Dices,
@@ -70,7 +71,7 @@ import { useMapPointer } from './useMapPointer'
 import { useMapKeys } from './useMapKeys'
 import { useMapSave } from './useMapSave'
 import { mapDock } from './mapDock'
-import { MapWizard, type MapWizardStep } from './MapWizard'
+import { MapWizard, RollParts, type MapWizardStep } from './MapWizard'
 import { genreStyle } from './preview'
 import { drawScaleBar, snowLineOf } from './relief'
 import { ReliefMenu } from './ReliefPanel'
@@ -84,7 +85,7 @@ import { plan as planTrip, type Leg } from './travel'
 import { TravelPanel } from './TravelPanel'
 import { journey, type Season } from './journey'
 import type { HomebrewMapGen, TravelMode, TravelPace, WorldRollPart } from '../../../api'
-import { newRoll, type WorldRoll } from '../gen/worldRoll'
+import { newRoll, rollWorld, type WorldRoll } from '../gen/worldRoll'
 import { planetSpan } from './climate'
 import { UnderlayMenu } from './UnderlayPanel'
 import { ALIGN_HINT, alignUnderlay, type AlignStep } from './underlay'
@@ -1001,6 +1002,27 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     void generate(w.preset, w.terrain, true)
     setPicked({ preset: w.preset, seed: w.terrain })
   }
+  // «Случайный мир» в верхней строке: тот же бросок, что в мастере, с теми же замками.
+  // Запертая форма не перерисовывается: суша и правки кистями остаются, пересчитывается только климат.
+  const [backRolls, setBackRolls] = useState<WorldRoll[]>([])
+  const menuRoll = (w: WorldRoll, back = false) => {
+    const keepShape = !blank && !!rollNow && w.preset === rollNow.preset && w.terrain === rollNow.terrain
+    const ask = keepShape
+      ? 'Бросить новый мир? Климат перекрасится, суша останется (можно отменить Ctrl+Z).'
+      : 'Бросить новый мир поверх? Текущие кисти и реки пропадут (можно отменить Ctrl+Z).'
+    if (!blank && !window.confirm(ask)) return
+    setGenMenu(false)
+    if (back) setBackRolls((h) => h.slice(0, -1))
+    else if (rollNow) setBackRolls((h) => [...h, rollNow].slice(-30))
+    if (!keepShape) return applyRoll(w)
+    const cl: ClimateOpts = { ...climate, share: w.share, center: w.center, temperature: w.temperature, humidity: w.humidity }
+    const moved = cl.share !== climate.share || cl.center !== climate.center || cl.temperature !== climate.temperature || cl.humidity !== climate.humidity
+    setClimate(cl)
+    live.current.climate = cl
+    setGenRecipe((g) => ({ roll: w.roll, preset: w.preset, locks: g?.locks ?? [], realms: w.realms, culture: w.culture || null }))
+    markDirty()
+    if (moved) void applyClimate(cl)
+  }
   const setLocks = (locks: WorldRollPart[]) => {
     setGenRecipe((g) => ({ ...(g ?? { roll: newRoll(), preset: picked?.preset ?? null, realms: 0, culture: null }), locks }))
     markDirty()
@@ -1462,9 +1484,39 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
             <Dices aria-hidden="true" /> Случайный мир
           </button>
           {genMenu && (
-            <div className="wm-menu-list" role="menu">
+            <div className="wm-menu-list wm-roll-menu" role="menu">
+              <div className="wm-roll-nav">
+                <button
+                  type="button"
+                  className="wm-icon"
+                  onClick={() => menuRoll(backRolls[backRolls.length - 1], true)}
+                  disabled={!backRolls.length}
+                  aria-label="Прошлый мир"
+                  title="Вернуть прошлый мир"
+                >
+                  <ChevronLeft aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="cs-btn"
+                  onClick={() => menuRoll(rollWorld(newRoll(), new Set(genRecipe?.locks ?? []), rollNow, world.data.genre))}
+                >
+                  <Dices aria-hidden="true" /> {rollNow ? 'Другой мир' : 'Бросить мир'}
+                </button>
+              </div>
+              <RollParts roll={rollNow} locks={genRecipe?.locks ?? []} onLocks={setLocks} />
+              <small className="wm-roll-menu-sub">Только форма суши</small>
               {(Object.keys(PRESET_LABEL) as Preset[]).map((p) => (
-                <button key={p} type="button" role="menuitem" onClick={() => void generate(p)}>
+                <button
+                  key={p}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    void generate(p)
+                    setGenRecipe((g) => (g ? { ...g, preset: p } : g))
+                  }}
+                >
                   {PRESET_LABEL[p]}
                 </button>
               ))}

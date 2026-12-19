@@ -287,6 +287,35 @@ function WayStep({
 
 /* ---------- форма: бросок мира ---------- */
 
+/** Части броска с замками: запертое не меняется при новом мире (мастер и меню «Случайный мир») */
+export function RollParts({ roll, locks, onLocks }: { roll: WorldRoll | null; locks: WorldRollPart[]; onLocks: (l: WorldRollPart[]) => void }) {
+  const text = roll ? rollText(roll) : null
+  const toggle = (p: WorldRollPart) => onLocks(locks.includes(p) ? locks.filter((x) => x !== p) : [...locks, p])
+  return (
+    <ul className="wm-roll-parts">
+      {ROLL_PARTS.map((p) => {
+        const on = locks.includes(p)
+        return (
+          <li key={p}>
+            <button
+              type="button"
+              className="wm-roll-lock"
+              aria-pressed={on}
+              onClick={() => toggle(p)}
+              title={on ? 'Заперто: не меняется при новом мире' : 'Запереть: оставить при новом мире'}
+              aria-label={`${on ? 'Отпереть' : 'Запереть'}: ${ROLL_PART_LABEL[p]}`}
+            >
+              {on ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
+            </button>
+            <b>{ROLL_PART_LABEL[p]}</b>
+            <small>{text ? text[p] : '—'}</small>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 function ShapeStep({
   genre,
   style,
@@ -315,8 +344,6 @@ function ShapeStep({
   const [thumbRoll, setThumbRoll] = useState(() => Math.floor(Math.random() * 1e6) + 1)
   const fit = genrePreset(genre)
   const order = [fit, ...PRESETS.filter((p) => p !== fit)]
-  const text = roll ? rollText(roll) : null
-  const toggle = (p: WorldRollPart) => onLocks(locks.includes(p) ? locks.filter((x) => x !== p) : [...locks, p])
   // видны последние 6 миров; текущий — в их числе
   const from = Math.max(0, Math.min(pos - 2, hist.length - 6))
   return (
@@ -361,27 +388,7 @@ function ShapeStep({
             ))}
           </div>
         )}
-        <ul className="wm-roll-parts">
-          {ROLL_PARTS.map((p) => {
-            const on = locks.includes(p)
-            return (
-              <li key={p}>
-                <button
-                  type="button"
-                  className="wm-roll-lock"
-                  aria-pressed={on}
-                  onClick={() => toggle(p)}
-                  title={on ? 'Заперто: не меняется при новом мире' : 'Запереть: оставить при новом мире'}
-                  aria-label={`${on ? 'Отпереть' : 'Запереть'}: ${ROLL_PART_LABEL[p]}`}
-                >
-                  {on ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
-                </button>
-                <b>{ROLL_PART_LABEL[p]}</b>
-                <small>{text ? text[p] : '—'}</small>
-              </li>
-            )
-          })}
-        </ul>
+        <RollParts roll={roll} locks={locks} onLocks={onLocks} />
       </section>
       <details className="wm-wiz-own">
         <summary>Или выберите форму сами</summary>

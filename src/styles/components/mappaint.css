@@ -255,6 +255,12 @@
 }
 .wm-roll-lock svg { width: 15px; height: 15px; }
 .wm-roll-lock[aria-pressed='true'] { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.14); color: var(--gold-4); }
+/* меню «Случайный мир»: бросок с замками */
+.wm-menu-list.wm-roll-menu { min-width: 300px; gap: 6px; padding: 8px; }
+.wm-menu-list.wm-roll-menu .wm-roll-nav button.cs-btn { padding: 6px 12px; text-align: center; }
+.wm-menu-list.wm-roll-menu .wm-roll-lock { padding: 0; border: 1px solid rgb(var(--gold-2-rgb) / 0.2); background: rgb(var(--bg-1-rgb) / 0.7); }
+.wm-menu-list.wm-roll-menu .wm-roll-lock[aria-pressed='true'] { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.14); color: var(--gold-4); }
+.wm-roll-menu-sub { margin-top: 4px; padding: 6px 10px 0; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.18); color: rgb(var(--parchment-rgb) / 0.55); font-size: 0.75rem; }
 .wm-wiz-own summary { margin-bottom: 8px; color: var(--gold-3); font-size: 0.85rem; cursor: pointer; }
 
 .wm-wiz-styles { display: grid; gap: 8px; }
