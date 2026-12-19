@@ -228,6 +228,16 @@ export type WorldPurpose = 'campaign' | 'oneshot' | 'book' | 'lore'
 
 export type MapPinIcon = 'capital' | 'city' | 'town' | 'castle' | 'ruin' | 'dungeon' | 'temple' | 'port' | 'camp' | 'poi'
 
+/**
+ * Откуда объект карты: стадия генератора, устойчивый ключ, отпечаток сгенерированных полей.
+ * Нет — поставлен руками, генератор его не трогает; отпечаток не совпал — правлен руками.
+ */
+export interface MapOrigin {
+  stage: string
+  key: string
+  h: string
+}
+
 /** Координаты на карте — доли ширины и высоты (0…1) */
 export interface HomebrewMapPin {
   id: string
@@ -240,6 +250,7 @@ export interface HomebrewMapPin {
   realm?: string | null
   /** карта города (WorldCity.id) */
   city_id?: string | null
+  origin?: MapOrigin | null
 }
 
 /** Королевство: культура — код генератора названий поселений («settlements-slavic»…) */
@@ -248,6 +259,7 @@ export interface HomebrewMapRealm {
   name: string
   culture?: string | null
   people_page?: string | null
+  origin?: MapOrigin | null
 }
 
 export type MapLabelStyle = 'realm' | 'region' | 'sea' | 'mountains' | 'forest' | 'city'
@@ -266,6 +278,7 @@ export interface HomebrewMapLabel {
   curve?: number
   /** разрядка букв: 0 — обычно, 1 — очень широко */
   spacing?: number
+  origin?: MapOrigin | null
 }
 
 export interface HomebrewMapLine {
@@ -273,6 +286,7 @@ export interface HomebrewMapLine {
   kind: 'river' | 'road' | 'border' | 'canyon'
   width: number
   points: [number, number][]
+  origin?: MapOrigin | null
 }
 
 /**
