@@ -37,6 +37,8 @@ export interface Settled {
   places: Place[]
   roads: [number, number][][]
   labels: AutoLabel[]
+  /** королевство k: его столица — opts.existing[heads[k]] или новая (−1) */
+  heads: number[]
 }
 
 export interface SettleOpts {
@@ -379,7 +381,7 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
   const cellAt = (x: number, y: number) => Math.min(gh - 1, Math.max(0, Math.floor(y * gh))) * gw + Math.min(gw - 1, Math.max(0, Math.floor(x * gw)))
   let L = 0
   for (let i = 0; i < n; i++) if (land(i) && inArea(i)) L++
-  const out: Settled = { places: [], roads: [], labels: [] }
+  const out: Settled = { places: [], roads: [], labels: [], heads: [] }
   if (!L) return out
   const density = Math.min(3, Math.max(0.2, opts.density ?? 1))
   const want = { capital: true, town: true, castle: true, ruin: true, ...opts.kinds }
@@ -418,16 +420,17 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
   const nTown = Math.max(1, Math.round(Math.max(4, Math.min(26, frac * 55)) * density))
   const dCap = 0.55 * Math.sqrt(L / nCap)
   const dTown = 0.42 * Math.sqrt(L / (nTown + nCap))
-  const cells: { i: number; kind: PlaceKind; realm: number; old?: boolean }[] = []
-  for (const e of opts.existing ?? []) {
+  const cells: { i: number; kind: PlaceKind; realm: number; old?: boolean; e?: number }[] = []
+  ;(opts.existing ?? []).forEach((e, k) => {
     const i = cellAt(e.x, e.y)
-    if (land(i) && inArea(i)) cells.push({ i, kind: e.kind, realm: -1, old: true })
-  }
+    if (land(i) && inArea(i)) cells.push({ i, kind: e.kind, realm: -1, old: true, e: k })
+  })
   const far = (i: number, d: number, list = cells) => list.every((c) => Math.hypot((c.i % gw) - (i % gw), Math.floor(c.i / gw) - Math.floor(i / gw)) >= d)
 
+  // стоящие столицы — королевства 0…; новые столицы — следом (и без «Города», чтобы подписи королевств знали своё)
+  const caps: typeof cells = cells.filter((c) => c.kind === 'capital')
+  caps.forEach((c, k) => (c.realm = k))
   if (opts.towns !== false) {
-    const caps: typeof cells = cells.filter((c) => c.kind === 'capital')
-    caps.forEach((c, k) => (c.realm = k))
     for (const i of want.capital ? order : []) {
       if (caps.length >= nCap) break
       if (islandSize[island[i]] < L * 0.03) continue
@@ -490,6 +493,7 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
       })
   }
 
+  out.heads = caps.map((c) => (c.old ? (c.e ?? -1) : -1))
   if (opts.roads !== false && cells.length > 1) out.roads = roads(g, cells, island, river)
   if (opts.labels !== false) out.labels = labels(g, island, cells, r, inArea).filter((l) => l.what === 'kingdom' || inArea(cellAt(l.x, l.y)))
   return out

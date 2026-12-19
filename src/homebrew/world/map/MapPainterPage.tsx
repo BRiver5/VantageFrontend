@@ -34,7 +34,6 @@ import {
   type HomebrewMapLabel,
   type HomebrewMapLine,
   type HomebrewMapPin,
-  type HomebrewMapRealm,
   type HomebrewMapRoute,
   type HomebrewMapUnderlay,
   type HomebrewOf,
@@ -90,8 +89,8 @@ import { MASK_SCALE } from './masks'
 import { mergeInArea, riversInArea } from './areaOps'
 import type { Pt } from './vectorBase'
 import { SettleMenu, type SettleChoice } from './SettleMenu'
-import type { PlaceKind } from './settle'
-import { LABEL_GENERATOR, LABEL_STYLE, PLACE_ICON, labelGenerator, nameBatch, namesOnMap, pinGenerator, placeGenerator, suggestName } from './placeNames'
+import { settleExisting, settleMerge, type SettleCtx, type SettleScope, type SettleSummary } from './settleMerge'
+import { labelGenerator, nameBatch, namesOnMap, pinGenerator, placeGenerator, suggestName } from './placeNames'
 import { LabelGizmo, LabelTextEdit } from './LabelGizmo'
 import { LabelKindMenu } from './LabelKindMenu'
 import type { LabelKind } from './labelKinds'
@@ -143,15 +142,6 @@ const MAX_LINES = 400
 const MAX_PINS = 500
 const MAX_REALMS = 64
 const MAX_LABELS = 500
-/** Метка как место для заселения: значок → вид места */
-const KIND_OF_ICON: Partial<Record<HomebrewMapPin['icon'], PlaceKind>> = {
-  capital: 'capital',
-  city: 'city',
-  town: 'town',
-  port: 'port',
-  castle: 'castle',
-  ruin: 'ruin',
-}
 function withRivers(lines: HomebrewMapLine[], rivers: River[]): HomebrewMapLine[] {
   const rest = lines.filter((l) => l.kind !== 'river')
   return [
@@ -738,7 +728,11 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
 
   // ---------- заселение ----------
   const [settleMenu, setSettleMenu] = useState(false)
-  /** Города, дороги и подписи по рельефу; названия — из генераторов имён. Одним шагом отмены */
+  /**
+   * Города, дороги и подписи по рельефу; названия — из генераторов имён. Одним шагом отмены.
+   * Повторно — сверка, а не второй слой: нетронутое прошлым заселением в границах прогона пересоздаётся
+   * (знакомые места сохраняют название), ручное и правленое остаётся (settleMerge.ts)
+   */
   const settleWorld = async (c: SettleChoice) => {
     const m = masks.current
     if (!m || !ready || !gen.current) return
@@ -747,72 +741,55 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     try {
       const z = await heightsNow()
       const v0 = live.current.vec
+      const a = c.onlyArea && area.current?.some((x) => x === 1) ? area.current.slice() : null
+      const scope: SettleScope = {
+        towns: c.towns,
+        roads: c.roads,
+        labels: c.labels,
+        kinds: c.kinds,
+        inArea: a ? (x, y) => a[Math.min(m.h - 1, Math.floor(y * m.h)) * m.w + Math.min(m.w - 1, Math.floor(x * m.w))] === 1 : null,
+      }
+      const existing = settleExisting(v0, scope)
       const res = await gen.current.settle(z, m.data[0].slice(), m.data[1].slice(), m.w, m.h, {
         seed: live.current.seed,
         towns: c.towns,
         roads: c.roads,
         labels: c.labels,
         rivers: v0.lines.filter((l) => l.kind === 'river').map((l) => l.points),
-        existing: v0.pins.flatMap((p) => (KIND_OF_ICON[p.icon] ? [{ x: p.x, y: p.y, kind: KIND_OF_ICON[p.icon]! }] : [])),
+        existing: existing.places,
         density: c.density,
         realms: c.realms,
         kinds: c.kinds,
-        area: c.onlyArea ? (area.current?.slice() ?? null) : null,
+        area: a,
       })
       if (ticket !== genTicket.current) return
-      const genre = world.data.genre
+      const ctx: SettleCtx = {
+        genre: world.data.genre,
+        culture: c.culture,
+        width: W,
+        newId: newPartId,
+        max: { pins: MAX_PINS, lines: MAX_LINES, labels: MAX_LABELS, realms: MAX_REALMS },
+      }
+      // сухой прогон: сколько названий каких генераторов нужно новым местам и подписям
       const need = new Map<string, number>()
-      const add = (g: string) => need.set(g, (need.get(g) ?? 0) + 1)
-      for (const p of res.places) add(placeGenerator(p.kind, p.realm, genre, c.culture))
-      for (const l of res.labels) add(LABEL_GENERATOR[l.what])
-      setBusy('Придумываю названия…')
-      const names = await nameBatch(need, live.current.seed, namesOnMap(live.current.vec))
-      if (ticket !== genTicket.current) return
+      settleMerge(v0, res, existing.pins, scope, ctx, (g) => (need.set(g, (need.get(g) ?? 0) + 1), ''))
+      let names = new Map<string, string[]>()
+      if (need.size) {
+        setBusy('Придумываю названия…')
+        names = await nameBatch(need, live.current.seed, namesOnMap(live.current.vec))
+        if (ticket !== genTicket.current) return
+      }
       const take = (g: string) => names.get(g)?.shift() ?? ''
-      // королевства этого заселения: культура (генератор названий городов) хранится в карте —
-      // по ней потом строятся карты городов, NPC и таверны
-      const realmIds = new Map<number, string>()
-      for (const p of [...res.places, ...res.labels]) if (p.realm >= 0 && !realmIds.has(p.realm)) realmIds.set(p.realm, newPartId())
+      let summary: SettleSummary = { added: 0, updated: 0, removed: 0 }
       changeVec((v) => {
-        const room = Math.max(0, MAX_REALMS - v.realms.length)
-        const realmOf = (k: number) => (k >= 0 && [...realmIds.keys()].indexOf(k) < room ? (realmIds.get(k) ?? null) : null)
-        const pins: HomebrewMapPin[] = res.places.slice(0, Math.max(0, MAX_PINS - v.pins.length)).map((p) => ({
-          id: newPartId(),
-          x: p.x,
-          y: p.y,
-          label: take(placeGenerator(p.kind, p.realm, genre, c.culture)),
-          icon: PLACE_ICON[p.kind],
-          page_id: null,
-          ...(realmOf(p.realm) ? { realm: realmOf(p.realm) } : {}),
-        }))
-        const roads: HomebrewMapLine[] = res.roads
-          .slice(0, Math.max(0, MAX_LINES - v.lines.length))
-          .map((points) => ({ id: newPartId(), kind: 'road', width: 1, points }))
-        const labels: HomebrewMapLabel[] = res.labels.slice(0, Math.max(0, MAX_LABELS - v.labels.length)).map((l) => {
-          const text = take(LABEL_GENERATOR[l.what]) || '—'
-          // длинное название мельче, и вся подпись остаётся на карте
-          const size = Math.round(Math.max(0.4, Math.min(l.size, (0.34 * W) / (text.length * 26))) * 100) / 100
-          const half = (text.length * 26 * size) / 2 / W
-          return {
-            id: newPartId(),
-            x: round4(Math.min(1 - half, Math.max(half, l.x))),
-            y: l.y,
-            text,
-            style: LABEL_STYLE[l.what],
-            size,
-            angle: l.angle,
-            ...(l.curve ? { curve: l.curve } : {}),
-          }
-        })
-        const realms: HomebrewMapRealm[] = [...realmIds].flatMap(([k, id]) => {
-          if (!realmOf(k)) return []
-          const li = res.labels.findIndex((l) => l.what === 'kingdom' && l.realm === k)
-          return [{ id, name: li >= 0 ? (labels[li]?.text ?? '') : '', culture: placeGenerator('capital', k, genre, c.culture) }]
-        })
-        return { ...v, pins: [...v.pins, ...pins], lines: [...v.lines, ...roads], labels: [...v.labels, ...labels], realms: [...v.realms, ...realms] }
+        const out = settleMerge(v, res, existing.pins, scope, ctx, take)
+        summary = out.summary
+        return { ...v, pins: out.pins, lines: out.lines, labels: out.labels, realms: out.realms }
       })
       setSaveError(null)
       if (!res.places.length && !res.labels.length && !res.roads.length) say('Здесь некого селить: в области нет удобной суши')
+      else if (summary.removed || summary.updated)
+        say(`Заселено заново: новых ${summary.added}, обновлено ${summary.updated}, убрано ${summary.removed}. Правленое руками не тронуто`)
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Не удалось заселить мир')
     } finally {
@@ -1039,7 +1016,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     const pagesNew: HomebrewWikiPage[] = []
     const link = new Map<string, string>()
     for (const pin of vec.pins) {
-      if (!newPinIds.has(pin.id) || pin.page_id) continue
+      // заселённые генератором — без статей: статья появится по кнопке у конкретной метки
+      if (!newPinIds.has(pin.id) || pin.page_id || pin.origin) continue
       const page: HomebrewWikiPage = { id: newPartId(), title: pin.label.trim() || 'Новое место', body: '', tags: [], category: 'place', parent_id: null }
       pagesNew.push(page)
       link.set(pin.id, page.id)
