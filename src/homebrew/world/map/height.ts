@@ -118,7 +118,50 @@ export function coastDistance(w: number, h: number, isLand: Uint8Array): Float32
 
 export { blur } from './fields'
 
+/** Озеро крупнее этой доли карты считается морем (внутреннее море, а не озеро) */
+export const LAKE_MAX_SHARE = 0.02
+
+/**
+ * Море — вода, что касается края карты, и очень большие внутренние воды; остальная вода — озёра.
+ * Озеро в горах не «тянет» сушу вниз: высота суши меряется от моря, а не от любой воды.
+ */
+export function seaMask(w: number, h: number, isLand: Uint8Array, maxLake = LAKE_MAX_SHARE): Uint8Array {
+  const n = w * h
+  const sea = new Uint8Array(n)
+  const seen = new Uint8Array(n)
+  const comp: number[] = []
+  const limit = Math.max(1, Math.round(n * maxLake))
+  for (let s = 0; s < n; s++) {
+    if (isLand[s] || seen[s]) continue
+    comp.length = 0
+    comp.push(s)
+    seen[s] = 1
+    let edge = false
+    for (let k = 0; k < comp.length; k++) {
+      const c = comp[k]
+      const x = c % w
+      const y = (c - x) / w
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge = true
+      for (const j of [x > 0 ? c - 1 : -1, x < w - 1 ? c + 1 : -1, y > 0 ? c - w : -1, y < h - 1 ? c + w : -1]) {
+        if (j < 0 || isLand[j] || seen[j]) continue
+        seen[j] = 1
+        comp.push(j)
+      }
+    }
+    if (edge || comp.length > limit) for (const c of comp) sea[c] = 1
+  }
+  return sea
+}
+
 const ease = (d: number, scale: number) => 1 - Math.exp(-d / scale)
+
+function landHeight(u: number, v: number, dn: number, mount: number, s: number, max: number): number {
+  const hills = (fbm(u * 14, v * 14, s + 501, 4) - 0.5) * 2
+  const ridge = 1 - Math.abs(2 * fbm(u * 24 + 3.1, v * 24 + 7.7, s + 523, 5) - 1)
+  const mt = smooth(0.05, 0.7, mount)
+  const z = 2 + 420 * ease(dn, 0.06) + hills * 260 * ease(dn, 0.015) + mt * (500 + 1200 * mt + 2800 * mt * ridge * ridge)
+  return Math.max(1, Math.min(max, z))
+}
 const smooth = (e0: number, e1: number, v: number) => {
   const k = Math.min(1, Math.max(0, (v - e0) / (e1 - e0)))
   return k * k * (3 - 2 * k)
@@ -126,7 +169,8 @@ const smooth = (e0: number, e1: number, v: number) => {
 
 /**
  * Высоты в метрах. Суша: низины у берега, холмы вглубь, хребты там, где кисть «Горы»;
- * море: шельф у берега и глубина вдали. Знак всегда совпадает с сушей (порог 0.5): суша ≥ 1 м, море ≤ −1 м.
+ * море: шельф у берега и глубина вдали; озеро — неглубокая чаша, сушу вокруг не опускает.
+ * Знак всегда совпадает с сушей (порог 0.5): суша ≥ 1 м, вода ≤ −1 м.
  */
 export function deriveHeights(inp: HeightInput, seed: number, min = HEIGHT_MIN, max = HEIGHT_MAX): Float32Array {
   const { w, h, land, mountain } = inp
@@ -134,6 +178,11 @@ export function deriveHeights(inp: HeightInput, seed: number, min = HEIGHT_MIN, 
   const isLand = new Uint8Array(n)
   for (let i = 0; i < n; i++) isLand[i] = land[i] >= 0.5 ? 1 : 0
   const dist = coastDistance(w, h, isLand)
+  // суша меряется от моря: нарисованное в горах озеро не роет вокруг себя низину
+  const sea = seaMask(w, h, isLand)
+  let lakes = false
+  for (let i = 0; i < n && !lakes; i++) lakes = !isLand[i] && !sea[i]
+  const toSea = lakes ? distanceTo(w, h, (i) => !!sea[i]) : null
   // горы мягко поднимаются от подножий, а не стеной по краю кисти
   const mount = blur(mountain, w, h, Math.max(1, Math.round(w / 110)))
   const out = new Float32Array(n)
@@ -147,11 +196,12 @@ export function deriveHeights(inp: HeightInput, seed: number, min = HEIGHT_MIN, 
       const dn = Math.min(dist[i], 1e6) / w
       let z: number
       if (isLand[i]) {
-        const hills = (fbm(u * 14, v * 14, s + 501, 4) - 0.5) * 2
-        const ridge = 1 - Math.abs(2 * fbm(u * 24 + 3.1, v * 24 + 7.7, s + 523, 5) - 1)
-        const mt = smooth(0.05, 0.7, mount[i])
-        z = 2 + 420 * ease(dn, 0.06) + hills * 260 * ease(dn, 0.015) + mt * (500 + 1200 * mt + 2800 * mt * ridge * ridge)
-        z = Math.max(1, Math.min(max, z))
+        // без озёр расстояние до моря — то же, что до берега
+        const ds = toSea ? Math.min(toSea[i] - 0.5, 1e6) / w : dn
+        z = landHeight(u, v, ds, mount[i], s, max)
+      } else if (!sea[i]) {
+        // озеро: мелко у берега, к середине глубже, но не морская пучина
+        z = -Math.min(120, 2 + 90 * ease(dn, 0.01))
       } else {
         const floor = (fbm(u * 8, v * 8, s + 547, 4) - 0.5) * 2
         z = -(6 + 180 * ease(dn, 0.008) + 3600 * ease(dn, 0.07) + floor * 400 * ease(dn, 0.03))

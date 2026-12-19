@@ -23,6 +23,7 @@ import {
   Fence,
   Zap,
   MapPin,
+  PaintBucket,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -35,7 +36,7 @@ import type { Layers } from './layers'
 export type BrushTool = Channel | 'sea' | 'smooth' | 'relief'
 export type LineTool = HomebrewMapLine['kind']
 /** spring — исток реки, measure — линейка, sketch — карандаш */
-export type Tool = 'select' | BrushTool | LineTool | 'spring' | 'label' | 'pin' | 'area' | 'measure' | 'sketch' | 'travel'
+export type Tool = 'select' | BrushTool | LineTool | 'spring' | 'lake' | 'label' | 'pin' | 'area' | 'measure' | 'sketch' | 'travel'
 export type SketchColor = HomebrewMapSketch['color']
 
 export interface Vec {
@@ -142,6 +143,13 @@ export const TOOL_GROUPS: ToolInfo[][] = [
       icon: Droplet,
       key: 'I',
       hint: 'Щёлкните, где бьёт родник, — река сама найдёт путь вниз, к морю или озеру.',
+    },
+    {
+      id: 'lake',
+      label: 'Залить низину',
+      icon: PaintBucket,
+      key: 'Q',
+      hint: 'Щёлкните в ложбине между холмами — вода заполнит её до краёв, не опуская рельеф, и озеро получит название.',
     },
     {
       id: 'road',

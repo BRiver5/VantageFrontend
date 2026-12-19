@@ -87,7 +87,7 @@ import { MASK_SCALE } from './masks'
 import type { Pt } from './vectorBase'
 import { SettleMenu, type SettleChoice } from './SettleMenu'
 import type { PlaceKind } from './settle'
-import { LABEL_GENERATOR, LABEL_STYLE, PLACE_ICON, labelGenerator, nameBatch, pinGenerator, placeGenerator, suggestName } from './placeNames'
+import { LABEL_GENERATOR, LABEL_STYLE, PLACE_ICON, labelGenerator, nameBatch, namesOnMap, pinGenerator, placeGenerator, suggestName } from './placeNames'
 import { LabelGizmo, LabelTextEdit } from './LabelGizmo'
 import { LabelKindMenu } from './LabelKindMenu'
 import type { LabelKind } from './labelKinds'
@@ -393,9 +393,14 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     onBlocked: (layer) =>
       say(`Слой «${LAYERS.find((x) => x.id === layer)!.label}» ${live.current.layers[layer].hidden ? 'скрыт' : 'заперт'} — откройте его в «Слоях»`),
     area: { paint: (a, b, erase) => paintArea(a, b, erase), end: () => endArea() },
+    onPinPlaced: (pin) => void namePin(pin),
     onClick: (t, p, button) => {
       if (t === 'spring') {
         if (button === 0) void addSpring(p)
+        return
+      }
+      if (t === 'lake') {
+        if (button === 0) void pourLake(p)
         return
       }
       if (t === 'travel') {
@@ -548,6 +553,80 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     }
   }
 
+  /** Название за пару секунд или запасное: без сети инструмент всё равно работает */
+  const quickName = (gen: string, fallback: string) =>
+    Promise.race([suggestName(gen, namesOnMap(live.current.vec)), new Promise<string>((_, no) => window.setTimeout(() => no(new Error('долго')), 2500))]).catch(
+      () => fallback,
+    )
+
+  /** Новая метка сразу с названием по её значку — его можно тут же переписать */
+  const namePin = async (pin: HomebrewMapPin) => {
+    const name = await quickName(pinGenerator(pin.icon, world.data.genre), '')
+    const cur = live.current.vec.pins.find((x) => x.id === pin.id)
+    if (!name || !cur || cur.label) return
+    changeVec((v) => ({ ...v, pins: v.pins.map((x) => (x.id === pin.id && !x.label ? { ...x, label: name } : x)) }), `pin-name:${pin.id}`)
+  }
+
+  /** Залить низину: вода заполняет впадину до порога, рельеф не опускается; у нового озера — подпись */
+  const pourLake = async (p: Pt) => {
+    const m = masks.current
+    if (!m || !ready || !gen.current) return
+    const ticket = ++genTicket.current
+    setBusy('Вода заполняет низину…')
+    try {
+      const z = await heightsNow()
+      const b = await gen.current.basin(z, m.w, m.h, p[0] / MASK_SCALE, p[1] / MASK_SCALE)
+      if (ticket !== genTicket.current || masks.current !== m) return
+      const rect: Rect = { x0: m.w, y0: m.h, x1: 0, y1: 0 }
+      const cells = new Set(b.cells)
+      for (const c of b.cells) {
+        const x = c % m.w
+        const y = (c - x) / m.w
+        rect.x0 = Math.min(rect.x0, x)
+        rect.y0 = Math.min(rect.y0, y)
+        rect.x1 = Math.max(rect.x1, x + 1)
+        rect.y1 = Math.max(rect.y1, y + 1)
+      }
+      // подпись — если у этого озера её ещё нет и слой подписей природы открыт
+      const v0 = live.current.vec
+      const inLake = (x: number, y: number) => cells.has(Math.floor((y * H) / MASK_SCALE) * m.w + Math.floor((x * W) / MASK_SCALE))
+      let label: HomebrewMapLabel | null = null
+      if (open(live.current.layers, 'nature') && !v0.labels.some((l) => inLake(l.x, l.y)) && v0.labels.length < MAX_LABELS) {
+        setBusy('Придумываю название озеру…')
+        const text = await quickName('geography-lake', 'Озеро')
+        if (ticket !== genTicket.current || masks.current !== m) return
+        const [cx, cy] = b.center
+        label = { id: newPartId(), x: round4((cx * MASK_SCALE) / W), y: round4((cy * MASK_SCALE) / H), text, style: 'sea', size: 0.7, angle: 0 }
+      }
+      const before = live.current.vec
+      pushUndo({ t: 'gen', rect, parts: m.copyRect(rect), vec: before, base: getBase() })
+      const [A, B] = m.data
+      for (const c of b.cells) {
+        // вода без леса, гор, песка и снега под ней
+        A[c * 4] = A[c * 4 + 1] = A[c * 4 + 2] = 0
+        B[c * 4] = B[c * 4 + 1] = B[c * 4 + 2] = 0
+      }
+      if (label) {
+        const next = { ...before, labels: [...before.labels, label] }
+        live.current.vec = next
+        setVec(next)
+      }
+      schedule({
+        upload: rect,
+        terrain: true,
+        glyphs: { x0: rect.x0 * MASK_SCALE, y0: rect.y0 * MASK_SCALE, x1: rect.x1 * MASK_SCALE, y1: rect.y1 * MASK_SCALE },
+      })
+      setBlank(false)
+      markDirty()
+      setSaveError(null)
+      say(label ? `Озеро «${label.text}» — уровень ${Math.round(b.level)} м` : `Низина залита — уровень воды ${Math.round(b.level)} м`)
+    } catch (e) {
+      say(e instanceof Error ? e.message : 'Воды не вышло')
+    } finally {
+      if (ticket === genTicket.current) setBusy(null)
+    }
+  }
+
   // совмещение подложки: щелчки по карте идут сюда, пока не набрано 4 точки
   pick.current = align
     ? (p: Pt) => {
@@ -642,7 +721,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
       for (const p of res.places) add(placeGenerator(p.kind, p.realm, genre, c.culture))
       for (const l of res.labels) add(LABEL_GENERATOR[l.what])
       setBusy('Придумываю названия…')
-      const names = await nameBatch(need, live.current.seed)
+      const names = await nameBatch(need, live.current.seed, namesOnMap(live.current.vec))
       if (ticket !== genTicket.current) return
       const take = (g: string) => names.get(g)?.shift() ?? ''
       changeVec((v) => {
@@ -783,10 +862,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     let text = k.fallback
     try {
       text = await Promise.race([
-        suggestName(
-          k.gen,
-          live.current.vec.labels.map((x) => x.text),
-        ),
+        suggestName(k.gen, namesOnMap(live.current.vec)),
         new Promise<string>((_, no) => window.setTimeout(() => no(new Error('долго')), 2500)),
       ])
     } catch {
@@ -818,10 +894,10 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
 
   /** «Предложить название» для выбранной метки или подписи */
   const [naming, setNaming] = useState(false)
-  const suggest = async (gen: string, exclude: string, apply: (t: string) => void) => {
+  const suggest = async (gen: string, current: string, apply: (t: string) => void) => {
     setNaming(true)
     try {
-      apply(await suggestName(gen, [exclude]))
+      apply(await suggestName(gen, [...namesOnMap(live.current.vec), current]))
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Не удалось придумать название')
     } finally {
@@ -1289,7 +1365,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
 
         <div
           ref={stageRef}
-          className={`wm-stage is-${isBrush(tool) ? 'brush' : isLine(tool) || align || ['label', 'pin', 'spring', 'measure', 'sketch', 'travel'].includes(tool) ? 'place' : 'select'}${erase && isBrush(tool) && tool !== 'land' && tool !== 'sea' && tool !== 'smooth' ? ' is-erase' : ''}`}
+          className={`wm-stage is-${isBrush(tool) ? 'brush' : isLine(tool) || align || ['label', 'pin', 'spring', 'lake', 'measure', 'sketch', 'travel'].includes(tool) ? 'place' : 'select'}${erase && isBrush(tool) && tool !== 'land' && tool !== 'sea' && tool !== 'smooth' ? ' is-erase' : ''}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}

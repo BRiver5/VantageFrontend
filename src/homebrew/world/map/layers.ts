@@ -30,7 +30,7 @@ export const layerOfLabel = (lb: Pick<HomebrewMapLabel, 'style'>): LayerId => la
 
 /** Слой, в котором работает инструмент; подпись — по её виду, поэтому null (проверяется при выборе вида) */
 export function layerOfTool(t: Tool): LayerId | null {
-  if (isBrush(t)) return 'terrain'
+  if (isBrush(t) || t === 'lake') return 'terrain'
   if (t === 'spring' || t === 'river' || t === 'canyon') return 'rivers'
   if (t === 'road') return 'roads'
   if (t === 'border') return 'borders'

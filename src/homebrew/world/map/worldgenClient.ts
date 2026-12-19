@@ -3,6 +3,7 @@ import { generateWorld, reclimate, rerivers, type Preset, type World } from './w
 import type { ClimateOpts } from './climate'
 import { traceRiver, type River } from './hydrology'
 import type { GenMsg } from './worldgen.worker'
+import { fillBasin, type Basin } from './basin'
 import { settle, type SettleOpts, type Settled } from './settle'
 import { routeLegs, type Leg, type RouteInput } from './travel'
 
@@ -65,6 +66,13 @@ export class WorldGenClient {
     const r = await this.run<{ points?: [number, number][]; error?: string }>({ t: 'trace', w, h, heights, x, y }, () => traceRiver(heights, w, h, x, y))
     if (!r.points) throw new Error(r.error ?? 'Реки не вышло')
     return r.points
+  }
+
+  /** Низина с точкой (клетка высот x, y), залитая до порога, или причина, почему не вышло */
+  async basin(heights: Float32Array, w: number, h: number, x: number, y: number): Promise<Basin> {
+    const r = await this.run<Partial<Basin> & { error?: string }>({ t: 'basin', w, h, heights, x, y }, () => fillBasin(heights, w, h, x, y))
+    if (!r.cells || r.level === undefined || !r.center) throw new Error(r.error ?? 'Воды не вышло')
+    return { cells: r.cells, level: r.level, center: r.center }
   }
 
   /** Города, дороги и подписи по рельефу и маскам */
