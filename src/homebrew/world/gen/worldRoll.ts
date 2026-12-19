@@ -93,7 +93,7 @@ export function rollText(w: WorldRoll): Record<WorldRollPart, string> {
   const culture = w.culture ? SETTLE_CULTURE_OPTIONS.find((c) => c.id === w.culture)?.label.split(':')[0] : null
   return {
     shape: PRESET_LABEL[w.preset],
-    place: w.share >= 1 ? 'весь мир, от полюса до полюса' : `от ${latWord(top)} до ${latWord(bottom)}`,
+    place: w.share >= 1 ? 'весь мир, от полюса до полюса' : `от ${top === 0 ? 'экватора' : latWord(top)} до ${bottom === 0 ? 'экватора' : latWord(bottom)}`,
     warmth: `${word(w.temperature, 'холодный', 'умеренный', 'жаркий')}, ${word(w.humidity, 'сухой', 'обычный', 'влажный')}`,
     peoples: `${w.realms} ${w.realms < 5 ? 'королевства' : 'королевств'} · ${culture ?? 'названия по жанру'}`,
   }
