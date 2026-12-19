@@ -253,11 +253,15 @@ export interface HomebrewMapPin {
   origin?: MapOrigin | null
 }
 
+/** Тип народа по месту, где выросла столица */
+export type RealmKind = 'nomad' | 'highland' | 'naval' | 'lake' | 'river' | 'hunter' | 'generic'
+
 /** Королевство: культура — код генератора названий поселений («settlements-slavic»…) */
 export interface HomebrewMapRealm {
   id: string
   name: string
   culture?: string | null
+  kind?: RealmKind | null
   people_page?: string | null
   origin?: MapOrigin | null
 }

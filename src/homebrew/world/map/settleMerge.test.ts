@@ -36,6 +36,7 @@ const res: Settled = {
     { x: 0.8, y: 0.1, what: 'sea', angle: 0, size: 1.2, realm: -1 },
   ],
   heads: [-1],
+  kinds: ['naval'],
 }
 
 const first = () => settleMerge(empty, res, [], all, ctx, names())

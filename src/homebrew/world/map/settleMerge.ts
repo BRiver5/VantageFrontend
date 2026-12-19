@@ -164,7 +164,7 @@ export function settleMerge(
       ...(realm ? { realm } : {}),
       origin: { stage: S, key: placeKeys[i], h: '' },
     }
-    genOfPin.set(pin, placeGenerator(p.kind, p.realm, ctx.genre, ctx.culture))
+    genOfPin.set(pin, placeGenerator(p.kind, p.realm, ctx.genre, ctx.culture, res.kinds[p.realm]))
     return pin
   })
   const pins = reconcile('pin', S, v.pins, wantPins, {
@@ -226,7 +226,13 @@ export function settleMerge(
     const key = realmKey(k)
     const head = res.heads[k] ?? -1
     if (!key || (head >= 0 && existingPins[head]?.realm)) continue
-    wantRealms.push({ id, name: labelOfRealm.get(key) ?? '', culture: placeGenerator('capital', k, ctx.genre, ctx.culture), origin: { stage: S, key, h: '' } })
+    wantRealms.push({
+      id,
+      name: labelOfRealm.get(key) ?? '',
+      culture: placeGenerator('capital', k, ctx.genre, ctx.culture, res.kinds[k]),
+      ...(res.kinds[k] ? { kind: res.kinds[k] } : {}),
+      origin: { stage: S, key, h: '' },
+    })
   }
   const used = new Set(outPins.map((p) => p.realm).filter(Boolean))
   for (const r of wantRealms) used.add(r.id)

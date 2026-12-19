@@ -6,19 +6,23 @@
 import { generateNames } from '../../../api/namegen'
 import type { MapLabelStyle, MapPinIcon } from '../../../api'
 import type { LabelWhat, PlaceKind } from './settle'
+import { CULTURE_SETS, cultureFor, type RealmKind } from './cultures'
 
-/** Культуры городов по жанру мира: столица k-го королевства берёт k-ю (по кругу) */
+/**
+ * Культуры городов по жанру мира. Королевство берёт подходящую своему народу (горцы — дварфийскую или
+ * кельтскую, кочевники — степную…), если в наборе жанра такая есть; иначе — k-ю по кругу.
+ */
 const CULTURES: Record<string, string[]> = {
-  classic: ['settlements-germanic', 'settlements-celtic', 'settlements-fantasy'],
-  dark: ['settlements-slavic', 'settlements-germanic'],
-  sea: ['settlements-mediterranean', 'settlements-celtic', 'settlements-nordic'],
-  desert: ['settlements-eastern', 'settlements-mediterranean'],
-  north: ['settlements-nordic', 'settlements-slavic'],
-  magitech: ['settlements-germanic', 'settlements-fantasy'],
-  highmagic: ['settlements-elf-markov', 'settlements-fantasy'],
-  war: ['settlements-germanic', 'settlements-slavic', 'settlements-eastern'],
+  classic: ['settlements-germanic', 'settlements-celtic', 'settlements-fantasy', 'settlements-nordic', 'settlements-slavic', 'settlements-dwarf'],
+  dark: ['settlements-slavic', 'settlements-germanic', 'settlements-orc', 'settlements-nordic'],
+  sea: ['settlements-mediterranean', 'settlements-celtic', 'settlements-nordic', 'settlements-eastern'],
+  desert: ['settlements-eastern', 'settlements-mediterranean', 'settlements-steppe'],
+  north: ['settlements-nordic', 'settlements-slavic', 'settlements-dwarf'],
+  magitech: ['settlements-germanic', 'settlements-fantasy', 'settlements-dwarf', 'settlements-mediterranean'],
+  highmagic: ['settlements-elf-markov', 'settlements-fantasy', 'settlements-elf', 'settlements-dwarf', 'settlements-halfling'],
+  war: ['settlements-germanic', 'settlements-slavic', 'settlements-eastern', 'settlements-steppe', 'settlements-orc'],
 }
-const DEFAULT_CULTURES = ['settlements-fantasy', 'settlements-germanic', 'settlements-slavic']
+const DEFAULT_CULTURES = ['settlements-fantasy', 'settlements-germanic', 'settlements-slavic', 'settlements-nordic', 'settlements-steppe']
 
 export const culturesFor = (genre: string | null | undefined) => CULTURES[genre ?? ''] ?? DEFAULT_CULTURES
 
@@ -39,13 +43,23 @@ export const CULTURE_OPTIONS: { id: string; label: string }[] = [
   { id: 'settlements-fantasy', label: 'Просто фэнтези' },
 ]
 
-/** Генератор для места: города — по культуре королевства (или выбранной), остальное — своё */
-export function placeGenerator(kind: PlaceKind, realm: number, genre: string | null | undefined, culture?: string | null): string {
+/** «В каком духе» заселять: по жанру, набор культур («set:…») или одна культура */
+export const SETTLE_CULTURE_OPTIONS: { id: string; label: string }[] = [
+  CULTURE_OPTIONS[0],
+  ...Object.entries(CULTURE_SETS).map(([id, s]) => ({ id: `set:${id}`, label: `${s.label}: народ берёт подходящую культуру` })),
+  ...CULTURE_OPTIONS.slice(1),
+]
+
+/**
+ * Генератор для места: города — по культуре королевства. culture — одна культура на всех, набор
+ * («set:european») или пусто (набор жанра); из набора — подходящая типу народа (people).
+ */
+export function placeGenerator(kind: PlaceKind, realm: number, genre: string | null | undefined, culture?: string | null, people?: RealmKind | null): string {
   if (kind === 'castle') return 'settlements-fortress'
   if (kind === 'ruin') return 'settlements-ruins'
-  if (culture) return culture
-  const c = culturesFor(genre)
-  return c[(realm < 0 ? 0 : realm) % c.length]
+  if (culture && !culture.startsWith('set:')) return culture
+  const pool = (culture && CULTURE_SETS[culture.slice(4)]?.cultures) || culturesFor(genre)
+  return cultureFor(pool, realm < 0 ? null : people, realm)
 }
 
 export const LABEL_GENERATOR: Record<LabelWhat, string> = {
