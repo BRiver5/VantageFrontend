@@ -9,6 +9,7 @@
 import { rng } from './noise'
 import { simplify } from './hydrology'
 import { expand, realmKinds, type KindFields, type RealmKind } from './cultures'
+import { pickMeaning, type MeaningFields, type PlaceMeaning } from './placeMeaning'
 
 export type PlaceKind = 'capital' | 'city' | 'town' | 'port' | 'castle' | 'ruin'
 export type LabelWhat = 'range' | 'sea' | 'lake' | 'forest' | 'desert' | 'swamp' | 'kingdom'
@@ -20,6 +21,8 @@ export interface Place {
   kind: PlaceKind
   /** номер столицы, к землям которой относится (−1 — ничьи) */
   realm: number
+  /** смысл говорящего названия (placeMeaning.ts); нет — обычное звучание культуры */
+  meaning?: PlaceMeaning
 }
 
 export interface AutoLabel {
@@ -513,19 +516,22 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
     )
   }
   for (const c of cells) if (c.kind !== 'capital') c.realm = own && own[c.i] >= 0 ? caps[own[c.i]].realm : -1
+  out.heads = caps.map((c) => (c.old ? (c.e ?? -1) : -1))
+  if (opts.roads !== false && cells.length > 1) out.roads = roads(g, cells, island, river)
   if (opts.towns !== false) {
+    // смыслы названий — своим потоком случая: расстановка от них не зависит
+    const mf: MeaningFields = { g, river, dRiver, dSea, lake: seaMask.lake, roads: out.roads.map((p) => p.map(([x, y]) => [x * gw, y * gh])) }
+    const mr = rng(opts.seed * 13 + 5)
     out.places = cells
       .filter((c) => !c.old)
       .map((c) => {
         const k = c.i
         const x = g.lc[k] ? g.lx[k] / g.lc[k] / w : ((k % gw) + 0.5) / gw
         const y = g.lc[k] ? g.ly[k] / g.lc[k] / h : (Math.floor(k / gw) + 0.5) / gh
-        return { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000, kind: c.kind, realm: c.realm }
+        const meaning = pickMeaning(mf, c.i, c.kind, mr)
+        return { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000, kind: c.kind, realm: c.realm, ...(meaning ? { meaning } : {}) }
       })
   }
-
-  out.heads = caps.map((c) => (c.old ? (c.e ?? -1) : -1))
-  if (opts.roads !== false && cells.length > 1) out.roads = roads(g, cells, island, river)
   if (opts.labels !== false) out.labels = labels(g, island, cells, r, inArea, own).filter((l) => l.what === 'kingdom' || inArea(cellAt(l.x, l.y)))
   return out
 }
