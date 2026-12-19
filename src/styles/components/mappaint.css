@@ -466,6 +466,21 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wm-travel-terr li.is-hard { border-color: #b9663f; color: #f0b38f; }
 .wm-travel-nights { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 6px 0 0; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.2); list-style: none; font-size: 0.8rem; }
 .wm-travel-nights b { color: var(--gold-4); font-weight: 600; }
+.wm-travel-head { display: flex; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.2); }
+.wm-travel-head h4 { flex: 1; margin: 0; color: var(--gold-4); font-size: 0.85rem; }
+.wm-travel-head .wm-btn { padding: 2px 8px; font-size: 0.75rem; }
+.wm-travel-days { display: flex; flex-direction: column; gap: 6px; max-height: 38vh; margin: 0; padding: 0 2px 0 0; overflow-y: auto; list-style: none; font-size: 0.78rem; }
+.wm-travel-days li { padding: 4px 6px; border-left: 2px solid rgb(var(--gold-2-rgb) / 0.25); }
+.wm-travel-days li.is-on { border-left-color: #6fa2d6; background: rgb(var(--gold-2-rgb) / 0.08); }
+.wm-travel-days button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wm-travel-days b { color: var(--gold-4); font-weight: 600; }
+.wm-travel-weather { color: #a9c7e2; }
+.wm-travel-weather small { color: rgb(var(--parchment-rgb) / 0.6); }
+.wm-travel-weather.is-clear, .wm-travel-weather.is-cloudy { color: rgb(var(--parchment-rgb) / 0.75); }
+.wm-travel-weather.is-heat { color: #f0a37a; }
+.wm-travel-weather.is-storm, .wm-travel-weather.is-blizzard { color: #f0c27a; }
+.wm-travel-enc { color: #f0a37a; }
+.wm-travel-night { color: rgb(var(--parchment-rgb) / 0.7); }
 .wm-travel-save { display: flex; gap: 6px; }
 .wm-travel-save input { flex: 1; min-width: 0; }
 .wm-travel select { max-width: 100%; }

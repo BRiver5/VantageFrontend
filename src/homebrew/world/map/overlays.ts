@@ -142,7 +142,7 @@ export function drawMeasure(ctx: CanvasRenderingContext2D, m: Measure, kmPerPx: 
 // ---------- маршрут путешествия ----------
 
 /** Маршрут: путь по местности, остановки с номерами, ночлеги (дом — в городе, треугольник — лагерь) */
-export function drawRoute(ctx: CanvasRenderingContext2D, stops: Pt[], legs: (Leg | null)[], nights: Night[], zoom: number) {
+export function drawRoute(ctx: CanvasRenderingContext2D, stops: Pt[], legs: (Leg | null)[], nights: Night[], zoom: number, party?: [number, number] | null) {
   const W = ctx.canvas.width
   const H = ctx.canvas.height
   const k = 1 / Math.max(0.2, zoom)
@@ -208,5 +208,31 @@ export function drawRoute(ctx: CanvasRenderingContext2D, stops: Pt[], legs: (Leg
     ctx.fillStyle = '#fff7e1'
     ctx.fillText(String(i + 1), x, y + 0.5 * k)
   })
+  if (party) {
+    // где отряд к вечеру выбранного дня: кружок с флажком
+    const x = party[0] * W
+    const y = party[1] * H
+    const r = 8 * k
+    ctx.beginPath()
+    ctx.arc(x, y, r * 1.6, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(255, 247, 225, .55)'
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fillStyle = '#2f5d8a'
+    ctx.fill()
+    ctx.lineWidth = 2 * k
+    ctx.strokeStyle = '#fff7e1'
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(x, y - r)
+    ctx.lineTo(x, y - r * 3)
+    ctx.lineTo(x + r * 1.6, y - r * 2.5)
+    ctx.lineTo(x, y - r * 2)
+    ctx.strokeStyle = '#2f5d8a'
+    ctx.fillStyle = '#d0342c'
+    ctx.fill()
+    ctx.stroke()
+  }
   ctx.restore()
 }

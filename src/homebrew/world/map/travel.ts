@@ -154,6 +154,29 @@ export interface Plan {
   /** галлонов воды на человека: вдвое в пустыне */
   water: number
   broken: boolean
+  /** переходы по дням: км, часы по местностям и где отряд к вечеру (доли карты) */
+  dayLegs: DayLeg[]
+}
+
+export interface DayLeg {
+  day: number
+  km: number
+  hours: Partial<Record<Terrain, number>>
+  /** где отряд к концу дня */
+  x: number
+  y: number
+}
+
+/** Главная местность дня — где шли дольше всего */
+export function mainTerrain(d: DayLeg): Terrain {
+  let best: Terrain = 'open'
+  let bh = -1
+  for (const [t, h] of Object.entries(d.hours) as [Terrain, number][])
+    if (h > bh) {
+      bh = h
+      best = t
+    }
+  return best
 }
 
 const NAV_DC: Partial<Record<Terrain, number>> = { forest: 15, swamp: 15, mountain: 15, snow: 10, desert: 10, hills: 10, open: 5, water: 10 }
@@ -172,7 +195,14 @@ export function speedOf(mode: TravelMode, pace: TravelPace): { mph: number; hour
 
 export function plan(legs: (Leg | null)[], o: { kmPerPx: number; W: number; H: number; mode: TravelMode; pace: TravelPace; places: PlanPlace[] }): Plan {
   const { mph, hoursPerDay } = speedOf(o.mode, o.pace)
-  const out: Plan = { km: 0, miles: 0, hours: 0, days: 0, byTerrain: {}, fords: 0, nights: [], nav: [], water: 0, broken: legs.some((l) => !l) }
+  const out: Plan = { km: 0, miles: 0, hours: 0, days: 0, byTerrain: {}, fords: 0, nights: [], nav: [], water: 0, broken: legs.some((l) => !l), dayLegs: [] }
+  let today: DayLeg = { day: 1, km: 0, hours: {}, x: 0, y: 0 }
+  const spend = (t: Terrain, h: number, km: number, x: number, y: number) => {
+    today.hours[t] = (today.hours[t] ?? 0) + h
+    today.km += km
+    today.x = x
+    today.y = y
+  }
   let dayHours = 0
   let desertHours = 0
   const seen = new Set<Terrain>()
@@ -214,6 +244,9 @@ export function plan(legs: (Leg | null)[], o: { kmPerPx: number; W: number; H: n
         const part = total ? used / total : 1
         const x = leg.pts[i - 1][0] + (leg.pts[i][0] - leg.pts[i - 1][0]) * part
         const y = leg.pts[i - 1][1] + (leg.pts[i][1] - leg.pts[i - 1][1]) * part
+        spend(t, step, total ? (km * step) / total : 0, x, y)
+        out.dayLegs.push(today)
+        today = { day: today.day + 1, km: 0, hours: {}, x, y }
         h -= step
         out.hours += step
         dayHours = 0
@@ -226,10 +259,12 @@ export function plan(legs: (Leg | null)[], o: { kmPerPx: number; W: number; H: n
           town: !!town,
         })
       }
+      if (h > 0) spend(t, h, total ? (km * h) / total : km, leg.pts[i][0], leg.pts[i][1])
       dayHours += h
       out.hours += h
     }
   }
+  if (today.km > 0 || !out.dayLegs.length) out.dayLegs.push(today)
   out.miles = out.km / KM_PER_MILE
   out.days = out.hours / hoursPerDay
   // последняя ночёвка ровно в пункте назначения — не ночёвка в пути
