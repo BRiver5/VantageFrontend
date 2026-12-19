@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { fmtDuration, plan, routeLegs, type Leg, type Terrain } from './travel'
+import { fmtDuration, mainTerrain, plan, routeLegs, type Leg, type Terrain } from './travel'
+import { ENCOUNTERS, journey } from './journey'
 import { generateWorld } from './worldgen'
 
 /** Прямая нога по одной местности: n точек на отрезке */
@@ -83,5 +84,43 @@ describe('пути по местности', () => {
   it('корабль по суше не пройдёт', () => {
     const legs = routeLegs(w.heights, w.A, w.B, 512, 360, { stops: [land[0], land[0]], mode: 'ship', roads: [], rivers: [] })
     expect(legs[0] === null || legs[0].terr.every((t) => t === 'water')).toBe(true)
+  })
+})
+
+describe('дорога по дням', () => {
+  const km = 24 * 1.609344
+  // 3 дня: день по дороге, потом полтора по лесу (лес вдвое медленнее)
+  const p = plan([leg(0, km / 1000, 'road', 60), leg(km / 1000, (km * 1.75) / 1000, 'forest', 60)], { ...base, mode: 'foot', pace: 'normal' })
+
+  it('делит путь на дни: км сходятся, у дня главная местность и место к вечеру', () => {
+    expect(p.dayLegs.length).toBe(3)
+    expect(p.dayLegs.reduce((a, d) => a + d.km, 0)).toBeCloseTo(p.km, 3)
+    expect(mainTerrain(p.dayLegs[0])).toBe('road')
+    expect(mainTerrain(p.dayLegs[1])).toBe('forest')
+    expect(p.dayLegs[0].x).toBeCloseTo(km / 1000, 2)
+  })
+
+  it('погода и встречи от зерна: одно зерно — одни дни, в пустыне летом не льёт', () => {
+    const a = journey(p, { season: 'summer', seed: 5 })
+    expect(journey(p, { season: 'summer', seed: 5 })).toEqual(a)
+    expect(a.map((d) => d.day)).toEqual([1, 2, 3])
+    expect(a[1].terrain).toBe('forest')
+    const desert = plan([leg(0, (km * 3) / 1000, 'desert', 90)], { ...base, mode: 'foot', pace: 'normal' })
+    const kinds = new Set<string>()
+    for (let s = 1; s < 60; s++) for (const d of journey(desert, { season: 'summer', seed: s })) kinds.add(d.weather.id)
+    expect(kinds.has('heat')).toBe(true)
+    expect(kinds.has('snow')).toBe(false)
+    expect(kinds.has('fog')).toBe(false)
+  })
+
+  it('встречи бывают, и только из таблицы своей местности', () => {
+    let n = 0
+    for (let s = 1; s < 40; s++)
+      for (const d of journey(p, { season: 'autumn', seed: s }))
+        if (d.encounter) {
+          n++
+          expect(ENCOUNTERS[d.terrain]).toContain(d.encounter)
+        }
+    expect(n).toBeGreaterThan(5)
   })
 })

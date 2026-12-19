@@ -3,6 +3,7 @@ import type { HomebrewMapRoute, TravelMode, TravelPace } from '../../../api'
 import { fmtKm } from './relief'
 import { GenInput } from '../../../tools/generators/genField'
 import { DIFFICULT, MODES, PACES, TERRAIN_LABEL, fmtDuration, plural, speedOf, type Plan, type Terrain } from './travel'
+import { SEASONS, terrainNote, type DayLog, type Season } from './journey'
 
 export function TravelPanel({
   mode,
@@ -14,6 +15,12 @@ export function TravelPanel({
   kmPerPx,
   routes,
   routeId,
+  season,
+  days,
+  day,
+  onSeason,
+  onDay,
+  onReroll,
   onMode,
   onPace,
   onName,
@@ -31,6 +38,14 @@ export function TravelPanel({
   kmPerPx: number | null
   routes: HomebrewMapRoute[]
   routeId: string | null
+  season: Season
+  /** дорога по дням: погода, встречи, ночлеги */
+  days: DayLog[]
+  /** выбранный день — отряд на карте */
+  day: number | null
+  onSeason: (s: Season) => void
+  onDay: (d: number | null) => void
+  onReroll: () => void
   onMode: (m: TravelMode) => void
   onPace: (p: TravelPace) => void
   onName: (n: string) => void
@@ -137,20 +152,52 @@ export function TravelPanel({
               Больше 8 часов в день — форсированный марш: за каждый лишний час спасбросок Телосложения СЛ 10 + 1 за час сверх восьми, провал — истощение.
             </p>
           )}
-          {plan.nights.length > 0 && (
-            <ol className="wm-travel-nights">
-              {plan.nights.slice(0, 40).map((n) => (
-                <li key={n.day}>
-                  <b>Ночь {n.day}</b> · {n.where}
-                </li>
-              ))}
-              {plan.nights.length > 40 && <li>…и ещё {plan.nights.length - 40}</li>}
-            </ol>
+          {days.length > 0 && plan.km > 0 && (
+            <>
+              <div className="wm-travel-head">
+                <h4>Дорога по дням</h4>
+                <select value={season} onChange={(e) => onSeason(e.target.value as Season)} aria-label="Время года">
+                  {SEASONS.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+                <button type="button" className="wm-btn" onClick={onReroll} title="Другая погода и встречи">
+                  Перебросить
+                </button>
+              </div>
+              <ol className="wm-travel-days">
+                {days.slice(0, 60).map((d) => (
+                  <li key={d.day} className={day === d.day ? 'is-on' : ''}>
+                    <button type="button" onClick={() => onDay(day === d.day ? null : d.day)} title="Показать, где отряд к вечеру">
+                      <b>День {d.day}</b> · {terrainNote(d.terrain)} · {fmtKm(d.km)}
+                    </button>
+                    <div className={`wm-travel-weather is-${d.weather.id}`} title={d.weather.rule || undefined}>
+                      {d.weather.label}
+                      {d.weather.rule && <small> — {d.weather.rule}</small>}
+                    </div>
+                    {d.encounter && <div className="wm-travel-enc">Встреча: {d.encounter}</div>}
+                    {d.where && <div className="wm-travel-night">Ночь: {d.where}</div>}
+                    {d.night && <div className="wm-travel-enc">Ночью: {d.night}</div>}
+                  </li>
+                ))}
+                {days.length > 60 && <li>…и ещё {days.length - 60}</li>}
+              </ol>
+            </>
           )}
         </>
       ) : null}
       <div className="wm-travel-save">
-        <GenInput gen="geography-road" hint="Название маршрута" what="название маршрута" value={name} maxLength={120} aria-label="Название маршрута" onValue={onName} />
+        <GenInput
+          gen="geography-road"
+          hint="Название маршрута"
+          what="название маршрута"
+          value={name}
+          maxLength={120}
+          aria-label="Название маршрута"
+          onValue={onName}
+        />
         <button type="button" className="wm-btn" onClick={onSave} disabled={stops < 2} title="Маршрут сохранится с картой; его видите только вы">
           Сохранить
         </button>

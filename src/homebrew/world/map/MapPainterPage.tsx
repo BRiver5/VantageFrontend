@@ -80,6 +80,7 @@ import type { SculptLimit, SculptMode } from './sculpt'
 import { drawMeasure, drawRoute, drawSketch, type Measure } from './overlays'
 import { plan as planTrip, type Leg } from './travel'
 import { TravelPanel } from './TravelPanel'
+import { journey, type Season } from './journey'
 import type { TravelMode, TravelPace } from '../../../api'
 import { UnderlayMenu } from './UnderlayPanel'
 import { ALIGN_HINT, alignUnderlay, type AlignStep } from './underlay'
@@ -346,7 +347,14 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     if (showSketch || sketchDraft.current) drawSketch(ctx, showSketch ? l.vec.sketch : [], sketchDraft.current)
     if (measure.pts.length) drawMeasure(ctx, measure, kmPerPx, view.current.z)
     if (tool === 'travel' && trip.stops.length)
-      drawRoute(ctx, trip.stops, legs.length === trip.stops.length - 1 ? legs : [], tripPlan?.nights ?? [], view.current.z)
+      drawRoute(
+        ctx,
+        trip.stops,
+        legs.length === trip.stops.length - 1 ? legs : [],
+        tripPlan?.nights ?? [],
+        view.current.z,
+        partyAt ? [partyAt.x, partyAt.y] : null,
+      )
   }
   useEffect(() => paintRef.current())
 
@@ -700,6 +708,18 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     const places = vec.pins.map((p) => ({ x: p.x, y: p.y, name: p.label || pageTitle(p.page_id) || 'безымянное место' }))
     return planTrip(legs, { kmPerPx, W, H, mode: trip.mode, pace: trip.pace, places })
   }, [legs, kmPerPx, W, H, trip.mode, trip.pace, trip.stops.length, vec.pins, pageTitle])
+  // дорога по дням: погода и встречи от зерна мира, маршрута и переброса
+  const [tripSeason, setTripSeason] = useState<Season>('summer')
+  const [tripRoll, setTripRoll] = useState(0)
+  const [tripDay, setTripDay] = useState<number | null>(null)
+  const tripDays = useMemo(() => {
+    if (!tripPlan) return []
+    let h = seed * 7919 + tripRoll * 104729
+    for (const [x, y] of trip.stops) h = (h * 31 + Math.round(x) * 17 + Math.round(y)) % 2147483647
+    return journey(tripPlan, { season: tripSeason, seed: h })
+  }, [tripPlan, tripSeason, tripRoll, seed, trip.stops])
+  const partyAt = tripDay !== null ? tripDays.find((d) => d.day === tripDay) : undefined
+  useEffect(() => setTripDay(null), [trip.stops])
   const saveTrip = () => {
     const stops = trip.stops.map(([x, y]): [number, number] => [round4(x / W), round4(y / H)])
     const id = trip.id ?? newPartId()
@@ -1489,6 +1509,12 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
               kmPerPx={kmPerPx}
               routes={routes}
               routeId={trip.id}
+              season={tripSeason}
+              days={tripDays}
+              day={tripDay}
+              onSeason={setTripSeason}
+              onDay={setTripDay}
+              onReroll={() => setTripRoll((n) => n + 1)}
               onMode={(mode) => setTrip((t) => ({ ...t, mode }))}
               onPace={(pace) => setTrip((t) => ({ ...t, pace }))}
               onName={(name) => setTrip((t) => ({ ...t, name }))}
