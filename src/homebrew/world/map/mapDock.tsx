@@ -1,8 +1,8 @@
 /** Редактор карты мира: нижняя панель настроек. */
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
-import { Castle, Dices, Eraser, Loader2, PenLine, Shuffle, Type, MapPin, FilePlus2, Trash2, Eye, EyeOff, Waves } from 'lucide-react'
+import { Castle, Dices, Eraser, Loader2, PenLine, Shuffle, Type, MapPin, FilePlus2, Trash2, Eye, EyeOff, Waves, Building2 } from 'lucide-react'
 
-import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewWikiPage, MapLabelStyle, MapPinIcon } from '../../../api'
+import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewMapRealm, HomebrewWikiPage, MapLabelStyle, MapPinIcon } from '../../../api'
 import { CATEGORIES, categoryOf } from '../worldModel'
 import { LINE_LOOK } from './vectors'
 import { TOOL, isLine, type BrushSet, type BrushTool, type LineTool, type SketchColor, type Tool, type ToolInfo } from './painterTools'
@@ -11,6 +11,9 @@ import { SKETCH_INK, measureText, pathLength, type Measure } from './overlays'
 import { fmtKm } from './relief'
 import { DeleteBtn, DockTitle, IconRow, Slider, StyleSelect } from './DockParts'
 import { LABEL_KINDS } from './labelKinds'
+
+/** у каких меток бывает карта города */
+const CITY_ICONS = new Set<MapPinIcon>(['capital', 'city', 'town', 'port', 'castle'])
 
 const LIMITS: { id: SculptLimit['kind']; label: string; hint: string }[] = [
   { id: 'all', label: 'Везде', hint: 'Кисть меняет любую высоту' },
@@ -47,6 +50,8 @@ export function mapDock({
   patchLabel,
   patchLine,
   createArticle,
+  openCity,
+  realms,
   deleteSelected,
   kmPerPx,
   W,
@@ -97,6 +102,9 @@ export function mapDock({
   patchLabel: (p: Partial<HomebrewMapLabel>, key?: string) => unknown
   patchLine: (p: Partial<HomebrewMapLine>, key?: string) => unknown
   createArticle: () => void
+  /** открыть или создать карту города метки */
+  openCity: () => void
+  realms: HomebrewMapRealm[]
   deleteSelected: () => void
   /** масштаб карты: км на пиксель (null — не задан) */
   kmPerPx: number | null
@@ -165,6 +173,24 @@ export function mapDock({
             })}
           </select>
         </label>
+        {realms.length > 0 && (
+          <label className="wm-field">
+            <span>Королевство</span>
+            <select value={selPin.realm ?? ''} onChange={(e) => patchPin({ realm: e.target.value || null })}>
+              <option value="">—</option>
+              {realms.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name || 'Без названия'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {CITY_ICONS.has(selPin.icon) && (
+          <button type="button" className="wm-btn" onClick={openCity} title="План города: кварталы, стены, таверны и лавки">
+            <Building2 aria-hidden="true" /> {selPin.city_id ? 'Открыть город' : 'Карта города'}
+          </button>
+        )}
         {!selPin.page_id && (
           <button type="button" className="wm-btn" onClick={createArticle} title="Новая статья в разделе «Места» с этим названием">
             <FilePlus2 aria-hidden="true" /> Создать статью

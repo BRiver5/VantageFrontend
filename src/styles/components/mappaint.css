@@ -587,3 +587,51 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wm-settle-area > .wm-btn { align-self: flex-start; border: 1px solid rgb(var(--gold-2-rgb) / 0.3); font-size: 0.8rem; }
 .wm-notice { top: auto; bottom: 18px; }
 .wm-layers .wm-lock.is-on { border-radius: 5px; background: rgb(var(--gold-2-rgb) / 0.22); color: var(--gold-4); }
+
+/* ---------- карта города (/homebrew/:id/city/:cityId, src/homebrew/world/city/CityPage.tsx) ---------- */
+.wc-body { display: flex; flex: 1; min-height: 0; }
+.wc-stage { position: relative; flex: 1; min-width: 0; overflow: hidden; cursor: grab; touch-action: none; }
+.wc-stage:active { cursor: grabbing; }
+.wc-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wc-side {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+  width: 320px;
+  padding: 12px 14px;
+  overflow-y: auto;
+  border-left: 1px solid rgb(var(--gold-2-rgb) / 0.22);
+  background: linear-gradient(180deg, #1c1a16, #131210);
+}
+.wc-side h3 { margin: 2px 0 0; color: var(--gold-4); font-family: var(--font-display); font-size: 1.05rem; }
+.wc-side .wm-field { display: flex; }
+.wc-side .wm-field > span { min-width: 72px; }
+.wc-side .wm-field input:not([type='checkbox']),
+.wc-side .wm-field select,
+.wc-side .wm-field textarea { flex: 1; }
+.wc-side .wm-hint { flex: none; }
+.wc-side .wc-check { justify-content: flex-start; }
+.wc-side .wc-check > span { min-width: 0; }
+.wc-side .wc-check input { flex: none; width: auto; min-width: 0; }
+.wc-notes { flex-direction: column; align-items: stretch !important; }
+.wc-notes textarea {
+  padding: 6px 8px;
+  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
+  border-radius: var(--radius-sm);
+  background: #0e0d0b;
+  color: var(--parchment);
+  font: inherit;
+  resize: vertical;
+}
+.wc-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wc-kinds .wm-btn { min-width: 0; justify-content: flex-start; }
+.wc-places { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.wc-places button { width: 100%; padding: 4px 6px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--parchment); font: inherit; text-align: left; cursor: pointer; }
+.wc-places button:hover { background: rgb(var(--gold-3-rgb) / 0.1); }
+.wc-set { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.wc-set dt { display: flex; align-items: center; gap: 4px; color: rgb(var(--gold-4-rgb) / 0.75); font-size: 0.76rem; }
+.wc-set dd { margin: 0; color: var(--parchment); line-height: 1.35; }
+.wc-reroll { display: inline-flex; padding: 1px; border: 0; background: none; color: rgb(var(--gold-4-rgb) / 0.55); cursor: pointer; }
+.wc-reroll:hover { color: var(--gold-4); }
+.wc-reroll svg { width: 13px; height: 13px; }
