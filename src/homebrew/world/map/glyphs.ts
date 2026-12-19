@@ -1,5 +1,5 @@
 /**
- * Значки на карте мира: горы, деревья, ели, болотные кочки, дюны. Расставляются по сетке со
+ * Значки на карте мира: деревья, ели, болотные кочки, дюны (горы — рельефом в шейдере, без значков). Расставляются по сетке со
  * случайным сдвигом в каждой клетке; случайность зависит только от клетки и seed, поэтому при
  * перерисовке куска карты значки не прыгают.
  */
@@ -58,19 +58,6 @@ export function drawGlyphs(ctx: CanvasRenderingContext2D, bio: Biomes, style: Ma
       draw: () => (conifer ? fir(ctx, x, y, size, r[6], parch) : tree(ctx, x, y, size, r[6], parch)),
     })
   })
-  scan(box, 30, seed + 4, (x, y, r) => {
-    const m = bio.at('mountain', x, y)
-    if (m + (r[2] - 0.5) * 0.3 < 0.45 || bio.at('land', x, y) < 0.95) return
-    // в сердце хребта горы гуще и выше, к краям — редкие предгорья
-    if (r[5] > 0.3 + 0.7 * m) return
-    const size = (11 + 15 * Math.pow(Math.min(1, m), 1.3)) * (0.8 + r[3] * 0.45)
-    const snowy = bio.at('snow', x, y) > 0.3 || size > 24
-    list.push({
-      y,
-      draw: () => mountain(ctx, x, y, size, r[4], r[6], snowy, parch),
-    })
-  })
-
   list.sort((a, b) => a.y - b.y)
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
@@ -93,73 +80,6 @@ function scan(box: Box, step: number, seed: number, fn: (x: number, y: number, r
       fn(x, y, r)
     }
   }
-}
-
-function mountain(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, ra: number, rb: number, snowy: boolean, parch: boolean) {
-  const w = s * (0.7 + ra * 0.35)
-  const px = x + (rb - 0.5) * s * 0.4
-  const py = y - s
-  const lx = x - w
-  const rx = x + w * (0.85 + rb * 0.3)
-  const mid = px + (x - px) * 0.4 + w * 0.12
-  // склоны чуть выгнуты — так значок похож на рисунок пером, а не на треугольник
-  const left = () => {
-    ctx.moveTo(lx, y)
-    ctx.quadraticCurveTo(lx + (px - lx) * 0.55, py + (y - py) * 0.3, px, py)
-  }
-  const right = () => ctx.quadraticCurveTo(px + (rx - px) * 0.35, py + (y - py) * 0.45, rx, y)
-  // освещённый склон (свет слева сверху)
-  ctx.beginPath()
-  left()
-  ctx.lineTo(mid, y)
-  ctx.closePath()
-  ctx.fillStyle = parch ? '#f1e7cb' : '#d6c9a8'
-  ctx.fill()
-  // теневой склон
-  ctx.beginPath()
-  ctx.moveTo(px, py)
-  right()
-  ctx.lineTo(mid, y)
-  ctx.closePath()
-  ctx.fillStyle = parch ? '#e2d4b0' : '#9c8a6b'
-  ctx.fill()
-  // штрихи в тени — от хребта вниз
-  ctx.save()
-  ctx.clip()
-  ctx.strokeStyle = parch ? 'rgba(58,42,26,.6)' : 'rgba(60,46,30,.35)'
-  ctx.lineWidth = parch ? 0.8 : 0.7
-  ctx.beginPath()
-  const n = Math.max(3, Math.round(s / 4))
-  for (let k = 1; k <= n; k++) {
-    const t = k / (n + 1)
-    const sx = px + (rx - px) * t * 0.55
-    const sy = py + (y - py) * t * 0.55
-    ctx.moveTo(sx, sy)
-    ctx.lineTo(sx - s * 0.12, sy + s * (0.35 + t * 0.2))
-  }
-  ctx.stroke()
-  ctx.restore()
-  if (snowy) {
-    const t = 0.3
-    ctx.beginPath()
-    ctx.moveTo(px + (lx - px) * t, py + (y - py) * t)
-    ctx.lineTo(px, py)
-    ctx.lineTo(px + (rx - px) * t * 0.9, py + (y - py) * t)
-    ctx.lineTo(px + (mid - px) * t, py + (y - py) * t * 0.7)
-    ctx.lineTo(px + (lx - px) * t * 0.45, py + (y - py) * t * 1.15)
-    ctx.closePath()
-    ctx.fillStyle = parch ? '#fbf6e8' : '#f4f5f3'
-    ctx.fill()
-  }
-  // контур: два склона и хребет, без основания — горы сливаются в цепь
-  ctx.beginPath()
-  left()
-  right()
-  ctx.moveTo(px, py)
-  ctx.quadraticCurveTo(px + (mid - px) * 0.3, py + (y - py) * 0.55, mid, y - s * 0.04)
-  ctx.strokeStyle = parch ? INK : '#3b3024'
-  ctx.lineWidth = parch ? 1.2 : 1.1
-  ctx.stroke()
 }
 
 function tree(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, tone: number, parch: boolean) {
