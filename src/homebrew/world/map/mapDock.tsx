@@ -1,5 +1,6 @@
 /** Редактор карты мира: нижняя панель настроек. */
 import type { Dispatch, ReactNode, SetStateAction } from 'react'
+import { REALM_KIND_LABEL } from './cultures'
 import { Castle, Dices, Eraser, Loader2, PenLine, Shuffle, Type, MapPin, FilePlus2, Trash2, Eye, EyeOff, Waves, Building2 } from 'lucide-react'
 
 import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewMapRealm, HomebrewWikiPage, MapLabelStyle, MapPinIcon } from '../../../api'
@@ -181,6 +182,7 @@ export function mapDock({
               {realms.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.name || 'Без названия'}
+                  {r.kind ? ` · ${REALM_KIND_LABEL[r.kind]}` : ''}
                 </option>
               ))}
             </select>

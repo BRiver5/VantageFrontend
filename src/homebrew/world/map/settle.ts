@@ -8,6 +8,7 @@
  */
 import { rng } from './noise'
 import { simplify } from './hydrology'
+import { expand, realmKinds, type KindFields, type RealmKind } from './cultures'
 
 export type PlaceKind = 'capital' | 'city' | 'town' | 'port' | 'castle' | 'ruin'
 export type LabelWhat = 'range' | 'sea' | 'lake' | 'forest' | 'desert' | 'swamp' | 'kingdom'
@@ -37,6 +38,8 @@ export interface Settled {
   places: Place[]
   roads: [number, number][][]
   labels: AutoLabel[]
+  /** тип народа королевства k (по месту столицы) */
+  kinds: RealmKind[]
   /** королевство k: его столица — opts.existing[heads[k]] или новая (−1) */
   heads: number[]
 }
@@ -159,6 +162,27 @@ export function grid(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArray
     g.swamp[j] /= c * 255
   }
   return g
+}
+
+/** Вода сетки: озеро — связная вода, что не касается края карты и меньше 3% карты; остальное — море */
+function water(g: Grid): { lake: Uint8Array } {
+  const n = g.w * g.h
+  const wc = components(g.w, g.h, (i) => g.z[i] <= 0)
+  const edge = new Set<number>()
+  for (let x = 0; x < g.w; x++) {
+    edge.add(wc.id[x])
+    edge.add(wc.id[(g.h - 1) * g.w + x])
+  }
+  for (let y = 0; y < g.h; y++) {
+    edge.add(wc.id[y * g.w])
+    edge.add(wc.id[y * g.w + g.w - 1])
+  }
+  const lake = new Uint8Array(n)
+  for (let i = 0; i < n; i++) {
+    const k = wc.id[i]
+    if (k >= 0 && !edge.has(k) && wc.sizes[k] < n * 0.03) lake[i] = 1
+  }
+  return { lake }
 }
 
 /** Расстояние (в клетках, по 4 соседям) до отмеченных клеток внутри allowed */
@@ -381,7 +405,7 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
   const cellAt = (x: number, y: number) => Math.min(gh - 1, Math.max(0, Math.floor(y * gh))) * gw + Math.min(gw - 1, Math.max(0, Math.floor(x * gw)))
   let L = 0
   for (let i = 0; i < n; i++) if (land(i) && inArea(i)) L++
-  const out: Settled = { places: [], roads: [], labels: [], heads: [] }
+  const out: Settled = { places: [], roads: [], labels: [], heads: [], kinds: [] }
   if (!L) return out
   const density = Math.min(3, Math.max(0.2, opts.density ?? 1))
   const want = { capital: true, town: true, castle: true, ruin: true, ...opts.kinds }
@@ -467,22 +491,29 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
       cells.push({ i, kind: 'ruin', realm: -1 })
       k++
     }
-    // чьи земли: ближайшая столица на том же острове
-    const capsOnly = cells.filter((c) => c.kind === 'capital')
-    for (const c of cells) {
-      if (c.kind === 'capital') continue
-      let best = -1
-      let bd = Infinity
-      for (const cap of capsOnly) {
-        if (island[cap.i] !== island[c.i]) continue
-        const d = Math.hypot((cap.i % gw) - (c.i % gw), Math.floor(cap.i / gw) - Math.floor(c.i / gw))
-        if (d < bd) {
-          bd = d
-          best = cap.realm
-        }
-      }
-      c.realm = best
-    }
+  }
+
+  // народы: тип по месту столицы, земли — расширением с ценой по местности (cultures.ts)
+  const seaMask = water(g)
+  const kf: KindFields = { g, dSea, dRiver, lake: seaMask.lake }
+  let own: Int16Array | null = null
+  if (caps.length) {
+    // сперва земли без народов — по ним тип народа; потом земли заново, уже с его привычками
+    const reach = 2.4 * Math.sqrt(L / caps.length)
+    const first = expand(
+      kf,
+      caps.map((c) => ({ i: c.i, kind: 'generic' as const })),
+      reach,
+    )
+    out.kinds = realmKinds(kf, first, caps.length)
+    own = expand(
+      kf,
+      caps.map((c, k) => ({ i: c.i, kind: out.kinds[k] })),
+      reach,
+    )
+  }
+  for (const c of cells) if (c.kind !== 'capital') c.realm = own && own[c.i] >= 0 ? caps[own[c.i]].realm : -1
+  if (opts.towns !== false) {
     out.places = cells
       .filter((c) => !c.old)
       .map((c) => {
@@ -495,7 +526,7 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
 
   out.heads = caps.map((c) => (c.old ? (c.e ?? -1) : -1))
   if (opts.roads !== false && cells.length > 1) out.roads = roads(g, cells, island, river)
-  if (opts.labels !== false) out.labels = labels(g, island, cells, r, inArea).filter((l) => l.what === 'kingdom' || inArea(cellAt(l.x, l.y)))
+  if (opts.labels !== false) out.labels = labels(g, island, cells, r, inArea, own).filter((l) => l.what === 'kingdom' || inArea(cellAt(l.x, l.y)))
   return out
 }
 
@@ -580,6 +611,7 @@ function labels(
   cells: { i: number; kind: PlaceKind; realm: number }[],
   r: () => number,
   inArea: (i: number) => boolean = () => true,
+  own: Int16Array | null = null,
 ): AutoLabel[] {
   const { w, h } = g
   const n = w * h
@@ -704,9 +736,9 @@ function labels(
     const sum = caps.map(() => ({ x: 0, y: 0, m: 0 }))
     for (let i = 0; i < n; i++) {
       if (g.z[i] <= 0 || !inArea(i)) continue
-      let best = -1
-      let bd = Infinity
-      for (let k = 0; k < caps.length; k++) {
+      let best = own ? own[i] : -1
+      let bd = own ? -1 : Infinity
+      for (let k = 0; k < caps.length && bd >= 0; k++) {
         if (island[caps[k].i] !== island[i]) continue
         const d = Math.hypot((caps[k].i % w) - (i % w), Math.floor(caps[k].i / w) - Math.floor(i / w))
         if (d < bd) {

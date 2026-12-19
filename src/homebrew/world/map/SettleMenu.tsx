@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Lasso, Trash2 } from 'lucide-react'
-import { CULTURE_OPTIONS } from './placeNames'
+import { SETTLE_CULTURE_OPTIONS } from './placeNames'
 import type { SettleKind } from './settle'
 import type { HomebrewMapGen } from '../../../api'
 
@@ -138,7 +138,7 @@ export function SettleMenu({
       <label className="wm-field wm-settle-field">
         <span>В каком духе названия</span>
         <select value={c.culture} onChange={(e) => setC({ ...c, culture: e.target.value })}>
-          {CULTURE_OPTIONS.map((o) => (
+          {SETTLE_CULTURE_OPTIONS.map((o) => (
             <option key={o.id} value={o.id}>
               {o.label}
             </option>

@@ -8,7 +8,7 @@ import type { WorldRollPart } from '../../../api/homebrewTypes'
 import { latitudeRange, latWord } from '../map/climate'
 import { PRESET_LABEL, type Preset } from '../map/masks'
 import { rng } from '../map/noise'
-import { CULTURE_OPTIONS } from '../map/placeNames'
+import { SETTLE_CULTURE_OPTIONS } from '../map/placeNames'
 import { genrePreset } from '../map/preview'
 import { subSeed } from './seed'
 
@@ -59,8 +59,13 @@ function part(roll: number, p: WorldRollPart, genre: string | null | undefined):
     // чаще умеренно, крайности — реже
     return { temperature: fix(step((r() + r() - 1) * 0.7)), humidity: fix(step((r() + r() - 1) * 0.7)) }
   }
-  const cultures = CULTURE_OPTIONS.map((c) => c.id).filter(Boolean)
-  return { realms: 2 + Math.floor(r() * 6), culture: r() < 0.5 ? '' : cultures[Math.floor(r() * cultures.length)] }
+  // чаще — по жанру или набор культур (у народов разные), реже — одна культура на всех
+  const sets = SETTLE_CULTURE_OPTIONS.map((c) => c.id).filter((id) => id.startsWith('set:'))
+  const single = SETTLE_CULTURE_OPTIONS.map((c) => c.id).filter((id) => id && !id.startsWith('set:'))
+  const realms = 2 + Math.floor(r() * 6)
+  const t = r()
+  const culture = t < 0.35 ? '' : t < 0.75 ? sets[Math.floor(r() * sets.length)] : single[Math.floor(r() * single.length)]
+  return { realms, culture }
 }
 
 /** Мир броска roll: запертые части — из prev (если он есть), остальные — от сида */
@@ -85,7 +90,7 @@ const word = (v: number, lo: string, mid: string, hi: string) => (v < -0.33 ? lo
 /** Короткие подписи частей для панели броска */
 export function rollText(w: WorldRoll): Record<WorldRollPart, string> {
   const [top, bottom] = latitudeRange({ latitude: 'globe', share: w.share, center: w.center })
-  const culture = w.culture ? CULTURE_OPTIONS.find((c) => c.id === w.culture)?.label.split(':')[0] : null
+  const culture = w.culture ? SETTLE_CULTURE_OPTIONS.find((c) => c.id === w.culture)?.label.split(':')[0] : null
   return {
     shape: PRESET_LABEL[w.preset],
     place: w.share >= 1 ? 'весь мир, от полюса до полюса' : `от ${latWord(top)} до ${latWord(bottom)}`,
