@@ -6,7 +6,8 @@ import { newPartId } from '../../model'
 import { MaskSet, emptyRect, grow, isEmpty, MASK_SCALE, type Channel, type Rect } from './masks'
 import { hitTest, simplify, type Selection } from './vectors'
 import type { Pt } from './vectorBase'
-import { sculptDab, masksFromHeights } from './sculpt'
+import { cutCanyon, sculptDab, masksFromHeights } from './sculpt'
+import { CANYON_HALF } from './canyon'
 import { sketchHit } from './overlays'
 import { filterVec, layerOfTool, open, type LayerId } from './layers'
 import {
@@ -155,9 +156,12 @@ export function useMapPointer({
     const n = Math.max(1, Math.ceil(dist / Math.max(1, r * 0.25)))
     let mode = l.sculptMode
     if (d.invert) mode = mode === 'raise' ? 'lower' : mode === 'lower' ? 'raise' : mode
+    // вулкан — один на щелчок, по мазку не тянется
+    if (mode === 'volcano' && d.n > 0) return
     const rect = emptyRect()
-    for (let i = 1; i <= n; i++) {
+    for (let i = mode === 'volcano' ? n : 1; i <= n; i++) {
       const k = i / n
+      d.n++
       sculptDab(
         d.z,
         m.w,
@@ -169,7 +173,10 @@ export function useMapPointer({
           mode,
           strength: b.strength,
           level: d.level,
-          seed: l.seed * 31 + d.n++,
+          // у хребта шум гребня от зерна мира, а не от отпечатка — иначе гребень дрожит по мазку
+          seed: mode === 'ridge' ? l.seed : l.seed * 31 + d.n,
+          limit: l.sculptLimit,
+          invert: d.invert,
         },
         rect,
         d.touched,
@@ -482,6 +489,39 @@ export function useMapPointer({
     }
   }
 
+  /** Ущелье врезается в высоты; в отмену — маски, основа рельефа и векторы до него. false — высот ещё нет */
+  const cutTerrain = (pts: Pt[], width: number): boolean => {
+    const m = masks.current
+    if (!m) return false
+    const base = sculpt.base()
+    const z = sculpt.begin()
+    if (!z) return false
+    const before = m.snapshot()
+    const dirty = emptyRect()
+    const touched = new Uint8Array(m.w * m.h)
+    cutCanyon(
+      z,
+      m.w,
+      m.h,
+      pts.map(([x, y]) => [x / MASK_SCALE, y / MASK_SCALE]),
+      (CANYON_HALF * width) / MASK_SCALE,
+      700,
+      dirty,
+      touched,
+    )
+    if (isEmpty(dirty)) {
+      sculpt.end(null)
+      return false
+    }
+    masksFromHeights(z, m.data[0], m.w, dirty, touched)
+    sculpt.show(z)
+    sculpt.end(z)
+    pushUndo({ t: 'gen', rect: dirty, parts: m.copyRect(dirty, before), vec: live.current.vec, base })
+    schedule({ upload: dirty, glyphs: { x0: dirty.x0 * MASK_SCALE, y0: dirty.y0 * MASK_SCALE, x1: dirty.x1 * MASK_SCALE, y1: dirty.y1 * MASK_SCALE } })
+    markDirty()
+    return true
+  }
+
   /** Закончить действие мышью/пальцем: мазок и перенос — в отмену, линию — на карту (или выбросить) */
   const finishDrag = (commit: boolean) => {
     const d = drag.current
@@ -545,7 +585,12 @@ export function useMapPointer({
           width: live.current.lineWidth[d.kind],
           points: pts.map(([x, y]) => [round4(x / W), round4(y / H)]),
         }
-        changeVec((v) => ({ ...v, lines: [...v.lines, line] }))
+        if (line.kind === 'canyon' && cutTerrain(pts, line.width)) {
+          // ущелье и врезанный рельеф — одним шагом отмены
+          const next = { ...live.current.vec, lines: [...live.current.vec.lines, line] }
+          live.current.vec = next
+          setVec(next)
+        } else changeVec((v) => ({ ...v, lines: [...v.lines, line] }))
       } else redrawVec()
     } else if (d.t === 'move' && d.moved) {
       lastVecKey.current = null

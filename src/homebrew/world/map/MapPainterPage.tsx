@@ -76,7 +76,7 @@ import { WorldGenClient } from './worldgenClient'
 import { DEFAULT_CLIMATE, type ClimateOpts } from './climate'
 import type { River } from './hydrology'
 import type { HeightBase } from './painterTools'
-import type { SculptMode } from './sculpt'
+import type { SculptLimit, SculptMode } from './sculpt'
 import { drawMeasure, drawRoute, drawSketch, type Measure } from './overlays'
 import { plan as planTrip, type Leg } from './travel'
 import { TravelPanel } from './TravelPanel'
@@ -84,6 +84,7 @@ import type { TravelMode, TravelPace } from '../../../api'
 import { UnderlayMenu } from './UnderlayPanel'
 import { ALIGN_HINT, alignUnderlay, type AlignStep } from './underlay'
 import { MASK_SCALE } from './masks'
+import { mergeInArea, riversInArea } from './areaOps'
 import type { Pt } from './vectorBase'
 import { SettleMenu, type SettleChoice } from './SettleMenu'
 import type { PlaceKind } from './settle'
@@ -185,6 +186,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const [reliefMenu, setReliefMenu] = useState(false)
   const [climate, setClimate] = useState<ClimateOpts>(() => ({ ...DEFAULT_CLIMATE, ...initial?.climate }))
   const [sculptMode, setSculptMode] = useState<SculptMode>('raise')
+  const [sculptLimit, setSculptLimit] = useState<SculptLimit>({ kind: 'all', height: 1000 })
   const [sketchColor, setSketchColor] = useState<SketchColor>('red')
   // слои редактора: что видно и что заперто (помнятся в браузере)
   const [layers, setLayersState] = useState<Layers>(loadLayers)
@@ -268,6 +270,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     erase,
     climate,
     sculptMode,
+    sculptLimit,
     sketchColor,
     layers,
     areaSize,
@@ -287,6 +290,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     erase,
     climate,
     sculptMode,
+    sculptLimit,
     sketchColor,
     layers,
     areaSize,
@@ -492,8 +496,15 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     }
   }
 
+  /** Закрашенная область заселения, если она есть, — тогда климат и реки меняются только в ней */
+  const areaNow = () => {
+    const m = masks.current
+    const a = area.current
+    return m && a && a.length === m.w * m.h && a.some((v) => v) ? a : null
+  }
+
   /** Климат заново по высотам: лес, пустыни, снег и болота перекрашиваются (суша и горы — как были) */
-  const applyClimate = async (cl: ClimateOpts) => {
+  const applyClimate = async (cl: ClimateOpts, onlyArea = false) => {
     const m = masks.current
     if (!m || !ready || !gen.current) return
     const ticket = ++genTicket.current
@@ -504,8 +515,14 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
       if (ticket !== genTicket.current || masks.current !== m) return
       const full: Rect = { x0: 0, y0: 0, x1: m.w, y1: m.h }
       pushUndo({ t: 'mask', rect: full, parts: m.copyRect(full) })
-      m.data[0].set(r.A)
-      m.data[1].set(r.B)
+      const a = onlyArea ? areaNow() : null
+      if (a) {
+        mergeInArea(m.data[0], r.A, a)
+        mergeInArea(m.data[1], r.B, a)
+      } else {
+        m.data[0].set(r.A)
+        m.data[1].set(r.B)
+      }
       schedule({ upload: full, glyphs: 'all' })
       markDirty()
     } catch (e) {
@@ -516,7 +533,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   }
 
   /** Реки заново по нынешнему рельефу: прежние реки заменяются (отмена вернёт) */
-  const rerunRivers = async () => {
+  const rerunRivers = async (onlyArea = false) => {
     const m = masks.current
     if (!m || !ready || !gen.current) return
     const ticket = ++genTicket.current
@@ -525,7 +542,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
       const z = await heightsNow()
       const rivers = await gen.current.rivers(z, m.w, m.h, live.current.climate)
       if (ticket !== genTicket.current) return
-      changeVec((v) => ({ ...v, lines: withRivers(v.lines, rivers) }))
+      const a = onlyArea ? areaNow() : null
+      changeVec((v) => ({ ...v, lines: a ? riversInArea(v.lines, rivers, a, m.w, m.h, MAX_LINES, newPartId) : withRivers(v.lines, rivers) }))
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Не удалось проложить реки')
     } finally {
@@ -741,7 +759,16 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           // длинное название мельче, и вся подпись остаётся на карте
           const size = Math.round(Math.max(0.4, Math.min(l.size, (0.34 * W) / (text.length * 26))) * 100) / 100
           const half = (text.length * 26 * size) / 2 / W
-          return { id: newPartId(), x: round4(Math.min(1 - half, Math.max(half, l.x))), y: l.y, text, style: LABEL_STYLE[l.what], size, angle: l.angle }
+          return {
+            id: newPartId(),
+            x: round4(Math.min(1 - half, Math.max(half, l.x))),
+            y: l.y,
+            text,
+            style: LABEL_STYLE[l.what],
+            size,
+            angle: l.angle,
+            ...(l.curve ? { curve: l.curve } : {}),
+          }
         })
         return { ...v, pins: [...v.pins, ...pins], lines: [...v.lines, ...roads], labels: [...v.labels, ...labels] }
       })
@@ -1090,6 +1117,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     H,
     sculptMode,
     setSculptMode,
+    sculptLimit,
+    setSculptLimit,
     sketchColor,
     setSketchColor,
     showSketch,
@@ -1183,15 +1212,19 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
                 setClimate(c)
                 markDirty()
               }}
+              inArea={areaShare > 0}
               onApplyClimate={() => {
-                if (window.confirm('Перекрасить лес, пустыни, снег и болота по климату? Нарисованное этими кистями заменится (можно отменить Ctrl+Z).')) {
+                const where = areaShare > 0 ? ' в закрашенной области' : ''
+                if (
+                  window.confirm(`Перекрасить лес, пустыни, снег и болота по климату${where}? Нарисованное этими кистями заменится (можно отменить Ctrl+Z).`)
+                ) {
                   setReliefMenu(false)
-                  void applyClimate(climate)
+                  void applyClimate(climate, areaShare > 0)
                 }
               }}
               onRivers={() => {
                 setReliefMenu(false)
-                void rerunRivers()
+                void rerunRivers(areaShare > 0)
               }}
               onClose={() => setReliefMenu(false)}
             />

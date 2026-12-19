@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { generateWorld } from './worldgen'
-import { areaGrid, astar, settle } from './settle'
+import { areaGrid, astar, rangeCurve, settle } from './settle'
 import { findBridges } from './vectors'
 import type { HomebrewMapLine } from '../../../api'
 
@@ -128,5 +128,37 @@ describe('мосты', () => {
     expect(b.length).toBe(1)
     expect(b[0].x).toBeCloseTo(500)
     expect(b[0].y).toBeCloseTo(500)
+  })
+})
+
+describe('изгиб подписи хребта', () => {
+  const grid = (w: number, h: number, on: (x: number, y: number) => boolean) => {
+    const id = new Int32Array(w * h).fill(-1)
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y)) id[y * w + x] = 0
+    return id
+  }
+  const centroid = (id: Int32Array, w: number) => {
+    let sx = 0
+    let sy = 0
+    let m = 0
+    id.forEach((v, i) => {
+      if (v === 0) {
+        sx += i % w
+        sy += Math.floor(i / w)
+        m++
+      }
+    })
+    return [sx / m, sy / m]
+  }
+
+  it('прямой хребет — без изгиба, подкова — дугой вверх', () => {
+    const w = 60
+    const straight = grid(w, 40, (x, y) => x > 5 && x < 55 && Math.abs(y - 20) < 2)
+    const [sx, sy] = centroid(straight, w)
+    expect(rangeCurve(straight, 0, w, w * 40, sx, sy, 0, 50)).toBe(0)
+    // ∩: концы ниже середины
+    const arch = grid(w, 40, (x, y) => x > 5 && x < 55 && Math.abs(y - (10 + ((x - 30) / 25) ** 2 * 20)) < 2)
+    const [ax, ay] = centroid(arch, w)
+    expect(rangeCurve(arch, 0, w, w * 40, ax, ay, 0, 50)).toBeGreaterThan(0.1)
   })
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { emptyRect } from './masks'
-import { masksFromHeights, sculptDab, type Dab } from './sculpt'
+import { cutCanyon, masksFromHeights, sculptDab, type Dab } from './sculpt'
 import { measureText, pathLength, polygonArea } from './overlays'
 import { alignUnderlay } from './underlay'
 import { traceRiver } from './hydrology'
@@ -57,6 +57,80 @@ describe('кисть рельефа', () => {
     for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) z[y * w + x] = 40 + 1500 * Math.exp(-((x - 32) ** 2 + (y - 32) ** 2) / 200)
     sculptDab(z, w, w, dab({ x: 32, y: 32, r: 20, mode: 'erode' }), emptyRect())
     for (const v of z) expect(v).toBeGreaterThanOrEqual(1)
+  })
+
+  it('вулкан: конус с кратером, высота не растёт от повторов', () => {
+    const z = flat(40, 40, 100)
+    sculptDab(z, 40, 40, dab({ mode: 'volcano', r: 15, level: 100 }), emptyRect())
+    const top = z[20 * 40 + 20]
+    const rim = z[20 * 40 + 22]
+    expect(rim).toBeGreaterThan(top)
+    expect(rim).toBeGreaterThan(3000)
+    expect(z[20 * 40 + 34]).toBeLessThan(rim / 4)
+    const again = Float32Array.from(z)
+    sculptDab(again, 40, 40, dab({ mode: 'volcano', r: 15, level: 100 }), emptyRect())
+    expect(again[20 * 40 + 22]).toBeCloseTo(rim, 0)
+  })
+
+  it('хребет поднимается до предела, долина врезается вниз', () => {
+    const z = flat(40, 40, 200)
+    for (let i = 0; i < 20; i++) sculptDab(z, 40, 40, dab({ mode: 'ridge', level: 200 }), emptyRect())
+    const peak = z[20 * 40 + 20]
+    expect(peak).toBeGreaterThan(800)
+    expect(peak).toBeLessThan(200 + 2900 * 1.45 + 1)
+    const v = flat(40, 40, 1500)
+    sculptDab(v, 40, 40, dab({ mode: 'ridge', level: 1500, invert: true }), emptyRect())
+    expect(v[20 * 40 + 20]).toBeLessThan(1500)
+    expect(v[0]).toBe(1500)
+  })
+
+  it('террасы ведут склон к ступеням', () => {
+    const z = flat(40, 40, 330)
+    for (let i = 0; i < 20; i++) sculptDab(z, 40, 40, dab({ mode: 'terrace' }), emptyRect())
+    expect(z[20 * 40 + 20]).toBeCloseTo(200, -1)
+  })
+
+  it('ущелье врезается посередине глубже, чем у концов, и не уходит под воду', () => {
+    const z = flat(60, 20, 1000)
+    const dirty = emptyRect()
+    cutCanyon(
+      z,
+      60,
+      20,
+      [
+        [5, 10],
+        [55, 10],
+      ],
+      4,
+      700,
+      dirty,
+    )
+    expect(z[10 * 60 + 30]).toBeLessThan(400)
+    expect(z[10 * 60 + 6]).toBeGreaterThan(z[10 * 60 + 30])
+    expect(z[0]).toBe(1000)
+    const low = flat(60, 20, 100)
+    cutCanyon(
+      low,
+      60,
+      20,
+      [
+        [5, 10],
+        [55, 10],
+      ],
+      4,
+      700,
+      emptyRect(),
+    )
+    expect(Math.min(...low)).toBeGreaterThanOrEqual(2)
+    expect(dirty.x1).toBeGreaterThan(dirty.x0)
+  })
+
+  it('порог: «только выше» не трогает низины', () => {
+    const z = flat(40, 40, 300)
+    for (let x = 20; x < 40; x++) for (let y = 0; y < 40; y++) z[y * 40 + x] = 1500
+    sculptDab(z, 40, 40, dab({ mode: 'lower', limit: { kind: 'above', height: 1000 } }), emptyRect())
+    expect(z[20 * 40 + 18]).toBe(300)
+    expect(z[20 * 40 + 21]).toBeLessThan(1500)
   })
 })
 

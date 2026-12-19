@@ -27,6 +27,8 @@ export interface AutoLabel {
   what: LabelWhat
   /** наклон, градусы */
   angle: number
+  /** изгиб дугой (как у подписи): хребет-подкова — подпись по его кривой */
+  curve?: number
   size: number
   realm: number
 }
@@ -329,6 +331,42 @@ export function astar(w: number, h: number, cost: (i: number) => number, from: n
   return path.reverse()
 }
 
+/**
+ * Изгиб подписи хребта: в системе его оси (u — вдоль, v — поперёк, вниз по подписи) подгоняем параболу
+ * v = a·u²; концы ниже середины (a > 0) — подпись дугой вверх, как и у ручки изгиба. Почти прямой хребет — 0.
+ */
+export function rangeCurve(id: Int32Array | number[], k: number, w: number, n: number, cx: number, cy: number, angDeg: number, len: number): number {
+  const t = (angDeg * Math.PI) / 180
+  const ux = Math.cos(t)
+  const uy = Math.sin(t)
+  let m = 0
+  let su2 = 0
+  for (let i = 0; i < n; i++) {
+    if (id[i] !== k) continue
+    const du = ((i % w) - cx) * ux + (Math.floor(i / w) - cy) * uy
+    su2 += du * du
+    m++
+  }
+  if (m < 3) return 0
+  const mu2 = su2 / m
+  let num = 0
+  let den = 0
+  for (let i = 0; i < n; i++) {
+    if (id[i] !== k) continue
+    const dx = (i % w) - cx
+    const dy = Math.floor(i / w) - cy
+    const du = dx * ux + dy * uy
+    const dv = -dx * uy + dy * ux
+    const q = du * du - mu2
+    num += q * dv
+    den += q * q
+  }
+  if (den <= 0) return 0
+  // дуга с хордой c и кривизной 2a: угол дуги ≈ 2a·c; ручка изгиба: угол = |curve|·1.8
+  const curve = Math.max(-0.6, Math.min(0.6, (2 * (num / den) * len * 0.8) / 1.8))
+  return Math.abs(curve) < 0.06 ? 0 : Math.round(curve * 100) / 100
+}
+
 export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArray, w: number, h: number, opts: SettleOpts): Settled {
   const g = grid(z, A, B, w, h)
   const { w: gw, h: gh } = g
@@ -591,6 +629,7 @@ function labels(
       ...at(best),
       what: 'range',
       angle: Math.round(Math.max(-50, Math.min(50, ang))),
+      curve: rangeCurve(mt.id, k, w, n, cx, cy, ang, len),
       size: Math.min(1.4, Math.max(0.7, len / (w * 0.35))),
       realm: -1,
     })

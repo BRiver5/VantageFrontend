@@ -5,8 +5,9 @@
  */
 import { erode } from './erosion'
 import { grow, type Rect } from './masks'
+import { fbm } from './noise'
 
-export type SculptMode = 'raise' | 'lower' | 'smooth' | 'flatten' | 'erode'
+export type SculptMode = 'raise' | 'lower' | 'smooth' | 'flatten' | 'erode' | 'ridge' | 'volcano' | 'terrace'
 
 export const SCULPT_MODES: { id: SculptMode; label: string; hint: string }[] = [
   { id: 'raise', label: 'Поднять', hint: 'Поднимает землю; со дна моря вырастет остров. Правая кнопка — опустить.' },
@@ -14,7 +15,16 @@ export const SCULPT_MODES: { id: SculptMode; label: string; hint: string }[] = [
   { id: 'smooth', label: 'Сгладить', hint: 'Сглаживает склоны и острые гребни.' },
   { id: 'flatten', label: 'Выровнять', hint: 'Выравнивает до высоты там, где начали мазок: плато, долины, террасы.' },
   { id: 'erode', label: 'Размыть', hint: 'Дождь размывает склоны: появляются овраги и долины, внизу копятся наносы.' },
+  { id: 'ridge', label: 'Хребет', hint: 'Ведите линию — вдоль неё встанет острый рваный хребет. Правая кнопка — глубокая долина.' },
+  { id: 'volcano', label: 'Вулкан', hint: 'Щёлкните — встанет конус с кратером; размер кисти — его ширина, нажим — высота.' },
+  { id: 'terrace', label: 'Террасы', hint: 'Склоны становятся ступенями по 200 м — уступы, плато, рисовые террасы.' },
 ]
+
+/** Где кисть рельефа работает: везде, только выше или только ниже порога */
+export type SculptLimit = { kind: 'all' | 'above' | 'below'; height: number }
+
+/** Шаг террас, м */
+export const TERRACE_STEP = 200
 
 const smoothstep = (e0: number, e1: number, v: number) => {
   const k = Math.min(1, Math.max(0, (v - e0) / (e1 - e0)))
@@ -35,6 +45,18 @@ export interface Dab {
   /** высота «выровнять», м */
   level: number
   seed: number
+  /** работать только выше / ниже порога */
+  limit?: SculptLimit
+  /** правая кнопка: хребет становится долиной */
+  invert?: boolean
+}
+
+/** Профиль вулкана по доле радиуса q: конус, в середине — кратер */
+function volcanoShape(q: number): number {
+  if (q >= 1) return 0
+  const rim = 0.16
+  const cone = Math.pow(1 - Math.max(q, rim), 1.4)
+  return q < rim ? cone - 0.22 * (1 - q / rim) : cone
 }
 
 /** Один отпечаток кисти по высотам z (меняются на месте); dirty растёт на тронутое, touched отмечает клетки */
@@ -60,6 +82,8 @@ export function sculptDab(z: Float32Array, w: number, h: number, d: Dab, dirty: 
       if (f <= 0) continue
       const i = y * w + x
       const v = z[i]
+      const lim = d.limit
+      if (lim && lim.kind !== 'all' && (lim.kind === 'above' ? v < lim.height : v > lim.height)) continue
       // поднять/опустить: шаг больше там, где перепады больше (горы растут быстрее равнин);
       // морское дно поднимается быстро — остров из глубины встаёт за пару мазков
       const step = (v < 0 ? 100 + Math.abs(v) * 0.15 : 30 + v * 0.03) * d.strength * f
@@ -67,7 +91,31 @@ export function sculptDab(z: Float32Array, w: number, h: number, d: Dab, dirty: 
       if (d.mode === 'raise') nv = v + step
       else if (d.mode === 'lower') nv = v - step
       else if (d.mode === 'flatten') nv = v + (d.level - v) * Math.min(1, d.strength * f * 0.5)
-      else if (target) nv = v + (target[(y - y0) * ww + (x - x0)] - v) * Math.min(1, d.strength * f * (d.mode === 'erode' ? 1 : 0.6))
+      else if (d.mode === 'ridge') {
+        // острый профиль вдоль мазка, гребень рваный от шума; повторные отпечатки не растят его выше цели
+        const q = Math.hypot(x + 0.5 - d.x, y + 0.5 - d.y) / r
+        const jag = 0.55 + 0.9 * fbm(x / 9, y / 9, d.seed % 1000, 3)
+        const p = Math.pow(Math.max(0, 1 - q), 1.7)
+        if (d.invert) {
+          // долина: врезается от высоты начала мазка вниз, мягче по краям
+          const t = d.level - (300 + 1800 * d.strength) * jag * Math.pow(Math.max(0, 1 - q), 1.2)
+          nv = v + Math.min(0, t - v) * 0.6
+        } else {
+          const t = Math.max(0, d.level) + (500 + 2400 * d.strength) * jag * p
+          nv = v + Math.max(0, t - v) * 0.6
+        }
+      } else if (d.mode === 'volcano') {
+        const q = Math.hypot(x + 0.5 - d.x, y + 0.5 - d.y) / r
+        const t = Math.max(0, d.level) + (900 + 3600 * d.strength) * volcanoShape(q)
+        // кратер вдавливает и то, что выше
+        nv = q < 0.16 ? t : v + Math.max(0, t - v)
+      } else if (d.mode === 'terrace') {
+        if (v <= 0) continue
+        const k = v / TERRACE_STEP
+        const fl = Math.floor(k)
+        const t = (fl + smoothstep(0.7, 1, k - fl)) * TERRACE_STEP
+        nv = v + (t - v) * Math.min(1, d.strength * f * 0.6)
+      } else if (target) nv = v + (target[(y - y0) * ww + (x - x0)] - v) * Math.min(1, d.strength * f * (d.mode === 'erode' ? 1 : 0.6))
       // не даём высоте застрять на нуле: у моря и суши знак всегда разный
       if (nv > -1 && nv < 1) nv = nv >= v ? 1 : -1
       z[i] = Math.max(-5900, Math.min(5900, nv))
@@ -125,4 +173,57 @@ export function masksFromHeights(z: Float32Array, A: Uint8ClampedArray, w: numbe
       A[i * 4 + 1] = Math.round(smoothstep(1400, 2400, v) * 255)
     }
   }
+}
+
+/**
+ * Ущелье режет рельеф: вдоль линии (точки в клетках высот) дно опускается на depth м от местной высоты,
+ * к концам мельче и уже. Суша остаётся сушей — дно не уходит ниже 2 м, если там была суша.
+ */
+export function cutCanyon(z: Float32Array, w: number, h: number, pts: [number, number][], half: number, depth: number, dirty: Rect, touched?: Uint8Array) {
+  if (pts.length < 2) return
+  const orig = Float32Array.from(z)
+  const acc = [0]
+  for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]))
+  const len = acc[acc.length - 1] || 1
+  const step = Math.max(0.5, half * 0.3)
+  const rect: Rect = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity }
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1]
+    const [bx, by] = pts[i]
+    const seg = acc[i] - acc[i - 1]
+    const n = Math.max(1, Math.ceil(seg / step))
+    for (let k = 0; k <= n; k++) {
+      const t = k / n
+      const x = ax + (bx - ax) * t
+      const y = ay + (by - ay) * t
+      // к концам ущелье сходит на нет
+      const along = (acc[i - 1] + seg * t) / len
+      const taper = Math.sqrt(Math.sin(Math.PI * along))
+      const r = Math.max(1, half * (0.35 + 0.65 * taper))
+      const cx = Math.min(w - 1, Math.max(0, Math.floor(x)))
+      const cy = Math.min(h - 1, Math.max(0, Math.floor(y)))
+      const x0 = Math.max(0, Math.floor(x - r))
+      const y0 = Math.max(0, Math.floor(y - r))
+      const x1 = Math.min(w, Math.ceil(x + r + 1))
+      const y1 = Math.min(h, Math.ceil(y + r + 1))
+      const local = orig[cy * w + cx]
+      for (let yy = y0; yy < y1; yy++) {
+        for (let xx = x0; xx < x1; xx++) {
+          const q = Math.hypot(xx + 0.5 - x, yy + 0.5 - y) / r
+          if (q >= 1) continue
+          const i2 = yy * w + xx
+          // стены крутые, дно плоское
+          const prof = 1 - smoothstep(0.45, 1, q)
+          let t2 = local - depth * taper * prof
+          if (orig[i2] > 0) t2 = Math.max(2, t2)
+          if (t2 < z[i2]) {
+            z[i2] = t2
+            if (touched) touched[i2] = 1
+          }
+        }
+      }
+      grow(rect, x0, y0, x1, y1)
+    }
+  }
+  if (rect.x1 > rect.x0) grow(dirty, rect.x0, rect.y0, rect.x1, rect.y1)
 }

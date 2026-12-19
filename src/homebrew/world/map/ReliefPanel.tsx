@@ -114,6 +114,7 @@ export function ReliefMenu({
   onClimate,
   onApplyClimate,
   onRivers,
+  inArea = false,
   onClose,
 }: {
   W: number
@@ -129,6 +130,8 @@ export function ReliefMenu({
   onApplyClimate: () => void
   /** проложить реки заново по рельефу */
   onRivers: () => void
+  /** закрашена область заселения — климат и реки меняются только в ней */
+  inArea?: boolean
   onClose: () => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -177,12 +180,15 @@ export function ReliefMenu({
       <ClimatePicker value={climate} onChange={onClimate} />
       <div className="wm-relief-acts">
         <button type="button" className="wm-btn" onClick={onApplyClimate} title="Лес, пустыни, снег и болота — по температуре и дождям">
-          Перекрасить по климату
+          {inArea ? 'Перекрасить область по климату' : 'Перекрасить по климату'}
         </button>
         <button type="button" className="wm-btn" onClick={onRivers} title="Реки стекут по нынешнему рельефу; прежние реки заменятся">
-          Проложить реки заново
+          {inArea ? 'Реки в области заново' : 'Проложить реки заново'}
         </button>
       </div>
+      {inArea && (
+        <p className="wm-scale-note">Закрашена область (инструмент «Область заселения») — меняется только она. Сотрите её, чтобы пересчитать всю карту.</p>
+      )}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 /** Редактор карты мира: инструменты (кисти, линии, подписи, значки), их настройки по умолчанию и типы отмены. */
 import type { ClimateOpts } from './climate'
-import type { SculptMode } from './sculpt'
+import type { SculptLimit, SculptMode } from './sculpt'
 import {
   Blend,
   Droplet,
@@ -170,7 +170,7 @@ export const TOOL_GROUPS: ToolInfo[][] = [
       label: 'Ущелье',
       icon: Zap,
       key: 'C',
-      hint: 'Ведите мышью — получится разлом со стенами в тени и на свету, к концам он сужается. Реку можно пустить по дну.',
+      hint: 'Ведите мышью — разлом врезается в рельеф, со стенами в тени и на свету, к концам сужается. Реку можно пустить по дну.',
     },
   ],
   [
@@ -284,6 +284,8 @@ export interface Live {
   /** климат генератора */
   climate: ClimateOpts
   sculptMode: SculptMode
+  /** где работает кисть рельефа: везде, выше или ниже порога */
+  sculptLimit: SculptLimit
   sketchColor: SketchColor
   /** слои редактора: скрытые и запертые не выбираются и не рисуются */
   layers: Layers

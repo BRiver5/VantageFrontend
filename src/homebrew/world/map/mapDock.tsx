@@ -6,11 +6,17 @@ import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewWikiPag
 import { CATEGORIES, categoryOf } from '../worldModel'
 import { LINE_LOOK } from './vectors'
 import { TOOL, isLine, type BrushSet, type BrushTool, type LineTool, type SketchColor, type Tool, type ToolInfo } from './painterTools'
-import { SCULPT_MODES, type SculptMode } from './sculpt'
+import { SCULPT_MODES, type SculptLimit, type SculptMode } from './sculpt'
 import { SKETCH_INK, measureText, pathLength, type Measure } from './overlays'
 import { fmtKm } from './relief'
 import { DeleteBtn, DockTitle, IconRow, Slider, StyleSelect } from './DockParts'
 import { LABEL_KINDS } from './labelKinds'
+
+const LIMITS: { id: SculptLimit['kind']; label: string; hint: string }[] = [
+  { id: 'all', label: 'Везде', hint: 'Кисть меняет любую высоту' },
+  { id: 'above', label: 'Только выше', hint: 'Кисть трогает только то, что выше порога: срезать вершины, не задев долин' },
+  { id: 'below', label: 'Только ниже', hint: 'Кисть трогает только то, что ниже порога: поднять низины, не задев гор' },
+]
 
 /** Нижняя панель: настройки выбранной метки, подписи или линии, иначе — текущего инструмента. */
 export function mapDock({
@@ -46,6 +52,8 @@ export function mapDock({
   H,
   sculptMode,
   setSculptMode,
+  sculptLimit,
+  setSculptLimit,
   sketchColor,
   setSketchColor,
   showSketch,
@@ -93,6 +101,8 @@ export function mapDock({
   H: number
   sculptMode: SculptMode
   setSculptMode: (m: SculptMode) => void
+  sculptLimit: SculptLimit
+  setSculptLimit: (l: SculptLimit) => void
   sketchColor: SketchColor
   setSketchColor: (c: SketchColor) => void
   showSketch: boolean
@@ -287,6 +297,36 @@ export function mapDock({
           </div>
         )}
         <Slider label="Размер" min={8} max={400} step={1} value={b.size} show={sizeShow(b.size)} onChange={(v) => setB({ size: v })} />
+        {brushTool === 'relief' && (
+          <>
+            <div className="wm-modes" role="radiogroup" aria-label="Где работает кисть">
+              {LIMITS.map((x) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={sculptLimit.kind === x.id}
+                  className={sculptLimit.kind === x.id ? 'is-on' : ''}
+                  title={x.hint}
+                  onClick={() => setSculptLimit({ ...sculptLimit, kind: x.id })}
+                >
+                  {x.label}
+                </button>
+              ))}
+            </div>
+            {sculptLimit.kind !== 'all' && (
+              <Slider
+                label="Порог"
+                min={-1000}
+                max={5000}
+                step={50}
+                value={sculptLimit.height}
+                show={`${sculptLimit.height} м`}
+                onChange={(v) => setSculptLimit({ ...sculptLimit, height: v })}
+              />
+            )}
+          </>
+        )}
         <Slider
           label="Нажим"
           min={0.05}
