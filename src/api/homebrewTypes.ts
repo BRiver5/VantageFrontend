@@ -350,6 +350,8 @@ export interface HomebrewWorldMap {
   routes?: HomebrewMapRoute[]
   /** убранные мосты: пересечение дороги и реки рядом с точкой рисуется бродом */
   fords?: [number, number][]
+  /** картинка рельефа без названий и линий (для тумана в комнате) */
+  terrain?: string | null
   realms?: HomebrewMapRealm[]
 }
 

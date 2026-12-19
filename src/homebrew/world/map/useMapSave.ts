@@ -67,13 +67,15 @@ export function useMapSave({
   heightsNow: () => Promise<Float32Array>
 }) {
   const exportImage = useCallback(
-    async (type: 'image/webp' | 'image/png' = 'image/webp'): Promise<Blob> => {
+    /** bare — только рельеф, без названий и линий: его видят игроки под туманом в комнате */
+    async (type: 'image/webp' | 'image/png' = 'image/webp', bare = false): Promise<Blob> => {
       const gl = terrain.current!
       const l = live.current
       gl.render(l.style, l.seed, l.roughness)
       const [c, ctx] = canvas2d(W, H)
       ctx.drawImage(glCanvas.current!, 0, 0)
       ctx.drawImage(glyphCanvas.current!, 0, 0)
+      if (bare) return canvasBlob(c, type, 0.85, 'Не удалось собрать картинку')
       drawVectors(ctx, l.vec, { style: l.style })
       if (relief.kmPerPx) drawScaleBar(ctx, relief.kmPerPx, W, H, l.style)
       return canvasBlob(c, type, 0.9, 'Не удалось собрать картинку')
@@ -91,11 +93,12 @@ export function useMapSave({
       const l = live.current
       // высоты такими, как их видит редактор: основа рельефа плюс правки кистей
       const z = await heightsNow()
-      const [a, b, img, hm] = await Promise.all([m.toBlob(0), m.toBlob(1), exportImage(), heightsBlob(z, m.w, m.h)])
-      const [ua, ub, ui, uh] = await Promise.all([
+      const [a, b, img, bare, hm] = await Promise.all([m.toBlob(0), m.toBlob(1), exportImage(), exportImage('image/webp', true), heightsBlob(z, m.w, m.h)])
+      const [ua, ub, ui, ut, uh] = await Promise.all([
         uploadMedia(new File([a], 'world-mask-a.png', { type: 'image/png' })),
         uploadMedia(new File([b], 'world-mask-b.png', { type: 'image/png' })),
         uploadMedia(new File([img], 'world-map.webp', { type: 'image/webp' })),
+        uploadMedia(new File([bare], 'world-terrain.webp', { type: 'image/webp' })),
         uploadMedia(new File([hm], 'world-height.png', { type: 'image/png' })),
       ])
       // берём свежие данные мира: статьи могли поменяться в соседней вкладке
@@ -108,6 +111,7 @@ export function useMapSave({
         height: H,
         layers: [ua.url, ub.url],
         image: ui.url,
+        terrain: ut.url,
         style: l.style,
         seed: l.seed,
         roughness: l.roughness,
