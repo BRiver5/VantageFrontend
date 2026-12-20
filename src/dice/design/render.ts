@@ -192,7 +192,7 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
   }
   const grain = design.finish === 'glitter' || design.finish === 'frost' ? design.finish : null
   let normal = height && soft ? normalMap(soft, size) : null
-  if (grain) normal = grainNormals(normal, size, grain, S, g)
+  if (grain) normal = grainNormals(normal, size, grain, S, g, metalMask)
   return { color, normal, metal, glow }
 }
 
@@ -200,8 +200,9 @@ export async function renderAtlas(design: DiceDesign, models: Models, only?: Die
  * Зерно на поверхности поверх карты нормалей (или плоской): блёстки — редкие крупинки
  * с сильным случайным наклоном (вспыхивают узким бликом, каждая под своим углом), в цвете
  * они чуть светлее; матовое стекло — мелкая частая рябь, рассеивает блик и отражение.
+ * metal — маска металлических слоёв: на металле блёсток нет (он не смола).
  */
-function grainNormals(base: HTMLCanvasElement | null, size: number, kind: 'glitter' | 'frost', S: number, color: Ctx): HTMLCanvasElement {
+function grainNormals(base: HTMLCanvasElement | null, size: number, kind: 'glitter' | 'frost', S: number, color: Ctx, metal: HTMLCanvasElement | null = null): HTMLCanvasElement {
   const [out, o] = canvas2d(size, size, { willReadFrequently: true })
   if (base) o.drawImage(base, 0, 0)
   else {
@@ -236,11 +237,14 @@ function grainNormals(base: HTMLCanvasElement | null, size: number, kind: 'glitt
     const count = Math.round((size * size) / (px * px) / 7)
     const col = color.getImageData(0, 0, size, size)
     const c = col.data
+    const mask = metal?.getContext('2d')?.getImageData(0, 0, size, size).data ?? null
     for (let n = 0; n < count; n++) {
       const x0 = Math.floor(rand() * (size - px))
       const y0 = Math.floor(rand() * (size - px))
       const a = rand() * Math.PI * 2
       const t = 0.25 + rand() * 0.55
+      // случайные числа взяты и для пропущенных: раскладка блёсток не зависит от металла
+      if (mask && mask[(y0 * size + x0) * 4 + 3] > 128) continue
       const nx = Math.cos(a) * t
       const ny = Math.sin(a) * t
       // каждая десятая крупинка заметна и без блика: чуть светлее корпуса

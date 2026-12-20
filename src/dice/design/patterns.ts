@@ -17,6 +17,7 @@ import { STYLES } from './patterns/styles'
 import { PEOPLES } from './patterns/peoples'
 import { CLASSES } from './patterns/classes'
 import { ARCANE } from './patterns/arcane'
+import { GROVE } from './patterns/grove'
 
 export const PATTERN_INFO: Record<PatternId, { title: string; group: string }> = {
   'deco-sunburst': { title: 'Солнечные лучи', group: 'Ар-деко' },
@@ -85,6 +86,11 @@ export const PATTERN_INFO: Record<PatternId, { title: string; group: string }> =
   'soul-flames': { title: 'Венец огоньков', group: 'Классы' },
   'ruby-orb': { title: 'Звёздная сфера', group: 'Стихии' },
   'ruby-moon': { title: 'Лунный серп', group: 'Стихии' },
+  'bark-frame': { title: 'Кора по краю', group: 'Стихии' },
+  'bark-pool': { title: 'Лужица под эмаль', group: 'Стихии' },
+  'bark-grain': { title: 'Волокна коры', group: 'Стихии' },
+  'bark-knots': { title: 'Срезы бревна', group: 'Стихии' },
+  'bark-rings': { title: 'Годичные кольца', group: 'Стихии' },
 }
 
 /**
@@ -92,10 +98,12 @@ export const PATTERN_INFO: Record<PatternId, { title: string; group: string }> =
  * такой набор нельзя просто повторить. Слой с таким узором (в копии набора) остаётся как есть.
  * Узоры будущих особых наборов — сюда же.
  */
-export const SPECIAL_PATTERNS: ReadonlySet<PatternId> = new Set<PatternId>(['wrap-flames', 'wrap-feathers', 'phoenix-crest', 'dragon-eye', 'ruby-orb', 'ruby-moon'])
+export const SPECIAL_PATTERNS: ReadonlySet<PatternId> = new Set<PatternId>(['wrap-flames', 'wrap-feathers', 'phoenix-crest', 'dragon-eye', 'ruby-orb', 'ruby-moon',
+  'bark-frame', 'bark-pool', 'bark-grain', 'bark-knots', 'bark-rings',
+])
 
 
-const DRAW: PatternDraws = { ...STYLES, ...PEOPLES, ...CLASSES, ...ARCANE }
+const DRAW: PatternDraws = { ...STYLES, ...PEOPLES, ...CLASSES, ...ARCANE, ...GROVE }
 
 /** Нарисовать узор. poly — контур грани, frame — её положение в пространстве (для узоров через грани), ctx настроен (strokeStyle = fillStyle = краска) */
 export function drawPattern(g: Ctx, layer: PatternLayer, poly: P2[], frame?: WrapFrame) {
