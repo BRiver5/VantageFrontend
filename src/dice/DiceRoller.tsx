@@ -8,6 +8,10 @@
  * помеха. На телефоне эта полоска открывается язычком сбоку от кубика.
  *
  * Цвета и громкость настраиваются в профиле.
+ *
+ * Подготовка (сцена, свой набор, его атлас) идёт в фоне: в простое после загрузки страницы
+ * и при наведении на кнопку. Пока она идёт, кнопка под курсором заполняется снизу вверх;
+ * когда всё готово, бросок начинается сразу.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Eye, EyeOff, Ghost, ScrollText } from 'lucide-react'
@@ -52,6 +56,39 @@ const VIS_SHORT: Record<RoomRollVisibility, string> = { public: '', dm: 'скр�
 
 /** сколько бросков хранит журнал */
 const HISTORY_KEEP = 30
+/** фоновая подготовка костей — через столько после загрузки страницы, в простое */
+const WARM_DELAY_MS = 2500
+/** чужой бросок в комнате ждёт атлас набора не дольше этого (дольше — катится как есть) */
+const FORCED_PAINT_WAIT_MS = 2500
+/** доли шагов подготовки в индикаторе кнопки: сцена, набор, атлас, набор в сцене */
+const WARM_STEPS = { box: 0.4, theme: 0.2, paint: 0.25, load: 0.15 }
+
+interface Theme {
+  theme: string
+  themeColor: string
+}
+
+/** Тема своего набора (без сцены): дизайн с сервера и его модель; атлас начинает рисоваться */
+async function designTheme(designId: string): Promise<Theme | null> {
+  const { designRollTheme } = await import('./design/rollTheme')
+  const d = await designRollTheme(designId)
+  return d ? { theme: d.theme, themeColor: d.color } : null
+}
+
+/** Тема базового набора Vantage (без сцены) */
+async function baseTheme(): Promise<Theme | null> {
+  const [{ baseSet, BASE_SET_VERSION }, { prepareDesignTheme }] = await Promise.all([import('./design/baseSet'), import('./design/theme')])
+  const base = baseSet()
+  const theme = await prepareDesignTheme('vantage-base', base, BASE_SET_VERSION).catch(() => null)
+  return theme ? { theme, themeColor: base.edge } : null
+}
+
+/** Дождаться атласа темы; limit — не дольше стольких мс */
+async function themePainted(theme: string, limit?: number): Promise<void> {
+  const { designThemePainted } = await import('./design/theme')
+  const job = designThemePainted(theme).catch(() => undefined)
+  await (limit ? Promise.race([job, new Promise((r) => setTimeout(r, limit))]) : job)
+}
 
 /* ---------- всё вместе ---------- */
 
@@ -93,18 +130,18 @@ export default function DiceRoller() {
   const designRef = useRef<string>('')
   designRef.current = user?.preferences?.dice?.design_id || ''
 
-  /** тема броска: свой набор, если он есть и загрузился, иначе базовый набор Vantage */
-  const rollTheme = useCallback(async (box: DiceBoxType, designId: string | undefined) => {
-    if (designId) {
-      const { designRollTheme } = await import('./design/rollTheme')
-      const d = await designRollTheme(designId)
-      const ok = d && (await box.loadTheme(d.theme).then(() => true, () => false))
-      if (d && ok) return { theme: d.theme, themeColor: d.color }
+  /**
+   * Тема броска: свой набор, если он есть и загрузился, иначе базовый набор Vantage.
+   * Ждёт и атлас набора (paintWait — не дольше стольких мс): кубики не вылетают пустыми,
+   * а рисование не тормозит их полёт. После подготовки (warmUp) всё это уже готово.
+   */
+  const rollTheme = useCallback(async (box: DiceBoxType, designId: string | undefined, paintWait?: number): Promise<Theme> => {
+    const load = async (t: Theme | null) => (t && (await box.loadTheme(t.theme).then(() => true, () => false)) ? t : null)
+    const picked = (designId ? await load(await designTheme(designId)) : null) ?? (await load(await baseTheme()))
+    if (picked) {
+      await themePainted(picked.theme, paintWait)
+      return picked
     }
-    const [{ baseSet, BASE_SET_VERSION }, { prepareDesignTheme }] = await Promise.all([import('./design/baseSet'), import('./design/theme')])
-    const base = baseSet()
-    const theme = await prepareDesignTheme('vantage-base', base, BASE_SET_VERSION).catch(() => null)
-    if (theme && (await box.loadTheme(theme).then(() => true, () => false))) return { theme, themeColor: base.edge }
     // набор не собрался (нет WebGL-холста, сбой сети) — исходная тема библиотеки
     await box.loadTheme('vantage').catch(() => undefined)
     return { theme: 'vantage', themeColor: THEME_BODY }
@@ -156,9 +193,69 @@ export default function DiceRoller() {
     return initPromise.current
   }, [])
 
+  /* ---------- подготовка в фоне ---------- */
+
+  // прогресс подготовки 0…1; null — не идёт (готово или ещё не начиналась)
+  const [warm, setWarm] = useState<number | null>(null)
+  const warmJob = useRef<{ id: string; job: Promise<void> } | null>(null)
+
+  /** Подготовить кости к броску своим набором: сцена, набор, атлас. Повторный вызов — та же работа */
+  const warmUp = useCallback(() => {
+    const id = designRef.current
+    if (warmJob.current?.id === id) return warmJob.current.job
+    const mine = () => warmJob.current?.id === id
+    let done = 0
+    const step = <T,>(share: number, p: Promise<T>) =>
+      p.then((v) => {
+        done += share
+        if (mine()) setWarm(Math.min(1, done))
+        return v
+      })
+    setWarm(0)
+    const job = (async () => {
+      const boxJob = step(WARM_STEPS.box, ensureBox())
+      // набор и его атлас — без сцены, параллельно с ней
+      const theme = await step(WARM_STEPS.theme, (id ? designTheme(id) : Promise.resolve(null)).then((t) => t ?? baseTheme()))
+      const paint = step(WARM_STEPS.paint, theme ? themePainted(theme.theme) : Promise.resolve())
+      await boxJob
+      const box = boxRef.current
+      if (!box) throw new Error('Кости недоступны')
+      await step(WARM_STEPS.load, rollTheme(box, id || undefined))
+      await paint
+    })()
+    warmJob.current = { id, job }
+    job.then(
+      () => {
+        if (!mine()) return
+        setWarm(1)
+        // полная кнопка видна мгновение, потом обычный вид
+        setTimeout(() => mine() && setWarm(null), 350)
+      },
+      () => {
+        if (!mine()) return
+        warmJob.current = null
+        setWarm(null)
+      },
+    )
+    return job
+  }, [ensureBox, rollTheme])
+
+  // в простое после загрузки страницы и при смене своего набора (вход, выбор в профиле)
+  const designId = user?.preferences?.dice?.design_id || ''
   useEffect(() => {
-    if (menu) void ensureBox()
-  }, [menu, ensureBox])
+    const idle = (cb: () => void) =>
+      'requestIdleCallback' in window ? window.requestIdleCallback(cb, { timeout: 4000 }) : (setTimeout(cb, 0) as unknown as number)
+    let handle = 0
+    const t = setTimeout(() => (handle = idle(() => void warmUp().catch(() => undefined))), WARM_DELAY_MS)
+    return () => {
+      clearTimeout(t)
+      if (handle && 'cancelIdleCallback' in window) window.cancelIdleCallback(handle)
+    }
+  }, [designId, warmUp])
+
+  useEffect(() => {
+    if (menu) void warmUp().catch(() => undefined)
+  }, [menu, warmUp])
 
   // бросок из кода: лист героя, мастер создания
   useEffect(
@@ -245,7 +342,7 @@ export default function DiceRoller() {
           // сколько тел создаст библиотека: d100 — это две кости
           const { armForcedReplay } = await import('./forcedFaces')
           armForcedReplay(dice.reduce((n, d) => n + (d.sides === 100 ? 2 : 1), 0))
-          const results = await box.roll(notation, await rollTheme(box, designId))
+          const results = await box.roll(notation, await rollTheme(box, designId, FORCED_PAINT_WAIT_MS))
           return results.map((r) => r.value)
         } finally {
           diceClearTimer.current = setTimeout(() => {
@@ -297,9 +394,20 @@ export default function DiceRoller() {
     }
   }
 
+  // нажали бросок, пока кости готовятся: кнопка показывает заполнение и после закрытия меню
+  const [pending, setPending] = useState(false)
+  const waitWarm = async () => {
+    setPending(true)
+    try {
+      await warmUp().catch(() => ensureBox())
+    } finally {
+      setPending(false)
+    }
+  }
+
   const rollD20Mod = async (m: 'adv' | 'dis') => {
     if (getRoomRollHandler()) return void rollInRoom('1d20', m === 'adv' ? 'к20 с преимуществом' : 'к20 с помехой', m)
-    await ensureBox()
+    await waitWarm()
     const box = boxRef.current
     if (!box || phase === 'rolling') return
     initDiceAudio()
@@ -325,7 +433,7 @@ export default function DiceRoller() {
     const active = DIE_TYPES.filter((t) => (pool[t] ?? 0) > 0)
     if (active.length === 0) return
     if (getRoomRollHandler()) return void rollInRoom(active.map((t) => `${pool[t]}d${t}`).join('+'), 'Бросок', null)
-    await ensureBox()
+    await waitWarm()
     const box = boxRef.current
     if (!box || phase === 'rolling') return
     const totalDice = active.reduce((n, t) => n + (pool[t] ?? 0), 0)
@@ -392,7 +500,7 @@ export default function DiceRoller() {
 
       <div
         ref={dockRef}
-        className={`dice-dock dq${menu && !busy ? ' is-open' : ''}${menu && !ready ? ' is-loading' : ''}`}
+        className={`dice-dock dq${menu && !busy ? ' is-open' : ''}${menu && (!ready || warm !== null) ? ' is-loading' : ''}`}
         onPointerOver={touch ? undefined : (e) => !busy && !menu && !(e.target as Element).closest('.dq-journal') && openMenu()}
         onPointerLeave={
           touch
@@ -426,7 +534,7 @@ export default function DiceRoller() {
         </div>
 
         <div className={`dice-action-bar${visNow !== 'public' ? ' is-secret' : ''}`}>
-          <StashableFab open={menu && !busy} busy={busy} onToggle={() => (menu ? closeMenu() : openMenu())}>
+          <StashableFab open={menu && !busy} busy={busy} progress={warm !== null && (menu || pending) ? warm : null} onToggle={() => (menu ? closeMenu() : openMenu())}>
             <DieImage type={20} size={30} className="die-fab-icon" />
           </StashableFab>
           {hiddenModes.length > 0 && (

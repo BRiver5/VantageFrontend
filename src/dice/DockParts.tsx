@@ -22,8 +22,21 @@ function readStashed(): boolean {
 /**
  * Кнопка кубика. На телефоне её можно смахнуть за правый край — остаётся
  * маленькая стрелка, которая возвращает кнопку. Выбор переживает перезагрузку.
+ * progress (0…1) — кости ещё готовятся: кнопка заполняется снизу вверх; null — готовы.
  */
-export function StashableFab({ open, busy, onToggle, children }: { open: boolean; busy: boolean; onToggle: () => void; children: ReactNode }) {
+export function StashableFab({
+  open,
+  busy,
+  progress = null,
+  onToggle,
+  children,
+}: {
+  open: boolean
+  busy: boolean
+  progress?: number | null
+  onToggle: () => void
+  children: ReactNode
+}) {
   const { app } = useAppShell()
   const [stashed, setStashedState] = useState(readStashed)
   const [dragX, setDragX] = useState<number | null>(null)
@@ -48,8 +61,9 @@ export function StashableFab({ open, busy, onToggle, children }: { open: boolean
       type="button"
       className={`dice-fab is-visible${open ? ' is-open' : ''}${busy ? ' is-busy' : ''}${dragX !== null ? ' is-dragging' : ''}`}
       style={dragX ? { transform: `translateX(${dragX}px)`, opacity: Math.max(0.3, 1 - dragX / 90) } : undefined}
-      title="Кубики"
+      title={progress !== null ? `Кубики готовятся… ${Math.round(progress * 100)}%` : 'Кубики'}
       aria-label="Кубики"
+      aria-busy={progress !== null}
       aria-expanded={open}
       onPointerDown={(e) => {
         if (!app) return
@@ -84,6 +98,11 @@ export function StashableFab({ open, busy, onToggle, children }: { open: boolean
         onToggle()
       }}
     >
+      {progress !== null && (
+        <span className="dice-fab-fill" aria-hidden="true">
+          <i style={{ height: `${Math.round(progress * 100)}%` }} />
+        </span>
+      )}
       {children}
     </button>
   )
