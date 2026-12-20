@@ -20,6 +20,7 @@ const names = () => {
 const empty: SettleVec = { pins: [], lines: [], labels: [], realms: [] }
 
 const res: Settled = {
+  borders: [],
   places: [
     { x: 0.2, y: 0.2, kind: 'capital', realm: 0 },
     { x: 0.3, y: 0.25, kind: 'town', realm: 0 },

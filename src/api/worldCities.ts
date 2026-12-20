@@ -93,7 +93,10 @@ export const deleteCity = (settingId: string, cityId: string) =>
   request<void>(`${base(settingId)}/${encodeURIComponent(cityId)}`, { method: 'DELETE', auth: true })
 
 /** Рецепт плана для сервера: часть CityData (лишние поля сервер отбрасывает) */
-export type CityPlanRecipe = Pick<CityData, 'seed' | 'size' | 'walls' | 'citadel' | 'coast' | 'river' | 'river_width' | 'density' | 'greenery' | 'culture' | 'trades' | 'edits'>
+export type CityPlanRecipe = Pick<CityData, 'seed' | 'size' | 'walls' | 'citadel' | 'coast' | 'river' | 'river_width' | 'density' | 'greenery' | 'culture' | 'trades' | 'edits'> & {
+  /** куда течёт река по карте мира, градусы (0 — восток, 90 — юг); null — как выпадет */
+  river_dir?: number | null
+}
 
 /** План города генератора версии 3 (app/citygen на сервере); разбирает serverPlan.ts */
 export const getCityPlan = (recipe: CityPlanRecipe, signal?: AbortSignal) =>

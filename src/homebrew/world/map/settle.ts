@@ -40,6 +40,8 @@ export interface AutoLabel {
 export interface Settled {
   places: Place[]
   roads: [number, number][][]
+  /** границы королевств (и с ничьей землёй): линии в долях карты */
+  borders: [number, number][][]
   labels: AutoLabel[]
   /** тип народа королевства k (по месту столицы) */
   kinds: RealmKind[]
@@ -408,7 +410,7 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
   const cellAt = (x: number, y: number) => Math.min(gh - 1, Math.max(0, Math.floor(y * gh))) * gw + Math.min(gw - 1, Math.max(0, Math.floor(x * gw)))
   let L = 0
   for (let i = 0; i < n; i++) if (land(i) && inArea(i)) L++
-  const out: Settled = { places: [], roads: [], labels: [], heads: [], kinds: [] }
+  const out: Settled = { places: [], roads: [], borders: [], labels: [], heads: [], kinds: [] }
   if (!L) return out
   const density = Math.min(3, Math.max(0.2, opts.density ?? 1))
   const want = { capital: true, town: true, castle: true, ruin: true, ...opts.kinds }
@@ -502,7 +504,8 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
   let own: Int16Array | null = null
   if (caps.length) {
     // сперва земли без народов — по ним тип народа; потом земли заново, уже с его привычками
-    const reach = 2.4 * Math.sqrt(L / caps.length)
+    // чем меньше, тем скромнее королевства: между ними остаются ничьи земли
+    const reach = 1.8 * Math.sqrt(L / caps.length)
     const first = expand(
       kf,
       caps.map((c) => ({ i: c.i, kind: 'generic' as const })),
@@ -517,6 +520,7 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
   }
   for (const c of cells) if (c.kind !== 'capital') c.realm = own && own[c.i] >= 0 ? caps[own[c.i]].realm : -1
   out.heads = caps.map((c) => (c.old ? (c.e ?? -1) : -1))
+  if (opts.towns !== false && own) out.borders = borders(g, own, inArea)
   if (opts.roads !== false && cells.length > 1) out.roads = roads(g, cells, island, river)
   if (opts.towns !== false) {
     // смыслы названий — своим потоком случая: расстановка от них не зависит
@@ -537,6 +541,81 @@ export function settle(z: Float32Array, A: Uint8ClampedArray, B: Uint8ClampedArr
 }
 
 /** Дороги между городами (не к руинам): остовное дерево и короткие связи, A* по местности, слияние в тракты */
+/**
+ * Границы по землям королевств: рёбра клеток суши с разными хозяевами (ничья земля — тоже хозяин),
+ * сшитые в линии от развилки до развилки и сглаженные. По берегу границ нет.
+ */
+export function borders(g: Grid, own: Int16Array, inArea: (i: number) => boolean = () => true): [number, number][][] {
+  const { w, h } = g
+  const W1 = w + 1
+  const ok = (i: number) => g.z[i] > 0 && inArea(i)
+  const adj = new Map<number, number[]>()
+  const link = (a: number, b: number) => {
+    adj.set(a, [...(adj.get(a) ?? []), b])
+    adj.set(b, [...(adj.get(b) ?? []), a])
+  }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x
+      if (!ok(i)) continue
+      const a = own[i]
+      if (x + 1 < w && ok(i + 1) && own[i + 1] !== a && (a >= 0 || own[i + 1] >= 0)) link(y * W1 + x + 1, (y + 1) * W1 + x + 1)
+      if (y + 1 < h && ok(i + w) && own[i + w] !== a && (a >= 0 || own[i + w] >= 0)) link((y + 1) * W1 + x, (y + 1) * W1 + x + 1)
+    }
+  const used = new Set<string>()
+  const key = (a: number, b: number) => (a < b ? `${a}:${b}` : `${b}:${a}`)
+  const walk = (start: number, next: number): number[] => {
+    const path = [start]
+    let prev = start
+    let cur = next
+    used.add(key(start, next))
+    for (;;) {
+      path.push(cur)
+      const nb = adj.get(cur)!
+      if (nb.length !== 2 || cur === start) break
+      const nx = nb[0] === prev ? nb[1] : nb[0]
+      if (used.has(key(cur, nx))) break
+      used.add(key(cur, nx))
+      prev = cur
+      cur = nx
+    }
+    return path
+  }
+  const chains: number[][] = []
+  // сперва от развилок и концов, потом замкнутые кольца
+  for (const pass of [true, false])
+    for (const [c, nb] of adj) {
+      if (pass && nb.length === 2) continue
+      for (const n of nb) if (!used.has(key(c, n))) chains.push(walk(c, n))
+    }
+  const out: [number, number][][] = []
+  for (const ch of chains) {
+    if (ch.length < 7) continue
+    let pts = simplify(
+      ch.map((c): [number, number] => [c % W1, Math.floor(c / W1)]),
+      0.7,
+    )
+    pts = chaikin(chaikin(pts))
+    out.push(pts.map(([x, y]) => [Math.round((x / w) * 10000) / 10000, Math.round((y / h) * 10000) / 10000]))
+  }
+  return out
+}
+
+/** Сглаживание ломаной срезом углов; концы на месте (там граница сходится с другими) */
+function chaikin(p: [number, number][]): [number, number][] {
+  if (p.length < 3) return p
+  const closed = p[0][0] === p[p.length - 1][0] && p[0][1] === p[p.length - 1][1]
+  const out: [number, number][] = closed ? [] : [p[0]]
+  for (let i = 0; i + 1 < p.length; i++) {
+    const [ax, ay] = p[i]
+    const [bx, by] = p[i + 1]
+    out.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25], [ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75])
+  }
+  if (closed) out.push(out[0])
+  else out.push(p[p.length - 1])
+  return out
+}
+
 function roads(g: Grid, cells: { i: number; kind: PlaceKind }[], island: Int32Array, river: Uint8Array): [number, number][][] {
   const { w, h } = g
   const nodes = cells.filter((c) => c.kind !== 'ruin')

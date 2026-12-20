@@ -26,7 +26,7 @@ import { useAsync } from '../../../hooks/useAsync'
 import { newPartId } from '../../model'
 import { CULTURE_OPTIONS } from '../map/placeNames'
 import { WARD_CHOICES, WARD_LABEL, cityHit, generateCity, type CityPlan, type Pt } from './cityGen'
-import { SERVER_GEN, WARD_CHOICES_V3, asServerPlan, isServerGen, recipeOf, useServerPlan, type ServerWard } from './serverPlan'
+import { SERVER_GEN, WARD_CHOICES_V3, asServerPlan, isServerGen, recipeOf, useServerPlan, waterOf, type ServerWard } from './serverPlan'
 import { CityPainter } from './cityRender'
 import { loadCityTex, type CityTex } from './cityTex'
 import { getQuestBoard, type QuestBoard } from '../../../api/quests'
@@ -34,14 +34,14 @@ import { useGlobalEdition } from '../../../editions/useEdition'
 import { readJson } from '../../../lib/storage'
 import { clampInt } from '../../../lib/math'
 import { MaskSet } from '../map/masks'
-import { cityContext, cityProfile, sampleLand, TRADE_LABEL, TRADES, WEALTH_LABEL, type CityLand, type CityProfile } from './profile'
+import { cityContext, cityProfile, riverNear, sampleCoast, sampleLand, TRADE_LABEL, TRADES, WEALTH_LABEL, type CityLand, type CityProfile, type CoastSide } from './profile'
 import { populate, SET_OF } from './populate'
 import { buildArticle, inBatches, placeSet, templeName } from './article'
 import { PLACE_LOOK, drawCity, drawOverlay, lookOf, placeAt } from './cityDraw'
 
 const PLACE_KINDS = Object.keys(PLACE_LOOK) as CityPlaceKind[]
 const SIZE_LABEL = { village: 'Деревня', town: 'Городок', city: 'Город', capital: 'Столица' } as const
-const COAST_LABEL = { auto: 'Нет', none: 'Нет', n: 'Север', s: 'Юг', e: 'Восток', w: 'Запад' } as const
+const COAST_LABEL = { auto: 'По карте мира', none: 'Нет', n: 'Север', s: 'Юг', e: 'Восток', w: 'Запад' } as const
 /** пока сервер строит первый план — пустой план нужного размера */
 const EMPTY_PLAN = asServerPlan({})
 
@@ -101,35 +101,50 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
   }, [])
 
   // земля вокруг метки — из масок карты мира (для профиля: горы, лес, пустыня…); без масок — null
+  // и берег: в какую сторону от метки море (порт ищет его дальше)
   const [land, setLand] = useState<CityLand | null | 'loading'>('loading')
+  const [mapCoast, setMapCoast] = useState<CoastSide | null | 'loading'>('loading')
   useEffect(() => {
     const map = world.data.map
     const pin = map?.pins.find((p) => p.id === city.pin_id)
     if (!map || !pin || (map.layers?.length ?? 0) < 2) {
       setLand(null)
+      setMapCoast(null)
       return
     }
     let live = true
     const m = new MaskSet(map.width, map.height)
     m.load(map.layers)
-      .then(() => live && setLand(sampleLand(m.data[0], m.data[1], m.w, m.h, pin.x, pin.y)))
-      .catch(() => live && setLand(null))
+      .then(() => {
+        if (!live) return
+        setLand(sampleLand(m.data[0], m.data[1], m.w, m.h, pin.x, pin.y))
+        setMapCoast(sampleCoast(m.data[0], m.w, m.h, pin.x, pin.y) ?? (pin.icon === 'port' ? sampleCoast(m.data[0], m.w, m.h, pin.x, pin.y, 0.07) : null))
+      })
+      .catch(() => {
+        if (!live) return
+        setLand(null)
+        setMapCoast(null)
+      })
     return () => {
       live = false
     }
   }, [world.data.map, city.pin_id])
   const realm = world.data.map?.realms?.find((r) => r.id === world.data.map?.pins.find((p) => p.id === city.pin_id)?.realm) ?? null
+  // вода «по карте мира» (новый генератор): берег — с масок, река — если русло карты идёт мимо метки, и в ту же сторону.
+  // Старые города — как были («auto» там без воды: их правки привязаны к плану)
+  const server = isServerGen(data.gen)
+  const mapRiver = useMemo(() => riverNear(world.data.map, city.pin_id), [world.data.map, city.pin_id])
+  const wet = useMemo(() => (server ? waterOf(data, mapCoast === 'loading' ? null : mapCoast, mapRiver) : data), [server, data, mapCoast, mapRiver])
   // профиль не хранится: по карте и сиду; поправленное мастером — поверх
   const profile = useMemo<CityProfile>(
-    () =>
-      cityProfile(cityContext(world.data.map, city.pin_id, data, land === 'loading' ? null : land), data.seed, { trades: data.trades, wealth: data.wealth }),
-    [world.data.map, city.pin_id, data, land],
+    () => cityProfile(cityContext(world.data.map, city.pin_id, wet, land === 'loading' ? null : land), data.seed, { trades: data.trades, wealth: data.wealth }),
+    [world.data.map, city.pin_id, wet, land, data.seed, data.trades, data.wealth],
   )
 
-  // рецепт → план; «auto» у берега — без воды (берег задаёт карта мира при создании).
-  // Версия 3 — план с сервера, старые города — генератор на клиенте (их правки привязаны к его id)
-  const server = isServerGen(data.gen)
-  const serverRecipe = useMemo(() => (server ? recipeOf(data, profile.trades) : null), [server, data, profile.trades])
+  // рецепт → план. Версия 3 — план с сервера (берег по карте — когда маски прочитаны, без лишнего плана без моря),
+  // старые города — генератор на клиенте (их правки привязаны к его id)
+  const waiting = data.coast === 'auto' && mapCoast === 'loading'
+  const serverRecipe = useMemo(() => (server && !waiting ? recipeOf(wet, profile.trades, mapRiver) : null), [server, waiting, wet, profile.trades, mapRiver])
   const remote = useServerPlan(serverRecipe)
   const localPlan = useMemo(
     () =>
@@ -516,6 +531,7 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
               realmCulture={realm?.culture ?? null}
               profile={profile}
               landReady={land !== 'loading'}
+              mapWater={{ coast: mapCoast === 'loading' ? null : mapCoast, river: mapRiver != null }}
               work={work}
               note={note}
               onPopulate={() => void populateCity()}
@@ -540,6 +556,7 @@ function CityPanel({
   realmCulture,
   profile,
   landReady,
+  mapWater,
   work,
   note,
   onPopulate,
@@ -556,6 +573,7 @@ function CityPanel({
   realmCulture: string | null
   profile: CityProfile
   landReady: boolean
+  mapWater: { coast: CoastSide | null; river: boolean }
   work: string | null
   note: string | null
   onPopulate: () => void
@@ -604,21 +622,32 @@ function CityPanel({
       </label>
       <label className="wm-field">
         <span>Берег</span>
-        <select value={data.coast === 'auto' ? 'none' : data.coast} disabled={!editable} onChange={(e) => set({ coast: e.target.value as CityData['coast'] })}>
-          {(['none', 'n', 's', 'e', 'w'] as const).map((k) => (
+        <select value={!server && data.coast === 'auto' ? 'none' : data.coast} disabled={!editable} onChange={(e) => set({ coast: e.target.value as CityData['coast'] })}>
+          {(server ? (['auto', 'none', 'n', 's', 'e', 'w'] as const) : (['none', 'n', 's', 'e', 'w'] as const)).map((k) => (
             <option key={k} value={k}>
-              {COAST_LABEL[k]}
+              {k === 'auto' ? `${COAST_LABEL.auto}: ${mapWater.coast ? COAST_LABEL[mapWater.coast].toLowerCase() : 'нет'}` : COAST_LABEL[k]}
             </option>
           ))}
         </select>
       </label>
-      <label className="wm-field wc-check">
-        <input type="checkbox" checked={!!data.river} disabled={!editable} onChange={(e) => set({ river: e.target.checked })} />
-        <span>Река через город</span>
-      </label>
+      {server ? (
+        <label className="wm-field">
+          <span>Река через город</span>
+          <select value={tri(data.river)} disabled={!editable} onChange={(e) => set({ river: untri(e.target.value) })}>
+            <option value="">По карте мира: {mapWater.river ? 'есть' : 'нет'}</option>
+            <option value="1">Есть</option>
+            <option value="0">Нет</option>
+          </select>
+        </label>
+      ) : (
+        <label className="wm-field wc-check">
+          <input type="checkbox" checked={!!data.river} disabled={!editable} onChange={(e) => set({ river: e.target.checked })} />
+          <span>Река через город</span>
+        </label>
+      )}
       {server && (
         <>
-          {data.river && (
+          {(data.river ?? mapWater.river) && (
             <Slider label="Ширина реки" value={data.river_width ?? 1} min={0.4} max={3} step={0.1} show={(v) => `≈${Math.round(21 * v)} м`} disabled={!editable} onChange={(v) => set({ river_width: v })} />
           )}
           <Slider label="Плотность застройки" value={data.density ?? 1} min={0.3} max={1.6} step={0.1} show={(v) => v.toFixed(1)} disabled={!editable} onChange={(v) => set({ density: v, edits: [] })} />

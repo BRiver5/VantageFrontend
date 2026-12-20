@@ -176,6 +176,70 @@ export function sampleLand(A: Uint8ClampedArray, B: Uint8ClampedArray, w: number
   return { mountain: s.mountain / n, forest: s.forest / n, desert: s.desert / n, snow: s.snow / n, swamp: s.swamp / n, open: s.open / n }
 }
 
+export type CoastSide = 'n' | 's' | 'e' | 'w'
+
+/**
+ * Берег по маске суши вокруг метки (A < 128 — вода): в какую сторону воды больше, ближняя весит больше.
+ * null — воды рядом почти нет. Порт ищет море дальше.
+ */
+export function sampleCoast(A: Uint8ClampedArray, w: number, h: number, x: number, y: number, radius = 0.03): CoastSide | null {
+  const cx = x * w
+  const cy = y * h
+  const rr = Math.max(3, radius * w)
+  let n = 0
+  let wet = 0
+  let sx = 0
+  let sy = 0
+  for (let py = Math.max(0, Math.floor(cy - rr)); py <= Math.min(h - 1, Math.ceil(cy + rr)); py++)
+    for (let px = Math.max(0, Math.floor(cx - rr)); px <= Math.min(w - 1, Math.ceil(cx + rr)); px++) {
+      const dx = px - cx
+      const dy = py - cy
+      const d = Math.hypot(dx, dy)
+      if (d > rr) continue
+      n++
+      if (A[(py * w + px) * 4] >= 128 || d < 0.5) continue
+      wet++
+      const k = (1.3 - d / rr) / d
+      sx += dx * k
+      sy += dy * k
+    }
+  if (!n || wet / n < 0.05 || (!sx && !sy)) return null
+  return Math.abs(sx) > Math.abs(sy) ? (sx > 0 ? 'e' : 'w') : sy > 0 ? 's' : 'n'
+}
+
+/** Река карты мира у метки: направление русла в градусах (0 — восток, 90 — юг, как на карте); null — реки рядом нет */
+export function riverNear(map: HomebrewWorldMap | null | undefined, pinId: string | null): number | null {
+  const pin = map?.pins.find((p) => p.id === pinId)
+  if (!map || !pin) return null
+  const W = map.width || 1
+  const H = map.height || 1
+  const px = pin.x * W
+  const py = pin.y * H
+  const tol = Math.max(18, 0.012 * Math.max(W, H))
+  let best = tol
+  let dir: number | null = null
+  for (const l of map.lines ?? []) {
+    if (l.kind !== 'river') continue
+    const pts = l.points
+    for (let i = 1; i < pts.length; i++) {
+      const ax = pts[i - 1][0] * W
+      const ay = pts[i - 1][1] * H
+      const dx = pts[i][0] * W - ax
+      const dy = pts[i][1] * H - ay
+      const l2 = dx * dx + dy * dy
+      const t = l2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2)) : 0
+      const d = Math.hypot(px - ax - t * dx, py - ay - t * dy)
+      if (d >= best) continue
+      best = d
+      // хорда по соседним точкам: направление без зубцов ломаной
+      const a = pts[Math.max(0, i - 3)]
+      const b = pts[Math.min(pts.length - 1, i + 2)]
+      dir = Math.round((Math.atan2((b[1] - a[1]) * H, (b[0] - a[0]) * W) * 180) / Math.PI)
+    }
+  }
+  return dir
+}
+
 /** Контекст города по карте мира: метка, её королевство, дороги и соседи (маски — отдельно, их надо загрузить) */
 export function cityContext(
   map: HomebrewWorldMap | null | undefined,

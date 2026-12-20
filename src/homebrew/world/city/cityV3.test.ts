@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { inside, type Pt, type Ward } from './cityGen'
-import { localOf, cityProfile } from './profile'
+import { localOf, cityProfile, riverNear, sampleCoast } from './profile'
 import { populate } from './populate'
-import { asServerPlan, isServerGen, recipeOf } from './serverPlan'
+import { asServerPlan, isServerGen, recipeOf, waterOf } from './serverPlan'
+import type { HomebrewWorldMap } from '../../../api/homebrewTypes'
+import type { CityData } from '../../../api/worldCities'
 
 const sq = (x: number, y: number, s: number): Pt[] => [
   [x, y],
@@ -73,5 +75,46 @@ describe('город версии 3', () => {
     expect(places.find((p) => p.kind === 'temple')?.building).toBe('w4-0')
     // повторно — ничего нового
     expect(populate(plan, profile, 'town', 7, places, () => `q${n++}`)).toEqual([])
+  })
+})
+
+describe('вода по карте мира', () => {
+  /** маска 400×400: суша, кроме того, что wet(x, y) */
+  const mask = (wet: (x: number, y: number) => boolean) => {
+    const A = new Uint8ClampedArray(400 * 400 * 4)
+    for (let y = 0; y < 400; y++) for (let x = 0; x < 400; x++) A[(y * 400 + x) * 4] = wet(x, y) ? 0 : 255
+    return A
+  }
+
+  it('берег — в сторону моря', () => {
+    expect(sampleCoast(mask((x) => x > 208), 400, 400, 0.5, 0.5)).toBe('e')
+    expect(sampleCoast(mask((_, y) => y < 192), 400, 400, 0.5, 0.5)).toBe('n')
+    expect(sampleCoast(mask(() => false), 400, 400, 0.5, 0.5)).toBeNull()
+    // море далеко: только порт ищет дальше
+    const far = mask((x) => x > 220)
+    expect(sampleCoast(far, 400, 400, 0.5, 0.5)).toBeNull()
+    expect(sampleCoast(far, 400, 400, 0.5, 0.5, 0.07)).toBe('e')
+  })
+
+  it('река у метки — с направлением русла', () => {
+    const map = {
+      width: 1000,
+      height: 1000,
+      pins: [{ id: 'p', x: 0.5, y: 0.5 }],
+      lines: [{ id: 'r', kind: 'river', width: 3, points: [[0.5, 0.1], [0.505, 0.3], [0.5, 0.5], [0.495, 0.7], [0.5, 0.9]] }],
+    } as unknown as HomebrewWorldMap
+    const dir = riverNear(map, 'p')
+    expect(dir).not.toBeNull()
+    expect(Math.abs(dir! - 90)).toBeLessThan(10)
+    const away = { ...map, pins: [{ id: 'p', x: 0.8, y: 0.5 }] } as unknown as HomebrewWorldMap
+    expect(riverNear(away, 'p')).toBeNull()
+  })
+
+  it('заданное мастером — сильнее карты', () => {
+    const d = { coast: 'auto', river: null } as unknown as CityData
+    expect(waterOf(d, 's', 45)).toMatchObject({ coast: 's', river: true })
+    expect(waterOf({ ...d, coast: 'none', river: false }, 's', 45)).toMatchObject({ coast: 'none', river: false })
+    expect(recipeOf(waterOf(d, null, 45), [], 45)).toMatchObject({ coast: 'none', river: true, river_dir: 45 })
+    expect(recipeOf(waterOf(d, null, null), [], null)).toMatchObject({ river: false, river_dir: null })
   })
 })

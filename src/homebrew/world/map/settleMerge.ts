@@ -85,6 +85,12 @@ const lineInScope = (s: SettleScope) => (l: HomebrewMapLine) => {
   const b = l.points[l.points.length - 1]
   return s.roads && l.kind === 'road' && inA(s, a[0], a[1]) && inA(s, b[0], b[1])
 }
+/** границы заселения — вместе с городами: их земли и делят */
+const borderInScope = (s: SettleScope) => (l: HomebrewMapLine) => {
+  const a = l.points[0]
+  const b = l.points[l.points.length - 1]
+  return s.towns && l.kind === 'border' && inA(s, a[0], a[1]) && inA(s, b[0], b[1])
+}
 const labelInScope = (s: SettleScope) => (l: HomebrewMapLabel) => s.labels && inA(s, l.x, l.y)
 
 /** Метки, что останутся на карте: их передаём в settle как стоящие (новые сторонятся, дороги связывают) */
@@ -182,8 +188,18 @@ export function settleMerge(
     points,
     origin: { stage: S, key: roadKey(`road:${[cell(...points[0]), cell(...points[points.length - 1])].sort().join('>')}`), h: '' },
   }))
-  const lines = reconcile('line', S, v.lines, wantRoads, {
-    inScope: lineInScope(scope),
+  // границы королевств
+  const wantBorders = (res.borders ?? []).map((points): HomebrewMapLine => ({
+    id: '',
+    kind: 'border',
+    width: 1,
+    points,
+    origin: { stage: S, key: roadKey(`border:${[cell(...points[0]), cell(...points[points.length - 1])].sort().join('>')}`), h: '' },
+  }))
+  const roadIn = lineInScope(scope)
+  const borderIn = borderInScope(scope)
+  const lines = reconcile('line', S, v.lines, [...wantRoads, ...wantBorders], {
+    inScope: (l) => roadIn(l) || borderIn(l),
     merge: (old, want) => stamp('line', { ...want, id: old.id }, S, want.origin!.key),
   })
 
