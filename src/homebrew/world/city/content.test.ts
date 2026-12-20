@@ -104,7 +104,7 @@ describe('план по занятиям', () => {
 
 describe('населить город', () => {
   const plan = generateCity({ seed: 7, size: 'city', coast: 'none', gen: 2, trades: ['mining'] })
-  const profile = { trades: ['mining' as const, 'crafts' as const], wealth: 'modest' as const, theme: 'mountain' }
+  const profile = { trades: ['mining' as const, 'crafts' as const], wealth: 'modest' as const, theme: 'mountain', local: ['mining', 'crafts'], tropes: [] }
   let n = 0
   const id = () => `p${++n}`
 
@@ -151,7 +151,7 @@ describe('статья города', () => {
       fields: Object.entries(fields).map(([key, value]) => ({ key, label: key, value })),
     })
     const text = articleText(
-      { name: 'Кузня', size: 'town', seed: 1, profile: { trades: ['mining'], wealth: 'rich', theme: 'mountain' }, realm: 'Велья', people: 'highland', places },
+      { name: 'Кузня', size: 'town', seed: 1, profile: { trades: ['mining'], wealth: 'rich', theme: 'mountain', local: [], tropes: [] }, realm: 'Велья', people: 'highland', places },
       set({ size: 'Городок, около 2 000 жителей', ruler: 'Бургомистр — Ганс', feature: 'Дым из штолен', trouble: 'Обвал', rumor: 'В шахте поют' }),
       [set({ owner: 'Брам', feature: 'Пиво с рудой' }), set({ name: 'Кирка и фонарь', kind: 'Горняцкий припас', owner: 'Ода' })],
       ['', 'Кирка и фонарь'],

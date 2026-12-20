@@ -325,7 +325,8 @@ export interface QuestParams {
   edition: Edition
 }
 
-export const getQuestBoard = (p: QuestParams & { seed?: number }) => request<QuestBoard>('/quests/board', { method: 'POST', body: p })
+/** prefer — тропы, уместные месту доски (город у моря, руины рядом): выпадают чаще */
+export const getQuestBoard = (p: QuestParams & { seed?: number; prefer?: string[] }) => request<QuestBoard>('/quests/board', { method: 'POST', body: p })
 
 export const getQuest = (p: QuestParams & { seed: number; trope: string }) => request<Quest>('/quests/quest', { method: 'POST', body: p })
 

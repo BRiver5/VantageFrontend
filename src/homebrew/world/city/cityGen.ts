@@ -16,7 +16,7 @@ export const CITY_GEN_VERSION = 2
 export const CITY_SIZE = 1000
 
 export type WardKind =
-  'market' | 'temple' | 'castle' | 'merchant' | 'craft' | 'residential' | 'slum' | 'park' | 'harbour' | 'farm' | 'suburb' | 'wild' | 'water'
+  'market' | 'temple' | 'castle' | 'merchant' | 'craft' | 'residential' | 'slum' | 'park' | 'harbour' | 'fishing' | 'farm' | 'suburb' | 'wild' | 'water'
 
 export const WARD_LABEL: Record<WardKind, string> = {
   market: 'Рыночная площадь',
@@ -28,6 +28,7 @@ export const WARD_LABEL: Record<WardKind, string> = {
   slum: 'Трущобы',
   park: 'Сад',
   harbour: 'Порт',
+  fishing: 'Рыбацкая слобода',
   farm: 'Поля',
   suburb: 'Слобода',
   wild: 'Пустошь',

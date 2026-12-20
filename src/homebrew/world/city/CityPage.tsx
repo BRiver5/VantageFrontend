@@ -1,11 +1,12 @@
 /**
- * Карта города мира (/homebrew/:id/city/:cityId). План строит генератор (cityGen.ts) по рецепту города;
+ * Карта города мира (/homebrew/:id/city/:cityId). План строит генератор по рецепту города: у городов версии 3 —
+ * сервер (serverPlan.ts, рисуется текстурами боевых карт — cityRender.ts), у старых — клиент (cityGen.ts);
  * мастер меняет кварталы, сносит дома и ставит места — таверны, лавки, банды, жителей. Места собираются
  * генераторами наборов (/api/namegen/set) по своему зерну, поэтому в базе хранится только зерно и правки.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, BookOpen, Dices, Loader2, MapPin, RotateCcw, Save, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, BookOpen, Dices, ExternalLink, Loader2, MapPin, RotateCcw, Save, Trash2, Users } from 'lucide-react'
 
 import { useAuth } from '../../../auth/AuthContext'
 import { getHomebrew, updateHomebrew, type HomebrewOf, type HomebrewWikiPage } from '../../../api'
@@ -24,16 +25,25 @@ import {
 import { useAsync } from '../../../hooks/useAsync'
 import { newPartId } from '../../model'
 import { CULTURE_OPTIONS } from '../map/placeNames'
-import { CITY_GEN_VERSION, CITY_SIZE, WARD_CHOICES, WARD_LABEL, cityHit, generateCity, type Pt } from './cityGen'
+import { WARD_CHOICES, WARD_LABEL, cityHit, generateCity, type CityPlan, type Pt } from './cityGen'
+import { SERVER_GEN, WARD_CHOICES_V3, asServerPlan, isServerGen, recipeOf, useServerPlan, type ServerWard } from './serverPlan'
+import { CityPainter } from './cityRender'
+import { loadCityTex, type CityTex } from './cityTex'
+import { getQuestBoard, type QuestBoard } from '../../../api/quests'
+import { useGlobalEdition } from '../../../editions/useEdition'
+import { readJson } from '../../../lib/storage'
+import { clampInt } from '../../../lib/math'
 import { MaskSet } from '../map/masks'
 import { cityContext, cityProfile, sampleLand, TRADE_LABEL, TRADES, WEALTH_LABEL, type CityLand, type CityProfile } from './profile'
 import { populate, SET_OF } from './populate'
 import { buildArticle, inBatches, placeSet, templeName } from './article'
-import { PLACE_LOOK, drawCity, lookOf, placeAt } from './cityDraw'
+import { PLACE_LOOK, drawCity, drawOverlay, lookOf, placeAt } from './cityDraw'
 
 const PLACE_KINDS = Object.keys(PLACE_LOOK) as CityPlaceKind[]
 const SIZE_LABEL = { village: 'Деревня', town: 'Городок', city: 'Город', capital: 'Столица' } as const
 const COAST_LABEL = { auto: 'Нет', none: 'Нет', n: 'Север', s: 'Юг', e: 'Восток', w: 'Запад' } as const
+/** пока сервер строит первый план — пустой план нужного размера */
+const EMPTY_PLAN = asServerPlan({})
 
 export default function CityPage() {
   const { id = '', cityId = '' } = useParams()
@@ -116,10 +126,16 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
     [world.data.map, city.pin_id, data, land],
   )
 
-  // рецепт → план; «auto» у берега — без воды (берег задаёт карта мира при создании)
-  const plan = useMemo(
+  // рецепт → план; «auto» у берега — без воды (берег задаёт карта мира при создании).
+  // Версия 3 — план с сервера, старые города — генератор на клиенте (их правки привязаны к его id)
+  const server = isServerGen(data.gen)
+  const serverRecipe = useMemo(() => (server ? recipeOf(data, profile.trades) : null), [server, data, profile.trades])
+  const remote = useServerPlan(serverRecipe)
+  const localPlan = useMemo(
     () =>
-      generateCity(
+      server
+        ? null
+        : generateCity(
         {
           seed: data.seed,
           size: data.size,
@@ -133,22 +149,49 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
         },
         data.edits,
       ),
-    [data.seed, data.size, data.walls, data.citadel, data.coast, data.river, data.culture, data.gen, profile.trades, data.edits],
+    [server, data.seed, data.size, data.walls, data.citadel, data.coast, data.river, data.culture, data.gen, profile.trades, data.edits],
   )
+  const plan: CityPlan = (server ? remote.plan : localPlan) ?? EMPTY_PLAN
   const look = useMemo(() => lookOf(data.culture), [data.culture])
+
+  // текстуры боевых карт (паки видны вошедшим) и готовые картинки плана: рисуются раз, вид только масштабирует
+  const [tex, setTex] = useState<CityTex | null>(null)
+  const landKnown = land === 'loading' ? null : land
+  useEffect(() => {
+    if (!server) return
+    let live = true
+    loadCityTex(data.culture, landKnown)
+      .then((t) => live && setTex(t))
+      .catch(() => live && setTex(null))
+    return () => {
+      live = false
+    }
+  }, [server, data.culture, landKnown])
+  const painter = useRef<CityPainter | null>(null)
+  useEffect(() => {
+    if (!server || !remote.plan) return
+    const p = new CityPainter(remote.plan, tex, data.culture ?? null, () => setTick((t) => t + 1))
+    painter.current = p
+    setTick((t) => t + 1)
+    return () => {
+      p.dispose()
+      if (painter.current === p) painter.current = null
+    }
+  }, [server, remote.plan, tex, data.culture])
 
   // ---------- вид: сдвиг и масштаб ----------
   const stage = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const view = useRef({ x: 0, y: 0, z: 1 })
   const [tick, setTick] = useState(0)
+  const planSize = plan.size
   const fit = useCallback(() => {
     const el = stage.current
     if (!el) return
-    const z = Math.min(el.clientWidth, el.clientHeight) / CITY_SIZE
-    view.current = { z, x: (el.clientWidth - CITY_SIZE * z) / 2, y: (el.clientHeight - CITY_SIZE * z) / 2 }
+    const z = Math.min(el.clientWidth, el.clientHeight) / planSize
+    view.current = { z, x: (el.clientWidth - planSize * z) / 2, y: (el.clientHeight - planSize * z) / 2 }
     setTick((t) => t + 1)
-  }, [])
+  }, [planSize])
   useEffect(() => {
     fit()
     const ro = new ResizeObserver(fit)
@@ -169,8 +212,12 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
     ctx.fillRect(0, 0, c.width, c.height)
     const v = view.current
     ctx.setTransform(v.z * dpr, 0, 0, v.z * dpr, v.x * dpr, v.y * dpr)
-    drawCity(ctx, plan, { look, ward: sel.ward, building: sel.building, place: sel.place, ghosts: editable, places: data.places, zoom: v.z })
-  }, [plan, look, sel, data.places, tick, editable])
+    const o = { look, ward: sel.ward, building: sel.building, place: sel.place, ghosts: editable, places: data.places, zoom: v.z }
+    if (server) {
+      painter.current?.draw(ctx)
+      drawOverlay(ctx, plan, o)
+    } else drawCity(ctx, plan, o)
+  }, [server, plan, look, sel, data.places, tick, editable])
 
   const toPlan = (e: { clientX: number; clientY: number }): Pt => {
     const r = stage.current!.getBoundingClientRect()
@@ -240,7 +287,16 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
 
   const addPlace = (kind: CityPlaceKind) => {
     if (!building) return
-    const pl: CityPlace = { id: newPartId(), building: building.id, kind, name: '', seed: Math.floor(Math.random() * 2 ** 31), theme: profile.theme ?? 'none' }
+    const local = profile.local[0]
+    const pl: CityPlace = {
+      id: newPartId(),
+      building: building.id,
+      kind,
+      name: kind === 'board' ? 'Доска объявлений' : '',
+      seed: Math.floor(Math.random() * 2 ** 31),
+      theme: profile.theme ?? 'none',
+      ...(local && (kind === 'npc' || kind === 'hook') ? { options: { local } } : {}),
+    }
     change((d) => ({ ...d, places: [...d.places, pl] }))
     setSel({ ...NONE, place: pl.id })
   }
@@ -283,12 +339,12 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
     change((d) => ({
       ...d,
       seed: Math.floor(Math.random() * 2 ** 31),
-      // новый план — уже новым генератором (занятия меняют кварталы)
-      gen: CITY_GEN_VERSION,
+      // новый план — уже серверным генератором; места остаются точками на прежнем месте карты
+      gen: SERVER_GEN,
       edits: [],
       places: d.places.map((p) => {
         const at = placeAt(plan, p)
-        return at ? { ...p, building: null, x: at[0] / CITY_SIZE, y: at[1] / CITY_SIZE } : p
+        return at ? { ...p, building: null, x: at[0] / plan.size, y: at[1] / plan.size } : p
       }),
     }))
     setSel(NONE)
@@ -306,7 +362,8 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
     setWork(`Населяю город: ${add.length} мест…`)
     // названия — сразу, чтобы список мест читался; остальное соберётся по сиду при открытии места
     const names = await inBatches(add, 4, async (p) => {
-      if (p.kind === 'temple') return templeName(p)
+      if (p.name) return p.name
+      if (p.kind === 'temple' || p.kind === 'library') return templeName(p)
       const set = await placeSet(p)
       const v = set?.fields.find((f) => f.key === set.title_field)?.value
       return typeof v === 'string' ? v : ''
@@ -375,6 +432,7 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
               key={place.id}
               place={place}
               editable={editable}
+              profile={profile}
               patch={(p) => patchPlace(place.id, p)}
               remove={() => {
                 change((d) => ({ ...d, places: d.places.filter((x) => x.id !== place.id) }))
@@ -425,13 +483,14 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
                   <label className="wm-field">
                     <span>Вид</span>
                     <select value={ward.kind} onChange={(e) => setEdit(ward.id, 'ward', e.target.value)}>
-                      {WARD_CHOICES.map((k) => (
+                      {(server ? WARD_CHOICES_V3 : WARD_CHOICES).map((k) => (
                         <option key={k} value={k}>
                           {WARD_LABEL[k]}
                         </option>
                       ))}
                     </select>
                   </label>
+                  {server && <WardSliders ward={ward as ServerWard} editOf={editOf} setEdit={setEdit} />}
                   {data.edits.some((e) => e.target === ward.id || e.target.startsWith(`${ward.id}-`)) && (
                     <button
                       type="button"
@@ -451,6 +510,8 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
               houses={houses}
               change={change}
               newPlan={newPlan}
+              server={server}
+              planState={server ? (remote.busy ? 'Строю план…' : remote.error ? `План не построился: ${remote.error}` : null) : null}
               pick={(pid) => setSel({ ...NONE, place: pid })}
               realmCulture={realm?.culture ?? null}
               profile={profile}
@@ -473,6 +534,8 @@ function CityPanel({
   houses,
   change,
   newPlan,
+  server,
+  planState,
   pick,
   realmCulture,
   profile,
@@ -487,6 +550,8 @@ function CityPanel({
   houses: number
   change: (fn: (d: CityData) => CityData) => void
   newPlan: () => void
+  server: boolean
+  planState: string | null
   pick: (id: string) => void
   realmCulture: string | null
   profile: CityProfile
@@ -551,6 +616,15 @@ function CityPanel({
         <input type="checkbox" checked={!!data.river} disabled={!editable} onChange={(e) => set({ river: e.target.checked })} />
         <span>Река через город</span>
       </label>
+      {server && (
+        <>
+          {data.river && (
+            <Slider label="Ширина реки" value={data.river_width ?? 1} min={0.4} max={3} step={0.1} show={(v) => `≈${Math.round(21 * v)} м`} disabled={!editable} onChange={(v) => set({ river_width: v })} />
+          )}
+          <Slider label="Плотность застройки" value={data.density ?? 1} min={0.3} max={1.6} step={0.1} show={(v) => v.toFixed(1)} disabled={!editable} onChange={(v) => set({ density: v, edits: [] })} />
+          <Slider label="Леса и сады" value={data.greenery ?? 1} min={0} max={2} step={0.1} show={(v) => v.toFixed(1)} disabled={!editable} onChange={(v) => set({ greenery: v })} />
+        </>
+      )}
       <label className="wm-field">
         <span>Облик</span>
         <select value={data.culture ?? ''} disabled={!editable} onChange={(e) => set({ culture: e.target.value || realmCulture })}>
@@ -562,9 +636,19 @@ function CityPanel({
         </select>
       </label>
       {editable && (
-        <button type="button" className="wm-btn" onClick={newPlan} title="Новое зерно: другие кварталы и улицы. Правки домов сбросятся">
-          <Dices aria-hidden="true" /> Другой план
+        <button
+          type="button"
+          className="wm-btn"
+          onClick={newPlan}
+          title={server ? 'Новое зерно: другие кварталы и улицы. Правки домов сбросятся' : 'Новый план новым генератором: река, порт, причалы, текстуры. Правки домов сбросятся'}
+        >
+          <Dices aria-hidden="true" /> {server ? 'Другой план' : 'Перестроить новым генератором'}
         </button>
+      )}
+      {planState && (
+        <span className="wm-hint">
+          {planState.startsWith('Строю') && <Loader2 className="spin" aria-hidden="true" />} {planState}
+        </span>
       )}
       <span className="wm-hint">Домов: {houses}. Щёлкните квартал или дом, чтобы изменить его; на доме можно открыть таверну, лавку, поселить жителя.</span>
       <h3>Чем живёт</h3>
@@ -647,7 +731,19 @@ function CityPanel({
 }
 
 /** Место: набор генератора по зерну места — пересобирается одинаково при каждом открытии */
-function PlacePanel({ place, editable, patch, remove }: { place: CityPlace; editable: boolean; patch: (p: Partial<CityPlace>) => void; remove: () => void }) {
+function PlacePanel({
+  place,
+  editable,
+  profile,
+  patch,
+  remove,
+}: {
+  place: CityPlace
+  editable: boolean
+  profile: CityProfile
+  patch: (p: Partial<CityPlace>) => void
+  remove: () => void
+}) {
   const kind = SET_OF[place.kind]
   const [set, setSet] = useState<GeneratedSet | null>(null)
   const [busy, setBusy] = useState(false)
@@ -657,7 +753,7 @@ function PlacePanel({ place, editable, patch, remove }: { place: CityPlace; edit
     if (!kind || place.seed == null) return
     let live = true
     setBusy(true)
-    generateSet(kind, { seed: place.seed, fixed: place.fixed ?? {}, ...(place.theme ? { theme: place.theme } : {}) })
+    generateSet(kind, { seed: place.seed, fixed: place.fixed ?? {}, ...(place.options ? { options: place.options } : {}), ...(place.theme ? { theme: place.theme } : {}) })
       .then((s) => {
         if (!live) return
         setSet(s)
@@ -671,7 +767,7 @@ function PlacePanel({ place, editable, patch, remove }: { place: CityPlace; edit
     }
     // patch меняется каждый рендер — набор зависит только от зерна и закреплённого
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, place.seed, place.theme, JSON.stringify(place.fixed ?? {})])
+  }, [kind, place.seed, place.theme, JSON.stringify(place.fixed ?? {}), JSON.stringify(place.options ?? {})])
   const reroll = async (field: string) => {
     if (!set) return
     const next = await rerollSet(set, field)
@@ -696,6 +792,12 @@ function PlacePanel({ place, editable, patch, remove }: { place: CityPlace; edit
           title="Собрать заново: другое имя, хозяева, товары"
         >
           <Dices aria-hidden="true" /> Другой вариант
+        </button>
+      )}
+      {place.kind === 'board' && <BoardQuests place={place} profile={profile} editable={editable} patch={patch} />}
+      {place.kind === 'board' && editable && (
+        <button type="button" className="wm-btn" onClick={() => patch({ seed: Math.floor(Math.random() * 2 ** 31) })} title="Другие объявления">
+          <Dices aria-hidden="true" /> Сменить объявления
         </button>
       )}
       {busy && <Loader2 className="spin" aria-hidden="true" />}
@@ -726,5 +828,156 @@ function PlacePanel({ place, editable, patch, remove }: { place: CityPlace; edit
         </button>
       )}
     </>
+  )
+}
+
+function Slider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  show,
+  disabled,
+  onChange,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  step: number
+  show: (v: number) => string
+  disabled?: boolean
+  onChange: (v: number) => void
+}) {
+  // пока тянут — только подпись; план перестраивается, когда отпустили
+  const [v, setV] = useState(value)
+  const [held, setHeld] = useState(false)
+  const shown = held ? v : value
+  return (
+    <label className="wm-field">
+      <span>
+        {label}: <b>{show(shown)}</b>
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={shown}
+        disabled={disabled}
+        onPointerDown={() => (setV(value), setHeld(true))}
+        onChange={(e) => {
+          setV(Number(e.target.value))
+          if (!held) onChange(Number(e.target.value))
+        }}
+        onPointerUp={(e) => {
+          setHeld(false)
+          onChange(Number((e.target as HTMLInputElement).value))
+        }}
+      />
+    </label>
+  )
+}
+
+/** Плотность и деревья квартала (генератор версии 3): своё значение — правка, «авто» — как решит генератор */
+function WardSliders({
+  ward,
+  editOf,
+  setEdit,
+}: {
+  ward: ServerWard
+  editOf: (target: string, op: CityEdit['op']) => string | undefined
+  setEdit: (target: string, op: CityEdit['op'], value: string | null) => void
+}) {
+  const ownDensity = editOf(ward.id, 'density')
+  const ownTrees = editOf(ward.id, 'trees')
+  return (
+    <>
+      {ward.density !== undefined && (
+        <>
+          <Slider label="Плотность застройки" value={ward.density} min={0.05} max={1.6} step={0.05} show={(v) => v.toFixed(2)} onChange={(v) => setEdit(ward.id, 'density', String(v))} />
+          {ownDensity && (
+            <button type="button" className="wm-btn" onClick={() => setEdit(ward.id, 'density', null)}>
+              <RotateCcw aria-hidden="true" /> Плотность — авто
+            </button>
+          )}
+        </>
+      )}
+      <Slider label="Деревья" value={ward.trees ?? 0} min={0} max={1} step={0.02} show={(v) => v.toFixed(2)} onChange={(v) => setEdit(ward.id, 'trees', String(v))} />
+      {ownTrees && (
+        <button type="button" className="wm-btn" onClick={() => setEdit(ward.id, 'trees', null)}>
+          <RotateCcw aria-hidden="true" /> Деревья — авто
+        </button>
+      )}
+    </>
+  )
+}
+
+/**
+ * Доска объявлений: задания из генератора квестов (/api/quests) — тема города (пустыня, побережье…) и тропы,
+ * уместные месту (рыбаки — контрабанда, руины рядом — экспедиция). Объявление ведёт на полный квест.
+ */
+function BoardQuests({ place, profile, editable, patch }: { place: CityPlace; profile: CityProfile; editable: boolean; patch: (p: Partial<CityPlace>) => void }) {
+  const [globalEdition] = useGlobalEdition()
+  const party = readJson('vantage.quests.party') as { level?: number; size?: number } | null
+  const level = clampInt(Number(place.fixed?.level ?? party?.level ?? 3), 1, 20)
+  const size = clampInt(Number(place.fixed?.size ?? party?.size ?? 4), 1, 8)
+  const theme = place.theme && place.theme !== 'none' ? place.theme : (profile.theme ?? 'none')
+  const seed = place.seed ?? 1
+  const prefer = profile.tropes
+  const [board, setBoard] = useState<QuestBoard | null>(null)
+  const [state, setState] = useState<'busy' | 'ok' | 'error'>('busy')
+  const preferKey = prefer.join()
+  useEffect(() => {
+    let live = true
+    setState('busy')
+    getQuestBoard({ level, size, theme, edition: globalEdition, seed, prefer: preferKey ? preferKey.split(',') : [] }).then(
+      (b) => live && (setBoard(b), setState('ok')),
+      () => live && setState('error'),
+    )
+    return () => {
+      live = false
+    }
+  }, [level, size, theme, globalEdition, seed, preferKey])
+  const link = (id: string) =>
+    `/tools/quests/${id}?${new URLSearchParams({ l: String(level), n: String(size), t: board?.theme ?? 'none', ed: board?.edition ?? globalEdition })}`
+  const setNum = (key: 'level' | 'size', v: number) => patch({ fixed: { ...(place.fixed ?? {}), [key]: String(v) } })
+  return (
+    <div className="wc-board">
+      <div className="wc-board-party">
+        <label className="wm-field">
+          <span>Уровень партии</span>
+          <input type="number" min={1} max={20} value={level} disabled={!editable} onChange={(e) => setNum('level', clampInt(Number(e.target.value), 1, 20))} />
+        </label>
+        <label className="wm-field">
+          <span>Героев</span>
+          <input type="number" min={1} max={8} value={size} disabled={!editable} onChange={(e) => setNum('size', clampInt(Number(e.target.value), 1, 8))} />
+        </label>
+      </div>
+      {state === 'busy' && <Loader2 className="spin" aria-hidden="true" />}
+      {state === 'error' && <span className="wm-hint">Объявления не загрузились</span>}
+      {board && (
+        <>
+          {board.theme_label && <span className="wm-hint">Край: {board.theme_label}</span>}
+          <ul className="wc-notices">
+            {board.notices.map((n) => (
+              <li key={n.id}>
+                <b>{n.title}</b>
+                <span>{n.goal}</span>
+                <span className="wm-hint">
+                  {n.client ? `${n.client.name}, ${n.client.title} · ` : ''}
+                  {n.reward.text}
+                  {n.deadline ? ` · ${n.deadline}` : ''}
+                </span>
+                <Link to={link(n.id)} target="_blank" rel="noopener">
+                  <ExternalLink aria-hidden="true" /> Полный квест
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
   )
 }

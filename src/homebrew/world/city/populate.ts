@@ -1,25 +1,29 @@
 /**
- * «Населить город»: таверны, лавки, храмы, гильдии, банды, жители и завязки — по размеру, достатку
+ * «Населить город»: таверны, лавки, храмы, библиотеки, гильдии, банды, жители, завязки и доска объявлений —
+ * по размеру, достатку
  * и занятиям города, каждое в подходящем квартале (лавки — у рынка, банды — в трущобах и порту,
  * храм — в храмовом здании). Места хранятся списком (CityData.places): дом, вид, сид, тема и
  * закреплённое (у лавки шахтёров — «Горняцкий припас»); остальное набор генератора соберёт по сиду.
  * Уже стоящие места засчитываются: повторное нажатие добавляет только недостающее.
+ *
+ * Жители и завязки получают «местное» (options.local): у рыбаков — рыбацкие занятия и задания, у руин —
+ * поход в руины. Доска объявлений — точка на площади, её задания собирает генератор квестов (/api/quests).
  */
 import type { CityPlace, CityPlaceKind, CitySize, CityTrade, CityWealth } from '../../../api/worldCities'
 import { subSeed } from '../gen/seed'
-import { rng, type Building, type CityPlan, type WardKind } from './cityGen'
+import { centroid, inside, rng, type Building, type CityPlan, type Ward, type WardKind } from './cityGen'
 import type { CityProfile } from './profile'
 
 type Target = Partial<Record<CityPlaceKind, number>>
 
 const BASE: Record<CitySize, Target> = {
-  village: { tavern: 1, shop: 1, temple: 1, npc: 1, hook: 1 },
-  town: { tavern: 2, shop: 3, temple: 1, guild: 1, gang: 1, npc: 2, hook: 1 },
-  city: { tavern: 3, shop: 6, temple: 2, guild: 2, gang: 2, npc: 4, hook: 2 },
-  capital: { tavern: 5, shop: 9, temple: 3, guild: 3, gang: 3, npc: 6, hook: 3 },
+  village: { board: 1, tavern: 1, shop: 1, temple: 1, npc: 2, hook: 1 },
+  town: { board: 1, tavern: 2, shop: 3, temple: 1, guild: 1, gang: 1, npc: 3, hook: 2 },
+  city: { board: 1, tavern: 3, shop: 6, temple: 2, library: 1, guild: 2, gang: 2, npc: 4, hook: 2 },
+  capital: { board: 2, tavern: 5, shop: 9, temple: 3, library: 2, guild: 3, gang: 3, npc: 6, hook: 3 },
 }
 
-/** Набор генератора для вида места (храм — только название) */
+/** Набор генератора для вида места (храм и библиотека — только название, доска — квесты) */
 export const SET_OF: Partial<Record<CityPlaceKind, string>> = { tavern: 'tavern', shop: 'shop', gang: 'gang', guild: 'gang', npc: 'npc', hook: 'hook' }
 
 /** Лавки и гильдии по занятиям: значения поля «Что продают» / «Кто это» в серверных пулах */
@@ -51,13 +55,15 @@ const TRADE_GANGS: Partial<Record<CityTrade, string>> = { harbor: 'Контра�
 
 /** Где искать дом под место: виды кварталов по убыванию уместности */
 const WARDS: Record<CityPlaceKind, WardKind[]> = {
-  tavern: ['market', 'merchant', 'harbour', 'suburb', 'residential'],
+  tavern: ['market', 'merchant', 'harbour', 'suburb', 'residential', 'fishing'],
   shop: ['market', 'merchant', 'craft', 'harbour'],
   temple: ['temple'],
-  guild: ['craft', 'merchant', 'market'],
-  gang: ['slum', 'harbour', 'suburb', 'residential'],
-  npc: ['residential', 'craft', 'suburb', 'farm'],
-  hook: ['market', 'residential', 'harbour'],
+  library: ['temple', 'merchant', 'castle', 'residential'],
+  guild: ['craft', 'merchant', 'market', 'harbour'],
+  gang: ['slum', 'harbour', 'fishing', 'suburb', 'residential'],
+  npc: ['residential', 'craft', 'suburb', 'farm', 'fishing'],
+  hook: ['market', 'residential', 'harbour', 'fishing'],
+  board: ['market'],
   home: ['residential'],
   other: ['residential'],
 }
@@ -95,7 +101,9 @@ export function populate(plan: CityPlan, profile: CityProfile, size: CitySize, s
   const housesIn = (w: (typeof wards)[number], kind: CityPlaceKind) => {
     const list = w.buildings.filter(free)
     const big = list.filter((b) => b.big)
-    return kind === 'temple' && big.length ? big : list.filter((b) => !b.big)
+    // главное здание квартала — храму или библиотеке; статуя на площади — не дом
+    if (w.kind === 'market' && plan.size > 1000) return []
+    return (kind === 'temple' || kind === 'library') && big.length ? big : list.filter((b) => !b.big)
   }
   const pickHouse = (kind: CityPlaceKind): Building | null => {
     // квартал — с весом: уместнее и свободнее — вероятнее
@@ -126,10 +134,26 @@ export function populate(plan: CityPlan, profile: CityProfile, size: CitySize, s
     return {}
   }
 
+  // местное: жителям — две трети, завязкам — все, по кругу меток города
+  const local = profile.local ?? []
+  const localOf = (kind: CityPlaceKind, n: number): Record<string, string> | null => {
+    if (!local.length || (kind !== 'npc' && kind !== 'hook')) return null
+    if (kind === 'npc' && n % 3 === 2) return null
+    return { local: local[n % local.length] }
+  }
+  const markets = plan.wards.filter((w) => w.kind === 'market')
   const out: CityPlace[] = []
   const want = targets(size, profile.wealth)
   for (const kind of Object.keys(want) as CityPlaceKind[]) {
     for (let n = have(kind); n < (want[kind] ?? 0); n++) {
+      if (kind === 'board') {
+        // доска — на площади, в стороне от статуи; нет площади — у середины города
+        const m = markets[n % Math.max(1, markets.length)]
+        const at = m ? boardSpot(m, n) : [plan.size / 2, plan.size / 2]
+        const id = newId()
+        out.push({ id, kind, name: 'Доска объявлений', x: at[0] / plan.size, y: at[1] / plan.size, seed: subSeed(seed, 'board', n), theme: profile.theme ?? 'none' })
+        continue
+      }
       const b = pickHouse(kind)
       if (!b) break
       used.add(b.id)
@@ -142,8 +166,25 @@ export function populate(plan: CityPlan, profile: CityProfile, size: CitySize, s
         seed: subSeed(seed, 'place', b.id),
         theme: profile.theme ?? 'none',
         ...(Object.keys(fixed).length ? { fixed } : {}),
+        ...(localOf(kind, n) ? { options: localOf(kind, n)! } : {}),
       })
     }
   }
   return out
+}
+
+/** Точка доски на площади: от статуи (первое «здание» площади) в сторону середины и дальше */
+function boardSpot(m: Ward, n: number): [number, number] {
+  const c = m.center
+  const s = m.buildings[0] ? centroid(m.buildings[0].poly) : c
+  let dx = c[0] - s[0]
+  let dy = c[1] - s[1]
+  let d = Math.hypot(dx, dy)
+  if (d < 1) [dx, dy, d] = [1, 0.3, Math.hypot(1, 0.3)]
+  const sign = n % 2 ? -1 : 1
+  for (const r of [14, 9, 5]) {
+    const p: [number, number] = [c[0] + (sign * dx * r) / d, c[1] + (sign * dy * r) / d]
+    if (inside(p, m.poly)) return p
+  }
+  return [c[0], c[1]]
 }

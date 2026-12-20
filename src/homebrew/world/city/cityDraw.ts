@@ -49,10 +49,12 @@ export const PLACE_LOOK: Record<CityPlaceKind, { label: string; color: string; g
   tavern: { label: 'Таверна', color: '#b5562b', glyph: '🍺' },
   shop: { label: 'Лавка', color: '#2f7a5a', glyph: '⚖' },
   temple: { label: 'Храм', color: '#7a5fb0', glyph: '✦' },
+  library: { label: 'Библиотека', color: '#5a6f8a', glyph: '📚' },
   guild: { label: 'Гильдия', color: '#2d5f9a', glyph: '⚒' },
   gang: { label: 'Банда', color: '#3a3a3a', glyph: '🗡' },
   npc: { label: 'Житель', color: '#9a6a2d', glyph: '☺' },
   hook: { label: 'Зацепка', color: '#b0302f', glyph: '!' },
+  board: { label: 'Доска объявлений', color: '#8a5a1e', glyph: '📜' },
   home: { label: 'Дом', color: '#6b5a4a', glyph: '⌂' },
   other: { label: 'Место', color: '#555', glyph: '•' },
 }
@@ -84,7 +86,6 @@ export interface CityDrawOpts {
 /** Рисует план в системе координат плана (0…CITY_SIZE); преобразование вида задаёт вызывающий */
 export function drawCity(ctx: CanvasRenderingContext2D, plan: CityPlan, o: CityDrawOpts) {
   const L = o.look
-  const z = o.zoom ?? 1
   ctx.save()
   // вода и дороги уходят за край плана — обрезать по нему
   ctx.beginPath()
@@ -209,6 +210,16 @@ export function drawCity(ctx: CanvasRenderingContext2D, plan: CityPlan, o: CityD
     ctx.stroke()
   }
 
+  drawOverlay(ctx, plan, o)
+  ctx.restore()
+}
+
+/** Поверх плана: выделенный квартал или дом, имена кварталов, места. Координаты — плана (0…plan.size) */
+export function drawOverlay(ctx: CanvasRenderingContext2D, plan: CityPlan, o: Omit<CityDrawOpts, 'look'>) {
+  const z = o.zoom ?? 1
+  ctx.save()
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
   // выделение
   const selWard = o.ward ? plan.wards.find((w) => w.id === o.ward) : null
   if (selWard && !o.building) {
@@ -291,7 +302,7 @@ export function placeAt(plan: CityPlan, p: CityPlace): Pt | null {
           const n = b.poly.length
           return [b.poly.reduce((s, q) => s + q[0], 0) / n, b.poly.reduce((s, q) => s + q[1], 0) / n]
         }
-  return p.x != null && p.y != null ? [p.x * CITY_SIZE, p.y * CITY_SIZE] : null
+  return p.x != null && p.y != null ? [p.x * plan.size, p.y * plan.size] : null
 }
 
 /** Деревья: кружки по сетке внутри квартала, без случайности при перерисовке */

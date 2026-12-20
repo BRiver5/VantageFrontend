@@ -55,13 +55,47 @@ export interface CityContext {
   culture: string | null
   /** null — карта без масок (загруженная картинка): только берег, река, дороги */
   land: CityLand | null
+  /** что рядом на карте мира: руины, подземелье, замок (метки в округе) */
+  near?: NearKind[]
 }
+
+/** Метки карты мира, которые дают городу свои задания */
+export type NearKind = 'ruin' | 'dungeon' | 'castle'
 
 export interface CityProfile {
   trades: CityTrade[]
   wealth: CityWealth
   /** тема наборов; null — без темы */
   theme: string | null
+  /** местное для наборов (настройка local): занятия города и что рядом — задания и жители под них */
+  local: string[]
+  /** тропы доски заданий, уместные месту: выпадают чаще */
+  tropes: string[]
+}
+
+/** Тропы доски заданий (/api/quests) по занятиям города и соседству */
+const TROPES: Record<CityTrade | NearKind, string[]> = {
+  fishing: ['smugglers', 'blackwater'],
+  harbor: ['smugglers', 'heist', 'blackwater'],
+  mining: ['expedition', 'monster', 'cult'],
+  farming: ['siege', 'monster', 'fey'],
+  herding: ['siege', 'monster', 'escort'],
+  timber: ['monster', 'fey', 'commission'],
+  hunting: ['monster', 'fey', 'commission'],
+  trade: ['escort', 'heist', 'racket'],
+  crafts: ['commission', 'seal', 'racket'],
+  garrison: ['siege', 'infiltration'],
+  court: ['wedding', 'seal', 'infiltration', 'murder', 'manor'],
+  faith: ['cult', 'curse', 'ghost'],
+  ruin: ['expedition', 'ghost', 'curse'],
+  dungeon: ['monster', 'expedition', 'cult'],
+  castle: ['manor', 'siege', 'infiltration'],
+}
+
+/** Местное и тропы по занятиям и соседству: сначала то, что рядом (руины — самое заметное) */
+export function localOf(trades: CityTrade[], near: NearKind[] = []): { local: string[]; tropes: string[] } {
+  const local = [...near, ...trades]
+  return { local, tropes: [...new Set(local.flatMap((k) => TROPES[k as CityTrade | NearKind] ?? []))] }
 }
 
 const SIZE_RANK: Record<CitySize, number> = { village: 0, town: 1, city: 2, capital: 3 }
@@ -92,7 +126,7 @@ export function cityProfile(ctx: CityContext, seed: number, own?: { trades?: Cit
   const rich = trades.filter((t) => t === 'trade' || t === 'harbor' || t === 'court' || t === 'mining').length
   const w = rank * 0.45 + rich * 0.45 - (ctx.people === 'nomad' || ctx.people === 'hunter' ? 0.25 : 0) + (r() - 0.5) * 0.5
   const wealth: CityWealth = own?.wealth ?? (w < 0.45 ? 'poor' : w < 1.35 ? 'modest' : 'rich')
-  return { trades, wealth, theme: themeOf(ctx, L, trades) }
+  return { trades, wealth, theme: themeOf(ctx, L, trades), ...localOf(trades, ctx.near) }
 }
 
 /** Тема наборов: сначала край (пустыня, болота, север, облик народа), потом главное занятие */
@@ -154,6 +188,10 @@ export function cityContext(
   const near = (pts: [number, number][], d: number) => !!pin && pts.some(([x, y]) => Math.hypot(x - pin.x, y - pin.y) < d)
   const roads = pin ? (map?.lines ?? []).filter((l) => l.kind === 'road' && near(l.points, 0.025)).length : 0
   const border = !!pin && !!pin.realm && (map?.pins ?? []).some((p) => p.realm && p.realm !== pin.realm && Math.hypot(p.x - pin.x, p.y - pin.y) < 0.12)
+  // руины, подземелья и замки в округе (до ~6 % стороны карты)
+  const around = pin
+    ? (['ruin', 'dungeon', 'castle'] as const).filter((k) => (map?.pins ?? []).some((p) => p.id !== pin.id && p.icon === k && Math.hypot(p.x - pin.x, p.y - pin.y) < 0.06))
+    : []
   return {
     size: recipe.size,
     coast: recipe.coast !== 'none' && recipe.coast !== 'auto',
@@ -164,5 +202,6 @@ export function cityContext(
     people: realm?.kind ?? null,
     culture: recipe.culture ?? realm?.culture ?? null,
     land,
+    near: [...around],
   }
 }
