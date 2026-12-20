@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import { getCityPlan, type CityData, type CityPlanRecipe, type CityTrade } from '../../../api/worldCities'
 import type { CityPlan, Pt, Ward, WardKind } from './cityGen'
+import type { CoastSide } from './profile'
 
 /** Версия, с которой план строит сервер (у старых городов — генератор на клиенте) */
 export const SERVER_GEN = 3
@@ -58,8 +59,11 @@ export function asServerPlan(raw: unknown): ServerPlan {
   }
 }
 
-/** Рецепт для сервера из данных города; занятия — из профиля (по карте мира или поправленные) */
-export function recipeOf(d: CityData, trades: CityTrade[]): CityPlanRecipe {
+/**
+ * Рецепт для сервера из данных города; занятия — из профиля (по карте мира или поправленные).
+ * Вода d — уже по карте мира (см. waterOf), riverDir — направление реки карты у метки.
+ */
+export function recipeOf(d: CityData, trades: CityTrade[], riverDir: number | null = null): CityPlanRecipe {
   return {
     seed: d.seed,
     size: d.size,
@@ -68,6 +72,7 @@ export function recipeOf(d: CityData, trades: CityTrade[]): CityPlanRecipe {
     coast: d.coast,
     river: d.river ?? null,
     river_width: d.river_width ?? null,
+    river_dir: d.river ? riverDir : null,
     density: d.density ?? null,
     greenery: d.greenery ?? null,
     culture: d.culture ?? null,
@@ -119,4 +124,11 @@ export function useServerPlan(recipe: CityPlanRecipe | null): { plan: ServerPlan
     }
   }, [key])
   return { plan: state.plan, busy: state.busy, error: state.error }
+}
+
+/** Вода города: «по карте мира» (берег auto, река не задана) — как у метки на карте; заданное мастером — как есть */
+export function waterOf(d: CityData, mapCoast: CoastSide | null, mapRiver: number | null): CityData {
+  const coast = d.coast === 'auto' ? (mapCoast ?? 'none') : d.coast
+  const river = d.river ?? mapRiver != null
+  return coast === d.coast && river === d.river ? d : { ...d, coast, river }
 }

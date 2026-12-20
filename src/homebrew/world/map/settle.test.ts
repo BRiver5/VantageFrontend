@@ -162,3 +162,22 @@ describe('изгиб подписи хребта', () => {
     expect(rangeCurve(arch, 0, w, w * 40, ax, ay, 0, 50)).toBeGreaterThan(0.1)
   })
 })
+
+describe('границы королевств', () => {
+  it('заселение рисует границы по суше, в пределах карты', () => {
+    const s = settle(world.heights, world.A, world.B, 512, 360, { seed: 7, rivers, realms: 3 })
+    expect(s.borders.length).toBeGreaterThan(0)
+    for (const b of s.borders) {
+      expect(b.length).toBeGreaterThan(1)
+      for (const [x, y] of b) {
+        expect(x).toBeGreaterThanOrEqual(0)
+        expect(x).toBeLessThanOrEqual(1)
+        expect(y).toBeGreaterThanOrEqual(0)
+        expect(y).toBeLessThanOrEqual(1)
+      }
+    }
+    // середина границы — на суше
+    const dry = s.borders.filter((b) => zAt(...b[Math.floor(b.length / 2)]) > 0).length
+    expect(dry / s.borders.length).toBeGreaterThan(0.8)
+  })
+})

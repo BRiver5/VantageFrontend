@@ -22,6 +22,7 @@ import {
   Loader2,
   Maximize,
   Mountain,
+  Eraser,
   Redo2,
   Save,
   Undo2,
@@ -46,8 +47,8 @@ import { newPartId } from '../../model'
 import { emptyMap, worldMap } from '../worldModel'
 import { PRESET_LABEL, type Preset, type Rect } from './masks'
 import type { MapStyle } from './terrainGL'
-import { drawVectors, hitTest, isFord, labelFrame, LINE_LOOK, segDist, type Selection } from './vectors'
-import { createCity } from '../../../api/worldCities'
+import { drawVectors, hitTest, isFord, labelFrame, LINE_LOOK, type Selection } from './vectors'
+import { createCity, deleteCity } from '../../../api/worldCities'
 import { SERVER_GEN } from '../city/serverPlan'
 import { useAsync } from '../../../hooks/useAsync'
 import {
@@ -469,15 +470,70 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
 
   // ---------- генератор ----------
   const [genMenu, setGenMenu] = useState(false)
-  /** quiet — без вопроса «поверх?»: мастер перебирает свои же варианты (отмена всё равно есть) */
+  /**
+   * Спросить перед новым миром: он стирает всё поверх рельефа — места (и карты их городов с заселением),
+   * дороги, королевства, подписи, наброски, маршруты. quiet — мастер перебирает варианты:
+   * пока стирать нечего, не спрашивать.
+   */
+  /** что лежит поверх рельефа: для вопроса перед стиранием */
+  const onTop = () => {
+    const v = live.current.vec
+    const cities = v.pins.filter((p) => p.city_id).length
+    const roads = v.lines.filter((l) => l.kind !== 'river').length
+    const parts = [
+      v.pins.length ? `мест: ${v.pins.length}${cities ? ` (карт городов с заселением: ${cities})` : ''}` : '',
+      roads ? `дорог и границ: ${roads}` : '',
+      v.realms.length ? `королевств: ${v.realms.length}` : '',
+      v.labels.length ? `подписей: ${v.labels.length}` : '',
+      v.sketch.length ? 'наброски' : '',
+      routes.length ? `маршрутов: ${routes.length}` : '',
+    ].filter(Boolean)
+    return { parts, cities }
+  }
+  const confirmNewWorld = (quiet = false) => {
+    if (blank) return true
+    const { parts, cities } = onTop()
+    if (quiet && !parts.length) return true
+    const what = parts.length ? `\n\nБудет стёрто: ${parts.join(', ')}. Статьи мира останутся.` : ''
+    const undo = cities
+      ? '\n\nКарты городов удалятся при сохранении карты — после этого их не вернуть. До сохранения всё отменяет Ctrl+Z.'
+      : '\n\nМожно отменить Ctrl+Z.'
+    return window.confirm(`Создать новый мир? Кисти, рельеф и реки нарисуются заново.${what}${undo}`)
+  }
+  /** города стёртых новым миром мест: удаляются с сервера, когда карта без них сохранена (до того отмена их вернёт) */
+  const dropCities = useRef(new Set<string>())
+  useEffect(() => {
+    if (save !== 'saved' || !dropCities.current.size) return
+    const kept = new Set(live.current.vec.pins.map((p) => p.city_id).filter(Boolean))
+    for (const id of [...dropCities.current]) {
+      dropCities.current.delete(id)
+      if (!kept.has(id)) void deleteCity(world.id, id).catch(() => setSaveError('Не удалось удалить карту стёртого города'))
+    }
+  }, [save, world.id, live])
+  /** Очистить мир: рельеф, кисти и реки остаются, всё нанесённое поверх — стирается (одним шагом отмены) */
+  const clearWorld = () => {
+    setGenMenu(false)
+    const { parts, cities } = onTop()
+    if (!parts.length) return say('Мир и так чист: на карте ничего, кроме рельефа и рек')
+    const undo = cities
+      ? '\n\nКарты городов удалятся при сохранении карты — после этого их не вернуть. До сохранения всё отменяет Ctrl+Z.'
+      : '\n\nМожно отменить Ctrl+Z.'
+    if (!window.confirm(`Очистить мир? Рельеф и реки останутся.\n\nБудет стёрто: ${parts.join(', ')}. Статьи мира останутся.${undo}`)) return
+    for (const p of live.current.vec.pins) if (p.city_id) dropCities.current.add(p.city_id)
+    changeVec((v) => ({ ...v, pins: [], labels: [], realms: [], sketch: [], fords: [], lines: v.lines.filter((l) => l.kind === 'river' || l.kind === 'canyon') }))
+    setRoutes([])
+    setSel(null)
+  }
   const genTicket = useRef(0)
   const climateTimer = useRef(0)
-  /** Новый мир из генератора (воркер): маски, основа рельефа и реки — одним шагом отмены */
-  const generate = async (preset: Preset = 'continent', seedArg?: number, quiet = false) => {
+  /**
+   * Новый мир из генератора (воркер): маски, основа рельефа и реки — одним шагом отмены.
+   * Всё нанесённое на прежний мир стирается. Спрашивает вызывающий (confirmNewWorld).
+   */
+  const generate = async (preset: Preset = 'continent', seedArg?: number) => {
     setGenMenu(false)
     const m = masks.current
     if (!m || !ready || !gen.current) return
-    if (!blank && !quiet && !window.confirm('Нарисовать новый мир поверх? Текущие кисти и реки пропадут (можно отменить Ctrl+Z).')) return
     const s = seedArg ?? Math.floor(Math.random() * 1e6) + 1
     const ticket = ++genTicket.current
     setBusy('Создаю мир: плиты, эрозия, реки, климат…')
@@ -490,8 +546,11 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
       pushUndo({ t: 'gen', rect: full, parts: m.copyRect(full), vec: before, base: getBase() })
       m.data[0].set(world.A)
       m.data[1].set(world.B)
-      const vec = { ...before, lines: withRivers(before.lines, world.rivers) }
+      for (const p of before.pins) if (p.city_id) dropCities.current.add(p.city_id)
+      const vec = { ...before, pins: [], labels: [], realms: [], sketch: [], fords: [], lines: withRivers([], world.rivers) }
       live.current.vec = vec
+      setRoutes([])
+      setSel(null)
       setVec(vec)
       setSeed(s)
       live.current.seed = s
@@ -993,13 +1052,14 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
       culture: genRecipe.culture ?? '',
     }
   }, [genRecipe, seed, climate])
-  const applyRoll = (w: WorldRoll) => {
+  const applyRoll = (w: WorldRoll, asked = false) => {
+    if (!asked && !confirmNewWorld(true)) return
     const cl: ClimateOpts = { ...climate, share: w.share, center: w.center, temperature: w.temperature, humidity: w.humidity }
     setClimate(cl)
     live.current.climate = cl
     setGenRecipe((g) => ({ roll: w.roll, preset: w.preset, locks: g?.locks ?? [], realms: w.realms, culture: w.culture || null }))
     markDirty()
-    void generate(w.preset, w.terrain, true)
+    void generate(w.preset, w.terrain)
     setPicked({ preset: w.preset, seed: w.terrain })
   }
   // «Случайный мир» в верхней строке: тот же бросок, что в мастере, с теми же замками.
@@ -1007,14 +1067,11 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   const [backRolls, setBackRolls] = useState<WorldRoll[]>([])
   const menuRoll = (w: WorldRoll, back = false) => {
     const keepShape = !blank && !!rollNow && w.preset === rollNow.preset && w.terrain === rollNow.terrain
-    const ask = keepShape
-      ? 'Бросить новый мир? Климат перекрасится, суша останется (можно отменить Ctrl+Z).'
-      : 'Бросить новый мир поверх? Текущие кисти и реки пропадут (можно отменить Ctrl+Z).'
-    if (!blank && !window.confirm(ask)) return
+    if (keepShape ? !window.confirm('Бросить новый мир? Климат перекрасится, суша останется (можно отменить Ctrl+Z).') : !confirmNewWorld()) return
     setGenMenu(false)
     if (back) setBackRolls((h) => h.slice(0, -1))
     else if (rollNow) setBackRolls((h) => [...h, rollNow].slice(-30))
-    if (!keepShape) return applyRoll(w)
+    if (!keepShape) return applyRoll(w, true)
     const cl: ClimateOpts = { ...climate, share: w.share, center: w.center, temperature: w.temperature, humidity: w.humidity }
     const moved = cl.share !== climate.share || cl.center !== climate.center || cl.temperature !== climate.temperature || cl.humidity !== climate.humidity
     setClimate(cl)
@@ -1145,7 +1202,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     )
 
   // ---------- карта города ----------
-  /** город метки: открыть; нет — создать с берегом и рекой отсюда, культурой королевства; карта сначала сохраняется */
+  /** город метки: открыть; нет — создать (вода — по карте мира, культура — королевства); карта сначала сохраняется */
   const [cityGo, setCityGo] = useState<{ id: string; phase: 'queued' | 'saving' } | null>(null)
   const openCity = async () => {
     const pin = selPin
@@ -1156,36 +1213,6 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     }
     setBusy('Строю город…')
     try {
-      let coast: 'none' | 'n' | 's' | 'e' | 'w' = 'none'
-      const m = masks.current
-      if (m && ready) {
-        const z = await heightsNow()
-        const cx = pin.x * m.w
-        const cy = pin.y * m.h
-        const reach = Math.max(4, Math.round(m.w * 0.012))
-        let most = 1
-        for (const [d, dx, dy] of [
-          ['n', 0, -1],
-          ['s', 0, 1],
-          ['e', 1, 0],
-          ['w', -1, 0],
-        ] as const) {
-          let wet = 0
-          for (let k = 1; k <= reach; k++) {
-            const x = Math.round(cx + dx * k)
-            const y = Math.round(cy + dy * k)
-            if (x >= 0 && y >= 0 && x < m.w && y < m.h && z[y * m.w + x] <= 0) wet++
-          }
-          if (wet > most) {
-            most = wet
-            coast = d
-          }
-        }
-      }
-      const px: [number, number] = [pin.x * W, pin.y * H]
-      const river = live.current.vec.lines.some(
-        (l) => l.kind === 'river' && l.points.some((q, i) => i > 0 && segDist(px, [l.points[i - 1][0] * W, l.points[i - 1][1] * H], [q[0] * W, q[1] * H]) < 18),
-      )
       const realm = pin.realm ? live.current.vec.realms.find((r) => r.id === pin.realm) : undefined
       const size = ({ capital: 'capital', city: 'city', port: 'town', town: 'town', castle: 'village' } as const)[pin.icon as 'city'] ?? 'town'
       const made = await createCity(world.id, pin.id, {
@@ -1193,8 +1220,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
         seed: Math.floor(Math.random() * 2 ** 31),
         gen: SERVER_GEN,
         size,
-        coast,
-        river,
+        // берег и река — по карте мира: город их берёт у метки при каждом открытии
+        coast: 'auto',
         culture: realm?.culture ?? placeGenerator('capital', 0, world.data.genre, null),
         ...(pin.icon === 'castle' ? { citadel: true, walls: true } : {}),
       })
@@ -1513,6 +1540,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
                   type="button"
                   role="menuitem"
                   onClick={() => {
+                    if (!confirmNewWorld()) return
                     void generate(p)
                     setGenRecipe((g) => (g ? { ...g, preset: p } : g))
                   }}
@@ -1520,6 +1548,10 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
                   {PRESET_LABEL[p]}
                 </button>
               ))}
+              <small className="wm-roll-menu-sub">Рельеф остаётся</small>
+              <button type="button" role="menuitem" onClick={clearWorld} title="Стереть места, карты городов, дороги, границы, королевства, подписи и наброски">
+                <Eraser aria-hidden="true" /> Очистить мир
+              </button>
             </div>
           )}
         </div>
@@ -1748,7 +1780,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
               onLocks={setLocks}
               onRoll={applyRoll}
               onGenerate={(preset, s) => {
-                void generate(preset, s, true)
+                if (!confirmNewWorld(true)) return
+                void generate(preset, s)
                 setPicked({ preset, seed: s })
                 setGenRecipe((g) => (g ? { ...g, preset } : { roll: newRoll(), preset, locks: [], realms: 0, culture: null }))
               }}
