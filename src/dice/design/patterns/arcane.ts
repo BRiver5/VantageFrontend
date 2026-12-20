@@ -92,4 +92,95 @@ export const ARCANE: PatternDraws = {
   'dragon-eye': (g, { rand, edge }) => {
     drawDragonEye(g, inradius(edge), rand)
   },
+  'ruby-orb': (g, { rand, edge }) => {
+    drawRubyOrb(g, inradius(edge), rand)
+  },
+  'ruby-moon': (g, { edge }) => {
+    // тонкий полумесяц рогами вправо, как вырезанный в смоле знак
+    const R = inradius(edge) * 0.62
+    const r2 = R * 0.84
+    const dx = R * 0.42
+    const x = (R * R - r2 * r2 + dx * dx) / (2 * dx)
+    const y = Math.sqrt(Math.max(0, R * R - x * x))
+    const a = Math.atan2(y, x)
+    g.beginPath()
+    g.arc(0, 0, R, a, Math.PI * 2 - a, false)
+    g.arc(dx, 0, r2, Math.atan2(-y, x - dx), Math.atan2(y, x - dx), true)
+    g.closePath()
+    g.fill()
+  },
+}
+
+/**
+ * Звёздная сфера внутри рубина: розовый шар-туманность с лиловой дымкой и мелкими блёстками;
+ * полупрозрачная, край размыт и тает в смоле (рисуется на пластинке, которая всегда смотрит на зрителя). y — вверх.
+ */
+function drawRubyOrb(g: CanvasRenderingContext2D, r: number, rand: () => number) {
+  g.save()
+  g.beginPath()
+  g.arc(0, 0, r, 0, Math.PI * 2)
+  g.clip()
+  // основа: светлая розовая сердцевина, к краю — малина, у самого края почти прозрачно
+  const base = g.createRadialGradient(-r * 0.1, -r * 0.12, 0, 0, 0, r)
+  base.addColorStop(0, 'rgba(255, 196, 220, 1)')
+  base.addColorStop(0.35, 'rgba(244, 120, 176, 1)')
+  base.addColorStop(0.7, 'rgba(196, 52, 128, 0.95)')
+  base.addColorStop(0.9, 'rgba(130, 22, 82, 0.75)')
+  base.addColorStop(1, 'rgba(90, 8, 50, 0)')
+  g.fillStyle = base
+  g.fillRect(-r, -r, 2 * r, 2 * r)
+  // туманность: лиловая и сиреневая дымка гуще сверху, малиновые пятна снизу
+  const clouds = ['rgba(150, 70, 230, ', 'rgba(190, 110, 255, ', 'rgba(235, 70, 160, ', 'rgba(110, 30, 140, ']
+  for (let i = 0; i < 60; i++) {
+    const a = rand() * Math.PI * 2
+    const rr = r * Math.sqrt(rand()) * 0.85
+    const x = Math.cos(a) * rr
+    const y = Math.sin(a) * rr
+    const top = y > 0
+    const c = clouds[top ? Math.floor(rand() * 2) : 2 + Math.floor(rand() * 2)]
+    const s = r * (0.15 + rand() * 0.3)
+    const spot = g.createRadialGradient(x, y, 0, x, y, s)
+    spot.addColorStop(0, `${c}${((top ? 0.3 : 0.18) + rand() * 0.2).toFixed(2)})`)
+    spot.addColorStop(1, `${c}0)`)
+    g.fillStyle = spot
+    g.fillRect(x - s, y - s, 2 * s, 2 * s)
+  }
+  // блёстки: сотни мелких искр, у края реже
+  const glitter = ['#ffffff', '#ffe3f0', '#ffb0d8', '#d9b8ff', '#ff7fc0', '#f4ecff']
+  for (let i = 0; i < 900; i++) {
+    const a = rand() * Math.PI * 2
+    const rr = r * Math.sqrt(rand()) * 0.95
+    g.globalAlpha = (0.35 + rand() * 0.65) * (1 - (rr / r) ** 4 * 0.7)
+    g.fillStyle = glitter[Math.floor(rand() * glitter.length)]
+    g.beginPath()
+    g.arc(Math.cos(a) * rr, Math.sin(a) * rr, r * (0.003 + rand() ** 3 * 0.014), 0, Math.PI * 2)
+    g.fill()
+  }
+  // несколько звёздочек-вспышек
+  g.fillStyle = '#ffffff'
+  for (let i = 0; i < 9; i++) {
+    const a = rand() * Math.PI * 2
+    const rr = r * Math.sqrt(rand()) * 0.8
+    g.globalAlpha = 0.6 + rand() * 0.4
+    sparkle(g, Math.cos(a) * rr, Math.sin(a) * rr, r * (0.03 + rand() * 0.05))
+  }
+  g.globalAlpha = 1
+  // мягкий блик сверху слева
+  const soft = g.createRadialGradient(-r * 0.35, r * 0.42, 0, -r * 0.35, r * 0.42, r * 0.45)
+  soft.addColorStop(0, 'rgba(255, 240, 248, 0.4)')
+  soft.addColorStop(1, 'rgba(255, 240, 248, 0)')
+  g.fillStyle = soft
+  g.fillRect(-r, -r, 2 * r, 2 * r)
+  // полупрозрачность и размытый край: маска по альфе — в центре сфера наполовину прозрачна,
+  // к краю плавно тает в смоле, чёткого контура нет (клетка картинки своя, чужого не стирает)
+  const fade = g.createRadialGradient(0, 0, 0, 0, 0, r)
+  fade.addColorStop(0, 'rgba(0, 0, 0, 0.85)')
+  fade.addColorStop(0.45, 'rgba(0, 0, 0, 0.8)')
+  fade.addColorStop(0.7, 'rgba(0, 0, 0, 0.55)')
+  fade.addColorStop(0.88, 'rgba(0, 0, 0, 0.2)')
+  fade.addColorStop(1, 'rgba(0, 0, 0, 0)')
+  g.globalCompositeOperation = 'destination-in'
+  g.fillStyle = fade
+  g.fillRect(-r, -r, 2 * r, 2 * r)
+  g.restore()
 }

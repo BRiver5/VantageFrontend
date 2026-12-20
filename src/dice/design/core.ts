@@ -118,7 +118,8 @@ export function withCore<T extends MeshData>(json: T, models: Models, design: Di
   })
   const q = [vert(0, 0)]
   for (let k = 0; k < CORE_SIDES; k++) {
-    const t = (k / CORE_SIDES) * Math.PI * 2
+    // полшага: вершина ровно на оси u (угол 0) теряла у пластинки треугольник-клин
+    const t = ((k + 0.5) / CORE_SIDES) * Math.PI * 2
     q.push(vert(Math.cos(t) * radius, Math.sin(t) * radius))
   }
   // обход треугольников — как у граней самой модели (лицевая сторона смотрит наружу)

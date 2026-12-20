@@ -19,8 +19,9 @@ interface Plane {
   d: number
 }
 
-/** Пометка вершин осколков для шейдера: u ≥ 6 */
+/** Пометка вершин осколков для шейдера: u ≥ 6; u ≥ 8 — рубиновая палитра (розовые и лиловые блёстки) */
 export const SHARD_MARK = 6
+export const SHARD_MARK_RUBY = 8
 
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 const cross = (u: V3, v: V3): V3 => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
@@ -43,6 +44,7 @@ export function shardGeometry(planes: Plane[], inner: number, bound: number, opt
   const normals: number[] = []
   const uvs: number[] = []
   const indices: number[] = []
+  const mark = opts.palette === 'ruby' ? SHARD_MARK_RUBY : SHARD_MARK
   let placed = 0
   for (let tries = 0; placed < opts.count && tries < opts.count * 60; tries++) {
     // точка в объёме (равномерно по шару, лишнее отсеивает inside)
@@ -81,7 +83,7 @@ export function shardGeometry(planes: Plane[], inner: number, bound: number, opt
     pts.forEach((p, k) => {
       positions.push(...p)
       normals.push(...n)
-      uvs.push(SHARD_MARK + 0.1 + (0.8 * (proj[k] - lo)) / span, seed)
+      uvs.push(mark + 0.1 + (0.8 * (proj[k] - lo)) / span, seed)
     })
     // обход — как у граней модели относительно нормали
     const s = Math.sign(dot(cross([pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]], [pts[2][0] - pts[0][0], pts[2][1] - pts[0][1], pts[2][2] - pts[0][2]]), n)) || 1

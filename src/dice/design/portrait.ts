@@ -75,7 +75,7 @@ export async function snapshotDesign(design: DiceDesign, size = PORTRAIT_SIZE): 
     if (color) mat.diffuseTexture = tex(color)
     const normal = await url(atlas.normal)
     if (normal) mat.bumpTexture = tex(normal)
-    applyFinish(mat as unknown as MatLike, design.finish, scene, { metal: await url(atlas.metal), glow: await url(atlas.glow) })
+    applyFinish(mat as unknown as MatLike, design.finish, scene, { metal: await url(atlas.metal), glow: await url(atlas.glow), tint: design.tint })
 
     await new Promise<void>((resolve) => scene.executeWhenReady(() => resolve()))
     // пара кадров: отражение и шейдеры отделки докомпилируются после «готово»

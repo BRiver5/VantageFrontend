@@ -1,4 +1,4 @@
-/** Особые заготовки: феникс, хрусталь, призма, глаз дракона, жидкий хром, кровавый охотник, алхимик, неупокоенная душа */
+/** Особые заготовки: феникс, хрусталь, призма, глаз дракона, лунный рубин, жидкий хром, кровавый охотник, алхимик, неупокоенная душа */
 import { DIE_KINDS, defaultDesign, defaultNumbers, solid, type DiceDesign, type PatternLayer } from '../types'
 import { goldNumbers, pattern, radial } from './parts'
 
@@ -160,6 +160,46 @@ export function dragonEye(): DiceDesign {
       layers: [pattern('dragon-eye', '#9a3fd6', { seed: 1717, density: 1 })],
     },
   }
+}
+
+/**
+ * «Лунный рубин» — секретный: прозрачный алый хрусталь с острыми рёбрами, в глубине — розовая
+ * звёздная сфера с лиловой дымкой (всегда к зрителю), вокруг неё в смоле — розово-лиловые блёстки
+ * (осколки с рубиновой палитрой). Числа чёрные; на крите вместо числа — лунный серп.
+ */
+export function ruby(): DiceDesign {
+  const base = defaultDesign()
+  const d: DiceDesign = {
+    ...base,
+    name: 'Лунный рубин',
+    body: radial(['#ff0a2e', '#a3001a', '#3d0008'], -0.1, 0.3, 1.5),
+    edge: '#ff4d6a',
+    finish: 'glass',
+    clarity: 0.5,
+    // отражения окрашены рубином: иначе белая «студия» в дальних гранях делает корпус розовым
+    tint: '#ff1838',
+    bevel: 0.12,
+    shards: { count: 380, size: 0.09, seed: 20261220, palette: 'ruby' },
+    numbers: {
+      ...defaultNumbers(),
+      font: 'cinzel',
+      paint: solid('#0e0205'),
+      outline: { color: '#ff9db4', width: 0.025 },
+      size: 1.08,
+      blankTop: true,
+    },
+    layers: [],
+    core: {
+      size: 0.72,
+      glow: null,
+      facing: 'camera',
+      layers: [pattern('ruby-orb', '#f06aa8', { seed: 2012, density: 1 })],
+    },
+  }
+  const moon = () => [pattern('ruby-moon', '#0e0205', { density: 1 })]
+  for (const [k, v] of [['d6', '6'], ['d8', '8'], ['d10', '10'], ['d12', '12'], ['d20', '20'], ['d100', '0']] as const)
+    d.dice[k] = { ...d.dice[k], faces: { [v]: moon() } }
+  return d
 }
 
 /** Жидкий хром: все кубики полые, зеркальный металл, числа — чёрная эмаль */
