@@ -20,6 +20,15 @@ const BASE = '/assets/themes/'
 interface Entry {
   design: DiceDesign
   meshJson: string
+  /** нарисованный атлас (адреса картинок): один на тему, общий для её материалов light и dark */
+  paint?: Promise<Painted>
+}
+/** Картинки атласа темы */
+interface Painted {
+  color: string
+  normal: string | null
+  metal: string | null
+  glow: string | null
 }
 const entries = new Map<string, Entry>()
 
@@ -82,7 +91,7 @@ function install() {
   }
 }
 
-/** Зарегистрировать дизайн; вернёт имя темы для dice-box */
+/** Зарегистрировать дизайн; вернёт имя темы для dice-box. Атлас темы сразу начинает рисоваться (paintedTheme) */
 export async function prepareDesignTheme(id: string, design: DiceDesign, stamp: string): Promise<string> {
   const key = designThemeKey(id, stamp)
   if (!entries.has(key)) {
@@ -90,7 +99,39 @@ export async function prepareDesignTheme(id: string, design: DiceDesign, stamp: 
     entries.set(key, { design, meshJson: assemble(models, design) })
   }
   install()
+  void paintedTheme(key)?.catch(() => undefined)
   return key
+}
+
+/** Атлас темы: рисуется один раз (а не на каждый материал и не во время броска); сбой — нарисуется заново в следующий раз */
+function paintedTheme(key: string): Promise<Painted> | null {
+  const entry = entries.get(key)
+  if (!entry) return null
+  if (!entry.paint) {
+    const { design } = entry
+    const job = (async (): Promise<Painted> => {
+      const atlas = await renderAtlas(design, await loadModels(design))
+      return {
+        color: await canvasUrl(atlas.color),
+        normal: atlas.normal ? await canvasUrl(atlas.normal) : null,
+        metal: atlas.metal ? await canvasUrl(atlas.metal) : null,
+        glow: atlas.glow ? await canvasUrl(atlas.glow) : null,
+      }
+    })()
+    entry.paint = job
+    job.catch(() => {
+      if (entry.paint === job) entry.paint = undefined
+    })
+  }
+  return entry.paint
+}
+
+/**
+ * Дождаться атласа темы (тема не из конструктора — сразу). Бросок ждёт его, чтобы кубики не
+ * вылетали пустыми, а рисование не тормозило их полёт.
+ */
+export async function designThemePainted(key: string): Promise<void> {
+  await paintedTheme(key)
 }
 
 /** Черновые темы редактора: держим последние несколько, старые забываем */
@@ -108,7 +149,10 @@ export async function prepareDraftTheme(design: DiceDesign): Promise<string> {
   drafts.push(key)
   while (drafts.length > DRAFT_KEEP) {
     const old = drafts.shift()
-    if (old) entries.delete(old)
+    if (!old) continue
+    // картинки атласа уже в текстурах: адреса больше не нужны
+    void entries.get(old)?.paint?.then((p) => [p.color, p.normal, p.metal, p.glow].forEach((u) => u && URL.revokeObjectURL(u)), () => undefined)
+    entries.delete(old)
   }
   return key
 }
@@ -335,24 +379,18 @@ function applyGlass(mat: MatLike, finish: Finish, tint?: string | null) {
     finish === 'glass' ? fresnel(0.75, 0.03, 3) : finish === 'frost' ? fresnel(0.4, 0.02, 2) : finish === 'pearl' ? fresnel(1, 0.1, 1.6) : null
 }
 
-/** Нарисовать атлас и поставить текстуры материалу */
-export async function paintMaterial(mat: MatLike, design: DiceDesign, scene: unknown): Promise<void> {
-  const models = await loadModels(design)
-  const atlas = await renderAtlas(design, models)
-  const url = await canvasUrl(atlas.color)
-  mat.diffuseTexture?.updateURL(url, null, undefined, '.png')
-  if (atlas.normal && mat.diffuseTexture) {
+/** Поставить материалу текстуры атласа темы (атлас общий, рисуется один раз) */
+async function paintMaterial(mat: MatLike, key: string, design: DiceDesign, scene: unknown): Promise<void> {
+  const painted = await paintedTheme(key)
+  if (!painted) return
+  mat.diffuseTexture?.updateURL(painted.color, null, undefined, '.png')
+  if (painted.normal && mat.diffuseTexture) {
     const Texture = mat.diffuseTexture.constructor as TexCtor
-    const normalUrl = await canvasUrl(atlas.normal)
-    const bump = pngTexture(Texture, normalUrl, scene)
+    const bump = pngTexture(Texture, painted.normal, scene)
     bump.level = 1
     mat.bumpTexture = bump
   } else mat.bumpTexture = null
-  applyFinish(mat, design.finish, scene, {
-    metal: atlas.metal ? await canvasUrl(atlas.metal) : null,
-    glow: atlas.glow ? await canvasUrl(atlas.glow) : null,
-    tint: design.tint,
-  })
+  applyFinish(mat, design.finish, scene, { metal: painted.metal, glow: painted.glow, tint: design.tint })
 }
 
 const patched = new WeakSet<MatLike>()
@@ -367,7 +405,7 @@ export function applyDesignMaterials(scene: Scene) {
       // до первой отрисовки: потом CustomMaterial шейдер уже не пересобирает
       mat.Fragment_Before_Fog?.(ENAMEL_SHADER)
       mat.Vertex_After_WorldPosComputed?.(CORE_VERTEX)
-      void paintMaterial(mat, entry.design, scene).catch(() => patched.delete(mat))
+      void paintMaterial(mat, key, entry.design, scene).catch(() => patched.delete(mat))
     }
   }
 }
