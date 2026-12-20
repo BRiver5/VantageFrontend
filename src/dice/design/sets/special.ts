@@ -1,5 +1,5 @@
-/** Особые заготовки: феникс, хрусталь, призма, глаз дракона, лунный рубин, жидкий хром, кровавый охотник, алхимик, неупокоенная душа */
-import { DIE_KINDS, defaultDesign, defaultNumbers, solid, type DiceDesign, type PatternLayer } from '../types'
+/** Особые заготовки: феникс, хрусталь, призма, глаз дракона, лунный рубин, корни древа, жидкий хром, кровавый охотник, алхимик, неупокоенная душа */
+import { DIE_KINDS, defaultDesign, defaultNumbers, solid, type DiceDesign, type Paint, type PatternLayer } from '../types'
 import { goldNumbers, pattern, radial } from './parts'
 
 /**
@@ -199,6 +199,55 @@ export function ruby(): DiceDesign {
   const moon = () => [pattern('ruby-moon', '#0e0205', { density: 1 })]
   for (const [k, v] of [['d6', '6'], ['d8', '8'], ['d10', '10'], ['d12', '12'], ['d20', '20'], ['d100', '0']] as const)
     d.dice[k] = { ...d.dice[k], faces: { [v]: moon() } }
+  return d
+}
+
+/**
+ * «Корни древа» — секретный: кубик в оправе из старой бронзы — по краям граней кора с волокнами
+ * и сучками, на вершинах торцы бревна с годичными кольцами; в середине граней утоплена зелёная
+ * эмаль с блёстками, числа — бронза. У d4 числа стоят в углах: торцов на вершинах нет, кора тоньше.
+ */
+export function grove(): DiceDesign {
+  const base = defaultDesign()
+  const bronze: Paint = {
+    kind: 'linear',
+    angle: 75,
+    stops: [
+      { at: 0, color: '#2a170b' },
+      { at: 0.3, color: '#6e4426' },
+      { at: 0.5, color: '#b5804f' },
+      { at: 0.7, color: '#7a4a28' },
+      { at: 1, color: '#2e1a0c' },
+    ],
+  }
+  const enamel: Paint = radial(['#3fd65a', '#0e8a2c', '#03381a'], -0.1, 0.2, 1.3)
+  const metal = (p: PatternLayer): PatternLayer => ({ ...p, paint: bronze, material: 'metal' })
+  const frame = (band: number, knots: boolean) => [
+    // середина утоплена: эмаль ниже оправы (впадина рисуется краской слоя — это сама эмаль)
+    { ...pattern('bark-pool', '#22b23c', { width: band, mode: 'engrave' }), paint: enamel },
+    metal(pattern('bark-frame', '#a8703f', { width: band })),
+    pattern('bark-grain', '#1a0d05', { width: band, density: 3, seed: 31 }),
+    ...(knots
+      ? [metal(pattern('bark-knots', '#b07a48', { width: band })), pattern('bark-rings', '#2a170b', { width: band, opacity: 0.9 })]
+      : []),
+  ]
+  const d: DiceDesign = {
+    ...base,
+    name: 'Корни древа',
+    body: enamel,
+    edge: '#5a3519',
+    finish: 'glitter',
+    numbers: {
+      ...defaultNumbers(),
+      font: 'almendra',
+      paint: bronze,
+      material: 'metal',
+      outline: { color: '#1c0f06', width: 0.06 },
+      size: 0.9,
+    },
+    layers: [],
+  }
+  for (const k of DIE_KINDS) d.dice[k] = { ...d.dice[k], layers: k === 'd4' ? frame(0.26, false) : frame(0.34, true) }
   return d
 }
 

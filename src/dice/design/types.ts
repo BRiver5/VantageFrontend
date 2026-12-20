@@ -171,6 +171,11 @@ export const PATTERN_IDS = [
   'soul-flames',
   'ruby-orb',
   'ruby-moon',
+  'bark-frame',
+  'bark-pool',
+  'bark-grain',
+  'bark-knots',
+  'bark-rings',
 ] as const
 export type PatternId = (typeof PATTERN_IDS)[number]
 
