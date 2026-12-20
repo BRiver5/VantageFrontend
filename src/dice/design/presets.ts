@@ -1,7 +1,7 @@
 /** Готовые наборы-заготовки: открываются на столе и правятся как свои */
 import type { DiceDesign } from './types'
 import { artificer, barbarian, bard, cleric, druid, fighter, monk, paladin, ranger, rogue, sakura, sorcerer, warlockEye, wizard } from './sets/classes'
-import { alchemist, bloodHunter, crystalHeart, dragonEye, liquidChrome, phoenix, prism, undyingSoul } from './sets/special'
+import { alchemist, bloodHunter, crystalHeart, dragonEye, liquidChrome, phoenix, prism, ruby, undyingSoul } from './sets/special'
 
 export const PRESETS: { id: string; title: string; make: () => DiceDesign; admin?: boolean; secret?: boolean }[] = [
   { id: 'barbarian', title: 'Ярость варвара', make: barbarian },
@@ -26,5 +26,6 @@ export const PRESETS: { id: string; title: string; make: () => DiceDesign; admin
   { id: 'phoenix', title: 'Феникс', make: phoenix, secret: true },
   { id: 'prism', title: 'Призма', make: prism, secret: true },
   { id: 'dragon-eye', title: 'Глаз дракона', make: dragonEye, secret: true },
+  { id: 'ruby', title: 'Лунный рубин', make: ruby, secret: true },
   { id: 'crystal', title: 'Хрусталь', make: crystalHeart, admin: true },
 ]

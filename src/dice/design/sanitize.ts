@@ -17,6 +17,8 @@ import {
   NUMBER_SYSTEMS,
   PATTERN_IDS,
   SHAPES,
+  SHARD_PALETTES,
+  type ShardPalette,
   defaultDesign,
   defaultNumbers,
   emptyDie,
@@ -217,6 +219,7 @@ export function sanitizeDesign(raw: unknown): DiceDesign {
     bevel: num(d.bevel, 0, BEVEL_MAX, BEVEL_DEFAULT),
     clarity: num(d.clarity, 0, 1, CLARITY_DEFAULT),
     shards: shards(d.shards),
+    ...(d.tint ? { tint: color(d.tint, '#ffffff') } : {}),
   }
 }
 
@@ -226,7 +229,8 @@ function shards(v: unknown): DiceDesign['shards'] {
   if (!s) return null
   const count = Math.round(num(s.count, 0, 400, 0))
   if (!count) return null
-  return { count, size: num(s.size, 0.05, 0.8, 0.3), seed: Math.round(num(s.seed, 0, 2 ** 31, 1)) }
+  const palette = oneOf<ShardPalette>(s.palette, SHARD_PALETTES, 'holo')
+  return { count, size: num(s.size, 0.05, 0.8, 0.3), seed: Math.round(num(s.seed, 0, 2 ** 31, 1)), ...(palette !== 'holo' ? { palette } : {}) }
 }
 
 /** Картинка внутри хрусталя */

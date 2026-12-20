@@ -44,7 +44,7 @@
       new EnamelPlugin(mat, ENAMEL_SHADER)
       mat.diffuseTexture = new Texture(await canvasUrl(atlas.color), scene, false, true, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, '.png')
       if (atlas.normal) mat.bumpTexture = new Texture(await canvasUrl(atlas.normal), scene, false, true, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, '.png')
-      applyFinish(mat, design.finish, scene, { metal: atlas.metal ? await canvasUrl(atlas.metal) : undefined })
+      applyFinish(mat, design.finish, scene, { metal: atlas.metal ? await canvasUrl(atlas.metal) : undefined, tint: design.tint })
 
       const spin = num('spin', 0.6)
       order.forEach((die, i) => {

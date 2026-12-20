@@ -169,6 +169,8 @@ export const PATTERN_IDS = [
   'hunter-moon',
   'alch-sigil',
   'soul-flames',
+  'ruby-orb',
+  'ruby-moon',
 ] as const
 export type PatternId = (typeof PATTERN_IDS)[number]
 
@@ -264,13 +266,17 @@ export interface DiceCore {
 /**
  * Переливы внутри хрусталя (осколки голографической фольги) — только у особых наборов,
  * в редакторе настройки нет. count — сколько осколков, size — их размер относительно
- * вписанного радиуса кубика, seed — их раскладка.
+ * вписанного радиуса кубика, seed — их раскладка, palette — цвета: holo (по умолчанию) —
+ * изумруд, бирюза и золото, ruby — розовые, малиновые и лиловые блёстки.
  */
 export interface DiceShards {
   count: number
   size: number
   seed: number
+  palette?: ShardPalette
 }
+export const SHARD_PALETTES = ['holo', 'ruby'] as const
+export type ShardPalette = (typeof SHARD_PALETTES)[number]
 export const CORE_FACINGS = ['top', 'camera'] as const
 export type CoreFacing = (typeof CORE_FACINGS)[number]
 
@@ -294,6 +300,11 @@ export interface DiceDesign {
   clarity?: number
   /** переливающиеся осколки внутри хрусталя (особые наборы) */
   shards?: DiceShards | null
+  /**
+   * оттенок отражений хрусталя (особые наборы, в редакторе нет): без него стекло отражает белую
+   * «студию», и дальние грани сквозь корпус высветляют цвет — рубин выходит розовым
+   */
+  tint?: string | null
 }
 
 /** Скругление рёбер: по умолчанию — как собраны модели */

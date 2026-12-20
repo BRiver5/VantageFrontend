@@ -170,7 +170,7 @@ export default function Preview3D({ models, design, die, face, autoRotate, onPic
       const metalUrl = atlas.metal ? await canvasUrl(atlas.metal) : null
       const glowUrl = atlas.glow ? await canvasUrl(atlas.glow) : null
       if (cancelled) return
-      applyFinish(s.mat as unknown as MatLike, design.finish, s.scene, { metal: metalUrl, glow: glowUrl })
+      applyFinish(s.mat as unknown as MatLike, design.finish, s.scene, { metal: metalUrl, glow: glowUrl, tint: design.tint })
       for (const u of [metalUrl, glowUrl]) if (u) setTimeout(() => URL.revokeObjectURL(u), 2000)
     }, 140)
     return () => {

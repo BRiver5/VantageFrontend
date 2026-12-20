@@ -83,6 +83,8 @@ export const PATTERN_INFO: Record<PatternId, { title: string; group: string }> =
   'hunter-moon': { title: 'Кровавый полумесяц', group: 'Классы' },
   'alch-sigil': { title: 'Знаки стихий', group: 'Классы' },
   'soul-flames': { title: 'Венец огоньков', group: 'Классы' },
+  'ruby-orb': { title: 'Звёздная сфера', group: 'Стихии' },
+  'ruby-moon': { title: 'Лунный серп', group: 'Стихии' },
 }
 
 /**
@@ -90,7 +92,7 @@ export const PATTERN_INFO: Record<PatternId, { title: string; group: string }> =
  * такой набор нельзя просто повторить. Слой с таким узором (в копии набора) остаётся как есть.
  * Узоры будущих особых наборов — сюда же.
  */
-export const SPECIAL_PATTERNS: ReadonlySet<PatternId> = new Set<PatternId>(['wrap-flames', 'wrap-feathers', 'phoenix-crest', 'dragon-eye'])
+export const SPECIAL_PATTERNS: ReadonlySet<PatternId> = new Set<PatternId>(['wrap-flames', 'wrap-feathers', 'phoenix-crest', 'dragon-eye', 'ruby-orb', 'ruby-moon'])
 
 
 const DRAW: PatternDraws = { ...STYLES, ...PEOPLES, ...CLASSES, ...ARCANE }

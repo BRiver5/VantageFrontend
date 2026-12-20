@@ -193,7 +193,15 @@ if (vDiffuseUV.x > 5.5) {
   vec3 shardB = vec3(0.05, 0.75, 0.95);
   float shardI = floor(shardT);
   float shardF = smoothstep(0.0, 1.0, fract(shardT));
-  if (shardI < 1.0) { shardA = vec3(0.05, 0.85, 0.35); shardB = vec3(0.05, 0.75, 0.95); }
+  if (vDiffuseUV.x > 7.5) {
+    // рубиновая палитра (u ≥ 8): розовые, малиновые, лиловые и серебристые блёстки в алой смоле
+    if (shardI < 1.0) { shardA = vec3(1.0, 0.42, 0.68); shardB = vec3(0.92, 0.16, 0.62); }
+    else if (shardI < 2.0) { shardA = vec3(0.92, 0.16, 0.62); shardB = vec3(0.62, 0.32, 1.0); }
+    else if (shardI < 3.0) { shardA = vec3(0.62, 0.32, 1.0); shardB = vec3(1.0, 0.72, 0.88); }
+    else if (shardI < 4.0) { shardA = vec3(1.0, 0.72, 0.88); shardB = vec3(1.0, 0.2, 0.36); }
+    else if (shardI < 5.0) { shardA = vec3(1.0, 0.2, 0.36); shardB = vec3(0.88, 0.82, 1.0); }
+    else { shardA = vec3(0.88, 0.82, 1.0); shardB = vec3(1.0, 0.42, 0.68); }
+  } else if (shardI < 1.0) { shardA = vec3(0.05, 0.85, 0.35); shardB = vec3(0.05, 0.75, 0.95); }
   else if (shardI < 2.0) { shardA = vec3(0.05, 0.75, 0.95); shardB = vec3(0.45, 0.3, 1.0); }
   else if (shardI < 3.0) { shardA = vec3(0.45, 0.3, 1.0); shardB = vec3(0.1, 0.95, 0.55); }
   else if (shardI < 4.0) { shardA = vec3(0.1, 0.95, 0.55); shardB = vec3(0.65, 1.0, 0.15); }
@@ -243,6 +251,8 @@ const envKind = new WeakMap<Tex, 'studio' | 'chrome' | 'pearl'>()
 export interface FinishMaps {
   metal?: string | null
   glow?: string | null
+  /** оттенок отражений хрусталя (DiceDesign.tint) */
+  tint?: string | null
 }
 
 /** Поставить или убрать текстуру-карту материала (url, scene, noMipmap, invertY, …, forcedExtension — как у карты нормалей) */
@@ -267,7 +277,7 @@ function setMap(mat: MatLike, slot: 'specularTexture' | 'emissiveTexture', url: 
 export function applyFinish(mat: MatLike, finish: Finish, scene: unknown, maps: FinishMaps = {}) {
   const f = FINISH[finish] ?? FINISH.gloss
   const mapped = !!maps.metal
-  applyGlass(mat, finish)
+  applyGlass(mat, finish, maps.tint)
   mat.diffuseColor.copyFromFloats(f.diffuse, f.diffuse, f.diffuse)
   mat.specularColor.copyFromFloats(f.specular, f.specular, f.specular)
   mat.specularPower = f.power
@@ -295,7 +305,7 @@ export function applyFinish(mat: MatLike, finish: Finish, scene: unknown, maps: 
  * Сначала рисуются дальние грани, потом ближние (separateCullingPass) — сквозь стекло видно
  * изнанку дальних граней и пластинку-картинку в центре (она в модели первой — см. withCore).
  */
-function applyGlass(mat: MatLike, finish: Finish) {
+function applyGlass(mat: MatLike, finish: Finish, tint?: string | null) {
   const on = isGlassy(finish)
   if (mat.diffuseTexture) mat.diffuseTexture.hasAlpha = on
   mat.useAlphaFromDiffuseTexture = on
@@ -312,7 +322,15 @@ function applyGlass(mat: MatLike, finish: Finish) {
   const C = mat.diffuseColor.constructor as new (r: number, g: number, b: number) => Color3
   // перламутр — тот же Френель без прозрачности: в лоб свой цвет, к краям радужный перелив;
   // матовое стекло отражает слабее и мягче
-  const fresnel = (left: number, right: number, power: number) => ({ isEnabled: true, leftColor: new C(left, left, left), rightColor: new C(right, right, right), bias: 0.05, power })
+  // оттенок (tint): отражения окрашены цветом стекла — дальние грани не высветляют корпус
+  const t = tint && /^#[0-9a-f]{6}$/i.test(tint) ? [1, 3, 5].map((i) => parseInt(tint.slice(i, i + 2), 16) / 255) : [1, 1, 1]
+  const fresnel = (left: number, right: number, power: number) => ({
+    isEnabled: true,
+    leftColor: new C(left * t[0], left * t[1], left * t[2]),
+    rightColor: new C(right * t[0], right * t[1], right * t[2]),
+    bias: 0.05,
+    power,
+  })
   mat.reflectionFresnelParameters =
     finish === 'glass' ? fresnel(0.75, 0.03, 3) : finish === 'frost' ? fresnel(0.4, 0.02, 2) : finish === 'pearl' ? fresnel(1, 0.1, 1.6) : null
 }
@@ -333,6 +351,7 @@ export async function paintMaterial(mat: MatLike, design: DiceDesign, scene: unk
   applyFinish(mat, design.finish, scene, {
     metal: atlas.metal ? await canvasUrl(atlas.metal) : null,
     glow: atlas.glow ? await canvasUrl(atlas.glow) : null,
+    tint: design.tint,
   })
 }
 
