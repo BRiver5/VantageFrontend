@@ -5,9 +5,9 @@
  * пропускается и остаётся в строке шагов серым. Мир сохраняется сам (HomebrewEditPage), здесь —
  * только где мы в мастере: прогресс по id мира в localStorage (wizardModel).
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, LayoutPanelLeft, Wand2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LayoutPanelLeft } from 'lucide-react'
 import type { HomebrewSettingData, WorldCategory } from '../../../api/homebrewTypes'
 import { Stepper } from '../../../ui/Stepper'
 import { Divider } from '../../../ornaments'
@@ -25,6 +25,9 @@ export function WorldWizard({
   start,
   onExit,
   onOpenMap,
+  back,
+  end,
+  access,
 }: {
   d: HomebrewSettingData
   set: Setter<HomebrewSettingData>
@@ -37,6 +40,11 @@ export function WorldWizard({
   onExit: (view: View | undefined, keepOpen: boolean) => void
   /** сохранить мир и уйти на страницу карты (оттуда вернёт на развилку) */
   onOpenMap: () => void
+  /** шапка: ссылка назад (слева) и сохранение + «Готово» (справа) — от страницы правки */
+  back: ReactNode
+  end: ReactNode
+  /** переключатель доступа — на итоге */
+  access?: ReactNode
 }) {
   const [idx, setIdx] = useState(() => (start ? stepIndex(start.step) : 0))
   const [max, setMax] = useState(() => (start ? Math.max(start.max, stepIndex(start.step)) : 0))
@@ -84,18 +92,21 @@ export function WorldWizard({
   return (
     <section className="ww">
       <header className="ww-top">
-        <h1 className="section-title gold-text ww-title">
-          <Wand2 aria-hidden="true" /> Создание мира
-        </h1>
-        <button
-          type="button"
-          className="cs-btn cs-btn--ghost ww-skip-all"
-          onClick={() => leave(undefined, false)}
-          disabled={!named}
-          title={named ? 'Открыть весь редактор мира: дерево статей, карта, хронология' : 'Сначала название'}
-        >
-          <LayoutPanelLeft aria-hidden="true" /> Сразу в редактор
-        </button>
+        <div className="ww-top-start">{back}</div>
+        <h1 className="section-title gold-text cw-title ww-title">Создание мира</h1>
+        <div className="ww-top-end">
+          <button
+            type="button"
+            className="ww-icon-btn"
+            onClick={() => leave(undefined, false)}
+            disabled={!named}
+            title={named ? 'Сразу в редактор мира' : 'Сначала название'}
+            aria-label="Сразу в редактор мира"
+          >
+            <LayoutPanelLeft aria-hidden="true" />
+          </button>
+          {end}
+        </div>
       </header>
 
       <Stepper steps={steps} current={idx} maxVisited={reach} onJump={go} label="Шаги создания мира" />
@@ -114,7 +125,7 @@ export function WorldWizard({
         {step === 'about' && <AboutStep d={d} set={set} />}
         {step === 'era' && <EraStep d={d} set={set} />}
         {step === 'hub' && <HubStep d={d} onPick={pick} />}
-        {step === 'summary' && <SummaryStep d={d} worldId={worldId} onFinish={() => leave(undefined, false)} />}
+        {step === 'summary' && <SummaryStep d={d} worldId={worldId} access={access} />}
       </div>
 
       {createPortal(
@@ -145,7 +156,7 @@ export function WorldWizard({
               )
             ) : step === 'summary' ? (
               <button type="button" className="cs-btn cw-next" onClick={() => leave(undefined, false)}>
-                Готово
+                В редактор <ChevronRight aria-hidden="true" />
               </button>
             ) : (
               <button

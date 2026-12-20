@@ -195,6 +195,8 @@
 .dir-menu > button.is-danger { color: var(--danger); }
 .dir-menu-icon { display: inline-grid; flex: none; place-items: center; width: 16px; }
 .dir-menu-icon svg { width: 15px; height: 15px; }
+.dir-menu-sep { width: auto; height: 0; margin: 4px 6px; border: 0; border-top: 1px solid var(--border); }
+.dir-menu-hint { margin-left: auto; padding-left: 16px; color: var(--text-muted); font: inherit; font-size: 0.86em; background: none; border: 0; box-shadow: none; }
 .dir-menu-swatches { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 10px 4px; border-top: 1px solid var(--border); }
 .dir-swatch {
   width: 18px;

@@ -32,20 +32,20 @@ export function WorldStarts({
         if (path === 'map') {
           title = 'Карта'
           filled = !!map?.image
-          note = filled ? 'открыть' : 'нарисовать, сгенерировать или загрузить'
+          note = ''
         } else if (path === 'timeline') {
           icon = CalendarRange
           title = 'Хронология'
           const n = d.timeline?.length ?? 0
           filled = n > 0
-          note = n ? `${n} событий` : 'эпохи и события'
+          note = n ? String(n) : ''
         } else {
           const c = CATEGORY[path]
           icon = c.icon
           title = c.many
           const n = pages.filter((p) => categoryOf(p) === path).length
           filled = n > 0
-          note = n ? `${n} · добавить ещё` : c.hint
+          note = n ? String(n) : ''
         }
         const Icon = icon
         return (
@@ -53,7 +53,7 @@ export function WorldStarts({
             <button type="button" className={marks && filled ? 'is-filled' : undefined} onClick={() => onPick(path)}>
               {marks && filled ? <Check aria-hidden="true" /> : <Icon aria-hidden="true" />}
               <b>{title}</b>
-              <small>{note}</small>
+              {note && <small>{note}</small>}
             </button>
           </li>
         )

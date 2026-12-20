@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, CloudOff, Eye, Loader2 } from 'lucide-react'
+import { ArrowLeft, Check, CloudOff, Eye, Loader2, Save } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import {
   createHomebrew,
@@ -261,14 +261,16 @@ export default function HomebrewEditPage() {
     navigate(`/homebrew/${h.id}/map?wizard=1`)
   }
 
+  const inWizard = !!data && kind === 'setting' && !!wizard
+  const isWorld = kind === 'setting'
   const big = kind === 'book' || kind === 'setting' || kind === 'quest'
   const Icon = kind ? KIND_ICON[kind] : null
   // превью: та же отрисовка, что на странице записи
   const previewItem = data && kind ? ({ ...(saved ?? blankRecord(kind)), kind, name: data.name || KIND_LABEL[kind].new, data: tidy(kind, data as never) } as Homebrew) : null
 
   return (
-    <section className={`hb-page hb-edit is-${kind ?? 'loading'}${big ? ' is-big' : ''}`}>
-      <div className="hb-edit-top">
+    <section className={`hb-page hb-edit is-${kind ?? 'loading'}${big ? ' is-big' : ''}${inWizard ? ' is-wizard' : ''}`}>
+      {!isWorld && <div className="hb-edit-top">
         <Link to={saved ? `/homebrew/${saved.id}` : '/homebrew'} className="back-link">
           <ArrowLeft aria-hidden="true" /> {saved ? 'к записи' : 'в Мастерскую'}
         </Link>
@@ -284,7 +286,7 @@ export default function HomebrewEditPage() {
             <Check aria-hidden="true" /> Готово
           </button>
         </span>
-      </div>
+      </div>}
 
       {!data && !error && <p className="it-note">Загружаем…</p>}
       {error && !data && <p className="fav-note is-error" role="alert">{error}</p>}
@@ -302,7 +304,38 @@ export default function HomebrewEditPage() {
             setWizard(null)
           }}
           onOpenMap={() => void openWorldMap()}
+          back={
+            <Link to={saved ? `/homebrew/${saved.id}` : '/homebrew'} className="back-link">
+              <ArrowLeft aria-hidden="true" /> {saved ? 'к записи' : 'в Мастерскую'}
+            </Link>
+          }
+          end={
+            <>
+              <SaveDot status={status} savedAt={savedAt} onRetry={() => data && void save(data)} />
+              <button type="button" className="cs-btn" onClick={() => void done()} disabled={status === 'saving'}>
+                <Check aria-hidden="true" /> Готово
+              </button>
+            </>
+          }
+          access={saved ? <AccessSwitch h={saved} onChange={(h) => setSaved(h)} /> : null}
         />
+      )}
+      {data && kind === 'setting' && !wizard && (
+        <header className="ww-top">
+          <div className="ww-top-start">
+            <Link to={saved ? `/homebrew/${saved.id}` : '/homebrew'} className="back-link">
+              <ArrowLeft aria-hidden="true" /> {saved ? 'к миру' : 'в Мастерскую'}
+            </Link>
+          </div>
+          <span />
+          <div className="ww-top-end">
+            <SaveDot status={status} savedAt={savedAt} onRetry={() => void save(data)} />
+            {saved && <AccessSwitch h={saved} onChange={(h) => setSaved(h)} compact />}
+            <button type="button" className="cs-btn" onClick={() => void done()} disabled={status === 'saving'}>
+              <Check aria-hidden="true" /> Готово
+            </button>
+          </div>
+        </header>
       )}
       {data && kind === 'setting' && !wizard && (
         <WorldEditor
@@ -380,6 +413,24 @@ export default function HomebrewEditPage() {
 function blankRecord(kind: HomebrewKind): Homebrew {
   const now = new Date().toISOString()
   return { id: 'preview', kind, name: '', visibility: 'private', owner_id: '', owner_name: '', is_mine: true, created_at: now, updated_at: now, data: emptyData(kind) } as Homebrew
+}
+
+/** Сохранение одной иконкой: жёлтая точка — не сохранено, зелёная — сохранено, красная — ошибка (клик — повторить) */
+function SaveDot({ status, savedAt, onRetry }: { status: Status; savedAt: Date | null; onRetry: () => void }) {
+  const tone = status === 'saved' ? 'is-saved' : status === 'error' ? 'is-error' : status === 'pending' || status === 'saving' ? 'is-saving' : 'is-idle'
+  const title =
+    status === 'saved'
+      ? `Сохранено${savedAt ? ` · ${TIME.format(savedAt)}` : ''}`
+      : status === 'error'
+        ? 'Не сохранилось — нажмите, чтобы повторить'
+        : status === 'pending' || status === 'saving'
+          ? 'Сохраняем…'
+          : 'Ещё не сохранено'
+  return (
+    <button type="button" className={`hb-save-dot ${tone}`} onClick={status === 'error' ? onRetry : undefined} title={title} aria-label={title} role="status">
+      <Save aria-hidden="true" />
+    </button>
+  )
 }
 
 function SaveStatus({ status, savedAt, onRetry }: { status: Status; savedAt: Date | null; onRetry: () => void }) {
