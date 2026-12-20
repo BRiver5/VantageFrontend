@@ -48,7 +48,7 @@ import { PRESET_LABEL, type Preset, type Rect } from './masks'
 import type { MapStyle } from './terrainGL'
 import { drawVectors, hitTest, isFord, labelFrame, LINE_LOOK, segDist, type Selection } from './vectors'
 import { createCity } from '../../../api/worldCities'
-import { CITY_GEN_VERSION } from '../city/cityGen'
+import { SERVER_GEN } from '../city/serverPlan'
 import { useAsync } from '../../../hooks/useAsync'
 import {
   DEFAULT_BRUSH,
@@ -1191,7 +1191,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
       const made = await createCity(world.id, pin.id, {
         name: pin.label.trim() || pageTitle(pin.page_id) || 'Город',
         seed: Math.floor(Math.random() * 2 ** 31),
-        gen: CITY_GEN_VERSION,
+        gen: SERVER_GEN,
         size,
         coast,
         river,

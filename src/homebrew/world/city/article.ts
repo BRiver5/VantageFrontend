@@ -41,13 +41,13 @@ const str = (s: GeneratedSet | null, key: string) => {
 export function placeSet(p: CityPlace): Promise<GeneratedSet | null> {
   const kind = SET_OF[p.kind]
   if (!kind || p.seed == null) return Promise.resolve(null)
-  return generateSet(kind, { seed: p.seed, fixed: p.fixed ?? {}, ...(p.theme ? { theme: p.theme } : {}) }).catch(() => null)
+  return generateSet(kind, { seed: p.seed, fixed: p.fixed ?? {}, ...(p.options ? { options: p.options } : {}), ...(p.theme ? { theme: p.theme } : {}) }).catch(() => null)
 }
 
-/** Название места без набора (храм): из генератора зданий */
+/** Название места без набора (храм, библиотека): из генератора зданий */
 export async function templeName(p: CityPlace): Promise<string> {
   try {
-    const r = await generateNames('buildings-temple', { count: 1, gender: 'any', family: false, seed: p.seed ?? 1 })
+    const r = await generateNames(p.kind === 'library' ? 'buildings-library' : 'buildings-temple', { count: 1, gender: 'any', family: false, seed: p.seed ?? 1 })
     return r.items[0]?.text ?? ''
   } catch {
     return ''
@@ -88,7 +88,7 @@ export function articleText(a: ArticleInput, town: GeneratedSet | null, sets: (G
     '',
     `**Слух.** ${str(town, 'rumor')}`,
   ]
-  const order: CityPlace['kind'][] = ['temple', 'tavern', 'shop', 'guild', 'gang', 'npc', 'hook', 'home', 'other']
+  const order: CityPlace['kind'][] = ['temple', 'library', 'tavern', 'shop', 'guild', 'gang', 'npc', 'hook', 'board', 'home', 'other']
   const rows = a.places.map((p, i) => ({ p, s: sets[i], name: names[i] || p.name }))
   const groups = order.map((k) => rows.filter((r) => r.p.kind === k)).filter((g) => g.length)
   if (groups.length) {
@@ -139,7 +139,7 @@ export async function buildArticle(a: ArticleInput): Promise<string> {
   }).catch(() => null)
   const places = a.places.slice(0, 40)
   const sets = await inBatches(places, 4, placeSet)
-  const names = await inBatches(places, 4, async (p) => p.name || (p.kind === 'temple' ? await templeName(p) : ''))
+  const names = await inBatches(places, 4, async (p) => p.name || (p.kind === 'temple' || p.kind === 'library' ? await templeName(p) : ''))
   return articleText(
     { ...a, places },
     town,

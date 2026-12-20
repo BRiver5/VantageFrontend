@@ -669,6 +669,16 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wc-reroll { display: inline-flex; padding: 1px; border: 0; background: none; color: rgb(var(--gold-4-rgb) / 0.55); cursor: pointer; }
 .wc-reroll:hover { color: var(--gold-4); }
 .wc-reroll svg { width: 13px; height: 13px; }
+/* доска объявлений: задания из генератора квестов со ссылкой на полный квест */
+.wc-board { display: flex; flex-direction: column; gap: 6px; }
+.wc-board-party { display: flex; gap: 8px; }
+.wc-board-party .wm-field { flex: 1; }
+.wc-notices { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wc-notices li { display: flex; flex-direction: column; gap: 3px; padding: 7px 9px; border-left: 3px solid rgb(var(--gold-3-rgb) / 0.7); border-radius: var(--radius-sm); background: rgb(var(--gold-3-rgb) / 0.07); }
+.wc-notices b { color: var(--gold-4); line-height: 1.3; }
+.wc-notices span { color: var(--parchment); line-height: 1.35; }
+.wc-notices a { display: inline-flex; align-items: center; gap: 4px; color: var(--gold-4); font-size: 0.82rem; }
+.wc-notices a svg { width: 13px; height: 13px; }
 
 /* ---------- карта мира в комнате (src/rooms/world/WorldLens.tsx) ---------- */
 .wl-lens { z-index: calc(var(--z-screen) + 1); }
