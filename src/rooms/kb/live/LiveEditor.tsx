@@ -14,7 +14,8 @@ import { TaskItem, TaskList } from '@tiptap/extension-list'
 import { Placeholder } from '@tiptap/extensions'
 import { Bold, FileText, Italic, Link2, Plus, Strikethrough } from 'lucide-react'
 import { uploadMedia } from '../../../api'
-import { Hashtags, LinkInput } from '../../../homebrew/postEditor'
+import { Hashtags } from '../../../homebrew/postEditor'
+import { DirMenu } from '../../../ui/directory/ContextMenu'
 import { HomebrewPickList } from '../../../homebrew/HomebrewPickList'
 import { CatalogPicker } from '../CatalogPicker'
 import { norm } from '../context'
@@ -37,6 +38,22 @@ import {
 } from './nodes'
 import { ITEMS, leaveBox, readMenu, type Menu, type Picker } from './liveMenu'
 import { Pop } from './LivePop'
+import { LinkPop, linkTarget, type LinkTarget } from './LinkPop'
+import { LiveToolbar, contextEntries, type ToolActions } from './LiveTools'
+
+/** Слово под курсором (правая кнопка выделяет слово, как в мессенджерах); не слово — просто курсор */
+function wordAt(editor: Editor, pos: number): { from: number; to: number } {
+  const $pos = editor.state.doc.resolve(pos)
+  const text = $pos.parent.textBetween(0, $pos.parent.content.size, undefined, '\ufffc')
+  const at = $pos.parentOffset
+  const isWord = (ch: string | undefined) => !!ch && /[\p{L}\p{N}_-]/u.test(ch)
+  let a = at
+  let b = at
+  while (isWord(text[a - 1])) a--
+  while (isWord(text[b])) b++
+  const start = $pos.start()
+  return a === b ? { from: pos, to: pos } : { from: start + a, to: start + b }
+}
 
 /* ---------- редактор ---------- */
 
@@ -45,6 +62,9 @@ export function LiveEditor({
   onChange,
   ctx,
   pages,
+  toolbar = false,
+  placeholder = 'Текст страницы',
+  onCreate,
 }: {
   /** тело страницы без шапки */
   value: string
@@ -52,11 +72,19 @@ export function LiveEditor({
   ctx: LiveCtx
   /** страницы для «[[» и «Страница целиком» */
   pages: { id: string; title: string }[]
+  /** панель оформления над текстом */
+  toolbar?: boolean
+  placeholder?: string
+  /** «Создать статью» из окна ссылки и меню «[[» — создать её сразу, без перехода */
+  onCreate?: (title: string) => void
 }) {
   const [menu, setMenu] = useState<Menu | null>(null)
   const [active, setActive] = useState(0)
   const [picker, setPicker] = useState<Picker | null>(null)
-  const [linking, setLinking] = useState(false)
+  const [linkAt, setLinkAt] = useState<LinkTarget | null>(null)
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null)
+  const hint = useRef(placeholder)
+  hint.current = placeholder
   const [pageQ, setPageQ] = useState('')
   const file = useRef<HTMLInputElement>(null)
   const fileAt = useRef<number | null>(null)
@@ -81,7 +109,7 @@ export function LiveEditor({
       }),
       TaskList.configure({ HTMLAttributes: { class: 'kb-list is-tasks' } }),
       TaskItem.configure({ nested: true }),
-      Placeholder.configure({ placeholder: ({ editor: e }) => (e.isEmpty ? 'Текст страницы' : '') }),
+      Placeholder.configure({ placeholder: ({ editor: e }) => (e.isEmpty ? hint.current : '') }),
       Hashtags,
       WikiLink,
       InlineImage,
@@ -101,7 +129,7 @@ export function LiveEditor({
           Enter: ({ editor: e }) => keys.current('enter') || leaveBox(e),
           Tab: () => keys.current('enter'),
           Escape: () => keys.current('esc'),
-          'Mod-k': () => (setLinking(true), true),
+          'Mod-k': ({ editor: e }) => (setLinkAt(linkTarget(e as Editor)), true),
         }),
       }),
     ],
@@ -201,6 +229,7 @@ export function LiveEditor({
     if (menu.kind === 'wiki') {
       const title = wikiItems[i]
       if (title == null) return
+      if (!pages.some((p) => norm(p.title) === norm(title))) onCreate?.(title)
       editor
         .chain()
         .focus()
@@ -255,11 +284,59 @@ export function LiveEditor({
   }, [picker])
 
   if (!editor) return null
+  const actions: ToolActions = {
+    onLink: () => setLinkAt(linkTarget(editor)),
+    onImage: () => {
+      fileAt.current = editor.state.selection.from
+      file.current?.click()
+    },
+    onPaste: () => void pasteFromClipboard(),
+  }
+  // «Вставить» из меню: картинка — загрузить, разметка — оформленной, остальное — текстом
+  const pasteFromClipboard = async () => {
+    const at = editor.state.selection.from
+    try {
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find((t) => t.startsWith('image/'))
+        if (type) {
+          const blob = await item.getType(type)
+          await uploadFiles([new File([blob], 'image', { type })], at)
+          return
+        }
+      }
+    } catch {
+      /* браузер не дал читать картинки — пробуем текст */
+    }
+    try {
+      const text = await navigator.clipboard.readText()
+      if (!text) return
+      const doc = mdToDoc(text)
+      const one = doc.content?.length === 1 && doc.content[0].type === 'paragraph'
+      editor.chain().focus().insertContent(one ? (doc.content![0].content ?? []) : (doc.content ?? [])).run()
+    } catch {
+      /* доступа к буферу нет — Ctrl+V всё равно работает */
+    }
+  }
   const shownPages = pages.filter((p) => norm(p.title).includes(norm(pageQ))).slice(0, 12)
 
   return (
     <LiveContext.Provider value={ctx}>
-      <EditorContent editor={editor} />
+      {toolbar && <LiveToolbar editor={editor} actions={actions} />}
+      <div
+        className="kb-live-wrap"
+        onContextMenu={(e) => {
+          e.preventDefault()
+          // щелчок вне выделения — курсор туда, где щёлкнули
+          const pos = editor.view.posAtCoords({ left: e.clientX, top: e.clientY })?.pos
+          const { from, to } = editor.state.selection
+          if (pos != null && (from === to || pos < from || pos > to)) editor.commands.setTextSelection(wordAt(editor, pos))
+          setCtxMenu({ x: e.clientX, y: e.clientY })
+        }}
+      >
+        <EditorContent editor={editor} />
+      </div>
+      {ctxMenu && <DirMenu x={ctxMenu.x} y={ctxMenu.y} label="Текст" entries={contextEntries(editor, actions)} onClose={() => setCtxMenu(null)} />}
+      {linkAt && <LinkPop editor={editor} at={linkAt} pages={pages} onCreate={onCreate} onClose={() => setLinkAt(null)} />}
       <input
         ref={file}
         type="file"
@@ -277,10 +354,7 @@ export function LiveEditor({
         className="kb-live-bubble"
         shouldShow={({ state }) => !state.selection.empty && state.selection instanceof TextSelection && state.selection.$from.parent.type.name !== 'codeBlock'}
       >
-        {linking ? (
-          <LinkInput editor={editor} onClose={() => setLinking(false)} />
-        ) : (
-          <>
+        <>
             <button
               type="button"
               className={editor.isActive('bold') ? 'is-on' : ''}
@@ -308,11 +382,10 @@ export function LiveEditor({
             >
               <Strikethrough aria-hidden="true" />
             </button>
-            <button type="button" className={editor.isActive('link') ? 'is-on' : ''} onClick={() => setLinking(true)} aria-label="Ссылка" title="Ссылка">
+            <button type="button" className={editor.isActive('link') ? 'is-on' : ''} onClick={actions.onLink} aria-label="Ссылка или статья" title="Ссылка или статья">
               <Link2 aria-hidden="true" />
             </button>
           </>
-        )}
       </BubbleMenu>
 
       {menu && count > 0 && (

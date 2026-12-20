@@ -12,6 +12,10 @@ export interface MenuEntry {
   icon?: ReactNode
   danger?: boolean
   disabled?: boolean
+  /** черта над пунктом: начало новой группы */
+  sep?: boolean
+  /** подсказка справа: сочетание клавиш */
+  hint?: string
   run: () => void
 }
 
@@ -68,7 +72,8 @@ export function DirMenu({ x, y, label, entries, swatches, onSwatch, onClose }: {
         e.stopPropagation()
       }}
     >
-      {entries.map((m) => (
+      {entries.map((m) => [
+        m.sep && <hr key={`${m.id}-sep`} className="dir-menu-sep" />,
         <button
           key={m.id}
           type="button"
@@ -84,8 +89,9 @@ export function DirMenu({ x, y, label, entries, swatches, onSwatch, onClose }: {
             {m.icon}
           </span>
           {m.label}
-        </button>
-      ))}
+          {m.hint && <kbd className="dir-menu-hint">{m.hint}</kbd>}
+        </button>,
+      ])}
       {swatches && onSwatch && (
         <div className="dir-menu-swatches" role="group" aria-label="Цвет папки">
           {swatches.map((s) => (

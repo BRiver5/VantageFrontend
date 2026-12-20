@@ -98,11 +98,13 @@ export function Editor({
   onChange,
   titles,
   pages = [],
+  placeholder = 'Пишите как в Obsidian: # заголовок, [[ссылка]], - [ ] задача…\nКартинку можно вставить прямо из буфера, страницу — перетащить из дерева.',
 }: {
   value: string
   onChange: (v: string) => void
   titles: string[]
   pages?: { id: string; title: string }[]
+  placeholder?: string
 }) {
   const [picking, setPicking] = useState(false)
   const ta = useRef<HTMLTextAreaElement>(null)
@@ -232,9 +234,7 @@ export function Editor({
           className="kb-text"
           value={value}
           spellCheck
-          placeholder={
-            'Пишите как в Obsidian: # заголовок, [[ссылка]], - [ ] задача…\nКартинку можно вставить прямо из буфера, страницу — перетащить из дерева.'
-          }
+          placeholder={placeholder}
           onChange={(e) => (onChange(e.target.value), checkSuggest(e.target.value, e.target.selectionStart))}
           onKeyDown={onKey}
           onPaste={onPaste}
