@@ -120,7 +120,7 @@
   background: var(--se-stone); box-shadow: var(--se-frame);
 }
 /* заклёпки по углам */
-.se-bar::before, .se-win::before, .se-cat::before {
+.se-bar::before {
   content: ''; position: absolute; inset: 4px; pointer-events: none;
   background:
     radial-gradient(circle, #c9a24f 0 1.5px, #3d2e17 2px, transparent 2.5px) left top / 6px 6px no-repeat,
@@ -172,7 +172,7 @@
 .se-more { position: relative; }
 .se-pop {
   position: absolute; right: -14px; bottom: calc(100% + 18px); z-index: 6; width: 360px; max-height: 60vh; padding: 10px 14px 12px; overflow-y: auto;
-  border-radius: var(--radius-2xs); background: var(--se-stone); box-shadow: var(--se-frame);
+  border-radius: var(--window-radius); background: var(--window-bg); box-shadow: inset 0 0 0 1px var(--window-line), var(--window-shadow);
 }
 
 /* полоса выбранного */
@@ -190,7 +190,7 @@
 /* ---------- окна ---------- */
 .se-win {
   position: absolute; top: 12px; z-index: 6; display: flex; flex-direction: column; max-height: calc(100% - 110px);
-  border-radius: var(--radius-2xs); background: var(--se-stone-dk); box-shadow: var(--se-frame);
+  border-radius: var(--window-radius); background: var(--window-bg); box-shadow: inset 0 0 0 1px var(--window-line), var(--window-shadow);
 }
 .se-win.is-right { right: 12px; }
 .se-win.is-left { left: 12px; }
@@ -305,7 +305,7 @@
 /* каталог объектов — большое окно поверх редактора */
 .se-cat-back { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgb(5 4 3 / 0.55); backdrop-filter: blur(2px); }
 .se-cat-back.is-dragging { opacity: 0; pointer-events: none; transition: opacity 0.15s; }
-.se-cat { position: relative; display: flex; flex-direction: column; width: min(1180px, calc(100vw - 48px)); height: min(800px, calc(100vh - 48px)); border-radius: var(--radius-2xs); background: var(--se-stone-dk); box-shadow: var(--se-frame); color: var(--se-ink); }
+.se-cat { position: relative; display: flex; flex-direction: column; width: min(1180px, calc(100vw - 48px)); height: min(800px, calc(100vh - 48px)); border-radius: var(--window-radius); background: var(--window-bg); box-shadow: inset 0 0 0 1px var(--window-line), var(--window-shadow); color: var(--se-ink); }
 .se-cat-head { display: flex; align-items: center; gap: 16px; padding: 14px 16px 12px 20px; border-bottom: 1px solid rgb(var(--se-bronze-rgb) / 0.35); }
 .se-cat-head h2 { margin: 0; color: var(--se-gold); font: 600 20px/1 var(--font-display, serif); letter-spacing: 0.05em; text-shadow: 0 1px 0 #000; }
 .se-cat-search { flex: 1; }
@@ -353,8 +353,8 @@
 /* ---------- пол помещения: всплывашка по ПКМ ---------- */
 .se-floor-veil { position: fixed; inset: 0; z-index: 7; }
 .se-floor {
-  position: fixed; z-index: 8; display: flex; flex-direction: column; gap: 6px; width: 360px; padding: 0 12px 12px; border-radius: var(--radius-2xs);
-  background: var(--se-stone); box-shadow: var(--se-frame);
+  position: fixed; z-index: 8; display: flex; flex-direction: column; gap: 6px; width: 360px; padding: 0 12px 12px;
+  border-radius: var(--window-radius); background: var(--window-bg); box-shadow: inset 0 0 0 1px var(--window-line), var(--window-shadow);
 }
 .se-floor > header { margin: 0 -12px 4px; padding: 9px 14px 8px; box-shadow: inset 0 -1px 0 var(--se-bronze), inset 0 -2px 0 #0a0705; }
 .se-floor h2 { margin: 0; color: var(--se-gold); font: 600 17px/1.1 var(--font-display, serif); letter-spacing: 0.05em; text-shadow: 0 1px 0 #000; }
