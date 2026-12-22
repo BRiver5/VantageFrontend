@@ -186,13 +186,13 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
             )}
 
             <div className="gen-actions">
-              <Button variant="frame" onClick={() => roll.run()} disabled={roll.busy || !genId || roll.pinned.length >= BATCH_SIZE} data-autofocus>
+              <Button variant="flat" onClick={() => roll.run()} disabled={roll.busy || !genId || roll.pinned.length >= BATCH_SIZE} data-autofocus>
                 {roll.busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Ещё
                 {roll.pinned.length > 0 && <small className="gen-pinned-count">закреплено {roll.pinned.length}</small>}
               </Button>
               {def && (
                 <a
-                  className={buttonClass({ variant: 'quiet' })}
+                  className={buttonClass({ variant: 'flat' })}
                   href={`/tools/generators/${def.id}`}
                   target="_blank"
                   rel="noreferrer"

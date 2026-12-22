@@ -18,6 +18,7 @@ import { useBookLoader } from './useBookLoader'
 import { useReaderControls } from './useReaderControls'
 import { ReaderBar } from './ReaderBar'
 import { ReaderFoot } from './ReaderFoot'
+import { IconButton, Tabs } from '../ui/kit'
 
 export default function ReaderPage() {
   const { id = '' } = useParams<{ id: string }>()
@@ -182,22 +183,17 @@ export default function ReaderPage() {
       <div className="reader-body">
         {panel && doc && (
           <aside className="reader-panel" aria-label="Навигация по книге">
-            <div className="reader-tabs" role="tablist">
-              <button type="button" role="tab" aria-selected={panel === 'pages'} className={panel === 'pages' ? 'is-on' : ''} onClick={() => setPanel('pages')}>
-                Страницы
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={panel === 'toc'}
-                className={panel === 'toc' ? 'is-on' : ''}
-                onClick={() => setPanel('toc')}
-                disabled={!outline.length}
-                title={outline.length ? undefined : 'В этом PDF нет оглавления'}
-              >
-                Оглавление
-              </button>
-            </div>
+            <Tabs
+              className="reader-tabs"
+              variant="box"
+              label="Навигация по книге"
+              value={panel}
+              onChange={setPanel}
+              options={[
+                { value: 'pages', label: 'Страницы' },
+                { value: 'toc', label: 'Оглавление', disabled: !outline.length, title: outline.length ? undefined : 'В этом PDF нет оглавления' },
+              ]}
+            />
             {panel === 'pages' ? (
               <Thumbnails
                 doc={doc}
@@ -234,12 +230,12 @@ export default function ReaderPage() {
           </div>
           {effectiveMode !== 'scroll' && loaded && (
             <>
-              <button type="button" className="reader-flip reader-flip--prev" onClick={prev} disabled={page <= 1} aria-label="Назад">
+              <IconButton shape="hex" className="reader-flip reader-flip--prev" onClick={prev} disabled={page <= 1} label="Назад" title={undefined}>
                 <ChevronLeft aria-hidden="true" />
-              </button>
-              <button type="button" className="reader-flip reader-flip--next" onClick={next} disabled={page >= pages} aria-label="Вперёд">
+              </IconButton>
+              <IconButton shape="hex" className="reader-flip reader-flip--next" onClick={next} disabled={page >= pages} label="Вперёд" title={undefined}>
                 <ChevronRight aria-hidden="true" />
-              </button>
+              </IconButton>
             </>
           )}
         </div>

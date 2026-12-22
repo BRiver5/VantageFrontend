@@ -22,7 +22,7 @@ export function Failed({ retry, text = 'Не удалось связаться �
     <div className="it-empty vt-panel" role="alert">
       <Corners size={16} gold />
       <p>{text}</p>
-      <Button size="sm" onClick={retry}>
+      <Button variant="flat" size="sm" onClick={retry}>
         <RotateCcw aria-hidden="true" /> Повторить
       </Button>
     </div>

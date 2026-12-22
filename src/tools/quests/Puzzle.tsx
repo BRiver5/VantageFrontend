@@ -180,10 +180,10 @@ export function PuzzleCard({ p, where, compact = false }: { p: Puzzle; where?: s
       {p.found && <p className="pz-found">{p.found}</p>}
       <Handout h={p.handout} title={compact ? undefined : p.title} />
       <div className="pz-actions">
-        <Button variant="quiet" onClick={() => setHints((n) => Math.min(p.hints.length, n + 1))} disabled={hints >= p.hints.length}>
+        <Button variant="flat" onClick={() => setHints((n) => Math.min(p.hints.length, n + 1))} disabled={hints >= p.hints.length}>
           <Lightbulb aria-hidden="true" /> {hints === 0 ? 'Подсказка' : `Ещё подсказка (${hints}/${p.hints.length})`}
         </Button>
-        <Button variant="quiet" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <Button variant="flat" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
           {open ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />} {open ? 'Скрыть решение' : 'Решение'}
         </Button>
       </div>

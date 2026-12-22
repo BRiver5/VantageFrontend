@@ -141,3 +141,16 @@
 @media (prefers-reduced-motion: reduce) {
   .dq-row, .dq.is-open .dq-row, .dq-side, .dq-history { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
 }
+
+/* узкий телефон: полоска к20 (счётчик и две кнопки) должна влезать от язычка до левого края */
+@media (max-width: 420px) {
+  .dq-side { gap: 4px; }
+  [data-hud='sheet'] .dq-side,
+  [data-shell='app']:not([data-room]) .dq-side { padding: 6px 14px 6px 8px; }
+  .dq-mode { padding-left: 4px; }
+}
+/* совсем узкий: кнопки преимущества и помехи — второй строкой под счётчиком */
+@media (max-width: 380px) {
+  .dq-side { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - var(--dq-die) - 40px); }
+  .dq-mode { padding-left: 0; border-left: 0; }
+}

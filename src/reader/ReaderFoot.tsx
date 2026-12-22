@@ -5,6 +5,7 @@
 import type { Dispatch, FormEvent, SetStateAction } from 'react'
 import { Maximize, Minimize } from 'lucide-react'
 import type { CacheState } from './pdfKit'
+import { IconButton, Slider, TextField } from '../ui/kit'
 
 export function ReaderFoot({
   page,
@@ -44,7 +45,9 @@ export function ReaderFoot({
   return (
     <footer className="reader-foot">
       <form onSubmit={onPageSubmit} className="reader-page">
-        <input
+        <TextField
+          size="sm"
+          className="reader-page-field"
           value={pageInput}
           onChange={(e) => setPageInput(e.target.value.replace(/\D/g, ''))}
           onBlur={() => setPageInput(String(page))}
@@ -54,22 +57,17 @@ export function ReaderFoot({
         <span>из {pages || '…'}</span>
       </form>
       <div className="reader-scrub">
-        <input
-          type="range"
+        <Slider
           min={1}
           max={Math.max(1, pages)}
           value={scrub ?? page}
-          onChange={(e) => setScrub(Number(e.target.value))}
-          onPointerUp={() => {
+          onChange={setScrub}
+          onRelease={() => {
             if (scrub != null) goTo(scrub)
             setScrub(null)
           }}
-          onKeyUp={() => {
-            if (scrub != null) goTo(scrub)
-            setScrub(null)
-          }}
-          style={{ '--fill': `${pages > 1 ? (((scrub ?? page) - 1) / (pages - 1)) * 100 : 0}%` } as React.CSSProperties}
-          aria-label="Перейти к странице"
+          format={null}
+          label="Перейти к странице"
         />
         {scrub != null && (
           <span className="reader-scrub-tip" style={{ left: `${pages > 1 ? ((scrub - 1) / (pages - 1)) * 100 : 0}%` }}>
@@ -79,9 +77,9 @@ export function ReaderFoot({
       </div>
       <span className="reader-pct">{pct}%</span>
       {cacheText && <span className={`reader-cache${cache.kind === 'saving' ? ' is-busy' : ''}`}>{cacheText}</span>}
-      <button type="button" className="reader-btn" onClick={toggleFullscreen} title="Во весь экран (F)">
+      <IconButton className="reader-btn" onClick={toggleFullscreen} label="Во весь экран (F)">
         {fullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
-      </button>
+      </IconButton>
     </footer>
   )
 }

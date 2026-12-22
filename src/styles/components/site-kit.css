@@ -40,3 +40,6 @@
 @media (max-width: 720px) {
   .lp-search.ui-field { width: 100%; }
 }
+
+/* профиль: значки у портрета в оформлении мельче */
+.pv-studio-ava .pf-face-tools .ui-icon-btn { width: 28px; height: 28px; }
