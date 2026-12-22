@@ -6,3 +6,14 @@
 /* поиск по сайту: разделы одной строкой с прокруткой */
 .gs-chips.ui-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .gs-chips .ui-tab { flex: none; }
+
+/* лобби героев: шестигранники поверх портрета и по краям ряда, меньше обычных */
+.lobby-hero-menu.ui-icon-btn--hex,
+.lobby-hero-del.ui-icon-btn--hex,
+.lobby-scroll.ui-icon-btn--hex { position: absolute; }
+.lobby-hero-menu.ui-icon-btn--hex,
+.lobby-hero-del.ui-icon-btn--hex { width: 32px; height: calc(32px * var(--hex-aspect)); }
+.lobby-hero-menu.ui-icon-btn--hex svg,
+.lobby-hero-del.ui-icon-btn--hex svg { width: 15px; height: 15px; }
+.lobby-arrange .ui-icon-btn { width: 26px; height: 24px; border-color: transparent; }
+.lobby-tools .ui-dd { flex: none; }

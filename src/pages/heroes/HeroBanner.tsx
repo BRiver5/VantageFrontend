@@ -11,6 +11,7 @@ import { EditionBadge } from '../../characters/EditionBadge'
 import { Img } from '../../media'
 import { VISIBILITY } from '../../characters/VisibilityPicker'
 import { folderOf } from '../../characters/heroFolders'
+import { IconButton } from '../../ui/kit'
 
 /** Пустой угловатый слот с «+» — ведёт в мастер создания */
 export function EmptySlot({ main = false, to }: { main?: boolean; to: string }) {
@@ -85,13 +86,13 @@ export function HeroBanner({
     >
       {arrange && (
         <div className="lobby-arrange">
-          <button type="button" disabled={arrange.first} onClick={() => arrange.onMove(-1)} aria-label={`Сдвинуть «${c.character_name}» левее`}>
+          <IconButton disabled={arrange.first} onClick={() => arrange.onMove(-1)} label={`Сдвинуть «${c.character_name}» левее`} title={undefined}>
             <ArrowLeft aria-hidden="true" />
-          </button>
+          </IconButton>
           <GripVertical aria-hidden="true" className="lobby-grip" />
-          <button type="button" disabled={arrange.last} onClick={() => arrange.onMove(1)} aria-label={`Сдвинуть «${c.character_name}» правее`}>
+          <IconButton disabled={arrange.last} onClick={() => arrange.onMove(1)} label={`Сдвинуть «${c.character_name}» правее`} title={undefined}>
             <ArrowRight aria-hidden="true" />
-          </button>
+          </IconButton>
         </div>
       )}
       <Link
@@ -139,10 +140,10 @@ export function HeroBanner({
         </span>
       </Link>
       {onMenu && (
-        <button
-          type="button"
+        <IconButton
+          shape="hex"
           className="lobby-hero-menu"
-          aria-label={`Меню «${c.character_name || 'персонажа'}»`}
+          label={`Меню «${c.character_name || 'персонажа'}»`}
           aria-haspopup="menu"
           title="Копия, папка и другое"
           onClick={(e) => {
@@ -151,12 +152,12 @@ export function HeroBanner({
           }}
         >
           <MoreHorizontal aria-hidden="true" />
-        </button>
+        </IconButton>
       )}
       {onDelete && (
-        <button type="button" className="lobby-hero-del" aria-label={`Удалить «${c.character_name || 'персонажа'}»`} title="Удалить" onClick={onDelete}>
+        <IconButton shape="hex" danger className="lobby-hero-del" label={`Удалить «${c.character_name || 'персонажа'}»`} title="Удалить" onClick={onDelete}>
           <Trash2 aria-hidden="true" />
-        </button>
+        </IconButton>
       )}
     </div>
   )

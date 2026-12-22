@@ -7,9 +7,9 @@ import type { Dispatch, SetStateAction } from 'react'
 import type { Character } from '../../api'
 import { editionFilterOptions } from '../../characters/editionFilter'
 import { ALL_FOLDERS, NO_FOLDER } from '../../characters/heroFolders'
-import { HexSelect } from '../../hexSelect'
 import { countLabel } from '../../lib/plural'
 import type { MenuEntry } from '../../ui/directory/ContextMenu'
+import { Button, CloseButton, IconButton, Segmented, Select, TextField } from '../../ui/kit'
 import { HEROES, type MenuState, type SortKey } from './model'
 import type { HeroFilters } from './useHeroFilters'
 
@@ -37,33 +37,35 @@ export function LobbyTools({ f, picked, setPicked }: { f: HeroFilters; picked: S
   } = f
   return (
     <div className="lobby-tools" role="search">
-      <div className="lobby-ed-filter" role="radiogroup" aria-label="Редакция правил">
-        {editionFilterOptions(edCounts).map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={edF === o.value}
-            className={`sort-btn${edF === o.value ? ' is-active' : ''}`}
-            title={o.title}
-            onClick={() => setEdF(o.value)}
-          >
-            {o.label} <span className="lobby-ed-count">{o.count}</span>
-          </button>
-        ))}
-      </div>
-      <label className="lobby-search">
-        <Search aria-hidden="true" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Имя, класс или раса" aria-label="Поиск по персонажам" />
-        {q && (
-          <button type="button" onClick={() => setQ('')} aria-label="Очистить поиск">
-            <X aria-hidden="true" />
-          </button>
-        )}
-      </label>
+      <Segmented
+        className="lobby-ed-filter"
+        label="Редакция правил"
+        value={edF}
+        onChange={setEdF}
+        options={editionFilterOptions(edCounts).map((o) => ({
+          value: o.value,
+          // подсказка — у самой подписи: title опции стал бы и её именем
+          label: (
+            <span title={o.title}>
+              {o.label} <small>{o.count}</small>
+            </span>
+          ),
+        }))}
+      />
+      <TextField
+        className="lobby-search"
+        size="sm"
+        icon={<Search aria-hidden="true" />}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Имя, класс или раса"
+        aria-label="Поиск по персонажам"
+        end={q ? <CloseButton size="sm" label="Очистить поиск" onClick={() => setQ('')} /> : undefined}
+      />
       {usedClasses.length > 1 && (
-        <HexSelect
+        <Select
           label="Класс"
+          placeholder="Все классы"
           icon={<Swords aria-hidden="true" />}
           value={classF}
           onChange={setClassF}
@@ -71,16 +73,18 @@ export function LobbyTools({ f, picked, setPicked }: { f: HeroFilters; picked: S
         />
       )}
       {usedRaces.length > 1 && (
-        <HexSelect
+        <Select
           label="Раса"
+          placeholder="Все расы"
           icon={<VenetianMask aria-hidden="true" />}
           value={raceF}
           onChange={setRaceF}
           options={[{ value: '', label: 'Все расы' }, ...usedRaces.map((r) => ({ value: r.id, label: r.race_name }))]}
         />
       )}
-      <HexSelect
+      <Select
         label="Уровень"
+        placeholder="Любой уровень"
         icon={<Hexagon aria-hidden="true" />}
         value={levelF}
         onChange={setLevelF}
@@ -92,11 +96,10 @@ export function LobbyTools({ f, picked, setPicked }: { f: HeroFilters; picked: S
           { value: '17-20', label: 'Уровни 17–20' },
         ]}
       />
-      <HexSelect
+      <Select
         label="Порядок"
         icon={<ArrowUpDown aria-hidden="true" />}
         value={sort}
-        defaultValue="custom"
         onChange={(v) => {
           setSort(v as SortKey)
           setArranging(false)
@@ -111,32 +114,28 @@ export function LobbyTools({ f, picked, setPicked }: { f: HeroFilters; picked: S
         ]}
       />
       {sort === 'custom' && (
-        <button
-          type="button"
-          className={`sort-btn lobby-arrange-btn${arranging ? ' is-active' : ''}`}
+        <Button
+          on={arranging}
           onClick={() => {
             setArranging((v) => !v)
             setPicked(null)
           }}
-          aria-pressed={arranging}
           disabled={arrangeBlocked}
         >
           <GripVertical aria-hidden="true" /> {arranging ? 'Готово' : 'Расставить'}
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
-        className={`sort-btn lobby-arrange-btn${picked ? ' is-active' : ''}`}
+      <Button
+        on={!!picked}
         onClick={() => {
           setPicked((v) => (v ? null : new Set()))
           setArranging(false)
         }}
-        aria-pressed={!!picked}
         title="Отметить нескольких героев и разложить по папкам"
         data-tour="chars-pick"
       >
         <CheckSquare aria-hidden="true" /> {picked ? 'Готово' : 'Выбрать'}
-      </button>
+      </Button>
     </div>
   )
 }
@@ -154,22 +153,23 @@ export function FolderBar({
   const { folders, folderF, setFolderPick, unfiled } = f
   return (
     <div className="lobby-folders" role="radiogroup" aria-label="Папки героев" data-tour="chars-folders">
-      <button
-        type="button"
+      <Button
         role="radio"
+        on={folderF === ALL_FOLDERS}
+        aria-pressed={undefined}
         aria-checked={folderF === ALL_FOLDERS}
-        className={`sort-btn${folderF === ALL_FOLDERS ? ' is-active' : ''}`}
         onClick={() => setFolderPick(ALL_FOLDERS)}
       >
         Все <span className="lobby-ed-count">{total}</span>
-      </button>
+      </Button>
       {folders.map((f) => (
-        <button
+        <Button
           key={f.name}
-          type="button"
           role="radio"
+          on={folderF === f.name}
+          aria-pressed={undefined}
           aria-checked={folderF === f.name}
-          className={`sort-btn lobby-folder${folderF === f.name ? ' is-active' : ''}`}
+          className="lobby-folder"
           title="Правая кнопка — переименовать или удалить папку"
           onClick={() => setFolderPick(f.name)}
           onContextMenu={(e) => {
@@ -178,24 +178,16 @@ export function FolderBar({
           }}
         >
           <Folder aria-hidden="true" /> {f.name} <span className="lobby-ed-count">{f.count}</span>
-        </button>
+        </Button>
       ))}
       {unfiled > 0 && (
-        <button
-          type="button"
-          role="radio"
-          aria-checked={folderF === NO_FOLDER}
-          className={`sort-btn${folderF === NO_FOLDER ? ' is-active' : ''}`}
-          onClick={() => setFolderPick(NO_FOLDER)}
-        >
+        <Button role="radio" on={folderF === NO_FOLDER} aria-pressed={undefined} aria-checked={folderF === NO_FOLDER} onClick={() => setFolderPick(NO_FOLDER)}>
           Без папки <span className="lobby-ed-count">{unfiled}</span>
-        </button>
+        </Button>
       )}
       {folderF && (
-        <button
-          type="button"
-          className="sort-btn lobby-folder-more"
-          aria-label={`Папка «${folderF}»: переименовать или удалить`}
+        <IconButton
+          label={`Папка «${folderF}»: переименовать или удалить`}
           aria-haspopup="menu"
           title="Переименовать или удалить папку"
           onClick={(e) => {
@@ -204,7 +196,7 @@ export function FolderBar({
           }}
         >
           <MoreHorizontal aria-hidden="true" />
-        </button>
+        </IconButton>
       )}
     </div>
   )
@@ -227,12 +219,10 @@ export function PickedBar({
   return (
     <div className="lobby-picked" role="toolbar" aria-label="Выбранные герои">
       <span>{pickedIds.length ? `Выбрано: ${countLabel(pickedIds.length, HEROES)}` : 'Щёлкните по героям, чтобы отметить их'}</span>
-      <button type="button" className="sort-btn" onClick={() => setPicked(new Set(shown.map((c) => c.id)))} disabled={pickedIds.length === shown.length}>
+      <Button onClick={() => setPicked(new Set(shown.map((c) => c.id)))} disabled={pickedIds.length === shown.length}>
         Отметить всех
-      </button>
-      <button
-        type="button"
-        className="sort-btn"
+      </Button>
+      <Button
         disabled={pickedIds.length === 0}
         aria-haspopup="menu"
         onClick={(e) => {
@@ -241,10 +231,10 @@ export function PickedBar({
         }}
       >
         <FolderInput aria-hidden="true" /> В папку…
-      </button>
-      <button type="button" className="sort-btn" onClick={() => setPicked(null)}>
+      </Button>
+      <Button onClick={() => setPicked(null)}>
         <X aria-hidden="true" /> Отмена
-      </button>
+      </Button>
     </div>
   )
 }
