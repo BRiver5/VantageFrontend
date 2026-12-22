@@ -291,12 +291,7 @@
   border: none;
 }
 .hud-win--bag .cw-purse span { flex: 1; min-width: 0; gap: 2px; }
-.hud-win--bag .cw-purse input {
-  width: 100%;
-  min-width: 0;
-  padding: 0 2px;
-  font-size: calc(var(--u) * 12);
-}
+.hud-win--bag .cw-purse .ui-field { width: 100%; }
 
 /* магия: круги слева, заклинания справа */
 .cw-book.is-tabbed {

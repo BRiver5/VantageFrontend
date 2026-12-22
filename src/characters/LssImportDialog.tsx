@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, CircleHelp, FileUp, Loader2 } from 'lucide-react'
-import { Button, Modal, buttonClass } from '../ui/kit'
+import { Button, Modal, Select, buttonClass } from '../ui/kit'
 import { DEFAULT_SKILLS } from '../types/character'
 import { importHero, matchHero, type Candidate, type ImportReport, type LssHero, type Matched } from './lssImport'
 
@@ -274,15 +274,18 @@ function Pick({ label, lss, cands, value, onChange, disabled }: { label: string;
       <span className="lss-mark" aria-hidden="true">
         {value && sure ? <Check /> : <CircleHelp />}
       </span>
-      <select value={value ?? ''} disabled={disabled} onChange={(e) => onChange(e.target.value || null)} aria-label={`${label}: из каталога`}>
-        <option value="">{cands.length ? 'не брать (в заметки)' : 'нет в каталоге — в заметки'}</option>
-        {cands.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.title}
-            {c.sure ? '' : ' — похоже'}
-          </option>
-        ))}
-      </select>
+      <Select
+        size="sm"
+        label={`${label}: из каталога`}
+        placeholder={cands.length ? 'не брать (в заметки)' : 'нет в каталоге — в заметки'}
+        value={value ?? ''}
+        disabled={disabled}
+        options={[
+          { value: '', label: cands.length ? 'не брать (в заметки)' : 'нет в каталоге — в заметки' },
+          ...cands.map((c) => ({ value: c.id, label: `${c.title}${c.sure ? '' : ' — похоже'}` })),
+        ]}
+        onChange={(v) => onChange(v || null)}
+      />
     </div>
   )
 }

@@ -13,6 +13,7 @@ import { getLanguage, getSpeakers, type LanguagePage, type LanguageSummary, type
 import { isScript, mainFont, type ScriptId } from './fonts'
 import { LetterMaker } from './LetterMaker'
 import { ScriptText } from './ScriptText'
+import { Button, Segmented, Tabs, TextField } from '../ui/kit'
 
 type Tab = 'about' | 'alphabet' | 'letter' | 'speakers'
 const TABS: { id: Tab; label: string; icon: typeof BookOpen }[] = [
@@ -143,12 +144,12 @@ export function LanguageDetailPage() {
           <div className="lp-hero-actions">
             {script ? (
               <>
-                <button type="button" className="lt-btn is-primary" onClick={() => go('letter', true)}>
+                <Button variant="primary" onClick={() => go('letter', true)}>
                   <Feather aria-hidden="true" /> Написать письмо
-                </button>
-                <button type="button" className="lt-btn" onClick={() => go('alphabet', true)}>
+                </Button>
+                <Button onClick={() => go('alphabet', true)}>
                   <Type aria-hidden="true" /> Алфавит и шрифт
-                </button>
+                </Button>
               </>
             ) : (
               <span className="lp-hero-nofont">{lang.script_title ? 'Канонического шрифта у этого письма нет' : 'Письменности у языка нет'}</span>
@@ -180,28 +181,38 @@ export function LanguageDetailPage() {
               ) : total === 0 ? (
                 <span className="lp-muted">пока нет записей</span>
               ) : (
-                <button type="button" className="lp-linkish" onClick={() => go('speakers', true)}>
+                <Button variant="link" className="lp-linkish" onClick={() => go('speakers', true)}>
                   {[counts!.creatures && `${counts!.creatures} ${plural(counts!.creatures, 'существо', 'существа', 'существ')}`, counts!.races && `${counts!.races} ${plural(counts!.races, 'раса', 'расы', 'рас')}`, counts!.backgrounds && `${counts!.backgrounds} ${plural(counts!.backgrounds, 'предыстория', 'предыстории', 'предысторий')}`]
                     .filter(Boolean)
                     .join(' · ')}
-                </button>
+                </Button>
               )}
             </Fact>
           </dl>
         </aside>
       </header>
 
-      <nav ref={tabsRef} className="lp-tabs" role="tablist" aria-label="Разделы языка">
-        {TABS.filter((t) => script || t.id !== 'letter').map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'is-on' : ''} onClick={() => go(id)}>
-            <Icon aria-hidden="true" />
-            {label}
-            {id === 'speakers' && total ? <span className="lp-tab-count">{total}</span> : null}
-          </button>
-        ))}
+      <nav ref={tabsRef} className="lp-tabs">
+        <Tabs
+          label="Разделы языка"
+          idPrefix="lp-tab"
+          panelId="lp-panel"
+          value={tab}
+          onChange={(t) => go(t)}
+          options={TABS.filter((t) => script || t.id !== 'letter').map(({ id, label, icon: Icon }) => ({
+            value: id,
+            icon: <Icon aria-hidden="true" />,
+            label: (
+              <>
+                {label}
+                {id === 'speakers' && total ? <small>{total}</small> : null}
+              </>
+            ),
+          }))}
+        />
       </nav>
 
-      <div className="lp-body" role="tabpanel">
+      <div id="lp-panel" className="lp-body" role="tabpanel" aria-labelledby={`lp-tab-${tab}`}>
         {tab === 'about' && <AboutTab lang={lang} parts={parts} script={script} onLetter={() => go('letter', true)} />}
         {tab === 'alphabet' && <AlphabetTab key={lang.slug} script={script} intro={parts.get('Алфавит') ?? ''} />}
         {tab === 'letter' && <LetterMaker key={lang.slug} script={script} language={lang.title} />}
@@ -279,9 +290,9 @@ function AboutTab({ lang, parts, script, onLetter }: { lang: LanguagePage; parts
             </div>
             <h3 className="lp-card-title">Письмо на этом языке</h3>
             <p>Напишите текст по-русски — он ляжет на пергамент письмом языка. Готовый лист скачивается в PDF.</p>
-            <button type="button" className="lt-btn is-primary is-wide" onClick={onLetter}>
+            <Button variant="primary" className="lt-wide" onClick={onLetter}>
               <Feather aria-hidden="true" /> Открыть конструктор
-            </button>
+            </Button>
             <DownloadFont font={mainFont(script)} secondary wide />
           </section>
         )}
@@ -368,18 +379,26 @@ function SpeakersTab({ data }: { data: Speakers | null }) {
             <h3 className="lt-h3">
               Существа <span>{creatures.length === data.creatures.total ? data.creatures.total : `${creatures.length} из ${data.creatures.total}`}</span>
             </h3>
-            <label className="lp-search">
-              <Search aria-hidden="true" />
-              <input value={q} onChange={(e) => (setQ(e.target.value), setShown(STEP))} placeholder="Найти существо" aria-label="Найти существо" />
-            </label>
-            <div className="lw-seg" role="radiogroup" aria-label="Порядок">
-              <button type="button" role="radio" aria-checked={sort === 'name'} className={sort === 'name' ? 'is-on' : ''} onClick={() => setSort('name')}>
-                А–Я
-              </button>
-              <button type="button" role="radio" aria-checked={sort === 'cr'} className={sort === 'cr' ? 'is-on' : ''} onClick={() => setSort('cr')}>
-                По опасности
-              </button>
-            </div>
+            <TextField
+              className="lp-search"
+              size="sm"
+              icon={<Search aria-hidden="true" />}
+              value={q}
+              onChange={(e) => (setQ(e.target.value), setShown(STEP))}
+              placeholder="Найти существо"
+              aria-label="Найти существо"
+            />
+            <Segmented
+              className="lw-seg"
+              inline={false}
+              label="Порядок"
+              value={sort}
+              onChange={setSort}
+              options={[
+                { value: 'name', label: 'А–Я' },
+                { value: 'cr', label: 'По опасности' },
+              ]}
+            />
           </div>
           <ul className="lp-creatures">
             {creatures.slice(0, shown).map((c) => (
@@ -392,9 +411,9 @@ function SpeakersTab({ data }: { data: Speakers | null }) {
             ))}
           </ul>
           {creatures.length > shown && (
-            <button type="button" className="lt-btn lp-more" onClick={() => setShown((n) => n + STEP * 2)}>
+            <Button className="lp-more" onClick={() => setShown((n) => n + STEP * 2)}>
               Показать ещё · осталось {creatures.length - shown}
-            </button>
+            </Button>
           )}
           {creatures.length === 0 && <p className="lt-note">Никого не нашли.</p>}
         </section>

@@ -11,6 +11,7 @@ import { getCachedEntity, getOne, realImage, type Creature } from '../api'
 import type { PromptInput, PromptOption } from '../types/character'
 import { Img } from '../media'
 import { useAsync } from '../hooks/useAsync'
+import { TextField } from '../ui/kit'
 
 /** Видно по столько карточек с каждой стороны от центральной */
 const SIDE = 2
@@ -169,10 +170,16 @@ export function CreaturePodium({
 
   return (
     <div className="cpod" onKeyDown={onKey}>
-      <label className="act-search">
-        <Search aria-hidden="true" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Найти зверя…" aria-label="Поиск зверя" />
-      </label>
+      <TextField
+        look="plain"
+        size="sm"
+        className="act-search"
+        icon={<Search aria-hidden="true" />}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Найти зверя…"
+        aria-label="Поиск зверя"
+      />
       {options.length === 0 ? (
         <p className="cw-field-note">Ничего не нашлось.</p>
       ) : (

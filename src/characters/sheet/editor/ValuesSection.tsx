@@ -6,7 +6,13 @@ import { useMemo, useState } from 'react'
 import { RotateCcw, Wrench } from 'lucide-react'
 import type { Sheet } from '../../../types/character'
 import { EdSection } from '../../editorFields'
-import { Button, IconButton } from '../../../ui/kit'
+import { Button, Checkbox, IconButton, Select, TextField as KitTextField } from '../../../ui/kit'
+
+const BOOL_OPTIONS = [
+  { value: '', label: 'авто' },
+  { value: 'true', label: 'да' },
+  { value: 'false', label: 'нет' },
+]
 
 type Props = {
   sheet: Sheet
@@ -60,8 +66,9 @@ export function ValuesSection({ sheet, labels, overrides, manual, setManual }: P
       lead="Режим разработчика: любая величина листа вручную. Слева — путь и подпись, справа — значение. Пустое поле или ↺ возвращает расчёт."
     >
       <div className="ed-values-bar">
-        <input
-          className="ed-input"
+        <KitTextField
+          look="plain"
+          size="sm"
           value={q}
           onChange={(e) => {
             setQ(e.target.value)
@@ -70,9 +77,9 @@ export function ValuesSection({ sheet, labels, overrides, manual, setManual }: P
           placeholder="Путь или подпись: ac, speed, skills.stealth, Класс доспеха…"
           aria-label="Найти значение"
         />
-        <label className="ed-check">
-          <input type="checkbox" checked={onlyManual} onChange={(e) => setOnlyManual(e.target.checked)} /> только ручные
-        </label>
+        <Checkbox checked={onlyManual} onChange={setOnlyManual}>
+          только ручные
+        </Checkbox>
       </div>
       <div className="ed-values">
         {rows.slice(0, limit).map((path) => {
@@ -97,19 +104,19 @@ export function ValuesSection({ sheet, labels, overrides, manual, setManual }: P
                 {show(computed) || '—'}
               </span>
               {typeof computed === 'boolean' ? (
-                <select
-                  className="ed-input"
+                <Select
+                  size="sm"
+                  label={`Значение ${path}`}
+                  placeholder="авто"
                   value={isManual ? String(ov) : ''}
-                  onChange={(e) => setManual(path, e.target.value === '' ? (overrides[path] !== undefined ? null : undefined) : e.target.value === 'true')}
-                  aria-label={`Значение ${path}`}
-                >
-                  <option value="">авто</option>
-                  <option value="true">да</option>
-                  <option value="false">нет</option>
-                </select>
+                  options={BOOL_OPTIONS}
+                  onChange={(v) => setManual(path, v === '' ? (overrides[path] !== undefined ? null : undefined) : v === 'true')}
+                />
               ) : (
-                <input
-                  className={`ed-input${bad ? ' is-bad' : ''}`}
+                <KitTextField
+                  look="plain"
+                  size="sm"
+                  className={bad ? 'is-bad' : undefined}
                   value={text}
                   placeholder="авто"
                   onChange={(e) => setDrafts((d) => ({ ...d, [path]: e.target.value }))}

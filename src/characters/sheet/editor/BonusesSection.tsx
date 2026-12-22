@@ -7,7 +7,7 @@ import { Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { ABILITY_KEYS, ABILITY_LABELS, ABILITY_SHORT, DEFAULT_SKILLS } from '../../../types/character'
 import type { CustomModifier } from '../../../types/character'
 import { ChipList, EdSection, Stepper, Toggle } from '../../editorFields'
-import { Button, IconButton } from '../../../ui/kit'
+import { Button, IconButton, Select, TextField as KitTextField } from '../../../ui/kit'
 
 type Target = { value: string; label: string; op: CustomModifier['op'] }
 
@@ -80,6 +80,8 @@ export const BONUS_TARGETS: { group: string; items: Target[] }[] = [
 ]
 
 const TARGET_BY_PATH = new Map(BONUS_TARGETS.flatMap((g) => g.items).map((t) => [t.value, t]))
+/** пункты выбора «что усиливает»: группа в подписи, у выпадающего списка групп нет */
+export const TARGET_OPTIONS = BONUS_TARGETS.flatMap((g) => g.items.map((t) => ({ value: t.value, label: `${g.group} · ${t.label}` })))
 
 type Props = {
   mods: CustomModifier[]
@@ -116,41 +118,33 @@ export function BonusesSection({ mods, setMods }: Props) {
             return (
               <div key={i} className={`ed-tr${m.enabled ? '' : ' ed-mod-off'}`}>
                 <Toggle on={m.enabled} onChange={(v) => setMod(i, { enabled: v })} title={m.enabled ? 'Действует' : 'Выключен'} />
-                <input
-                  className="ed-input"
+                <KitTextField
+                  look="plain"
+                  size="sm"
                   value={m.label}
                   placeholder="Плащ защиты"
                   maxLength={120}
                   onChange={(e) => setMod(i, { label: e.target.value })}
                   aria-label="Откуда бонус"
                 />
-                <select
-                  className="ed-input ed-select"
+                <Select
+                  size="sm"
+                  label="Что усиливает"
                   value={m.target}
-                  aria-label="Что усиливает"
-                  onChange={(e) => {
-                    const next = TARGET_BY_PATH.get(e.target.value)
+                  options={[...(target ? [] : [{ value: m.target, label: m.target }]), ...TARGET_OPTIONS]}
+                  onChange={(v) => {
+                    const next = TARGET_BY_PATH.get(v)
                     const op = next?.op ?? 'add'
                     // список ↔ число: значение другого вида не подходит
                     const value = op === 'union' ? (isList ? m.value : []) : isList ? (op === 'max' ? 60 : 1) : m.value
-                    setMod(i, { target: e.target.value, op, value })
+                    setMod(i, { target: v, op, value })
                   }}
-                >
-                  {!target && <option value={m.target}>{m.target}</option>}
-                  {BONUS_TARGETS.map((g) => (
-                    <optgroup key={g.group} label={g.group}>
-                      {g.items.map((t) => (
-                        <option key={t.value} value={t.value}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
+                />
                 {isList ? (
                   <ChipList items={listValue} onChange={(v) => setMod(i, { value: v })} placeholder="добавить…" />
                 ) : (
                   <Stepper
+                    label="Значение"
                     value={typeof m.value === 'number' ? m.value : Number(m.value) || 0}
                     min={m.op === 'max' ? 0 : -30}
                     max={m.op === 'max' ? 300 : 60}

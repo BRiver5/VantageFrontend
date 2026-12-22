@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { Check, Eye, EyeOff, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import type { Character, SheetView } from '../../../types/character'
 import { EdSection } from '../../editorFields'
-import { Button, IconButton } from '../../../ui/kit'
+import { Button, IconButton, TextField as KitTextField } from '../../../ui/kit'
 
 type Props = {
   c: Character
@@ -51,8 +51,9 @@ export function RulesSection({ c, set, view }: Props) {
               return (
                 <div key={`${r.kind}:${r.key}`} className={`ed-rule${off ? ' is-hidden' : ''}`}>
                   {editing === r.key ? (
-                    <input
-                      className="ed-input"
+                    <KitTextField
+                      look="plain"
+                      size="sm"
                       autoFocus
                       value={own ?? r.label}
                       maxLength={300}
@@ -106,8 +107,9 @@ export function RulesSection({ c, set, view }: Props) {
           <div className="ed-rules">
             {custom.map((text, i) => (
               <div key={i} className="ed-rule">
-                <input
-                  className="ed-input"
+                <KitTextField
+                  look="plain"
+                  size="sm"
                   value={text}
                   maxLength={300}
                   placeholder="Например: преимущество на спасброски от яда"
