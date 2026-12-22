@@ -316,7 +316,7 @@ function RecordAside({ h, onChange }: { h: Homebrew; onChange: (h: Homebrew) => 
       {pub && (
         <div className="hv-counts">
           <LikeButton h={h} compact />
-          <a href="#comments" className="post-act" title="Обсуждение" aria-label={`Обсуждение: ${h.comments ?? 0}`}>
+          <a href="#comments" className={buttonClass({ variant: 'quiet' })} title="Обсуждение" aria-label={`Обсуждение: ${h.comments ?? 0}`}>
             <MessageCircle aria-hidden="true" />
             <span>{h.comments ?? 0}</span>
           </a>

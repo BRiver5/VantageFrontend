@@ -75,10 +75,6 @@
 .wd-tree-none { padding: 6px 10px; color: var(--text-muted); font-size: 0.88rem; }
 
 .wd-main { min-width: 0; padding-bottom: var(--space-6); }
-.wd-h { margin: 26px 0 12px; color: var(--parchment); font-family: var(--font-display); font-size: 1.2rem; }
-.wd-field { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
-.wd-field > span { color: var(--text-muted); font-size: 0.82rem; }
-.wd-field.is-short { max-width: 320px; }
 .wd-link { padding: 0; border: 0; background: none; color: var(--gold-3); font: inherit; cursor: pointer; }
 .wd-link:hover { color: var(--gold-4); text-decoration: underline; }
 
@@ -165,7 +161,6 @@
 .wd-map-pic { margin: 0; }
 .wd-map-pic img { display: block; max-width: 100%; max-height: 78vh; margin-inline: auto; border-radius: var(--radius-md); }
 .wd-map-pic figcaption { margin-top: 8px; color: var(--text-muted); font-size: 0.84rem; text-align: center; }
-.wd-map-empty { max-width: 640px; margin: 0 0 8px; color: var(--text-dim); line-height: 1.6; }
 .wd-map-upload { margin-top: 10px; }
 .wd-map-cta { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: clamp(280px, 50vh, 620px); border: 1px dashed rgb(var(--gold-2-rgb) / 0.4); border-radius: var(--radius-lg, 14px); background: radial-gradient(circle at 50% 45%, rgb(var(--gold-2-rgb) / 0.12), rgb(0 0 0 / 0.3) 70%); color: var(--gold-3); text-decoration: none; transition: border-color var(--dur-fast), background var(--dur-fast); }
 .wd-map-cta svg { width: clamp(40px, 3.4vw, 64px); height: clamp(40px, 3.4vw, 64px); }
@@ -353,7 +348,6 @@ a.wd-map-cta:hover { border-color: var(--gold-3); background: radial-gradient(ci
 .ww-title.cw-title { font-size: clamp(1.4rem, 0.7rem + 1.5vw, 3.2rem); }
 .ww .cw-step-title { font-size: clamp(1.4rem, 0.8rem + 1.2vw, 2.8rem); }
 .ww .cw-rail-step { font-size: clamp(0.82rem, 0.62rem + 0.3vw, 1.08rem); }
-.ww-center { display: block; text-align: center; }
 
 /* 1. название: крупная строка на всю ширину и кубик */
 .ww-name-row { position: relative; width: min(100%, 64vw); margin: clamp(18px, 3vw, 48px) auto 0; }
@@ -373,8 +367,6 @@ a.wd-map-cta:hover { border-color: var(--gold-3); background: radial-gradient(ci
   box-shadow: none;
 }
 .hb-page input.ww-name:focus { border-bottom-color: var(--gold-3); }
-.ww-roll { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: clamp(36px, 2.6vw, 52px); height: clamp(36px, 2.6vw, 52px); }
-.ww-roll svg { width: 60%; height: 60%; }
 
 
 /* плитки выбора: заполняют ширину, растут с экраном */
@@ -447,8 +439,6 @@ a.wd-map-cta:hover { border-color: var(--gold-3); background: radial-gradient(ci
 .ww-link { display: inline-flex; align-items: center; gap: 8px; color: var(--gold-3); text-decoration: none; }
 .ww-link svg { width: 16px; height: 16px; }
 .ww-link:hover { color: var(--gold-4); }
-
-/* кнопка мастера в дереве редактора */
 
 /* пропущенный шаг в рейке — серый, но доступный */
 .cw-rail-step.is-skipped { color: var(--text-muted); }
@@ -525,7 +515,6 @@ a.wd-map-cta:hover { border-color: var(--gold-3); background: radial-gradient(ci
 .ww-card-note { margin: 8px 0 0; color: var(--text-muted); font-size: 0.85rem; }
 
 @media (max-width: 760px) {
-  .ww-skip-all { position: static; }
   .ww-about, .ww-summary, .ww-era { grid-template-columns: minmax(0, 1fr); }
   .wt-era-rows li { grid-template-columns: minmax(0, 1fr) 80px 10px 80px 28px; gap: 4px; }
   .ww-events li { grid-template-columns: 76px minmax(0, 1fr) 28px; }
@@ -556,5 +545,3 @@ body:has(.ww) .cw-foot-inner { max-width: none; }
 .ww-name-row.gen-input { position: relative; }
 .ww-name-row.gen-input > input.ww-name { padding-inline: 72px; }
 .ww-name-row .gen-tools { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
-.ww-name-row .gen-btn { width: clamp(32px, 2.4vw, 46px); height: clamp(32px, 2.4vw, 46px); }
-.ww-name-row .gen-btn svg { width: 55%; height: 55%; }

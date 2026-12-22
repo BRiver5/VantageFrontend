@@ -14,6 +14,7 @@ import { imageVariant } from '../api/media'
 import { Img } from '../media'
 import { MarkdownBody, type PageLookup } from '../rooms/kb/Markdown'
 import { useFocusTrap } from '../ui/focusTrap'
+import { Button } from '../ui/kit'
 import { SIZE_LABEL, crLabel } from './model'
 import { RecordAtt } from './rows'
 import { CloseButton } from '../ui/kit'
@@ -102,9 +103,9 @@ export function PostBody({ text, full = false }: { text: string; full?: boolean 
         )}
       </div>
       {long && !open && (
-        <button type="button" onClick={() => setOpen(true)}>
+        <Button variant="link" onClick={() => setOpen(true)}>
           ещё
-        </button>
+        </Button>
       )}
     </div>
   )

@@ -3,7 +3,7 @@
  * карточками) → фото и видео → прикреплённая запись → отметка и обсуждение. Тело поста — postBody.tsx,
  * поле нового поста и правка — PostComposer.tsx (редактор грузится отдельным куском).
  */
-import { Suspense, lazy, useRef, useState, type ComponentProps } from 'react'
+import { Suspense, lazy, useState, type ComponentProps } from 'react'
 import { Link } from 'react-router-dom'
 import { Loader2, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { deletePost, likePost, type Homebrew, type Post } from '../api'
@@ -11,12 +11,11 @@ import { useAuth } from '../auth/AuthContext'
 import { imageVariant } from '../api/media'
 import { ago, DATE_TIME_LONG, formatServer } from '../lib/time'
 import { Img } from '../media'
-import { Modal } from '../ui/kit'
+import { IconButton, Menu, MenuItem, Modal, buttonClass } from '../ui/kit'
 import { UserLink } from '../users/UserLink'
 import { PostBody, PostGallery, UrlCard } from './postBody'
 import { HeartToggle } from './publish'
 import { HexAva, RecordAtt } from './rows'
-import { useDismiss } from '../input/useDismiss'
 
 /* ---------- пост ---------- */
 
@@ -83,7 +82,7 @@ export function PostItem({
       ) : null}
       <footer className="post-bar">
         <HeartToggle liked={p.liked_by_me} likes={p.likes} send={(on) => likePost(p.id, on)} compact />
-        <Link to={`/posts/${p.id}#comments`} className="post-act" title="Обсуждение" aria-label={`Обсуждение: ${p.comments}`}>
+        <Link to={`/posts/${p.id}#comments`} className={buttonClass({ variant: 'quiet' })} title="Обсуждение" aria-label={`Обсуждение: ${p.comments}`}>
           <MessageCircle aria-hidden="true" />
           <span>{p.comments}</span>
         </Link>
@@ -93,42 +92,23 @@ export function PostItem({
 }
 
 function PostMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete?: () => void }) {
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLSpanElement>(null)
-  useDismiss(box, () => setOpen(false), { enabled: open })
   return (
-    <span className="post-menu" ref={box}>
-      <button type="button" className="post-act" aria-haspopup="menu" aria-expanded={open} aria-label="Действия" onClick={() => setOpen((v) => !v)}>
-        <MoreHorizontal aria-hidden="true" />
-      </button>
-      {open && (
-        <span className="post-menu-list" role="menu">
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false)
-              onEdit()
-            }}
-          >
-            Изменить текст
-          </button>
-          {onDelete && (
-            <button
-              type="button"
-              role="menuitem"
-              className="is-danger"
-              onClick={() => {
-                setOpen(false)
-                onDelete()
-              }}
-            >
-              Удалить
-            </button>
-          )}
-        </span>
+    <Menu
+      label="Действия"
+      align="end"
+      trigger={({ open, toggle }) => (
+        <IconButton label="Действия" aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
+          <MoreHorizontal aria-hidden="true" />
+        </IconButton>
       )}
-    </span>
+    >
+      <MenuItem onClick={onEdit}>Изменить текст</MenuItem>
+      {onDelete && (
+        <MenuItem danger onClick={onDelete}>
+          Удалить
+        </MenuItem>
+      )}
+    </Menu>
   )
 }
 

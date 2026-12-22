@@ -19,7 +19,7 @@ import { KIND_ICON, KIND_SHORT } from './kinds'
 import { SIZE_LABEL, crLabel, skillLabel } from './model'
 import { LikeButton } from './publish'
 import { ago, DATE_TIME_LONG, formatServer } from '../lib/time'
-import { IconButton } from '../ui/kit'
+import { IconButton, buttonClass } from '../ui/kit'
 
 export interface RowOptions {
   actions?: CardActions
@@ -68,7 +68,7 @@ export function HbRow({ h, actions, author, pinned, extra }: { h: Homebrew } & R
         <span className="rec-acts">
           <LikeButton h={h} compact />
           {h.visibility === 'public' && (
-            <Link to={`${href(h)}#comments`} className="post-act" title="Обсуждение" aria-label={`Обсуждение: ${h.comments ?? 0}`}>
+            <Link to={`${href(h)}#comments`} className={buttonClass({ variant: 'quiet' })} title="Обсуждение" aria-label={`Обсуждение: ${h.comments ?? 0}`}>
               <MessageCircle aria-hidden="true" />
               <span>{h.comments ?? 0}</span>
             </Link>

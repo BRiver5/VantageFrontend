@@ -2,13 +2,12 @@
  * Публикация своих записей: переключатель доступа (черновик / по ссылке / опубликовано), окно
  * публикации с постом в ленту, отметка. Используют страница записи, редактор и карточки.
  */
-import { useRef, useState, type MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { ChevronDown, Globe, Heart, Link2, Loader2, Lock } from 'lucide-react'
 import { createPost, likeHomebrew, updateHomebrew, type Homebrew, type HomebrewVisibility } from '../api'
 import { useAuth } from '../auth/AuthContext'
-import { Button, Modal } from '../ui/kit'
+import { Button, Checkbox, Menu, MenuItem, Modal, Segmented, TextArea } from '../ui/kit'
 import { KIND_LABEL, homebrewLink } from './model'
-import { useDismiss } from '../input/useDismiss'
 import { copyText } from '../lib/clipboard'
 
 const ACCESS: { value: HomebrewVisibility; icon: typeof Lock; label: string; hint: string }[] = [
@@ -37,10 +36,6 @@ export function AccessSwitch({
 }) {
   const [busy, setBusy] = useState(false)
   const [publishing, setPublishing] = useState(false)
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLSpanElement>(null)
-  useDismiss(box, () => setOpen(false), { enabled: open })
-
   const set = async (visibility: HomebrewVisibility) => {
     if (h.visibility === visibility) return
     if (visibility === 'public') return setPublishing(true)
@@ -63,49 +58,43 @@ export function AccessSwitch({
   return (
     <>
       {menu ? (
-        <span className={`hb-access-menu is-${h.visibility}${open ? ' is-open' : ''}`} ref={box}>
-          <button type="button" aria-haspopup="menu" aria-expanded={open} disabled={busy} onClick={() => setOpen((v) => !v)} title="Кто видит запись">
-            {current.label} <ChevronDown aria-hidden="true" />
-          </button>
-          {open && (
-            <span className="hb-access-list" role="menu">
-              {ACCESS.map(({ value, label, hint }) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={h.visibility === value}
-                  className={h.visibility === value ? 'is-on' : undefined}
-                  onClick={() => {
-                    setOpen(false)
-                    void set(value)
-                  }}
-                >
-                  <b>{value === 'public' && h.visibility !== 'public' ? 'Опубликовать' : label}</b>
-                  <small>{hint}</small>
-                </button>
-              ))}
-            </span>
-          )}
-        </span>
-      ) : (
-        <span className={`hb-access${compact ? ' is-compact' : ''}`} role="radiogroup" aria-label="Кто видит запись">
-          {ACCESS.map(({ value, icon: Icon, label, hint }) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={h.visibility === value}
-              className={h.visibility === value ? 'is-on' : undefined}
-              onClick={() => void set(value)}
+        <Menu
+          label="Кто видит запись"
+          align="end"
+          trigger={({ open, toggle }) => (
+            <Button
+              variant="quiet"
+              className={`hb-access-menu is-${h.visibility}`}
+              aria-haspopup="menu"
+              aria-expanded={open}
               disabled={busy}
-              title={hint}
+              onClick={toggle}
+              title="Кто видит запись"
             >
-              <Icon aria-hidden="true" />
-              {!compact && <span>{label}</span>}
-            </button>
+              {current.label} <ChevronDown aria-hidden="true" />
+            </Button>
+          )}
+        >
+          {ACCESS.map(({ value, label, hint }) => (
+            <MenuItem key={value} checked={h.visibility === value} className="hb-access-item" onClick={() => void set(value)}>
+              <b>{value === 'public' && h.visibility !== 'public' ? 'Опубликовать' : label}</b>
+              <small>{hint}</small>
+            </MenuItem>
           ))}
-        </span>
+        </Menu>
+      ) : (
+        <Segmented
+          label="Кто видит запись"
+          value={h.visibility}
+          onChange={(v) => void set(v)}
+          options={ACCESS.map(({ value, icon: Icon, label, hint }) => ({
+            value,
+            label: compact ? null : label,
+            icon: <Icon aria-hidden="true" />,
+            title: `${label}: ${hint}`,
+            disabled: busy,
+          }))}
+        />
       )}
       {h.hidden && <p className="hb-hidden-note">Администратор снял запись с публикации по жалобам: сейчас её видите только вы.</p>}
       {publishing && (
@@ -169,13 +158,10 @@ export function PublishDialog({ h, onClose, onDone }: { h: Homebrew; onClose: ()
         </>
       }
     >
-      <label className="hb-publish-check">
-        <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
-        <span>Пост в ленту</span>
-      </label>
-      {share && (
-        <textarea className="hb-area" rows={4} maxLength={4000} autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label="Текст поста" />
-      )}
+      <Checkbox checked={share} onChange={setShare}>
+        Пост в ленту
+      </Checkbox>
+      {share && <TextArea rows={4} maxLength={4000} autoFocus value={text} onChange={(e) => setText(e.target.value)} aria-label="Текст поста" />}
       {error && <p className="fav-note is-error">{error}</p>}
     </Modal>
   )
@@ -226,16 +212,16 @@ export function HeartToggle({
     }
   }
   return (
-    <button
-      type="button"
-      className={`hb-like${liked ? ' is-on' : ''}${compact ? ' is-compact' : ''}`}
-      aria-pressed={liked}
+    <Button
+      variant="quiet"
+      className={`hb-like${compact ? ' is-compact' : ''}`}
+      on={liked}
+      icon={<Heart aria-hidden="true" />}
       onClick={(e) => void toggle(e)}
       disabled={!user}
       title={user ? (liked ? 'Убрать отметку' : 'Отметить') : 'Войдите, чтобы отметить'}
     >
-      <Heart aria-hidden="true" />
       <span>{likes}</span>
-    </button>
+    </Button>
   )
 }
