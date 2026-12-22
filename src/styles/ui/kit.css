@@ -446,6 +446,11 @@
 .ui-stepper--slot > button:hover:not(:disabled) { background: var(--ctl-accent-deep); }
 .ui-stepper--slot > b { display: grid; place-items: center; width: 56px; height: calc(56px * var(--hex-aspect)); clip-path: var(--hex-point); background: linear-gradient(180deg, var(--ctl-fill-hi), var(--ctl-fill)); color: var(--ctl-accent-top); font: 700 1.5rem var(--font-display); }
 
+/* счётчик с полем: число вписывается с клавиатуры (NumberStepper editable) */
+.ui-stepper--edit > input { min-width: 0; width: 4.5ch; padding: 0; border: 0; outline: none; background: none; color: var(--ctl-accent-top); font: 700 0.95rem var(--font-display); text-align: center; font-variant-numeric: tabular-nums; }
+.ui-stepper--edit:focus-within { --edge: rgb(var(--ctl-accent-rgb) / 0.7); }
+.ui-stepper.is-off > input { color: var(--ctl-ink-dim); }
+
 /* ============================================================
    Алиасы: старые общие классы до перевода экранов на компоненты (6.3).
    Вид — канон кита (правила выше перечисляют их рядом с ui-*); здесь только то, чем алиас отличается.

@@ -404,10 +404,12 @@ export function KitShowcase() {
                 <Slider label="Накал (пишется по отпусканию)" value={vol} onChange={setVol} onRelease={() => {}} format={null} />
               </div>
             </Row>
-            <Row title="Счётчик" note="chip · hex · slot">
+            <Row title="Счётчик" note="chip · hex · slot · editable (вписать число) · disabled">
               <NumberStepper label="Количество" value={n.chip} min={0} max={20} onChange={(chip) => setN((x) => ({ ...x, chip }))} />
               <NumberStepper label="Хиты" look="hex" value={n.hex} min={0} onChange={(hex) => setN((x) => ({ ...x, hex }))} />
               <NumberStepper label="Сила" look="slot" value={n.slot} min={1} max={30} onChange={(slot) => setN((x) => ({ ...x, slot }))} />
+              <NumberStepper label="Максимум хитов" editable value={n.hex} min={1} max={999} onChange={(hex) => setN((x) => ({ ...x, hex }))} />
+              <NumberStepper label="Бонус (авто)" editable disabled value={3} format={(v) => (v >= 0 ? `+${v}` : `−${-v}`)} onChange={() => {}} />
             </Row>
           </tbody>
         </table>

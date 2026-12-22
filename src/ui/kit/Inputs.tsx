@@ -2,7 +2,7 @@
  * Ввод: поле, многострочное, выпадающий список, чекбокс, ползунок, счётчик «− N +».
  * Системный <select> не используем: список — Dropdown с кнопкой в виде поля.
  */
-import { forwardRef, useId, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { forwardRef, useId, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { Dropdown, type DropdownOption } from '../Dropdown'
 import { cx } from './cx'
@@ -166,6 +166,9 @@ export interface NumberStepperProps {
   /** chip — плашка-шестигранник (общий); hex — кнопки-соты (бестиарий, бой); slot — крупное число (характеристики) */
   look?: 'chip' | 'hex' | 'slot'
   format?: (v: number) => ReactNode
+  /** число можно вписать с клавиатуры (редакторы: хиты, бонусы); стрелки ↑↓ меняют на шаг */
+  editable?: boolean
+  disabled?: boolean
   className?: string
 }
 
@@ -178,30 +181,58 @@ export function NumberStepper({
   label,
   look = 'chip',
   format = (v) => v,
+  editable,
+  disabled,
   className,
 }: NumberStepperProps) {
   const set = (v: number) => onChange(Math.min(max, Math.max(min, v)))
+  const [draft, setDraft] = useState<string | null>(null)
+  const arrows = (e: React.KeyboardEvent, horizontal: boolean) => {
+    if (e.key === 'ArrowUp' || (horizontal && e.key === 'ArrowRight')) set(value + step)
+    else if (e.key === 'ArrowDown' || (horizontal && e.key === 'ArrowLeft')) set(value - step)
+    else return
+    e.preventDefault()
+  }
+  const range = {
+    'aria-valuenow': value,
+    'aria-valuemin': Number.isFinite(min) ? min : undefined,
+    'aria-valuemax': Number.isFinite(max) ? max : undefined,
+  }
   return (
     <span
-      className={cx('ui-stepper', `ui-stepper--${look}`, className)}
-      role="spinbutton"
-      aria-label={label}
-      aria-valuenow={value}
-      aria-valuemin={Number.isFinite(min) ? min : undefined}
-      aria-valuemax={Number.isFinite(max) ? max : undefined}
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'ArrowUp' || e.key === 'ArrowRight') set(value + step)
-        else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') set(value - step)
-        else return
-        e.preventDefault()
-      }}
+      className={cx('ui-stepper', `ui-stepper--${look}`, editable && 'ui-stepper--edit', disabled && 'is-off', className)}
+      {...(editable ? {} : { role: 'spinbutton', 'aria-label': label, 'aria-disabled': disabled || undefined, tabIndex: disabled ? -1 : 0, ...range })}
+      onKeyDown={editable || disabled ? undefined : (e) => arrows(e, true)}
     >
-      <button type="button" tabIndex={-1} aria-label="Меньше" disabled={value <= min} onClick={() => set(value - step)}>
+      <button type="button" tabIndex={-1} aria-label="Меньше" disabled={disabled || value <= min} onClick={() => set(value - step)}>
         <Minus aria-hidden="true" />
       </button>
-      <b>{format(value)}</b>
-      <button type="button" tabIndex={-1} aria-label="Больше" disabled={value >= max} onClick={() => set(value + step)}>
+      {editable ? (
+        <input
+          type="text"
+          inputMode="numeric"
+          role="spinbutton"
+          aria-label={label}
+          {...range}
+          disabled={disabled}
+          value={draft ?? String(format(value))}
+          onFocus={(e) => {
+            setDraft(String(value))
+            const el = e.target
+            requestAnimationFrame(() => el.select())
+          }}
+          onChange={(e) => {
+            setDraft(e.target.value)
+            const n = parseInt(e.target.value.replace('−', '-'), 10)
+            if (!Number.isNaN(n)) set(n)
+          }}
+          onBlur={() => setDraft(null)}
+          onKeyDown={(e) => arrows(e, false)}
+        />
+      ) : (
+        <b>{format(value)}</b>
+      )}
+      <button type="button" tabIndex={-1} aria-label="Больше" disabled={disabled || value >= max} onClick={() => set(value + step)}>
         <Plus aria-hidden="true" />
       </button>
     </span>
