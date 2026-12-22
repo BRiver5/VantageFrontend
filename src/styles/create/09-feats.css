@@ -129,11 +129,9 @@ button.cw-feat-card:hover { transform: translateY(-2px); filter: brightness(1.14
 .cw-feat-more svg { width: 13px; height: 13px; }
 .cw-feat-more:hover { color: var(--gold-4); border-color: var(--gold-2); }
 .cw-feat-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.cw-feat-detail-foot { justify-content: center; }
 .cw-feat-modal .cw-sheet-bg .bg-hero { margin-top: 12px; }
 
 /* окно-каталог черт */
-.cw-feat-modal { width: min(1040px, 100%); }
 .cw-feat-modal .cw-modal-title { text-align: center; margin-bottom: 12px; }
 .cw-feat-count { margin: 8px 0; text-align: center; font-size: 0.8rem; color: var(--text-dim); }
 .cw-feat-grid {

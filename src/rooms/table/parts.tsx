@@ -375,7 +375,7 @@ export function Emerge({
     timer.current = setTimeout(() => latestClose.current(), CLOSE_MS)
   }, [])
 
-  useKeybinding('dialog.close', () => !document.querySelector('.cw-modal-layer') && close())
+  useKeybinding('dialog.close', () => !document.querySelector('.ui-modal-layer') && close())
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const vars = {

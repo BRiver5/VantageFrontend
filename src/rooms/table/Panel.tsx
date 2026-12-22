@@ -32,7 +32,7 @@ interface Props<T extends string> {
 export function Panel<T extends string>({ side, title, onClose, tabs, tab, onTab, tools, wide, className = '', children }: Props<T>) {
   useKeybinding('dialog.close', () => {
     // окна поверх панели закрываются первыми
-    if (document.querySelector('.cw-modal-layer, .tb-layer, .kb-suggest, .tp-pop')) return
+    if (document.querySelector('.ui-modal-layer, .tb-layer, .kb-suggest, .tp-pop')) return
     onClose()
   })
   return createPortal(

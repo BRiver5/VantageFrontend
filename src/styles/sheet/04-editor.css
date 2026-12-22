@@ -4,32 +4,8 @@
    у производных чисел, подвал с признаком несохранённых правок.
    ============================================================ */
 
-.ed {
-  position: relative;
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'head head' 'nav main' 'foot foot';
-  width: min(1200px, 100%);
-  height: min(92vh, 960px);
-  border: 1px solid transparent;
-  background:
-    linear-gradient(170deg, rgb(var(--bg-2-rgb) / 0.995), rgb(var(--bg-0-rgb) / 0.995)) padding-box,
-    linear-gradient(155deg, rgb(var(--gold-2-rgb) / 0.55), rgb(var(--silver-2-rgb) / 0.12) 40%, rgb(var(--gold-2-rgb) / 0.4)) border-box;
-  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
-  animation: cw-modal-rise 0.22s ease;
-}
-
-/* шапка: лицо, имя, сводка главных чисел */
-.ed-head {
-  grid-area: head;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 18px 12px 20px;
-  border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.12);
-  background: radial-gradient(60% 140% at 0% 0%, rgb(var(--gold-3-rgb) / 0.08), transparent 70%);
-}
+/* оболочка — Modal кита (wide, своя шапка head, подвал footer); высота постоянная, чтобы оглавление не прыгало */
+.ed-box { height: min(92vh, 960px); }
 .ed-head-face { width: 42px; flex-shrink: 0; }
 .ed-head-titles { display: flex; flex-direction: column; min-width: 0; }
 .ed-head-titles i { font-style: normal; font-size: 0.64rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-2); }
@@ -39,21 +15,16 @@
 .ed-head-stats span + span { box-shadow: inset 1px 0 0 rgb(var(--silver-2-rgb) / 0.14); }
 .ed-head-stats i { font-style: normal; font-size: 0.58rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); white-space: nowrap; }
 .ed-head-stats b { font-family: var(--font-display); font-size: 1.15rem; color: var(--gold-3); }
-.ed-close {
+
+/* тело: оглавление слева, разделы справа */
+.ed {
+  flex: 1;
+  min-height: 0;
   display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  border: none;
-  border-radius: 50%;
-  background: rgb(var(--bg-0-rgb) / 0.6);
-  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.28);
-  color: var(--silver-2);
-  cursor: pointer;
+  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-areas: 'nav main';
+  border-top: 1px solid rgb(var(--silver-2-rgb) / 0.12);
 }
-.ed-close:hover { color: var(--gold-3); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.6); }
-.ed-close svg { width: 17px; height: 17px; }
 
 /* оглавление */
 .ed-nav {
@@ -500,25 +471,15 @@
 .ed-src--feat { border-left-color: var(--amber); }
 .ed-src--other { border-left-color: var(--silver-2); }
 
-/* подвал */
-.ed-foot {
-  grid-area: foot;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
-  border-top: 1px solid rgb(var(--silver-2-rgb) / 0.12);
-  background: rgba(0, 0, 0, 0.2);
-}
-.ed-foot .cw-next { margin-left: 0; }
-.ed-foot .cs-btn svg { width: 16px; height: 16px; }
+/* подвал (footer окна): признак несохранённых правок слева от кнопок */
 .ed-dirty { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; font-size: 0.78rem; color: var(--text-dim); }
 .ed-dirty::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--silver-2-rgb) / 0.4); }
 .ed-dirty.is-on { color: var(--gold-3); }
 .ed-dirty.is-on::before { background: var(--gold-3); box-shadow: 0 0 10px rgb(var(--gold-3-rgb) / 0.7); animation: cw-hp-alarm 1.6s ease-in-out infinite; }
 
 @media (max-width: 900px) {
-  .ed { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'nav' 'main' 'foot'; height: 94vh; }
+  .ed-box { height: 94vh; }
+  .ed { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'nav' 'main'; }
   .ed-nav { flex-direction: row; padding: 0 8px; overflow-x: auto; overflow-y: hidden; border-right: none; border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.1); }
   .ed-nav button { padding: 10px 12px; border-left: none; border-bottom: 2px solid transparent; white-space: nowrap; }
   .ed-nav button.is-on { border-bottom-color: var(--gold-2); background: none; }

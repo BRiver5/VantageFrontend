@@ -1,10 +1,5 @@
 /* ---------- попапы листа: шапка слева, текст справа ---------- */
 
-[data-hud='sheet'] .cw-modal-layer { padding: calc(var(--u) * 6); }
-[data-hud='sheet'] .cw-smodal {
-  width: min(calc(var(--u) * 720), 100%);
-  max-height: calc(100dvh - var(--u) * 12);
-}
 [data-hud='sheet'] .cw-smodal-scroll {
   display: grid;
   grid-template-columns: calc(var(--u) * 170) minmax(0, 1fr);
@@ -26,7 +21,6 @@
 [data-hud='sheet'] .cw-smodal-kicker { font-size: calc(var(--u) * 10.5); letter-spacing: 0.04em; }
 [data-hud='sheet'] .cw-smodal-body { padding-right: calc(var(--u) * 26); }
 [data-hud='sheet'] .cw-smodal-body .rich { font-size: calc(var(--u) * 13); }
-[data-hud='sheet'] .cw-smodal-foot { padding: calc(var(--u) * 6) calc(var(--u) * 12); }
 [data-hud='sheet'] .eng-toast {
   z-index: 55;
   left: calc(50% - var(--rail) / 2);

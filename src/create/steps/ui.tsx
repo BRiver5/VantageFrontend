@@ -3,13 +3,12 @@ import { useSmartRanks } from '../../search/sectionSearch'
 import { searchBothEditions, useOtherEdition } from '../../search/otherEdition'
 import type { Edition } from '../../editions/edition'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { Check, Image as ImageIcon, Search, SlidersHorizontal, X } from 'lucide-react'
+import { Button, Modal } from '../../ui/kit'
+import { Check, Image as ImageIcon, Search, SlidersHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Corners } from '../../ornaments'
 import type { BookMap } from '../../api'
 import { Img, bgUrl } from '../../media'
-import { useKeybinding } from '../../input/useKeybinding'
 import { useDismiss } from '../../input/useDismiss'
 
 export function StepHeader({
@@ -374,56 +373,48 @@ export function ChoiceModal({
   useEffect(() => {
     chooseRef.current?.focus({ preventScroll: true })
   }, [onClose])
-  useKeybinding('dialog.close', () => {
-    // поверх может быть открыта панель снаряжения — Escape закрывает её первой
-    if (!document.querySelector('.eq-drawer-layer')) onClose()
-  })
-
-  // портал в body: внутри `.page` fixed прилип бы к колонке из-за transform
-  return createPortal(
-    <div className="cw-modal-layer" onClick={onClose}>
-      <div
-        className={`cw-modal${bare ? ' cw-modal--sheet' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {world && (
-          <span className="cw-modal-world" aria-hidden="true">
-            <span style={{ backgroundImage: `url("${bgUrl(world)}")` }} />
-          </span>
-        )}
-        <button type="button" className="cw-modal-close" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
-        <div className="cw-modal-scroll">
-          {bare ? (
-            children
-          ) : (
-            <>
-              <div className="cw-modal-hero">
-                <div className="cw-modal-visual">
-                  {glow && <span className="cw-pick-aura" aria-hidden="true" />}
-                  {visual ?? <ChoicePortrait src={art ?? null} icon={icon} />}
-                </div>
-                <div className="cw-modal-head">
-                  <h3 className="cw-modal-title gold-text">{title}</h3>
-                  {facts && <div className="cw-card-chips">{facts}</div>}
-                </div>
+  // Escape и клик мимо — у Modal; открытая поверх панель снаряжения перехватывает Escape сама
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      bare
+      label={title}
+      level="sheet"
+      size={bare ? 'wide' : 'md'}
+      className={bare ? 'cw-modal cw-modal--sheet' : 'cw-modal'}
+      flush
+      footer={
+        <Button ref={chooseRef} variant="primary" className="cw-next" onClick={onChoose} icon={<Check aria-hidden="true" />}>
+          {chooseLabel ?? (selected ? 'Выбрано' : 'Выбрать')}
+        </Button>
+      }
+    >
+      {world && (
+        <span className="cw-modal-world" aria-hidden="true">
+          <span style={{ backgroundImage: `url("${bgUrl(world)}")` }} />
+        </span>
+      )}
+      <div className="cw-modal-scroll">
+        {bare ? (
+          children
+        ) : (
+          <>
+            <div className="cw-modal-hero">
+              <div className="cw-modal-visual">
+                {glow && <span className="cw-pick-aura" aria-hidden="true" />}
+                {visual ?? <ChoicePortrait src={art ?? null} icon={icon} />}
               </div>
-              <div className="cw-modal-body">{children}</div>
-            </>
-          )}
-        </div>
-        <footer className="cw-modal-foot">
-          <button ref={chooseRef} type="button" className="cs-btn cw-next" onClick={onChoose}>
-            <Check aria-hidden="true" /> {chooseLabel ?? (selected ? 'Выбрано' : 'Выбрать')}
-          </button>
-        </footer>
+              <div className="cw-modal-head">
+                <h3 className="cw-modal-title gold-text">{title}</h3>
+                {facts && <div className="cw-card-chips">{facts}</div>}
+              </div>
+            </div>
+            <div className="cw-modal-body">{children}</div>
+          </>
+        )}
       </div>
-    </div>,
-    document.body,
+    </Modal>
   )
 }
 

@@ -6,8 +6,8 @@
 import type { Edition } from '../../editions/edition'
 import { OtherEditionTag } from '../../search/OtherEditionTag'
 import { useMemo, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { ArrowLeft, BookOpen, Check, Lock, Repeat, Shield, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, Lock, Repeat, Shield, Sparkles } from 'lucide-react'
+import { Button, Modal } from '../../ui/kit'
 import { ABILITY_RU, descriptionPreview, realImage } from '../../api'
 import type { Feat } from '../../api'
 import { ABILITY_KEYS, ABILITY_LABELS } from '../../types/character'
@@ -22,7 +22,6 @@ import {
   type PickFilterGroup,
 } from './ui'
 import { Img } from '../../media'
-import { useKeybinding } from '../../input/useKeybinding'
 
 const featName = (f: Feat) => f.feat_name
 
@@ -177,51 +176,48 @@ function FeatCatalog({
     return { open, locked }
   }, [picker.visible, check])
 
-  // Escape из подробностей возвращает к списку, из списка — закрывает окно
-  useKeybinding('dialog.close', () => {
-    if (detail && !initialDetail) setDetail(null)
-    else onClose()
-  })
-
   const detailCheck = detail ? check(detail) : null
 
-  return createPortal(
-    <div className="cw-modal-layer" onClick={onClose}>
-      <div
-        className="cw-modal cw-feat-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Выбор черты"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button type="button" className="cw-modal-close" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
-        {detail && detailCheck ? (
-          <>
-            <div className="cw-modal-scroll">
-              {!initialDetail && (
-                <button type="button" className="back-link back-link--btn" onClick={() => setDetail(null)}>
-                  <ArrowLeft aria-hidden="true" /> к списку черт
-                </button>
-              )}
-              <div className="bg-detail-page cw-sheet-bg">
-                <FeatDetailBody f={detail} embedded />
-              </div>
-            </div>
-            <footer className="cw-modal-foot cw-feat-detail-foot">
-              {detailCheck.ok ? (
-                <button type="button" className="cs-btn cw-next" onClick={() => onPick(detail)}>
-                  <Check aria-hidden="true" /> {detail.feat_name === value ? 'Выбрана' : 'Выбрать эту черту'}
-                </button>
-              ) : (
-                <span className="cw-feat-lock">
-                  <Lock aria-hidden="true" /> {detailCheck.reason}
-                </span>
-              )}
-            </footer>
-          </>
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      // Escape из подробностей возвращает к списку, из списка — закрывает окно
+      onEscape={() => (detail && !initialDetail ? setDetail(null) : onClose())}
+      bare
+      flush
+      label="Выбор черты"
+      level="sheet"
+      size="wide"
+      className="cw-modal cw-feat-modal"
+      footer={
+        detail &&
+        detailCheck &&
+        (detailCheck.ok ? (
+          <Button variant="primary" className="cw-next" onClick={() => onPick(detail)} icon={<Check aria-hidden="true" />}>
+            {detail.feat_name === value ? 'Выбрана' : 'Выбрать эту черту'}
+          </Button>
         ) : (
+          <span className="cw-feat-lock">
+            <Lock aria-hidden="true" /> {detailCheck.reason}
+          </span>
+        ))
+      }
+    >
+      {detail && detailCheck ? (
+        <>
+          <div className="cw-modal-scroll">
+            {!initialDetail && (
+              <button type="button" className="back-link back-link--btn" onClick={() => setDetail(null)}>
+                <ArrowLeft aria-hidden="true" /> к списку черт
+              </button>
+            )}
+            <div className="bg-detail-page cw-sheet-bg">
+              <FeatDetailBody f={detail} embedded />
+            </div>
+          </div>
+        </>
+      ) : (
         <div className="cw-modal-scroll">
           <h3 className="cw-modal-title gold-text">Выбор черты</h3>
           <PickToolbar picker={picker} groups={groups} placeholder="Искать черту…" />
@@ -232,13 +228,7 @@ function FeatCatalog({
           <PickEmpty show={feats.length > 0 && picker.visible.length === 0} />
           <div className="cw-feat-grid">
             {open.map((f) => (
-              <FeatCard
-                key={f.id}
-                feat={f}
-                selected={f.feat_name === value}
-                onClick={() => onPick(f)}
-                onDetails={() => setDetail(f)}
-              />
+              <FeatCard key={f.id} feat={f} selected={f.feat_name === value} onClick={() => onPick(f)} onDetails={() => setDetail(f)} />
             ))}
           </div>
           {locked.length > 0 && (
@@ -254,10 +244,8 @@ function FeatCatalog({
             </section>
           )}
         </div>
-        )}
-      </div>
-    </div>,
-    document.body,
+      )}
+    </Modal>
   )
 }
 

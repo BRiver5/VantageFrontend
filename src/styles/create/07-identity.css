@@ -357,8 +357,6 @@
 .cw-pfield-list b { flex-shrink: 0; font-family: var(--font-display); color: var(--gold-3); }
 
 /* схема мировоззрений */
-.cw-align-modal { width: min(640px, 100%); }
-.cw-align-modal .cw-modal-title { text-align: center; margin-bottom: 14px; }
 .cw-align-chart-wrap { display: flex; justify-content: center; }
 .cw-align-chart { width: min(480px, 100%); height: auto; overflow: visible; }
 .cw-align-frame { fill: rgb(var(--bg-0-rgb) / 0.5); stroke: rgb(var(--silver-2-rgb) / 0.6); stroke-width: 2; }

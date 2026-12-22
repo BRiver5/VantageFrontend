@@ -457,7 +457,7 @@
 
 /* ---------- попап листа: заклинание, умение ---------- */
 
-.cw-smodal { --tone: 228, 196, 110; width: min(720px, 100%); }
+.cw-smodal { --tone: 228, 196, 110; }
 .cw-smodal--magic { --tone: 183, 156, 240; }
 .cw-smodal--subclass { --tone: 165, 139, 230; }
 .cw-smodal--race,
@@ -483,7 +483,6 @@
 .cw-smodal-body .rich p + p { margin-top: 0.6em; }
 .cw-smodal-higher { padding: 10px 12px; border-left: 2px solid rgba(var(--tone), 0.55); background: rgba(var(--tone), 0.07); }
 .cw-smodal-higher > b { display: block; margin-bottom: 4px; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: rgb(var(--tone)); }
-.cw-smodal-foot { flex-wrap: wrap; align-items: center; gap: 8px; }
 .cw-smodal-spacer { flex: 1; }
 
 .cw-cast-opts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }

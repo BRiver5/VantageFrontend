@@ -3,9 +3,7 @@
  * жетонами и описанием; внизу — свои действия (сотворить, бросить, закрыть).
  */
 import { type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
-import { useKeybinding } from '../input/useKeybinding'
+import { Modal } from '../ui/kit'
 
 export function SheetModal({
   title,
@@ -28,36 +26,20 @@ export function SheetModal({
   onClose: () => void
   children?: ReactNode
 }) {
-  useKeybinding('dialog.close', () => {
-    if (!document.querySelector('.eq-drawer-layer')) onClose()
-  })
-
-  return createPortal(
-    <div className="cw-modal-layer" onClick={onClose}>
-      <div
-        className={`cw-modal cw-smodal${tone ? ` cw-smodal--${tone}` : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button type="button" className="cw-modal-close" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
-        <div className="cw-modal-scroll cw-smodal-scroll">
-          <header className="cw-smodal-head">
-            {visual && <span className="cw-smodal-visual">{visual}</span>}
-            <div className="cw-smodal-titles">
-              {kicker && <span className="cw-smodal-kicker">{kicker}</span>}
-              <h3 className="cw-modal-title gold-text">{title}</h3>
-              {facts && <div className="cw-card-chips">{facts}</div>}
-            </div>
-          </header>
-          <div className="cw-smodal-body">{children}</div>
-        </div>
-        {actions && <footer className="cw-modal-foot cw-smodal-foot">{actions}</footer>}
+  // Escape и клик мимо — у Modal; открытая поверх панель снаряжения перехватывает Escape сама
+  return (
+    <Modal open onClose={onClose} bare flush label={title} level="sheet" className={`cw-modal cw-smodal${tone ? ` cw-smodal--${tone}` : ''}`} footer={actions}>
+      <div className="cw-modal-scroll cw-smodal-scroll">
+        <header className="cw-smodal-head">
+          {visual && <span className="cw-smodal-visual">{visual}</span>}
+          <div className="cw-smodal-titles">
+            {kicker && <span className="cw-smodal-kicker">{kicker}</span>}
+            <h3 className="cw-modal-title gold-text">{title}</h3>
+            {facts && <div className="cw-card-chips">{facts}</div>}
+          </div>
+        </header>
+        <div className="cw-smodal-body">{children}</div>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   )
 }

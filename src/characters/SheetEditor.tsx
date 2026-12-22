@@ -10,8 +10,8 @@
  * несохранёнными — с подтверждением.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Check, X } from 'lucide-react'
+import { Check } from 'lucide-react'
+import { Button, Modal } from '../ui/kit'
 import { getSubList, type Background, type Feat, type GameClass, type Race, type Spell, type Subclass } from '../api'
 import { useSubraces } from '../create/useCatalog'
 import type { AttackEntry, Character, CharacterInput, ClassLevel, CustomModifier, Sheet, SheetView, SpellKnown } from '../types/character'
@@ -35,7 +35,6 @@ import { SkillsSection } from './sheet/editor/SkillsSection'
 import { DecisionsSection, type DecisionActions } from './sheet/editor/DecisionsSection'
 import { GrantsSection, type AbilityActions } from './sheet/editor/GrantsSection'
 import { ValuesSection } from './sheet/editor/ValuesSection'
-import { useKeybinding } from '../input/useKeybinding'
 
 /**
  * Поля, которые редактор не правит: их меняют движок и решения прямо во время правки
@@ -171,8 +170,6 @@ export function SheetEditor({
     if (!dirty || confirm('Закрыть без сохранения? Правки пропадут.')) onClose()
   }, [dirty, onClose])
 
-  useKeybinding('dialog.close', () => !document.querySelector('.eq-drawer-layer') && requestClose())
-
   const save = () => {
     onSave(patch, Object.keys(overrides).length ? overrides : undefined)
     onClose()
@@ -214,11 +211,18 @@ export function SheetEditor({
   const featNames = useMemo(() => new Set(c.feat_ids.map((id) => featCatalog.find((f) => f.id === id)?.feat_name ?? id)), [c.feat_ids, featCatalog])
   const originChanged = c.race_id !== character.race_id || c.subrace_id !== character.subrace_id || c.background_id !== character.background_id
 
-  return createPortal(
-    <div className="cw-modal-layer" onClick={requestClose}>
-      <div className="ed" role="dialog" aria-modal="true" aria-label="Правка листа" onClick={(e) => e.stopPropagation()}>
-        {/* ---------- шапка ---------- */}
-        <header className="ed-head">
+  // Escape, крестик и клик мимо — requestClose (спросит, если есть правки); панель снаряжения поверх перехватывает Escape сама
+  return (
+    <Modal
+      open
+      onClose={requestClose}
+      label="Правка листа"
+      level="sheet"
+      size="wide"
+      flush
+      className="ed-box"
+      head={
+        <>
           <FaceAvatar src={pic.src} crop={pic.src ? face : { ...DEFAULT_FACE, shape: 'hex' }} className="ed-head-face" />
           <span className="ed-head-titles">
             <i>Правка листа</i>
@@ -242,11 +246,25 @@ export function SheetEditor({
               <b>{combat.hp.auto ? combat.hp.computed : combat.hp.value}</b>
             </span>
           </span>
-          <button type="button" className="ed-close" onClick={requestClose} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
-        </header>
-
+        </>
+      }
+      footer={
+        <>
+          <span className={`ed-dirty${dirty ? ' is-on' : ''}`}>{dirty ? 'Есть несохранённые правки' : 'Без изменений'}</span>
+          <Button onClick={requestClose}>Отмена</Button>
+          <Button
+            variant="primary"
+            className="cw-next"
+            onClick={save}
+            disabled={!dirty || !c.character_name.trim() || c.classes.some((cl) => !cl.class_id)}
+            icon={<Check aria-hidden="true" />}
+          >
+            Применить
+          </Button>
+        </>
+      }
+    >
+      <div className="ed">
         {/* ---------- оглавление ---------- */}
         <nav className="ed-nav" aria-label="Разделы">
           {SECTIONS.map(({ id, title, icon: Icon }) => (
@@ -317,19 +335,7 @@ export function SheetEditor({
           {/* ---------- личность ---------- */}
           <PersonaSection c={c} set={set} />
         </div>
-
-        {/* ---------- подвал ---------- */}
-        <footer className="ed-foot">
-          <span className={`ed-dirty${dirty ? ' is-on' : ''}`}>{dirty ? 'Есть несохранённые правки' : 'Без изменений'}</span>
-          <button type="button" className="cs-btn cs-btn--ghost" onClick={requestClose}>
-            Отмена
-          </button>
-          <button type="button" className="cs-btn cw-next" onClick={save} disabled={!dirty || !c.character_name.trim() || c.classes.some((cl) => !cl.class_id)}>
-            <Check aria-hidden="true" /> Применить
-          </button>
-        </footer>
       </div>
-    </div>,
-    document.body,
+    </Modal>
   )
 }

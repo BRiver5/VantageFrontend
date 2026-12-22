@@ -1,6 +1,5 @@
 /* ---------- Окно управления инвентарём ---------- */
 
-.cw-inv-modal { width: min(1180px, 100%); }
 .cw-inv-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
@@ -94,7 +93,6 @@
   cursor: pointer;
 }
 .cw-inv-add svg { width: 15px; height: 15px; stroke-width: 3; }
-.cw-inv-foot { justify-content: flex-end; gap: 10px; }
 .cw-inv-modal .cw-search { width: 100%; }
 
 @media (max-width: 900px) {
