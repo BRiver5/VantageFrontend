@@ -166,3 +166,11 @@ a.term-link:hover {
   font-weight: 500;
 }
 
+
+/* свёрнутый раздел (FoldSection в src/pages/details/shared.tsx) */
+.detail-fold > summary { list-style: none; cursor: pointer; user-select: none; }
+.detail-fold > summary::-webkit-details-marker { display: none; }
+.detail-fold > summary:hover { filter: brightness(1.15); }
+.detail-fold-chevron { width: 18px; height: 18px; flex: none; margin-right: -6px; color: var(--gold-2); transition: transform 0.15s; }
+.detail-fold[open] .detail-fold-chevron { transform: rotate(90deg); }
+.detail-fold:not([open]) > summary { margin-bottom: 0; }

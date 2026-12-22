@@ -28,7 +28,7 @@ import { DieChipIcon } from '../../dice/diceAssets'
 import { CreatureBoard } from '../../creature/CreatureBoard'
 import { StatblockSections } from '../../creature/StatblockSections'
 import { CreatureStage, WorldBackdrop } from '../../creature/CreatureStage'
-import { Chip, DetailSection, Rich, DetailTopline, ListBackLink, type DetailFrame } from './shared'
+import { Chip, FoldSection, Rich, DetailTopline, ListBackLink, type DetailFrame } from './shared'
 import { ElementEditionToggle } from '../../editions/EditionControls'
 import { useBookRef, useOne } from './hooks'
 
@@ -90,12 +90,12 @@ export function CreatureDetailPage({ record, frame }: { record?: Creature; frame
 
       <CreatureBoard c={c} image={image} />
 
-      {(c.description || c.creature_description) && (
-        <DetailSection title="Описание">
-          <Rich text={c.description ?? c.creature_description} />
-        </DetailSection>
-      )}
       <StatblockSections c={c} />
+      {(c.description || c.creature_description) && (
+        <FoldSection title="Описание">
+          <Rich text={c.description ?? c.creature_description} />
+        </FoldSection>
+      )}
       {frame?.after}
       {frame ? frame.reviews : <ReviewsPanel entity="creatures" id={c.id} />}
     </section>
