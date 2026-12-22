@@ -1,15 +1,15 @@
 {
-  "button": 160,
-  "icon": 2,
+  "button": 136,
+  "icon": 1,
   "close": 1,
-  "tab": 4,
+  "tab": 3,
   "toggle": 6,
   "dialog": 35,
-  "menu": 15,
-  "field": 34,
+  "menu": 14,
+  "field": 28,
   "select": 9,
-  "textarea": 12,
-  "check": 4,
-  "range": 2,
+  "textarea": 11,
+  "check": 3,
+  "range": 1,
   "stepper": 4
 }
