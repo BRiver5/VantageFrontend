@@ -23,6 +23,7 @@ import {
   Strikethrough,
 } from 'lucide-react'
 import type { MenuEntry } from '../../../ui/directory/ContextMenu'
+import { IconButton } from '../../../ui/kit'
 
 export interface ToolActions {
   onLink: () => void
@@ -49,17 +50,9 @@ export function LiveToolbar({ editor, actions }: { editor: Editor; actions: Tool
   })
   const c = () => editor.chain().focus()
   const btn = (key: keyof typeof on | null, label: string, Icon: typeof Bold, run: () => void, hint?: string) => (
-    <button
-      type="button"
-      className={key && on[key] ? 'is-on' : undefined}
-      aria-pressed={key ? on[key] : undefined}
-      title={hint ? `${label} (${hint})` : label}
-      aria-label={label}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={run}
-    >
+    <IconButton on={key ? on[key] : undefined} label={label} title={hint ? `${label} (${hint})` : label} onMouseDown={(e) => e.preventDefault()} onClick={run}>
       <Icon aria-hidden="true" />
-    </button>
+    </IconButton>
   )
   return (
     <div className="kb-live-tools" role="toolbar" aria-label="Оформление">
