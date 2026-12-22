@@ -5,11 +5,10 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Dices, ExternalLink, Loader2, Search, Sparkles } from 'lucide-react'
-import { Modal } from '../../ui/kit'
 import { getNamegenCatalog, searchGenerators, type GeneratorMeta, type NamegenCatalog } from '../../api/namegen'
 import { BATCH_SIZE, CopiedNote, GENDERS, HotkeysNote, LatinCheck, NameFilters, NameRows, Seg, ShortNote, useNameRoll, useRollHotkeys } from './kit'
 import { useKeybinding } from '../../input/useKeybinding'
-import { Button, Checkbox, Segmented, TextField, buttonClass } from '../../ui/kit'
+import { Button, Checkbox, Modal, Segmented, TextField, buttonClass } from '../../ui/kit'
 
 /** Категории, где генераторы дают имена людей и народов */
 const NAME_CATEGORIES = ['races', 'real', 'characters']
@@ -192,7 +191,13 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
                 {roll.pinned.length > 0 && <small className="gen-pinned-count">закреплено {roll.pinned.length}</small>}
               </Button>
               {def && (
-                <a className={buttonClass({ variant: 'quiet' })} href={`/tools/generators/${def.id}`} target="_blank" rel="noreferrer" title="Открыть этот генератор на отдельной вкладке">
+                <a
+                  className={buttonClass({ variant: 'quiet' })}
+                  href={`/tools/generators/${def.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Открыть этот генератор на отдельной вкладке"
+                >
                   <ExternalLink aria-hidden="true" /> Все генераторы
                 </a>
               )}
