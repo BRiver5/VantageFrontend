@@ -23,7 +23,7 @@ import {
   editCompanion,
   kindLabel,
 } from '../../companions'
-import { CloseButton } from '../../../ui/kit'
+import { Button, CloseButton, buttonClass } from '../../../ui/kit'
 
 export function CompanionsTab({ list, onChange }: { list: Companion[]; onChange?: (list: Companion[]) => void }) {
   const [adding, setAdding] = useState(false)
@@ -72,9 +72,9 @@ export function CompanionsTab({ list, onChange }: { list: Companion[]; onChange?
       {onChange && !full && (
         <div className="cmp-add">
           {!adding ? (
-            <button type="button" className="it-btn is-main" onClick={() => setAdding(true)}>
+            <Button variant="primary" size="sm" onClick={() => setAdding(true)}>
               <Plus aria-hidden="true" /> Добавить спутника
-            </button>
+            </Button>
           ) : (
             <div className="cmp-add-box">
               <div className="cmp-add-head">
@@ -91,16 +91,16 @@ export function CompanionsTab({ list, onChange }: { list: Companion[]; onChange?
               <CreaturePicker
                 onPick={(cr, count) => void pick(cr, count)}
                 status={
-                  <button
-                    type="button"
-                    className="it-btn"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => {
                       onChange([...list, blankCompanion(kind)])
                       setAdding(false)
                     }}
                   >
                     <PencilLine aria-hidden="true" /> Пустой — заполню сам
-                  </button>
+                  </Button>
                 }
               />
             </div>
@@ -176,18 +176,18 @@ function CompanionCard({ c, onChange, onRemove }: { c: Companion; onChange?: (fn
                 if (e.key === 'Enter' && ok) hit((x) => companionHp(x, -n))
               }}
             />
-            <button type="button" className="it-btn is-danger" disabled={!ok} onClick={() => hit((x) => companionHp(x, -n))}>
+            <Button variant="secondary" size="sm" danger disabled={!ok} onClick={() => hit((x) => companionHp(x, -n))}>
               Урон
-            </button>
-            <button type="button" className="it-btn" disabled={!ok} onClick={() => hit((x) => companionHp(x, n))}>
+            </Button>
+            <Button variant="secondary" size="sm" disabled={!ok} onClick={() => hit((x) => companionHp(x, n))}>
               Лечение
-            </button>
-            <button type="button" className="it-btn" disabled={!ok} onClick={() => hit((x) => companionTemp(x, n))} title="Временные хиты">
+            </Button>
+            <Button variant="secondary" size="sm" disabled={!ok} onClick={() => hit((x) => companionTemp(x, n))} title="Временные хиты">
               Врем.
-            </button>
-            <button type="button" className="it-btn" disabled={c.hp === c.hp_max && c.temp_hp === 0} onClick={() => onChange((x) => ({ ...x, hp: x.hp_max, temp_hp: 0 }))} title="Полные хиты">
+            </Button>
+            <Button variant="secondary" size="sm" disabled={c.hp === c.hp_max && c.temp_hp === 0} onClick={() => onChange((x) => ({ ...x, hp: x.hp_max, temp_hp: 0 }))} title="Полные хиты">
               Полные
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -263,19 +263,19 @@ function CompanionCard({ c, onChange, onRemove }: { c: Companion; onChange?: (fn
 
       <footer className="cmp-foot">
         {c.source_ref && (
-          <Link to={statblockHref(c.source_ref)} className="it-btn" target="_blank" rel="noreferrer">
+          <Link to={statblockHref(c.source_ref)} className={buttonClass({ size: 'sm' })} target="_blank" rel="noreferrer">
             <ExternalLink aria-hidden="true" /> Статблок
           </Link>
         )}
         {onChange && (
-          <button type="button" className={`it-btn${editing ? ' is-main' : ''}`} onClick={() => setEditing((v) => !v)}>
+          <Button variant={editing ? 'primary' : 'secondary'} size="sm" onClick={() => setEditing((v) => !v)}>
             <PencilLine aria-hidden="true" /> {editing ? 'Готово' : 'Править'}
-          </button>
+          </Button>
         )}
         {onRemove && (
-          <button type="button" className="it-btn is-danger" onClick={onRemove} aria-label={`Убрать ${c.name}`}>
+          <Button variant="secondary" size="sm" danger onClick={onRemove} aria-label={`Убрать ${c.name}`}>
             <Trash2 aria-hidden="true" />
-          </button>
+          </Button>
         )}
       </footer>
     </article>

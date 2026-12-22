@@ -1,17 +1,12 @@
 /**
- * Тип урона для кнопки «Нанести урон»: у каждого типа свой знак и цвет.
- * Список открывается порталом — панель хитов обрезана clip-path и спрятала бы
- * всё, что выходит за её край.
+ * Тип урона для кнопки «Нанести урон»: Select кита, у каждого типа свой знак и цвет.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { createPortal } from 'react-dom'
 import {
   AudioWaveform,
   Axe,
   Ban,
   Biohazard,
   Brain,
-  ChevronDown,
   Flame,
   FlaskConical,
   Hammer,
@@ -23,7 +18,7 @@ import {
   Zap,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { useDismiss } from '../input/useDismiss'
+import { Select } from '../ui/kit'
 
 interface DamageStyle {
   icon: LucideIcon
@@ -66,103 +61,16 @@ export function DamageTypePicker({
   value: string
   onChange: (value: string) => void
 }) {
-  const [open, setOpen] = useState(false)
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
-  const btnRef = useRef<HTMLButtonElement>(null)
-  const popRef = useRef<HTMLDivElement>(null)
-
-  const current = types.find((t) => t.value === value) ?? null
-  const style = current ? damageStyle(current.value, current.label) : null
-  const Icon = style?.icon
-
-  useLayoutEffect(() => {
-    if (!open || !btnRef.current) return
-    const r = btnRef.current.getBoundingClientRect()
-    // полширины списка (300px) + поле — чтобы он не вылез за край окна
-    const half = 158
-    const left = Math.min(Math.max(r.left + r.width / 2, half), window.innerWidth - half)
-    setPos({ left, top: r.bottom + 6 })
-  }, [open])
-
-  // список привязан к кнопке — при прокрутке проще закрыть, чем догонять
-  useDismiss(
-    [popRef, btnRef],
-    (why) => {
-      setOpen(false)
-      if (why === 'escape') btnRef.current?.focus()
-    },
-    { enabled: open, on: 'mousedown', scroll: true },
+  const options = [{ value: '', label: 'без типа', icon: <Ban aria-hidden="true" /> }].concat(
+    types.map((t) => {
+      const s = damageStyle(t.value, t.label)
+      const Icon = s.icon
+      return { value: t.value, label: t.label, icon: <Icon aria-hidden="true" style={{ color: `rgb(${s.tone})` }} /> }
+    }),
   )
-
-  useEffect(() => {
-    if (open) popRef.current?.querySelector<HTMLButtonElement>('.is-on, button')?.focus()
-  }, [open, pos])
-
-  const pick = (v: string) => {
-    onChange(v)
-    setOpen(false)
-    btnRef.current?.focus()
-  }
-
   return (
-    <>
-      <button
-        ref={btnRef}
-        type="button"
-        className={`cw-dmg-trigger${current ? ' is-set' : ''}`}
-        style={style ? ({ '--tone': style.tone } as CSSProperties) : undefined}
-        onClick={() => setOpen((v) => !v)}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        title="Тип урона: сопротивления и иммунитеты учтутся"
-      >
-        {Icon && <Icon aria-hidden="true" />}
-        <span>{current?.label ?? 'тип урона'}</span>
-        <ChevronDown className="cw-dmg-chev" aria-hidden="true" />
-      </button>
-
-      {open &&
-        pos &&
-        createPortal(
-          <div
-            ref={popRef}
-            className="cw-dmg-pop"
-            role="listbox"
-            aria-label="Тип урона"
-            style={{ left: pos.left, top: pos.top }}
-          >
-            <button
-              type="button"
-              role="option"
-              aria-selected={value === ''}
-              className={`cw-dmg-opt cw-dmg-opt--none${value === '' ? ' is-on' : ''}`}
-              style={{ '--tone': NEUTRAL.tone } as CSSProperties}
-              onClick={() => pick('')}
-            >
-              <Ban aria-hidden="true" />
-              <span>без типа</span>
-            </button>
-            {types.map((t) => {
-              const s = damageStyle(t.value, t.label)
-              const OptIcon = s.icon
-              return (
-                <button
-                  key={t.value}
-                  type="button"
-                  role="option"
-                  aria-selected={value === t.value}
-                  className={`cw-dmg-opt${value === t.value ? ' is-on' : ''}`}
-                  style={{ '--tone': s.tone } as CSSProperties}
-                  onClick={() => pick(t.value)}
-                >
-                  <OptIcon aria-hidden="true" />
-                  <span>{t.label}</span>
-                </button>
-              )
-            })}
-          </div>,
-          document.body,
-        )}
-    </>
+    <span className="cw-dmg" title="Тип урона: сопротивления и иммунитеты учтутся">
+      <Select look="bare" label="Тип урона" placeholder="тип урона" value={value} options={options} onChange={onChange} />
+    </span>
   )
 }

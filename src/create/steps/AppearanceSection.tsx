@@ -9,6 +9,7 @@ import { originImage } from '../../api'
 import { HeightChart } from '../../creature/HeightChart'
 import { fmtM, raceAverageHeight, sizeHeightRange } from '../../creature/height'
 import type { StepProps } from '../draft'
+import { Button } from '../../ui/kit'
 
 const GENDERS = ['Мужской', 'Женский']
 
@@ -232,14 +233,18 @@ export function AppearanceSection({ draft, update }: StepProps) {
         />
 
         <div className="cw-look-extra">
-          <button
-            type="button"
-            className={`cw-mini-btn${extraOpen ? ' is-on' : ''}`}
+          <Button
+            variant="quiet"
+            className={extraOpen
+            ?
+            'is-on'
+            :
+            undefined}
             onClick={() => setExtraOpen((v) => !v)}
             aria-expanded={extraOpen}
           >
             Дополнительно: глаза, волосы, кожа <ChevronDown aria-hidden="true" />
-          </button>
+          </Button>
           {extraOpen && (
             <div className="cw-id-grid">
               <label className="cw-field">

@@ -7,6 +7,7 @@ import { Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { ABILITY_KEYS, ABILITY_LABELS, ABILITY_SHORT, DEFAULT_SKILLS } from '../../../types/character'
 import type { CustomModifier } from '../../../types/character'
 import { ChipList, EdSection, Stepper, Toggle } from '../../editorFields'
+import { Button, IconButton } from '../../../ui/kit'
 
 type Target = { value: string; label: string; op: CustomModifier['op'] }
 
@@ -94,13 +95,9 @@ export function BonusesSection({ mods, setMods }: Props) {
       title="Свои бонусы"
       lead="Подарок мастера, самодельный предмет, домашнее правило — бонус прибавится к листу и появится в расшифровке «откуда число»."
       actions={
-        <button
-          type="button"
-          className="ed-btn"
-          onClick={() => setMods((list) => [...list, { label: '', target: 'char.ac', op: 'add', value: 1, enabled: true }])}
-        >
+        <Button variant="frame" size="sm" onClick={() => setMods((list) => [...list, { label: '', target: 'char.ac', op: 'add', value: 1, enabled: true }])}>
           <Plus aria-hidden="true" /> бонус
-        </button>
+        </Button>
       }
     >
       {mods.length > 0 ? (
@@ -161,15 +158,9 @@ export function BonusesSection({ mods, setMods }: Props) {
                     onChange={(v) => setMod(i, { value: v })}
                   />
                 )}
-                <button
-                  type="button"
-                  className="ed-btn ed-btn--icon is-danger"
-                  onClick={() => setMods((list) => list.filter((_, j) => j !== i))}
-                  title="Удалить бонус"
-                  aria-label="Удалить бонус"
-                >
+                <IconButton danger label="Удалить бонус" onClick={() => setMods((list) => list.filter((_, j) => j !== i))}>
                   <Trash2 aria-hidden="true" />
-                </button>
+                </IconButton>
               </div>
             )
           })}

@@ -13,6 +13,7 @@ import { SheetModal } from './SheetModal'
 import type { Flow } from './useCharacterEngine'
 import { evalVisibleIf } from './visibleIf'
 import { CreaturePodium } from './CreaturePodium'
+import { Button } from '../ui/kit'
 
 /** Типы «один из списка»: у всех значение — value выбранного варианта */
 const SINGLE = new Set(['choice', 'slot_level', 'creature', 'spell', 'skill', 'ability_score', 'damage_type', 'ability'])
@@ -229,14 +230,14 @@ export function ActionDialog({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="cs-btn cs-btn--ghost" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             {failed && !prompt ? 'Закрыть' : 'Отмена'}
-          </button>
+          </Button>
           {prompt && (
-            <button type="button" className="cs-btn cw-next" disabled={!canSend} onClick={send}>
+            <Button variant="primary" className="cw-next" disabled={!canSend} onClick={send}>
               {flow.busy ? <Loader2 className="cw-spin" aria-hidden="true" /> : null}
               {prompt.confirm_label || 'OK'}
-            </button>
+            </Button>
           )}
         </>
       }

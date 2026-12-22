@@ -9,6 +9,7 @@ import { normSpellName } from '../../spellIndex'
 import { SheetModal } from '../SheetModal'
 import { SchoolGlyph } from './SchoolGlyph'
 import { ROMAN, circleName, type SpellPrep } from './spellModel'
+import { Button } from '../../ui/kit'
 
 /**
  * Добавить заклинания: волшебник вписывает в книгу из списка волшебника
@@ -93,10 +94,10 @@ export function AddSpellsModal({
             </span>
           )}
           <span className="cw-smodal-spacer" />
-          <button type="button" className="cs-btn cw-next" disabled={picked.size === 0 || poor} onClick={submit}>
+          <Button variant="primary" className="cw-next" disabled={picked.size === 0 || poor} onClick={submit}>
             <BookPlus aria-hidden="true" /> {book ? 'Вписать' : 'Добавить'}
             {picked.size > 0 && ` (${picked.size})`}
-          </button>
+          </Button>
         </>
       }
     >

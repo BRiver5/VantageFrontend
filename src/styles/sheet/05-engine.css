@@ -289,96 +289,8 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 
 /* ---------- сцена героя: меню хитов, облик ---------- */
 
-/* тип урона: кнопка внизу панели хитов и список с цветными знаками */
-.cw-dmg-trigger {
-  --tone: 168, 175, 186;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  padding: 5px 8px;
-  border: none;
-  border-top: 1px solid rgb(var(--silver-2-rgb) / 0.16);
-  background: transparent;
-  color: var(--text-dim);
-  font: inherit;
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease;
-}
-.cw-dmg-trigger:hover { color: var(--parchment); background: rgba(var(--tone), 0.08); }
-.cw-dmg-trigger:focus-visible { outline: none; background: rgba(var(--tone), 0.14); }
-.cw-dmg-trigger svg { width: 13px; height: 13px; flex-shrink: 0; }
-.cw-dmg-trigger.is-set { color: rgb(var(--tone)); background: linear-gradient(180deg, transparent, rgba(var(--tone), 0.12)); }
-.cw-dmg-trigger.is-set > svg:first-child { filter: drop-shadow(0 0 4px rgba(var(--tone), 0.7)); }
-.cw-dmg-chev { opacity: 0.6; transition: transform 0.2s ease; }
-.cw-dmg-trigger[aria-expanded='true'] .cw-dmg-chev { transform: rotate(180deg); }
-
-.cw-dmg-pop {
-  position: fixed;
-  z-index: var(--z-tip);
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  width: 300px;
-  padding: 8px;
-  translate: -50% 0;
-  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-  background:
-    radial-gradient(120% 60% at 50% 0%, rgb(var(--gold-3-rgb) / 0.08), transparent 70%),
-    linear-gradient(180deg, var(--bg-3), var(--bg-0));
-  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.28);
-  filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.6));
-  animation: cw-dmg-in 0.16s ease-out;
-}
-@keyframes cw-dmg-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: none; }
-}
-.cw-dmg-opt {
-  --tone: 168, 175, 186;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  padding: 7px 9px;
-  border: 1px solid transparent;
-  background: rgba(var(--tone), 0.05);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.8rem;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-}
-.cw-dmg-opt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cw-dmg-opt svg {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  color: rgb(var(--tone));
-  filter: drop-shadow(0 0 3px rgba(var(--tone), 0.55));
-}
-.cw-dmg-opt:hover,
-.cw-dmg-opt:focus-visible {
-  outline: none;
-  background: rgba(var(--tone), 0.14);
-  border-color: rgba(var(--tone), 0.45);
-  color: var(--parchment);
-}
-.cw-dmg-opt.is-on {
-  background: rgba(var(--tone), 0.2);
-  border-color: rgba(var(--tone), 0.75);
-  color: rgb(var(--tone));
-}
-.cw-dmg-opt--none { grid-column: 1 / -1; justify-content: center; color: var(--text-dim); }
-.cw-dmg-opt--none svg { filter: none; opacity: 0.7; }
-
-@media (prefers-reduced-motion: reduce) {
-  .cw-dmg-pop { animation: none; }
-}
+/* тип урона под панелью хитов (Select кита) */
+.cw-dmg { display: flex; justify-content: center; padding: 0 8px 6px; }
 .cw-hphex-own { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; max-width: 220px; font-size: 0.72rem; line-height: 1.25; text-align: center; color: #f0b880; }
 .cw-hphex-own svg { width: 12px; height: 12px; }
 .cw-form-badge {
@@ -693,8 +605,6 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 
 .act-count { margin-left: 8px; font-weight: 600; color: var(--parchment); }
 
-.cw-tab em.is-alert { margin-left: 2px; padding: 0 6px; border-radius: var(--radius-pill); background: rgb(var(--danger-rgb) / 0.25); color: var(--danger-pale); font-weight: 600; }
-
 .cw-ftile-acts {
   position: absolute;
   bottom: 8px;
@@ -737,8 +647,6 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 .cw-live-top > .ed-badge { margin-right: auto; }
 /* у плитки с действиями справа два значка — текст не должен под них заходить */
 .cw-ftile:has(.cw-ftile-acts) { padding-right: 66px; }
-.cw-tab em.is-alert { display: inline-flex; align-items: center; gap: 3px; }
-.cw-tab em.is-alert svg { width: 12px; height: 12px; }
 
 /* выборы черты в конструкторе */
 .cw-featch { margin-top: 14px; padding: 12px 14px; border: 1px solid rgb(var(--gold-2-rgb) / 0.25); background: rgb(var(--gold-2-rgb) / 0.04); }
@@ -846,81 +754,9 @@ button.is-owned:disabled { cursor: default; }
 /* ---------- бургер-меню шапки листа: редкие действия ---------- */
 
 .cw-burger { position: relative; display: inline-flex; }
-.cw-burger-btn { padding-inline: 9px; }
-.cw-burger-btn svg { width: 18px; height: 18px; }
-.cw-burger-btn[aria-expanded='true'] { border-color: rgb(var(--gold-2-rgb) / 0.6); color: var(--gold-3); }
-.cw-burger-pop {
-  --cut: 12px;
-  --oct: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 60;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  min-width: 240px;
-  padding: 10px 8px;
-  /* рамка срезанным восьмиугольником, как у плашек листа: золотой край + тёмная заливка внутри */
-  clip-path: var(--oct);
-  background: linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.7), rgb(var(--gold-1-rgb) / 0.45));
-  animation: dice-reveal-backdrop 0.12s ease;
-}
-.cw-burger-pop::before {
-  content: '';
-  position: absolute;
-  inset: 1px;
-  z-index: -1;
-  clip-path: var(--oct);
-  background:
-    radial-gradient(120% 60% at 50% 0%, rgb(var(--gold-2-rgb) / 0.08), transparent 70%),
-    linear-gradient(180deg, var(--bg-3), var(--bg-1));
-}
-.cw-burger-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 0;
-  clip-path: var(--hex-chip);
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.92rem;
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.12s, color 0.12s;
-}
-.cw-burger-item svg { flex: none; width: 17px; height: 17px; color: var(--gold-3); }
-.cw-burger-item:hover:not(:disabled), .cw-burger-item:focus-visible {
-  background: linear-gradient(90deg, rgb(var(--gold-2-rgb) / 0.08), rgb(var(--gold-2-rgb) / 0.2) 50%, rgb(var(--gold-2-rgb) / 0.08));
-  color: var(--parchment);
-  outline: none;
-}
-.cw-burger-item:disabled { opacity: 0.45; cursor: default; }
-/* разделитель: тонкая золотая линия с ромбом посередине */
-.cw-burger-sep {
-  position: relative;
-  height: 1px;
-  margin: 6px 14px;
-  border: 0;
-  overflow: visible;
-  background: linear-gradient(90deg, transparent, rgb(var(--gold-2-rgb) / 0.4) 30%, rgb(var(--gold-2-rgb) / 0.4) 70%, transparent);
-}
-.cw-burger-sep::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 5px;
-  height: 5px;
-  background: var(--gold-2);
-  transform: translate(-50%, -50%) rotate(45deg);
-}
-.cw-burger-pop > .cw-burger-sep:first-child { display: none; }
+/* разделитель групп в меню (ui-menu) */
+.cw-menu-sep { height: 1px; margin: 6px 4px; border: 0; background: rgb(var(--ctl-line-rgb) / 0.16); }
+.ui-menu > .cw-menu-sep:first-child { display: none; }
 
 /* ---------- состояния героя: значок с черепом, боковая панель и плашки с раундами ---------- */
 

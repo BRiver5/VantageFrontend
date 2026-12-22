@@ -275,12 +275,12 @@ export function FeatPicker({
         <div className="cw-feat-current">
           <FeatCard feat={current} descLength={260} />
           <span className="cw-feat-actions">
-            <button type="button" className="cs-btn cs-btn--ghost" onClick={() => setReading(true)}>
+            <Button variant="secondary" onClick={() => setReading(true)}>
               <BookOpen aria-hidden="true" /> Подробнее
-            </button>
-            <button type="button" className="cs-btn cs-btn--ghost" onClick={() => setOpen(true)}>
+            </Button>
+            <Button variant="secondary" onClick={() => setOpen(true)}>
               <Repeat aria-hidden="true" /> Сменить черту
-            </button>
+            </Button>
           </span>
         </div>
       ) : (

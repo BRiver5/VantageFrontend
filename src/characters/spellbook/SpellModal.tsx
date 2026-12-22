@@ -13,6 +13,7 @@ import { SheetModal } from '../SheetModal'
 import type { SheetRoller } from '../sheetPlay'
 import { SchoolGlyph } from './SchoolGlyph'
 import { ROMAN, grantNote, grantedOrigin, signed, type Known } from './spellModel'
+import { Button } from '../../ui/kit'
 
 export function SpellModal({
   sp,
@@ -56,39 +57,39 @@ export function SpellModal({
   let cast: ReactNode
   if (!sp.prepared) {
     cast = prep ? (
-      <button
-        type="button"
-        className="cs-btn cw-next"
+      <Button
+        variant="primary"
+        className="cw-next"
         onClick={prep.onToggle}
         disabled={!prep.canPrepare}
         title={prep.canPrepare ? undefined : 'Подготовлено максимум — сначала отложите другое'}
       >
         <ListChecks aria-hidden="true" /> Подготовить
-      </button>
+      </Button>
     ) : (
       <span className="cw-field-note">Не подготовлено — подготовьте после продолжительного отдыха.</span>
     )
   } else if (sp.level === 0) {
     cast = (
-      <button type="button" className="cs-btn cw-next" onClick={() => onCast('free')}>
+      <Button variant="primary" className="cw-next" onClick={() => onCast('free')}>
         <Wand2 aria-hidden="true" /> Сотворить
-      </button>
+      </Button>
     )
   } else if (origin === 'engine' && grantNote(sp)) {
     // дар способности со своим лимитом: его считает движок, здесь — отметка в истории
     cast = (
       <span className="cw-cast-opts">
         <span className="cw-field-note">{grantNote(sp)}</span>
-        <button type="button" className="cs-btn cw-next" onClick={() => onCast('free')}>
+        <Button variant="primary" className="cw-next" onClick={() => onCast('free')}>
           <Wand2 aria-hidden="true" /> Сотворить
-        </button>
+        </Button>
       </span>
     )
   } else if (origin === 'race') {
     cast = (
-      <button type="button" className="cs-btn cw-next" onClick={() => onCast('racial')} disabled={racialSpent}>
+      <Button variant="primary" className="cw-next" onClick={() => onCast('racial')} disabled={racialSpent}>
         <Wand2 aria-hidden="true" /> {racialSpent ? 'Использовано до отдыха' : 'Сотворить · раз до отдыха'}
-      </button>
+      </Button>
     )
   } else {
     cast = (
@@ -156,41 +157,34 @@ export function SpellModal({
       actions={
         <>
           {attack && sc.spell_attack_bonus != null && (
-            <button
-              type="button"
-              className="cw-mini-btn"
+            <Button
+              variant="quiet"
               onClick={() => void roller.rollD20(`${sp.name}, атака`, sc.spell_attack_bonus!, `spell-${sp.name}`)}
               disabled={roller.rolling}
             >
               <Dices aria-hidden="true" /> атака {signed(sc.spell_attack_bonus)}
-            </button>
+            </Button>
           )}
           {formula && (
-            <button
-              type="button"
-              className="cw-mini-btn"
-              onClick={() => void roller.rollDamage(`${sp.name}`, formula, `spell-${sp.name}`)}
-              disabled={roller.rolling}
-            >
+            <Button variant="quiet" onClick={() => void roller.rollDamage(`${sp.name}`, formula, `spell-${sp.name}`)} disabled={roller.rolling}>
               <Dices aria-hidden="true" /> {formula}
-            </button>
+            </Button>
           )}
           {prep && (
-            <button
-              type="button"
-              className="cw-mini-btn"
+            <Button
+              variant="quiet"
               onClick={() => {
                 if (window.confirm(prep.mode === 'book' ? `Вычеркнуть «${sp.name}» из книги?` : `Убрать «${sp.name}» из списка?`)) prep.onRemove()
               }}
               title={prep.mode === 'book' ? 'Вычеркнуть из книги' : 'Убрать из списка'}
             >
               <Trash2 aria-hidden="true" />
-            </button>
+            </Button>
           )}
           {prep && sp.prepared && (
-            <button type="button" className="cw-mini-btn" onClick={prep.onToggle}>
+            <Button variant="quiet" onClick={prep.onToggle}>
               Отложить
-            </button>
+            </Button>
           )}
           <span className="cw-smodal-spacer" />
           {cast}

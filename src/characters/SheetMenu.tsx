@@ -4,6 +4,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Menu } from 'lucide-react'
 import { useDismiss } from '../input/useDismiss'
+import { IconButton } from '../ui/kit'
 
 /** Бургер-меню в шапке листа: редкие действия (правка, печать, копии), чтобы не загромождать строку */
 export function SheetMenu({ children }: { children: (close: () => void) => ReactNode }) {
@@ -21,19 +22,11 @@ export function SheetMenu({ children }: { children: (close: () => void) => React
 
   return (
     <div className="cw-burger" ref={ref} data-tour="sheet-menu">
-      <button
-        type="button"
-        className="cw-mini-btn cw-burger-btn"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label="Ещё действия"
-        title="Ещё действия"
-        onClick={() => setOpen((v) => !v)}
-      >
+      <IconButton className="cw-burger-btn" label="Ещё действия" on={open} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <Menu aria-hidden="true" />
-      </button>
+      </IconButton>
       {open && (
-        <div className="cw-burger-pop" role="menu">
+        <div className="ui-menu ui-menu--end" role="menu">
           {children(() => setOpen(false))}
         </div>
       )}

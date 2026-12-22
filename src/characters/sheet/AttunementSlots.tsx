@@ -12,6 +12,7 @@ import type { CustomModifier, InventoryItemInstance } from '../../types/characte
 import { itemPreset } from '../itemPresets'
 import { BONUS_TARGETS } from './editor/BonusesSection'
 import { useDismiss } from '../../input/useDismiss'
+import { Button, IconButton } from '../../ui/kit'
 
 const TARGETS = BONUS_TARGETS.flatMap((g) => g.items)
 const targetLabel = (path: string) => TARGETS.find((t) => t.value === path)?.label ?? path
@@ -154,9 +155,9 @@ function AttunedItem({
       <h5 className="att-pop-title">{nameOf(it)}</h5>
       <p className="att-pop-note">Бонусы предмета действуют, пока вы на него настроены. Нет нужного — добавьте свой.</p>
       <ItemBonuses bonuses={it.bonuses ?? []} onChange={onBonuses} />
-      <button type="button" className="cw-mini-btn cw-mini-btn--danger" onClick={onRelease}>
+      <Button variant="quiet" danger onClick={onRelease}>
         <X aria-hidden="true" /> снять настройку
-      </button>
+      </Button>
     </>
   )
 }
@@ -208,19 +209,18 @@ export function ItemBonuses({ bonuses, onChange }: { bonuses: CustomModifier[]; 
                 aria-label="Величина"
               />
             )}
-            <button type="button" className="ed-btn ed-btn--icon is-danger" onClick={() => onChange(bonuses.filter((_, j) => j !== i))} aria-label="Убрать бонус">
+            <IconButton danger label="Убрать бонус" onClick={() => onChange(bonuses.filter((_, j) => j !== i))}>
               <Trash2 aria-hidden="true" />
-            </button>
+            </IconButton>
           </div>
         )
       })}
-      <button
-        type="button"
-        className="cw-mini-btn"
+      <Button
+        variant="quiet"
         onClick={() => onChange([...bonuses, { label: '', target: 'char.ac', op: 'add', value: 1, enabled: true }])}
       >
         <Plus aria-hidden="true" /> бонус
-      </button>
+      </Button>
     </div>
   )
 }

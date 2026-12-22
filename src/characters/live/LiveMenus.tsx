@@ -13,6 +13,7 @@ import { downloadCharacterBackup } from '../backup'
 import { EditionBadge } from '../EditionBadge'
 import { SheetMenu } from '../SheetMenu'
 import { VISIBILITY, VisibilityPicker } from '../VisibilityPicker'
+import { Button, MenuItem } from '../../ui/kit'
 
 /** Что можно сделать с листом из меню; флаги считает страница */
 export interface LiveMenuActions {
@@ -167,77 +168,65 @@ export function LiveHeader({
         {a.copyError && <span className="cw-save cw-save--error">{a.copyError}</span>}
         {owner && (
           <span className="cw-live-group" role="group" aria-label="Отдых" data-tour="sheet-rest">
-            <button type="button" className="cw-mini-btn" onClick={onShortRest} disabled={a.busy} title="Кости хитов, ресурсы короткого отдыха">
-              <Coffee aria-hidden="true" /> короткий отдых
-            </button>
-            <button type="button" className="cw-mini-btn" onClick={onLongRest} disabled={a.busy} title={`Х${longRestHint.slice(1)}`}>
-              <Moon aria-hidden="true" /> продолжительный отдых
-            </button>
+            <Button variant="quiet" icon={<Coffee aria-hidden="true" />} onClick={onShortRest} disabled={a.busy} title="Кости хитов, ресурсы короткого отдыха">
+              короткий отдых
+            </Button>
+            <Button variant="quiet" icon={<Moon aria-hidden="true" />} onClick={onLongRest} disabled={a.busy} title={`Х${longRestHint.slice(1)}`}>
+              продолжительный отдых
+            </Button>
           </span>
         )}
         <SheetMenu>
           {(close) => (
             <>
               {a.canCopy && (
-                <button type="button" role="menuitem" className="cw-burger-item" onClick={a.onCopyToMe} disabled={a.copying}>
+                <MenuItem onClick={a.onCopyToMe} disabled={a.copying}>
                   {a.copying ? <Loader2 className="cw-spin" aria-hidden="true" /> : <Copy aria-hidden="true" />} Скопировать себе
-                </button>
+                </MenuItem>
               )}
               {owner && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="cw-burger-item"
+                <MenuItem
                   onClick={() => {
                     close()
                     a.onJournal()
                   }}
                 >
                   <ScrollText aria-hidden="true" /> Журнал действий
-                </button>
+                </MenuItem>
               )}
               {owner && !inRoom && (
-                <button type="button" role="menuitem" className="cw-burger-item" onClick={a.onLevelUp} disabled={a.busy || a.maxLevel}>
+                <MenuItem onClick={a.onLevelUp} disabled={a.busy || a.maxLevel}>
                   <GraduationCap aria-hidden="true" /> Новый уровень
-                </button>
+                </MenuItem>
               )}
               {owner && a.canEditSheet && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="cw-burger-item"
+                <MenuItem
                   onClick={() => {
                     close()
                     a.onEdit()
                   }}
                 >
                   <PencilLine aria-hidden="true" /> Правка листа
-                </button>
+                </MenuItem>
               )}
               {owner && !inRoom && (
                 <>
-                  <hr className="cw-burger-sep" />
+                  <hr className="cw-menu-sep" />
                   {a.shared && (
-                    <button type="button" role="menuitem" className="cw-burger-item" onClick={a.onCopyLink} title="Ссылка открывается и без входа">
+                    <MenuItem onClick={a.onCopyLink} title="Ссылка открывается и без входа">
                       {a.linkCopied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />} {a.linkCopied ? 'Ссылка скопирована' : 'Скопировать ссылку'}
-                    </button>
+                    </MenuItem>
                   )}
                   {a.mine && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="cw-burger-item"
+                    <MenuItem
                       onClick={a.onCopyToMe}
                       disabled={a.copying}
                       title="Новый герой — точная копия этого листа (только для вас)"
                     >
                       {a.copying ? <Loader2 className="cw-spin" aria-hidden="true" /> : <Copy aria-hidden="true" />} Сделать копию
-                    </button>
+                    </MenuItem>
                   )}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="cw-burger-item"
+                  <MenuItem
                     onClick={() => {
                       close()
                       downloadCharacterBackup(character)
@@ -245,16 +234,13 @@ export function LiveHeader({
                     title="Файл-копия: восстановить можно на странице «Мои персонажи»"
                   >
                     <Download aria-hidden="true" /> Скачать копию (файл)
-                  </button>
+                  </MenuItem>
                 </>
               )}
               {!inRoom && (
                 <>
-                  <hr className="cw-burger-sep" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="cw-burger-item"
+                  <hr className="cw-menu-sep" />
+                  <MenuItem
                     onClick={() => {
                       close()
                       a.onPrint('print')
@@ -262,12 +248,9 @@ export function LiveHeader({
                     title="Лист A4 для печати или сохранения в PDF"
                   >
                     <Printer aria-hidden="true" /> Печать листа
-                  </button>
+                  </MenuItem>
                   {a.hasSpells && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="cw-burger-item"
+                    <MenuItem
                       onClick={() => {
                         close()
                         a.onPrint('spell-cards')
@@ -275,7 +258,7 @@ export function LiveHeader({
                       title="Карточки заклинаний 63 × 88 мм, по 9 на лист"
                     >
                       <WalletCards aria-hidden="true" /> Карточки заклинаний
-                    </button>
+                    </MenuItem>
                   )}
                 </>
               )}

@@ -5,45 +5,10 @@
   --cw-vessel-rgb: 140 195 232;
 }
 
-.cw-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  padding: 4px 0;
-}
-.cw-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 22px 8px 18px;
-  border: none;
-  clip-path: var(--hex-chip);
-  --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-  --hex-edge: rgb(var(--silver-2-rgb) / 0.22);
-  background: var(--hex-edge);
-  color: var(--text-dim);
-  font-family: var(--font-display);
-  font-size: 0.82rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color 0.15s ease, filter 0.15s ease, background 0.15s ease;
-}
-.cw-tab svg { width: 16px; height: 16px; }
-.cw-tab em { font-style: normal; font-family: var(--font-body); font-size: 0.72rem; letter-spacing: 0; color: var(--text-dim); }
-.cw-tab:hover { color: var(--gold-4); --hex-edge: rgb(var(--gold-3-rgb) / 0.5); }
-.cw-tab.is-on {
-  color: var(--bg-0);
-  --hex-in: linear-gradient(180deg, var(--gold-3), var(--gold-2));
-  --hex-edge: var(--gold-1);
-  /* тень по форме шестигранника: box-shadow у кнопки без clip-path рисует прямоугольную рамку */
-  box-shadow: none;
-  filter: drop-shadow(0 0 10px rgb(var(--gold-3-rgb) / 0.3));
-}
-.cw-tab:focus { outline: none; }
-.cw-tab:focus-visible { filter: drop-shadow(0 0 6px rgb(var(--gold-3-rgb) / 0.75)); }
-.cw-tab.is-on em { color: rgb(var(--bg-0-rgb) / 0.7); }
+.cw-tabs { justify-content: center; }
+/* «ждут решения» у вкладки */
+.cw-tab-alert { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; background: rgb(var(--danger-rgb) / 0.25); color: var(--danger-pale); font-style: normal; font-size: 0.78em; font-weight: 600; }
+.cw-tab-alert svg { width: 12px; height: 12px; }
 
 .cw-page { animation: page-route-in 0.25s ease; }
 .cw-sheet.is-paged { gap: 12px; }
@@ -643,7 +608,6 @@
 .cw-crop-side .cw-face { width: 112px; }
 .cw-crop-shapes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .cw-crop-side .cw-field { width: 100%; }
-.cw-crop-side input[type='range'] { padding: 0; border: none; background: none; accent-color: var(--gold-2); box-shadow: none; }
 .cw-crop-side .cw-field-note { text-align: center; }
 
 

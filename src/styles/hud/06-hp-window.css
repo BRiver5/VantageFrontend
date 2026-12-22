@@ -135,15 +135,4 @@
 .hud-hp-pips.is-failures button.is-on { background: var(--danger-soft); box-shadow: 0 0 8px rgb(var(--danger-soft-rgb) / 0.7); }
 
 /* список типов урона: по высоте экрана он бы ушёл за нижний край */
-[data-hud='sheet'] .cw-dmg-pop {
-  top: 50% !important;
-  left: calc(50% - var(--rail) / 2) !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: min(calc(var(--u) * 620), calc(100vw - var(--rail) - 24px));
-  max-height: calc(100dvh - var(--u) * 16);
-  overflow-y: auto;
-  translate: -50% -50%;
-  transform: none;
-}
-[data-hud='sheet'] .cw-dmg-pop > :first-child { grid-column: 1 / -1; }
 

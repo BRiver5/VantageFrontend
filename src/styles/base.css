@@ -90,8 +90,6 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
 .cw-atk-btn,
 .cw-cast,
 .celebrate-chip,
-.cw-vis,
-.cw-tab,
 .rt-card {
   --hex-edge: rgb(var(--silver-2-rgb) / 0.35);
   --hex-in: var(--bg-2);
@@ -126,8 +124,6 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
 .cw-atk-btn::before,
 .cw-cast::before,
 .celebrate-chip::before,
-.cw-vis::before,
-.cw-tab::before,
 .rt-card::before {
   content: '';
   position: absolute;
@@ -166,8 +162,6 @@ button { font-family: inherit; color: inherit; background: none; border: none; c
 .cw-atk-btn::after,
 .cw-cast::after,
 .celebrate-chip::after,
-.cw-vis::after,
-.cw-tab::after,
 .rt-card::after {
   content: '';
   position: absolute;

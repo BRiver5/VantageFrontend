@@ -4,6 +4,7 @@ import { GraduationCap, Plus, Trash2 } from 'lucide-react'
 import type { GameClass, Subclass } from '../../../api'
 import type { Character, ClassLevel } from '../../../types/character'
 import { EdField, EdSection, Stepper } from '../../editorFields'
+import { Button, IconButton } from '../../../ui/kit'
 
 type Props = {
   c: Character
@@ -22,14 +23,14 @@ export function ClassesSection({ c, level, classCatalog, subclasses, setClasses,
       title="Класс и уровень"
       lead="Обычно уровень повышают пунктом «Новый уровень» в меню ☰ на листе: там бросок хитов, выбор подкласса и список новых умений. Здесь — правка вручную."
       actions={
-        <button
-          type="button"
-          className="ed-btn"
+        <Button
+          variant="frame"
+          size="sm"
           onClick={() => setClasses((list) => [...list, { class_id: '', level: 1, subclass_id: null, hp_rolls: [] }])}
           disabled={level >= 20}
         >
           <Plus aria-hidden="true" /> мультикласс
-        </button>
+        </Button>
       }
     >
       <div className="ed-table ed-table--classes">
@@ -82,16 +83,9 @@ export function ClassesSection({ c, level, classCatalog, subclasses, setClasses,
                 }
               />
               <span className="ed-readout">к{cat?.hit_dice ?? '—'}</span>
-              <button
-                type="button"
-                className="ed-btn ed-btn--icon is-danger"
-                onClick={() => setClasses((list) => list.filter((_, j) => j !== i))}
-                disabled={c.classes.length <= 1}
-                title="Убрать класс"
-                aria-label="Убрать класс"
-              >
+              <IconButton danger label="Убрать класс" onClick={() => setClasses((list) => list.filter((_, j) => j !== i))} disabled={c.classes.length <= 1}>
                 <Trash2 aria-hidden="true" />
-              </button>
+              </IconButton>
             </div>
           )
         })}

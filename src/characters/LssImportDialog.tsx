@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, CircleHelp, FileUp, Loader2 } from 'lucide-react'
-import { Button, Modal } from '../ui/kit'
+import { Button, Modal, buttonClass } from '../ui/kit'
 import { DEFAULT_SKILLS } from '../types/character'
 import { importHero, matchHero, type Candidate, type ImportReport, type LssHero, type Matched } from './lssImport'
 
@@ -248,7 +248,7 @@ export function LssImportDialog({ heroes, onClose, onDone }: { heroes: LssHero[]
                     ))}
                   </ul>
                 )}
-                <Link to={`/characters/${r.report.id}`} className="cs-btn">
+                <Link to={`/characters/${r.report.id}`} className={buttonClass({ variant: 'primary' })}>
                   Открыть лист «{r.hero.name}»
                 </Link>
               </div>

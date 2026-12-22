@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Circle, Hexagon, RectangleVertical, UserRound } from 'lucide-react'
 import { clampFace, type FaceCrop, type FaceShape } from './portrait'
 import { Img } from '../media'
+import { Segmented, Slider } from '../ui/kit'
 
 export function FaceImage({ src, crop }: { src: string | null; crop: FaceCrop }) {
   const [broken, setBroken] = useState(false)
@@ -74,6 +75,7 @@ const SHAPES: [FaceShape, string, typeof Hexagon][] = [
   ['circle', 'Круг', Circle],
   ['full', 'Целиком', RectangleVertical],
 ]
+const SHAPE_OPTIONS = SHAPES.map(([value, label, Icon]) => ({ value, label, icon: <Icon aria-hidden="true" /> }))
 
 export function FaceCropper({
   src,
@@ -166,32 +168,25 @@ export function FaceCropper({
       </div>
       <div className="cw-crop-side">
         <FaceAvatar src={src} crop={crop} size={112} />
-        <div className="cw-crop-shapes" role="radiogroup" aria-label="Рамка портрета">
-          {SHAPES.map(([shape, label, Icon]) => (
-            <button
-              key={shape}
-              type="button"
-              role="radio"
-              aria-checked={crop.shape === shape}
-              className={`cw-mini-btn${crop.shape === shape ? ' is-on' : ''}`}
-              onClick={() => onChange({ ...crop, shape })}
-            >
-              <Icon aria-hidden="true" /> {label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          className="cw-crop-shapes"
+          label="Рамка портрета"
+          value={crop.shape}
+          options={SHAPE_OPTIONS}
+          onChange={(shape) => onChange({ ...crop, shape })}
+        />
         {!full && (
-          <label className="cw-field">
-            <span>Размер кадра</span>
-            <input
-              type="range"
-              min={0.06}
-              max={1}
-              step={0.01}
-              value={crop.r}
-              onChange={(e) => onChange(clampFace({ ...crop, r: Number(e.target.value) }))}
-            />
-          </label>
+          <Slider
+            className="cw-field"
+            label="Размер кадра"
+            showLabel
+            format={null}
+            min={0.06}
+            max={1}
+            step={0.01}
+            value={crop.r}
+            onChange={(r) => onChange(clampFace({ ...crop, r }))}
+          />
         )}
         <p className="cw-field-note">
           {full

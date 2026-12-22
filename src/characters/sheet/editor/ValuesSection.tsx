@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { RotateCcw, Wrench } from 'lucide-react'
 import type { Sheet } from '../../../types/character'
 import { EdSection } from '../../editorFields'
+import { Button, IconButton } from '../../../ui/kit'
 
 type Props = {
   sheet: Sheet
@@ -117,28 +118,26 @@ export function ValuesSection({ sheet, labels, overrides, manual, setManual }: P
                   aria-label={`Значение ${path}`}
                 />
               )}
-              <button
-                type="button"
-                className="ed-btn ed-btn--icon"
+              <IconButton
+                label={`Вернуть расчёт для ${path}`}
                 disabled={!isManual}
                 onClick={() => {
                   setDrafts(({ [path]: _, ...rest }) => rest)
                   setManual(path, overrides[path] !== undefined ? null : undefined)
                 }}
                 title="Вернуть расчёт"
-                aria-label={`Вернуть расчёт для ${path}`}
               >
                 <RotateCcw aria-hidden="true" />
-              </button>
+              </IconButton>
             </div>
           )
         })}
         {rows.length === 0 && <p className="ed-empty">Ничего не найдено.</p>}
       </div>
       {rows.length > limit && (
-        <button type="button" className="ed-btn" onClick={() => setLimit((l) => l + PAGE * 2)}>
+        <Button variant="frame" size="sm" onClick={() => setLimit((l) => l + PAGE * 2)}>
           Показать ещё ({rows.length - limit})
-        </button>
+        </Button>
       )}
     </EdSection>
   )

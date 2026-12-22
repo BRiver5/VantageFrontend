@@ -7,6 +7,7 @@
 import { ListChecks, PencilLine, RotateCcw } from 'lucide-react'
 import type { MadeDecision } from '../../../types/character'
 import { EdSection } from '../../editorFields'
+import { Button, IconButton } from '../../../ui/kit'
 
 export type DecisionActions = {
   change: (d: MadeDecision) => void
@@ -33,26 +34,19 @@ export function DecisionsSection({ decisions, actions, busy = false }: Props) {
                 {d.label}
                 <i className="ed-grant-note"> · {d.dismissed ? 'отклонено' : d.summary}</i>
               </span>
-              <button
-                type="button"
-                className="ed-btn"
-                disabled={busy}
-                onClick={() => actions.change(d)}
-                title={d.dismissed ? 'Решить сейчас' : 'Выбрать иначе'}
-              >
+              <Button variant="frame" size="sm" disabled={busy} onClick={() => actions.change(d)} title={d.dismissed ? 'Решить сейчас' : 'Выбрать иначе'}>
                 <PencilLine aria-hidden="true" /> {d.dismissed ? 'Решить' : 'Изменить'}
-              </button>
+              </Button>
               {!d.dismissed && (
-                <button
-                  type="button"
-                  className="ed-btn ed-btn--icon is-danger"
+                <IconButton
+                  danger
+                  label={`Сбросить «${d.label}»`}
                   disabled={busy}
                   onClick={() => actions.reset(d)}
                   title="Сбросить: решение вернётся в «Требует решения»"
-                  aria-label={`Сбросить «${d.label}»`}
                 >
                   <RotateCcw aria-hidden="true" />
-                </button>
+                </IconButton>
               )}
             </div>
           ))}

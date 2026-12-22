@@ -11,6 +11,7 @@ import type { AttackEntry } from '../../../types/character'
 import { EdSection, Stepper, Toggle } from '../../editorFields'
 import { ATTACK_TYPES } from '../editorData'
 import { signed } from '../rules'
+import { Button, IconButton } from '../../../ui/kit'
 
 type Props = {
   /** строки документа */
@@ -50,9 +51,9 @@ export function AttacksSection({ attacks, liveWeapons, setAttacks }: Props) {
       title="Атаки"
       lead="Оружие из инвентаря появляется само — его можно переименовать, задать числа вручную или скрыть. Свои атаки — заклинания, естественное оружие, приёмы."
       actions={
-        <button
-          type="button"
-          className="ed-btn"
+        <Button
+          variant="frame"
+          size="sm"
           onClick={() =>
             setAttacks((list) => [
               ...list,
@@ -61,7 +62,7 @@ export function AttacksSection({ attacks, liveWeapons, setAttacks }: Props) {
           }
         >
           <Plus aria-hidden="true" /> атака
-        </button>
+        </Button>
       }
     >
       {weapons.length > 0 && (
@@ -93,25 +94,20 @@ export function AttacksSection({ attacks, liveWeapons, setAttacks }: Props) {
                       label="считать автоматически"
                       title="Авто — бонус и урон считает движок по уровню, владениям и умениям"
                     />
-                    <button
-                      type="button"
-                      className="ed-btn ed-btn--icon"
+                    <IconButton
+                      label={hidden ? 'Показывать в листе' : 'Скрыть из листа'}
                       onClick={() => setRow({ hidden: !hidden })}
-                      title={hidden ? 'Показывать в листе' : 'Скрыть из листа'}
-                      aria-label={hidden ? 'Показывать в листе' : 'Скрыть из листа'}
                     >
                       {hidden ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                    </button>
+                    </IconButton>
                     {row && (
-                      <button
-                        type="button"
-                        className="ed-btn ed-btn--icon is-danger"
+                      <IconButton
+                        danger
+                        label="Сбросить настройки оружия"
                         onClick={() => setAttacks((list) => list.filter((a) => a !== row))}
-                        title="Сбросить настройки оружия"
-                        aria-label="Сбросить настройки оружия"
                       >
                         <Trash2 aria-hidden="true" />
-                      </button>
+                      </IconButton>
                     )}
                   </div>
                   {manual ? (
@@ -182,15 +178,13 @@ export function AttacksSection({ attacks, liveWeapons, setAttacks }: Props) {
                   <input className="ed-input" value={a.damage} placeholder="1к8+3" onChange={(e) => setA({ damage: e.target.value })} aria-label="Урон" />
                   <input className="ed-input" value={a.damage_type} placeholder="рубящий" onChange={(e) => setA({ damage_type: e.target.value })} aria-label="Тип урона" />
                   <input className="ed-input" value={a.range} placeholder="5 фт." onChange={(e) => setA({ range: e.target.value })} aria-label="Дистанция" />
-                  <button
-                    type="button"
-                    className="ed-btn ed-btn--icon is-danger"
+                  <IconButton
+                    danger
+                    label="Удалить атаку"
                     onClick={() => setAttacks((list) => list.filter((_, j) => j !== i))}
-                    title="Удалить атаку"
-                    aria-label="Удалить атаку"
                   >
                     <Trash2 aria-hidden="true" />
-                  </button>
+                  </IconButton>
                 </div>
               )
             })}

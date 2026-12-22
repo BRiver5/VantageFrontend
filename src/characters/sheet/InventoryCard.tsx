@@ -8,6 +8,7 @@ import type { InventoryItemInstance, SheetView } from '../../types/character'
 import { InventoryBoard } from '../InventoryBoard'
 import type { SheetPatch } from '../sheetPlay'
 import { Card } from './parts'
+import { Button } from '../../ui/kit'
 
 /** Карточка «Инвентарь»: доска предметов и кошелёк */
 export function InventoryCard({
@@ -62,9 +63,9 @@ export function InventoryCard({
             </span>
           ))}
           {roomMode?.onTransferCoins && (
-            <button type="button" className="cw-mini-btn" onClick={roomMode.onTransferCoins} title="Передать монеты другому герою">
+            <Button variant="quiet" onClick={roomMode.onTransferCoins} title="Передать монеты другому герою">
               <Send aria-hidden="true" /> передать
-            </button>
+            </Button>
           )}
         </div>
       )}

@@ -3,9 +3,10 @@
  * напоминание о подготовке заклинаний после отдыха, предупреждения движка для админа
  * и тост «Сделано · Отменить». На компьютере они стоят над листом, в HUD — в его ленте.
  */
-import { Check, RefreshCw, Sparkles, TriangleAlert, Undo2, X } from 'lucide-react'
+import { Check, RefreshCw, Sparkles, TriangleAlert, Undo2 } from 'lucide-react'
 import type { CharacterEngine, SaveState } from '../useCharacterEngine'
 import type { SaveStatus } from './sheetRules'
+import { Button, CloseButton } from '../../ui/kit'
 
 export function SaveBadge({ status, owner, save, onRetry }: { status: SaveStatus; owner: boolean; save: SaveState; onRetry: () => void }) {
   const StatusIcon = status.icon
@@ -14,9 +15,9 @@ export function SaveBadge({ status, owner, save, onRetry }: { status: SaveStatus
       <StatusIcon aria-hidden="true" />
       {status.text}
       {save === 'error' && owner && (
-        <button type="button" className="cw-mini-btn" onClick={onRetry}>
+        <Button variant="quiet" onClick={onRetry}>
           повторить
-        </button>
+        </Button>
       )}
     </span>
   )
@@ -28,9 +29,7 @@ export function EngineBanner({ text, conflict, onDismiss }: { text: string; conf
     <div className={`eng-banner${conflict ? ' is-conflict' : ''}`} role="alert">
       {conflict ? <RefreshCw aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
       <span>{text}</span>
-      <button type="button" className="cw-mini-btn" onClick={onDismiss} aria-label="Скрыть">
-        <X aria-hidden="true" />
-      </button>
+      <CloseButton size="sm" label="Скрыть" onClick={onDismiss} />
     </div>
   )
 }
@@ -59,12 +58,10 @@ export function PrepReminder({
             ? 'можно заменить одно подготовленное заклинание.'
             : 'можно сменить подготовленные заклинания.'}
       </span>
-      <button type="button" className="cw-mini-btn" onClick={onPrepare}>
+      <Button variant="quiet" onClick={onPrepare}>
         Подготовить
-      </button>
-      <button type="button" className="cw-mini-btn" onClick={onHide} aria-label="Скрыть">
-        <X aria-hidden="true" />
-      </button>
+      </Button>
+      <CloseButton size="sm" label="Скрыть" onClick={onHide} />
     </div>
   )
 }
@@ -93,13 +90,11 @@ export function OutcomeToast({ eng, owner }: { eng: CharacterEngine; owner: bool
         {eng.outcome.log.length > 0 && <i>{eng.outcome.log[eng.outcome.log.length - 1].message}</i>}
       </span>
       {owner && eng.outcome.eventId && (
-        <button type="button" className="cw-mini-btn" onClick={() => void eng.undo(eng.outcome!.eventId!)} disabled={eng.busy}>
+        <Button variant="quiet" onClick={() => void eng.undo(eng.outcome!.eventId!)} disabled={eng.busy}>
           <Undo2 aria-hidden="true" /> отменить
-        </button>
+        </Button>
       )}
-      <button type="button" className="cw-mini-btn" onClick={eng.clearOutcome} aria-label="Скрыть">
-        <X aria-hidden="true" />
-      </button>
+      <CloseButton size="sm" label="Скрыть" onClick={eng.clearOutcome} />
     </div>
   )
 }

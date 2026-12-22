@@ -4,6 +4,7 @@ import type { Spell } from '../../../api'
 import type { Character, SpellKnown } from '../../../types/character'
 import { AutoNum, CatalogSearch, EdSection, Toggle } from '../../editorFields'
 import type { CombatField } from '../editorData'
+import { IconButton } from '../../../ui/kit'
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX']
 
@@ -90,15 +91,13 @@ export function MagicSection({ c, spellCatalog, knownSpellNames, spellsByCircle,
                         label="подготовлено"
                       />
                     )}
-                    <button
-                      type="button"
-                      className="ed-btn ed-btn--icon is-danger"
+                    <IconButton
+                      danger
+                      label="Убрать заклинание"
                       onClick={() => setSpells((all) => all.filter((_, j) => j !== i))}
-                      title="Убрать заклинание"
-                      aria-label="Убрать заклинание"
                     >
                       <Trash2 aria-hidden="true" />
-                    </button>
+                    </IconButton>
                   </div>
                 )
               })}

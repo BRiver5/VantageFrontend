@@ -21,6 +21,7 @@ import { AppearanceSection } from './AppearanceSection'
 import { ChoicePortrait, StepHeader, StepPanel } from './ui'
 import { Img } from '../../media'
 import { NamePickerButton } from '../../tools/generators/NamePicker'
+import { Button } from '../../ui/kit'
 
 const VISIBILITY: { id: CharacterVisibility; label: string; hint: string; icon: LucideIcon }[] = [
   { id: 'private', label: 'Только я', hint: 'Лист видите только вы', icon: Lock },
@@ -52,9 +53,8 @@ function PersonalityField({
         <span>{label}</span>
         {options.length > 0 && (
           <span className="cw-pfield-tools">
-            <button
-              type="button"
-              className="cw-mini-btn"
+            <Button
+              variant="quiet"
               onClick={() => {
                 const pick = pickRandom(options)
                 if (pick) add(pick)
@@ -62,15 +62,19 @@ function PersonalityField({
               title="Случайный вариант из предыстории"
             >
               <Dices aria-hidden="true" /> к{options.length}
-            </button>
-            <button
-              type="button"
-              className={`cw-mini-btn${open ? ' is-on' : ''}`}
+            </Button>
+            <Button
+              variant="quiet"
+              className={open
+              ?
+              'is-on'
+              :
+              undefined}
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
             >
               варианты <ChevronDown aria-hidden="true" />
-            </button>
+            </Button>
           </span>
         )}
       </span>
@@ -244,17 +248,21 @@ export default function IdentityStep({ draft, update }: StepProps) {
                 />
                 {nameGroups.length > 0 && (
                   <>
-                    <button type="button" className="cw-mini-btn" onClick={randomName} title="Случайное имя расы">
+                    <Button variant="quiet" onClick={randomName} title="Случайное имя расы">
                       <Dices aria-hidden="true" /> случайное
-                    </button>
-                    <button
-                      type="button"
-                      className={`cw-mini-btn${namesOpen ? ' is-on' : ''}`}
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      className={namesOpen
+                      ?
+                      'is-on'
+                      :
+                      undefined}
                       onClick={() => setNamesOpen((v) => !v)}
                       aria-expanded={namesOpen}
                     >
                       имена расы <ChevronDown aria-hidden="true" />
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>

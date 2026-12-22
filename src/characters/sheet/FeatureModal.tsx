@@ -8,6 +8,7 @@ import { ResourceBand } from '../ResourceBand'
 import { SheetModal } from '../SheetModal'
 import { type FeatureRow, STATUS_LABEL } from './rules'
 import { FeatureText } from './parts'
+import { Button } from '../../ui/kit'
 
 /** Попап умения: описание, статус автоматизации, его ресурсы и действия */
 export function FeatureModal({
@@ -51,9 +52,9 @@ export function FeatureModal({
               <span>{openFeature.disabled ? 'Умение отключено' : 'Умение действует'}</span>
             </label>
           )}
-          <button type="button" className="cs-btn cw-next" onClick={onClose}>
+          <Button variant="primary" className="cw-next" onClick={onClose}>
             Закрыть
-          </button>
+          </Button>
         </>
       }
     >

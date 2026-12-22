@@ -10,6 +10,7 @@ import type { SearchHit } from '../../../api'
 import type { Character, Sheet, SheetAbility } from '../../../types/character'
 import { EdSection } from '../../editorFields'
 import { useDelayedEffect } from '../../../hooks/useDelayedEffect'
+import { IconButton } from '../../../ui/kit'
 
 export type AbilityActions = {
   toggle: (grantId: string, enabled: boolean) => void
@@ -81,25 +82,28 @@ export function GrantsSection({ sheet, actions }: Props) {
                       {a.name}
                       {a.implementation_status === 'text_only' && <i className="ed-grant-note"> · только текст</i>}
                     </span>
-                    <button
-                      type="button"
-                      className={`ed-btn ed-btn--icon${off ? '' : ' is-on'}`}
+                    <IconButton
+                      
+                      className={off
+                      ?
+                      undefined
+                      :
+                      'is-on'}
+                      label={off ? `Включить «${a.name}»` : `Отключить «${a.name}»`}
                       onClick={() => actions.toggle(a.grant_id, off)}
                       title={off ? 'Включить' : 'Отключить'}
-                      aria-label={off ? `Включить «${a.name}»` : `Отключить «${a.name}»`}
                     >
                       {off ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                    </button>
+                    </IconButton>
                     {a.source_kind === 'manual' && (
-                      <button
-                        type="button"
-                        className="ed-btn ed-btn--icon is-danger"
+                      <IconButton
+                        danger
+                        label={`Убрать «${a.name}»`}
                         onClick={() => actions.detach(a.grant_id)}
                         title="Убрать"
-                        aria-label={`Убрать «${a.name}»`}
                       >
                         <Trash2 aria-hidden="true" />
-                      </button>
+                      </IconButton>
                     )}
                   </div>
                 )

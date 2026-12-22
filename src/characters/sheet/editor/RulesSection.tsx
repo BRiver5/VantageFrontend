@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Check, Eye, EyeOff, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import type { Character, SheetView } from '../../../types/character'
 import { EdSection } from '../../editorFields'
+import { Button, IconButton } from '../../../ui/kit'
 
 type Props = {
   c: Character
@@ -35,9 +36,9 @@ export function RulesSection({ c, set, view }: Props) {
       title="Особые правила"
       lead="Величины и напоминания, которые выдают умения. Ненужное можно скрыть с листа, своё — дописать."
       actions={
-        <button type="button" className="ed-btn" onClick={() => setCustom([...custom, ''])}>
+        <Button variant="frame" size="sm" onClick={() => setCustom([...custom, ''])}>
           <Plus aria-hidden="true" /> правило
-        </button>
+        </Button>
       }
     >
       {rules.length > 0 && (
@@ -68,28 +69,31 @@ export function RulesSection({ c, set, view }: Props) {
                     </span>
                   )}
                   {editing === r.key ? (
-                    <button type="button" className="ed-btn ed-btn--icon is-on" onClick={() => setEditing(null)} title="Готово" aria-label="Готово">
+                    <IconButton on label="Готово" onClick={() => setEditing(null)}>
                       <Check aria-hidden="true" />
-                    </button>
+                    </IconButton>
                   ) : (
-                    <button type="button" className="ed-btn ed-btn--icon" onClick={() => setEditing(r.key)} title="Переписать" aria-label={`Переписать «${own ?? r.label}»`}>
+                    <IconButton label={`Переписать «${own ?? r.label}»`} onClick={() => setEditing(r.key)} title="Переписать">
                       <Pencil aria-hidden="true" />
-                    </button>
+                    </IconButton>
                   )}
                   {own && editing !== r.key && (
-                    <button type="button" className="ed-btn ed-btn--icon" onClick={() => rename(r.key, '')} title="Вернуть исходную подпись" aria-label="Вернуть исходную подпись">
+                    <IconButton label="Вернуть исходную подпись" onClick={() => rename(r.key, '')}>
                       <RotateCcw aria-hidden="true" />
-                    </button>
+                    </IconButton>
                   )}
-                  <button
-                    type="button"
-                    className={`ed-btn ed-btn--icon${off ? '' : ' is-on'}`}
+                  <IconButton
+                    
+                    className={off
+                    ?
+                    undefined
+                    :
+                    'is-on'}
+                    label={off ? 'Показывать в листе' : 'Скрыть из листа'}
                     onClick={() => toggle(r.key)}
-                    title={off ? 'Показывать в листе' : 'Скрыть из листа'}
-                    aria-label={off ? 'Показывать в листе' : 'Скрыть из листа'}
                   >
                     {off ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                  </button>
+                  </IconButton>
                 </div>
               )
             })}
@@ -110,15 +114,14 @@ export function RulesSection({ c, set, view }: Props) {
                   onChange={(e) => setCustom(custom.map((t, j) => (j === i ? e.target.value : t)))}
                   aria-label="Своё правило"
                 />
-                <button
-                  type="button"
-                  className="ed-btn ed-btn--icon is-danger"
+                <IconButton
+                  danger
+                  label="Удалить правило"
                   onClick={() => setCustom(custom.filter((_, j) => j !== i))}
                   title="Удалить"
-                  aria-label="Удалить правило"
                 >
                   <Trash2 aria-hidden="true" />
-                </button>
+                </IconButton>
               </div>
             ))}
           </div>

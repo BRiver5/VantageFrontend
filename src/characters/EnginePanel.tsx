@@ -10,6 +10,7 @@ import { Sparkles, X, Zap } from 'lucide-react'
 import type { Sheet, SheetAction, SheetEffect } from '../types/character'
 import { Corners } from '../ornaments'
 import { readString, writeString } from '../lib/storage'
+import { Button } from '../ui/kit'
 
 /** Что видит панель и что она умеет; без canPlay — лист только для просмотра */
 export interface EngineView {
@@ -206,9 +207,9 @@ export function EnginePanel({ engine, showAll = false }: { engine: EngineView; s
             ))}
           </div>
           {!showAll && list.length > COLLAPSED && (
-            <button type="button" className="cw-mini-btn eng-more" onClick={() => setExpanded((v) => !v)}>
+            <Button variant="quiet" className="eng-more" onClick={() => setExpanded((v) => !v)}>
               {expanded ? 'свернуть' : `ещё ${list.length - COLLAPSED}`}
-            </button>
+            </Button>
           )}
         </>
       ) : (

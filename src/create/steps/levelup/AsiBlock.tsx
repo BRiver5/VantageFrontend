@@ -8,6 +8,7 @@ import type { LevelChoice } from '../../draft'
 import { checkPrereq, type PrereqContext } from '../../prereq'
 import { FeatChoicesPanel } from '../FeatChoicesPanel'
 import { FeatPicker } from '../FeatPicker'
+import { Button } from '../../../ui/kit'
 
 type Props = {
   choice: LevelChoice
@@ -30,20 +31,32 @@ export function AsiBlock({ choice, asiSpent, scoresBefore, allFeats, prereqConte
         <TrendingUp aria-hidden="true" /> Усиление характеристик или черта
       </h4>
       <div className="cw-asi-modes">
-        <button
-          type="button"
-          className={`cs-btn cs-btn--ghost${choice.featName === null ? ' is-active' : ''}`}
+        <Button
+          variant="secondary"
+          className={choice.featName
+          ===
+          null
+          ?
+          'is-on'
+          :
+          undefined}
           onClick={() => patchLevel({ featName: null, featId: null })}
         >
           +2 к характеристикам
-        </button>
-        <button
-          type="button"
-          className={`cs-btn cs-btn--ghost${choice.featName !== null ? ' is-active' : ''}`}
+        </Button>
+        <Button
+          variant="secondary"
+          className={choice.featName
+          !==
+          null
+          ?
+          'is-on'
+          :
+          undefined}
           onClick={() => patchLevel({ featName: '', featId: null, asi: {} })}
         >
           Взять черту
-        </button>
+        </Button>
       </div>
 
       {choice.featName === null ? (

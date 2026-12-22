@@ -18,7 +18,7 @@ import { DamageTypePicker } from '../DamageTypePicker'
 import { type StageEngine } from '../HeroStage'
 import type { SheetRoller } from '../sheetPlay'
 import { countLabel } from '../../lib/plural'
-import { CloseButton } from '../../ui/kit'
+import { Button, CloseButton } from '../../ui/kit'
 
 /* ---------- хиты ---------- */
 
@@ -77,9 +77,9 @@ export function HpDialog({
             <span className="hud-hp-form">
               <PawPrint aria-hidden="true" /> свои {combat.hit_points.current}/{combat.hit_points.max}
               {form.onRevert && (
-                <button type="button" className="cw-mini-btn" onClick={form.onRevert} disabled={busy}>
+                <Button variant="quiet" onClick={form.onRevert} disabled={busy}>
                   выйти
-                </button>
+                </Button>
               )}
             </span>
           )}
@@ -110,9 +110,9 @@ export function HpDialog({
               </div>
             ))}
             {vitals && (
-              <button type="button" className="cs-btn" onClick={() => void rollDeathSave()} disabled={roller.rolling || busy}>
+              <Button variant="primary" onClick={() => void rollDeathSave()} disabled={roller.rolling || busy}>
                 Бросить спасбросок
-              </button>
+              </Button>
             )}
           </div>
         ) : vitals ? (

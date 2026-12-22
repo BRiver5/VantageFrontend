@@ -19,6 +19,7 @@ import { useAbility } from '../../abilities/abilityData'
 import { ChoicePortrait } from '../../create/steps/ui'
 import { Img } from '../../media'
 import { type FeatureRow, type RollShown, signed } from './rules'
+import { Button } from '../../ui/kit'
 
 /**
  * История бросков — закреплена в правом нижнем углу экрана. Новый бросок
@@ -39,9 +40,9 @@ export function RollLog({ rolls, onClear, inline = false }: { rolls: RollShown[]
             </li>
           ))}
         </ol>
-        <button type="button" className="cw-mini-btn" onClick={onClear}>
+        <Button variant="quiet" onClick={onClear}>
           <Trash2 aria-hidden="true" /> очистить
-        </button>
+        </Button>
       </div>
     )
   }

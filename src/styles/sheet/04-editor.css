@@ -526,7 +526,6 @@
   .cw-art { height: 240px; }
   .cw-art-face { width: 200px; }
   .cw-live-actions { justify-content: center; }
-  .cw-tab { padding: 7px 14px 7px 12px; font-size: 0.74rem; }
   .cw-skill-cols { grid-template-columns: minmax(0, 1fr); }
   .cw-wpn { grid-template-columns: 48px minmax(0, 1fr); }
   .cw-wpn-art { width: 48px; height: 48px; }

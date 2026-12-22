@@ -8,7 +8,7 @@ import { itemPreset } from '../../characters/itemPresets'
 import { OtherEditionTag } from '../../search/OtherEditionTag'
 import { useEdition } from '../../editions/useEdition'
 import { useMemo, useState, type DragEvent } from 'react'
-import { Button, Modal } from '../../ui/kit'
+import { Button, Modal, buttonClass } from '../../ui/kit'
 import { BookOpen, Gem, Minus, Pencil, Plus, Shield, Sparkles, Trash2 } from 'lucide-react'
 import { realImage } from '../../api'
 import type { Equipment, Item } from '../../api'
@@ -304,19 +304,23 @@ export function InventoryManager({
                 </button>
               </span>
               {current.equipment?.id && (
-                <button type="button" className="cw-mini-btn" onClick={() => drawer.open(current.equipment!.id)}>
+                <Button variant="quiet" onClick={() => drawer.open(current.equipment!.id)}>
                   <BookOpen aria-hidden="true" /> подробнее
-                </button>
+                </Button>
               )}
               {current.magic_item?.id && (
-                <a className="cw-mini-btn" href={`/items/${current.magic_item.id}`} target="_blank" rel="noreferrer">
+                <a className={buttonClass({ variant: 'quiet' })} href={`/items/${current.magic_item.id}`} target="_blank" rel="noreferrer">
                   <BookOpen aria-hidden="true" /> подробнее
                 </a>
               )}
               {current.magic_item?.attunement_required && (
-                <button
-                  type="button"
-                  className={`cw-mini-btn${current.is_attuned ? ' is-on' : ''}`}
+                <Button
+                  variant="quiet"
+                  className={current.is_attuned
+                  ?
+                  'is-on'
+                  :
+                  undefined}
                   onClick={() =>
                     patch(current.instance_id, {
                       is_attuned: !current.is_attuned,
@@ -326,14 +330,14 @@ export function InventoryManager({
                   }
                 >
                   <Sparkles aria-hidden="true" /> {current.is_attuned ? 'настроено' : 'настроить'}
-                </button>
+                </Button>
               )}
-              <button type="button" className={`cw-mini-btn${editing ? ' is-on' : ''}`} onClick={() => setEditing((e) => !e)}>
+              <Button variant="quiet" className={editing ? 'is-on' : undefined} onClick={() => setEditing((e) => !e)}>
                 <Pencil aria-hidden="true" /> изменить
-              </button>
-              <button type="button" className="cw-mini-btn cw-mini-btn--danger" onClick={() => remove(current.instance_id)}>
+              </Button>
+              <Button variant="quiet" danger onClick={() => remove(current.instance_id)}>
                 <Trash2 aria-hidden="true" /> удалить
-              </button>
+              </Button>
             </div>
           )}
           {current && editing && (

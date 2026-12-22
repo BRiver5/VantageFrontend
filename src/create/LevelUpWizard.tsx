@@ -31,6 +31,7 @@ import LevelUpStep from './steps/LevelUpStep'
 import SpellsStep from './steps/SpellsStep'
 import { useCatalogList } from './useCatalog'
 import { useClassBundle, useSubclassFeatures } from './useClassBundle'
+import { Button } from '../ui/kit'
 
 type StepId = 'class' | 'levelup' | 'spells'
 
@@ -273,9 +274,9 @@ export default function LevelUpWizard() {
       {createPortal(
         <footer className="cw-foot">
           <div className="cw-foot-inner">
-            <button type="button" className="cs-btn cs-btn--ghost" onClick={() => go(stepIdx - 1)} disabled={stepIdx === 0 || busy}>
+            <Button variant="secondary" onClick={() => go(stepIdx - 1)} disabled={stepIdx === 0 || busy}>
               <ChevronLeft aria-hidden="true" /> Назад
-            </button>
+            </Button>
             <span className="cw-foot-hint">
               {!canAdvance && step.id === 'levelup' && (isLast ? 'Примите уровень — и его можно записать в лист' : 'Примите уровень, чтобы продолжить')}
               {step.id === 'class' && mcProblems.length > 0 && 'Мультикласс недоступен по характеристикам'}
@@ -285,9 +286,9 @@ export default function LevelUpWizard() {
                 {busy ? 'Повышаем…' : 'Повысить уровень'}
               </button>
             ) : (
-              <button type="button" className="cs-btn cw-next" onClick={() => go(stepIdx + 1)} disabled={!canAdvance || busy}>
+              <Button variant="primary" className="cw-next" onClick={() => go(stepIdx + 1)} disabled={!canAdvance || busy}>
                 Далее <ChevronRight aria-hidden="true" />
-              </button>
+              </Button>
             )}
           </div>
         </footer>,
