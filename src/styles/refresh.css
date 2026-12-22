@@ -276,10 +276,6 @@ a.home-tile:focus-visible .home-tile-ico { color: var(--gold-3); }
 
 /* ---------- 7. Главная и плавающие элементы ---------- */
 
-/* переключатель редакции в боковой панели — читаемые годы */
-.rail-edition-year { font-size: 0.78rem; color: rgb(var(--parchment-rgb) / 0.5); }
-.rail-edition-year.is-on { color: var(--gold-3); }
-
 /* карточка заклинания — три строки: название; школа и параметры; классы и книга */
 .card--spell { gap: 10px; padding: 14px 16px 12px; }
 .card--spell .card-head { align-items: center; gap: 14px; }
