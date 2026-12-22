@@ -8,6 +8,7 @@ import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactNode } from 're
 import { Link } from 'react-router-dom'
 import {
   ArrowLeft,
+  ChevronRight,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type {
@@ -240,6 +241,19 @@ export function DetailSection({ title, children }: { title: string; children: Re
       <h2 className="detail-subtitle gold-text">{title}</h2>
       {children}
     </section>
+  )
+}
+
+/** Раздел, свёрнутый до заголовка; раскрывается кликом по нему. */
+export function FoldSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="detail-section detail-fold">
+      <summary className="detail-subtitle gold-text">
+        <ChevronRight className="detail-fold-chevron" aria-hidden="true" />
+        {title}
+      </summary>
+      {children}
+    </details>
   )
 }
 
