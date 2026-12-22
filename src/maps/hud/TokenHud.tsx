@@ -4,7 +4,7 @@
  * сервер разрешит этому человеку (permissions.ts). Esc или клик мимо — закрыть.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, Crosshair, Eye, EyeOff, Sparkle, SquareUser, Swords, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Crosshair, Eye, EyeOff, Sparkle, SquareUser, Swords } from 'lucide-react'
 import { applyVitals, roomCharacterRef } from '../../api'
 import { useKeybinding } from '../../input/useKeybinding'
 import { useRoom } from '../../rooms/RoomProvider'
@@ -21,6 +21,7 @@ import { targetStore } from './targets'
 import type { HudAnchor } from './useMapHud'
 import { useDismiss } from '../../input/useDismiss'
 import { errText } from '../errText'
+import { CloseButton } from '../../ui/kit'
 
 const QUICK = CONDITIONS.filter((c) => c.key !== 'concentration')
 const STEP_FT = 5
@@ -119,9 +120,7 @@ export function TokenHud({ map, token, anchor, targeted, onClose, onOpenCard }: 
       <header className="mp-hud-head">
         <b>{label}</b>
         {hpLine && <span className="mp-hud-hp">{hpLine}</span>}
-        <button type="button" className="mp-hud-x" onClick={onClose} aria-label="Закрыть панель жетона" title="Закрыть (Esc)">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton className="mp-hud-x" onClick={onClose} title="Закрыть (Esc)" label="Закрыть панель жетона" />
       </header>
 
       {can.hp && (

@@ -1,5 +1,6 @@
 /** Поля панелей редактора сцены. Ползунок держит значение у себя и отдаёт его, когда отпустили: один шаг отмены. */
 import { useEffect, useState } from 'react'
+import { CloseButton } from '../ui/kit'
 
 type RangeProps = {
   label: string
@@ -52,12 +53,14 @@ export function Color({ label, value, onChange, fallback = '#ffffff' }: { label:
     <label className="se-color">
       <span className="se-label">{label}</span>
       <input type="color" value={value ?? fallback} onChange={(e) => onChange(e.target.value)} />
-      <input className="se-hex" value={value ?? ''} placeholder="нет" onChange={(e) => onChange(/^#[0-9a-f]{6}$/i.test(e.target.value) ? e.target.value : e.target.value ? value ?? null : null)} aria-label={`${label}: HEX`} />
-      {value && (
-        <button type="button" className="se-x" onClick={() => onChange(null)} aria-label="Сбросить">
-          ×
-        </button>
-      )}
+      <input
+        className="se-hex"
+        value={value ?? ''}
+        placeholder="нет"
+        onChange={(e) => onChange(/^#[0-9a-f]{6}$/i.test(e.target.value) ? e.target.value : e.target.value ? (value ?? null) : null)}
+        aria-label={`${label}: HEX`}
+      />
+      {value && <CloseButton size="sm" className="se-x" onClick={() => onChange(null)} label="Сбросить" />}
     </label>
   )
 }

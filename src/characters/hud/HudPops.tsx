@@ -1,9 +1,10 @@
 /** Всплывающее из шапки экрана героя (выборы, события, броски, привал) и меню за шевроном. */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, Coffee, Dices, Expand, Home, Library, ListChecks, Moon, Users, X } from 'lucide-react'
+import { Bell, Coffee, Dices, Expand, Home, Library, ListChecks, Moon, Users } from 'lucide-react'
 import type { StageEngine } from '../HeroStage'
 import type { HudControls, Pop } from './hudTypes'
+import { CloseButton } from '../../ui/kit'
 
 /** Окно из круглой кнопки шапки; закрывается подложкой */
 export function HudPop({
@@ -104,9 +105,7 @@ export function HudSideMenu({ controls, onClose }: { controls?: HudControls; onC
       <aside className="hud-menu" aria-label="Меню" onClick={(e) => e.stopPropagation()}>
         <header>
           <b className="gold-text">Меню</b>
-          <button type="button" className="hud-win-close" onClick={() => onClose()} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
+          <CloseButton className="hud-win-close" onClick={() => onClose()} />
         </header>
         <div className="hud-menu-list">
           <Link to={controls?.backTo?.to ?? '/characters'} className="hud-menu-item">

@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { tourById } from './content'
 import { query, revealElement, runActions, waitForElement } from './dom'
 import { canGoBack, isLastStep, type TourRun } from './engine'
@@ -15,6 +15,7 @@ import { dispatchTour, tourNavigate } from './store'
 
 import { formatKeys } from './keys'
 import { everyFrame } from '../lib/frame'
+import { CloseButton } from '../ui/kit'
 
 const PAD = 6
 const WAIT_MS = 1500
@@ -159,9 +160,13 @@ export function TourOverlay({ run }: { run: TourRun }) {
             <span className="tour-count">
               Шаг {run.index + 1} из {run.total}
             </span>
-            <button type="button" className="tour-x" onClick={() => dispatchTour({ type: 'close' })} aria-label="Закрыть тур (прогресс сохранится)" title="Закрыть (Esc)">
-              <X aria-hidden="true" />
-            </button>
+            <CloseButton
+              size="sm"
+              className="tour-x"
+              onClick={() => dispatchTour({ type: 'close' })}
+              label="Закрыть тур (прогресс сохранится)"
+              title="Закрыть (Esc)"
+            />
           </header>
           <p className="tour-kicker">{tour.title}</p>
           <h2 id={titleId} className="tour-title">

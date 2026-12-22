@@ -18,6 +18,7 @@ import { DamageTypePicker } from '../DamageTypePicker'
 import { type StageEngine } from '../HeroStage'
 import type { SheetRoller } from '../sheetPlay'
 import { countLabel } from '../../lib/plural'
+import { CloseButton } from '../../ui/kit'
 
 /* ---------- хиты ---------- */
 
@@ -65,9 +66,7 @@ export function HpDialog({
     <div className="hud-dialog-layer" onClick={onClose}>
       <div className="hud-hp" role="dialog" aria-label="Хиты" onClick={(e) => e.stopPropagation()}>
         <Corners size={18} gold />
-        <button type="button" className="hud-win-close" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton className="hud-win-close" onClick={onClose} />
 
         <div className="hud-hp-now">
           <span className="hud-hp-caption">{form ? form.name : 'Хиты'}</span>

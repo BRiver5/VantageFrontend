@@ -5,7 +5,7 @@
  */
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ExternalLink, Heart, Loader2, PawPrint, PencilLine, Plus, Shield, Trash2, X } from 'lucide-react'
+import { ExternalLink, Heart, Loader2, PawPrint, PencilLine, Plus, Shield, Trash2 } from 'lucide-react'
 import type { Companion, CompanionKind } from '../../../types/character'
 import { getOne, type Creature } from '../../../api'
 import { CreaturePicker } from '../../../tools/CreaturePicker'
@@ -23,6 +23,7 @@ import {
   editCompanion,
   kindLabel,
 } from '../../companions'
+import { CloseButton } from '../../../ui/kit'
 
 export function CompanionsTab({ list, onChange }: { list: Companion[]; onChange?: (list: Companion[]) => void }) {
   const [adding, setAdding] = useState(false)
@@ -85,9 +86,7 @@ export function CompanionsTab({ list, onChange }: { list: Companion[]; onChange?
                   ))}
                 </div>
                 {busy && <Loader2 className="it-spin" aria-label="Добавляем…" />}
-                <button type="button" className="it-btn" onClick={() => setAdding(false)} aria-label="Закрыть">
-                  <X aria-hidden="true" />
-                </button>
+                <CloseButton onClick={() => setAdding(false)} />
               </div>
               <CreaturePicker
                 onPick={(cr, count) => void pick(cr, count)}

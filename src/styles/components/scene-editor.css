@@ -222,9 +222,6 @@
 }
 .se-win-head:active { cursor: grabbing; }
 .se-win-head h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; color: var(--se-gold); font: 600 17px/1.1 var(--font-display, serif); letter-spacing: 0.05em; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 0 #000; }
-.se-win-x { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--radius-3xs); background: linear-gradient(180deg, var(--se-btn-top), var(--se-btn-bottom)); box-shadow: 0 0 0 1px var(--se-edge), inset 0 0 0 1px rgb(var(--se-bronze-rgb) / 0.55); color: var(--se-ink); cursor: pointer; }
-.se-win-x:hover { color: var(--danger-pale); }
-.se-win-x svg { width: 14px; height: 14px; }
 .se-win-body { min-height: 0; padding: 4px 16px 14px; overflow-y: auto; }
 
 /* формы свойств (.me-props) в окне: без колонки, плотнее, поля — вдавленные */
@@ -280,8 +277,6 @@
 .se-select select { flex: 1; padding: 5px 8px; }
 .se-check { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; font-size: 12.5px; cursor: pointer; }
 .se-check input { flex: none; width: auto; margin: 0; }
-.se-x { padding: 0 6px; border: 0; background: none; color: inherit; font-size: 16px; opacity: 0.6; cursor: pointer; }
-.se-x:hover { opacity: 1; color: var(--danger-pale); }
 .se-span { position: relative; margin: 4px 0; padding: 6px 26px 6px 8px; border-radius: var(--radius-3xs); background: rgb(0 0 0 / 0.3); box-shadow: inset 0 0 0 1px rgb(var(--se-bronze-rgb) / 0.3); }
 .se-span > .se-x { position: absolute; top: 4px; right: 2px; }
 
@@ -304,9 +299,7 @@
 .se-shell .se-search { flex: 1; min-width: 80px; padding: 4px 9px; font-size: 12px; }
 .se-search-box { position: relative; display: flex; flex: 1; min-width: 80px; }
 .se-search-box .se-search { width: 100%; padding-right: 24px; }
-.se-search-x { position: absolute; top: 50%; right: 3px; display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: var(--radius-3xs); background: none; color: rgb(var(--se-gold-rgb) / 0.7); cursor: pointer; transform: translateY(-50%); }
-.se-search-x:hover { color: var(--se-gold); background: rgb(var(--se-gold-rgb) / 0.1); }
-.se-search-x svg { width: 13px; height: 13px; }
+.se-search-x { position: absolute; top: 50%; right: 3px; transform: translateY(-50%); }
 .se-found { flex: none; align-self: center; padding: 0 6px 0 2px; font-size: 11px; color: rgb(var(--se-gold-rgb) / 0.75); white-space: nowrap; }
 .se-chips { display: flex; gap: 3px; overflow-x: auto; scrollbar-width: none; }
 /* стены: материалы сверху, полосы в два ряда */

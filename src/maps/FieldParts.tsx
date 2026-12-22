@@ -7,6 +7,7 @@ import { editMap, fireTrigger, interactObject, patchMap, type MyUnit } from './a
 import { getAttribution, type AssetCredit } from './assets'
 import { errText } from './errText'
 import type { BattleMap, MapObject, Pt } from './types'
+import { CloseButton } from '../ui/kit'
 
 /** Виртуальный джойстик: угол и отклонение 0..1 */
 export function Joystick({ onAim }: { onAim: (angle: number, magnitude: number) => void }) {
@@ -185,9 +186,7 @@ export function ObjectMenu({
           {ia.economy === 'action' ? ' · действие' : ia.economy === 'bonus' ? ' · бонусное' : ''}
         </button>
       ))}
-      <button type="button" className="mp-objmenu-x" onClick={onClose} aria-label="Закрыть">
-        ×
-      </button>
+      <CloseButton size="sm" className="mp-objmenu-x" onClick={onClose} />
     </div>
   )
 }

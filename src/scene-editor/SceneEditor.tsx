@@ -18,7 +18,6 @@
  * ToolDock, CanvasMenus, PropsWindow, MapWindow.
  */
 import { useCallback, useMemo, useRef, useState, type DragEvent as RDragEvent, type PointerEvent } from 'react'
-import { X } from 'lucide-react'
 import { useRoom } from '../rooms/RoomProvider'
 import { clockOf, useCalendar } from '../rooms/gm/useCalendar'
 import { mapAtTime } from '../scene/sun'
@@ -62,6 +61,7 @@ import { ToolDock } from './ToolDock'
 import { CanvasMenus } from './CanvasMenus'
 import { PropsWindow } from './PropsWindow'
 import { MapWindow, type MapSide } from './MapWindow'
+import { CloseButton } from '../ui/kit'
 
 export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => void }) {
   const { roomId, data } = useRoom()
@@ -235,9 +235,7 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
     return (
       <div className="se-shell" data-skin="scene" role="dialog" aria-label="Редактор карты">
         <p className="se-hint">{error ?? 'Открываем карту…'}</p>
-        <button type="button" className="se-icon" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton onClick={onClose} />
       </div>
     )
   }

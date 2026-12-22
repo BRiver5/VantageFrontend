@@ -26,7 +26,6 @@
 .mp-hud-head b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-size: 16px; color: var(--accent-strong); }
 .mp-hud-hp { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.mp-hud-x,
 .mp-hud-btn,
 .mp-hud-fxbtn {
   display: inline-flex;
@@ -41,10 +40,8 @@
   font: inherit;
   cursor: pointer;
 }
-.mp-hud-x { min-width: 32px; padding: 0; background: transparent; border-color: transparent; color: var(--text-muted); }
 .mp-hud-btn { padding: 0 var(--space-2); }
 .mp-hud svg { width: 16px; height: 16px; flex: none; }
-.mp-hud-x:hover,
 .mp-hud-btn:hover,
 .mp-hud-fxbtn:hover { background: var(--surface-3); }
 .mp-hud-btn.is-on,
@@ -82,7 +79,7 @@
 
 /* на телефоне — крупнее под палец */
 @media (pointer: coarse) {
-  .mp-hud-x, .mp-hud-btn, .mp-hud-fxbtn, .mp-hud-in { min-height: 40px; }
+  .mp-hud-btn, .mp-hud-fxbtn, .mp-hud-in { min-height: 40px; }
   .mp-hud-fx { grid-template-columns: repeat(6, 40px); }
-  .mp-hud-fxbtn, .mp-hud-elev .mp-hud-btn, .mp-hud-x { width: 40px; min-width: 40px; }
+  .mp-hud-fxbtn, .mp-hud-elev .mp-hud-btn { width: 40px; min-width: 40px; }
 }

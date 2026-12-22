@@ -17,6 +17,7 @@ import type { ClassListItem, MulticlassState } from './useMulticlass'
 import { accentOf } from './accents'
 import { useDismiss } from '../input/useDismiss'
 import { useKeybinding } from '../input/useKeybinding'
+import { CloseButton } from '../ui/kit'
 
 
 export interface StageFigure {
@@ -260,9 +261,7 @@ function ClassPicker({
       <header className="mc-picker-head">
         <span className="mc-picker-kicker">Мультикласс</span>
         <h3 className="mc-picker-title gold-text">{first ? 'Второй класс' : 'Ещё один класс'}</h3>
-        <button type="button" className="mc-picker-close" onClick={onClose} aria-label="Закрыть выбор класса">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton className="mc-picker-close" onClick={onClose} label="Закрыть выбор класса" />
       </header>
       {full ? (
         <p className="mc-picker-note">Уровень персонажа уже 20 — сначала понизьте уровень одного из классов.</p>

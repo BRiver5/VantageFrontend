@@ -5,7 +5,7 @@
  * «по атмосфере», крупные плитки с подписями — в большом окне каталога (AssetCatalog), оно открывается
  * поверх редактора с тем же запросом. Клик — выбрать, Ctrl+клик — в россыпь, перетащить — на карту.
  */
-import { Clock, LayoutGrid, Search, Star, X } from 'lucide-react'
+import { Clock, LayoutGrid, Search, Star } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { BiomeSet } from '../scene/biome'
@@ -14,6 +14,7 @@ import { biomeHits, biomeObjects, biomePick, groupLabel, groupOf, libPick, useLi
 import { rememberAsset, useFavs, useRecent } from './assetPrefs'
 import { AssetTile } from './AssetTile'
 import { pickId, type Pick } from './pick'
+import { CloseButton } from '../ui/kit'
 
 type Props = {
   biome: BiomeSet | null
@@ -105,9 +106,7 @@ export function AssetBrowser({ biome, picked, onPick, scatterSet, onScatter }: P
             aria-label="Поиск ассетов"
           />
           {q && (
-            <button type="button" className="se-search-x" onClick={() => (setQ(''), input.current?.focus())} title="Очистить (Esc)" aria-label="Очистить поиск">
-              <X aria-hidden="true" />
-            </button>
+            <CloseButton size="sm" className="se-search-x" onClick={() => (setQ(''), input.current?.focus())} title="Очистить (Esc)" label="Очистить поиск" />
           )}
         </label>
         <button

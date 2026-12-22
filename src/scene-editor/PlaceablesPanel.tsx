@@ -1,9 +1,10 @@
 /** Объекты сцены: список стен, объектов, света, жетонов, находок и зон с фильтрами и закреплением */
 import { useMemo, useState } from 'react'
-import { EyeOff, Lock, LockOpen, Search, X } from 'lucide-react'
+import { EyeOff, Lock, LockOpen, Search } from 'lucide-react'
 import type { BattleMap, Pt } from '../maps/types'
 import { EMPTY_FILTER, filterPlaceables, PLACE_KINDS, placeables, setLocked, toggleId, type PlaceFilter, type Tri } from './placeables'
 import type { Change } from './types'
+import { CloseButton } from '../ui/kit'
 
 type Props = {
   map: BattleMap
@@ -42,9 +43,7 @@ export function PlaceablesPanel({ map, picked, setPicked, change, onCenter, onOp
       <header>
         <h3>Объекты сцены</h3>
         <span>{list.length === all.length ? all.length : `${list.length} из ${all.length}`}</span>
-        <button type="button" className="me-outliner-x" onClick={onClose} aria-label="Закрыть список">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton size="sm" className="me-outliner-x" onClick={onClose} label="Закрыть список" />
       </header>
       <div className="me-chips" role="group" aria-label="Виды">
         {PLACE_KINDS.map((k) => {

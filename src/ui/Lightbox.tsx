@@ -3,8 +3,9 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { mediaUrl } from '../media'
+import { CloseButton } from '../ui/kit'
 
 /** Картинка на весь экран: стрелки и свайп листают, Esc и клик по фону закрывают. */
 export function Lightbox({
@@ -72,9 +73,7 @@ export function Lightbox({
           {index + 1} / {count}
           {title && <> · {title}</>}
         </span>
-        <button type="button" className="lightbox-btn" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton onClick={onClose} />
       </div>
       {count > 1 && (
         <button type="button" className="lightbox-btn lightbox-nav lightbox-nav--prev" onClick={() => go(-1)} aria-label="Предыдущая">

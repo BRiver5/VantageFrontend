@@ -2,10 +2,11 @@
  * Шапка редактора сцены: название карты, состояние сохранения, «Живая сцена» для карты из картинки,
  * отмена и повтор, сохранить, список объектов, настройки карты, сохранить и закрыть.
  */
-import { List, Redo2, Save, ScrollText, Sparkles, Undo2, X } from 'lucide-react'
+import { List, Redo2, Save, ScrollText, Sparkles, Undo2 } from 'lucide-react'
 import type { BattleMap } from '../maps/types'
 import { STATE_RU } from './editorModel'
 import type { PatchProps, SaveState } from './types'
+import { CloseButton } from '../ui/kit'
 
 interface HeadProps {
   map: BattleMap
@@ -94,18 +95,14 @@ export function EditorHead({ map, state, save, patchProps, enableScene, showList
           <ScrollText aria-hidden="true" /> Карта
         </button>
       </div>
-      <button
-        type="button"
-        className="se-bbtn is-icon"
+      <CloseButton
         onClick={async () => {
           await save()
           onClose()
         }}
-        aria-label="Закрыть редактор"
+        label="Закрыть редактор"
         title="Сохранить и закрыть"
-      >
-        <X aria-hidden="true" />
-      </button>
+      />
     </header>
   )
 }

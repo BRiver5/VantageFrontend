@@ -1,12 +1,12 @@
 /** Карточка места на карте атласа: сводка, статья, события хронологии со ссылкой на место */
 import { useEffect, useState } from 'react'
-import { BookOpen, Crosshair, Hourglass, X } from 'lucide-react'
+import { BookOpen, Crosshair, Hourglass } from 'lucide-react'
 import { FR_WIKI, getAtlasArticle, getEvents } from '../api/atlas'
 import type { AtlasArticle, AtlasEvent, AtlasMarker } from '../api/atlas'
 import { useAtlas, useWorldParams } from './AtlasContext'
 import { AtlasText } from './AtlasText'
 import { placeName } from './mapIcons'
-import { Button, IconButton } from '../ui/kit'
+import { Button, CloseButton, IconButton } from '../ui/kit'
 
 export function PlaceCard({
   place,
@@ -53,9 +53,7 @@ export function PlaceCard({
         <IconButton label="Показать на карте" onClick={onFocus}>
           <Crosshair aria-hidden="true" />
         </IconButton>
-        <button type="button" className="atlas-icon-btn" onClick={onClose} title="Закрыть">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton onClick={onClose} />
       </header>
       <div className="atlas-place-scroll">
         {place.image && <img className="atlas-place-img" src={place.image} alt={place.name} loading="lazy" />}

@@ -6,7 +6,7 @@
  * Клик — взять и закрыть, Ctrl+клик — в россыпь (окно не закрывается), ☆ — в избранное,
  * перетаскивание — окно прячется, ассет ложится на карту.
  */
-import { Clock, Search, Star, X } from 'lucide-react'
+import { Clock, Search, Star } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { assetCategories } from '../maps/assets'
 import type { BiomeSet } from '../scene/biome'
@@ -28,6 +28,7 @@ import { rememberAsset, toggleFav, useFavs, useRecent } from './assetPrefs'
 import { AssetTile } from './AssetTile'
 import { pickId, type Pick } from './pick'
 import { useAsync } from '../hooks/useAsync'
+import { CloseButton } from '../ui/kit'
 
 export type CatalogView =
   | { kind: 'recent' }
@@ -203,20 +204,16 @@ export function AssetCatalog({ biome, picked, onPick, scatterSet, onScatter, que
               aria-label="Поиск ассетов"
             />
             {query && (
-              <button
-                type="button"
+              <CloseButton
+                size="sm"
                 className="se-search-x"
                 onClick={() => (setQuery(''), input.current?.focus())}
-                aria-label="Очистить поиск"
                 title="Очистить (Esc)"
-              >
-                <X aria-hidden="true" />
-              </button>
+                label="Очистить поиск"
+              />
             )}
           </label>
-          <button type="button" className="se-win-x" onClick={onClose} aria-label="Закрыть каталог" title="Закрыть (Esc)">
-            <X aria-hidden="true" />
-          </button>
+          <CloseButton size="sm" className="se-win-x" onClick={onClose} title="Закрыть (Esc)" label="Закрыть каталог" />
         </header>
         <div className="se-cat-main">
           <nav className="se-cat-side" aria-label="Разделы каталога">

@@ -4,11 +4,10 @@
  */
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  X,
-} from 'lucide-react'
+import {} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Corners } from '../../ornaments'
+import { CloseButton } from '../../ui/kit'
 
 /* ---------- просьба повернуть экран ---------- */
 
@@ -100,9 +99,7 @@ export function HudWindow({
         </span>
         <h2 className="gold-text">{title}</h2>
         {aside && <span className="hud-win-aside">{aside}</span>}
-        <button type="button" className="hud-win-close" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton className="hud-win-close" onClick={onClose} />
       </header>
       <div className="hud-win-body">{children}</div>
     </section>

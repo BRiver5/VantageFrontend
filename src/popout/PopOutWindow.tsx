@@ -5,10 +5,11 @@
  */
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ExternalLink, Undo2, X } from 'lucide-react'
+import { ExternalLink, Undo2 } from 'lucide-react'
 import { mirrorStyles } from './mirrorStyles'
 import { closePopout, dismissPopoutNotice, openPopout, usePopout, usePopoutNotice, type PopoutEntry, type PopoutKind } from './store'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { CloseButton } from '../ui/kit'
 
 export function PopOutWindow({ entry, children }: { entry: PopoutEntry; children: ReactNode }) {
   const [host, setHost] = useState<HTMLElement | null>(null)
@@ -123,9 +124,7 @@ export function PopoutNotice() {
   return (
     <div className="po-notice" role="alert">
       <p>{text}</p>
-      <button type="button" className="tb-card-x" onClick={dismissPopoutNotice} aria-label="Закрыть">
-        <X aria-hidden="true" />
-      </button>
+      <CloseButton className="tb-card-x" onClick={dismissPopoutNotice} />
     </div>
   )
 }

@@ -14,7 +14,7 @@ import { FaceCropper, FaceImage } from '../characters/FacePortrait'
 import { formatPortrait, parsePortrait, type FaceCrop } from '../characters/portrait'
 import { useBothEditions } from '../characters/useNames'
 import { Img } from '../media'
-import { useKeybinding } from '../input/useKeybinding'
+import { Button, Modal } from '../ui/kit'
 import { userPath } from './paths'
 import { useAsync } from '../hooks/useAsync'
 
@@ -208,25 +208,27 @@ export function AvatarEditor({ name }: { name: string }) {
 /** Кадр аватара: водите рамкой по картинке, колесом или ползунком — размер */
 function CropDialog({ src, crop, onSave, onClose }: { src: string; crop: FaceCrop | null; onSave: (c: FaceCrop) => void; onClose: () => void }) {
   const [face, setFace] = useState<FaceCrop>(crop ?? { cx: 0.5, cy: 0.35, r: 0.6, shape: 'hex' })
-  useKeybinding('dialog.close', () => onClose())
   return (
-    <div className="pf-crop-layer" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="pf-crop" role="dialog" aria-label="Кадр аватара">
-        <FaceCropper src={src} crop={{ ...face, shape: 'hex' }} onChange={(c) => setFace({ ...c, shape: 'hex' })} />
-        <footer>
+    <Modal
+      open
+      onClose={onClose}
+      title="Кадр аватара"
+      className="pf-crop"
+      footer={
+        <>
           <span className="pf-crop-preview">
             <span className="pf-portrait-face">
               <FaceImage src={src} crop={{ ...face, shape: 'hex' }} />
             </span>
           </span>
-          <button type="button" className="pf-icon" onClick={onClose} aria-label="Отмена">
-            <X aria-hidden="true" />
-          </button>
-          <button type="button" className="cs-btn" onClick={() => onSave(face)}>
+          <Button onClick={onClose}>Отмена</Button>
+          <Button variant="primary" onClick={() => onSave(face)}>
             Готово
-          </button>
-        </footer>
-      </div>
-    </div>
+          </Button>
+        </>
+      }
+    >
+      <FaceCropper src={src} crop={{ ...face, shape: 'hex' }} onChange={(c) => setFace({ ...c, shape: 'hex' })} />
+    </Modal>
   )
 }

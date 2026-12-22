@@ -27,8 +27,6 @@
   z-index: 2;
   top: calc(var(--u) * 6);
   right: calc(var(--u) * 6);
-  width: calc(var(--u) * 28);
-  height: calc(var(--u) * 28);
 }
 .hud-hp-now {
   display: flex;

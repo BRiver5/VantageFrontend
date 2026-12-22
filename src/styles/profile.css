@@ -54,10 +54,7 @@
 
 /* ---------- окно кадра ---------- */
 
-.pf-crop-layer { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; padding: 16px; background: var(--window-veil); backdrop-filter: var(--window-veil-blur); animation: gs-fade 0.18s ease; }
-.pf-crop { display: flex; flex-direction: column; gap: 14px; max-width: min(92vw, 760px); padding: 18px; border: 1px solid var(--window-line); border-radius: var(--window-radius); background: var(--window-bg); box-shadow: var(--window-shadow); animation: gs-in 0.26s cubic-bezier(0.2, 1.1, 0.35, 1); }
 .pf-crop .cw-crop-shapes, .pf-crop .cw-field-note, .pf-crop .cw-crop-side > :not(.cw-field) { display: none; }
-.pf-crop footer { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .pf-crop-preview { position: relative; width: 58px; aspect-ratio: 100 / 115.47; margin-right: auto; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(160deg, var(--gold-4), var(--gold-1)); }
 .pf-crop-preview .pf-portrait-face { inset: 2px; }
 

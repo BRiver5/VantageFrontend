@@ -5,12 +5,13 @@
  * передать соседу. Экономию действий показываем тем, что сервер прислал.
  */
 import { useEffect, useState } from 'react'
-import { ArrowDownToLine, Backpack, Hand, PawPrint, Send, UserRound, X } from 'lucide-react'
+import { ArrowDownToLine, Backpack, Hand, PawPrint, Send, UserRound } from 'lucide-react'
 import { getCharacter, roomCharacterRef } from '../api'
 import type { InventoryItemInstance } from '../types/character'
 import { dropItem, handTo, patchToken, pickUp, tokenVision, type MyUnit } from './api'
 import type { BattleMap } from './types'
 import { errText } from './errText'
+import { CloseButton } from '../ui/kit'
 
 const VISION: Record<string, string> = { normal: 'обычное', darkvision: 'тёмное', blindsight: 'слепое', truesight: 'истинное', tremorsense: 'чувство вибрации' }
 const invName = (x: InventoryItemInstance) => x.equipment?.equipment_name ?? x.magic_item?.item_name ?? 'Предмет'
@@ -102,9 +103,7 @@ export function MapUnits({
               </span>
             )}
             {unit.ac != null && <span className="mu-ac">КД {unit.ac}</span>}
-            <button type="button" className="mu-x" onClick={() => onSelect(null)} aria-label="Снять выбор">
-              <X aria-hidden="true" />
-            </button>
+            <CloseButton size="sm" className="mu-x" onClick={() => onSelect(null)} label="Снять выбор" />
           </header>
           <p className="mu-speed">
             {left != null ? `Осталось ${left} из ${unit.speed.walk} фт.` : `Скорость ${unit.speed.walk} фт.`}
@@ -236,9 +235,7 @@ export function MapUnits({
                     {t.label}
                   </button>
                 ))}
-              <button type="button" className="mu-x" onClick={() => setGiving(null)} aria-label="Отмена">
-                <X aria-hidden="true" />
-              </button>
+              <CloseButton size="sm" className="mu-x" onClick={() => setGiving(null)} label="Отмена" />
             </div>
           )}
           {unit.kind !== 'character' && (unit.actions?.length ?? 0) > 0 && (

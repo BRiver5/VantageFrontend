@@ -710,16 +710,7 @@
   position: absolute;
   top: 14px;
   right: 14px;
-  display: inline-flex;
-  padding: 6px;
-  border: none;
-  background: none;
-  color: var(--text-dim);
-  cursor: pointer;
-  transition: color 0.15s ease, transform 0.2s ease;
 }
-.mc-picker-close:hover { color: var(--gold-3); transform: rotate(90deg); }
-.mc-picker-close svg { width: 18px; height: 18px; }
 .mc-picker-note { margin: 0; padding: 20px; color: var(--text-dim); font-size: 0.9rem; }
 .mc-picker-scroll {
   flex: 1 1 auto;

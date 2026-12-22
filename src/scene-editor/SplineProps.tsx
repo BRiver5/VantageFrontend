@@ -11,6 +11,7 @@ import { Check, Color, Range } from './fields'
 import { LevelField } from './LevelField'
 import { addSegment } from './sceneOps'
 import { groundTexture, TexturePicker } from './TexturePicker'
+import { CloseButton } from '../ui/kit'
 
 type Common = { biome: BiomeSet | null; levels: MapLevel[]; onRemove: () => void }
 
@@ -26,9 +27,7 @@ function Spans<T extends { id: string; from_t: number; to_t: number }>({ items, 
             {render(x, set)}
             <Range label="От" value={Math.round(x.from_t * 100)} min={0} max={100} unit="%" onChange={(v) => set({ from_t: v / 100 } as Partial<T>)} />
             <Range label="До" value={Math.round(x.to_t * 100)} min={0} max={100} unit="%" onChange={(v) => set({ to_t: v / 100 } as Partial<T>)} />
-            <button type="button" className="se-x" onClick={() => onChange(items.filter((y) => y.id !== x.id))} aria-label="Убрать">
-              ×
-            </button>
+            <CloseButton size="sm" className="se-x" onClick={() => onChange(items.filter((y) => y.id !== x.id))} label="Убрать" />
           </div>
         )
       })}
@@ -68,9 +67,7 @@ export function WallArtProps({ wall, onChange, biome, levels, onRemove }: Common
           <Range label="Шаг" value={d.spacing} min={8} max={1000} unit="px" onChange={(v) => setDecor(i, { spacing: v })} />
           <Range label="Сдвиг" value={d.height_offset} min={-200} max={200} unit="px" onChange={(v) => setDecor(i, { height_offset: v })} />
           <Range label="Размер" value={d.scale} min={0.1} max={5} step={0.05} onChange={(v) => setDecor(i, { scale: v })} />
-          <button type="button" className="se-x" onClick={() => onChange({ decor: wall.decor.filter((_, k) => k !== i) })} aria-label="Убрать деталь">
-            ×
-          </button>
+          <CloseButton size="sm" className="se-x" onClick={() => onChange({ decor: wall.decor.filter((_, k) => k !== i) })} label="Убрать деталь" />
         </div>
       ))}
       {wall.decor.length < 8 && (

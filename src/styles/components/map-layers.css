@@ -98,9 +98,6 @@
 .ly-note header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
 .ly-note header b { flex: 1; font-family: var(--font-display); font-size: 18px; color: var(--parchment); }
 .ly-note-glyph { font-size: 20px; }
-.ly-note-x { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-.ly-note-x:hover { background: rgb(var(--white-rgb) / 0.08); }
-.ly-note-x svg { width: 16px; height: 16px; }
 .ly-note-body { padding: 12px 14px; overflow: auto; }
 .ly-note > .ly-hint { padding: 12px 14px; }
 .ly-placing { display: flex; align-items: center; gap: 8px; }

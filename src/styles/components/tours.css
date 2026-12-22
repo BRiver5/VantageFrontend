@@ -141,64 +141,10 @@
 .tour-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .tour-btn:disabled { opacity: 0.45; cursor: default; }
 
-.tour-x {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-dim);
-  cursor: pointer;
-}
-.tour-x svg { width: 16px; height: 16px; }
-.tour-x:hover { color: var(--parchment); background: rgb(var(--white-rgb) / 0.06); }
-.tour-x:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-
 /* ---------- список туров ---------- */
 
-.tour-panel-layer {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-tour);
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: var(--window-veil);
-  backdrop-filter: var(--window-veil-blur);
-}
-.tour-panel {
-  display: flex;
-  flex-direction: column;
-  width: min(560px, 100%);
-  max-height: min(680px, calc(100vh - 32px));
-  padding: 16px 18px;
-  border: 1px solid var(--window-line);
-  border-radius: var(--window-radius);
-  background: var(--window-bg);
-  box-shadow: var(--window-shadow);
-  color: var(--text);
-}
-.tour-panel-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.tour-panel-head > svg { width: 22px; height: 22px; color: var(--gold-3); }
-.tour-panel-head h2 {
-  flex: 1;
-  margin: 0;
-  color: var(--gold-3);
-  font: var(--window-title);
-  letter-spacing: 0.04em;
-}
-.tour-panel-sub {
-  margin: 4px 0 12px;
-  color: var(--text-dim);
-  font-size: 13px;
-}
+/* оболочка — Modal кита (level over), тело — tour-panel */
+.tour-panel { display: flex; flex-direction: column; color: var(--text); }
 .tour-panel-tools {
   display: flex;
   flex-wrap: wrap;
@@ -287,11 +233,6 @@
 .tour-item-acts { display: flex; gap: 6px; }
 .tour-item-acts .tour-btn.is-ghost { padding: 4px 8px; }
 .tour-empty { padding: 16px; color: var(--text-dim); text-align: center; }
-.tour-panel-foot {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-}
 
 /* ---------- предложение и сообщение ---------- */
 

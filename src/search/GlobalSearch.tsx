@@ -26,7 +26,6 @@ import {
   Sparkles,
   Swords,
   VenetianMask,
-  X,
   Zap,
   BookMarked,
   Feather,
@@ -43,6 +42,7 @@ import { rankByQuery } from './fuzzy'
 import { notifyPaletteOpen, usePaletteCommands, type PaletteCommand } from './paletteCommands'
 import { clearRecent, useRecent, type RecentEntry } from '../recent/store'
 import { recentMeta } from '../recent/meta'
+import { CloseButton } from '../ui/kit'
 
 /** Раздел → страница и значок. Без страницы (способности классов) результат раскрывается на месте */
 const ENTITY: Record<string, { path: string | null; icon: LucideIcon; label: string; to?: (id: string) => string }> = {
@@ -280,9 +280,7 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
                     : undefined
             }
           />
-          <button type="button" className="win-close" onClick={onClose} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
+          <CloseButton onClick={onClose} />
         </label>
 
         {sections.length > 1 && (

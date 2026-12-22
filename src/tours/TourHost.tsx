@@ -5,7 +5,7 @@
  */
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Compass, X } from 'lucide-react'
+import { Compass } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import type { UserMe } from '../types/auth'
 import { serverProgress } from './api'
@@ -19,6 +19,7 @@ import { clearTourNotice, dismissOffer, getTourUi, offerTour, progressStore, set
 import { countLabel } from '../lib/plural'
 import { serverMs } from '../lib/time'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { CloseButton } from '../ui/kit'
 
 /** «Первый вход» предлагаем только недавно зарегистрированным (и гостям) */
 const NEW_USER_DAYS = 30
@@ -126,9 +127,7 @@ function TourOffer({ id }: { id: string }) {
           </button>
         </div>
       </div>
-      <button type="button" className="tour-x" onClick={dismissOffer} aria-label="Скрыть предложение">
-        <X aria-hidden="true" />
-      </button>
+      <CloseButton size="sm" className="tour-x" onClick={dismissOffer} label="Скрыть предложение" />
     </aside>
   )
 }
