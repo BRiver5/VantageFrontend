@@ -109,33 +109,9 @@
 
 /* фильтр книг по языку: маленький переключатель в правом верхнем углу блока */
 .lang-scope { position: relative; }
-.lang-filter {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 2;
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--radius-pill);
-  background: rgb(var(--bg-2-rgb) / 0.85);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-.lang-filter button {
-  padding: 3px 10px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: none;
-  color: var(--text-dim);
-  font: 600 0.72rem/1.4 var(--font-body);
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease;
-}
-.lang-filter button:hover { color: var(--parchment); }
-.lang-filter button.is-on { background: rgb(var(--gold-2-rgb) / 0.22); color: var(--gold-4); }
+.lang-filter { position: absolute; top: 0; right: 0; z-index: 2; }
 @media (max-width: 640px) {
-  .lang-filter { position: static; display: flex; width: max-content; margin: 0 0 10px auto; }
+  .lang-filter { position: static; width: max-content; margin: 0 0 10px auto; }
 }
 
 /* плашка языка в углу постера */

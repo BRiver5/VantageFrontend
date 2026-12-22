@@ -247,36 +247,6 @@
   font-size: 1.05rem;
 }
 
-/* «как везде» — вернуть раздел к общей редакции */
-.edition-reset {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: rgb(var(--silver-2-rgb) / 0.1);
-  box-shadow: inset 0 0 0 1px var(--border);
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 0.74rem;
-  font-style: italic;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  transition: color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
-}
-.edition-reset:hover {
-  color: var(--gold-3);
-  box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.5);
-}
-.edition-reset:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-.edition-reset svg {
-  width: 12px;
-  height: 12px;
-}
 
 /* запись: переключатель в шапке детали */
 .element-edition {

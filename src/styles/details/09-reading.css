@@ -3,45 +3,6 @@
    Без слоя: правила читалки должны перебивать pdf_viewer.css (он тоже без слоя).
    ============================================================ */
 
-/* ---------- кнопки ---------- */
-.read-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  height: 44px;
-  padding: 0 22px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(180deg, #f1dfa6, #d8b867);
-  color: #22180a;
-  font-family: var(--font-body);
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-decoration: none;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 8px 22px rgb(var(--gold-2-rgb) / 0.22);
-  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-}
-.read-btn svg { width: 18px; height: 18px; }
-.read-btn:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 12px 28px rgb(var(--gold-2-rgb) / 0.32); }
-.read-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-
-.read-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 2px;
-  border: none;
-  background: none;
-  color: var(--silver-3);
-  font: inherit;
-  font-size: 0.9rem;
-  text-decoration: none;
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-.read-link svg { width: 16px; height: 16px; }
-.read-link:hover:not(:disabled) { color: var(--gold-4); }
-.read-link:disabled { opacity: 0.5; cursor: default; }
-
 .read-progress-bar {
   display: block;
   height: 4px;

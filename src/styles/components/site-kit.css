@@ -17,3 +17,6 @@
 .lobby-hero-del.ui-icon-btn--hex svg { width: 15px; height: 15px; }
 .lobby-arrange .ui-icon-btn { width: 26px; height: 24px; border-color: transparent; }
 .lobby-tools .ui-dd { flex: none; }
+
+/* застёжка свитка сидит на нижнем валике */
+.parchment-scroll-toggle.ui-btn { position: absolute; }

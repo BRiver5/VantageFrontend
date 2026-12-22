@@ -9,6 +9,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { BookOpen } from 'lucide-react'
 import { D20LogoImage } from './dice/diceAssets'
 import { Img } from './media'
+import { Button } from './ui/kit'
 
 /**
  * Обложка книги с фолбэком: если картинки нет или она не загрузилась (битая
@@ -127,14 +128,9 @@ export function ParchmentScroll({
         </div>
         <span className="parchment-scroll-rod parchment-scroll-rod--bottom" aria-hidden="true" />
         {/* застёжка сидит НА нижнем валике, а не под свитком */}
-        <button
-          type="button"
-          className="parchment-scroll-toggle"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-        >
+        <Button variant="primary" size="sm" className="parchment-scroll-toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
           {open ? closeLabel : openLabel}
-        </button>
+        </Button>
       </div>
     </div>
   )
