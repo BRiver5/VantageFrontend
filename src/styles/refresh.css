@@ -274,23 +274,6 @@ a.home-tile:focus-visible .home-tile-ico { color: var(--gold-3); }
 .tbl-flag.is-ritual { border-color: var(--arcane); color: var(--arcane); }
 [data-loading] > .tbl-wrap { opacity: 0.6; transition: opacity 0.2s ease; }
 
-/* переключатель вида */
-.view-toggle { display: inline-flex; flex: none; height: 52px; border: 1px solid rgb(var(--silver-2-rgb) / 0.3); background: var(--bg-1); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
-.view-toggle button {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  border: none;
-  background: none;
-  color: var(--text-dim);
-  cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease;
-}
-.view-toggle button + button { border-left: 1px solid rgb(var(--silver-2-rgb) / 0.22); }
-.view-toggle button svg { width: 18px; height: 18px; }
-.view-toggle button:hover { color: var(--parchment); }
-.view-toggle button.is-on { color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.1); }
-
 /* ---------- 7. Главная и плавающие элементы ---------- */
 
 /* переключатель редакции в боковой панели — читаемые годы */
