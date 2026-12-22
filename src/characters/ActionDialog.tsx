@@ -76,10 +76,16 @@ function Options({
   return (
     <>
       {searchable && (
-        <label className="act-search">
-          <Search aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск…" aria-label={`Поиск: ${inp.label}`} />
-        </label>
+        <TextField
+          look="plain"
+          size="sm"
+          className="act-search"
+          icon={<Search aria-hidden="true" />}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Поиск…"
+          aria-label={`Поиск: ${inp.label}`}
+        />
       )}
       <div className={`act-options${multi ? ' is-multi' : ''}`} role={multi ? 'group' : 'radiogroup'} aria-label={inp.label}>
         {shown.map((o, i) => (

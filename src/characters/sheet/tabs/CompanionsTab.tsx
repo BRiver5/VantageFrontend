@@ -281,7 +281,9 @@ function NameInput({ value, onCommit }: { value: string; onCommit: (v: string) =
     else setDraft(value)
   }
   return (
-    <input
+    <TextField
+      look="plain"
+      size="sm"
       className="cmp-name-input"
       value={draft}
       maxLength={120}

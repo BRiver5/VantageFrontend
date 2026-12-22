@@ -10,7 +10,7 @@ import type { Equipment, Item } from '../../api'
 import { Img } from '../../media'
 import { GenInput } from '../../tools/generators/genField'
 import type { InventoryItemInstance } from '../../types/character'
-import { Button, Select, TextField } from '../../ui/kit'
+import { Button, Select, TextArea, TextField } from '../../ui/kit'
 
 export const CUSTOM_CATEGORIES = [
   'Прочее',
@@ -210,8 +210,7 @@ export function CustomItemEditor({
           <Trash2 aria-hidden="true" /> убрать картинку
         </Button>
       )}
-      <textarea
-        className="ed-input ed-area"
+      <TextArea
         rows={3}
         maxLength={2000}
         value={v.description}
