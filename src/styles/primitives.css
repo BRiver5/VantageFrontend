@@ -136,7 +136,4 @@
 .ui-dd-pop [role='option'].is-active { background: rgb(var(--gold-2-rgb) / 0.14); color: var(--gold-4); }
 .ui-dd-pop [role='option'][aria-selected='true'] { color: var(--gold-4); }
 .ui-dd-check { flex: none; width: 14px; height: 14px; color: var(--gold-3); }
-.ui-dd-search { display: flex; align-items: center; gap: 8px; margin: 2px 2px 4px; padding: 6px 8px; border-radius: var(--ctl-radius); background: rgb(var(--bg-0-rgb) / 0.6); color: var(--text-muted); }
-.ui-dd-search svg { width: 14px; height: 14px; flex: none; }
-.ui-dd-search input { flex: 1; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); font: inherit; outline: none; }
 .ui-dd-none { padding: 8px 10px; color: var(--text-muted); }

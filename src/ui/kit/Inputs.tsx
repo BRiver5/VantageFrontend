@@ -51,7 +51,16 @@ export function Select<T extends string>(props: {
   onChange: (v: T) => void
   label: string
   placeholder?: string
+  /** вторая строка пустой кнопки (у списков с картинками) */
+  placeholderHint?: string
   icon?: ReactNode
+  /** поле поиска вверху списка: ищет по названию и второй строке; по умолчанию — когда пунктов больше восьми */
+  searchable?: boolean
+  searchPlaceholder?: string
+  /** свой поиск: получает запрос, отобранное приходит обратно в options */
+  onSearch?: (q: string) => void
+  /** текст пустого списка */
+  empty?: string
   /** field — как поле ввода (формы); bare — текстом без рамки (панели инструментов) */
   look?: 'field' | 'bare'
   /** sm — высотой с TextField size="sm" (плотные формы) */

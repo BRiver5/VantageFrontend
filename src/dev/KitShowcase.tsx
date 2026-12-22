@@ -75,6 +75,27 @@ const SCHOOLS = [
 ] as const
 type School = (typeof SCHOOLS)[number]['value'] | ''
 
+// список с картинкой, второй строкой и ценой справа; один пункт недоступен
+const GEAR = [
+  ['longsword', 'Длинный меч', '1к8 рубящий · универсальное', '15 зм', Swords],
+  ['shortsword', 'Короткий меч', '1к6 колющий · фехтовальное, лёгкое', '10 зм', Swords],
+  ['rapier', 'Рапира', '1к8 колющий · фехтовальное', '25 зм', Swords],
+  ['shield', 'Щит', 'КД +2', '10 зм', ShieldPlus],
+  ['dagger', 'Кинжал', '1к4 колющий · метательное, лёгкое', '2 зм', Swords],
+  ['mace', 'Булава', '1к6 дробящий', '5 зм', Swords],
+  ['spear', 'Копьё', '1к6 колющий · метательное', '1 зм', Swords],
+  ['warhammer', 'Боевой молот', '1к8 дробящий · универсальное', '15 зм', Swords],
+  ['heart', 'Амулет здоровья', 'Телосложение 19 · настройка', '—', Heart],
+] as const
+const GEAR_OPTIONS = GEAR.map(([value, label, hint, price, Icon]) => ({
+  value,
+  label,
+  hint,
+  image: <Icon aria-hidden="true" />,
+  end: price,
+  ...(value === 'heart' ? { disabled: true, title: 'уже есть' } : {}),
+}))
+
 export function KitShowcase() {
   const [stage, setStage] = useState<StageId>('site')
   const [tab, setTab] = useState('stats')
@@ -89,6 +110,7 @@ export function KitShowcase() {
   const [area, setArea] = useState('')
   const [school, setSchool] = useState<School>('evo')
   const [school2, setSchool2] = useState<School>('')
+  const [gear, setGear] = useState('')
   const [vol, setVol] = useState(60)
   const [n, setN] = useState({ chip: 3, hex: 12, slot: 15 })
   const [modal, setModal] = useState<'' | 'md' | 'wide' | 'drawer' | 'head' | 'bare'>('')
@@ -447,6 +469,18 @@ export function KitShowcase() {
               <Select label="Школа" look="bare" value={school} onChange={setSchool} options={SCHOOLS} />
               <Select label="Школа" size="sm" value={school} onChange={setSchool} options={SCHOOLS} />
               <Select label="Школа" disabled value={school} onChange={setSchool} options={SCHOOLS} />
+            </Row>
+            <Row title="Список с картинкой и поиском" note="option image/hint/end/disabled, searchable: поиск по названию и второй строке">
+              <Select
+                label="Оружие"
+                placeholder="Выберите оружие…"
+                placeholderHint="выберите предмет"
+                searchable
+                searchPlaceholder="Найти предмет"
+                value={gear}
+                onChange={setGear}
+                options={GEAR_OPTIONS}
+              />
             </Row>
             <Row title="Многострочное">
               <TextArea aria-label="Заметка" placeholder="Заметка мастера…" rows={3} value={area} onChange={(e) => setArea(e.target.value)} />

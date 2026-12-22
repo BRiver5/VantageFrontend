@@ -505,3 +505,23 @@
 .cw-mini-btn.is-on svg:last-child { transform: rotate(180deg); }
 /* it-seg: выбранная плашка — как у вкладок рамкой */
 .it-seg button { font-size: 0.85rem; }
+
+/* ---------- выпадающий список: поиск, картинки, вторая строка (Select searchable, option image/hint/end) ---------- */
+/* поиск — поле кита, прилипает к верху списка */
+.ui-dd-pop .ui-dd-search { position: sticky; top: -4px; z-index: 1; margin: -4px -4px 4px; padding: 4px; background: var(--menu-bg); }
+.ui-dd-pop--rich { max-width: min(440px, calc(100vw - 16px)); }
+.ui-dd-img { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid rgb(var(--ctl-line-rgb) / 0.22); background: rgb(var(--ctl-sunken-rgb) / 0.6); overflow: hidden; }
+.ui-dd-img img { max-width: 30px; max-height: 30px; object-fit: contain; }
+.ui-dd-img svg { width: 18px; height: 18px; color: var(--ctl-accent); }
+.ui-dd-img b { font-family: var(--font-display); color: var(--ctl-accent); }
+.ui-dd .ui-dd-img { width: 34px; height: 34px; }
+.ui-dd-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; text-align: left; }
+.ui-dd-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-dd-text small { color: var(--ctl-ink-dim); font-size: 0.76rem; }
+.ui-dd-pop [role='option'] > .ui-dd-text { overflow: visible; white-space: normal; }
+.ui-dd-pop--rich [role='option'] { padding: 4px 8px 4px 4px; }
+.ui-dd-pop [role='option']:disabled { opacity: 0.5; cursor: default; }
+.ui-dd.ui-dd--rich { height: auto; min-height: 46px; padding: 4px 10px 4px 5px; }
+.ui-dd.ui-dd--rich > .ui-dd-text { flex: 1; color: var(--ctl-ink); }
+.ui-dd.ui-dd--rich.is-empty > .ui-dd-text > span:first-child { color: var(--ctl-accent); }
+.ui-dd-pop [role='option'] > .ui-dd-end { flex: none; display: inline-flex; align-items: center; gap: 4px; overflow: visible; color: var(--ctl-ink-dim); font-size: 0.8rem; }
