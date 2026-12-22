@@ -35,7 +35,9 @@
 .cw-book-tabs .ui-tab { flex-direction: column; justify-content: center; gap: 0; min-height: calc(var(--u) * 40); padding: 2px 0; }
 
 /* выбор предмета «на ваш выбор» и заклинания при прокачке — Select с картинкой */
-.cw-gear-select.ui-dd { min-width: 260px; max-width: 100%; }
+.cw-gear-select.ui-dd { flex: 1 1 260px; min-width: 0; max-width: 380px; }
+/* ширину задаёт место, а не длина названия: иначе на телефоне карточка варианта шире экрана */
+.cw-gear-select .ui-dd-text { width: 0; }
 .cw-spsel { position: relative; display: flex; min-width: 0; }
 .cw-spsel > .ui-dd { flex: 1; min-width: 0; }
 /* «подробнее» и «очистить» — поверх правого края выбранного */
