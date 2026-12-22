@@ -308,6 +308,17 @@ export function KitShowcase() {
                   </MenuItem>
                 ))}
               </Menu>
+              <Menu
+                label="Свойства страницы"
+                trigger={({ open, toggle }) => (
+                  <Button variant="quiet" onClick={toggle} aria-haspopup="menu" aria-expanded={open}>
+                    С полем
+                  </Button>
+                )}
+              >
+                <Select size="sm" label="Школа" value={school} options={SCHOOLS} onChange={setSchool} />
+                <MenuItem icon={<Pencil aria-hidden="true" />}>Переименовать</MenuItem>
+              </Menu>
             </Row>
             <Row title="Вкладки" note="line · канон; idPrefix и panelId связывают вкладки с панелью">
               <Tabs

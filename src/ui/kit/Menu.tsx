@@ -18,7 +18,12 @@ export interface MenuProps {
 export function Menu({ trigger, align = 'start', label, children }: MenuProps) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLSpanElement>(null)
-  useDismiss(root, () => setOpen(false), { enabled: open })
+  // выпадающий список внутри меню (поле «тип» и т. п.) открывает свой список в портале: клик по нему — не «мимо»
+  useDismiss(
+    (t) => !!root.current?.contains(t) || !!(t instanceof Element ? t : t.parentElement)?.closest('.ui-dd-pop'),
+    () => setOpen(false),
+    { enabled: open },
+  )
   return (
     <span ref={root} className="ui-menu-anchor">
       {trigger({ open, toggle: () => setOpen((o) => !o) })}
