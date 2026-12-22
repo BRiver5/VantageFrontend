@@ -11,7 +11,7 @@ import type { AttackEntry } from '../../../types/character'
 import { EdSection, Stepper, Toggle } from '../../editorFields'
 import { ATTACK_TYPES } from '../editorData'
 import { signed } from '../rules'
-import { Button, IconButton } from '../../../ui/kit'
+import { Button, IconButton, Select, TextField as KitTextField } from '../../../ui/kit'
 
 type Props = {
   /** строки документа */
@@ -80,8 +80,10 @@ export function AttacksSection({ attacks, liveWeapons, setAttacks }: Props) {
                 <div key={id} className={`ed-weapon${hidden ? ' is-hidden' : ''}`}>
                   <div className="ed-weapon-head">
                     <Swords aria-hidden="true" />
-                    <input
-                      className="ed-input ed-weapon-name"
+                    <KitTextField
+                      look="plain"
+                      size="sm"
+                      className="ed-weapon-name"
                       value={shown.name}
                       onChange={(e) => setRow({ name: e.target.value })}
                       aria-label="Название атаки"
@@ -112,28 +114,18 @@ export function AttacksSection({ attacks, liveWeapons, setAttacks }: Props) {
                   </div>
                   {manual ? (
                     <div className="ed-tr ed-weapon-nums">
-                      <select
-                        className="ed-input ed-select"
-                        value={shown.type}
-                        onChange={(e) => setRow({ type: e.target.value as AttackEntry['type'] })}
-                        aria-label="Вид"
-                      >
-                        {ATTACK_TYPES.map((t) => (
-                          <option key={t.value} value={t.value}>
-                            {t.label}
-                          </option>
-                        ))}
-                      </select>
+                      <Select size="sm" label="Вид" value={shown.type} options={ATTACK_TYPES} onChange={(v) => setRow({ type: v })} />
                       <Stepper value={shown.attack_bonus} min={-10} max={30} sign onChange={(v) => setRow({ attack_bonus: v })} />
-                      <input className="ed-input" value={shown.damage} placeholder="1к8+3" onChange={(e) => setRow({ damage: e.target.value })} aria-label="Урон" />
-                      <input
-                        className="ed-input"
+                      <KitTextField look="plain" size="sm" value={shown.damage} placeholder="1к8+3" onChange={(e) => setRow({ damage: e.target.value })} aria-label="Урон" />
+                      <KitTextField
+                        look="plain"
+                        size="sm"
                         value={shown.damage_type}
                         placeholder="рубящий"
                         onChange={(e) => setRow({ damage_type: e.target.value })}
                         aria-label="Тип урона"
                       />
-                      <input className="ed-input" value={shown.range} placeholder="5 фт." onChange={(e) => setRow({ range: e.target.value })} aria-label="Дистанция" />
+                      <KitTextField look="plain" size="sm" value={shown.range} placeholder="5 фт." onChange={(e) => setRow({ range: e.target.value })} aria-label="Дистанция" />
                     </div>
                   ) : (
                     <p className="ed-weapon-live">
@@ -166,18 +158,12 @@ export function AttacksSection({ attacks, liveWeapons, setAttacks }: Props) {
               const setA = (p: Partial<AttackEntry>) => setAttacks((list) => list.map((x, j) => (j === i ? { ...x, ...p } : x)))
               return (
                 <div key={i} className="ed-tr">
-                  <input className="ed-input" value={a.name} onChange={(e) => setA({ name: e.target.value })} aria-label="Название" />
-                  <select className="ed-input ed-select" value={a.type} onChange={(e) => setA({ type: e.target.value as AttackEntry['type'] })} aria-label="Вид">
-                    {ATTACK_TYPES.map((t) => (
-                      <option key={t.value} value={t.value}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
+                  <KitTextField look="plain" size="sm" value={a.name} onChange={(e) => setA({ name: e.target.value })} aria-label="Название" />
+                  <Select size="sm" label="Вид" value={a.type} options={ATTACK_TYPES} onChange={(v) => setA({ type: v })} />
                   <Stepper value={a.attack_bonus} min={-10} max={30} sign onChange={(v) => setA({ attack_bonus: v })} />
-                  <input className="ed-input" value={a.damage} placeholder="1к8+3" onChange={(e) => setA({ damage: e.target.value })} aria-label="Урон" />
-                  <input className="ed-input" value={a.damage_type} placeholder="рубящий" onChange={(e) => setA({ damage_type: e.target.value })} aria-label="Тип урона" />
-                  <input className="ed-input" value={a.range} placeholder="5 фт." onChange={(e) => setA({ range: e.target.value })} aria-label="Дистанция" />
+                  <KitTextField look="plain" size="sm" value={a.damage} placeholder="1к8+3" onChange={(e) => setA({ damage: e.target.value })} aria-label="Урон" />
+                  <KitTextField look="plain" size="sm" value={a.damage_type} placeholder="рубящий" onChange={(e) => setA({ damage_type: e.target.value })} aria-label="Тип урона" />
+                  <KitTextField look="plain" size="sm" value={a.range} placeholder="5 фт." onChange={(e) => setA({ range: e.target.value })} aria-label="Дистанция" />
                   <IconButton
                     danger
                     label="Удалить атаку"

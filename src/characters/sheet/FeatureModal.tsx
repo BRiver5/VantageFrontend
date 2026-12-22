@@ -1,14 +1,14 @@
 /**
  * Лист героя: попап умения с описанием, автоматизацией, ресурсами и действиями.
  */
-import { BookOpen, Eye, EyeOff } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import type { SheetAction, SheetResource } from '../../types/character'
 import { ActionButton, type EngineView } from '../EnginePanel'
 import { ResourceBand } from '../ResourceBand'
 import { SheetModal } from '../SheetModal'
 import { type FeatureRow, STATUS_LABEL } from './rules'
 import { FeatureText } from './parts'
-import { Button } from '../../ui/kit'
+import { Button, Checkbox } from '../../ui/kit'
 
 /** Попап умения: описание, статус автоматизации, его ресурсы и действия */
 export function FeatureModal({
@@ -38,19 +38,16 @@ export function FeatureModal({
       actions={
         <>
           {onToggleAbility && openFeature.grantId && (
-            <label className={`cw-ftoggle${openFeature.disabled ? '' : ' is-on'}`} title="Отключённое умение остаётся в списке, но его бонусы и действия не работают">
-              <input
-                type="checkbox"
-                checked={!openFeature.disabled}
-                // пока запрос движка в пути — не шлём второй
-                disabled={engine?.busy}
-                onChange={(e) => onToggleAbility(openFeature.grantId!, e.target.checked)}
-              />
-              <span className="cw-ftoggle-track" aria-hidden="true">
-                <span className="cw-ftoggle-knob">{openFeature.disabled ? <EyeOff /> : <Eye />}</span>
-              </span>
-              <span>{openFeature.disabled ? 'Умение отключено' : 'Умение действует'}</span>
-            </label>
+            <Checkbox
+              className="cw-ftoggle"
+              title="Отключённое умение остаётся в списке, но его бонусы и действия не работают"
+              checked={!openFeature.disabled}
+              // пока запрос движка в пути — не шлём второй
+              disabled={engine?.busy}
+              onChange={(on) => onToggleAbility(openFeature.grantId!, on)}
+            >
+              {openFeature.disabled ? 'Умение отключено' : 'Умение действует'}
+            </Checkbox>
           )}
           <Button variant="primary" className="cw-next" onClick={onClose}>
             Закрыть

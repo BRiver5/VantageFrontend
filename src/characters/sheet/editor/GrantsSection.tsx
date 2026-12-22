@@ -10,7 +10,7 @@ import type { SearchHit } from '../../../api'
 import type { Character, Sheet, SheetAbility } from '../../../types/character'
 import { EdSection } from '../../editorFields'
 import { useDelayedEffect } from '../../../hooks/useDelayedEffect'
-import { IconButton } from '../../../ui/kit'
+import { IconButton, TextField as KitTextField } from '../../../ui/kit'
 
 export type AbilityActions = {
   toggle: (grantId: string, enabled: boolean) => void
@@ -62,8 +62,9 @@ export function GrantsSection({ sheet, actions }: Props) {
       <div className="ed-sub">
         <h5>У героя · {sheet.abilities.length}</h5>
         {sheet.abilities.length > 8 && (
-          <input
-            className="ed-input"
+          <KitTextField
+            look="plain"
+            size="sm"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Найти среди умений героя"
@@ -151,8 +152,9 @@ function AbilitySearch({ onPick, have }: { onPick: (slug: string) => void; have:
     <div className="ed-search">
       <span className="ed-search-box">
         <Search aria-hidden="true" />
-        <input
-          className="ed-input"
+        <KitTextField
+          look="plain"
+          size="sm"
           value={q}
           disabled={busy}
           placeholder="Название умения: «Дикий облик», «Боевой стиль», «Ki»…"
