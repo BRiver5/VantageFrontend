@@ -417,6 +417,7 @@
 .ui-range:disabled { opacity: 0.45; cursor: default; }
 .ui-slider { display: flex; align-items: center; gap: 12px; color: var(--ctl-ink-dim); font-size: 0.88rem; }
 .ui-slider output { min-width: 3em; text-align: right; color: var(--ctl-ink); font-variant-numeric: tabular-nums; }
+.ui-slider-end { white-space: nowrap; }
 
 /* ---------- счётчик «− N +»: chip — шестигранная плашка (был it-stepper); hex — кнопки-соты (был beast-stepper); slot — крупное число (был cw-ability-stepper) ---------- */
 .ui-stepper,

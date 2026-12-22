@@ -100,6 +100,8 @@ export interface SliderProps {
   showLabel?: boolean
   /** как показать число справа; null — не показывать */
   format?: ((v: number) => ReactNode) | null
+  /** подпись правого конца шкалы («Север», «Теплее»): между ползунком и числом */
+  after?: ReactNode
   disabled?: boolean
   className?: string
   /** нажатие на дорожку (начало перетаскивания) */
@@ -118,6 +120,7 @@ export function Slider({
   label,
   showLabel,
   format = (v) => v,
+  after,
   disabled,
   className,
   onPointerDown,
@@ -146,6 +149,7 @@ export function Slider({
         onKeyUp={onRelease}
         onBlur={onBlur}
       />
+      {after && <span className="ui-slider-end">{after}</span>}
       {format && <output htmlFor={id}>{format(value)}</output>}
     </div>
   )
