@@ -265,6 +265,16 @@ export interface CreatureSaveEffect {
   half_on_success?: boolean | null
 }
 
+/** «(3/день)», «(Перезарядка 5–6)» */
+export interface CreatureUse {
+  name: string
+  section?: string
+  per_day?: number | null
+  /** перезарядка на к6: 5 у «5–6» */
+  recharge_min?: number | null
+  recharge_rest?: string | null
+}
+
 export interface CreatureSpellRef {
   name: string
   name_en?: string | null
@@ -351,6 +361,7 @@ export interface Creature extends EditionFields {
   attacks?: CreatureAttack[] | null
   save_effects?: CreatureSaveEffect[] | null
   spellcasting?: CreatureSpellcasting[] | null
+  limited_uses?: CreatureUse[] | null
   is_unique: boolean
   is_npc: boolean
   book_source_id: string | null
