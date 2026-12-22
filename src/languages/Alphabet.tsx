@@ -8,6 +8,7 @@ import { TermMarkdown } from '../terms/TermPages'
 import { FONTS, fontChars, fontCredit, fontCreditHref, fontDownload, SCRIPT_FONTS, type FontId, type ScriptFont, type ScriptId } from './fonts'
 import { ScriptText } from './ScriptText'
 import { forFont, RU_LETTERS, transliterate } from './scripts'
+import { buttonClass, TextField } from '../ui/kit'
 
 const LATIN = 'abcdefghijklmnopqrstuvwxyz'
 const SPECIMEN = 'abcdefghijklm nopqrstuvwxyz'
@@ -16,13 +17,13 @@ export function DownloadFont({ font, compact = false, secondary = false, wide = 
   const dl = fontDownload(font)
   if (dl.external) {
     return (
-      <a className={`lt-btn${compact ? ' is-compact' : ''}${wide ? ' is-wide' : ''}`} href={dl.href} target="_blank" rel="noreferrer" title="Скачать у автора">
+      <a className={`${buttonClass({ size: compact ? 'sm' : 'md' })}${wide ? ' lt-wide' : ''}`} href={dl.href} target="_blank" rel="noreferrer" title="Скачать у автора">
         <ExternalLink aria-hidden="true" /> {compact ? font.external?.label : `Скачать на ${font.external?.label}`}
       </a>
     )
   }
   return (
-    <a className={`lt-btn${secondary || compact ? '' : ' is-primary'}${compact ? ' is-compact' : ''}${wide ? ' is-wide' : ''}`} href={dl.href} download title="Архив: TTF всех начертаний и лицензия">
+    <a className={`${buttonClass({ variant: secondary || compact ? 'secondary' : 'primary', size: compact ? 'sm' : 'md' })}${wide ? ' lt-wide' : ''}`} href={dl.href} download title="Архив: TTF всех начертаний и лицензия">
       <Download aria-hidden="true" /> {compact ? 'TTF' : 'Скачать TTF'}
     </a>
   )
@@ -89,14 +90,16 @@ export function AlphabetTab({ script, intro }: { script: ScriptId | null; intro:
         </div>
       </section>
 
-      <label className="lt-try">
-        <span className="lt-label">Попробуйте</span>
-        <input value={probe} onChange={(e) => setProbe(e.target.value)} placeholder="Имя героя, город, клятва…" maxLength={80} />
+      <div className="lt-try">
+        <span className="lt-label" aria-hidden="true">
+          Попробуйте
+        </span>
+        <TextField look="plain" className="lt-try-field" value={probe} onChange={(e) => setProbe(e.target.value)} placeholder="Имя героя, город, клятва…" maxLength={80} aria-label="Попробуйте" />
         <span className={`lt-try-out${tried ? '' : ' is-empty'}`} aria-live="polite">
           {tried ? <ScriptText font={font} text={tried.text} raw height={52} /> : <ScriptText font={font} text="elara" raw height={52} />}
         </span>
         <small className="lt-try-key">{tried ? tried.text : 'elara — так выглядит «Элара»'}</small>
-      </label>
+      </div>
 
       <h3 className="lt-h3">Русские буквы</h3>
       <div className="lt-abc" aria-label={`Алфавит: ${f.title}`}>
