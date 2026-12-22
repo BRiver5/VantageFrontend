@@ -8,11 +8,10 @@ import {
   Dices,
   Feather,
   Footprints,
-  Minus,
   Mountain,
-  Plus,
   Waves,
 } from 'lucide-react'
+import { Button, NumberStepper } from '../ui/kit'
 import type { LucideIcon } from 'lucide-react'
 import type { Creature } from '../api'
 import { parseDice, signed, useCreatureDice } from './dice'
@@ -62,15 +61,7 @@ export function ArmorCard({ ac, source }: { ac: number; source: string | null })
         {source && <span className="beast-def-note">{source}</span>}
         <div className="beast-hit-calc">
           <span className="beast-hit-calc-label">ваша атака</span>
-          <span className="beast-stepper">
-            <button type="button" onClick={() => setAttack((v) => Math.max(-5, v - 1))} aria-label="меньше">
-              <Minus aria-hidden="true" />
-            </button>
-            <b>{signed(attack)}</b>
-            <button type="button" onClick={() => setAttack((v) => Math.min(20, v + 1))} aria-label="больше">
-              <Plus aria-hidden="true" />
-            </button>
-          </span>
+          <NumberStepper look="hex" className="beast-stepper" value={attack} min={-5} max={20} format={signed} label="Ваша атака" onChange={setAttack} />
         </div>
         <div className="beast-hit-bar" style={{ '--pct': `${chance}%` } as CSSProperties}>
           <span />
@@ -124,9 +115,9 @@ export function HitPointsCard({ hp, formula }: { hp: number; formula: string | n
               <Dices aria-hidden="true" /> бросить хиты
             </button>
             {rolled != null && (
-              <button type="button" className="beast-def-reset" onClick={() => setRolled(null)}>
+              <Button variant="quiet" size="sm" className="beast-def-reset" onClick={() => setRolled(null)}>
                 сбросить к среднему
-              </button>
+              </Button>
             )}
           </>
         )}

@@ -234,7 +234,7 @@ button.cw-orb:disabled { cursor: default; }
 }
 .cw-hphex-death > svg { width: 22px; height: 22px; color: var(--danger-pale); }
 .cw-hphex-pips { display: flex; gap: 5px; }
-.cw-hphex-pips button {
+.cw-death-pip {
   width: 13px;
   height: calc(13px * var(--hex-aspect));
   padding: 0;
@@ -243,8 +243,8 @@ button.cw-orb:disabled { cursor: default; }
   background: rgb(var(--silver-2-rgb) / 0.3);
   cursor: pointer;
 }
-.cw-hphex-pips.is-successes button.is-on { background: radial-gradient(circle at 40% 35%, #d8f5da, var(--crit) 65%); }
-.cw-hphex-pips.is-failures button.is-on { background: radial-gradient(circle at 40% 35%, #ffd2cc, #d0493e 65%); }
+.cw-hphex-pips.is-successes .cw-death-pip.is-on { background: radial-gradient(circle at 40% 35%, #d8f5da, var(--crit) 65%); }
+.cw-hphex-pips.is-failures .cw-death-pip.is-on { background: radial-gradient(circle at 40% 35%, #ffd2cc, #d0493e 65%); }
 .cw-hphex-roll { margin-top: 2px; }
 
 /* урон / лечение / временные — одна панель: число сверху, три ячейки под ним */
@@ -288,9 +288,6 @@ button.cw-orb:disabled { cursor: default; }
 }
 .cw-hplog-head > svg { width: 16px; height: 16px; }
 .cw-hplog-head b { flex: 1; font-family: var(--font-display); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; }
-.cw-hplog-head button { display: grid; place-items: center; width: 26px; height: 26px; border: none; border-radius: 50%; background: none; color: var(--text-dim); cursor: pointer; }
-.cw-hplog-head button:hover { color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.12); }
-.cw-hplog-head button svg { width: 15px; height: 15px; }
 .cw-hplog-empty { padding: 16px 14px; font-size: 0.82rem; font-style: italic; color: var(--text-dim); }
 .cw-hplog-list { overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; }
 .cw-hplog-row {
@@ -386,22 +383,11 @@ button.cw-orb:disabled { cursor: default; }
   z-index: 2;
   top: 10px;
   right: 10px;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.5);
-  border-radius: 50%;
-  background: rgb(var(--bg-0-rgb) / 0.75);
-  color: var(--gold-3);
-  cursor: pointer;
   opacity: 0;
-  transition: opacity 0.16s ease, background 0.16s ease;
+  transition: opacity 0.16s ease;
 }
-.cw-art-edit svg { width: 16px; height: 16px; }
 .cw-art:hover .cw-art-edit,
 .cw-art-edit:focus-visible { opacity: 1; }
-.cw-art-edit:hover { background: rgb(var(--gold-2-rgb) / 0.25); }
 @media (hover: none) { .cw-art-edit { opacity: 1; } }
 
 /* имя под портретом; лента «раса · класс · подкласс · уровень» — строкой под сценой */
@@ -450,21 +436,6 @@ button.cw-orb:disabled { cursor: default; }
 .cw-ribbon-lvl .hex-badge-inner i { margin-top: 0; color: var(--gold-2); }
 
 .cw-hstage-conds { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
-.cw-hstage-conds button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 9px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: rgb(var(--danger-rgb) / 0.16);
-  box-shadow: inset 0 0 0 1px rgb(var(--danger-rgb) / 0.45);
-  color: var(--danger-pale);
-  font: inherit;
-  font-size: 0.74rem;
-  cursor: pointer;
-}
-.cw-hstage-conds button:disabled { cursor: default; }
 .cw-hstage-conds svg { width: 12px; height: 12px; }
 
 /* состояния и отдых под правыми значками */

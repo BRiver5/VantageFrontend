@@ -58,8 +58,6 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 }
 .why-pop-head b { flex: 1; font-family: var(--font-display); letter-spacing: 0.06em; color: var(--gold-3); }
 .why-pop-head strong { font-family: var(--font-display); font-size: 1.35rem; color: var(--gold-4); }
-.why-pop-head button { display: grid; place-items: center; padding: 3px; border: none; background: none; color: var(--text-dim); cursor: pointer; }
-.why-pop-head button svg { width: 15px; height: 15px; }
 .why-pop-rows { margin: 0; padding: 4px 0 0; list-style: none; }
 .why-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 14px; }
 .why-row + .why-row { border-top: 1px dashed rgb(var(--silver-2-rgb) / 0.12); }
@@ -82,22 +80,7 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 .cw-page--main .eng { grid-column: 1 / -1; }
 .eng { --c-action: 228, 196, 110; --c-bonus_action: 120, 210, 150; --c-reaction: 120, 170, 240; --c-other: 168, 175, 186; }
 
-.eng-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
-.eng-legend button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 11px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.22);
-  border-radius: var(--radius-pill);
-  background: rgb(var(--bg-0-rgb) / 0.4);
-  color: var(--text-dim);
-  font: inherit;
-  font-size: 0.76rem;
-  cursor: pointer;
-}
-.eng-legend button em { font-style: normal; font-size: 0.7rem; opacity: 0.7; }
-.eng-legend button.is-on { color: var(--parchment); border-color: rgb(var(--gold-2-rgb) / 0.55); background: rgb(var(--gold-2-rgb) / 0.12); }
+.eng-legend { flex-wrap: wrap; margin: 0 0 10px; }
 .eng-dot { width: 8px; height: 8px; border-radius: 50%; }
 .eng-legend .is-action .eng-dot { background: rgb(var(--c-action)); }
 .eng-legend .is-bonus_action .eng-dot { background: rgb(var(--c-bonus_action)); }
@@ -346,23 +329,7 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 .eng-effects svg { width: 13px; height: 13px; color: var(--arcane-4); }
 .eng-effects b { font-weight: 600; color: var(--arcane-5); }
 .eng-effects i { font-style: normal; color: var(--text-dim); }
-.eng-effect-end {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin: -1px -6px -1px 2px;
-  padding: 1px 8px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: rgb(var(--arcane-rgb) / 0.18);
-  color: var(--arcane-5);
-  font: inherit;
-  font-size: 0.7rem;
-  cursor: pointer;
-}
-.eng-effect-end svg { width: 11px; height: 11px; }
-.eng-effect-end:hover:not(:disabled) { background: rgb(var(--danger-rgb) / 0.3); color: #fde0dc; }
-.eng-effect-end:disabled { cursor: default; opacity: 0.5; }
+.eng-effect-end { margin: -2px -6px -2px 2px; }
 
 
 /* ---------- плашки над листом ---------- */
@@ -405,20 +372,6 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 .eng-pending.is-collapsed,
 .eng-pending.is-empty { padding-top: 6px; padding-bottom: 6px; }
 .eng-pending.is-empty { border-style: dashed; background: none; }
-.eng-pending-restore {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 4px;
-  border: none;
-  background: none;
-  color: var(--text-dim);
-  font: inherit;
-  font-size: 0.74rem;
-  cursor: pointer;
-}
-.eng-pending-restore:hover:not(:disabled) { color: var(--gold-3); }
-.eng-pending-restore svg { width: 13px; height: 13px; }
 .eng-pending ul { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
 .eng-pending li { display: flex; align-items: center; gap: 10px; }
 .eng-pending li > span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
@@ -745,23 +698,6 @@ button.is-owned:disabled { cursor: default; }
 .cw-cond-chip.is-dead { background: rgba(160, 40, 40, 0.4); color: #ffd2cc; }
 .cw-cond-name { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .cw-cond-name svg { width: 14px; height: 14px; }
-.cw-cond-rounds { display: inline-flex; align-items: center; gap: 2px; }
-.cw-cond-rounds b { min-width: 22px; color: var(--parchment); font-size: 0.8rem; text-align: center; white-space: nowrap; }
-.cw-cond-rounds button, .cw-cond-timer {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  background: rgb(0 0 0 / 0.25);
-  color: inherit;
-  cursor: pointer;
-}
-.cw-cond-timer { width: auto; padding: 0 6px; display: inline-flex; gap: 3px; font: inherit; font-size: 0.74rem; color: var(--text-dim); }
-.cw-cond-rounds button:hover:not(:disabled), .cw-cond-timer:hover:not(:disabled) { background: rgb(var(--gold-2-rgb) / 0.3); color: var(--parchment); }
-.cw-cond-rounds button:disabled, .cw-cond-timer:disabled { opacity: 0.4; cursor: default; }
-.cw-cond-rounds svg, .cw-cond-timer svg { width: 12px; height: 12px; }
 .cw-cond-x { margin-left: 2px; }
 
 /* череп-созвездие истощения */

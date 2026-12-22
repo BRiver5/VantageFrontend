@@ -139,14 +139,7 @@
 }
 .beast-def-note { font-size: 0.82rem; color: var(--text-dim); line-height: 1.35; }
 .beast-def-note b { color: var(--gold-3); }
-.beast-def-reset {
-  align-self: flex-start;
-  font-size: 0.74rem;
-  color: var(--text-dim);
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
-.beast-def-reset:hover { color: var(--text); }
+.beast-def-reset { align-self: flex-start; }
 
 /* щит КД */
 .beast-shield { position: relative; width: 84px; flex-shrink: 0; aspect-ratio: 100 / 116; overflow: hidden; }
@@ -191,20 +184,6 @@
 
 .beast-hit-calc { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .beast-hit-calc-label { font-size: 0.74rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.08em; }
-.beast-stepper { display: inline-flex; align-items: center; gap: 2px; }
-.beast-stepper b { min-width: 30px; text-align: center; font-size: 0.9rem; color: var(--text); }
-.beast-stepper button {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  clip-path: var(--hex-point);
-  background: var(--bg-3);
-  color: var(--silver-2);
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.beast-stepper button:hover { background: var(--gold-1); color: var(--gold-4); }
-.beast-stepper svg { width: 12px; height: 12px; }
 .beast-hit-bar { height: 4px; background: rgb(var(--silver-2-rgb) / 0.14); overflow: hidden; }
 .beast-hit-bar span {
   display: block;

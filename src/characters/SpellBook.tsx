@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { BookPlus, Check, Dices, ListChecks } from 'lucide-react'
+import { Button } from '../ui/kit'
 import type { Spell } from '../api'
 import { useCatalogList } from '../create/useCatalog'
 import { normSpellName } from '../spellIndex'
@@ -95,10 +96,11 @@ export function SpellBook({
           {prep.max != null && <small>/{prep.max}</small>}
         </b>
       </span>
-      <button
-        type="button"
-        className={`cw-prep-btn${preparing ? ' is-on' : ''}`}
-        aria-pressed={preparing}
+      <Button
+        size="sm"
+        tone="arcane"
+        className="cw-prep-btn"
+        on={preparing}
         onClick={() => {
           setPreparing((v) => !v)
           setPrepNote(null)
@@ -107,11 +109,11 @@ export function SpellBook({
       >
         {preparing ? <Check aria-hidden="true" /> : <ListChecks aria-hidden="true" />}
         {preparing ? 'Готово' : 'Подготовка'}
-      </button>
-      <button type="button" className="cw-prep-btn" onClick={() => setAdding(true)}>
+      </Button>
+      <Button size="sm" className="cw-prep-btn" onClick={() => setAdding(true)}>
         <BookPlus aria-hidden="true" />
         {prep.mode === 'book' ? 'Вписать в книгу' : 'Из списка класса'}
-      </button>
+      </Button>
       {preparing && (
         <p className="cw-prep-hint">
           {prepNote ??

@@ -619,23 +619,6 @@
 .cw-prep-count b { font-family: var(--font-display); font-size: 1.25rem; color: var(--arcane-5); }
 .cw-prep-count small { font-size: 0.8rem; color: var(--text-dim); }
 .cw-prep-count.is-full b { color: #f3d68a; }
-.cw-prep-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border: 1px solid rgb(var(--arcane-rgb) / 0.35);
-  background: rgba(30, 22, 60, 0.6);
-  color: var(--arcane-4);
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.cw-prep-btn svg { width: 15px; height: 15px; }
-.cw-prep-btn:hover { background: rgb(var(--arcane-2-rgb) / 0.3); color: #fff; }
-.cw-prep-btn.is-on { background: linear-gradient(180deg, var(--arcane-2), var(--arcane-0)); color: #fff; border-color: transparent; }
 .cw-prep-hint { flex-basis: 100%; margin: 0; font-size: 0.76rem; color: var(--text-dim); }
 .cw-book.is-tabbed .cw-prep-bar { margin: 0; }
 
