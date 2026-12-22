@@ -265,7 +265,8 @@ export function Traits({ list }: { list: CreatureTrait[] | null | undefined }) {
         const desc = (t.description ?? t.desc ?? Object.values(t)[1] ?? '') as string
         return (
           <div key={i} className="trait">
-            <b>{name}.</b> {highlightTerms(desc, index, `trait-${i}-`)}
+            {name && t.kind !== 'bullet' && t.kind !== 'text' && <b>{name}. </b>}
+            {highlightTerms(desc, index, `trait-${i}-`)}
           </div>
         )
       })}

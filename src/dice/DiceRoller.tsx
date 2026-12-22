@@ -264,7 +264,8 @@ export default function DiceRoller() {
         await ensureBox()
         const box = boxRef.current
         if (!box) throw new Error('Кости недоступны')
-        const count = parseInt(notation, 10) || 1
+        const groups = Array.isArray(notation) ? notation : [notation]
+        const count = groups.reduce((n, g) => n + (parseInt(g, 10) || 1), 0)
         initDiceAudio()
         playDropsForRoll(count)
         clear3DDice()
@@ -272,7 +273,8 @@ export default function DiceRoller() {
         try {
           await box.updateConfig({ scale: DEFAULT_SCALE })
           const results = await box.roll(notation, await rollTheme(box, designRef.current))
-          return results.map((r) => r.value)
+          // несколько групп: значения по порядку групп
+          return [...results].sort((a, b) => (a.groupId ?? 0) - (b.groupId ?? 0)).map((r) => r.value)
         } finally {
           // кости задерживаются на сцене, чтобы игрок увидел грани
           diceClearTimer.current = setTimeout(() => {

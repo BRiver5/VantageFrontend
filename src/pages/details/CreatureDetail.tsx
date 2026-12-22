@@ -1,5 +1,5 @@
 /**
- * Страница существа (/bestiary/:id): сцена и панель из src/creature/, особенности и действия,
+ * Страница существа (/bestiary/:id): сцена и панель из src/creature/, разделы статблока с бросками,
  * мир кампании книги, обсуждение.
  * В том же облике — свой монстр из Мастерской.
  */
@@ -26,8 +26,9 @@ import { Divider } from '../../ornaments'
 import { SourceBadge } from '../catalog/shared'
 import { DieChipIcon } from '../../dice/diceAssets'
 import { CreatureBoard } from '../../creature/CreatureBoard'
+import { StatblockSections } from '../../creature/StatblockSections'
 import { CreatureStage, WorldBackdrop } from '../../creature/CreatureStage'
-import { Chip, DetailSection, Rich, Traits, DetailTopline, ListBackLink, type DetailFrame } from './shared'
+import { Chip, DetailSection, Rich, DetailTopline, ListBackLink, type DetailFrame } from './shared'
 import { ElementEditionToggle } from '../../editions/EditionControls'
 import { useBookRef, useOne } from './hooks'
 
@@ -94,24 +95,7 @@ export function CreatureDetailPage({ record, frame }: { record?: Creature; frame
           <Rich text={c.description ?? c.creature_description} />
         </DetailSection>
       )}
-      {c.features?.length ? (
-        <DetailSection title="Особенности"><Traits list={c.features} /></DetailSection>
-      ) : null}
-      {(c.actions?.length || c.actions_description) ? (
-        <DetailSection title="Действия">
-          <Rich text={c.actions_description} />
-          <Traits list={c.actions} />
-        </DetailSection>
-      ) : null}
-      {(c.legendary_actions?.length || c.legendary_description) ? (
-        <DetailSection title="Легендарные действия">
-          <Rich text={c.legendary_description} />
-          <Traits list={c.legendary_actions} />
-        </DetailSection>
-      ) : null}
-      {c.mythical_actions?.length ? (
-        <DetailSection title="Мифические действия"><Traits list={c.mythical_actions} /></DetailSection>
-      ) : null}
+      <StatblockSections c={c} />
       {frame?.after}
       {frame ? frame.reviews : <ReviewsPanel entity="creatures" id={c.id} />}
     </section>

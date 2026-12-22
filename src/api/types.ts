@@ -227,8 +227,71 @@ export interface SpellMechanics {
   notes?: string | null
 }
 
-/** Черта/действие существа: обычно { name, description }, но ключи бывают любыми */
+/** Черта/действие существа: обычно { name, description }, но ключи бывают любыми.
+ *  kind у записей 2014: bullet — пункт списка без имени, text — абзац без имени, heading — подзаголовок */
 export type CreatureTrait = Record<string, string | null | undefined>
+
+/** Разобранный статблок (schemas/creatures.py): машинно-читаемая копия текстовых записей */
+export interface CreatureDamage {
+  average?: number | null
+  /** «2d6+6» */
+  dice?: string | null
+  damage_type?: string | null
+  damage_type_label?: string | null
+  /** доп. урон при условии или альтернатива через «или» */
+  conditional?: boolean | null
+}
+
+export interface CreatureAttack {
+  name: string
+  section?: string
+  kind?: 'melee' | 'ranged' | 'melee_or_ranged'
+  attack_bonus?: number | null
+  reach_ft?: number | null
+  range_ft?: number | null
+  long_range_ft?: number | null
+  damage?: CreatureDamage[] | null
+  hit_text?: string | null
+  save_ability?: string | null
+  save_dc?: number | null
+}
+
+export interface CreatureSaveEffect {
+  name: string
+  section?: string
+  ability?: string | null
+  dc?: number | null
+  damage?: CreatureDamage[] | null
+  half_on_success?: boolean | null
+}
+
+export interface CreatureSpellRef {
+  name: string
+  name_en?: string | null
+  link?: string | null
+  note?: string | null
+  cast_level?: number | null
+}
+
+export interface CreatureSpellGroup {
+  /** «1 уровень (4 ячейки)», «Неограниченно», «2/день каждое» */
+  caption: string
+  at_will?: boolean
+  per_day?: number | null
+  level?: number | null
+  slots?: number | null
+  spells: CreatureSpellRef[]
+}
+
+export interface CreatureSpellcasting {
+  name: string
+  section?: string
+  ability?: string | null
+  save_dc?: number | null
+  attack_bonus?: number | null
+  caster_level?: number | null
+  groups: CreatureSpellGroup[]
+}
 
 export interface Creature extends EditionFields {
   id: string
@@ -271,9 +334,23 @@ export interface Creature extends EditionFields {
   features: CreatureTrait[] | null
   actions: CreatureTrait[] | null
   actions_description: string | null
+  bonus_actions?: CreatureTrait[] | null
+  reactions?: CreatureTrait[] | null
   legendary_actions: CreatureTrait[] | null
   legendary_description: string | null
   mythical_actions: CreatureTrait[] | null
+  mythical_description?: string | null
+  /** «Логово», «Действия логова», «Местные эффекты» (2014) */
+  lair_description?: string | null
+  lair_actions?: CreatureTrait[] | null
+  lair_actions_description?: string | null
+  regional_effects?: CreatureTrait[] | null
+  regional_effects_description?: string | null
+  /** врезки страницы: «Фамильяры», «Опционально: …» */
+  sidebars?: CreatureTrait[] | null
+  attacks?: CreatureAttack[] | null
+  save_effects?: CreatureSaveEffect[] | null
+  spellcasting?: CreatureSpellcasting[] | null
   is_unique: boolean
   is_npc: boolean
   book_source_id: string | null

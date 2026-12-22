@@ -482,3 +482,34 @@ a.chip--link:hover { color: var(--gold-4); --hex-edge: rgb(var(--gold-3-rgb) / 0
 .trait { line-height: 1.58; font-size: 1.08rem; color: var(--text-dim); }
 .trait b { color: var(--gold-3); font-family: var(--font-display); letter-spacing: 0.04em; }
 
+/* запись статблока: имя строкой, рядом броски и Сл, под ним текст (src/creature/StatblockSections.tsx) */
+.trait--entry { display: flex; flex-direction: column; gap: 4px; }
+.trait-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.trait-text p, .trait--bullet p, .trait--plain p { margin: 0; }
+.trait-text p + p, .trait--bullet p + p, .trait--plain p + p { margin-top: 4px; }
+.trait-roll { margin-top: 0; padding: 3px 14px; font-size: 0.88rem; line-height: 1.3; }
+.trait-roll b { font-family: inherit; letter-spacing: 0; color: var(--gold-3); }
+.trait-roll .die-chip-icon { width: 15px; height: 15px; }
+.trait-dc { font-size: 0.84rem; letter-spacing: 0.04em; color: var(--text-dim); }
+.trait--bullet { position: relative; padding-left: 18px; }
+.trait--bullet::before { content: ''; position: absolute; left: 2px; top: 0.78em; width: 8px; height: 1px; background: var(--gold-2); }
+.trait-heading { margin: 18px 0 2px; font-family: var(--font-display); font-size: 0.9rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold-2); }
+.trait-list > .trait-heading:first-child { margin-top: 0; }
+
+/* заклинания существа: компактная таблица (общие .tbl из refresh.css), круги — строками-подписями */
+.trait-spell-table { margin-top: 10px; }
+.trait-spell-table .tbl { font-size: 0.9rem; }
+.trait-spell-table .tbl th { padding-top: 7px; padding-bottom: 7px; }
+.trait-spell-table .tbl td > a, .trait-spell-table .tbl td > span { display: block; padding: 5px 12px; }
+.trait-spell-table .tbl .tbl-name { font-size: 1.02rem; }
+.trait-spell-table .tbl td { white-space: normal; }
+.trait-spell-table .tbl td.tbl-name { min-width: 170px; }
+.trait-spell-table .trait-spell-group-row td { padding: 9px 12px 4px; font-family: var(--font-display); font-size: 0.84rem; font-weight: 600; letter-spacing: 0.08em; color: var(--gold-2); background: rgb(var(--gold-2-rgb) / 0.04); }
+.trait-spell-table .tbl tbody tr.trait-spell-group-row:hover { background: rgb(var(--gold-2-rgb) / 0.04); }
+.trait-spell-note { font-family: var(--font-body, inherit); font-size: 0.82rem; font-weight: 400; color: var(--text-dim); }
+.trait-spell-eye { width: 1%; text-align: center; }
+.trait-spell-eye button { display: inline-grid; place-items: center; width: 30px; height: 28px; margin: 0 6px; color: var(--text-dim); transition: color 0.15s ease; }
+.trait-spell-eye button:hover, .trait-spell-eye button:focus-visible { color: var(--gold-3); }
+.trait-spell-eye svg { width: 17px; height: 17px; }
+.beast-toast-part i { font-style: normal; color: var(--text-dim); }
+
