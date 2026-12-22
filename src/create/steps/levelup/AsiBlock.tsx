@@ -33,26 +33,14 @@ export function AsiBlock({ choice, asiSpent, scoresBefore, allFeats, prereqConte
       <div className="cw-asi-modes">
         <Button
           variant="secondary"
-          className={choice.featName
-          ===
-          null
-          ?
-          'is-on'
-          :
-          undefined}
+          className={choice.featName === null ? 'is-on' : undefined}
           onClick={() => patchLevel({ featName: null, featId: null })}
         >
           +2 к характеристикам
         </Button>
         <Button
           variant="secondary"
-          className={choice.featName
-          !==
-          null
-          ?
-          'is-on'
-          :
-          undefined}
+          className={choice.featName !== null ? 'is-on' : undefined}
           onClick={() => patchLevel({ featName: '', featId: null, asi: {} })}
         >
           Взять черту

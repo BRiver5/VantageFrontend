@@ -85,11 +85,7 @@ export function RulesSection({ c, set, view }: Props) {
                   )}
                   <IconButton
                     
-                    className={off
-                    ?
-                    undefined
-                    :
-                    'is-on'}
+                    className={off ? undefined : 'is-on'}
                     label={off ? 'Показывать в листе' : 'Скрыть из листа'}
                     onClick={() => toggle(r.key)}
                   >

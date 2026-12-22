@@ -214,11 +214,7 @@ export function AppearanceSection({ draft, update }: StepProps) {
         <div className="cw-look-extra">
           <Button
             variant="quiet"
-            className={extraOpen
-            ?
-            'is-on'
-            :
-            undefined}
+            className={extraOpen ? 'is-on' : undefined}
             onClick={() => setExtraOpen((v) => !v)}
             aria-expanded={extraOpen}
           >

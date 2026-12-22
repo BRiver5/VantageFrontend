@@ -65,11 +65,7 @@ function PersonalityField({
             </Button>
             <Button
               variant="quiet"
-              className={open
-              ?
-              'is-on'
-              :
-              undefined}
+              className={open ? 'is-on' : undefined}
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
             >
@@ -252,11 +248,7 @@ export default function IdentityStep({ draft, update }: StepProps) {
                     </Button>
                     <Button
                       variant="quiet"
-                      className={namesOpen
-                      ?
-                      'is-on'
-                      :
-                      undefined}
+                      className={namesOpen ? 'is-on' : undefined}
                       onClick={() => setNamesOpen((v) => !v)}
                       aria-expanded={namesOpen}
                     >

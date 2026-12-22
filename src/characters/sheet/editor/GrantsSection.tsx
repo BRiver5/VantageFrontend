@@ -85,11 +85,7 @@ export function GrantsSection({ sheet, actions }: Props) {
                     </span>
                     <IconButton
                       
-                      className={off
-                      ?
-                      undefined
-                      :
-                      'is-on'}
+                      className={off ? undefined : 'is-on'}
                       label={off ? `Включить «${a.name}»` : `Отключить «${a.name}»`}
                       onClick={() => actions.toggle(a.grant_id, off)}
                       title={off ? 'Включить' : 'Отключить'}

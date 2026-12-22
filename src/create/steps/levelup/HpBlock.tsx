@@ -42,13 +42,7 @@ export function HpBlock({ choice, maxFirst, hitDie, conMod, hpGain, hpValue, rol
           </Button>
           <Button
             variant="secondary"
-            className={choice.hpMode
-            ===
-            'average'
-            ?
-            'is-on'
-            :
-            undefined}
+            className={choice.hpMode === 'average' ? 'is-on' : undefined}
             onClick={() => patchLevel({ hpMode: 'average', hpRoll: averageHitDie(hitDie) })}
           >
             Среднее ({averageHitDie(hitDie)})

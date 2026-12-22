@@ -316,11 +316,7 @@ export function InventoryManager({
               {current.magic_item?.attunement_required && (
                 <Button
                   variant="quiet"
-                  className={current.is_attuned
-                  ?
-                  'is-on'
-                  :
-                  undefined}
+                  className={current.is_attuned ? 'is-on' : undefined}
                   onClick={() =>
                     patch(current.instance_id, {
                       is_attuned: !current.is_attuned,
