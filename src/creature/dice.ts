@@ -32,7 +32,23 @@ export function useCreatureDice() {
     },
     [roll3d, rolling],
   )
-  return { roll, rolling }
+  /** несколько групп одним броском (урон «2к10 + 8 колющего плюс 3к6 ядом»): значения по группам */
+  const rollGroups = useCallback(
+    async (groups: { n: number; sides: number }[]): Promise<number[][] | null> => {
+      if (rolling) return null
+      const quiet = () => groups.map((g) => Array.from({ length: g.n }, () => d(g.sides)))
+      if (groups.reduce((s, g) => s + g.n, 0) > MAX_3D_DICE) return quiet()
+      try {
+        const flat = await roll3d(groups.map((g) => `${g.n}d${g.sides}`))
+        let at = 0
+        return groups.map((g) => flat.slice(at, (at += g.n)))
+      } catch {
+        return quiet()
+      }
+    },
+    [roll3d, rolling],
+  )
+  return { roll, rollGroups, rolling }
 }
 
 export const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)

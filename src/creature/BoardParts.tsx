@@ -11,13 +11,38 @@ import { signed } from './dice'
 import { SENSE_COLORS, splitDamage } from './boardData'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
-export type BoardRoll = { id: number; label: string; bonus: number; die: number }
+/** Часть урона: «2к10» [7, 3] +8 колющего */
+export type DamagePart = { formula: string; values: number[]; bonus: number; type?: string | null }
+
+/** Бросок к20 (die + bonus) или урона (parts, total) */
+export type BoardRoll =
+  | { id: number; label: string; bonus: number; die: number }
+  | { id: number; label: string; parts: DamagePart[]; total: number }
 
 export function RollToast({ roll, onDone }: { roll: BoardRoll | null; onDone: () => void }) {
   useDelayedEffect(3200, [roll, onDone], () => {
     if (roll) onDone()
   })
   if (!roll) return null
+  if ('parts' in roll) {
+    return (
+      <div key={roll.id} className="beast-toast" role="status">
+        <Dices aria-hidden="true" />
+        <span className="beast-toast-label">{roll.label}</span>
+        <span className="beast-toast-math">
+          {roll.parts.map((p, i) => (
+            <span key={i} className="beast-toast-part">
+              {i > 0 && ' + '}
+              {p.formula} <b>{p.values.join(' ')}</b>
+              {p.bonus ? ` ${signed(p.bonus)}` : ''}
+              {p.type && <i> {p.type}</i>}
+            </span>
+          ))}
+        </span>
+        <strong>{roll.total}</strong>
+      </div>
+    )
+  }
   const crit = roll.die === 20 ? ' is-crit' : roll.die === 1 ? ' is-fumble' : ''
   return (
     <div key={roll.id} className={`beast-toast${crit}`} role="status">

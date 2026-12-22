@@ -141,6 +141,18 @@ export function QuestStatblock({ id }: { id: string }) {
           <Traits list={clean(c.actions)} />
         </div>
       ) : null}
+      {c.bonus_actions?.length ? (
+        <div className="qb-sb-block">
+          <h5>Бонусные действия</h5>
+          <Traits list={clean(c.bonus_actions)} />
+        </div>
+      ) : null}
+      {c.reactions?.length ? (
+        <div className="qb-sb-block">
+          <h5>Реакции</h5>
+          <Traits list={clean(c.reactions)} />
+        </div>
+      ) : null}
       {c.legendary_actions?.length || c.legendary_description ? (
         <div className="qb-sb-block">
           <h5>Легендарные действия</h5>

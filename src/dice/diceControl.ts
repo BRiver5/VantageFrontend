@@ -9,7 +9,8 @@
 import { useSyncExternalStore } from 'react'
 import type { DiceDesign } from './design/types'
 
-type Roller = (notation: string) => Promise<number[]>
+/** «4d6» или несколько групп разом: ["2d10", "3d6"] — значения идут подряд, группа за группой */
+type Roller = (notation: string | string[]) => Promise<number[]>
 
 let roller: Roller | null = null
 let rolling = false
@@ -35,8 +36,8 @@ export function registerDiceRoller(fn: Roller): () => void {
   }
 }
 
-/** Бросает нотацию вида «4d6» общими костями и возвращает выпавшие значения */
-export async function rollDice(notation: string): Promise<number[]> {
+/** Бросает нотацию вида «4d6» (или список групп) общими костями и возвращает выпавшие значения */
+export async function rollDice(notation: string | string[]): Promise<number[]> {
   if (!roller) throw new Error('Кости недоступны')
   if (rolling) throw new Error('Кости уже катятся')
   setRolling(true)
@@ -170,7 +171,7 @@ export function useRoomRollVisibilities(): RoomRollVisibility[] {
 export interface DiceApi {
   /** Бросок в процессе — кнопки должны блокироваться */
   rolling: boolean
-  roll: (notation: string) => Promise<number[]>
+  roll: (notation: string | string[]) => Promise<number[]>
 }
 
 export function useDice(): DiceApi {
