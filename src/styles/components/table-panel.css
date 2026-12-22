@@ -288,11 +288,6 @@ body:has(.tp-panel.is-feed) .tp-toasts { display: none; }
 .kb-dock .dir-search { height: 36px; padding: 0 10px; border: none; border-radius: var(--radius-ms); background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.18); }
 .kb-dock .dir-search:focus-within { box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.55); }
 .kb-dock .dir-tree { min-height: 0; }
-.kb-act, .kb-pagehead .po-btn { flex: none; display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; border: none; border-radius: var(--radius-ms); background: none; cursor: pointer; color: var(--ink-soft); transition: background 0.15s ease, color 0.15s ease; }
-.kb-act svg, .kb-pagehead .po-btn svg { width: 18px; height: 18px; }
-.kb-act:hover, .kb-pagehead .po-btn:hover { background: rgb(var(--ink-shade-rgb) / 0.1); color: var(--ink); }
-.kb-act:focus-visible, .kb-pagehead .po-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.kb-pagehead .po-btn > :not(svg) { display: none; }
 .kb-nav .dir-row { min-height: 30px; border-radius: var(--radius-sm); background-color: transparent; background-image: repeating-linear-gradient(90deg, transparent 0 6.5px, rgb(var(--gold-2-rgb) / 0.2) 6.5px 7.5px, transparent 7.5px 14px); background-position: 6px 0; background-size: calc(var(--dir-depth, 0) * 14px) 100%; background-repeat: no-repeat; }
 .kb-nav .dir-row:hover { background-color: rgb(var(--parchment-rgb) / 0.05); }
 .kb-nav .dir-row.is-on { background-color: rgb(var(--gold-2-rgb) / 0.16); }
