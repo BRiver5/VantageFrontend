@@ -48,8 +48,9 @@ export interface ModalProps extends BoxAttrs {
   flush?: boolean
   /** форма: Enter отправляет, onSubmit — на самом окне */
   as?: 'div' | 'form'
-  /** поверх читалки и выдвижных карточек (--z-over-page), а не на уровне окон */
-  over?: boolean
+  /** слой: modal — окна (--z-modal); sheet — окна листа и создания героя, ниже меню и под летящими кубами
+   *  в комнате (--z-sheet); over — поверх читалки и выдвижных карточек (--z-over-page) */
+  level?: 'sheet' | 'modal' | 'over'
   /** шкурка окна; по умолчанию — шкурка экрана, из которого окно открыли */
   skin?: string
   className?: string
@@ -77,7 +78,7 @@ export function Modal({
   closeLabel,
   flush,
   as = 'div',
-  over,
+  level = 'modal',
   skin,
   className,
   bodyClassName,
@@ -110,7 +111,7 @@ export function Modal({
   const titled = title != null && !head
   return createPortal(
     <div
-      className={cx('ui-modal-layer', size === 'drawer' && 'ui-modal-layer--drawer', over && 'ui-modal-layer--over')}
+      className={cx('ui-modal-layer', size === 'drawer' && 'ui-modal-layer--drawer', level !== 'modal' && `ui-modal-layer--${level}`)}
       data-skin={skin ?? from}
       onPointerDown={(e) => {
         if (!sticky && !busy && e.target === e.currentTarget) onClose()
