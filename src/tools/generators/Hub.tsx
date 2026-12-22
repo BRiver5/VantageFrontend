@@ -53,7 +53,7 @@ export function Hub({ fav, catalog, query, onQuery }: { fav: Fav; catalog: Nameg
       <div className={`gen-body${busy ? ' is-busy' : ''}`}>
         <div className="gen-scope">
           <span>{busy && !found ? 'Ищем…' : `Найдено: ${list.length}`}</span>
-          <Button variant="quiet" onClick={() => onQuery('')}>
+          <Button variant="flat" onClick={() => onQuery('')}>
             Сбросить поиск
           </Button>
         </div>
@@ -193,7 +193,7 @@ export function CategoryView({
             {c.label} <small>{c.count}</small>
           </Link>
         ))}
-        <Button variant="quiet" className="gen-roll-all" onClick={rollAll} title="Новые примеры во всех карточках (Пробел)">
+        <Button variant="flat" className="gen-roll-all" onClick={rollAll} title="Новые примеры во всех карточках (Пробел)">
           <Dices aria-hidden="true" /> Бросить все
         </Button>
       </header>

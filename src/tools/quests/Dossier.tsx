@@ -75,14 +75,14 @@ export function Dossier({ quest, back, backLabel = 'Доска', saved = false }
         </Link>
         <span className="qb-bar-gap" />
         {!saved && (
-          <Button variant="quiet" onClick={() => void save()} disabled={saving} title={user ? 'Сохранить задание в Мастерскую' : 'Войдите, чтобы сохранить'}>
+          <Button variant="flat" onClick={() => void save()} disabled={saving} title={user ? 'Сохранить задание в Мастерскую' : 'Войдите, чтобы сохранить'}>
             {saving ? <Loader2 className="it-spin" aria-hidden="true" /> : <BookmarkPlus aria-hidden="true" />} Сохранить
           </Button>
         )}
-        <Button variant="quiet" onClick={() => copy(window.location.href, 'Ссылка на задание скопирована')}>
+        <Button variant="flat" onClick={() => copy(window.location.href, 'Ссылка на задание скопирована')}>
           {copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />} Ссылка
         </Button>
-        <Button variant="quiet" onClick={() => window.print()}>
+        <Button variant="flat" onClick={() => window.print()}>
           <Printer aria-hidden="true" /> Печать
         </Button>
       </nav>

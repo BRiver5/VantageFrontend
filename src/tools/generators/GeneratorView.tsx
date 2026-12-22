@@ -105,15 +105,15 @@ export function GeneratorView({ def, fav, catalog }: { def: GeneratorMeta; fav: 
           )}
 
           <div className="gen-actions">
-            <Button variant="frame" onClick={() => roll.run()} disabled={roll.busy || allPinned} title={allPinned ? 'Все закреплены' : undefined}>
+            <Button variant="flat" onClick={() => roll.run()} disabled={roll.busy || allPinned} title={allPinned ? 'Все закреплены' : undefined}>
               {roll.busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Ещё
               {roll.pinned.length > 0 && <small className="gen-pinned-count">закреплено {roll.pinned.length}</small>}
             </Button>
-            <Button variant="quiet" disabled={!items.length} onClick={() => copy(items.map((n) => n.text).join('\n'), 'Все скопированы')}>
+            <Button variant="flat" disabled={!items.length} onClick={() => copy(items.map((n) => n.text).join('\n'), 'Все скопированы')}>
               {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />} Копировать все
             </Button>
             <Button
-              variant="quiet"
+              variant="flat"
               disabled={!items.length}
               onClick={() => copy(shareLink(def.id, roll), 'Ссылка на этот список скопирована')}
               title="Ссылка откроет этот же список"
@@ -287,11 +287,11 @@ export function SavedView() {
             ))}
           </ul>
           <div className="gen-actions">
-            <Button variant="quiet" onClick={() => copy(list.map((n) => n.text).join('\n'), 'Весь список скопирован')}>
+            <Button variant="flat" onClick={() => copy(list.map((n) => n.text).join('\n'), 'Весь список скопирован')}>
               {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />} Копировать все
             </Button>
             <Button
-              variant="quiet"
+              variant="flat"
               onClick={() => {
                 if (!sure) return setSure(true)
                 clearSaved()
