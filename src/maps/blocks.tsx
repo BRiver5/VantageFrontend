@@ -9,6 +9,8 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { request } from '../api'
 import type { SceneAction, SceneBlockDef, SceneBlockField } from './types'
 import { useAsync } from '../hooks/useAsync'
+import { Button, Checkbox, IconButton, TextArea, TextField } from '../ui/kit'
+import { Pick } from '../scene-editor/fields'
 
 let defs: Promise<SceneBlockDef[]> | null = null
 export function useSceneBlocks(): SceneBlockDef[] {
@@ -27,7 +29,15 @@ export function useSceneBlocks(): SceneBlockDef[] {
   return list
 }
 
-const CATEGORY: Record<string, string> = { checks: 'Проверки', control: 'Логика', combat: 'Бой', map: 'Карта', media: 'Звук и эффекты', output: 'Текст', data: 'Данные' }
+const CATEGORY: Record<string, string> = {
+  checks: 'Проверки',
+  control: 'Логика',
+  combat: 'Бой',
+  map: 'Карта',
+  media: 'Звук и эффекты',
+  output: 'Текст',
+  data: 'Данные',
+}
 const OPTION: Record<string, string> = {
   subject: 'кто вызвал',
   all_in_zone: 'все в зоне',
@@ -100,7 +110,17 @@ export function sentenceOf(def: SceneBlockDef | undefined, a: SceneAction): stri
   })
 }
 
-export function BlockList({ value, onChange, refs, depth = 0 }: { value: SceneAction[]; onChange: (next: SceneAction[]) => void; refs?: BlockRefs; depth?: number }) {
+export function BlockList({
+  value,
+  onChange,
+  refs,
+  depth = 0,
+}: {
+  value: SceneAction[]
+  onChange: (next: SceneAction[]) => void
+  refs?: BlockRefs
+  depth?: number
+}) {
   const all = useSceneBlocks()
   const [adding, setAdding] = useState(false)
   const byOp = new Map(all.map((d) => [d.op, d]))
@@ -126,7 +146,17 @@ export function BlockList({ value, onChange, refs, depth = 0 }: { value: SceneAc
   return (
     <div className={`bk-list${depth ? ' is-nested' : ''}`}>
       {value.map((a, i) => (
-        <BlockCard key={i} def={byOp.get(a.op)} value={a} onChange={(x) => set(i, x)} onRemove={() => onChange(value.filter((_, j) => j !== i))} onUp={() => move(i, -1)} onDown={() => move(i, 1)} refs={refs} depth={depth} />
+        <BlockCard
+          key={i}
+          def={byOp.get(a.op)}
+          value={a}
+          onChange={(x) => set(i, x)}
+          onRemove={() => onChange(value.filter((_, j) => j !== i))}
+          onUp={() => move(i, -1)}
+          onDown={() => move(i, 1)}
+          refs={refs}
+          depth={depth}
+        />
       ))}
       {adding ? (
         <div className="bk-palette" role="menu">
@@ -137,27 +167,45 @@ export function BlockList({ value, onChange, refs, depth = 0 }: { value: SceneAc
                 {all
                   .filter((d) => d.category === c)
                   .map((d) => (
-                    <button key={d.op} type="button" role="menuitem" onClick={() => add(d)} title={d.doc || d.sentence}>
+                    <Button key={d.op} variant="quiet" role="menuitem" onClick={() => add(d)} title={d.doc || d.sentence}>
                       {d.label}
-                    </button>
+                    </Button>
                   ))}
               </span>
             </div>
           ))}
-          <button type="button" className="bk-cancel" onClick={() => setAdding(false)}>
+          <Button variant="link" className="bk-cancel" onClick={() => setAdding(false)}>
             отмена
-          </button>
+          </Button>
         </div>
       ) : (
-        <button type="button" className="bk-add" onClick={() => setAdding(true)} disabled={all.length === 0}>
+        <Button variant="quiet" className="bk-add" onClick={() => setAdding(true)} disabled={all.length === 0}>
           <Plus aria-hidden="true" /> {value.length ? 'ещё действие' : 'добавить действие'}
-        </button>
+        </Button>
       )}
     </div>
   )
 }
 
-function BlockCard({ def, value, onChange, onRemove, onUp, onDown, refs, depth }: { def?: SceneBlockDef; value: SceneAction; onChange: (a: SceneAction) => void; onRemove: () => void; onUp: () => void; onDown: () => void; refs?: BlockRefs; depth: number }) {
+function BlockCard({
+  def,
+  value,
+  onChange,
+  onRemove,
+  onUp,
+  onDown,
+  refs,
+  depth,
+}: {
+  def?: SceneBlockDef
+  value: SceneAction
+  onChange: (a: SceneAction) => void
+  onRemove: () => void
+  onUp: () => void
+  onDown: () => void
+  refs?: BlockRefs
+  depth: number
+}) {
   // новый блок раскрыт, пока не заполнены обязательные поля
   const [open, setOpen] = useState(() => !!def?.fields.some((f) => f.required && f.kind !== 'blocks' && (value[f.name] == null || value[f.name] === '')))
   const fields = def?.fields ?? []
@@ -166,20 +214,20 @@ function BlockCard({ def, value, onChange, onRemove, onUp, onDown, refs, depth }
   return (
     <div className={`bk-card is-${def?.category ?? 'other'}`}>
       <header>
-        <button type="button" className="bk-title" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <button type="button" className="bk-card-head" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
           <b>{def?.label ?? value.op}</b>
           {!open && <i>{sentenceOf(def, value)}</i>}
         </button>
         <span className="bk-tools">
-          <button type="button" onClick={onUp} aria-label="Выше">
+          <IconButton label="Выше" title={undefined} onClick={onUp}>
             <ArrowUp aria-hidden="true" />
-          </button>
-          <button type="button" onClick={onDown} aria-label="Ниже">
+          </IconButton>
+          <IconButton label="Ниже" title={undefined} onClick={onDown}>
             <ArrowDown aria-hidden="true" />
-          </button>
-          <button type="button" onClick={onRemove} aria-label="Удалить действие" className="is-danger">
+          </IconButton>
+          <IconButton label="Удалить действие" title={undefined} danger onClick={onRemove}>
             <Trash2 aria-hidden="true" />
-          </button>
+          </IconButton>
         </span>
       </header>
       {open && (
@@ -201,64 +249,57 @@ function BlockCard({ def, value, onChange, onRemove, onUp, onDown, refs, depth }
 
 function Field({ f, value, onChange, refs }: { f: SceneBlockField; value: unknown; onChange: (v: unknown) => void; refs?: BlockRefs }) {
   const ref = refs?.[f.name as keyof BlockRefs]
-  const label = (
-    <span title={f.help}>
-      {f.label}
-      {f.required ? '' : ' (необяз.)'}
-    </span>
-  )
+  const text = `${f.label}${f.required ? '' : ' (необяз.)'}`
+  const label = <span title={f.help}>{text}</span>
   if (ref && ref.length) {
     return (
-      <label>
-        {label}
-        <select value={String(value ?? '')} onChange={(e) => onChange(e.target.value || undefined)}>
-          <option value="">—</option>
-          {ref.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Pick
+        label={text}
+        title={f.help}
+        value={String(value ?? '')}
+        options={[{ value: '', label: '—' }, ...ref.map((r) => ({ value: r.id, label: r.label }))]}
+        onChange={(v) => onChange(v || undefined)}
+      />
     )
   }
   if (f.kind === 'enum') {
     return (
-      <label>
-        {label}
-        <select value={String(value ?? '')} onChange={(e) => onChange(e.target.value || undefined)}>
-          {!f.required && <option value="">—</option>}
-          {(f.options ?? []).map((o) => (
-            <option key={o} value={o}>
-              {optLabel(o)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Pick
+        label={text}
+        title={f.help}
+        value={String(value ?? '')}
+        options={[...(f.required ? [] : [{ value: '', label: '—' }]), ...(f.options ?? []).map((o) => ({ value: o, label: optLabel(o) }))]}
+        onChange={(v) => onChange(v || undefined)}
+      />
     )
   }
   if (f.kind === 'bool') {
     return (
-      <label className="bk-check">
-        <input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} /> {f.label}
-      </label>
+      <Checkbox className="bk-check" checked={!!value} onChange={onChange}>
+        {f.label}
+      </Checkbox>
     )
   }
   if (f.kind === 'text') {
     return (
       <label className="bk-wide">
         {label}
-        <textarea rows={2} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />
+        <TextArea rows={2} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />
       </label>
     )
   }
   if (f.kind === 'json' || f.kind === 'modifiers') return <JsonField label={label} value={value} onChange={onChange} />
   // str и expr: выражение — моноширинным
   return (
-    <label>
-      {label}
-      <input className={f.kind === 'expr' ? 'is-expr' : ''} value={value == null ? '' : String(value)} placeholder={f.kind === 'expr' ? '15, 2d6, round >= 3' : ''} onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)} />
-    </label>
+    <TextField
+      look="plain"
+      size="sm"
+      className={f.kind === 'expr' ? 'se-frow is-expr' : 'se-frow'}
+      label={label}
+      value={value == null ? '' : String(value)}
+      placeholder={f.kind === 'expr' ? '15, 2d6, round >= 3' : ''}
+      onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.value)}
+    />
   )
 }
 
@@ -266,26 +307,27 @@ function JsonField({ label, value, onChange }: { label: React.ReactNode; value: 
   const [text, setText] = useState(value == null ? '' : JSON.stringify(value))
   const [bad, setBad] = useState(false)
   return (
-    <label className="bk-wide">
-      {label}
-      <input
-        className={`is-expr${bad ? ' is-bad' : ''}`}
-        value={text}
-        placeholder='{"x": 350, "y": 210}'
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => {
-          if (!text.trim()) {
-            setBad(false)
-            return onChange(undefined)
-          }
-          try {
-            onChange(JSON.parse(text))
-            setBad(false)
-          } catch {
-            setBad(true)
-          }
-        }}
-      />
-    </label>
+    <TextField
+      look="plain"
+      size="sm"
+      className={`bk-wide is-expr${bad ? ' is-bad' : ''}`}
+      label={label}
+      aria-invalid={bad || undefined}
+      value={text}
+      placeholder='{"x": 350, "y": 210}'
+      onChange={(e) => setText(e.target.value)}
+      onBlur={() => {
+        if (!text.trim()) {
+          setBad(false)
+          return onChange(undefined)
+        }
+        try {
+          onChange(JSON.parse(text))
+          setBad(false)
+        } catch {
+          setBad(true)
+        }
+      }}
+    />
   )
 }

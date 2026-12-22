@@ -2,29 +2,19 @@
 
 /* конструктор: библиотека снизу, кисть, вкладки, списки */
 
-.me-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin: 10px 0 8px; padding: 3px; border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.04); }
+.me-tabs { margin: 10px 0 8px; }
 .me-tabs.is-top { margin-top: 0; }
-.me-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 5px 6px; border: 0; border-radius: var(--radius-ms); background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; opacity: 0.7; }
-.me-tabs button.is-on { background: rgb(var(--gold-bright-rgb) / 0.16); color: var(--gold-bright); opacity: 1; }
-.me-tabs i { min-width: 16px; padding: 0 4px; border-radius: var(--radius-pill); background: rgb(var(--gold-bright-rgb) / 0.25); font-style: normal; font-size: 10.5px; }
 .me-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
-.me-chips button, .me-ghost { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 0; border-radius: var(--radius-pill); background: rgb(var(--gold-bright-rgb) / 0.1); color: var(--gold-bright); font: inherit; font-size: 12px; cursor: pointer; }
-.me-chips button:hover, .me-ghost:hover { background: rgb(var(--gold-bright-rgb) / 0.2); }
-.me-ghost svg { width: 13px; height: 13px; }
-.me-ghost:disabled { opacity: 0.4; cursor: default; }
 .me-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
-.me-row .me-del { margin-top: 0; }
 .me-say { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0 4px; font-size: 12.5px; opacity: 0.85; }
-.me-props .me-say input { width: 46px; padding: 3px 5px; text-align: center; }
 .me-list { margin: 0 0 8px; padding: 0; list-style: none; }
 .me-list > li { margin-bottom: 4px; border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.03); }
 .me-list > li.is-open { background: rgba(255, 255, 255, 0.05); }
-.me-list-head { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 7px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.me-list-head b { font-weight: 600; font-size: 13px; }
-.me-list-head i { font-size: 11.5px; font-style: normal; opacity: 0.6; }
+.me-list-row { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 7px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.me-list-row b { font-weight: 600; font-size: 13px; }
+.me-list-row i { font-size: 11.5px; font-style: normal; opacity: 0.6; }
 .me-trig { padding: 0 10px 10px; }
 .me-spawn { padding: 6px 8px 8px; margin-bottom: 6px; border-radius: var(--radius-md); background: rgba(255, 255, 255, 0.03); }
-.me-props input.is-expr { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 
 /* библиотека ассетов */
 
@@ -39,33 +29,20 @@
 .bk-card.is-media { --bk: #ffb066; }
 .bk-card.is-output, .bk-card.is-data { --bk: var(--gold-bright); }
 .bk-card header { display: flex; align-items: center; }
-.bk-title { flex: 1; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 6px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.bk-title b { font-size: 12.5px; font-weight: 600; }
-.bk-title i { overflow: hidden; max-width: 100%; font-size: 11.5px; font-style: normal; opacity: 0.65; text-overflow: ellipsis; white-space: nowrap; }
+.bk-card-head { flex: 1; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 6px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bk-card-head b { font-size: 12.5px; font-weight: 600; }
+.bk-card-head i { overflow: hidden; max-width: 100%; font-size: 11.5px; font-style: normal; opacity: 0.65; text-overflow: ellipsis; white-space: nowrap; }
 .bk-tools { display: flex; padding-right: 4px; opacity: 0.45; transition: opacity 0.15s; }
 .bk-card:hover > header .bk-tools { opacity: 1; }
-.bk-tools button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; cursor: pointer; }
-.bk-tools button:hover { background: rgba(255, 255, 255, 0.08); }
-.bk-tools button.is-danger { color: var(--alert-soft); }
-.bk-tools svg { width: 13px; height: 13px; }
 .bk-fields { padding: 0 10px 8px; }
-.me-props .bk-fields label { margin: 4px 0; font-size: 12px; }
-.me-props .bk-fields input:not([type='checkbox']), .me-props .bk-fields select { width: 120px; }
-.me-props .bk-fields input.is-expr { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
-.bk-fields label.bk-wide { flex-direction: column; align-items: stretch; gap: 3px; }
-.me-props .bk-fields label.bk-wide input, .bk-fields textarea { width: 100%; box-sizing: border-box; padding: 5px 8px; border: 0; border-radius: 7px; background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; resize: vertical; }
-.me-props .bk-fields input.is-bad { box-shadow: inset 0 0 0 1px #ff8a80; }
-.bk-fields label.bk-check { justify-content: flex-start; }
+.me-props .bk-fields .se-frow, .me-props .bk-fields .se-pick { margin: 4px 0; font-size: 12px; }
 .bk-branch { padding: 0 8px 8px 10px; }
 .bk-branch > span { display: block; margin: 2px 0 4px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.55; }
-.bk-add { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; padding: 4px 10px; border: 1px dashed rgb(var(--gold-bright-rgb) / 0.35); border-radius: var(--radius-pill); background: none; color: var(--gold-bright); font: inherit; font-size: 12px; cursor: pointer; }
-.bk-add svg { width: 13px; height: 13px; }
+.bk-add { align-self: flex-start; }
 .bk-palette { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: var(--radius-md); background: #17120c; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.2); }
 .bk-palette > div > b { display: block; margin-bottom: 3px; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.55; }
 .bk-palette > div > span { display: flex; flex-wrap: wrap; gap: 3px; }
-.bk-palette button { padding: 3px 9px; border: 0; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
-.bk-palette button:hover { background: rgb(var(--gold-bright-rgb) / 0.2); }
-.bk-palette .bk-cancel { align-self: flex-end; background: none; opacity: 0.6; }
+.bk-palette .bk-cancel { align-self: flex-end; }
 
 /* мои существа на карте */
 .mu-panel { position: absolute; left: 10px; top: 10px; z-index: 5; display: flex; flex-direction: column; gap: 6px; max-width: min(300px, 46%); }
