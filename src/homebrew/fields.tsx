@@ -7,6 +7,7 @@ import { Crop, ImagePlus, Loader2, Maximize2, Move, Plus, Trash2, X } from 'luci
 import { splitFrame, stripFrame, uploadMedia, withFrame, type ArtFrame, type HomebrewTrait } from '../api'
 import { Img } from '../media'
 import { ImageGallery } from '../ui/ImageGallery'
+import { Button, Checkbox, IconButton, Select as KitSelect, TextArea, TextField } from '../ui/kit'
 
 export type Setter<T> = (patch: Partial<T>) => void
 
@@ -21,61 +22,65 @@ export function Box({ title, children, wide }: { title?: string; children: React
 
 export function Text({ label, value, onChange, placeholder, wide, max = 200 }: { label: string; value: string | null | undefined; onChange: (v: string) => void; placeholder?: string; wide?: boolean; max?: number }) {
   return (
-    <label className={`it-field${wide ? ' is-wide' : ''}`}>
-      <span>{label}</span>
-      <input value={value ?? ''} maxLength={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-    </label>
+    <TextField
+      look="plain"
+      className={wide ? 'is-wide' : undefined}
+      label={label}
+      value={value ?? ''}
+      maxLength={max}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+    />
   )
 }
 
 export function Num({ label, value, onChange, min, max, step, placeholder }: { label: string; value: number | null | undefined; onChange: (v: number | null) => void; min?: number; max?: number; step?: number; placeholder?: string }) {
   return (
-    <label className="it-field">
-      <span>{label}</span>
-      <input
-        type="number"
-        inputMode="decimal"
-        value={value ?? ''}
-        min={min}
-        max={max}
-        step={step}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
-      />
-    </label>
+    <TextField
+      look="plain"
+      label={label}
+      type="number"
+      inputMode="decimal"
+      value={value ?? ''}
+      min={min}
+      max={max}
+      step={step}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
+    />
   )
 }
 
 export function Area({ label, value, onChange, rows = 5, placeholder }: { label: string; value: string | null | undefined; onChange: (v: string) => void; rows?: number; placeholder?: string }) {
   return (
-    <label className="it-field is-wide">
+    <label className="ui-field is-wide">
       <span>{label}</span>
-      <textarea className="hb-area" rows={rows} value={value ?? ''} maxLength={20000} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <TextArea rows={rows} value={value ?? ''} maxLength={20000} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </label>
   )
 }
 
 export function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="hb-check">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span>{label}</span>
-    </label>
+    <Checkbox checked={checked} onChange={onChange}>
+      {label}
+    </Checkbox>
   )
 }
 
+/** Выпадающий список с подписью над ним, как у поля */
 export function Select<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: readonly { value: T; label: string }[]; onChange: (v: T) => void }) {
   return (
-    <label className="it-field">
+    <div className="ui-field">
       <span>{label}</span>
-      <select className="hb-select" value={String(value)} onChange={(e) => onChange(options.find((o) => String(o.value) === e.target.value)!.value)}>
-        {options.map((o) => (
-          <option key={String(o.value)} value={String(o.value)}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
+      <KitSelect
+        label={label}
+        value={String(value)}
+        options={options.map((o) => ({ value: String(o.value), label: o.label }))}
+        placeholder={options.find((o) => String(o.value) === '')?.label}
+        onChange={(v) => onChange(options.find((o) => String(o.value) === v)!.value)}
+      />
+    </div>
   )
 }
 
@@ -83,17 +88,17 @@ export function Select<T extends string | number>({ label, value, options, onCha
 export function ListText({ label, value, onChange, placeholder }: { label: string; value: string[] | null | undefined; onChange: (v: string[]) => void; placeholder?: string }) {
   const [text, setText] = useState((value ?? []).join(', '))
   return (
-    <label className="it-field is-wide">
-      <span>{label}</span>
-      <input
-        value={text}
-        placeholder={placeholder}
-        onChange={(e) => {
-          setText(e.target.value)
-          onChange(e.target.value.split(',').map((s) => s.trim()).filter(Boolean))
-        }}
-      />
-    </label>
+    <TextField
+      look="plain"
+      className="is-wide"
+      label={label}
+      value={text}
+      placeholder={placeholder}
+      onChange={(e) => {
+        setText(e.target.value)
+        onChange(e.target.value.split(',').map((s) => s.trim()).filter(Boolean))
+      }}
+    />
   )
 }
 
@@ -265,26 +270,24 @@ export function ImagePicker({
       {value && src && (
         <span className="hb-image-tools">
           {!isMap && (
-            <button
-              type="button"
-              className={`o-medal${whole ? ' is-on' : ''}`}
+            <IconButton
+              on={whole}
               onClick={() => {
                 commit({ ...cur, whole: !whole })
                 setMovable(false)
               }}
+              label={whole ? 'Обрезать по рамке' : 'Показать целиком'}
               title={whole ? 'Обрезать по рамке' : 'Показать целиком, без обрезки'}
-              aria-label={whole ? 'Обрезать по рамке' : 'Показать целиком'}
-              aria-pressed={whole}
             >
               {whole ? <Crop aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
-            </button>
+            </IconButton>
           )}
-          <button type="button" className="o-medal" onClick={() => setOpen(true)} title="Другая картинка" aria-label="Другая картинка">
+          <IconButton onClick={() => setOpen(true)} label="Другая картинка">
             <ImagePlus aria-hidden="true" />
-          </button>
-          <button type="button" className="o-medal is-danger" onClick={() => onChange(null)} title="Убрать картинку" aria-label="Убрать картинку">
+          </IconButton>
+          <IconButton danger onClick={() => onChange(null)} label="Убрать картинку">
             <X aria-hidden="true" />
-          </button>
+          </IconButton>
         </span>
       )}
       {error && <small className="hb-image-err">{error}</small>}
@@ -311,24 +314,33 @@ export function Traits({
   const patch = (i: number, p: Partial<HomebrewTrait>) => onChange(list.map((t, k) => (k === i ? { ...t, ...p } : t)))
   if (optional && !list.length)
     return (
-      <button type="button" className="hb-add-section" onClick={() => onChange([{ name: '', description: '' }])}>
-        <Plus aria-hidden="true" /> {title}
-      </button>
+      <Button variant="quiet" className="hb-add-section" icon={<Plus aria-hidden="true" />} onClick={() => onChange([{ name: '', description: '' }])}>
+        {title}
+      </Button>
     )
   return (
     <Box title={title} wide>
       {list.map((t, i) => (
         <div key={i} className="hb-trait">
-          <input className="hb-trait-name" value={t.name} maxLength={200} placeholder="Название" aria-label="Название" onChange={(e) => patch(i, { name: e.target.value })} />
-          <textarea className="hb-area" rows={2} value={t.description} maxLength={20000} placeholder={hint} aria-label="Описание" onChange={(e) => patch(i, { description: e.target.value })} />
-          <button type="button" className="it-icon-btn it-remove" onClick={() => onChange(list.filter((_, k) => k !== i))} title="Убрать" aria-label="Убрать">
+          <TextField
+            look="plain"
+            size="sm"
+            className="hb-trait-name"
+            value={t.name}
+            maxLength={200}
+            placeholder="Название"
+            aria-label="Название"
+            onChange={(e) => patch(i, { name: e.target.value })}
+          />
+          <TextArea className="hb-area" rows={2} value={t.description} maxLength={20000} placeholder={hint} aria-label="Описание" onChange={(e) => patch(i, { description: e.target.value })} />
+          <IconButton danger onClick={() => onChange(list.filter((_, k) => k !== i))} label="Убрать">
             <Trash2 aria-hidden="true" />
-          </button>
+          </IconButton>
         </div>
       ))}
-      <button type="button" className="it-btn hb-add" onClick={() => onChange([...list, { name: '', description: '' }])}>
-        <Plus aria-hidden="true" /> Добавить
-      </button>
+      <Button size="sm" className="hb-add" icon={<Plus aria-hidden="true" />} onClick={() => onChange([...list, { name: '', description: '' }])}>
+        Добавить
+      </Button>
     </Box>
   )
 }

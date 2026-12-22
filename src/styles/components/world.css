@@ -355,8 +355,7 @@ a.wd-map-cta:hover { border-color: var(--gold-3); background: radial-gradient(ci
 .ww-top-end { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .ww-top-end .cs-btn { display: inline-flex; align-items: center; gap: 6px; }
 
-.ww-icon-btn,
-.hb-save-dot {
+.ww-icon-btn {
   position: relative;
   display: inline-grid;
   place-items: center;
@@ -370,8 +369,8 @@ a.wd-map-cta:hover { border-color: var(--gold-3); background: radial-gradient(ci
   cursor: pointer;
   transition: color var(--dur-fast), background var(--dur-fast);
 }
-.ww-icon-btn svg,
-.hb-save-dot svg { width: 20px; height: 20px; }
+.hb-save-dot { position: relative; }
+.ww-icon-btn svg { width: 20px; height: 20px; }
 .ww-icon-btn:hover:not(:disabled) { color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.1); }
 .ww-icon-btn:disabled { opacity: 0.4; cursor: default; }
 
@@ -390,7 +389,7 @@ a.wd-map-cta:hover { border-color: var(--gold-3); background: radial-gradient(ci
 }
 .hb-save-dot.is-saving::after { animation: hb-save-pulse 1s ease-in-out infinite alternate; }
 .hb-save-dot.is-saved::after { background: var(--success); box-shadow: 0 0 0 2px var(--bg-0), 0 0 8px var(--success); }
-.hb-save-dot.is-error { cursor: pointer; color: var(--danger-soft); }
+.hb-save-dot.is-error { cursor: pointer; }
 .hb-save-dot.is-error::after { background: var(--danger-soft); }
 @keyframes hb-save-pulse { to { opacity: 0.35; } }
 

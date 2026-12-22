@@ -412,11 +412,9 @@
   backdrop-filter: blur(10px);
 }
 .hb-edit-top-end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-left: auto; }
-.hb-edit-top .cs-btn { display: inline-flex; align-items: center; gap: 6px; }
 .hb-save { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.82rem; }
 .hb-save svg { width: 14px; height: 14px; }
 .hb-save.is-saved { color: var(--success); }
-.hb-save.is-error { padding: 4px 10px; border: 1px solid rgb(var(--danger-rgb) / 0.5); border-radius: var(--radius-pill); background: none; color: var(--danger-soft); font: inherit; font-size: 0.82rem; cursor: pointer; }
 .hb-preview-toggle { display: none; }
 
 .hb-edit-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: var(--space-5); align-items: start; }
@@ -544,7 +542,6 @@
   opacity: 0;
   transition: opacity var(--dur-fast);
 }
-.hb-image-tools .o-medal { --m: 30px; }
 .hb-image:is(.is-square, .is-cover) .hb-image-tools { top: auto; right: 50%; bottom: -14px; transform: translateX(50%); }
 .hb-image:hover .hb-image-tools,
 .hb-image:focus-within .hb-image-tools { opacity: 1; }
@@ -554,24 +551,7 @@
 }
 
 /* необязательные разделы — кнопкой «+ Название» */
-.hb-add-section {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 14px;
-  border: 1px dashed rgb(var(--silver-2-rgb) / 0.3);
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--text-dim);
-  font: inherit;
-  font-size: 0.88rem;
-  cursor: pointer;
-  transition: color var(--dur-fast), border-color var(--dur-fast), background var(--dur-fast);
-}
-.hb-add-section svg { width: 15px; height: 15px; }
-.hb-add-section:hover { color: var(--gold-4); border-color: rgb(var(--gold-2-rgb) / 0.55); background: rgb(var(--gold-2-rgb) / 0.06); }
-.hb-add-section:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hb-add-section { align-self: flex-start; justify-self: start; }
 
 /* ---------- редактор: орнамент вместо коробок ---------- */
 
@@ -614,69 +594,8 @@
 
 /* характеристики — шестигранные медальоны */
 .hb-edit-main .hb-abilities { gap: 10px; }
-.hb-edit-main .hb-ability {
-  position: relative;
-  isolation: isolate;
-  justify-content: center;
-  gap: 0;
-  aspect-ratio: 1 / 1.1547;
-  max-width: 128px;
-  margin-inline: auto;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  clip-path: var(--hex-point);
-  background: linear-gradient(160deg, rgb(var(--gold-2-rgb) / 0.8), rgb(var(--gold-0-rgb)) 48%, rgb(var(--gold-2-rgb) / 0.7));
-  transition: background 0.2s ease;
-}
-.hb-edit-main .hb-ability::before {
-  content: '';
-  position: absolute;
-  inset: 1.5px;
-  z-index: -1;
-  clip-path: var(--hex-point);
-  background: radial-gradient(circle at 50% 38%, rgb(var(--bg-3-rgb)), rgb(var(--bg-0-rgb)) 78%);
-}
-.hb-edit-main .hb-ability:focus-within { background: var(--gold-grad); }
-.hb-edit-main .hb-ability > span { color: var(--gold-2); font-size: 0.68rem; letter-spacing: 0.18em; }
-.hb-edit-main .hb-ability > small { color: var(--text-dim); font-size: 0.82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.hb-page .hb-edit-main .hb-ability input {
-  max-width: 70%;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--parchment);
-  font-family: var(--font-body);
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1.15;
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
-.hb-page .hb-edit-main .hb-ability input::-webkit-inner-spin-button,
-.hb-page .hb-edit-main .hb-ability input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
 /* «+ раздел» — строка с ромбом, без пунктирной коробки */
-.hb-edit .hb-add-section {
-  justify-content: flex-start;
-  gap: 10px;
-  width: 100%;
-  padding: 6px 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--text-muted);
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-.hb-edit .hb-add-section::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgb(var(--silver-2-rgb) / 0.25), transparent); }
-.hb-edit .hb-add-section svg { width: 18px; height: 18px; padding: 2px; border: 1px solid currentColor; transform: rotate(45deg); }
-.hb-edit .hb-add-section svg path { transform: rotate(-45deg); transform-origin: center; }
-.hb-edit .hb-add-section:hover { color: var(--gold-4); background: none; }
 
 /* превью: лист с золотой кромкой и ромбом */
 .hb-edit-preview {
@@ -729,11 +648,9 @@
   cursor: pointer;
 }
 .hb-parts li.is-on .hb-parts-pick { color: var(--gold-4); }
-.hb-parts-del { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text-muted); opacity: 0; cursor: pointer; }
+.hb-parts-del { opacity: 0; }
 .hb-parts li:hover .hb-parts-del,
 .hb-parts-del:focus-visible { opacity: 1; }
-.hb-parts-del:hover { color: var(--danger-soft); }
-.hb-parts-del svg { width: 13px; height: 13px; }
 
 .hb-work-page { min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .hb-work-page.is-empty { padding: var(--space-5); border: 1px dashed var(--border); border-radius: var(--radius-lg); }
@@ -818,7 +735,7 @@
 .hb-book-title { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: 2rem; color: var(--parchment); }
 .hb-md { font-size: 1rem; line-height: 1.65; }
 .hb-book-pager { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-5); padding-top: var(--space-3); border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.85rem; }
-.hb-book-pager .it-btn { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-book-pager .ui-btn { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .hb-world-back { margin-bottom: var(--space-3); border: 0; background: none; font: inherit; cursor: pointer; }
 .hb-world-page { max-width: 860px; }

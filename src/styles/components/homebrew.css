@@ -33,20 +33,7 @@
 .hb-page .it-search input,
 .fav-page .it-search input { width: 100%; padding: 9px 34px; font-size: 0.95rem; }
 
-.hb-page select.hb-select {
-  appearance: none;
-  padding-right: 28px;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
-    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
-  background-position: calc(100% - 14px) 52%, calc(100% - 9px) 52%;
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-  cursor: pointer;
-}
-.hb-select option { background: var(--bg-2); color: var(--text); }
 
-.hb-area { display: block; width: 100%; min-height: 64px; resize: vertical; line-height: 1.45; }
 
 /* ---------- библиотека ---------- */
 
@@ -233,7 +220,10 @@
   border-radius: var(--radius-lg);
   background: var(--panel);
 }
-.hb-box.is-wide { grid-column: 1 / -1; }
+.hb-box.is-wide,
+.hb-grid > .is-wide { grid-column: 1 / -1; }
+/* выпадающий список формы — во всю ячейку, как поле */
+.hb-form .ui-dd--field { width: 100%; }
 .hb-box > legend {
   padding: 0 8px;
   margin-left: -4px;
@@ -254,23 +244,11 @@
   align-items: start;
   min-width: 0;
 }
-.hb-page .it-field span { font-size: 0.76rem; }
 
-.hb-hint {
-  align-self: flex-start;
-  margin-top: 2px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--gold-3);
-  font: inherit;
-  font-size: 0.76rem;
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.hb-hint:hover { color: var(--gold-4); }
-.hb-hint:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: var(--radius-2xs); }
+
+/* формула хитов и подсказка «подставить» под ней */
+.hb-hp { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.hb-hp > .ui-field { align-self: stretch; }
 
 /* характеристики: шесть ячеек */
 .hb-abilities {
@@ -283,45 +261,12 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 8px 4px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: rgb(var(--bg-2-rgb) / 0.7);
   text-align: center;
 }
 .hb-ability > span { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; color: var(--gold-3); }
 .hb-ability > small { color: var(--text-muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-.hb-page .hb-ability input {
-  width: 100%;
-  max-width: 64px;
-  padding: 4px 2px;
-  text-align: center;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--gold-4);
-  font-variant-numeric: tabular-nums;
-}
 
-.hb-checks { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.hb-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 12px 5px 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: rgb(var(--bg-2-rgb) / 0.8);
-  color: var(--text);
-  font-size: 0.88rem;
-  cursor: pointer;
-  user-select: none;
-  transition: border-color var(--dur-fast), background var(--dur-fast), color var(--dur-fast);
-}
-.hb-check:hover { border-color: rgb(var(--gold-2-rgb) / 0.5); }
-.hb-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--gold-2); cursor: pointer; }
-.hb-check:has(input:checked) { border-color: rgb(var(--gold-2-rgb) / 0.6); background: rgb(var(--gold-2-rgb) / 0.18); color: var(--gold-4); }
-.hb-check:has(input:focus-visible) { box-shadow: var(--focus-ring); }
-
+.hb-checks { display: flex; flex-wrap: wrap; gap: var(--space-2) 18px; }
 /* приёмы статблока */
 .hb-trait {
   display: grid;
@@ -331,7 +276,6 @@
   padding-bottom: var(--space-2);
   border-bottom: 1px dashed rgb(var(--silver-2-rgb) / 0.14);
 }
-.hb-page .hb-trait-name { width: 100%; font-weight: 600; }
 .hb-trait .hb-area { min-height: 40px; }
 .hb-add { align-self: flex-start; }
 
@@ -356,8 +300,6 @@
 .hb-image-btn:disabled { cursor: progress; }
 .hb-image-btn img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .hb-image-btn svg { width: 30px; height: 30px; stroke-width: 1.4; }
-.it-icon-btn.hb-image-clear { position: absolute; top: 4px; right: 4px; background: rgb(var(--bg-0-rgb) / 0.8); }
-.hb-image-clear:hover { color: var(--danger-soft); border-color: rgb(var(--danger-rgb) / 0.5); }
 .hb-image-err { color: var(--danger-soft); font-size: 0.75rem; text-align: center; line-height: 1.25; }
 
 .hb-actions {
@@ -722,7 +664,7 @@ button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
   .hb-abilities { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hb-trait { grid-template-columns: minmax(0, 1fr) auto; }
   .hb-trait .hb-area { grid-column: 1 / -1; grid-row: 2; }
-  .hb-trait .it-remove { grid-column: 2; grid-row: 1; }
+  .hb-trait > .ui-icon-btn { grid-column: 2; grid-row: 1; }
   .hb-tools { flex-direction: column; align-items: stretch; }
   .hb-tabs { align-self: center; }
   .hb-search { flex-basis: auto; min-width: 0; }
@@ -749,7 +691,7 @@ button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
 .hb-label { display: block; margin-top: var(--space-1); font-size: 0.76rem; color: var(--text-muted); }
 .hb-trait.has-level { grid-template-columns: 64px minmax(140px, 220px) minmax(0, 1fr) auto; }
 .hb-trait.hb-spell-row { grid-template-columns: 64px minmax(0, 1fr) auto; }
-.hb-page .hb-trait-level { width: 100%; text-align: center; font-weight: 700; color: var(--gold-4); font-variant-numeric: tabular-nums; }
+.hb-trait-level input { text-align: center; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) {
   .hb-trait.has-level { grid-template-columns: 56px minmax(0, 1fr) auto; }
   .hb-trait.has-level:not(.hb-spell-row) .hb-area { grid-column: 1 / -1; grid-row: 2; }

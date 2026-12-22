@@ -61,6 +61,7 @@ import { Sigil } from '../ui/Ornate'
 import { TIME } from '../lib/time'
 import { useAsync } from '../hooks/useAsync'
 import { GenInput } from '../tools/generators/genField'
+import { Button, IconButton, NumberStepper, TextField, buttonClass } from '../ui/kit'
 
 type AnyData = HomebrewDataByKind[HomebrewKind]
 type Status = 'idle' | 'needs-name' | 'needs-class' | 'pending' | 'saving' | 'saved' | 'error'
@@ -271,20 +272,20 @@ export default function HomebrewEditPage() {
   return (
     <section className={`hb-page hb-edit is-${kind ?? 'loading'}${big ? ' is-big' : ''}${inWizard ? ' is-wizard' : ''}`}>
       {!isWorld && <div className="hb-edit-top">
-        <Link to={saved ? `/homebrew/${saved.id}` : '/homebrew'} className="back-link">
+        <Link to={saved ? `/homebrew/${saved.id}` : '/homebrew'} className={buttonClass({ variant: 'link' })}>
           <ArrowLeft aria-hidden="true" /> {saved ? 'к записи' : 'в Мастерскую'}
         </Link>
         <SaveStatus status={status} savedAt={savedAt} onRetry={() => data && void save(data)} />
         <span className="hb-edit-top-end">
           {saved && <AccessSwitch h={saved} onChange={(h) => setSaved(h)} compact />}
           {!big && (
-            <button type="button" className={`it-btn hb-preview-toggle${preview ? ' is-on' : ''}`} onClick={() => setPreview((v) => !v)} aria-pressed={preview}>
-              <Eye aria-hidden="true" /> Превью
-            </button>
+            <Button size="sm" className="hb-preview-toggle" icon={<Eye aria-hidden="true" />} on={preview} onClick={() => setPreview((v) => !v)}>
+              Превью
+            </Button>
           )}
-          <button type="button" className="cs-btn" onClick={() => void done()} disabled={status === 'saving'}>
-            <Check aria-hidden="true" /> Готово
-          </button>
+          <Button variant="primary" icon={<Check aria-hidden="true" />} onClick={() => void done()} disabled={status === 'saving'}>
+            Готово
+          </Button>
         </span>
       </div>}
 
@@ -305,16 +306,16 @@ export default function HomebrewEditPage() {
           }}
           onOpenMap={() => void openWorldMap()}
           back={
-            <Link to={saved ? `/homebrew/${saved.id}` : '/homebrew'} className="back-link">
+            <Link to={saved ? `/homebrew/${saved.id}` : '/homebrew'} className={buttonClass({ variant: 'link' })}>
               <ArrowLeft aria-hidden="true" /> {saved ? 'к записи' : 'в Мастерскую'}
             </Link>
           }
           end={
             <>
               <SaveDot status={status} savedAt={savedAt} onRetry={() => data && void save(data)} />
-              <button type="button" className="cs-btn" onClick={() => void done()} disabled={status === 'saving'}>
-                <Check aria-hidden="true" /> Готово
-              </button>
+              <Button variant="primary" icon={<Check aria-hidden="true" />} onClick={() => void done()} disabled={status === 'saving'}>
+                Готово
+              </Button>
             </>
           }
           access={saved ? <AccessSwitch h={saved} onChange={(h) => setSaved(h)} /> : null}
@@ -323,7 +324,7 @@ export default function HomebrewEditPage() {
       {data && kind === 'setting' && !wizard && (
         <header className="ww-top">
           <div className="ww-top-start">
-            <Link to={saved ? `/homebrew/${saved.id}` : '/homebrew'} className="back-link">
+            <Link to={saved ? `/homebrew/${saved.id}` : '/homebrew'} className={buttonClass({ variant: 'link' })}>
               <ArrowLeft aria-hidden="true" /> {saved ? 'к миру' : 'в Мастерскую'}
             </Link>
           </div>
@@ -331,9 +332,9 @@ export default function HomebrewEditPage() {
           <div className="ww-top-end">
             <SaveDot status={status} savedAt={savedAt} onRetry={() => void save(data)} />
             {saved && <AccessSwitch h={saved} onChange={(h) => setSaved(h)} compact />}
-            <button type="button" className="cs-btn" onClick={() => void done()} disabled={status === 'saving'}>
-              <Check aria-hidden="true" /> Готово
-            </button>
+            <Button variant="primary" icon={<Check aria-hidden="true" />} onClick={() => void done()} disabled={status === 'saving'}>
+              Готово
+            </Button>
           </div>
         </header>
       )}
@@ -427,9 +428,9 @@ function SaveDot({ status, savedAt, onRetry }: { status: Status; savedAt: Date |
           ? 'Сохраняем…'
           : 'Ещё не сохранено'
   return (
-    <button type="button" className={`hb-save-dot ${tone}`} onClick={status === 'error' ? onRetry : undefined} title={title} aria-label={title} role="status">
+    <IconButton className={`hb-save-dot ${tone}`} onClick={status === 'error' ? onRetry : undefined} label={title} role="status">
       <Save aria-hidden="true" />
-    </button>
+    </IconButton>
   )
 }
 
@@ -443,9 +444,9 @@ function SaveStatus({ status, savedAt, onRetry }: { status: Status; savedAt: Dat
     )
   if (status === 'error')
     return (
-      <button type="button" className="hb-save is-error" onClick={onRetry} title="Попробовать ещё раз">
-        <CloudOff aria-hidden="true" /> Не сохранилось — повторить
-      </button>
+      <Button variant="quiet" danger icon={<CloudOff aria-hidden="true" />} onClick={onRetry} title="Попробовать ещё раз">
+        Не сохранилось — повторить
+      </Button>
     )
   return (
     <span className="hb-save is-saved" role="status">
@@ -498,15 +499,14 @@ function CreatureForm({ d, set }: { d: HomebrewCreatureData; set: Setter<Homebre
           <Num label="КД" value={d.ac} min={0} max={40} onChange={(v) => set({ ac: v ?? 10 })} />
           <Text label="Доспех" value={d.ac_source} onChange={(ac_source) => set({ ac_source })} placeholder="природный доспех" />
           <Num label="Хиты" value={d.hp} min={1} max={5000} onChange={(v) => set({ hp: Math.max(1, v ?? 1) })} />
-          <label className="it-field">
-            <span>Формула хитов</span>
-            <input value={d.hp_formula ?? ''} maxLength={60} placeholder={`${suggest} + …`} onChange={(e) => set({ hp_formula: e.target.value })} />
+          <div className="hb-hp">
+            <TextField look="plain" label="Формула хитов" value={d.hp_formula ?? ''} maxLength={60} placeholder={`${suggest} + …`} onChange={(e) => set({ hp_formula: e.target.value })} />
             {avg != null && avg !== d.hp && (
-              <button type="button" className="hb-hint" onClick={() => set({ hp: avg })}>
+              <Button variant="quiet" onClick={() => set({ hp: avg })}>
                 в среднем {avg} — подставить
-              </button>
+              </Button>
             )}
-          </label>
+          </div>
           <Num label="Скорость, фт." value={d.speed} min={0} max={1000} step={5} onChange={(speed) => set({ speed })} />
           <Num label="Полёт" value={d.flight_speed} min={0} max={1000} step={5} onChange={(flight_speed) => set({ flight_speed })} />
           <Num label="Плавание" value={d.swim_speed} min={0} max={1000} step={5} onChange={(swim_speed) => set({ swim_speed })} />
@@ -517,11 +517,11 @@ function CreatureForm({ d, set }: { d: HomebrewCreatureData; set: Setter<Homebre
       <Box title="Характеристики" wide>
         <div className="hb-abilities">
           {ABILITIES.map(([key, label]) => (
-            <label key={key} className="hb-ability">
+            <div key={key} className="hb-ability">
               <span>{label}</span>
-              <input type="number" min={1} max={30} value={d[key]} onChange={(e) => set({ [key]: Math.min(30, Math.max(1, Number(e.target.value) || 1)) } as Partial<HomebrewCreatureData>)} />
+              <NumberStepper look="slot" label={label} min={1} max={30} value={d[key]} onChange={(v) => set({ [key]: v } as Partial<HomebrewCreatureData>)} />
               <small>{signed(abilityMod(d[key]))}</small>
-            </label>
+            </div>
           ))}
         </div>
       </Box>

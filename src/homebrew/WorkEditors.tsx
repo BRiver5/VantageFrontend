@@ -7,10 +7,11 @@ import { useEffect, useMemo, useState, type DragEvent } from 'react'
 import { BookOpen, GripVertical, Plus, Trash2 } from 'lucide-react'
 import { listHomebrew, type HomebrewBookData, type HomebrewChapter } from '../api'
 import { Editor } from '../rooms/kb/Editor'
-import { Area, ImagePicker, Text, type Setter } from './fields'
+import { Area, ImagePicker, Select, Text, type Setter } from './fields'
 import { newPartId } from './model'
 import { GenInput } from '../tools/generators/genField'
 import { slotOf } from '../tools/generators/genNames'
+import { Button, IconButton } from '../ui/kit'
 
 interface Part {
   id: string
@@ -96,15 +97,15 @@ function PartList<T extends Part>({
             <button type="button" className="hb-parts-pick" onClick={() => onPick(p.id)} aria-current={current === p.id ? 'true' : undefined}>
               {p.title || `Без названия ${i + 1}`}
             </button>
-            <button type="button" className="hb-parts-del" onClick={() => remove(p)} title="Удалить" aria-label="Удалить">
+            <IconButton danger className="hb-parts-del" onClick={() => remove(p)} label="Удалить">
               <Trash2 aria-hidden="true" />
-            </button>
+            </IconButton>
           </li>
         ))}
       </ol>
-      <button type="button" className="hb-add-section" onClick={add}>
-        <Plus aria-hidden="true" /> {addLabel}
-      </button>
+      <Button variant="quiet" className="hb-add-section" icon={<Plus aria-hidden="true" />} onClick={add}>
+        {addLabel}
+      </Button>
     </nav>
   )
 }
@@ -132,24 +133,15 @@ export function BookEditor({ d, set }: { d: HomebrewBookData; set: Setter<Homebr
         <Area label="О чём книга — для обложки и ленты" value={d.description} onChange={(description) => set({ description })} rows={3} />
         <div className="hb-grid">
           <Text label="Уровни героев" value={d.level_range} onChange={(level_range) => set({ level_range })} placeholder="1–4" />
-          <label className="it-field">
-            <span>Мир</span>
-            <select
-              className="hb-select"
-              value={d.setting_id ?? ''}
-              onChange={(e) => {
-                const w = worlds.find((x) => x.id === e.target.value)
-                set({ setting_id: w?.id ?? null, setting_name: w?.name ?? null })
-              }}
-            >
-              <option value="">— без своего мира —</option>
-              {worlds.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="Мир"
+            value={d.setting_id ?? ''}
+            options={[{ value: '', label: '— без своего мира —' }, ...worlds.map((w) => ({ value: w.id, label: w.name }))]}
+            onChange={(id) => {
+              const w = worlds.find((x) => x.id === id)
+              set({ setting_id: w?.id ?? null, setting_name: w?.name ?? null })
+            }}
+          />
         </div>
       </div>
 
