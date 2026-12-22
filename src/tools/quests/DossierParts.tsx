@@ -245,7 +245,7 @@ export function FightCard({ f, place, edition }: { f: QuestFight; place: string;
           Опыт {f.xp}
           {edition === '2014' && f.adjusted !== f.xp ? ` · с множителем ${f.adjusted}` : ''} · бюджет {f.target}
         </span>
-        <Button variant="quiet" onClick={() => void toTracker()}>
+        <Button variant="flat" onClick={() => void toTracker()}>
           <Swords aria-hidden="true" /> В трекер
         </Button>
       </footer>

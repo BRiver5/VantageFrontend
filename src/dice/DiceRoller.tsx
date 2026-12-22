@@ -543,7 +543,9 @@ export default function DiceRoller() {
           {hiddenModes.length > 0 && (
             <Button
               size="sm"
-              className={`dq-vis${visNow !== 'public' ? ' is-on' : ''}`}
+              tone={visNow !== 'public' ? 'arcane' : undefined}
+              on={visNow !== 'public'}
+              className="dq-vis"
               onClick={nextVis}
               onPointerEnter={(e) => e.stopPropagation()}
               aria-label={`Кто увидит бросок: ${VIS_LABEL[visNow]}. Нажмите, чтобы сменить`}
