@@ -2,7 +2,7 @@
  * База знаний: открытая страница — чтение и правка, сохранение с проверкой ревизии, обратные ссылки.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Eye, EyeOff, ImageOff, ImagePlus, MoreHorizontal, MoveHorizontal, Pin, PinOff, Trash2, Users } from 'lucide-react'
+import { Eye, EyeOff, ImageOff, ImagePlus, KeyRound, MoreHorizontal, MoveHorizontal, Pin, PinOff, Trash2, Users } from 'lucide-react'
 import { uploadMedia } from '../../api'
 import { Img } from '../../media'
 import type { ScreenNote } from '../../types/rooms'
@@ -15,9 +15,10 @@ import { NoteConflict, norm, useKnowledge } from './context'
 import { PageIcon } from './PageIcon'
 import { LiveEditor } from './live/LiveEditor'
 import { PageMapChips } from '../../maps/notes/PageMapChips'
-import { PermissionsButton } from '../perms/PermissionsDialog'
+import { PermissionsDialog } from '../perms/PermissionsDialog'
 import { PopOutButton } from '../../popout/PopOutWindow'
 import { emitRoomCommand } from '../commands'
+import { Button, IconButton, Menu, MenuItem, Select, TextField } from '../../ui/kit'
 
 /* ---------- страница ---------- */
 
@@ -40,7 +41,13 @@ export function PageView({
   const [draft, setDraft] = useState(note.body)
   const [title, setTitle] = useState(note.title)
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error' | 'conflict'>('idle')
-  const [more, setMore] = useState(false)
+  const [perms, setPerms] = useState(false)
+  // «на карту» и «показать на карте»: ответ, если карты на столе нет
+  const [mapMsg, setMapMsg] = useState<string | null>(null)
+  const sayMap = (t: string) => {
+    setMapMsg(t)
+    setTimeout(() => setMapMsg((m) => (m === t ? null : m)), 3200)
+  }
   /** что не записалось из-за чужой правки: можно оставить своё */
   const lost = useRef<Partial<ScreenNote> | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -170,122 +177,96 @@ export function PageView({
           <small className={`kb-save is-${state}`}>
             {state === 'saving' ? 'записываем…' : state === 'error' ? 'не записалось' : state === 'conflict' ? 'конфликт правок' : ''}
           </small>
-          <button
-            type="button"
-            className={`kb-act${note.shared ? ' is-share' : ''}`}
-            onClick={() => void kb.update(note.id, { shared: !note.shared })}
-            aria-pressed={note.shared}
+          {mapMsg && (
+            <small className="kb-save is-error" role="status">
+              {mapMsg}
+            </small>
+          )}
+          <IconButton
+            on={!!note.shared}
+            label={note.shared ? 'Скрыть от игроков' : 'Показать игрокам'}
             title={note.shared ? 'Видят игроки. Скрыть' : 'Показать игрокам'}
-            aria-label={note.shared ? 'Скрыть от игроков' : 'Показать игрокам'}
+            onClick={() => void kb.update(note.id, { shared: !note.shared })}
           >
             {note.shared ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
-          </button>
+          </IconButton>
           <PopOutButton
             kind="article"
             id={note.id}
             title={note.title || 'Страница'}
+            className="ui-icon-btn"
             compact
             onReturn={() => emitRoomCommand({ type: 'kb.open', id: note.id })}
           />
-          <span className="kb-more-wrap">
-            <button
-              type="button"
-              className={`kb-act${more ? ' is-on' : ''}`}
-              onClick={() => setMore((v) => !v)}
-              aria-expanded={more}
-              title="Ещё"
-              aria-label="Ещё"
-            >
-              <MoreHorizontal aria-hidden="true" />
-            </button>
-            {more && (
-              <div
-                className="kb-more"
-                onClick={(e) => {
-                  const t = e.target as HTMLElement
-                  // права доступа открывают окно из самого меню: его не закрываем
-                  if (t.closest('button') && !t.closest('.kb-more-keep')) setMore(false)
-                }}
-              >
-                <label>
-                  <span>тип</span>
-                  <select value={view.page_type ?? 'page'} onChange={(e) => patchTyped(typePatch(view, e.target.value as PageType))}>
-                    {PAGE_TYPES.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span>папка</span>
-                  <input
-                    list="kb-folders"
-                    defaultValue={path}
-                    placeholder="корень"
-                    onBlur={(e) => {
-                      const v =
-                        e.target.value
-                          .split('/')
-                          .map((x) => x.trim())
-                          .filter(Boolean)
-                          .join('/') || null
-                      if (v !== (note.folder ?? null)) void kb.update(note.id, { folder: v })
-                    }}
-                  />
-                  <datalist id="kb-folders">
-                    {folders.map((f) => (
-                      <option key={f} value={f} />
-                    ))}
-                  </datalist>
-                </label>
-                <hr />
-                <button type="button" onClick={() => cover.current?.click()}>
-                  <ImagePlus aria-hidden="true" /> {meta.cover ? 'сменить обложку' : 'обложка'}
-                </button>
-                {meta.cover && (
-                  <button type="button" onClick={() => setMeta({ cover: undefined })}>
-                    <ImageOff aria-hidden="true" /> убрать обложку
-                  </button>
-                )}
-                <button type="button" onClick={() => setMeta({ width: meta.width === 'wide' ? 'normal' : 'wide' })}>
-                  <MoveHorizontal aria-hidden="true" /> {meta.width === 'wide' ? 'узкая страница' : 'широкая страница'}
-                </button>
-                <button type="button" onClick={() => void kb.update(note.id, { pinned: !note.pinned })}>
-                  {note.pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />} {note.pinned ? 'открепить' : 'закрепить'}
-                </button>
-                <button type="button" onClick={() => setAsPlayer((v) => !v)}>
-                  <Users aria-hidden="true" /> {asPlayer ? 'как видит мастер' : 'глазами игроков'}
-                </button>
-                <span className="kb-more-keep">
-                  <PermissionsButton kind="notes" docId={note.id} title={note.title || 'Страница'} className="" />
-                  <PageMapChips pageId={note.id} title={note.title} onClose={kb.close} />
-                </span>
-                <hr />
-                <button type="button" className="is-danger" onClick={() => confirm(`Удалить «${note.title}»?`) && void kb.remove(note.id)}>
-                  <Trash2 aria-hidden="true" /> удалить
-                </button>
-              </div>
+          <Menu
+            align="end"
+            label="Ещё"
+            trigger={({ open, toggle }) => (
+              <IconButton className={open ? 'is-on' : undefined} label="Ещё" aria-expanded={open} onClick={toggle}>
+                <MoreHorizontal aria-hidden="true" />
+              </IconButton>
             )}
-          </span>
+          >
+            <span className="kb-more-field">
+              <span>тип</span>
+              <Select
+                size="sm"
+                label="тип"
+                value={view.page_type ?? 'page'}
+                options={PAGE_TYPES.map((t) => ({ value: t.id, label: t.label }))}
+                onChange={(v: PageType) => patchTyped(typePatch(view, v))}
+              />
+            </span>
+            <FolderField path={path} folders={folders} onCommit={(v) => v !== (note.folder ?? null) && void kb.update(note.id, { folder: v })} />
+            <hr />
+            <MenuItem icon={<ImagePlus aria-hidden="true" />} onClick={() => cover.current?.click()}>
+              {meta.cover ? 'сменить обложку' : 'обложка'}
+            </MenuItem>
+            {meta.cover && (
+              <MenuItem icon={<ImageOff aria-hidden="true" />} onClick={() => setMeta({ cover: undefined })}>
+                убрать обложку
+              </MenuItem>
+            )}
+            <MenuItem icon={<MoveHorizontal aria-hidden="true" />} onClick={() => setMeta({ width: meta.width === 'wide' ? 'normal' : 'wide' })}>
+              {meta.width === 'wide' ? 'узкая страница' : 'широкая страница'}
+            </MenuItem>
+            <MenuItem
+              icon={note.pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
+              onClick={() => void kb.update(note.id, { pinned: !note.pinned })}
+            >
+              {note.pinned ? 'открепить' : 'закрепить'}
+            </MenuItem>
+            <MenuItem icon={<Users aria-hidden="true" />} onClick={() => setAsPlayer((v) => !v)}>
+              {asPlayer ? 'как видит мастер' : 'глазами игроков'}
+            </MenuItem>
+            <MenuItem icon={<KeyRound aria-hidden="true" />} onClick={() => setPerms(true)} title="Кто из игроков что видит и может">
+              права доступа
+            </MenuItem>
+            <PageMapChips pageId={note.id} title={note.title} onClose={kb.close} onSay={sayMap} />
+            <hr />
+            <MenuItem danger icon={<Trash2 aria-hidden="true" />} onClick={() => confirm(`Удалить «${note.title}»?`) && void kb.remove(note.id)}>
+              удалить
+            </MenuItem>
+          </Menu>
+          {perms && <PermissionsDialog kind="notes" docId={note.id} title={note.title || 'Страница'} onClose={() => setPerms(false)} />}
         </header>
         {state === 'conflict' && (
           <div className="kb-conflict" role="alert">
             <span>Эту страницу только что изменили в другой вкладке. Ваши последние правки не записаны.</span>
-            <button type="button" className="kb-chip" onClick={takeTheirs}>
+            <Button variant="quiet" onClick={takeTheirs}>
               взять свежую
-            </button>
-            <button type="button" className="kb-chip is-on" onClick={() => void keepMine()}>
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => void keepMine()}>
               оставить мою
-            </button>
+            </Button>
           </div>
         )}
         {meta.tags.length > 0 && (
           <div className="kb-tags">
             {meta.tags.map((t) => (
-              <button key={t} type="button" className="kb-tag" onClick={() => onTag(t)}>
+              <Button key={t} variant="quiet" onClick={() => onTag(t)}>
                 #{t}
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -309,7 +290,7 @@ export function PageView({
           <footer className="kb-backlinks">
             <h4>Ссылаются сюда</h4>
             {backlinks.map((b) => (
-              <button key={b.id} type="button" onClick={() => kb.setCurrent(b.id)}>
+              <button key={b.id} type="button" className="kb-backlink-item" onClick={() => kb.setCurrent(b.id)}>
                 <PageIcon type={b.page_type} />
                 {b.title}
               </button>
@@ -318,5 +299,47 @@ export function PageView({
         )}
       </div>
     </article>
+  )
+}
+
+/** Папка страницы в меню «Ещё»: записывается при уходе из поля, по Enter и когда меню закрыли щелчком мимо */
+function FolderField({ path, folders, onCommit }: { path: string; folders: string[]; onCommit: (folder: string | null) => void }) {
+  const value = useRef(path)
+  const done = useRef(path)
+  const commit = useRef(onCommit)
+  useEffect(() => {
+    commit.current = onCommit
+  })
+  const flush = () => {
+    if (value.current === done.current) return
+    done.current = value.current
+    commit.current(
+      value.current
+        .split('/')
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .join('/') || null,
+    )
+  }
+  useEffect(() => () => flush(), [])
+  return (
+    <label className="kb-more-field">
+      <span>папка</span>
+      <TextField
+        look="plain"
+        size="sm"
+        list="kb-folders"
+        defaultValue={path}
+        placeholder="корень"
+        onChange={(e) => (value.current = e.target.value)}
+        onBlur={flush}
+        onKeyDown={(e) => e.key === 'Enter' && flush()}
+      />
+      <datalist id="kb-folders">
+        {folders.map((f) => (
+          <option key={f} value={f} />
+        ))}
+      </datalist>
+    </label>
   )
 }

@@ -248,7 +248,7 @@ export function KnowledgeWorkspace() {
           </div>
         </aside>
         {stage && (
-          <main className="kb-stage">
+          <main className="kb-stage" data-skin="parchment">
             <CloseButton className="tp-x kb-stage-x" onClick={() => (kb.setCurrent(null), closeViews())} label="Закрыть страницу" />
             {quests ? (
               <div className="kb-quests-stage">
