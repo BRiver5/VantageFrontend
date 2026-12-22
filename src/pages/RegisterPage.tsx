@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api'
 import { useAuth } from '../auth/AuthContext'
+import { Button, TextField } from '../ui/kit'
 
 const NICK_RE = /^[a-z0-9_]{3,24}$/
 
@@ -57,53 +58,49 @@ export default function RegisterPage() {
         <h1 className="section-title gold-text">Регистрация</h1>
         <p className="auth-lead">Создайте аккаунт, чтобы хранить листы в облаке.</p>
         <form className="auth-form" onSubmit={onSubmit}>
-          <label className="auth-field">
-            <span>Email</span>
-            <input
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </label>
-          <label className="auth-field">
-            <span>Ник</span>
-            <input
-              type="text"
-              autoComplete="username"
-              required
-              pattern="[a-z0-9_]{3,24}"
-              title="3–24 символа: a-z, 0-9, _"
-              value={nickname}
-              onChange={(e) => setNickname(e.target.value.toLowerCase())}
-            />
-          </label>
-          <label className="auth-field">
-            <span>Отображаемое имя</span>
-            <input
-              type="text"
-              autoComplete="name"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Как вас зовут за столом"
-            />
-          </label>
-          <label className="auth-field">
-            <span>Пароль</span>
-            <input
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
+          <TextField
+            look="plain"
+            label="Email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <TextField
+            look="plain"
+            label="Ник"
+            type="text"
+            autoComplete="username"
+            required
+            pattern="[a-z0-9_]{3,24}"
+            title="3–24 символа: a-z, 0-9, _"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value.toLowerCase())}
+          />
+          <TextField
+            look="plain"
+            label="Отображаемое имя"
+            type="text"
+            autoComplete="name"
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            placeholder="Как вас зовут за столом"
+          />
+          <TextField
+            look="plain"
+            label="Пароль"
+            type="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
           {error && <p className="auth-error">{error}</p>}
-          <button type="submit" className="auth-submit" disabled={busy}>
+          <Button type="submit" variant="primary" className="auth-submit-btn" disabled={busy}>
             {busy ? 'Создаём…' : 'Создать аккаунт'}
-          </button>
+          </Button>
         </form>
         <p className="auth-switch">
           Уже есть аккаунт? <Link to={`/login?next=${encodeURIComponent(next)}`}>Войти</Link>

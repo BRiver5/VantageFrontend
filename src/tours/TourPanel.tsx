@@ -9,7 +9,7 @@ import type { TourAudience } from './types'
 
 import { formatKeys } from './keys'
 import { countLabel } from '../lib/plural'
-import { Button, Modal } from '../ui/kit'
+import { Button, IconButton, Modal, Segmented, TextField } from '../ui/kit'
 
 type Filter = 'any' | Exclude<TourAudience, 'all'>
 
@@ -72,24 +72,18 @@ export function TourPanel() {
       }
     >
       <div className="tour-panel-tools">
-        <label className="tour-search">
-          <Search aria-hidden="true" />
-          <input ref={search} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Найти тур" aria-label="Найти тур" />
-        </label>
-        <div className="tour-filter" role="radiogroup" aria-label="Кому">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              role="radio"
-              aria-checked={filter === f.id}
-              className={filter === f.id ? 'is-on' : ''}
-              onClick={() => setFilter(f.id)}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+        <TextField
+          ref={search}
+          className="tour-search"
+          size="sm"
+          icon={<Search aria-hidden="true" />}
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Найти тур"
+          aria-label="Найти тур"
+        />
+        <Segmented label="Кому" value={filter} onChange={setFilter} options={FILTERS.map((f) => ({ value: f.id, label: f.label }))} />
       </div>
 
       <ul className="tour-list">
@@ -120,25 +114,13 @@ export function TourPanel() {
                 </p>
               </div>
               <div className="tour-item-acts">
-                <button
-                  type="button"
-                  className="tour-btn"
-                  disabled={!ready}
-                  onClick={() => startTour(t.id, done)}
-                  title={ready ? undefined : CONTEXT_HINT[t.context]}
-                >
+                <Button variant="primary" size="sm" disabled={!ready} onClick={() => startTour(t.id, done)} title={ready ? undefined : CONTEXT_HINT[t.context]}>
                   <Play aria-hidden="true" /> {here || t.context !== 'site' ? label : `${label} на главной`}
-                </button>
+                </Button>
                 {p && p.status !== 'offered' && (
-                  <button
-                    type="button"
-                    className="tour-btn is-ghost"
-                    onClick={() => progressStore.reset(t.id)}
-                    aria-label={`Сбросить прогресс: ${t.title}`}
-                    title="Сбросить прогресс"
-                  >
+                  <IconButton onClick={() => progressStore.reset(t.id)} label={`Сбросить прогресс: ${t.title}`} title="Сбросить прогресс">
                     <RotateCcw aria-hidden="true" />
-                  </button>
+                  </IconButton>
                 )}
               </div>
             </li>

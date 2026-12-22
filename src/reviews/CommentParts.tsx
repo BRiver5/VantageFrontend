@@ -6,6 +6,7 @@ import type { ReviewComment } from './api'
 import { matches } from '../input/keybindings'
 import { parsePortrait } from '../characters/portrait'
 import { MAX } from './reviewText'
+import { Button, TextArea } from '../ui/kit'
 
 export function Avatar({ user }: { user: ReviewComment['user'] }) {
   const [broken, setBroken] = useState(false)
@@ -63,7 +64,7 @@ export function Composer({
   }
   return (
     <div className="rv-compose">
-      <textarea
+      <TextArea
         ref={ref}
         value={text}
         rows={2}
@@ -82,13 +83,13 @@ export function Composer({
       <div className="rv-compose-bar">
         <span className={`rv-count${text.length > MAX ? ' is-over' : ''}`}>{text.length > MAX - 300 ? `${text.length} / ${MAX}` : ''}</span>
         {onCancel && (
-          <button type="button" className="rv-ghost" onClick={onCancel}>
+          <Button size="sm" onClick={onCancel}>
             Отмена
-          </button>
+          </Button>
         )}
-        <button type="button" className="rv-send" disabled={!trimmed || trimmed.length > MAX || busy} onClick={() => void send()} title="Ctrl+Enter">
+        <Button variant="primary" size="sm" disabled={!trimmed || trimmed.length > MAX || busy} onClick={() => void send()} title="Ctrl+Enter">
           <Send aria-hidden="true" /> {submitLabel}
-        </button>
+        </Button>
       </div>
     </div>
   )

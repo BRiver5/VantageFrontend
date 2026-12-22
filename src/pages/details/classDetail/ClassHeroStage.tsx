@@ -13,6 +13,7 @@ import { DIE_NUM_IMAGE_URLS, DieChipIcon, hitDieType } from '../../../dice/diceA
 import { MulticlassAddHex, SubclassSeal } from '../../../multiclass/MulticlassStage'
 import { Img } from '../../../media'
 import { Chip } from '../shared'
+import { IconButton } from '../../../ui/kit'
 
 function ClassDetailPortrait({ src, alt, vt = true }: { src: string | null; alt: string; vt?: boolean }) {
   const [broken, setBroken] = useState(false)
@@ -85,9 +86,9 @@ export function ClassHeroStage({
                 </span>
               )}
             </Link>
-            <button type="button" className="hex-pick hex-pick--bottom" onClick={onClearSub} title="Убрать подкласс" aria-label="Убрать подкласс">
+            <IconButton shape="hex" className="hex-pick hex-pick--bottom" onClick={onClearSub} label="Убрать подкласс">
               <X aria-hidden="true" />
-            </button>
+            </IconButton>
           </div>
           <span className="class-detail-subhex-name">{selectedSub.subclass_name}</span>
         </div>

@@ -31,9 +31,25 @@ export interface TabsProps<T extends string> {
   className?: string
   /** метка для тура по сайту */
   'data-tour'?: string
+  /** id вкладок: `${idPrefix}-${value}` — чтобы панель сослалась на вкладку (aria-labelledby) */
+  idPrefix?: string
+  /** id панели, которой управляют вкладки (aria-controls) */
+  panelId?: string
 }
 
-export function Tabs<T extends string>({ value, options, onChange, label, variant = 'line', as = 'tabs', inline, className, 'data-tour': tour }: TabsProps<T>) {
+export function Tabs<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  variant = 'line',
+  as = 'tabs',
+  inline,
+  className,
+  'data-tour': tour,
+  idPrefix,
+  panelId,
+}: TabsProps<T>) {
   const radio = as === 'radio'
   const move = (dir: number) => {
     const live = options.filter((o) => !o.disabled)
@@ -48,10 +64,15 @@ export function Tabs<T extends string>({ value, options, onChange, label, varian
       aria-label={label}
       data-tour={tour}
       onKeyDown={(e) => {
-        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const live = options.filter((o) => !o.disabled)
+        const edge = e.key === 'Home' ? live[0] : e.key === 'End' ? live[live.length - 1] : undefined
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft' || edge) {
           e.preventDefault()
-          move(e.key === 'ArrowRight' ? 1 : -1)
-          requestAnimationFrame(() => (e.currentTarget.querySelector('.is-on') as HTMLElement | null)?.focus())
+          if (edge) onChange(edge.value)
+          else move(e.key === 'ArrowRight' ? 1 : -1)
+          // currentTarget после события обнуляется — запоминаем группу сейчас
+          const group = e.currentTarget
+          requestAnimationFrame(() => (group.querySelector('.is-on') as HTMLElement | null)?.focus())
         }
       }}
     >
@@ -60,6 +81,8 @@ export function Tabs<T extends string>({ value, options, onChange, label, varian
         return (
           <button
             key={o.value}
+            id={idPrefix ? `${idPrefix}-${o.value}` : undefined}
+            aria-controls={panelId}
             type="button"
             role={radio ? 'radio' : 'tab'}
             aria-selected={radio ? undefined : on}

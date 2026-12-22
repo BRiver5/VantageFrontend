@@ -78,41 +78,8 @@ a.detail-hex:hover { filter: brightness(1.08) drop-shadow(0 0 10px rgb(var(--sil
   top: 50%;
   right: 8%;
   transform: translateY(-50%);
-  width: 30%;
-  aspect-ratio: 0.87;
-  padding: 0;
-  border: none;
-  background: var(--gold-grad);
-  clip-path: var(--hex-point);
-  cursor: pointer;
-  display: grid;
-  place-items: center;
   filter: drop-shadow(0 3px 9px rgba(0, 0, 0, 0.6));
-  transition: transform 0.18s ease, filter 0.18s ease;
 }
-.hex-pick::before {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  clip-path: var(--hex-point);
-  background: linear-gradient(180deg, rgba(28, 24, 15, 0.97), rgba(11, 10, 8, 0.98));
-  transition: background 0.18s ease;
-}
-.hex-pick svg {
-  position: relative;
-  width: 46%;
-  height: 46%;
-  color: var(--gold-3);
-  stroke-width: 2.4;
-  transition: color 0.18s ease;
-}
-.hex-pick:hover {
-  transform: translateY(-50%) scale(1.09);
-  filter: drop-shadow(0 0 12px rgb(var(--gold-3-rgb) / 0.55));
-}
-.hex-pick:hover svg { color: var(--gold-4); }
-.hex-pick.is-on::before { background: linear-gradient(180deg, var(--gold-3), var(--gold-1)); }
-.hex-pick.is-on svg { color: var(--bg-0); }
 
 /* вариант у нижнего острия гекса (бейдж подкласса в шапке класса) */
 .hex-pick--bottom {
@@ -122,14 +89,12 @@ a.detail-hex:hover { filter: brightness(1.08) drop-shadow(0 0 10px rgb(var(--sil
   bottom: 4%;
   transform: translateX(-50%);
 }
-.hex-pick--bottom:hover { transform: translateX(-50%) scale(1.09); }
 
 /* в сотах гекс — только верхняя часть ячейки, поэтому центрируем по его высоте */
 .hex-pick--hive {
   top: calc(var(--hex-h) * 0.5);
-  width: 28%;
   opacity: 0;
-  transition: transform 0.18s ease, filter 0.18s ease, opacity 0.18s ease;
+  transition: opacity 0.18s ease;
 }
 .hex-cell-wrap:hover .hex-pick--hive,
 .hex-cell-wrap:focus-within .hex-pick--hive,
@@ -153,7 +118,6 @@ a.detail-hex:hover { filter: brightness(1.08) drop-shadow(0 0 10px rgb(var(--sil
   gap: 12px;
   margin: 10px 0 14px;
 }
-.class-cta-row .spell-cta { margin: 0; }
 
 /* Кнопка «к архетипам» — ведёт к сотам подклассов; стрелка чуть «дышит» на hover */
 .subclass-jump { gap: 8px; }
@@ -167,18 +131,6 @@ a.detail-hex:hover { filter: brightness(1.08) drop-shadow(0 0 10px rgb(var(--sil
 
 /* Кнопки на странице подкласса */
 .subclass-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 4px; }
-/* призрачный вариант: тёмная заливка, золотая обводка по форме соты */
-.spell-cta--ghost {
-  --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-  --hex-edge: var(--gold-1);
-  background: transparent;
-  box-shadow: none;
-  color: var(--gold-3);
-}
-.spell-cta--ghost:hover {
-  --hex-in: linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.22), var(--bg-1));
-  filter: none;
-}
 
 
 /* подклассы 2014 у класса 2024: что в 2024 переработано, чего нет */

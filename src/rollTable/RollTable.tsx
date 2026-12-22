@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BANNER_LEAVE_MS, BANNER_MS, dieLabel, parseRollTable, rollDie, rowForValue } from './core'
+import { Button } from '../ui/kit'
 
 interface Banner {
   value: number
@@ -74,9 +75,9 @@ export function useTableRoll(head: string, firstCells: string[], rowTexts: strin
 export function RollButton({ roll }: { roll: TableRoll }) {
   const label = dieLabel(roll.sides)
   return (
-    <button type="button" className="roll-btn" onClick={roll.roll} disabled={roll.busy} title={`Бросить ${label}`} aria-label={`Бросить ${label} по таблице`}>
+    <Button variant="quiet" className="roll-btn" onClick={roll.roll} disabled={roll.busy} title={`Бросить ${label}`} aria-label={`Бросить ${label} по таблице`}>
       {label}
-    </button>
+    </Button>
   )
 }
 

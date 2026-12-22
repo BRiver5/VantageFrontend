@@ -5,6 +5,7 @@ import { BookMarked, ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { splitTitle, type Book } from '../../api'
 import { subgroups } from './catalogGroups'
+import { IconButton } from '../../ui/kit'
 
 export function BookGroups<T>({
   groups,
@@ -69,19 +70,15 @@ export function BookGroups<T>({
 export function Pager({ page, pages, setPage }: { page: number; pages: number; setPage: Dispatch<SetStateAction<number>> }) {
   return (
     <nav className="pager" aria-label="Страницы">
-      <button type="button" className="car-arrow pager-arrow" disabled={page === 0} onClick={() => setPage((p) => p - 1)} aria-label="Назад">
-        <span>
-          <ChevronLeft />
-        </span>
-      </button>
+      <IconButton shape="hex" disabled={page === 0} onClick={() => setPage((p) => p - 1)} label="Назад">
+        <ChevronLeft aria-hidden="true" />
+      </IconButton>
       <span className="pager-label">
         лист <b className="gold-text">{page + 1}</b> из {pages}
       </span>
-      <button type="button" className="car-arrow pager-arrow" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)} aria-label="Вперёд">
-        <span>
-          <ChevronRight />
-        </span>
-      </button>
+      <IconButton shape="hex" disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)} label="Вперёд">
+        <ChevronRight aria-hidden="true" />
+      </IconButton>
     </nav>
   )
 }

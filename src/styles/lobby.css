@@ -30,16 +30,6 @@
   flex-direction: column;
   gap: 14px;
 }
-.auth-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.88rem;
-  color: var(--text-dim);
-}
-.auth-field input,
-.auth-field textarea,
-.auth-field select,
 .cs-vis-select select {
   padding: 10px 12px;
   border: 1px solid var(--field-line);
@@ -60,6 +50,7 @@
   font-weight: 600;
 }
 .auth-submit:disabled { opacity: 0.6; cursor: wait; }
+.auth-submit-btn { margin-top: 6px; }
 .auth-error { color: var(--danger); font-size: 0.9rem; }
 .auth-switch {
   margin-top: 18px;

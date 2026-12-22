@@ -12,6 +12,7 @@ import { Img } from '../media'
 import { loadPosition } from '../reader/readerPrefs'
 import { Lightbox } from '../ui/Lightbox'
 import { downloadUrl } from '../lib/download'
+import { Button, buttonClass } from '../ui/kit'
 
 const ADMIN_URL = import.meta.env.VITE_ADMIN_URL?.replace(/\/$/, '')
 
@@ -103,18 +104,18 @@ export function BookReadActions({ book, reading }: { book: Book; reading: Return
         <span className="hero-read-meta">Полная книга в PDF · {formatMb(pdf.size)} · читайте прямо на сайте</span>
       )}
       <div className="hero-read-actions">
-        <Link to={target} className="read-btn">
+        <Link to={target} className={buttonClass({ variant: 'primary' })}>
           {user ? <BookOpenText aria-hidden="true" /> : <LogIn aria-hidden="true" />}
           {!user ? 'Войдите, чтобы читать' : progress ? 'Продолжить чтение' : 'Начать читать'}
         </Link>
         {user && (
-          <button type="button" className="read-link" onClick={download.run} disabled={download.busy}>
+          <Button variant="quiet" onClick={download.run} disabled={download.busy}>
             {download.busy ? <Loader2 className="spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
             Скачать PDF · {formatMb(pdf.size)}
-          </button>
+          </Button>
         )}
         {isAdmin && ADMIN_URL && (
-          <a className="read-link" href={`${ADMIN_URL}/books/${book.id}`} target="_blank" rel="noreferrer">
+          <a className={buttonClass({ variant: 'quiet' })} href={`${ADMIN_URL}/books/${book.id}`} target="_blank" rel="noreferrer">
             <Settings2 aria-hidden="true" /> В админке
           </a>
         )}

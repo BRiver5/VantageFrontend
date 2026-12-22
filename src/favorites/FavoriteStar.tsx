@@ -8,6 +8,7 @@ import { useAuth } from '../auth/AuthContext'
 import { splitTitle } from '../api/text'
 import { syncFavorites, toggleFavorite, useIsFavorite, type FavoriteMeta } from './store'
 import { CollectionPicker } from './CollectionPicker'
+import { Button, IconButton } from '../ui/kit'
 
 /** Что отметить: раздел, id и подпись для списка избранного */
 export type FavoriteTarget = { kind: string; id: string; title: string; subtitle?: string; image?: string | null }
@@ -43,18 +44,17 @@ function StarButton({ target, compact, className }: { target: FavoriteTarget; co
     e.stopPropagation()
     void toggleFavorite(target.kind, target.id, favoriteMeta(target))
   }
+  if (compact)
+    return (
+      <IconButton on={on} className={`fav-star is-compact ${className}`.trim()} label={label} onClick={click}>
+        <Star aria-hidden="true" />
+      </IconButton>
+    )
   return (
-    <button
-      type="button"
-      className={`fav-star${on ? ' is-on' : ''}${compact ? ' is-compact' : ''} ${className}`.trim()}
-      aria-pressed={on}
-      aria-label={label}
-      title={label}
-      onClick={click}
-    >
+    <Button variant="quiet" on={on} className={`fav-star ${className}`.trim()} aria-label={label} title={label} onClick={click}>
       <Star aria-hidden="true" />
-      {!compact && <span>{on ? 'В избранном' : 'В избранное'}</span>}
-    </button>
+      <span>{on ? 'В избранном' : 'В избранное'}</span>
+    </Button>
   )
 }
 

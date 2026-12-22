@@ -17,6 +17,7 @@ import { termPath } from '../languages/api'
 import { RollBanner, RollButton, plainMd, rolledRow, useTableRoll } from '../rollTable/RollTable'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
 import { useAsync } from '../hooks/useAsync'
+import { Segmented, TextField } from '../ui/kit'
 
 const ORDER = ['Основы', 'Характеристики', 'Навыки', 'Бой', 'Урон', 'Состояния', 'Магия', 'Чувства', 'Окружение', 'Отдых', 'Существа', 'Снаряжение', 'Классы', 'Языки']
 
@@ -211,21 +212,23 @@ export function TermsIndexPage() {
         <span className="setting-kicker">База знаний</span>
         <h1 className="book-title gold-text">Термины D&amp;D</h1>
         <p className="tm-lede">Правила одним абзацем: что такое Сл, преимущество, укрытие, состояния. Ссылки на них стоят во всех описаниях каталога.</p>
-        <label className="tm-search">
-          <Search aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Сл, укрытие, три успеха стабилизация…" aria-label="Поиск термина" />
-        </label>
+        <TextField
+          className="tm-search"
+          icon={<Search aria-hidden="true" />}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Сл, укрытие, три успеха стабилизация…"
+          aria-label="Поиск термина"
+        />
         {!q && (
-          <nav className="tm-cats" aria-label="Разделы">
-            <button type="button" className={!cat ? 'is-on' : ''} onClick={() => setCat(null)}>
-              Все
-            </button>
-            {cats.map((c) => (
-              <button key={c} type="button" className={cat === c ? 'is-on' : ''} onClick={() => setCat(cat === c ? null : c)}>
-                {c}
-              </button>
-            ))}
-          </nav>
+          <Segmented
+            className="tm-cats"
+            label="Разделы"
+            inline={false}
+            value={cat ?? ''}
+            onChange={(v) => setCat(v === '' || v === cat ? null : v)}
+            options={[{ value: '', label: 'Все' }, ...cats.map((c) => ({ value: c, label: c }))]}
+          />
         )}
       </header>
       {!all && <p className="status-line">Открываем глоссарий…</p>}

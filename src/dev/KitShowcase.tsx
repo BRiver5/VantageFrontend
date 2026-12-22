@@ -309,11 +309,13 @@ export function KitShowcase() {
                 ))}
               </Menu>
             </Row>
-            <Row title="Вкладки" note="line · канон">
+            <Row title="Вкладки" note="line · канон; idPrefix и panelId связывают вкладки с панелью">
               <Tabs
                 label="Разделы листа"
                 value={tab}
                 onChange={setTab}
+                idPrefix="kit-sheet-tab"
+                panelId="kit-sheet-panel"
                 options={[
                   { value: 'stats', label: 'Характеристики' },
                   { value: 'spells', label: 'Заклинания' },
@@ -322,6 +324,7 @@ export function KitShowcase() {
                   { value: 'soon', label: 'Скоро', disabled: true },
                 ]}
               />
+              <span id="kit-sheet-panel" role="tabpanel" aria-labelledby={`kit-sheet-tab-${tab}`} hidden />
             </Row>
             <Row title="Вкладки рамкой" note="box · вариант">
               <Tabs

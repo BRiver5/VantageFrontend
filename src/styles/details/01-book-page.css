@@ -20,7 +20,6 @@
 .back-link svg { width: 16px; height: 16px; }
 .back-link:hover { color: var(--gold-4); }
 /* back-link как <button> (разворот предмета в списке) */
-.back-link--btn { background: none; border: none; padding: 0; cursor: pointer; font: inherit; }
 
 .book-hero {
   position: relative;

@@ -43,125 +43,12 @@ body {
 .st-dialog { width: min(760px, 100%); font-family: var(--font-body); font-size: 0.95rem; color: var(--text); }
 .st-dialog .ui-modal-titles { flex: none; margin-right: 8px; }
 .st-tabs {
-  display: flex;
-  gap: 4px;
   flex: 1;
 }
-.st-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--text-dim);
-  font: inherit;
-  cursor: pointer;
-}
-.st-tab svg {
-  width: 1em;
-  height: 1em;
-}
-.st-tab:hover { color: var(--text); }
-.st-tab.is-on {
-  color: var(--tab-on);
-  border-bottom-color: var(--tab-line);
-}
-.st-tab:focus-visible,
-.st-btn:focus-visible,
-.st-icon:focus-visible,
-.st-link:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
 /* ---------- поиск, кнопки ---------- */
 .st-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   flex: 1;
   min-width: 200px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-ms);
-  background: var(--bg-2);
-}
-.st-search svg {
-  width: 1em;
-  height: 1em;
-  color: var(--text-dim);
-}
-.st-search input {
-  flex: 1;
-  min-width: 0;
-  padding: 8px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  outline: none;
-}
-.st-search:focus-within {
-  box-shadow: var(--focus-ring);
-}
-.st-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-ms);
-  background: var(--bg-2);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-.st-btn svg {
-  width: 1em;
-  height: 1em;
-}
-.st-btn:hover:not(:disabled) {
-  border-color: var(--gold-2);
-}
-.st-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.st-btn.is-danger {
-  border-color: var(--danger);
-  color: var(--danger-soft);
-}
-.st-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-dim);
-  cursor: pointer;
-}
-.st-icon svg {
-  width: 16px;
-  height: 16px;
-}
-.st-icon:hover {
-  color: var(--gold-3);
-  background: var(--bg-3);
-}
-.st-link {
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: var(--gold-3);
-  font: inherit;
-  font-size: 0.85em;
-  text-decoration: underline dotted;
-  cursor: pointer;
 }
 .st-empty,
 .st-note {
@@ -230,36 +117,10 @@ body {
   color: var(--text-dim);
   font-size: 0.85em;
 }
-.st-toggle {
-  cursor: pointer;
-}
-.st-toggle input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--gold-2);
-}
-.st-slider {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.st-slider input {
+.st-row.ui-check--row { border-bottom: 0; }
+.st-row.ui-check--row small { font-size: 0.85em; }
+.st-slider .ui-range {
   width: min(200px, 50vw);
-  accent-color: var(--gold-2);
-}
-.st-slider output {
-  min-width: 3.2em;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-dim);
-}
-.st-row select {
-  padding: 6px 8px;
-  border: 1px solid var(--field-line);
-  border-radius: var(--field-radius);
-  background: var(--field-bg);
-  color: var(--text);
-  font: inherit;
 }
 .st-reset {
   justify-self: start;
@@ -336,7 +197,7 @@ body {
 .st-combo {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
 }
 .st-combo kbd {
   padding: 2px 8px;
@@ -381,4 +242,4 @@ body {
 
 /* строка «Редакция правил»: переключатель и сброс редакций разделов */
 .st-row-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-.st-btn--small { padding: 4px 10px; font-size: 0.78rem; }
+.st-combos .ui-icon-btn { width: 28px; height: 28px; border-color: transparent; }

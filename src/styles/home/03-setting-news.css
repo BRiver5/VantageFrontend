@@ -59,27 +59,4 @@
 
 .loot-chip.is-zero { opacity: 0.38; }
 
-button.loot-chip {
-  font: inherit;
-  border: none;
-  cursor: default;
-}
-
-.loot-chip--clickable {
-  cursor: pointer;
-  transition: color 0.15s ease, transform 0.12s ease;
-}
-
-/* подсветка — кромкой самой плашки: тень-рамка рисовала прямоугольник поверх гекса */
-.loot-chip--clickable:hover,
-.loot-chip--clickable:focus-visible {
-  --hex-edge: rgb(var(--gold-3-rgb) / 0.75);
-  color: var(--gold-4);
-  outline: none;
-  transform: translateY(-1px);
-}
-
-.loot-chip--clickable:active {
-  transform: translateY(0);
-}
 

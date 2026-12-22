@@ -319,23 +319,9 @@ a.home-tile:focus-visible .home-tile-ico { color: var(--gold-3); }
 .spell-area-iso.is-rotatable:active { cursor: grabbing; }
 .spell-area figcaption { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .spell-area-hint { display: block; font-family: var(--font-body); text-transform: none; font-size: 0.72rem; letter-spacing: 0; color: var(--text-dim); }
-.spell-area-hint button { padding: 0; border: none; background: none; color: var(--gold-3); font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 0.2em; }
 
 .spell-side-block h3 { display: flex; align-items: center; justify-content: space-between; }
-.spell-side-act {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  margin: -6px -6px -6px 0;
-  border: none;
-  background: none;
-  color: var(--text-dim);
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-.spell-side-act svg { width: 15px; height: 15px; }
-.spell-side-act:hover { color: var(--gold-3); }
+.spell-side-act { margin: -6px -6px -6px 0; }
 
 /* крупный просмотр области: оболочка — Modal кита, сцена по центру тела */
 .area-viewer { display: grid; place-items: center; }

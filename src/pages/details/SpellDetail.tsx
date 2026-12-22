@@ -16,7 +16,7 @@ import { SpellArea } from './SpellArea'
 import { showSpellArea } from './spellAreaGeometry'
 import { DAMAGE_TYPES } from '../../rules/codes'
 import { PriceMark } from '../../coins'
-import { Modal } from '../../ui/kit'
+import { IconButton, Modal } from '../../ui/kit'
 
 const CONCENTRATION_HINT =
   'Концентрация: одновременно можно поддерживать только одно такое заклинание. ' +
@@ -277,9 +277,9 @@ export function SpellDetailPage({ record, frame }: { record?: Spell; frame?: Det
             <SideBlock
               title="Область"
               action={
-                <button type="button" className="spell-side-act" onClick={() => setAreaOpen(true)} title="Открыть крупно">
+                <IconButton className="spell-side-act" onClick={() => setAreaOpen(true)} label="Открыть крупно">
                   <Expand aria-hidden="true" />
-                </button>
+                </IconButton>
               }
             >
               <SpellArea spell={s} compact />

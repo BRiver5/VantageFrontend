@@ -24,6 +24,7 @@ import { useClassArticle, useClassSubclasses, useReturningSubclass } from './cla
 import { stageFigures, useBoardClasses } from './classDetail/classMulticlass'
 import { ClassHeroStage } from './classDetail/ClassHeroStage'
 import { ClassSubclasses, ClassText } from './classDetail/ClassBody'
+import { Button } from '../../ui/kit'
 
 /** подкласс в адресе — подкласс версии класса этой редакции; у другой версии его нет */
 const CLASS_EDITION_DROP = ['subclass'] as const
@@ -141,9 +142,9 @@ export function ClassDetailView({
         {embedded ? null : (
           <DetailTopline edition={<ElementEditionToggle resource="classes" id={c.id} record={c} dropParams={CLASS_EDITION_DROP} />} favorite={{ kind: 'classes', id: c.id, title: c.class_name }}>
             {onBack ? (
-              <button type="button" className="back-link back-link--btn" onClick={onBack}>
+              <Button variant="link" onClick={onBack}>
                 <ArrowLeft aria-hidden="true" /> к классам
-              </button>
+              </Button>
             ) : (
               <ListBackLink base="/classes">
                 <ArrowLeft aria-hidden="true" /> к классам

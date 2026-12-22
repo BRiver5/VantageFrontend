@@ -15,7 +15,7 @@ import { dispatchTour, tourNavigate } from './store'
 
 import { formatKeys } from './keys'
 import { everyFrame } from '../lib/frame'
-import { CloseButton } from '../ui/kit'
+import { Button, CloseButton } from '../ui/kit'
 
 const PAD = 6
 const WAIT_MS = 1500
@@ -180,12 +180,12 @@ export function TourOverlay({ run }: { run: TourRun }) {
             <i style={{ width: `${((run.index + 1) / run.total) * 100}%` }} />
           </div>
           <footer className="tour-foot">
-            <button type="button" className="tour-btn is-ghost" disabled={!canGoBack(run)} onClick={() => dispatchTour({ type: 'prev' })}>
+            <Button size="sm" disabled={!canGoBack(run)} onClick={() => dispatchTour({ type: 'prev' })}>
               <ChevronLeft aria-hidden="true" /> Назад
-            </button>
-            <button type="button" className="tour-btn" onClick={() => dispatchTour({ type: 'next' })}>
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => dispatchTour({ type: 'next' })}>
               {last ? 'Готово' : 'Далее'} {!last && <ChevronRight aria-hidden="true" />}
-            </button>
+            </Button>
           </footer>
         </div>
       )}

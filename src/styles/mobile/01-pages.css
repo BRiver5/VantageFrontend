@@ -176,6 +176,7 @@
     font-size: 0.8rem;
     white-space: nowrap;
   }
+  .loot-btn { width: 100%; }
 
   .hex-title {
     font-size: 0.68rem;

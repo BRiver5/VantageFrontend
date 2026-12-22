@@ -10,6 +10,7 @@ import type { Spell } from '../../api'
 import { areaTitle, spellAreaSpec, spellReach, type Reach } from './spellAreaGeometry'
 import { areaHeightFt, voxelScene } from './spellAreaVoxels'
 import { box, Canvas, DEFAULT_VIEW, figure, floor, PITCH, PITCH_MAX, PITCH_MIN, pts, type Face, type Pt, type View } from './spellAreaCanvas'
+import { Button } from '../../ui/kit'
 
 export type { View } from './spellAreaCanvas'
 
@@ -302,7 +303,9 @@ export function SpellArea({ spell, compact, size }: { spell: SpellLike; compact?
         {caption}
         <small className="spell-area-hint">
           {turned ? (
-            <button type="button" onClick={() => setView(DEFAULT_VIEW)}>вернуть ракурс</button>
+            <Button variant="link" onClick={() => setView(DEFAULT_VIEW)}>
+              вернуть ракурс
+            </Button>
           ) : (
             'потяните, чтобы повернуть'
           )}

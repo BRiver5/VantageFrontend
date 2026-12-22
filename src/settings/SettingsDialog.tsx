@@ -8,7 +8,7 @@ import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { CircleHelp, Keyboard, Monitor, Search, Settings, UserRound, Users } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import type { CharacterVisibility } from '../types/auth'
-import { IconButton, Modal } from '../ui/kit'
+import { Button, Checkbox, IconButton, Modal, Select, Slider as KitSlider, Tabs, TextField } from '../ui/kit'
 import { startTour } from '../tours/store'
 import { EditionToggle } from '../ui/EditionToggle'
 import { countLabel } from '../lib/plural'
@@ -46,49 +46,40 @@ const VISIBILITY: [CharacterVisibility, string][] = [
 ]
 
 function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
-  const id = useId()
   return (
-    <label className="st-row st-toggle" htmlFor={id}>
-      <span className="st-row-text">
-        <b>{label}</b>
-        {hint && <i id={`${id}-hint`}>{hint}</i>}
-      </span>
-      <input id={id} type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-describedby={hint ? `${id}-hint` : undefined} />
-    </label>
+    <Checkbox row className="st-row st-toggle" role="switch" checked={checked} onChange={onChange} hint={hint}>
+      <b>{label}</b>
+    </Checkbox>
   )
 }
 
 function Slider({ value, onChange, label, hint, min = 0, max = 1, step = 0.05, format = pct }: { value: number; onChange: (v: number) => void; label: string; hint?: string; min?: number; max?: number; step?: number; format?: (v: number) => string }) {
-  const id = useId()
   return (
     <div className="st-row">
-      <label className="st-row-text" htmlFor={id}>
+      <span className="st-row-text">
         <b>{label}</b>
         {hint && <i>{hint}</i>}
-      </label>
-      <span className="st-slider">
-        <input id={id} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} aria-valuetext={format(value)} />
-        <output htmlFor={id}>{format(value)}</output>
       </span>
+      <KitSlider className="st-slider" label={label} min={min} max={max} step={step} value={value} onChange={onChange} format={format} />
     </div>
   )
 }
 
 function Choice<T extends string | number>({ value, options, onChange, label, hint, disabled }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; label: string; hint?: string; disabled?: boolean }) {
-  const id = useId()
   return (
     <div className="st-row">
-      <label className="st-row-text" htmlFor={id}>
+      <span className="st-row-text">
         <b>{label}</b>
         {hint && <i>{hint}</i>}
-      </label>
-      <select id={id} value={String(value)} disabled={disabled} onChange={(e) => onChange(options.find(([v]) => String(v) === e.target.value)![0])}>
-        {options.map(([v, l]) => (
-          <option key={String(v)} value={String(v)}>
-            {l}
-          </option>
-        ))}
-      </select>
+      </span>
+      <Select
+        size="sm"
+        label={label}
+        value={String(value)}
+        disabled={disabled}
+        onChange={(s) => onChange(options.find(([v]) => String(v) === s)![0])}
+        options={options.map(([v, l]) => ({ value: String(v), label: l }))}
+      />
     </div>
   )
 }
@@ -213,14 +204,9 @@ function SettingsPanel({ room }: { room?: ReactNode }) {
           <span className="st-row-actions">
             <EditionToggle value={prefs.edition} onChange={(edition) => setUserSettings({ edition })} />
             {overrides > 0 && (
-              <button
-                type="button"
-                className="st-btn st-btn--small"
-                onClick={() => setUserSettings({ editionSections: {} })}
-                title="Убрать редакции, выбранные у отдельных разделов"
-              >
+              <Button variant="quiet" onClick={() => setUserSettings({ editionSections: {} })} title="Убрать редакции, выбранные у отдельных разделов">
                 все разделы — как везде
-              </button>
+              </Button>
             )}
           </span>
         </div>
@@ -269,17 +255,25 @@ function SettingsPanel({ room }: { room?: ReactNode }) {
 
   return (
     <div className="st-settings">
-      <label className="st-search" data-tour="settings-search">
-        <Search aria-hidden="true" />
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Найти настройку" aria-label="Поиск по настройкам" data-autofocus />
-      </label>
+      <TextField
+        className="st-search"
+        boxClassName="st-search-box"
+        icon={<Search aria-hidden="true" />}
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Найти настройку"
+        aria-label="Поиск по настройкам"
+        data-autofocus
+        data-tour="settings-search"
+      />
       {nothing && <p className="st-empty">Ничего не нашлось.</p>}
 
       <Section icon={Monitor} title="Это устройство" scope="Только этот браузер" rows={deviceRows} tour="settings-device">
         {deviceRows.length > 0 && !query && (
-          <button type="button" className="st-btn st-reset" onClick={resetDeviceSettings}>
+          <Button className="st-reset" onClick={resetDeviceSettings}>
             Вернуть настройки устройства по умолчанию
-          </button>
+          </Button>
         )}
       </Section>
 
@@ -318,15 +312,6 @@ export function SettingsDialog({ onClose, initialTab = 'settings', room }: { onC
     }
   }
 
-  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = TABS.findIndex((t) => t.id === tab)
-    const next = e.key === 'ArrowRight' ? (i + 1) % TABS.length : e.key === 'ArrowLeft' ? (i + TABS.length - 1) % TABS.length : e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : -1
-    if (next < 0) return
-    e.preventDefault()
-    setTab(TABS[next].id)
-    document.getElementById(`${uid}-tab-${TABS[next].id}`)?.focus()
-  }
-
   return (
     <Modal
       open
@@ -338,25 +323,16 @@ export function SettingsDialog({ onClose, initialTab = 'settings', room }: { onC
       closeLabel="Закрыть настройки"
       actions={
         <>
-          <div className="st-tabs" role="tablist" aria-label="Разделы настроек" data-tour="settings-tabs">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                id={`${uid}-tab-${t.id}`}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                aria-controls={`${uid}-panel`}
-                tabIndex={tab === t.id ? 0 : -1}
-                data-tour={`settings-tab-${t.id}`}
-                className={`st-tab${tab === t.id ? ' is-on' : ''}`}
-                onClick={() => setTab(t.id)}
-                onKeyDown={onTabKey}
-              >
-                <t.icon aria-hidden="true" /> {t.label}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            className="st-tabs"
+            label="Разделы настроек"
+            data-tour="settings-tabs"
+            idPrefix={`${uid}-tab`}
+            panelId={`${uid}-panel`}
+            value={tab}
+            onChange={setTab}
+            options={TABS.map((t) => ({ value: t.id, label: t.label, icon: <t.icon aria-hidden="true" />, 'data-tour': `settings-tab-${t.id}` }))}
+          />
           {/* тур по настройкам — для окна сайта; окно комнаты тур увёл бы из комнаты */}
           {!room && (
             <IconButton className="st-help" label="Обучение: как устроены настройки" onClick={() => startTour('settings', true)}>
