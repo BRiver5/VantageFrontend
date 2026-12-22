@@ -2,6 +2,7 @@
  * Экран ошибки отрисовки с текстом ошибки вместо пустого экрана.
  */
 import { Component, type ReactNode } from 'react'
+import { Button } from './ui/kit'
 
 interface Props {
   children: ReactNode
@@ -36,9 +37,9 @@ export default class ErrorBoundary extends Component<Props, State> {
         <div className="crash-screen" role="alert">
           <h1 className="crash-title gold-text">Что-то пошло не так</h1>
           <p className="crash-text">Страница не смогла отрисоваться.</p>
-          <button type="button" className="crash-btn" onClick={() => window.location.reload()}>
+          <Button variant="primary" onClick={() => window.location.reload()}>
             Обновить страницу
-          </button>
+          </Button>
           {this.state.message && (
             <pre className="crash-detail">
               {this.state.message}

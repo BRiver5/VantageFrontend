@@ -59,7 +59,7 @@ export function SortMenu<T>({
       {open && (
         <>
           <button type="button" className="sort-sheet-scrim" aria-label="Закрыть" onClick={() => setOpen(false)} />
-          <div className="sort-sheet ui-menu ui-menu--end" role="dialog" aria-label="Сортировка">
+          <div className="ui-menu ui-menu--end sort-sheet" role="dialog" aria-label="Сортировка">
             <p className="sort-sheet-title">Сортировка</p>
             {options.map(({ key, label, icon: Icon }) => (
               <button

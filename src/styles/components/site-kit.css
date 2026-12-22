@@ -43,3 +43,11 @@
 
 /* профиль: значки у портрета в оформлении мельче */
 .pv-studio-ava .pf-face-tools .ui-icon-btn { width: 28px; height: 28px; }
+
+/* крестик на превью скриншота в окне «Сообщить о баге» */
+.bug-shot .ui-close { position: absolute; top: 6px; right: 6px; }
+
+/* мультикласс: крестик «убрать класс» в углу фигуры, список подклассов под печатью */
+.mc-fig-remove.ui-close { position: absolute; top: 4%; left: -2%; }
+.mc-subpop.ui-menu { z-index: 30; right: -6px; width: min(300px, 80vw); padding: 0; }
+.class-detail-seal .mc-subpop.ui-menu { right: auto; left: -6px; }

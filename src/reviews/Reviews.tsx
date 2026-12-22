@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { MessageSquare, Star, X } from 'lucide-react'
+import { MessageSquare, Star } from 'lucide-react'
 import { ApiError } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { getReviews, postComment, rate, unrate, type RatingSummary, type ReviewComment, type ReviewEntity, type Reviews } from './api'
@@ -15,7 +15,7 @@ import { PAGE, errText } from './reviewText'
 import { Stars } from './Stars'
 import { Avatar, Composer } from './CommentParts'
 import { CommentItem } from './CommentItem'
-import { Button, Segmented } from '../ui/kit'
+import { Button, CloseButton, Segmented } from '../ui/kit'
 
 export { RatingMark, Stars } from './Stars'
 
@@ -143,9 +143,7 @@ export function ReviewsPanel({ entity, id, title, ratings = true }: { entity: Re
       {error && (
         <p className="rv-error" role="alert">
           {error}
-          <button type="button" onClick={() => setError(null)} aria-label="Скрыть">
-            <X aria-hidden="true" />
-          </button>
+          <CloseButton size="sm" label="Скрыть" title={undefined} onClick={() => setError(null)} />
         </p>
       )}
 
