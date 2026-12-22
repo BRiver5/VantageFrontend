@@ -186,8 +186,7 @@
 }
 .ed-chips:focus-within { border-color: rgb(var(--ctl-accent-rgb) / 0.7); }
 .ed-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 2px 2px 10px; background: rgb(var(--gold-2-rgb) / 0.14); font-size: 0.8rem; color: var(--parchment); }
-.ed-chip-input { flex: 1; min-width: 120px; padding: 2px 4px; border: none; background: none; color: var(--text); font: inherit; font-size: 0.85rem; }
-.ed-chip-input:focus { outline: none; }
+.ed-chip-input { flex: 1; min-width: 120px; }
 .ed-chips--pick { border: none; padding: 0; background: none; }
 .ed-search { position: relative; margin: 8px 0; }
 .ed-search-list { right: 0; max-height: 300px; margin: 0; overflow-y: auto; list-style: none; }
@@ -410,19 +409,6 @@
 .cw-spsel-face b { color: var(--arcane-4); }
 /* «подробнее» и «очистить» — поверх правого края выбранного меню */
 .cw-spsel-tools { position: absolute; top: 50%; right: 34px; display: flex; gap: 2px; translate: 0 -50%; }
-.cw-spsel-tools button {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border: none;
-  border-radius: 50%;
-  background: rgb(var(--bg-0-rgb) / 0.6);
-  color: var(--text-dim);
-  cursor: pointer;
-}
-.cw-spsel-tools button:hover { color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.18); }
-.cw-spsel-tools svg { width: 14px; height: 14px; }
 .cw-spsel:has(.cw-spsel-tools) .cw-gsel-text { margin-right: 58px; }
 .cw-spsel-tags { display: flex; gap: 3px; margin-left: auto; }
 .cw-spsel-tags em { padding: 0 6px; border-radius: var(--radius-pill); background: rgb(var(--arcane-rgb) / 0.16); color: var(--arcane-4); font-style: normal; font-size: 0.66rem; }

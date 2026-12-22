@@ -3,7 +3,7 @@ import { useSmartRanks } from '../../search/sectionSearch'
 import { searchBothEditions, useOtherEdition } from '../../search/otherEdition'
 import type { Edition } from '../../editions/edition'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Button, Modal } from '../../ui/kit'
+import { Button, Modal, TextField } from '../../ui/kit'
 import { Check, Image as ImageIcon, Search, SlidersHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Corners } from '../../ornaments'
@@ -244,16 +244,15 @@ export function PickToolbar<T>({
   return (
     <div className="cw-toolbar">
       <div className="cw-search-row">
-        <label className="cw-search">
-          <Search aria-hidden="true" />
-          <input
-            type="search"
-            value={picker.query}
-            onChange={(e) => picker.setQuery(e.target.value)}
-            placeholder={placeholder}
-            aria-label={placeholder}
-          />
-        </label>
+        <TextField
+          className="cw-search"
+          icon={<Search aria-hidden="true" />}
+          type="search"
+          value={picker.query}
+          onChange={(e) => picker.setQuery(e.target.value)}
+          placeholder={placeholder}
+          aria-label={placeholder}
+        />
         <PickFilterMenu picker={picker} groups={groups} />
         {extra}
       </div>

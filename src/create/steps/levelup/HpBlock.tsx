@@ -3,7 +3,7 @@ import { Dices, Heart } from 'lucide-react'
 import { averageHitDie } from '../../deriveCharacter'
 import type { LevelChoice } from '../../draft'
 import { HpEquation } from './LevelParts'
-import { Button } from '../../../ui/kit'
+import { Button, TextField } from '../../../ui/kit'
 
 type Props = {
   choice: LevelChoice
@@ -47,22 +47,22 @@ export function HpBlock({ choice, maxFirst, hitDie, conMod, hpGain, hpValue, rol
           >
             Среднее ({averageHitDie(hitDie)})
           </Button>
-          <label className="cw-field cw-field--tiny">
-            <span>Своё значение</span>
-            <input
-              type="number"
-              min={1}
-              max={hitDie}
-              value={choice.hpRoll ?? ''}
-              onChange={(e) => {
-                const v = parseInt(e.target.value, 10)
-                patchLevel({
-                  hpMode: 'manual',
-                  hpRoll: Number.isNaN(v) ? null : Math.max(1, Math.min(hitDie, v)),
-                })
-              }}
-            />
-          </label>
+          <TextField
+            look="plain"
+            className="cw-field cw-field--tiny"
+            label="Своё значение"
+            type="number"
+            min={1}
+            max={hitDie}
+            value={choice.hpRoll ?? ''}
+            onChange={(e) => {
+              const v = parseInt(e.target.value, 10)
+              patchLevel({
+                hpMode: 'manual',
+                hpRoll: Number.isNaN(v) ? null : Math.max(1, Math.min(hitDie, v)),
+              })
+            }}
+          />
           {choice.hpRoll != null ? (
             <HpEquation die={hitDie} value={hpValue} conMod={conMod} total={hpGain} />
           ) : (

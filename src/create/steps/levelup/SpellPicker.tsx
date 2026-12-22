@@ -14,7 +14,6 @@ import {
   ChevronDown,
   Search,
   Check,
-  X,
   Sparkles,
 } from 'lucide-react'
 import type { Spell } from '../../../api'
@@ -23,6 +22,7 @@ import { spellSchoolIcon } from '../../../spellSchools'
 import { Img } from '../../../media'
 import { spellMeta } from './spellMeta'
 import { useDismiss } from '../../../input/useDismiss'
+import { CloseButton, IconButton, TextField } from '../../../ui/kit'
 
 /** Значок школы магии, без него — искра */
 function SchoolFace({ school }: { school: string | null }) {
@@ -116,12 +116,10 @@ function SpellSelect({
       </button>
       {value && (
         <span className="cw-spsel-tools">
-          <button type="button" onClick={() => onDetails(value)} title="Подробнее" aria-label="Подробнее">
+          <IconButton label="Подробнее" onClick={() => onDetails(value)}>
             <BookOpen aria-hidden="true" />
-          </button>
-          <button type="button" onClick={onClear} title="Очистить" aria-label="Очистить">
-            <X aria-hidden="true" />
-          </button>
+          </IconButton>
+          <CloseButton size="sm" label="Очистить" onClick={onClear} />
         </span>
       )}
 
@@ -137,10 +135,17 @@ function SpellSelect({
               ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }),
             }}
           >
-            <label className="cw-gsel-search">
-              <Search aria-hidden="true" />
-              <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Найти заклинание…" aria-label="Найти заклинание" />
-            </label>
+            <TextField
+              look="plain"
+              size="sm"
+              className="cw-gsel-search"
+              icon={<Search aria-hidden="true" />}
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Найти заклинание…"
+              aria-label="Найти заклинание"
+            />
             <div className="cw-gsel-list" role="listbox" aria-label={placeholder}>
               {visible.map((s) => {
                 const on = s.id === value?.id

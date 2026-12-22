@@ -342,18 +342,7 @@ body:has(.cw-foot) .cw-rolllog { bottom: 92px; }
 }
 .cw-rolllog-head > svg { width: 15px; height: 15px; }
 .cw-rolllog-head span { flex: 1; }
-.cw-rolllog-head button {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-2xs);
-  color: var(--text-dim);
-  cursor: pointer;
-}
-.cw-rolllog-head button:hover { color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.12); }
-.cw-rolllog-head button svg { width: 15px; height: 15px; transition: transform 0.2s ease; }
-.cw-rolllog.is-collapsed .cw-rolllog-head button:last-child svg { transform: rotate(180deg); }
+.cw-rolllog.is-collapsed .cw-rolllog-head .ui-icon-btn:last-child svg { transform: rotate(180deg); }
 /* последний бросок — крупно и с подсветкой появления */
 .cw-rolllog-last {
   display: grid;

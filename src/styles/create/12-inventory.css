@@ -43,19 +43,6 @@
 .cw-inv-detail-body b { color: var(--parchment); }
 .cw-inv-detail-body i { font-style: normal; font-size: 0.78rem; color: var(--text-dim); }
 .cw-inv-qty-ctl { display: inline-flex; align-items: center; gap: 8px; }
-.cw-inv-qty-ctl button {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: rgb(var(--bg-0-rgb) / 0.6);
-  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.3);
-  color: var(--text);
-  cursor: pointer;
-}
-.cw-inv-qty-ctl button:hover { color: var(--gold-4); }
-.cw-inv-qty-ctl svg { width: 13px; height: 13px; }
 .cw-inv-qty-ctl b { min-width: 2ch; text-align: center; font-family: var(--font-display); }
 .cw-inv-catalog {
   display: flex;

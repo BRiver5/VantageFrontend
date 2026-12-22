@@ -219,7 +219,7 @@
   box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.22);
   scrollbar-width: thin;
 }
-.cw-pfield-list button {
+.cw-pfield-item {
   display: flex;
   gap: 8px;
   width: 100%;
@@ -232,7 +232,7 @@
   text-align: left;
   cursor: pointer;
 }
-.cw-pfield-list button:hover { background: rgb(var(--gold-2-rgb) / 0.12); }
+.cw-pfield-item:hover { background: rgb(var(--gold-2-rgb) / 0.12); }
 .cw-pfield-list b { flex-shrink: 0; font-family: var(--font-display); color: var(--gold-3); }
 
 /* схема мировоззрений */
@@ -293,35 +293,6 @@
   font-size: 0.76rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-}
-.cw-field input,
-.cw-field select,
-.cw-field textarea {
-  width: 100%;
-  padding: 9px 12px;
-  color: var(--text);
-  background: var(--field-bg);
-  border: 1px solid var(--field-line);
-  border-radius: var(--field-radius);
-  font-family: var(--font-body);
-  font-size: 0.95rem;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
-}
-.cw-field textarea { resize: vertical; line-height: 1.5; }
-.cw-field input:focus,
-.cw-field select:focus,
-.cw-field textarea:focus {
-  outline: none;
-  border-color: var(--gold-2);
-  box-shadow: 0 0 0 1px rgb(var(--gold-2-rgb) / 0.35);
-}
-.cw-field input::placeholder,
-.cw-field textarea::placeholder { color: var(--text-dim); font-style: italic; }
-.cw-field--name input {
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--parchment);
 }
 .cw-field--tiny { flex: 0 0 120px; }
 .cw-field-row { display: flex; flex-wrap: wrap; gap: 12px; }

@@ -222,18 +222,9 @@ export function AppearanceSection({ draft, update }: StepProps) {
           </Button>
           {extraOpen && (
             <div className="cw-id-grid">
-              <label className="cw-field">
-                <span>Глаза</span>
-                <input value={draft.eyes} onChange={(e) => update({ eyes: e.target.value })} />
-              </label>
-              <label className="cw-field">
-                <span>Волосы</span>
-                <input value={draft.hair} onChange={(e) => update({ hair: e.target.value })} />
-              </label>
-              <label className="cw-field">
-                <span>Кожа</span>
-                <input value={draft.skin} onChange={(e) => update({ skin: e.target.value })} />
-              </label>
+              <TextField look="plain" className="cw-field" label="Глаза" value={draft.eyes} onChange={(e) => update({ eyes: e.target.value })} />
+              <TextField look="plain" className="cw-field" label="Волосы" value={draft.hair} onChange={(e) => update({ hair: e.target.value })} />
+              <TextField look="plain" className="cw-field" label="Кожа" value={draft.skin} onChange={(e) => update({ skin: e.target.value })} />
             </div>
           )}
         </div>

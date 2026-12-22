@@ -21,7 +21,7 @@ import { AppearanceSection } from './AppearanceSection'
 import { ChoicePortrait, StepHeader, StepPanel } from './ui'
 import { Img } from '../../media'
 import { NamePickerButton } from '../../tools/generators/NamePicker'
-import { Button, IconButton, Segmented } from '../../ui/kit'
+import { Button, IconButton, Segmented, TextArea, TextField } from '../../ui/kit'
 
 const VISIBILITY: { id: CharacterVisibility; label: string; hint: string; icon: LucideIcon }[] = [
   { id: 'private', label: 'Только я', hint: 'Лист видите только вы', icon: Lock },
@@ -74,12 +74,12 @@ function PersonalityField({
           </span>
         )}
       </span>
-      <textarea rows={rows} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} />
+      <TextArea rows={rows} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} />
       {open && (
         <ol className="cw-pfield-list">
           {options.map((o, i) => (
             <li key={i}>
-              <button type="button" onClick={() => add(o)} title="Добавить в поле">
+              <button type="button" className="cw-pfield-item" onClick={() => add(o)} title="Добавить в поле">
                 <b>{i + 1}</b>
                 <span>{o}</span>
               </button>
@@ -226,15 +226,15 @@ export default function IdentityStep({ draft, update }: StepProps) {
         <div className="cw-identity-form">
           <StepPanel className="cw-id-section">
             <div className="cw-name-row">
-              <label className="cw-field cw-field--name">
-                <span>Имя героя</span>
-                <input
-                  value={draft.name}
-                  onChange={(e) => update({ name: e.target.value })}
-                  autoFocus
-                  aria-required="true"
-                />
-              </label>
+              <TextField
+                look="plain"
+                className="cw-field cw-field--name"
+                label="Имя героя"
+                value={draft.name}
+                onChange={(e) => update({ name: e.target.value })}
+                autoFocus
+                aria-required="true"
+              />
               <div className="cw-name-tools">
                 <NamePickerButton
                   hints={[draft.subrace?.subrace_name, race?.race_name].filter((h): h is string => !!h)}
@@ -320,7 +320,7 @@ export default function IdentityStep({ draft, update }: StepProps) {
               {personalityField('flaws', 'Слабости')}
               <label className="cw-field cw-field--wide">
                 <span>История героя</span>
-                <textarea rows={5} value={draft.backstory} onChange={(e) => update({ backstory: e.target.value })} />
+                <TextArea rows={5} value={draft.backstory} onChange={(e) => update({ backstory: e.target.value })} />
               </label>
             </div>
           </StepPanel>

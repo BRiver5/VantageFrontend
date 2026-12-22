@@ -27,6 +27,7 @@ import { StepHeader, StepStatus } from './ui'
 import { Img } from '../../media'
 import { countLabel } from '../../lib/plural'
 import { useDismiss } from '../../input/useDismiss'
+import { TextField } from '../../ui/kit'
 
 const COIN_CURRENCY: Record<string, Currency> = {
   copper: 'cp',
@@ -184,16 +185,17 @@ function GearSelect({
             }}
           >
             {candidates.length > 8 && (
-              <label className="cw-gsel-search">
-                <Search aria-hidden="true" />
-                <input
-                  autoFocus
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Найти…"
-                  aria-label="Найти предмет"
-                />
-              </label>
+              <TextField
+                look="plain"
+                size="sm"
+                className="cw-gsel-search"
+                icon={<Search aria-hidden="true" />}
+                autoFocus
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Найти…"
+                aria-label="Найти предмет"
+              />
             )}
             <div className="cw-gsel-list" role="listbox" aria-label={label}>
               {visible.map((eq) => {

@@ -251,7 +251,9 @@ export function ChipList({ items, onChange, placeholder }: { items: string[]; on
           <CloseButton size="sm" label={`Убрать «${it}»`} onClick={() => onChange(items.filter((x) => x !== it))} />
         </span>
       ))}
-      <input
+      <KitTextField
+        look="plain"
+        size="sm"
         className="ed-chip-input"
         value={text}
         placeholder={placeholder ?? 'добавить…'}

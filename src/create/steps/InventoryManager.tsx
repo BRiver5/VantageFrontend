@@ -8,8 +8,8 @@ import { itemPreset } from '../../characters/itemPresets'
 import { OtherEditionTag } from '../../search/OtherEditionTag'
 import { useEdition } from '../../editions/useEdition'
 import { useMemo, useState, type DragEvent } from 'react'
-import { Button, IconButton, Modal, Tabs, buttonClass } from '../../ui/kit'
-import { BookOpen, Gem, Minus, Pencil, Plus, Shield, Sparkles, Trash2 } from 'lucide-react'
+import { Button, IconButton, Modal, NumberStepper, Tabs, buttonClass } from '../../ui/kit'
+import { BookOpen, Gem, Pencil, Plus, Shield, Sparkles, Trash2 } from 'lucide-react'
 import { realImage } from '../../api'
 import type { Equipment, Item } from '../../api'
 import { PriceMark } from '../../coins'
@@ -294,15 +294,7 @@ export function InventoryManager({
                     .join(' · ')}
                 </i>
               </span>
-              <span className="cw-inv-qty-ctl" aria-label="Количество">
-                <button type="button" onClick={() => patch(current.instance_id, { quantity: Math.max(1, current.quantity - 1) })} aria-label="Меньше">
-                  <Minus aria-hidden="true" />
-                </button>
-                <b>{current.quantity}</b>
-                <button type="button" onClick={() => patch(current.instance_id, { quantity: current.quantity + 1 })} aria-label="Больше">
-                  <Plus aria-hidden="true" />
-                </button>
-              </span>
+              <NumberStepper className="cw-inv-qty-ctl" label="Количество" min={1} value={current.quantity} onChange={(v) => patch(current.instance_id, { quantity: v })} />
               {current.equipment?.id && (
                 <Button variant="quiet" onClick={() => drawer.open(current.equipment!.id)}>
                   <BookOpen aria-hidden="true" /> подробнее

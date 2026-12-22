@@ -6,7 +6,7 @@
  * Добавление из каталога — в окне управления инвентарём.
  */
 import { useState, type DragEvent } from 'react'
-import { ArrowDownToLine, BookOpen, Gem, Minus, PackageOpen, Package, Plus, Send, Shield, ShieldOff, Sparkles, Swords, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, BookOpen, Gem, PackageOpen, Package, Plus, Send, Shield, ShieldOff, Sparkles, Swords, Trash2 } from 'lucide-react'
 import { realImage } from '../api'
 import type { Currency, Equipment, Item } from '../api'
 import { categoryIcon } from '../equipment'
@@ -17,7 +17,7 @@ import { InventoryManager } from '../create/steps/InventoryManager'
 import type { InventoryItemInstance } from '../types/character'
 import { Img } from '../media'
 import { toggleWorn, wearKind, type WearKind } from './wear'
-import { Button, buttonClass } from '../ui/kit'
+import { Button, NumberStepper, buttonClass } from '../ui/kit'
 
 const COLS = 7
 const cellKey = (col: number, row: number) => `${col}:${row}`
@@ -217,15 +217,7 @@ export function InventoryBoard({
                 <b>×{current.quantity}</b>
               </span>
             ) : (
-              <span className="cw-inv-qty-ctl" aria-label="Количество">
-                <button type="button" onClick={() => patch(current.instance_id, { quantity: Math.max(1, current.quantity - 1) })} aria-label="Меньше">
-                  <Minus aria-hidden="true" />
-                </button>
-                <b>{current.quantity}</b>
-                <button type="button" onClick={() => patch(current.instance_id, { quantity: current.quantity + 1 })} aria-label="Больше">
-                  <Plus aria-hidden="true" />
-                </button>
-              </span>
+              <NumberStepper className="cw-inv-qty-ctl" label="Количество" min={1} value={current.quantity} onChange={(v) => patch(current.instance_id, { quantity: v })} />
             )}
           </div>
           <div className="cw-ib-detail-actions">
