@@ -432,4 +432,4 @@ a.rm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px r
 .rm-content-grid img { max-width: 100%; max-height: 82vh; object-fit: contain; box-shadow: 0 0 0 1px var(--gold-2), 0 24px 70px rgba(0, 0, 0, 0.8); }
 .rm-content-grid.is-many { flex-wrap: wrap; }
 .rm-content-grid.is-many img { max-width: 44vw; max-height: 40vh; }
-.rm-content-close { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 42px; height: 42px; background: rgb(var(--silver-2-rgb) / 0.1); color: var(--text); }
+.rm-content-close { position: absolute; top: 16px; right: 16px; }

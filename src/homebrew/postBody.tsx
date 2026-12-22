@@ -7,22 +7,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
-import {
-  Award,
-  Backpack,
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  Gem,
-  Landmark,
-  Shield,
-  Skull,
-  Sparkles,
-  Swords,
-  VenetianMask,
-  X,
-} from 'lucide-react'
+import { Award, Backpack, BookOpen, ChevronLeft, ChevronRight, ExternalLink, Gem, Landmark, Shield, Skull, Sparkles, Swords, VenetianMask } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { getHomebrew, getOne, type Homebrew, type PostMedia, type Setting } from '../api'
 import { imageVariant } from '../api/media'
@@ -31,6 +16,7 @@ import { MarkdownBody, type PageLookup } from '../rooms/kb/Markdown'
 import { useFocusTrap } from '../ui/focusTrap'
 import { SIZE_LABEL, crLabel } from './model'
 import { RecordAtt } from './rows'
+import { CloseButton } from '../ui/kit'
 
 /* ---------- ссылки ---------- */
 
@@ -366,9 +352,7 @@ function Lightbox({ media, start, onClose }: { media: PostMedia[]; start: number
           </span>
         </>
       )}
-      <button type="button" className="lb-close" onClick={onClose} aria-label="Закрыть">
-        <X aria-hidden="true" />
-      </button>
+      <CloseButton className="lb-close" onClick={onClose} />
     </div>,
     document.body,
   )

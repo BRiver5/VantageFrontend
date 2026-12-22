@@ -5,7 +5,7 @@
  */
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Eye, EyeOff, Hand, Minus, Plus, RotateCw, Shield, Star, Trash2, Undo2, X } from 'lucide-react'
+import { Check, Eye, EyeOff, Hand, Minus, Plus, RotateCw, Shield, Star, Trash2, Undo2 } from 'lucide-react'
 import { ApiError } from '../../api'
 import type { AnyCreature, CharacterCard, CreatureVisibility, HpVisibility, RoomCreature, RoomItem } from '../../types/rooms'
 import { isFullCreature } from '../../types/rooms'
@@ -16,7 +16,7 @@ import { ConditionPicker, EffectList } from './effects'
 import { useEffectControl, useTargetEffects, type EffectTargetRef } from './useEffects'
 import { Img } from '../../media'
 import { PermissionsButton } from '../perms/PermissionsDialog'
-import { Button, IconButton, Segmented, TextField } from '../../ui/kit'
+import { Button, IconButton, Segmented, TextField, CloseButton } from '../../ui/kit'
 
 const sizeRu = (s: string | null | undefined) => (s ? (SIZE_RU[s] ?? s) : null)
 export const stripTags = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -50,11 +50,7 @@ export function CardEffects({ target, title }: { target: EffectTargetRef; title:
 
 function CloseMark() {
   const close = useEmergeClose()
-  return (
-    <button type="button" className="tb-card-x" onClick={close} aria-label="Закрыть">
-      <X aria-hidden="true" />
-    </button>
-  )
+  return <CloseButton className="tb-card-x" onClick={close} />
 }
 
 /* ---------- лист напарника ---------- */

@@ -2384,8 +2384,7 @@ span.pg-cell {
   max-height: 92vh;
   object-fit: contain;
 }
-.lb-nav,
-.lb-close {
+.lb-nav {
   position: absolute;
   display: grid;
   place-items: center;
@@ -2398,8 +2397,7 @@ span.pg-cell {
   color: var(--parchment);
   cursor: pointer;
 }
-.lb-nav:hover,
-.lb-close:hover {
+.lb-nav:hover {
   background: rgb(var(--black-rgb) / 0.7);
 }
 .lb-nav.is-prev {
@@ -2409,6 +2407,7 @@ span.pg-cell {
   right: 16px;
 }
 .lb-close {
+  position: absolute;
   top: 16px;
   right: 16px;
 }
@@ -2534,20 +2533,6 @@ span.pg-cell {
   position: absolute;
   top: 4px;
   right: 4px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: rgb(var(--black-rgb) / 0.6);
-  color: var(--parchment);
-  cursor: pointer;
-}
-.pn-media-x svg {
-  width: 14px;
-  height: 14px;
 }
 .pn-picker-anchor {
   position: relative;

@@ -5,9 +5,8 @@
  */
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
 import { useKeybinding } from '../../input/useKeybinding'
-import { Tabs } from '../../ui/kit'
+import { Tabs, CloseButton } from '../../ui/kit'
 
 export interface PanelTab<T extends string> {
   id: T
@@ -63,9 +62,7 @@ export function Panel<T extends string>({ side, title, onClose, tabs, tab, onTab
           <h2>{title}</h2>
         )}
         {tools}
-        <button type="button" className="tp-x" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton className="tp-x" onClick={onClose} />
       </header>
       <div className="tp-body">{children}</div>
     </aside>,

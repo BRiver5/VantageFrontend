@@ -2,7 +2,7 @@
  * Стол: заметки, которые мастер открыл партии, — каждому по его уровню доступа.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Feather, PenLine, X } from 'lucide-react'
+import { Check, Feather, PenLine } from 'lucide-react'
 import { ApiError, getCharacter, roomCharacterRef, updateCharacter } from '../../../api'
 import type { SharedNote } from '../../../types/rooms'
 import { canEditNote } from '../../perms/permissions'
@@ -13,7 +13,7 @@ import { MarkdownBody, type PageLookup } from '../../kb/Markdown'
 import { parsePage } from '../../kb/mdparse'
 import { QuestLog, TypedPanel } from '../../kb/PageTypes'
 import { useAsync } from '../../../hooks/useAsync'
-import { Button, TextArea } from '../../../ui/kit'
+import { Button, TextArea, CloseButton } from '../../../ui/kit'
 
 /* ---------- личные заметки: карта в углу ---------- */
 
@@ -163,9 +163,7 @@ function NotesPaper({ characterId }: { characterId: string }) {
   return (
     <>
       <span className="tb-map-folds" aria-hidden="true" />
-      <button type="button" className="tb-card-x" onClick={close} aria-label="Закрыть">
-        <X aria-hidden="true" />
-      </button>
+      <CloseButton className="tb-card-x" onClick={close} />
       <div className="tb-map-paper">
         {shared > 0 ? (
           <div className="tb-map-tabs" role="tablist">

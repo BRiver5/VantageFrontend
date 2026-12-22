@@ -3,7 +3,7 @@
  * свой приём можно сохранить. Действие уходит на сервер боя.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { BookmarkPlus, Dices, Wand2, X } from 'lucide-react'
+import { BookmarkPlus, Dices, Wand2 } from 'lucide-react'
 import { getEngineDictionaries, type EngineDictionaries, type Spell } from '../../../api'
 import { useCatalogList } from '../../../create/useCatalog'
 import type { AttackEntry } from '../../../types/character'
@@ -20,7 +20,7 @@ import { ABILITIES, CUSTOM_TAG, type Cmd, type HeroKit, ROMAN, type SlotPick, sl
 import { AimBlock } from './AimBlock'
 import { MoreForm, PresetArt } from './TrayMore'
 import { trayPresets } from './trayPresets'
-import { Button, Segmented, Select, TextField } from '../../../ui/kit'
+import { Button, Segmented, Select, TextField, CloseButton } from '../../../ui/kit'
 
 export function ActionTray({
   actor,
@@ -303,9 +303,7 @@ export function ActionTray({
     <header>
       <b>{reaction ? 'Реакция' : cmd === 'attack' ? 'Атака' : cmd === 'spell' ? 'Заклинание' : 'Действие'}</b>
       <i>{castPick ? `${nameOf(actor)} · ${castPick.name}` : nameOf(actor)}</i>
-      <button type="button" className="tb-card-x" onClick={onClose} aria-label="Отменить">
-        <X aria-hidden="true" />
-      </button>
+      <CloseButton className="tb-card-x" onClick={onClose} label="Отменить" />
     </header>
   )
   if (castPick?.mech) {
@@ -351,16 +349,14 @@ export function ActionTray({
                   </i>
                 </button>
                 {p.custom && (
-                  <button
-                    type="button"
+                  <CloseButton
+                    size="sm"
                     className="bt-preset-x"
                     disabled={saving}
                     onClick={() => void dropOwn(p)}
-                    aria-label={`Убрать приём: ${p.name}`}
                     title="Убрать приём"
-                  >
-                    <X aria-hidden="true" />
-                  </button>
+                    label={`Убрать приём: ${p.name}`}
+                  />
                 )}
               </li>
             ))}

@@ -17,6 +17,7 @@ import { errText } from '../table/parts'
 import { useEffectControl } from '../table/useEffects'
 import { durationText, effectsOfCard, selectParty, type PartyMember } from './partyData'
 import { setDeviceSettings, useDeviceSettings } from '../../settings/settings'
+import { CloseButton } from '../../ui/kit'
 
 export function PartyHud() {
   const { data, isDm } = useRoom()
@@ -139,11 +140,7 @@ function EffectsPanel({ card, canRemove, own, onClose }: { card: CharacterCard; 
       <header className="pt-fx-head">
         <Sparkles aria-hidden="true" />
         <span>{own ? 'Эффекты' : card.name}</span>
-        {onClose && (
-          <button type="button" className="pt-fx-x" onClick={onClose} aria-label="Закрыть панель эффектов" title="Закрыть">
-            <X aria-hidden="true" />
-          </button>
-        )}
+        {onClose && <CloseButton size="sm" className="pt-fx-x" onClick={onClose} title="Закрыть" label="Закрыть панель эффектов" />}
       </header>
       <ul className="pt-fx-list">
         {list.map((e, i) => {

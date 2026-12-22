@@ -7,7 +7,7 @@
  * Кости бросает сервер; экран меняют только события.
  */
 import { useCallback, useRef, useState, type CSSProperties } from 'react'
-import { ChevronLeft, ChevronRight, Dices, Flag, Hourglass, Plus, Swords, Undo2, UserRound, Wand2, X, Zap } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Dices, Flag, Hourglass, Plus, Swords, Undo2, UserRound, Wand2, Zap } from 'lucide-react'
 import type { CombatantView } from '../../types/rooms'
 import { useRoom } from '../RoomProvider'
 import {
@@ -28,7 +28,7 @@ import { MapField } from '../../maps/MapField'
 import { targetCombatants, targetStore } from '../../maps/hud/targets'
 import type { AimInfo, AimRequest } from '../../maps/types'
 import { CreatureCard, HeroCard } from './Cards'
-import { Button, IconButton } from '../../ui/kit'
+import { Button, IconButton, CloseButton } from '../../ui/kit'
 import { originOf, type Origin } from './parts'
 import { TopBar } from './TopBar'
 import { errText, nameOf } from './battle/combatMath'
@@ -348,14 +348,7 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
                 <Button variant="primary" disabled={busy} onClick={() => void run(() => concentrationSave(roomId, combat.id, x.combatant_id))}>
                   <Dices aria-hidden="true" /> Бросить
                 </Button>
-                <button
-                  type="button"
-                  className="tb-card-x"
-                  onClick={() => setConcChecks((l) => l.filter((y) => y.combatant_id !== x.combatant_id))}
-                  aria-label="Скрыть"
-                >
-                  <X aria-hidden="true" />
-                </button>
+                <CloseButton className="tb-card-x" onClick={() => setConcChecks((l) => l.filter((y) => y.combatant_id !== x.combatant_id))} label="Скрыть" />
               </div>
             )
           })}

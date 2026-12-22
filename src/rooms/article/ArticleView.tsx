@@ -4,13 +4,14 @@
  * окне чтения у игрока и в окнах «вынести в окно».
  */
 import { useMemo, useState, type ReactNode } from 'react'
-import { ChevronLeft, X } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { useRoom } from '../RoomProvider'
 import { MarkdownBody } from '../kb/Markdown'
 import { parsePage } from '../kb/mdparse'
 import { PopOutButton, PopOutWindow } from '../../popout/PopOutWindow'
 import { emitRoomCommand, useRoomCommand } from '../commands'
 import { usePopouts } from '../../popout/store'
+import { CloseButton } from '../../ui/kit'
 
 export interface ArticleNote {
   id: string
@@ -112,9 +113,7 @@ export function ArticleReader() {
                   onReturn={() => emitRoomCommand({ type: 'article.open', id: open })}
                 />
               )}
-              <button type="button" className="po-btn" onClick={() => setOpen(null)} aria-label="Закрыть">
-                <X aria-hidden="true" />
-              </button>
+              <CloseButton onClick={() => setOpen(null)} />
             </span>
           }
         />

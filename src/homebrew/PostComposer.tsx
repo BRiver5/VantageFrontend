@@ -15,6 +15,7 @@ import { KIND_SHORT } from './kinds'
 import { FormatTools, LinkInput, MOD, PostEditorContent, insertCard, postMarkdown, usePostEditor } from './postEditor'
 import { HexAva, RecordAtt } from './rows'
 import { useDismiss } from '../input/useDismiss'
+import { CloseButton } from '../ui/kit'
 
 const TEXT_MAX = 8000
 const MEDIA_MAX = 10
@@ -170,9 +171,7 @@ export function PostComposer({
                 {m.kind === 'video' && <Film className="pn-media-kind" aria-hidden="true" />}
                 {m.busy && <Loader2 className="it-spin pn-media-busy" aria-label="Загружается" />}
                 {m.error && <span className="pn-media-err">{m.error}</span>}
-                <button type="button" className="pn-media-x" onClick={() => setMedia((all) => all.filter((x) => x.key !== m.key))} aria-label="Убрать">
-                  <X aria-hidden="true" />
-                </button>
+                <CloseButton size="sm" className="pn-media-x" onClick={() => setMedia((all) => all.filter((x) => x.key !== m.key))} label="Убрать" />
               </li>
             ))}
           </ul>

@@ -7,7 +7,7 @@
  * и климат (где холодно, теплее/холоднее, суше/влажнее — карта перекрашивается сразу).
  */
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Dices, Loader2, Lock, LockOpen, MapPin, Paintbrush, Trash2, Upload, Wand2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Dices, Loader2, Lock, LockOpen, MapPin, Paintbrush, Trash2, Upload, Wand2 } from 'lucide-react'
 import type { HomebrewMapPin, MapPinIcon } from '../../../api'
 import { GenInput } from '../../../tools/generators/genField'
 import { slotOf } from '../../../tools/generators/genNames'
@@ -20,6 +20,7 @@ import type { ClimateOpts } from './climate'
 import type { WorldRollPart } from '../../../api'
 import { newRoll, rollText, rollWorld, ROLL_PART_LABEL, ROLL_PARTS, type WorldRoll } from '../gen/worldRoll'
 import type { MapStyle } from './terrainGL'
+import { CloseButton } from '../../../ui/kit'
 
 export type MapWizardStep = 'way' | 'shape' | 'scale' | 'climate' | 'look' | 'places'
 const STEPS: { id: MapWizardStep; label: string }[] = [
@@ -162,9 +163,7 @@ export function MapWizard({
         <span>
           {idx + 1} из {STEPS.length} · {STEPS[idx].label}
         </span>
-        <button type="button" className="wm-icon" onClick={onClose} title="Закрыть мастер: дальше кистями" aria-label="Закрыть мастер">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton onClick={onClose} title="Закрыть мастер: дальше кистями" label="Закрыть мастер" />
       </header>
       <ol className="wm-wiz-rail" aria-hidden="true">
         {STEPS.map((s, i) => (

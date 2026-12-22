@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom'
 import { Sparkle, X } from 'lucide-react'
 import type { StatKey } from '../../types/rooms'
 import { CONDITIONS, type EffectDraft, type ShownEffect } from './effectDefs'
-import { Button, IconButton, Segmented, Select, TextField } from '../../ui/kit'
+import { Button, IconButton, Segmented, Select, TextField, CloseButton } from '../../ui/kit'
 
 /**
  * Печати по ободу: стоят дугой над жетоном или фигурой и чуть покачиваются.
@@ -161,9 +161,7 @@ export function ConditionPicker({ title, inCombat, onApply, onClose }: { title: 
         <header>
           <b>Состояние</b>
           <i>{title}</i>
-          <button type="button" className="tb-card-x" onClick={onClose} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
+          <CloseButton className="tb-card-x" onClick={onClose} />
         </header>
         <div className="fx-grid" role="radiogroup" aria-label="Состояния">
           {CONDITIONS.filter((c) => c.key !== 'concentration').map((c) => {

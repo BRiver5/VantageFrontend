@@ -19,8 +19,7 @@
 .kb-dock .kb-nav { gap: 10px; padding: 0 14px 12px; background: var(--leather); box-shadow: inset -1px 0 0 rgb(var(--gold-2-rgb) / 0.22); }
 .kb-dock .kb-brand { min-height: 52px; margin: 0 -14px; padding: 0 10px 0 16px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.22); }
 .kb-dock .kb-brand b { flex: 1; font-size: 18px; letter-spacing: 0; }
-.kb-stage-x { position: sticky; top: 10px; z-index: 3; float: right; margin: 10px 10px -42px 0; color: var(--ink-soft); background: rgba(240, 225, 190, 0.6); }
-.kb-stage-x:hover { color: var(--ink); background: rgba(240, 225, 190, 0.9); }
+.kb-stage-x { position: sticky; top: 10px; z-index: 3; float: right; margin: 10px 10px -42px 0; }
 
 .kb-shell { display: grid; grid-template-columns: 290px minmax(0, 1fr); min-height: 0; overflow: hidden; border-radius: 14px; background: #1a110b; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.35); animation: kb-in 0.4s cubic-bezier(0.2, 1, 0.3, 1); }
 @keyframes kb-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } }

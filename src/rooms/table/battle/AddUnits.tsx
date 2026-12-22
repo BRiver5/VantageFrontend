@@ -2,12 +2,12 @@
  * Бой: добавить в идущий бой героев и существ комнаты.
  */
 import { useState } from 'react'
-import { X } from 'lucide-react'
 import { isFullCreature } from '../../../types/rooms'
 import { useRoom } from '../../RoomProvider'
 import { addCombatants } from '../../roomsApi'
 import { creatureArt, creatureName, Hex } from '../parts'
 import { errText } from './combatMath'
+import { CloseButton } from '../../../ui/kit'
 
 /* ---------- добавить участников (мастер) ---------- */
 
@@ -36,9 +36,7 @@ export function AddUnits({ onClose }: { onClose: () => void }) {
     <div className="bt-addunits" role="dialog" aria-label="Добавить в бой">
       <header>
         <b>В бой вступают</b>
-        <button type="button" className="tb-card-x" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton className="tb-card-x" onClick={onClose} />
       </header>
       {heroes.length + creatures.length === 0 && <p className="tb-hint">Все уже здесь.</p>}
       <div className="sc-tokens">

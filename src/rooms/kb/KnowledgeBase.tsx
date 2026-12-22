@@ -10,7 +10,7 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Eye, FilePlus2, Network, Pin, PinOff, ScrollText, X } from 'lucide-react'
+import { Eye, FilePlus2, Network, Pin, PinOff, ScrollText } from 'lucide-react'
 import type { ScreenNote } from '../../types/rooms'
 import { DirectoryList } from '../../ui/directory/DirectoryList'
 import { folderPath } from '../../ui/directory/model'
@@ -26,7 +26,7 @@ import { PageRow } from './TreeView'
 import { TEMPLATES } from './templates'
 import { PageView } from './PageView'
 import { useKeybinding } from '../../input/useKeybinding'
-import { Button, IconButton, Menu, MenuItem } from '../../ui/kit'
+import { Button, IconButton, Menu, MenuItem, CloseButton } from '../../ui/kit'
 
 /* ---------- рабочая область ---------- */
 
@@ -132,9 +132,7 @@ export function KnowledgeWorkspace() {
         <aside className="kb-nav">
           <header className="kb-brand">
             <b>Заметки</b>
-            <button type="button" className="tp-x" onClick={kb.close} aria-label="Закрыть заметки">
-              <X aria-hidden="true" />
-            </button>
+            <CloseButton className="tp-x" onClick={kb.close} label="Закрыть заметки" />
           </header>
           <div className="kb-tree">
             {kb.notes == null && !kb.error && <p className="kb-hint">Открываем архив…</p>}
@@ -251,9 +249,7 @@ export function KnowledgeWorkspace() {
         </aside>
         {stage && (
           <main className="kb-stage">
-            <button type="button" className="tp-x kb-stage-x" onClick={() => (kb.setCurrent(null), closeViews())} aria-label="Закрыть страницу">
-              <X aria-hidden="true" />
-            </button>
+            <CloseButton className="tp-x kb-stage-x" onClick={() => (kb.setCurrent(null), closeViews())} label="Закрыть страницу" />
             {quests ? (
               <div className="kb-quests-stage">
                 <h2>Квесты</h2>

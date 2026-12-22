@@ -251,16 +251,14 @@
 .bt-presets { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .bt-presets li { position: relative; }
 .bt-preset-item { display: flex; align-items: center; gap: calc(var(--t) * 9); width: 100%; padding: calc(var(--t) * 5) calc(var(--t) * 4); border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.18); text-align: left; transition: background 0.15s ease, padding 0.15s ease; }
-.bt-presets li:has(.bt-preset-x) > .bt-preset-item { padding-right: calc(var(--t) * 30); }
 .bt-preset-art { flex: none; display: grid; place-items: center; width: max(30px, calc(var(--t) * 38)); height: max(30px, calc(var(--t) * 38)); border-radius: calc(var(--t) * 6); background: radial-gradient(circle at 50% 40%, rgb(var(--gold-2-rgb) / 0.22), rgba(0, 0, 0, 0.35)); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.3); color: var(--gold-3); overflow: hidden; }
 .bt-preset-art img { width: 88%; height: 88%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }
 .bt-preset-art svg { width: 56%; height: 56%; }
 .bt-presets.is-spells .bt-preset-art { border-radius: 50%; }
 .bt-presets b { flex: 1; min-width: 0; }
 .bt-circle { display: inline-block; min-width: 2.1em; margin-right: 6px; padding: 0 4px; border-radius: var(--radius-xs); background: rgba(150, 120, 255, 0.18); color: var(--arcane-3); font-style: normal; font-weight: 700; text-align: center; }
-.bt-scene .bt-preset-x { position: absolute; top: 50%; right: calc(var(--t) * 2); display: grid; place-items: center; width: calc(var(--t) * 24); height: calc(var(--t) * 24); min-width: 22px; min-height: 22px; translate: 0 -50%; border-radius: 50%; color: var(--text-dim); opacity: 0.55; transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease; }
-.bt-scene .bt-preset-x:hover { opacity: 1; color: var(--alert-soft); background: rgba(255, 120, 100, 0.12); }
-.bt-preset-x svg { width: 60%; height: 60%; }
+.bt-presets li:has(.bt-preset-x) > .bt-preset-item { padding-right: calc(var(--t) * 30); }
+.bt-scene .bt-preset-x { position: absolute; top: 50%; right: calc(var(--t) * 2); translate: 0 -50%; }
 .bt-empty { margin: 0; color: var(--text-dim); font-size: max(11px, calc(var(--t) * 12.5)); font-style: italic; }
 /* название + «в приёмы» */
 .bt-name { display: flex; align-items: flex-end; gap: calc(var(--t) * 8); }

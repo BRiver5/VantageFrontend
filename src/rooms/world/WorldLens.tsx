@@ -4,12 +4,13 @@
  * открывает круги кистью, ставит отряд.
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { Eye, EyeOff, Flag, Hand, Loader2, Sparkles, X } from 'lucide-react'
+import { Eye, EyeOff, Flag, Hand, Loader2, Sparkles } from 'lucide-react'
 
 import { listHomebrew, type Homebrew } from '../../api'
 import { drawVectors } from '../../homebrew/world/map/vectors'
 import { useRoom } from '../RoomProvider'
 import { clearWorldParty, moveWorldParty, patchWorldLens, resetWorldFog, revealWorld, useWorldLens, type WorldLensView } from './lensApi'
+import { CloseButton } from '../../ui/kit'
 
 type Mode = 'look' | 'reveal' | 'party'
 type Pt = [number, number]
@@ -185,9 +186,7 @@ export function WorldLens({ view, setView, onClose }: { view: WorldLensView | nu
         {isDm && <DmTools view={view} roomId={roomId} act={act} mode={mode} setMode={setMode} radius={radius} setRadius={setRadius} />}
         <span className="wm-top-gap" />
         {err && <span className="wl-err">{err}</span>}
-        <button type="button" className="wm-btn" onClick={onClose} aria-label="Закрыть карту мира">
-          <X aria-hidden="true" /> Закрыть
-        </button>
+        <CloseButton onClick={onClose} label="Закрыть карту мира" />
       </div>
       <div ref={stage} className={`wl-stage is-${isDm ? mode : 'look'}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}>
         <canvas ref={canvas} />

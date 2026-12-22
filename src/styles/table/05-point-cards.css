@@ -47,19 +47,7 @@
   top: calc(var(--t) * 8);
   right: calc(var(--t) * 8);
   z-index: 5;
-  display: grid;
-  place-items: center;
-  width: max(30px, calc(var(--t) * 34));
-  height: max(30px, calc(var(--t) * 34));
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-  background: rgb(var(--leather-0-rgb) / 0.55);
-  color: var(--parchment);
-  transition: transform 0.2s var(--spring), background 0.2s ease;
 }
-.tb-card-x:hover { background: rgb(var(--leather-0-rgb) / 0.85); transform: rotate(90deg); }
-.tb-card-x svg { width: 55%; height: 55%; }
 
 /* лист напарника */
 .tb-herocard {
@@ -74,7 +62,6 @@
 .tb-herocard-vitals { position: relative; display: flex; align-items: center; justify-content: center; gap: calc(var(--t) * 16); margin-top: calc(var(--t) * 16); }
 .tb-herocard .bt-arc { --arc-ink: var(--ink); }
 .tb-herocard-vitals .bt-arc { width: calc(var(--t) * 250); }
-.tb-herocard .tb-card-x { background: rgb(var(--ink-shade-rgb) / 0.25); color: var(--ink); }
 .tb-inkbtn { display: block; margin-top: calc(var(--t) * 16); color: var(--ink); font-family: var(--font-display); font-size: max(13px, calc(var(--t) * 15)); font-weight: 700; text-align: center; text-decoration: underline; text-underline-offset: 4px; }
 .tb-ac { position: relative; display: grid; place-items: center; width: max(40px, calc(var(--t) * 56)); height: max(40px, calc(var(--t) * 56)); color: var(--gold-2); flex: none; }
 .tb-ac svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgba(30, 18, 8, 0.85); stroke-width: 1.4; }
@@ -214,7 +201,7 @@
     linear-gradient(90deg, transparent 66.1%, rgb(var(--ink-shade-rgb) / 0.3) 66.3%, rgba(255, 240, 200, 0.2) 66.6%, transparent 66.9%),
     linear-gradient(0deg, transparent 49.7%, rgb(var(--ink-shade-rgb) / 0.3) 50%, rgba(255, 240, 200, 0.2) 50.3%, transparent 50.6%);
 }
-.tb-mapopen .tb-card-x { top: calc(var(--t) * 22); right: calc(var(--t) * 22); background: rgb(var(--ink-shade-rgb) / 0.4); color: #fff3d8; }
+.tb-mapopen .tb-card-x { top: calc(var(--t) * 22); right: calc(var(--t) * 22); }
 .tb-map-paper {
   position: absolute;
   inset: 5.5% 6.5%;

@@ -2,14 +2,14 @@
  * Колонка мастера: «Кто вступает в бой?» — выбрать участников и начать бой.
  */
 import { useState } from 'react'
-import { Swords, X } from 'lucide-react'
+import { Swords } from 'lucide-react'
 import type { AnyCreature } from '../../../types/rooms'
 import { isFullCreature } from '../../../types/rooms'
 import { EncounterMeter } from '../../gm/EncounterMeter'
 import { useRoom } from '../../RoomProvider'
 import { addCombatants, startCombat } from '../../roomsApi'
 import { creatureArt, creatureName, errText, Hex } from '../parts'
-import { Button } from '../../../ui/kit'
+import { Button, CloseButton } from '../../../ui/kit'
 
 /* ---------- начало боя ---------- */
 
@@ -26,9 +26,7 @@ export function BattleSetup({ onClose, inPanel = false }: { onClose: () => void;
         <header>
           <Swords aria-hidden="true" />
           <b>Кто вступает в бой?</b>
-          <button type="button" className="tb-card-x" onClick={onClose} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
+          <CloseButton className="tb-card-x" onClick={onClose} />
         </header>
       )}
       <div className="sc-tokens">
