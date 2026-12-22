@@ -4,12 +4,11 @@
  * одним полем. Всё применяется сразу, кнопки «Сохранить» нет (кроме
  * настроек комнаты: их форма своя).
  */
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { CircleHelp, Keyboard, Monitor, Search, Settings, UserRound, Users, X } from 'lucide-react'
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { CircleHelp, Keyboard, Monitor, Search, Settings, UserRound, Users } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import type { CharacterVisibility } from '../types/auth'
-import { useFocusTrap } from '../ui/focusTrap'
+import { IconButton, Modal } from '../ui/kit'
 import { startTour } from '../tours/store'
 import { EditionToggle } from '../ui/EditionToggle'
 import { countLabel } from '../lib/plural'
@@ -308,9 +307,7 @@ const TABS: { id: SettingsTab; label: string; icon: typeof Settings }[] = [
  */
 export function SettingsDialog({ onClose, initialTab = 'settings', room }: { onClose: () => void; initialTab?: SettingsTab; room?: ReactNode }) {
   const [tab, setTab] = useState<SettingsTab>(initialTab)
-  const box = useRef<HTMLDivElement>(null)
   const uid = useId()
-  useFocusTrap(box)
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     // клавиши в окне не доходят до горячих клавиш стола и страницы
@@ -330,11 +327,17 @@ export function SettingsDialog({ onClose, initialTab = 'settings', room }: { onC
     document.getElementById(`${uid}-tab-${TABS[next].id}`)?.focus()
   }
 
-  return createPortal(
-    <div className="st-layer" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} className="st-dialog" data-tour="settings-dialog" role="dialog" aria-modal="true" aria-labelledby={`${uid}-title`} tabIndex={-1} onKeyDown={onKeyDown}>
-        <header className="st-head">
-          <h2 id={`${uid}-title`}>Настройки</h2>
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Настройки"
+      className="st-dialog"
+      data-tour="settings-dialog"
+      onKeyDown={onKeyDown}
+      closeLabel="Закрыть настройки"
+      actions={
+        <>
           <div className="st-tabs" role="tablist" aria-label="Разделы настроек" data-tour="settings-tabs">
             {TABS.map((t) => (
               <button
@@ -356,19 +359,16 @@ export function SettingsDialog({ onClose, initialTab = 'settings', room }: { onC
           </div>
           {/* тур по настройкам — для окна сайта; окно комнаты тур увёл бы из комнаты */}
           {!room && (
-            <button type="button" className="st-icon st-help" onClick={() => startTour('settings', true)} aria-label="Обучение: как устроены настройки" title="Обучение: как устроены настройки">
+            <IconButton className="st-help" label="Обучение: как устроены настройки" onClick={() => startTour('settings', true)}>
               <CircleHelp aria-hidden="true" />
-            </button>
+            </IconButton>
           )}
-          <button type="button" className="win-close st-close" onClick={onClose} aria-label="Закрыть настройки">
-            <X aria-hidden="true" />
-          </button>
-        </header>
-        <div id={`${uid}-panel`} className="st-body" role="tabpanel" aria-labelledby={`${uid}-tab-${tab}`}>
-          {tab === 'settings' ? <SettingsPanel room={room} /> : <ControlsPanel />}
-        </div>
+        </>
+      }
+    >
+      <div id={`${uid}-panel`} role="tabpanel" aria-labelledby={`${uid}-tab-${tab}`}>
+        {tab === 'settings' ? <SettingsPanel room={room} /> : <ControlsPanel />}
       </div>
-    </div>,
-    document.body,
+    </Modal>
   )
 }

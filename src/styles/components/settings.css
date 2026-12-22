@@ -39,51 +39,9 @@ body {
   scroll-behavior: auto !important;
 }
 
-/* ---------- окно ---------- */
-.st-layer {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-modal);
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: var(--window-veil);
-  backdrop-filter: var(--window-veil-blur);
-  animation: st-fade var(--dur-base) ease;
-}
-@keyframes st-fade {
-  from {
-    opacity: 0;
-  }
-}
-.st-dialog {
-  display: flex;
-  flex-direction: column;
-  width: min(760px, 100%);
-  max-height: min(860px, calc(100dvh - 32px));
-  background: var(--window-bg);
-  color: var(--text);
-  border: 1px solid var(--window-line);
-  border-radius: var(--window-radius);
-  box-shadow: var(--window-shadow);
-  font-family: var(--font-body);
-  font-size: 0.95rem;
-  outline: none;
-}
-.st-head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 14px 16px 0;
-  border-bottom: 1px solid var(--border);
-}
-.st-head h2 {
-  margin: 0 8px 0 0;
-  font: var(--window-title);
-  letter-spacing: 0.04em;
-  color: var(--gold-3);
-}
+/* ---------- окно: оболочка — Modal кита, вкладки — в шапке ---------- */
+.st-dialog { width: min(760px, 100%); font-family: var(--font-body); font-size: 0.95rem; color: var(--text); }
+.st-dialog .ui-modal-titles { flex: none; margin-right: 8px; }
 .st-tabs {
   display: flex;
   gap: 4px;
@@ -116,11 +74,6 @@ body {
 .st-link:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
-}
-.st-body {
-  overflow-y: auto;
-  padding: 14px 16px 18px;
-  overscroll-behavior: contain;
 }
 
 /* ---------- поиск, кнопки ---------- */
@@ -199,16 +152,6 @@ body {
 .st-icon:hover {
   color: var(--gold-3);
   background: var(--bg-3);
-}
-.st-close {
-  margin-left: auto;
-}
-/* «?» обучения стоит перед крестиком и забирает отступ на себя */
-.st-help {
-  margin-left: auto;
-}
-.st-help + .st-close {
-  margin-left: 0;
 }
 .st-link {
   padding: 0 2px;
@@ -425,14 +368,6 @@ body {
 }
 
 @media (max-width: 560px) {
-  .st-layer {
-    padding: 0;
-  }
-  .st-dialog {
-    max-height: 100dvh;
-    height: 100dvh;
-    border-radius: 0;
-  }
   .st-scope {
     margin-left: 0;
   }
