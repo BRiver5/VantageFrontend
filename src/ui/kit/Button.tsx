@@ -70,10 +70,13 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
   )
 })
 
-/** Крестик «Закрыть» — один на весь сайт */
-export function CloseButton({ label = 'Закрыть', className, ...rest }: Native & { label?: string }) {
+/**
+ * Крестик «Закрыть» — один на весь сайт. Он же «Убрать» и «Очистить» у строки или поля (подпись — label).
+ * size sm — для тесных мест: строки списков, карточки, панели в углу.
+ */
+export function CloseButton({ label = 'Закрыть', size = 'md', className, ...rest }: Native & { label?: string; size?: 'md' | 'sm' }) {
   return (
-    <button type="button" className={cx('ui-close', className)} aria-label={label} title={label} {...rest}>
+    <button type="button" className={cx('ui-close', size === 'sm' && 'ui-close--sm', className)} aria-label={label} title={label} {...rest}>
       <X aria-hidden="true" />
     </button>
   )

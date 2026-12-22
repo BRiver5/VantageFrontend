@@ -1,9 +1,13 @@
 /**
  * Окно поверх страницы. Закрывается крестиком, Escape и кликом по затемнению;
  * фокус ходит по кругу внутри, прокрутка страницы под окном заперта.
- * size: md — обычное, wide — широкое (лист, таблица).
+ * Escape закрывает только верхнее из открытых окон кита.
+ * size: md — обычное, wide — широкое (лист, таблица), drawer — боковая панель справа во всю высоту.
+ * Шапка: title (+ icon, sub), справа от неё actions и крестик. Своя шапка — head; без шапки — bare
+ * (крестик в углу, заголовок рисует содержимое). flush — тело без отступов и своей прокрутки:
+ * раскладку внутри ведёт содержимое.
  */
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useFocusTrap } from '../focusTrap'
 import { useKeybinding } from '../../input/useKeybinding'
@@ -12,57 +16,136 @@ import { CloseButton } from './Button'
 import { cx } from './cx'
 import { skinAt } from './skin'
 
-export interface ModalProps {
+type BoxAttrs = Omit<HTMLAttributes<HTMLElement>, 'title' | 'children' | 'className'>
+
+export interface ModalProps extends BoxAttrs {
   open: boolean
   onClose: () => void
-  title: ReactNode
-  size?: 'md' | 'wide'
+  /** заголовок в шапке; без него окну нужна подпись label */
+  title?: ReactNode
+  /** подпись окна для читалок экрана, когда заголовка нет или он не текст */
+  label?: string
+  /** значок перед заголовком */
+  icon?: ReactNode
+  /** строка под заголовком */
+  sub?: ReactNode
+  /** в шапке между заголовком и крестиком: вкладки, поиск, кнопки */
+  actions?: ReactNode
+  /** своя шапка вместо заголовка (крестик остаётся справа) */
+  head?: ReactNode
+  /** без шапки: крестик в правом верхнем углу, заголовок — в содержимом */
+  bare?: boolean
+  size?: 'md' | 'wide' | 'drawer'
   /** кнопки внизу; выравниваются вправо */
   footer?: ReactNode
   /** не закрывать по клику мимо (форма с несохранённым) */
   sticky?: boolean
+  /** идёт работа: крестик выключен, Escape и клик мимо не закрывают */
+  busy?: boolean
+  /** подпись крестика */
+  closeLabel?: string
+  /** тело без отступов и прокрутки */
+  flush?: boolean
+  /** форма: Enter отправляет, onSubmit — на самом окне */
+  as?: 'div' | 'form'
+  /** поверх читалки и выдвижных карточек (--z-over-page), а не на уровне окон */
+  over?: boolean
   /** шкурка окна; по умолчанию — шкурка экрана, из которого окно открыли */
   skin?: string
   className?: string
+  bodyClassName?: string
   children: ReactNode
 }
 
-export function Modal({ open, onClose, title, size = 'md', footer, sticky, skin, className, children }: ModalProps) {
-  const box = useRef<HTMLDivElement>(null)
+/** открытые окна кита по порядку: Escape — только верхнему */
+const stack: object[] = []
+
+export function Modal({
+  open,
+  onClose,
+  title,
+  label,
+  icon,
+  sub,
+  actions,
+  head,
+  bare,
+  size = 'md',
+  footer,
+  sticky,
+  busy,
+  closeLabel,
+  flush,
+  as = 'div',
+  over,
+  skin,
+  className,
+  bodyClassName,
+  children,
+  ...rest
+}: ModalProps) {
+  const box = useRef<HTMLElement>(null)
   const titleId = useId()
   const [from, setFrom] = useState<string>()
+  const [me] = useState(() => ({}))
   useLayoutEffect(() => {
     if (open) setFrom(skinAt(document.activeElement))
   }, [open])
+  useEffect(() => {
+    if (!open) return
+    stack.push(me)
+    return () => void stack.splice(stack.indexOf(me), 1)
+  }, [open, me])
   useFocusTrap(box, open)
-  useKeybinding('dialog.close', () => onClose(), open)
+  useKeybinding(
+    'dialog.close',
+    () => {
+      if (stack[stack.length - 1] === me && !busy) onClose()
+    },
+    open,
+  )
   useEffect(() => (open ? lockScroll() : undefined), [open])
   if (!open) return null
+  const Box = as
+  const titled = title != null && !head
   return createPortal(
     <div
-      className="ui-modal-layer"
+      className={cx('ui-modal-layer', size === 'drawer' && 'ui-modal-layer--drawer', over && 'ui-modal-layer--over')}
       data-skin={skin ?? from}
       onPointerDown={(e) => {
-        if (!sticky && e.target === e.currentTarget) onClose()
+        if (!sticky && !busy && e.target === e.currentTarget) onClose()
       }}
     >
-      <div
-        ref={box}
-        className={cx('ui-modal', size === 'wide' && 'ui-modal--wide', className)}
+      <Box
+        {...rest}
+        ref={box as never}
+        className={cx('ui-modal', size !== 'md' && `ui-modal--${size}`, bare && 'ui-modal--bare', className)}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={titled ? titleId : undefined}
+        aria-label={titled ? undefined : label}
         tabIndex={-1}
+        data-scroll-lock-allow
       >
-        <header className="ui-modal-head">
-          <h2 id={titleId}>{title}</h2>
-          <CloseButton onClick={onClose} />
-        </header>
-        <div className="ui-modal-body" data-scroll-lock-allow>
-          {children}
-        </div>
+        {bare ? (
+          <CloseButton className="ui-modal-x" onClick={onClose} disabled={busy} label={closeLabel} />
+        ) : (
+          <header className="ui-modal-head">
+            {icon && <span className="ui-modal-icon">{icon}</span>}
+            {head ??
+              (title != null && (
+                <div className="ui-modal-titles">
+                  <h2 id={titleId}>{title}</h2>
+                  {sub && <p>{sub}</p>}
+                </div>
+              ))}
+            {actions}
+            <CloseButton onClick={onClose} disabled={busy} label={closeLabel} />
+          </header>
+        )}
+        <div className={cx('ui-modal-body', flush && 'ui-modal-body--flush', bodyClassName)}>{children}</div>
         {footer && <footer className="ui-modal-foot">{footer}</footer>}
-      </div>
+      </Box>
     </div>,
     document.body,
   )

@@ -3,7 +3,7 @@
  * Эталон для перевода экранов: контролы раздела должны выглядеть как здесь.
  */
 import { useState, type ReactNode } from 'react'
-import { ArrowLeft, Copy, Dices, Eye, Heart, MoreHorizontal, Pencil, Plus, Search, Settings, Share2, ShieldPlus, Swords, Trash2 } from 'lucide-react'
+import { ArrowLeft, Bug, Copy, Dices, Eye, Heart, MoreHorizontal, Pencil, Plus, Search, Settings, Share2, ShieldPlus, Swords, Trash2 } from 'lucide-react'
 import {
   Button,
   buttonClass,
@@ -67,7 +67,7 @@ export function KitShowcase() {
   const [school2, setSchool2] = useState<School>('')
   const [vol, setVol] = useState(60)
   const [n, setN] = useState({ chip: 3, hex: 12, slot: 15 })
-  const [modal, setModal] = useState<'' | 'md' | 'wide'>('')
+  const [modal, setModal] = useState<'' | 'md' | 'wide' | 'drawer' | 'head' | 'bare'>('')
 
   return (
     <div className="kit">
@@ -175,16 +175,28 @@ export function KitShowcase() {
                 <Dices aria-hidden="true" />
               </IconButton>
             </Row>
-            <Row title="Крестик" note="один на сайт">
+            <Row title="Крестик" note="md · sm">
               <CloseButton />
               <CloseButton disabled />
+              <CloseButton size="sm" label="Убрать" />
             </Row>
-            <Row title="Окно" note="md · wide">
+            <Row title="Окно" note="md · wide · drawer">
               <Button variant="secondary" onClick={() => setModal('md')}>
                 Открыть окно
               </Button>
               <Button variant="secondary" onClick={() => setModal('wide')}>
                 Открыть широкое
+              </Button>
+              <Button variant="secondary" onClick={() => setModal('drawer')}>
+                Боковая панель
+              </Button>
+            </Row>
+            <Row title="Шапка окна" note="icon · sub · actions · bare">
+              <Button variant="secondary" onClick={() => setModal('head')}>
+                Значок и подпись
+              </Button>
+              <Button variant="secondary" onClick={() => setModal('bare')}>
+                Без шапки
               </Button>
             </Row>
             <Row title="Меню" note="у кнопки">
@@ -327,10 +339,28 @@ export function KitShowcase() {
       </div>
 
       <Modal
-        open={modal !== ''}
+        open={modal === 'head'}
         onClose={() => setModal('')}
-        size={modal === 'wide' ? 'wide' : 'md'}
-        title={modal === 'wide' ? 'Лист персонажа' : 'Новая встреча'}
+        icon={<Bug aria-hidden="true" />}
+        title="Сообщить о баге"
+        sub="Опишите, что случилось; скриншоты можно вставить из буфера."
+        actions={
+          <IconButton label="Настройки">
+            <Settings aria-hidden="true" />
+          </IconButton>
+        }
+      >
+        <TextArea aria-label="Описание" placeholder="Что пошло не так" rows={4} />
+      </Modal>
+      <Modal open={modal === 'bare'} onClose={() => setModal('')} label="Окно без шапки" bare>
+        <h3 className="kit-bare-title">Заголовок рисует содержимое</h3>
+        <p>Крестик — в правом верхнем углу.</p>
+      </Modal>
+      <Modal
+        open={modal === 'md' || modal === 'wide' || modal === 'drawer'}
+        onClose={() => setModal('')}
+        size={modal === 'wide' || modal === 'drawer' ? modal : 'md'}
+        title={modal === 'wide' ? 'Лист персонажа' : modal === 'drawer' ? 'Снаряжение' : 'Новая встреча'}
         footer={
           <>
             <Button variant="secondary" onClick={() => setModal('')}>

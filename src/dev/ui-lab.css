@@ -57,3 +57,4 @@
 .kit-col { display: flex; flex-direction: column; gap: 10px; width: min(520px, 100%); }
 .kit-col--narrow { width: min(360px, 100%); }
 .kit-form { display: flex; flex-direction: column; gap: 14px; }
+.kit-bare-title { margin: 8px 48px 10px 0; font: var(--window-title); color: var(--ctl-accent-hi); }
