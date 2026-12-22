@@ -485,6 +485,8 @@ a.chip--link:hover { color: var(--gold-4); --hex-edge: rgb(var(--gold-3-rgb) / 0
 /* запись статблока: имя строкой, рядом броски и Сл, под ним текст (src/creature/StatblockSections.tsx) */
 .trait--entry { display: flex; flex-direction: column; gap: 4px; }
 .trait-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+/* шрифт заголовков с капителью визуально мельче текста того же кегля */
+.trait-name { font-size: 1.32rem; font-weight: 600; line-height: 1.25; }
 .trait-text p, .trait--bullet p, .trait--plain p { margin: 0; }
 .trait-text p + p, .trait--bullet p + p, .trait--plain p + p { margin-top: 4px; }
 .trait-roll { margin-top: 0; padding: 3px 14px; font-size: 0.88rem; line-height: 1.3; }
