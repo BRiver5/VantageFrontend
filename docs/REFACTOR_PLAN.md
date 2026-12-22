@@ -358,7 +358,7 @@ README в крупных папках (за что отвечает, входн�
 - [ ] **6.3d** `characters` + `create` (≈420), делить: `sheet/`, `hud/`, создание. — **в работе: Агент-8, 2026-12-22**
 - [ ] **6.3e** `scene-editor` + `maps` (≈350, шкурка `scene`).
 - [ ] **6.3f** `tools`, `dice` (шкурка `dice`), `initiative`. — **в работе: Агент-7, 2026-12-22**
-- [ ] **6.3g** `pages`, `atlas` (шкурка `atlas`), `users`, `library`, `favorites`, `languages`, `reviews`, `reader`, `settings` и мелочь.
+- [ ] **6.3g** `pages`, `atlas` (шкурка `atlas`), `users`, `library`, `favorites`, `languages`, `reviews`, `reader`, `settings` и мелочь. — **в работе: Агент-10, 2026-12-22**
 - [ ] **6.4** Закрепление: убрать алиасы и осиротевшие правила (`deadcss.mjs`). Таблицу «Примитивы» в `STYLE_INVENTORY.md` заменить ссылкой на кит. Правило «новый контрол — только из `src/ui/`» записать в `ARCHITECTURE.md` и в промпт агентов.
 
 ## 6. Как работаем вдвоём
