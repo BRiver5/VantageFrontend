@@ -5,7 +5,7 @@
 import { useCallback, useState } from 'react'
 import { Axe, Biohazard, Brain, Droplets, Flame, Hammer, Hexagon, Skull, Snowflake, Sun, Sword, Volume2, Zap } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { CreatureAttack, CreatureDamage, CreatureSaveEffect } from '../api'
+import type { CreatureAttack, CreatureDamage, CreatureSaveEffect, CreatureUse } from '../api'
 import { DieChipIcon } from '../dice/diceAssets'
 import { parseDice, signed, useCreatureDice } from './dice'
 import type { BoardRoll, DamagePart } from './BoardParts'
@@ -73,7 +73,12 @@ export function useStatblockRoller() {
     setRoll((prev) => ({ id: (prev?.id ?? 0) + 1, label, parts: rolled, total }))
   }
 
-  return { roll, clearRoll, hit, damage, rolling: dice.rolling }
+  const recharge = async (label: string, min: number) => {
+    const values = await dice.roll(1, 6)
+    if (values) setRoll((prev) => ({ id: (prev?.id ?? 0) + 1, label, recharge: { die: values[0], min } }))
+  }
+
+  return { roll, clearRoll, hit, damage, recharge, rolling: dice.rolling }
 }
 
 export function HitButton({ name, bonus, roller }: { name: string; bonus: number; roller: StatblockRoller }) {
@@ -106,6 +111,28 @@ export function DamageButton({ name, damage, roller }: { name: string; damage: C
     >
       <Icon aria-hidden="true" />
       <b>{parts.map((p) => formulaOf(p.n, p.sides, p.bonus)).join(' + ')}</b>
+    </button>
+  )
+}
+
+/** Порог перезарядки к6: из разобранного limited_uses, иначе из имени «(перезарядка 5–6)» */
+export function rechargeMin(name: string, uses: CreatureUse | undefined): number | null {
+  if (uses?.recharge_min) return uses.recharge_min
+  const m = /перезарядка\s+(\d)/i.exec(name)
+  return m ? Number(m[1]) : null
+}
+
+export function RechargeButton({ name, min, roller }: { name: string; min: number; roller: StatblockRoller }) {
+  return (
+    <button
+      type="button"
+      className="beast-roll-btn trait-roll"
+      onClick={() => void roller.recharge(`${name.replace(/\s*\([^)]*\)\s*$/, '')}, перезарядка`, min)}
+      disabled={roller.rolling}
+      title={`Перезарядка: к6, нужно ${min} или больше`}
+    >
+      <DieChipIcon type={6} />
+      <b>{min < 6 ? `${min}–6` : '6'}</b>
     </button>
   )
 }

@@ -14,16 +14,30 @@ import { useDelayedEffect } from '../hooks/useDelayedEffect'
 /** Часть урона: «2к10» [7, 3] +8 колющего */
 export type DamagePart = { formula: string; values: number[]; bonus: number; type?: string | null }
 
-/** Бросок к20 (die + bonus) или урона (parts, total) */
+/** Бросок к20 (die + bonus), урона (parts, total) или перезарядки к6 (die против min) */
 export type BoardRoll =
   | { id: number; label: string; bonus: number; die: number }
   | { id: number; label: string; parts: DamagePart[]; total: number }
+  | { id: number; label: string; recharge: { die: number; min: number } }
 
 export function RollToast({ roll, onDone }: { roll: BoardRoll | null; onDone: () => void }) {
   useDelayedEffect(3200, [roll, onDone], () => {
     if (roll) onDone()
   })
   if (!roll) return null
+  if ('recharge' in roll) {
+    const ok = roll.recharge.die >= roll.recharge.min
+    return (
+      <div key={roll.id} className={`beast-toast${ok ? ' is-crit' : ' is-fumble'}`} role="status">
+        <Dices aria-hidden="true" />
+        <span className="beast-toast-label">{roll.label}</span>
+        <span className="beast-toast-math">
+          к6 <b>{roll.recharge.die}</b> · нужно {roll.recharge.min}+
+        </span>
+        <strong>{ok ? 'готово' : 'нет'}</strong>
+      </div>
+    )
+  }
   if ('parts' in roll) {
     return (
       <div key={roll.id} className="beast-toast" role="status">

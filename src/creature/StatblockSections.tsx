@@ -4,18 +4,19 @@
  * Сл спасброска), под ним текст; у заклинателя под каждым кругом — карточки заклинаний.
  */
 import type { ReactNode } from 'react'
-import type { Creature, CreatureAttack, CreatureSaveEffect, CreatureSpellcasting, CreatureTrait, Spell } from '../api'
+import type { Creature, CreatureAttack, CreatureSaveEffect, CreatureSpellcasting, CreatureTrait, CreatureUse, Spell } from '../api'
 import type { Edition } from '../editions/edition'
 import { highlightTerms, useTermIndex } from '../terms/terms'
 import { DetailSection, Rich } from '../pages/details/shared'
 import { RollToast } from './BoardParts'
-import { EntryRolls, HitButton, SaveMark, type StatblockRoller, useStatblockRoller } from './statblockRolls'
+import { EntryRolls, HitButton, RechargeButton, SaveMark, rechargeMin, type StatblockRoller, useStatblockRoller } from './statblockRolls'
 import { SpellGroups, useSpellsByName, withoutSpellLists } from './SpellGroups'
 
 type Mechanics = {
   attacks: Map<string, CreatureAttack>
   saves: Map<string, CreatureSaveEffect>
   spells: Map<string, CreatureSpellcasting>
+  uses: Map<string, CreatureUse>
 }
 
 const keyOf = (section: string | undefined, name: string) => `${section ?? 'actions'}|${name.trim().toLocaleLowerCase('ru')}`
@@ -23,7 +24,7 @@ const keyOf = (section: string | undefined, name: string) => `${section ?? 'acti
 function mechanicsOf(c: Creature): Mechanics {
   const index = <T extends { name: string; section?: string }>(list: T[] | null | undefined) =>
     new Map((list ?? []).map((x) => [keyOf(x.section, x.name), x] as const))
-  return { attacks: index(c.attacks), saves: index(c.save_effects), spells: index(c.spellcasting) }
+  return { attacks: index(c.attacks), saves: index(c.save_effects), spells: index(c.spellcasting), uses: index(c.limited_uses) }
 }
 
 const nameOf = (t: CreatureTrait) => String(t.name ?? t.title ?? '').trim()
@@ -61,11 +62,13 @@ function Entry({ t, i, ctx }: { t: CreatureTrait; i: number; ctx: Ctx }) {
   const attack = ctx.mech.attacks.get(k)
   const save = ctx.mech.saves.get(k)
   const sc = ctx.mech.spells.get(k)
+  const recharge = rechargeMin(name, ctx.mech.uses.get(k))
   const lines = linesOf(t, name)
   return (
     <div className="trait trait--entry">
       <div className="trait-head">
-        <b className="trait-name">{name}</b>
+        <b className="trait-name">{recharge != null ? name.replace(/\s*\(перезарядка\s+\d(?:\s*[–-]\s*6)?\)\s*$/i, '') : name}</b>
+        {recharge != null && <RechargeButton name={name} min={recharge} roller={ctx.roller} />}
         <EntryRolls name={name} attack={attack} save={save} roller={ctx.roller} />
         {sc && (
           <>
