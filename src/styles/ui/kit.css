@@ -144,6 +144,10 @@
 :is(.ui-icon-btn, .ed-btn--icon, .it-icon-btn):focus-visible { outline: none; box-shadow: var(--focus-ring); }
 :is(.ui-icon-btn.is-danger, .ed-btn--icon.is-danger):hover:not(:disabled) { color: var(--danger-soft); border-color: rgb(var(--danger-rgb) / 0.5); }
 
+/* тон действия при наведении: лечение и временные хиты (урон — is-danger) */
+.ui-icon-btn.is-heal:hover:not(:disabled) { border-color: var(--success); background: rgb(var(--heal-rgb) / 0.2); color: var(--ctl-ink-hi); }
+.ui-icon-btn.is-temp:hover:not(:disabled) { border-color: #6f9be0; background: rgb(90 140 220 / 0.2); color: var(--ctl-ink-hi); }
+
 /* шестигранник (был sidebar-rail-btn) */
 .ui-icon-btn--hex {
   --edge: rgb(var(--ctl-line-rgb) / 0.35);

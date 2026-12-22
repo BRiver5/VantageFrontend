@@ -3,9 +3,10 @@
  * Эталон для перевода экранов: контролы раздела должны выглядеть как здесь.
  */
 import { useState, type ReactNode } from 'react'
-import { ArrowLeft, Copy, Dices, Eye, MoreHorizontal, Pencil, Plus, Search, Settings, Share2, Swords, Trash2 } from 'lucide-react'
+import { ArrowLeft, Copy, Dices, Eye, Heart, MoreHorizontal, Pencil, Plus, Search, Settings, Share2, ShieldPlus, Swords, Trash2 } from 'lucide-react'
 import {
   Button,
+  buttonClass,
   Checkbox,
   CloseButton,
   IconButton,
@@ -144,6 +145,9 @@ export function KitShowcase() {
                 Назад
               </Button>
               <Button variant="link">Все заклинания</Button>
+              <a href="/dev/ui" className={buttonClass({ variant: 'secondary', size: 'sm' })}>
+                Ссылка-кнопка
+              </a>
             </Row>
             <Row title="Значок" note="square · hex">
               <IconButton label="Настройки">
@@ -154,6 +158,12 @@ export function KitShowcase() {
               </IconButton>
               <IconButton label="Удалить" danger>
                 <Trash2 aria-hidden="true" />
+              </IconButton>
+              <IconButton label="Лечение" className="is-heal">
+                <Heart aria-hidden="true" />
+              </IconButton>
+              <IconButton label="Временные хиты" className="is-temp">
+                <ShieldPlus aria-hidden="true" />
               </IconButton>
               <IconButton label="Недоступно" disabled>
                 <Pencil aria-hidden="true" />
