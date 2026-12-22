@@ -278,6 +278,8 @@
 .ui-menu-item:disabled { opacity: 0.45; cursor: default; }
 /* выбранный пункт-выбор (MenuItem checked) */
 .ui-menu-item.is-on { color: var(--ctl-accent-top); }
+/* пункт под курсором клавиатуры, когда фокус остаётся в поле (список «Создать»: ↑↓ и Enter) */
+.ui-menu-item.is-active { background: rgb(var(--ctl-accent-rgb) / 0.12); }
 
 /* ---------- вкладки: line — чертой (был st-tabs), box — рамкой (был atlas-tabs; им же — сегменты) ---------- */
 .ui-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -361,6 +363,8 @@
 .ui-field--plain .ui-field-box { height: 40px; padding: 0 12px; border-color: var(--field-line); background: var(--field-bg); }
 .ui-field--plain .ui-field-box:focus-within { border-color: rgb(var(--ctl-accent-rgb) / 0.7); box-shadow: var(--focus-ring); }
 .ui-field--sm .ui-field-box { height: 34px; padding: 0 10px; }
+/* кнопка-значок внутри поля (end: «Очистить»): меньше и без рамки */
+.ui-field-box > .ui-icon-btn { width: 26px; height: 26px; margin-right: -6px; border-color: transparent; }
 .ui-field:has(input:disabled) { opacity: 0.55; }
 
 /* ---------- многострочное (был hb-area) ---------- */

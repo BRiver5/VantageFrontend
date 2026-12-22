@@ -22,6 +22,7 @@ import {
   ShieldPlus,
   Swords,
   Trash2,
+  X,
 } from 'lucide-react'
 import {
   Button,
@@ -360,6 +361,21 @@ export function KitShowcase() {
             <Row title="Поле, ровная рамка" note="plain · формы">
               <TextField look="plain" label="Почта" placeholder="name@mail.ru" type="email" />
               <TextField look="plain" size="sm" aria-label="Число" placeholder="Кол-во" inputMode="numeric" />
+              <TextField
+                look="plain"
+                size="sm"
+                aria-label="Поиск по названию"
+                icon={<Search aria-hidden="true" />}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                end={
+                  text && (
+                    <IconButton label="Очистить" onClick={() => setText('')}>
+                      <X aria-hidden="true" />
+                    </IconButton>
+                  )
+                }
+              />
               <TextField look="plain" label="Недоступно" disabled value="Только чтение" readOnly />
             </Row>
             <Row title="Список" note="без системного select">
