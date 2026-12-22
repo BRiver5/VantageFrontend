@@ -53,12 +53,12 @@ export function Aside() {
         {user ? (
           <>
             <CreateMenu />
-            <Link to="/homebrew" className="cmty-btn">
+            <Link to="/homebrew" className="ui-btn ui-btn--frame">
               Мастерская
             </Link>
           </>
         ) : (
-          <Link to="/login" className="cmty-btn">
+          <Link to="/login" className="ui-btn ui-btn--frame">
             <LogIn aria-hidden="true" /> Войти
           </Link>
         )}

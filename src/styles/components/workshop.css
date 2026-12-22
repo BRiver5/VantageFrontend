@@ -64,63 +64,14 @@
 }
 .ws-slot-state svg { width: 14px; height: 14px; }
 .ws-menu { position: relative; }
-.ws-menu-btn {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-ms);
-  background: rgb(var(--bg-0-rgb) / 0.78);
-  color: var(--text-dim);
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity var(--dur-fast), color var(--dur-fast);
-}
-.ws-menu-btn svg { width: 18px; height: 18px; }
+.ws-menu-btn { opacity: 0; transition: opacity var(--dur-fast); }
 .ws-slot:hover .ws-menu-btn,
 .hb-post:hover .ws-menu-btn,
 .ws-menu-btn:focus-visible,
 .ws-menu-btn[aria-expanded='true'] { opacity: 1; }
-.ws-menu-btn:hover,
-.ws-menu-btn[aria-expanded='true'] { color: var(--gold-4); }
 @media (hover: none) {
   .ws-menu-btn { opacity: 1; }
 }
-.ws-menu-list {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  min-width: 220px;
-  padding: 6px;
-  border: 1px solid var(--menu-line);
-  border-radius: var(--menu-radius);
-  background: var(--menu-bg);
-  box-shadow: var(--menu-shadow);
-}
-.ws-menu-list button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--parchment);
-  font: inherit;
-  font-size: 0.92rem;
-  text-align: left;
-  cursor: pointer;
-}
-.ws-menu-list button svg { width: 16px; height: 16px; color: var(--text-muted); }
-.ws-menu-list button:hover,
-.ws-menu-list button:focus-visible { outline: none; background: rgb(var(--gold-2-rgb) / 0.12); }
-.ws-menu-list button.is-danger { color: var(--danger-soft); }
-.ws-menu-list button.is-danger svg { color: currentColor; }
 
 /* карточка «как черта» — для расы, подкласса, предыстории */
 .hb-plain-card .card-kicker { display: block; margin: 2px 0 6px; }

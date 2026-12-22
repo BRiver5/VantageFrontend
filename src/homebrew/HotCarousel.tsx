@@ -13,6 +13,7 @@ import { useClassIndex } from './classIndex'
 import { KIND_ICON, KIND_SHORT } from './kinds'
 import { crLabel } from './model'
 import { count } from './browseText'
+import { IconButton } from '../ui/kit'
 
 const SHOW = 12
 const ENOUGH = 5
@@ -70,9 +71,9 @@ export function HotCarousel({ title, kinds, className }: { title?: string; kinds
         </header>
       )}
       <div className={`hot-viewport${edge.start ? ' at-start' : ''}${edge.end ? ' at-end' : ''}`}>
-        <button type="button" className="hot-arrow is-prev" onClick={() => scroll(-1)} aria-label="Назад" tabIndex={-1}>
+        <IconButton className="hot-arrow is-prev" onClick={() => scroll(-1)} label="Назад" tabIndex={-1}>
           <ChevronLeft aria-hidden="true" />
-        </button>
+        </IconButton>
         <ol className="hot-row" ref={row} onScroll={measure}>
           {items.map((h) => (
             <li key={h.id}>
@@ -80,9 +81,9 @@ export function HotCarousel({ title, kinds, className }: { title?: string; kinds
             </li>
           ))}
         </ol>
-        <button type="button" className="hot-arrow is-next" onClick={() => scroll(1)} aria-label="Дальше" tabIndex={-1}>
+        <IconButton className="hot-arrow is-next" onClick={() => scroll(1)} label="Дальше" tabIndex={-1}>
           <ChevronRight aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
     </section>
   )

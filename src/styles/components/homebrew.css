@@ -13,7 +13,8 @@
 
 /* ---------- поля ввода: как в трекере ---------- */
 
-.hb-page :is(input:not([type='checkbox'], [type='radio'], [type='file']), textarea, select),
+/* поля кита (TextField, TextArea) рисует кит — правило их не трогает */
+.hb-page :is(input:not([type='checkbox'], [type='radio'], [type='file']), textarea, select):where(:not(.ui-field-box > input, .ui-area)),
 .fav-page input:not([type='checkbox']) {
   min-width: 0;
   border: 1px solid var(--border);
@@ -24,7 +25,7 @@
   padding: 6px 9px;
   transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
 }
-.hb-page :is(input, textarea, select):focus,
+.hb-page :is(input, textarea, select):where(:not(.ui-field-box > input, .ui-area)):focus,
 .fav-page input:focus { outline: none; border-color: rgb(var(--gold-2-rgb) / 0.7); box-shadow: var(--focus-ring); }
 .hb-page :is(input, textarea)::placeholder,
 .fav-page input::placeholder { color: rgb(var(--text-rgb) / 0.35); }

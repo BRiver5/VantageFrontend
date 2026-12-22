@@ -8,6 +8,7 @@ import { useDelayedEffect } from '../../hooks/useDelayedEffect'
 import { FEED_PAGE, NO_API, errorText, kindsOf, type SectionId, type Toast, type View } from './model'
 import { Failed, Grid, Loading } from './Grid'
 import { useTakeAndTrack } from './useTakeAndTrack'
+import { Button } from '../../ui/kit'
 
 /* ---------- сообщество ---------- */
 
@@ -67,9 +68,9 @@ export function CommunityView({
       ) : null}
       {loading && <Loading text="Листаем…" />}
       {more && !loading && (
-        <button type="button" className="cmty-more" onClick={() => void load(items?.length ?? 0)}>
+        <Button className="cmty-more" onClick={() => void load(items?.length ?? 0)}>
           Показать ещё
-        </button>
+        </Button>
       )}
     </>
   )
@@ -135,9 +136,9 @@ export function PostsFeed({ sort, onToast }: { sort: HomebrewFeedSort; onToast: 
       ) : null}
       {loading && <Loading text="Листаем…" />}
       {more && !loading && (
-        <button type="button" className="cmty-more" onClick={() => void load(items?.length ?? 0)}>
+        <Button className="cmty-more" onClick={() => void load(items?.length ?? 0)}>
           Показать ещё
-        </button>
+        </Button>
       )}
     </>
   )
