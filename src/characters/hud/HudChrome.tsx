@@ -92,7 +92,7 @@ export function HudWindow({
   children: ReactNode
 }) {
   return (
-    <section className={`hud-win hud-win--${id}`} role="dialog" aria-label={title}>
+    <section className={`hud-win hud-win--${id}`} data-skin="site" role="dialog" aria-label={title}>
       <Corners size={22} gold />
       <header className="hud-win-head">
         <span className="hud-win-sign">

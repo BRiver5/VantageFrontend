@@ -3,13 +3,14 @@
  * фокус ходит по кругу внутри, прокрутка страницы под окном заперта.
  * size: md — обычное, wide — широкое (лист, таблица).
  */
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useFocusTrap } from '../focusTrap'
 import { useKeybinding } from '../../input/useKeybinding'
 import { lockScroll } from '../../sidePanel/scrollLock'
 import { CloseButton } from './Button'
 import { cx } from './cx'
+import { skinAt } from './skin'
 
 export interface ModalProps {
   open: boolean
@@ -20,13 +21,19 @@ export interface ModalProps {
   footer?: ReactNode
   /** не закрывать по клику мимо (форма с несохранённым) */
   sticky?: boolean
+  /** шкурка окна; по умолчанию — шкурка экрана, из которого окно открыли */
+  skin?: string
   className?: string
   children: ReactNode
 }
 
-export function Modal({ open, onClose, title, size = 'md', footer, sticky, className, children }: ModalProps) {
+export function Modal({ open, onClose, title, size = 'md', footer, sticky, skin, className, children }: ModalProps) {
   const box = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const [from, setFrom] = useState<string>()
+  useLayoutEffect(() => {
+    if (open) setFrom(skinAt(document.activeElement))
+  }, [open])
   useFocusTrap(box, open)
   useKeybinding('dialog.close', () => onClose(), open)
   useEffect(() => (open ? lockScroll() : undefined), [open])
@@ -34,6 +41,7 @@ export function Modal({ open, onClose, title, size = 'md', footer, sticky, class
   return createPortal(
     <div
       className="ui-modal-layer"
+      data-skin={skin ?? from}
       onPointerDown={(e) => {
         if (!sticky && e.target === e.currentTarget) onClose()
       }}

@@ -252,7 +252,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
       />
     )
     return (
-      <div className="dw-page is-phone">
+      <div data-skin="dice" className="dw-page is-phone">
         <header className="dw-top">
           <Link to="/me?tab=dice" className="dw-icon dw-back" aria-label="В профиль">
             <ChevronLeft size={20} />
@@ -351,7 +351,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
   }
 
   return (
-    <div className="dw-page">
+    <div data-skin="dice" className="dw-page">
       <header className="dw-top">
         <Link to="/me?tab=dice" className="dw-back" title="В профиль">
           <ChevronLeft size={16} /> Профиль

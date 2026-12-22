@@ -401,7 +401,7 @@ export function RoomSettingsPanel() {
       <h3 className="rm-panel-title is-danger">Опасная зона</h3>
       <button
         type="button"
-        className="cs-btn cs-btn--ghost rm-danger"
+        className="cs-btn cs-btn--ghost is-danger rm-danger"
         disabled={busy}
         onClick={() => {
           if (!confirm(`Удалить комнату «${room.name}» вместе со всем содержимым? Копии персонажей тоже исчезнут. Это нельзя отменить.`)) return
@@ -425,7 +425,7 @@ export function LeavePanel() {
     <div className="rm-panel">
       <button
         type="button"
-        className="cs-btn cs-btn--ghost rm-danger"
+        className="cs-btn cs-btn--ghost is-danger rm-danger"
         disabled={busy}
         onClick={async () => {
           if (!confirm('Выйти из комнаты? Вернуться можно позже с тем же героем — прогресс сохранится.')) return

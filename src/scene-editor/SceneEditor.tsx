@@ -233,7 +233,7 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
 
   if (!map || !view || !g) {
     return (
-      <div className="se-shell" role="dialog" aria-label="Редактор карты">
+      <div className="se-shell" data-skin="scene" role="dialog" aria-label="Редактор карты">
         <p className="se-hint">{error ?? 'Открываем карту…'}</p>
         <button type="button" className="se-icon" onClick={onClose} aria-label="Закрыть">
           <X aria-hidden="true" />
@@ -386,7 +386,7 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
   const editing = !eyes
 
   return (
-    <div className="se-shell" data-tour="map-editor" role="dialog" aria-label={`Редактор карты: ${map.name}`}>
+    <div className="se-shell" data-skin="scene" data-tour="map-editor" role="dialog" aria-label={`Редактор карты: ${map.name}`}>
       <EditorHead
         map={map}
         state={state}

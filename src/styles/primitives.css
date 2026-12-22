@@ -4,102 +4,9 @@
    Подключён сразу после base.css: правило страницы той же силы перекрывает эти.
    ============================================================ */
 
-/* ---------- cs-btn: главное действие (золото) и cs-btn--ghost (тёмная) ---------- */
-
-.cs-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 18px;
-  clip-path: var(--hex-chip);
-  border: none;
-  cursor: pointer;
-  color: var(--bg-0);
-  background: linear-gradient(180deg, var(--gold-3), var(--gold-2));
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.9rem;
-  letter-spacing: 0.04em;
-  text-decoration: none;
-  transition: filter 0.16s ease, transform 0.16s ease;
-}
-.cs-btn svg { width: 16px; height: 16px; }
-.cs-btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
-
-/* недоступная кнопка — затемнена и не реагирует (напр. «Все шесть брошены») */
-.cs-btn:disabled {
-  cursor: default;
-  filter: grayscale(0.7) brightness(0.55);
-  opacity: 0.75;
-}
-
-.cs-btn--ghost {
-  color: var(--silver-2);
-  --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-  --hex-edge: rgb(var(--silver-2-rgb) / 0.3);
-  background: var(--hex-edge);
-}
-
-/* выбранная кнопка: обводка — это сам гекс-контур (::before/::after),
-   а не box-shadow — тот рисуется по прямоугольнику и не повторяет срез углов */
-.cs-btn--ghost.is-active {
-  color: var(--gold-4);
-  --hex-edge: var(--gold-2);
-  --hex-in: linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.2), rgb(var(--gold-2-rgb) / 0.06)), linear-gradient(180deg, var(--bg-3), var(--bg-1));
-  filter: drop-shadow(0 0 8px rgb(var(--gold-3-rgb) / 0.25));
-}
-
-/* ---------- cw-mini-btn: маленькая овальная, «случайное», «варианты» ---------- */
-
-.cw-mini-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.4);
-  background: rgb(var(--bg-0-rgb) / 0.5);
-  color: var(--gold-3);
-  font: inherit;
-  font-size: 0.78rem;
-  text-transform: none;
-  letter-spacing: 0;
-  cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-.cw-mini-btn svg { width: 14px; height: 14px; transition: transform 0.18s ease; }
-.cw-mini-btn:hover { background: rgb(var(--gold-2-rgb) / 0.14); color: var(--gold-4); }
-.cw-mini-btn.is-on { background: rgb(var(--gold-2-rgb) / 0.2); color: var(--gold-4); }
-.cw-mini-btn.is-on svg:last-child { transform: rotate(180deg); }
-.cw-mini-btn:disabled { opacity: 0.45; cursor: default; }
-a.cw-mini-btn { text-decoration: none; }
-.cw-mini-btn--danger { border-color: rgb(var(--danger-rgb) / 0.45); color: var(--danger-soft); }
-.cw-mini-btn--danger:hover { background: rgb(var(--danger-rgb) / 0.14); color: var(--danger-pale); }
-
-/* ---------- ed-btn: прямоугольная в редакторах; ed-btn--icon — только значок ---------- */
-
-.ed-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 12px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.4);
-  background: rgb(var(--gold-2-rgb) / 0.08);
-  color: var(--gold-3);
-  font: inherit;
-  font-size: 0.78rem;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-.ed-btn svg { width: 14px; height: 14px; }
-.ed-btn:hover:not(:disabled) { background: rgb(var(--gold-2-rgb) / 0.2); color: var(--gold-4); }
-.ed-btn:disabled { opacity: 0.4; cursor: default; }
-.ed-btn.is-on { background: rgb(var(--gold-2-rgb) / 0.22); color: var(--gold-4); }
-.ed-btn--icon { justify-content: center; width: 30px; padding: 0; border-color: rgb(var(--silver-2-rgb) / 0.2); background: transparent; color: var(--text-dim); }
-.ed-btn--icon.is-on { color: var(--gold-3); border-color: rgb(var(--gold-2-rgb) / 0.5); }
-.ed-btn.is-danger:hover:not(:disabled) { color: var(--danger-soft); border-color: rgb(var(--danger-rgb) / 0.5); background: rgb(var(--danger-rgb) / 0.1); }
+/* ---------- кнопки: cs-btn, cs-btn--ghost, cw-mini-btn, ed-btn, ed-btn--icon ----------
+   Стали алиасами канона UI-кита: их вид — в styles/ui/kit.css рядом с ui-btn и ui-icon-btn.
+   Новые экраны берут компоненты из src/ui/kit. */
 
 /* ---------- cw-modal: окно поверх страницы ---------- */
 
@@ -173,27 +80,7 @@ a.cw-mini-btn { text-decoration: none; }
 .cw-modal--sheet .cw-modal-scroll { padding: 28px clamp(16px, 3vw, 40px) 24px; }
 .cw-modal--sheet .cw-modal-world { height: min(680px, 72%); }
 
-/* крестик окна: win-close — в шапке, cw-modal-close — он же в углу */
-.win-close,
-.cw-modal-close {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  cursor: pointer;
-  background: rgb(var(--bg-0-rgb) / 0.75);
-  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.3);
-  color: var(--silver-2);
-  transition: color 0.16s ease, box-shadow 0.16s ease;
-}
-:is(.win-close, .cw-modal-close):hover { color: var(--gold-3); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.6); }
-:is(.win-close, .cw-modal-close):focus-visible { outline: none; box-shadow: var(--focus-ring); }
-:is(.win-close, .cw-modal-close) svg { width: 18px; height: 18px; }
-.win-close:disabled { opacity: 0.45; cursor: default; }
+/* крестик окна: win-close — в шапке, cw-modal-close — он же в углу. Вид — ui-close (styles/ui/kit.css) */
 .cw-modal-close { position: absolute; z-index: 3; top: 10px; right: 10px; }
 
 .cw-modal-scroll {

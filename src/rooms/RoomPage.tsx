@@ -47,9 +47,12 @@ function useSceneChrome(view: 'table' | 'battle' | 'sheet') {
   useLayoutEffect(() => {
     const root = document.documentElement
     root.dataset.room = '1'
+    // шкурка контролов кита: кожа и чернила (styles/ui/skins.css); лист героя внутри — снова «сайт»
+    root.dataset.skin = 'table'
     return () => {
       delete root.dataset.room
       delete root.dataset.roomView
+      delete root.dataset.skin
     }
   }, [])
   useLayoutEffect(() => {
@@ -62,7 +65,7 @@ function SheetOver({ characterId, backTo }: { characterId: string; backTo: strin
   const { app } = useAppShell()
   if (app) return <RoomHero characterId={characterId} />
   return (
-    <div className="tb-sheetview" role="dialog" aria-label="Лист героя">
+    <div className="tb-sheetview" data-skin="site" role="dialog" aria-label="Лист героя">
       <Link to={backTo} className="tb-sheetview-back">
         <ChevronDown aria-hidden="true" /> К столу
       </Link>

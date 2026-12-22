@@ -6,6 +6,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { useDismiss } from '../input/useDismiss'
+import { skinAt } from './kit/skin'
 
 export interface DropdownOption<T extends string> {
   value: T
@@ -39,6 +40,8 @@ export function Dropdown<T extends string>({
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
   const [pos, setPos] = useState<{ left: number; top: number; minWidth: number } | null>(null)
+  // список в body: шкурку (styles/ui/skins.css) берёт у кнопки
+  const [skin, setSkin] = useState<string>()
   const btn = useRef<HTMLButtonElement>(null)
   const pop = useRef<HTMLDivElement>(null)
   const current = value === '' ? undefined : options.find((o) => o.value === value)
@@ -56,6 +59,7 @@ export function Dropdown<T extends string>({
   }, [open, shown.length])
 
   const show = () => {
+    setSkin(skinAt(btn.current))
     setQ('')
     setActive(Math.max(0, options.findIndex((o) => o.value === value)))
     setOpen(true)
@@ -100,7 +104,7 @@ export function Dropdown<T extends string>({
       </button>
       {open &&
         createPortal(
-          <div ref={pop} className="ui-dd-pop" style={pos ?? { visibility: 'hidden' }} onKeyDown={keys}>
+          <div ref={pop} className="ui-dd-pop" data-skin={skin} style={pos ?? { visibility: 'hidden' }} onKeyDown={keys}>
             {searchable && (
               <label className="ui-dd-search">
                 <Search aria-hidden="true" />

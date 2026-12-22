@@ -28,7 +28,7 @@ export function HudPop({
   return (
     <>
       <button type="button" className="hud-scrim" aria-label="Закрыть" onClick={() => setPop(null)} />
-      <div className={`hud-pop hud-pop--${pop}`} role="dialog">
+      <div className={`hud-pop hud-pop--${pop}`} data-skin="site" role="dialog">
         {pop === 'decisions' && (
           <>
             <h3 className="hud-pop-title">

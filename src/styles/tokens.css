@@ -238,8 +238,6 @@
   --ctl-radius: 0px;
 
   /* окно поверх страницы: рамка, фон, тень, затемнение под ним. У стола, боя и редактора сцены свои материалы */
-  --window-line: rgb(var(--gold-2-rgb) / 0.4);
-  --window-bg: linear-gradient(180deg, var(--bg-2), var(--bg-1));
   --window-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
   --window-radius: var(--ctl-radius);
   --window-title: 700 1.4rem var(--font-display);
@@ -247,21 +245,13 @@
   --window-veil-blur: blur(3px);
 
   /* меню и списки выбора, которые всплывают у кнопки */
-  --menu-line: rgb(var(--gold-2-rgb) / 0.35);
-  --menu-bg: linear-gradient(180deg, var(--bg-2), var(--bg-1));
   --menu-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
   --menu-radius: var(--ctl-radius);
 
   /* поле ввода с рамкой */
-  --field-line: rgb(var(--silver-2-rgb) / 0.26);
-  --field-bg: rgb(var(--bg-0-rgb) / 0.6);
   --field-radius: var(--ctl-radius);
 
-  /* выбранная вкладка: черта снизу (--tab-line) или плашка (--tab-edge и --tab-fill) */
-  --tab-on: var(--gold-3);
-  --tab-line: var(--gold-2);
-  --tab-edge: rgb(var(--gold-2-rgb) / 0.55);
-  --tab-fill: rgb(var(--gold-2-rgb) / 0.14);
+  /* цвета окна, меню, поля и вкладки (--window-line/bg, --menu-line/bg, --field-line/bg, --tab-*) зависят от шкурки экрана — styles/ui/skins.css */
 
   /* слои по оси Z для того, что лежит поверх страницы (position: fixed), снизу вверх.
      Слои внутри одного блока и внутри комнаты остаются числами: они сравниваются только между собой. */

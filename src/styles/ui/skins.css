@@ -1,0 +1,177 @@
+/* ============================================================
+   Шкурки UI-кита: материал контролов на «предметных» экранах.
+   Кит (kit.css) берёт цвета только из --ctl-* и токенов окна/меню/поля/вкладки;
+   шкурка подменяет их на корне экрана. Размеры, формы и поведение не меняются.
+
+   data-skin на корне экрана:
+     site  — обычный сайт: уголь, серебро, золото (по умолчанию);
+     table — стол комнаты: кожа, чернила, золото на коже;
+     dice  — мастерская кубиков: тёмный орех, латунь;
+     scene — редактор сцены: камень, бронза;
+     atlas — карта мира: тёплый тёмный тон, пергамент.
+   Внутри экрана с шкуркой можно вернуть сайт: data-skin="site" (лист героя и его окна в комнате).
+   ============================================================ */
+
+/* ---------- сайт (по умолчанию) ---------- */
+:root,
+[data-skin='site'] {
+  --ctl-accent: var(--gold-2);
+  --ctl-accent-rgb: var(--gold-2-rgb);
+  --ctl-accent-hi: var(--gold-3);
+  --ctl-accent-hi-rgb: var(--gold-3-rgb);
+  --ctl-accent-top: var(--gold-4);
+  --ctl-accent-lo: var(--gold-1);
+  --ctl-accent-deep: var(--gold-0);
+  --ctl-on-accent: var(--bg-0);
+
+  --ctl-fill: var(--bg-1);
+  --ctl-fill-rgb: var(--bg-1-rgb);
+  --ctl-fill-hi: var(--bg-3);
+  --ctl-fill-hi-rgb: var(--bg-3-rgb);
+  --ctl-sunken-rgb: var(--bg-0-rgb);
+
+  --ctl-line-rgb: var(--silver-2-rgb);
+  --ctl-line-lo-rgb: var(--silver-0-rgb);
+  --ctl-neutral: var(--silver-2);
+
+  --ctl-ink: var(--text);
+  --ctl-ink-rgb: var(--text-rgb);
+  --ctl-ink-dim: var(--text-dim);
+  --ctl-ink-muted: var(--text-muted);
+  --ctl-ink-hi: var(--parchment);
+
+  /* окно, меню, поле, вкладка */
+  --window-line: rgb(var(--gold-2-rgb) / 0.4);
+  --window-bg: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  --menu-line: rgb(var(--gold-2-rgb) / 0.35);
+  --menu-bg: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+  --field-line: rgb(var(--silver-2-rgb) / 0.26);
+  --field-bg: rgb(var(--bg-0-rgb) / 0.6);
+  --tab-on: var(--gold-3);
+  --tab-line: var(--gold-2);
+  --tab-edge: rgb(var(--gold-2-rgb) / 0.55);
+  --tab-fill: rgb(var(--gold-2-rgb) / 0.14);
+}
+/* ---------- стол комнаты: кожа и чернила ---------- */
+[data-skin='table'] {
+  --ctl-on-accent: var(--on-gold);
+  --ctl-fill: var(--leather-2);
+  --ctl-fill-rgb: var(--leather-2-rgb);
+  --ctl-fill-hi: #3a2616;
+  --ctl-fill-hi-rgb: 58 38 22;
+  --ctl-sunken-rgb: var(--leather-0-rgb);
+  --ctl-line-rgb: 201 164 110;
+  --ctl-line-lo-rgb: 110 82 48;
+  --ctl-neutral: #d8c3a0;
+  --ctl-ink: var(--cream);
+  --ctl-ink-rgb: 241 228 200;
+  --ctl-ink-dim: #b49a74;
+  --ctl-ink-muted: #8c7556;
+  --ctl-ink-hi: #fff3d6;
+
+  --window-line: rgb(201 164 110 / 0.45);
+  --window-bg: linear-gradient(180deg, #2a1b10, #160e08);
+  --menu-line: rgb(201 164 110 / 0.4);
+  --menu-bg: linear-gradient(180deg, #2a1b10, #170f09);
+  --field-line: rgb(201 164 110 / 0.3);
+  --field-bg: rgb(var(--leather-0-rgb) / 0.7);
+  --tab-edge: rgb(var(--gold-2-rgb) / 0.6);
+  --tab-fill: rgb(var(--gold-2-rgb) / 0.16);
+}
+
+/* ---------- мастерская кубиков: тёмный орех и латунь ---------- */
+[data-skin='dice'] {
+  --ctl-accent: #b8893a;
+  --ctl-accent-rgb: 184 137 58;
+  --ctl-accent-hi: #d9b061;
+  --ctl-accent-hi-rgb: 217 176 97;
+  --ctl-accent-top: #f0d9a0;
+  --ctl-accent-lo: #7a5a26;
+  --ctl-accent-deep: #4a3412;
+  --ctl-on-accent: #1c1007;
+  --ctl-fill: #2a1a0f;
+  --ctl-fill-rgb: 42 26 15;
+  --ctl-fill-hi: #4a3120;
+  --ctl-fill-hi-rgb: 74 49 32;
+  --ctl-sunken-rgb: 32 20 11;
+  --ctl-line-rgb: 190 150 80;
+  --ctl-line-lo-rgb: 100 72 36;
+  --ctl-neutral: #d6c29a;
+  --ctl-ink: var(--parchment);
+  --ctl-ink-rgb: var(--parchment-rgb);
+  --ctl-ink-dim: #b59f7a;
+  --ctl-ink-muted: #8a7556;
+  --ctl-ink-hi: #fff1cf;
+
+  --window-line: rgb(190 150 80 / 0.5);
+  --window-bg: linear-gradient(180deg, #3a2515, #20140b);
+  --menu-line: rgb(190 150 80 / 0.45);
+  --menu-bg: linear-gradient(180deg, #34210f, #1f130a);
+  --field-line: rgb(190 150 80 / 0.32);
+  --field-bg: rgb(20 12 6 / 0.55);
+  --tab-on: #d9b061;
+  --tab-line: #b8893a;
+  --tab-edge: rgb(184 137 58 / 0.6);
+  --tab-fill: rgb(184 137 58 / 0.16);
+}
+
+/* ---------- редактор сцены: камень и бронза (основа — --se-*-rgb и --se-btn-* из :root в scene-editor.css;
+   производные --se-gold, --se-stone объявлены только на .se-shell, здесь не годятся) ---------- */
+[data-skin='scene'] {
+  --ctl-accent: #c9a24f;
+  --ctl-accent-rgb: 201 162 79;
+  --ctl-accent-hi: rgb(var(--se-gold-rgb));
+  --ctl-accent-hi-rgb: var(--se-gold-rgb);
+  --ctl-accent-top: #f7de98;
+  --ctl-accent-lo: rgb(var(--se-bronze-rgb));
+  --ctl-accent-deep: #3d2e17;
+  --ctl-on-accent: #1a130a;
+  --ctl-fill: var(--se-btn-bottom);
+  --ctl-fill-rgb: 36 29 21;
+  --ctl-fill-hi: var(--se-btn-top);
+  --ctl-fill-hi-rgb: 58 48 37;
+  --ctl-sunken-rgb: 16 13 9;
+  --ctl-line-rgb: var(--se-bronze-rgb);
+  --ctl-line-lo-rgb: 61 46 23;
+  --ctl-neutral: rgb(var(--se-ink-rgb));
+  --ctl-ink: rgb(var(--se-ink-rgb));
+  --ctl-ink-rgb: var(--se-ink-rgb);
+  --ctl-ink-dim: rgb(var(--se-ink-rgb) / 0.62);
+  --ctl-ink-muted: rgb(var(--se-ink-rgb) / 0.45);
+  --ctl-ink-hi: #f7de98;
+
+  --window-line: rgb(var(--se-bronze-rgb) / 0.85);
+  --window-bg: linear-gradient(180deg, #17130e, #100d09);
+  --menu-line: rgb(var(--se-bronze-rgb) / 0.8);
+  --menu-bg: linear-gradient(180deg, #17130e, #100d09);
+  --field-line: rgb(var(--se-bronze-rgb) / 0.5);
+  --field-bg: rgb(7 5 4 / 0.55);
+  --tab-on: #f7de98;
+  --tab-line: rgb(var(--se-gold-rgb));
+  --tab-edge: rgb(var(--se-gold-rgb) / 0.6);
+  --tab-fill: rgb(var(--se-gold-rgb) / 0.12);
+}
+
+/* ---------- карта мира: тёплый тёмный тон, пергамент ---------- */
+[data-skin='atlas'] {
+  --ctl-fill: #1c1a16;
+  --ctl-fill-rgb: 28 26 22;
+  --ctl-fill-hi: #2c2821;
+  --ctl-fill-hi-rgb: 44 40 33;
+  --ctl-sunken-rgb: 13 12 10;
+  --ctl-line-rgb: 176 160 128;
+  --ctl-line-lo-rgb: 82 74 60;
+  --ctl-neutral: #c9bfa8;
+  --ctl-ink: var(--parchment);
+  --ctl-ink-rgb: var(--parchment-rgb);
+  --ctl-ink-dim: #a39a80;
+  --ctl-ink-muted: #7d7562;
+  --ctl-ink-hi: #fff3d6;
+
+  --window-line: rgb(var(--gold-2-rgb) / 0.35);
+  --window-bg: linear-gradient(180deg, #22201b, #141310);
+  --menu-line: rgb(var(--gold-2-rgb) / 0.3);
+  --menu-bg: linear-gradient(180deg, #22201b, #151410);
+  --field-line: rgb(176 160 128 / 0.28);
+  --field-bg: rgb(13 12 10 / 0.6);
+}

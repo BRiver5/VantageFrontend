@@ -23,8 +23,10 @@ import {
 
 const STAGES = [
   { value: 'site', label: 'Сайт' },
-  { value: 'room', label: 'Стол комнаты' },
+  { value: 'table', label: 'Стол комнаты' },
+  { value: 'dice', label: 'Кубики' },
   { value: 'scene', label: 'Редактор сцены' },
+  { value: 'atlas', label: 'Карта мира' },
 ] as const
 type StageId = (typeof STAGES)[number]['value']
 
@@ -69,11 +71,13 @@ export function KitShowcase() {
   return (
     <div className="kit">
       <div className="kit-bar">
-        <span>Фон:</span>
-        <Segmented label="Фон витрины" value={stage} options={STAGES} onChange={setStage} />
-        <span className="kit-hint">Все контролы ниже — компоненты src/ui/kit, классы ui-*. Углы прямые везде, кроме шестигранников и «тихой».</span>
+        <span>Шкурка:</span>
+        <Segmented label="Шкурка витрины" value={stage} options={STAGES} onChange={setStage} />
+        <span className="kit-hint">
+          Компоненты src/ui/kit. Шкурка подменяет только цвета и материал (styles/ui/skins.css); окна и списки берут шкурку экрана, из которого их открыли.
+        </span>
       </div>
-      <div className={`kit-stage lab-stage--${stage}${stage === 'scene' ? ' se-shell' : ''}`}>
+      <div className={`kit-stage kit-stage--${stage}`} data-skin={stage}>
         <table className="kit-table">
           <tbody>
             <Row title="Главная" note="primary · канон">

@@ -123,7 +123,7 @@ export default function MapPainterPage() {
   if (error) return <MapMessage id={id} text={error} />
   if (!world) {
     return (
-      <div className="wm-page wm-loading">
+      <div data-skin="atlas" className="wm-page wm-loading">
         <Loader2 className="spin" aria-hidden="true" /> Открываю карту…
       </div>
     )
@@ -133,7 +133,7 @@ export default function MapPainterPage() {
 
 function MapMessage({ id, text }: { id: string; text: string }) {
   return (
-    <div className="wm-page wm-loading">
+    <div data-skin="atlas" className="wm-page wm-loading">
       <p>{text}</p>
       <Link to={`/homebrew/${id}`} className="cs-btn">
         <ArrowLeft aria-hidden="true" /> К миру
@@ -1333,7 +1333,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     )
 
   return (
-    <div className="wm-page">
+    <div data-skin="atlas" className="wm-page">
       <div className="wm-top">
         <button type="button" className="wm-back" onClick={() => leave(`/homebrew/${world.id}/edit`)}>
           <ArrowLeft aria-hidden="true" /> {world.data.name || 'Мир'}

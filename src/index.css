@@ -14,6 +14,7 @@
 @layer tokens, reset, legacy, layout, components, pages, utilities;
 
 @import './styles/tokens.css' layer(tokens);
+@import './styles/ui/skins.css' layer(tokens);
 
 @import './styles/base.css' layer(legacy);
 @import './styles/primitives.css' layer(legacy);
@@ -117,6 +118,8 @@
 /* освежение интерфейса — последним в legacy, чтобы перекрывать старое при равной специфичности */
 @import './styles/refresh.css' layer(legacy);
 
+/* UI-кит — первым в слое: правила разделов той же силы перекрывают его */
+@import './styles/ui/kit.css' layer(components);
 @import './styles/components/pause-pings.css' layer(components);
 @import './styles/components/ruler.css' layer(components);
 @import './styles/components/token-hud.css' layer(components);
@@ -137,7 +140,6 @@
 @import './styles/components/edition-toggle.css' layer(components);
 @import './styles/components/catalog-toolbar.css' layer(components);
 @import './styles/components/controls.css' layer(components);
-@import './styles/ui/kit.css' layer(components);
 @import './styles/components/initiative.css' layer(components);
 @import './styles/components/tools.css' layer(components);
 @import './styles/components/homebrew.css' layer(components);
