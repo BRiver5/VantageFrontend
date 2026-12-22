@@ -1,6 +1,6 @@
 /**
  * Существо: панель под сценой на странице бестиария — спасброски, навыки, урон, иммунитет к состояниям,
- * чувства, языки или среда обитания, размер. Значения бросаются щелчком.
+ * чувства, языки или среда обитания, размер, снаряжение. Значения бросаются щелчком.
  */
 import { useCallback, useState } from 'react'
 import { LanguageText } from '../languages/LanguageLinks'
@@ -25,6 +25,7 @@ import { ABILITIES } from './boardData'
 import { CONDITION_ICONS, cleanCondition, iconFor } from './boardData'
 import { BoardCard, type BoardRoll, DamageBand, RollToast, SensesSonar } from './BoardParts'
 import { SizeCard } from './HeightChart'
+import { GearCard } from './GearCard'
 
 export function CreatureBoard({ c, image }: { c: Creature; image: string | null }) {
   const [roll, setRoll] = useState<BoardRoll | null>(null)
@@ -156,6 +157,8 @@ export function CreatureBoard({ c, image }: { c: Creature; image: string | null 
           )}
         </BoardCard>
       )}
+
+      <GearCard gear={c.gear} />
 
       <RollToast roll={roll} onDone={clearRoll} />
     </div>

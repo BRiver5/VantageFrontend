@@ -516,3 +516,15 @@ a.chip--link:hover { color: var(--gold-4); --hex-edge: rgb(var(--gold-3-rgb) / 0
 .trait-spell-eye svg { width: 17px; height: 17px; }
 .beast-toast-part i { font-style: normal; color: var(--text-dim); }
 
+
+/* снаряжение (src/creature/GearCard.tsx) */
+.beast-gear { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.beast-gear-row { display: flex; align-items: baseline; gap: 10px; padding: 7px 2px; border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.1); font-size: 1rem; }
+.beast-gear-row:last-child { border-bottom: 0; }
+.beast-gear-icon { width: 15px; height: 15px; flex: none; align-self: center; stroke-width: 1.6; color: var(--rarity, var(--silver-2)); }
+.beast-gear-name { min-width: 0; color: var(--parchment); }
+.beast-gear-name a { color: inherit; text-decoration: none; }
+.beast-gear-name a:hover { color: var(--gold-3); text-decoration: underline; text-decoration-color: rgb(var(--gold-3-rgb) / 0.4); }
+.beast-gear-count { margin-left: 6px; font-style: normal; color: var(--text-dim); font-size: 0.88rem; }
+.beast-gear-rarity { margin-left: auto; padding-left: 12px; white-space: nowrap; font-size: 0.82rem; color: var(--rarity); }
+.beast-gear--lore .beast-gear-name { color: var(--text-dim); }

@@ -275,6 +275,14 @@ export interface CreatureUse {
   recharge_rest?: string | null
 }
 
+export interface CreatureGear {
+  name: string
+  link?: string
+  kind?: string
+  rarity?: string
+  count?: string
+}
+
 export interface CreatureSpellRef {
   name: string
   name_en?: string | null
@@ -362,6 +370,8 @@ export interface Creature extends EditionFields {
   save_effects?: CreatureSaveEffect[] | null
   spellcasting?: CreatureSpellcasting[] | null
   limited_uses?: CreatureUse[] | null
+  /** Снаряжение: kind — weapon | armor | magic | gear | mention (упомянуто в описании); link — /items/:id или /equipment/:id */
+  gear?: CreatureGear[] | null
   is_unique: boolean
   is_npc: boolean
   book_source_id: string | null
