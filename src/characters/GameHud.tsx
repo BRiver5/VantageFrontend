@@ -16,7 +16,7 @@ import { type StageEngine } from './HeroStage'
 import { type FaceCrop } from './portrait'
 import type { SheetRoller } from './sheetPlay'
 import { bgUrl } from '../media'
-import { HudWindow, RoundButton } from './hud/HudChrome'
+import { HudSign, HudWindow, RoundButton } from './hud/HudChrome'
 import { HpDialog } from './hud/HpDialog'
 import { HudCenter } from './hud/HudCenter'
 import { HudLeft } from './hud/HudLeft'
@@ -119,12 +119,16 @@ export function GameHud({
 
       {/* ---------- шапка: меню, герой и круглые кнопки ---------- */}
       <header className="ghud-head">
-        <button type="button" className="ghud-round ghud-chevron" onClick={() => setMenuOpen(true)} aria-label="Меню: переходы и настройки" aria-expanded={menuOpen}>
-          <span className="ghud-round-ring">
-            <ChevronRight aria-hidden="true" />
-          </span>
-          <i>Меню</i>
-        </button>
+        <Button
+          variant="flat"
+          className="ghud-round"
+          icon={<HudSign icon={ChevronRight} />}
+          onClick={() => setMenuOpen(true)}
+          aria-label="Меню: переходы и настройки"
+          aria-expanded={menuOpen}
+        >
+          Меню
+        </Button>
         <div className="ghud-who">
           <span className="ghud-level" title="Уровень">
             <b>{info.total_level}</b>
@@ -176,41 +180,34 @@ export function GameHud({
 
       {/* ---------- панель разделов ---------- */}
       <nav className="ghud-rail" aria-label="Разделы героя">
-        {RAIL.filter((r) => windows[r.id]).map(({ id, label, icon: Icon }) => (
-          <button
+        {RAIL.filter((r) => windows[r.id]).map(({ id, label, icon }) => (
+          <Button
             key={id}
-            type="button"
-            className={tab === id && !extraMeta ? 'is-on' : ''}
-            aria-pressed={tab === id && !extraMeta}
+            variant="flat"
+            on={tab === id && !extraMeta}
+            icon={<HudSign icon={icon} />}
             onClick={() => {
               setExtraTab(null)
               onTab(tab === id && !extraMeta ? null : id)
             }}
           >
-            <span className="ghud-rail-sign">
-              <Icon aria-hidden="true" />
-            </span>
-            <i>{label}</i>
-          </button>
+            {label}
+          </Button>
         ))}
-        {extra?.windows.map(({ id, label, icon: Icon, badge, onOpen }) => (
-          <button
+        {extra?.windows.map(({ id, label, icon, badge, onOpen }) => (
+          <Button
             key={id}
-            type="button"
-            className={extraTab === id ? 'is-on' : ''}
-            aria-pressed={extraTab === id}
+            variant="flat"
+            on={extraTab === id}
+            icon={<HudSign icon={icon} badge={badge} />}
             onClick={() => {
               if (onOpen) return onOpen()
               onTab(null)
               setExtraTab(extraTab === id ? null : id)
             }}
           >
-            <span className="ghud-rail-sign">
-              <Icon aria-hidden="true" />
-              {badge ? <em>{badge}</em> : null}
-            </span>
-            <i>{label}</i>
-          </button>
+            {label}
+          </Button>
         ))}
       </nav>
 

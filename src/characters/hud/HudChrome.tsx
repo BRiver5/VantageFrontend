@@ -4,10 +4,10 @@
  */
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import {} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Corners } from '../../ornaments'
-import { CloseButton, Tabs } from '../../ui/kit'
+import { Button, CloseButton, Tabs } from '../../ui/kit'
+import { cx } from '../../ui/kit/cx'
 
 /* ---------- просьба повернуть экран ---------- */
 
@@ -47,7 +47,7 @@ export function RotateGate({ coarse, text, backTo = '/characters', backLabel = '
 
 /* ---------- мелкие кирпичи ---------- */
 
-/** Круглая кнопка шапки: значок, подпись и счётчик */
+/** Кнопка шапки: значок над подписью и счётчик (плоская кнопка кита) */
 export function RoundButton({
   icon: Icon,
   label,
@@ -64,13 +64,26 @@ export function RoundButton({
   onClick: () => void
 }) {
   return (
-    <button type="button" className={`ghud-round${on ? ' is-on' : ''}${alert ? ' is-alert' : ''}`} onClick={onClick} aria-label={label} aria-expanded={on}>
-      <span className="ghud-round-ring">
-        <Icon aria-hidden="true" />
-        {badge ? <em>{badge}</em> : null}
-      </span>
-      <i>{label}</i>
-    </button>
+    <Button
+      variant="flat"
+      className={cx('ghud-round', on && 'is-on', alert && 'is-alert')}
+      icon={<HudSign icon={Icon} badge={badge} />}
+      onClick={onClick}
+      aria-label={label}
+      aria-expanded={on}
+    >
+      {label}
+    </Button>
+  )
+}
+
+/** Значок кнопки HUD со счётчиком в углу */
+export function HudSign({ icon: Icon, badge }: { icon: LucideIcon; badge?: number | string }) {
+  return (
+    <span className="ghud-sign">
+      <Icon aria-hidden="true" />
+      {badge ? <em className="ghud-badge">{badge}</em> : null}
+    </span>
   )
 }
 

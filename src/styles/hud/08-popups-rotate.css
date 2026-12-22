@@ -132,8 +132,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ghud-sigil,
   .hud-rotate-sigil,
-  .hud-rotate-phone,
-  .ghud-round.is-alert .ghud-round-ring { animation: none; }
+  .hud-rotate-phone { animation: none; }
   .hud-rotate-phone { rotate: 0deg; }
 }
 

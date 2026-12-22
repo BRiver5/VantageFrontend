@@ -41,3 +41,54 @@
 /* «подробнее» и «очистить» — поверх правого края выбранного */
 .cw-spsel-tools { position: absolute; top: 50%; right: 34px; display: flex; gap: 2px; translate: 0 -50%; }
 .cw-spsel:has(.cw-spsel-tools) .ui-dd-text { margin-right: 58px; }
+
+/* ---------- HUD героя: кнопки шапки и полоса разделов — плоские кнопки кита, значок над подписью ---------- */
+.ghud-round.ui-btn {
+  flex: none;
+  flex-direction: column;
+  gap: calc(var(--u) * 2);
+  width: calc(var(--u) * 46);
+  min-height: 0;
+  padding: calc(var(--u) * 5) 0 calc(var(--u) * 4);
+  font-size: calc(var(--u) * 10);
+  line-height: 1;
+}
+.ghud-rail {
+  position: relative;
+  z-index: 30;
+  grid-column: 2;
+  grid-row: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 4);
+  background: rgb(var(--bg-1-rgb) / 0.97);
+  box-shadow: inset 1px 0 0 rgb(var(--ctl-line-lo-rgb) / 0.75);
+}
+.ghud-rail > .ui-btn {
+  flex: 1;
+  flex-direction: column;
+  gap: calc(var(--u) * 3);
+  min-height: 0;
+  padding: 0;
+  font-size: calc(var(--u) * 10.5);
+  line-height: 1;
+}
+.ghud-sign { position: relative; display: grid; place-items: center; }
+.ghud-sign svg { width: calc(var(--u) * 17); height: calc(var(--u) * 17); }
+/* счётчик в углу значка: выборы, события, броски, заявки комнаты */
+.ghud-badge {
+  position: absolute;
+  top: calc(var(--u) * -6);
+  left: calc(100% - var(--u) * 4);
+  min-width: calc(var(--u) * 14);
+  padding: 0 calc(var(--u) * 3);
+  background: var(--ctl-accent);
+  color: var(--ctl-on-accent);
+  font-size: calc(var(--u) * 9.5);
+  font-style: normal;
+  font-weight: 700;
+  line-height: calc(var(--u) * 14);
+  text-align: center;
+}
+.ghud-round.is-alert .ghud-badge { background: var(--danger); color: #fff; }

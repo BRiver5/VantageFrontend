@@ -16,7 +16,6 @@ body {
 :root[data-photosensitive] .cw-hphex.is-low::before,
 :root[data-photosensitive] .cw-hphex.is-down::before,
 :root[data-photosensitive] .rb-card.is-active::after,
-:root[data-photosensitive] .ghud-round-ring,
 :root[data-photosensitive] .cr-fight,
 :root[data-photosensitive] .ca-flash,
 :root[data-photosensitive] .ca-subfeat-flash { animation: none !important; }
