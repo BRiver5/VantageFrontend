@@ -7,14 +7,14 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { Camera, Check, Crop, Link2, Trash2, UserRound, X } from 'lucide-react'
+import { Camera, Check, Crop, Link2, Trash2, UserRound } from 'lucide-react'
 import { listMyCharacters, originImage, uploadAvatar, type Character, type Race, type Subrace } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { FaceCropper, FaceImage } from '../characters/FacePortrait'
 import { formatPortrait, parsePortrait, type FaceCrop } from '../characters/portrait'
 import { useBothEditions } from '../characters/useNames'
 import { Img } from '../media'
-import { Button, Modal } from '../ui/kit'
+import { Button, CloseButton, IconButton, Modal, TextField } from '../ui/kit'
 import { userPath } from './paths'
 import { useAsync } from '../hooks/useAsync'
 
@@ -102,31 +102,18 @@ export function AvatarEditor({ name }: { name: string }) {
           </span>
         </button>
         <span className="pf-face-tools">
-          <button
-            type="button"
-            className={`pf-icon${linkOpen ? ' is-on' : ''}`}
-            onClick={() => setLinkOpen((v) => !v)}
-            aria-label="Картинка по ссылке"
-            title="Картинка по ссылке"
-          >
+          <IconButton className="pf-icon" on={linkOpen} aria-pressed={undefined} onClick={() => setLinkOpen((v) => !v)} label="Картинка по ссылке">
             <Link2 aria-hidden="true" />
-          </button>
+          </IconButton>
           {canCrop && (
-            <button type="button" className="pf-icon" onClick={() => setCropping(true)} aria-label="Кадр" title="Кадр">
+            <IconButton className="pf-icon" onClick={() => setCropping(true)} label="Кадр">
               <Crop aria-hidden="true" />
-            </button>
+            </IconButton>
           )}
           {user.avatar_url && (
-            <button
-              type="button"
-              className="pf-icon is-danger"
-              disabled={busy}
-              onClick={() => void run(() => updateMe({ avatar_url: null }))}
-              aria-label="Убрать аватар"
-              title="Убрать аватар"
-            >
+            <IconButton className="pf-icon" danger disabled={busy} onClick={() => void run(() => updateMe({ avatar_url: null }))} label="Убрать аватар">
               <Trash2 aria-hidden="true" />
-            </button>
+            </IconButton>
           )}
         </span>
         <input
@@ -149,13 +136,19 @@ export function AvatarEditor({ name }: { name: string }) {
             if (/^https?:\/\//.test(url.trim())) void run(async () => (await updateMe({ avatar_url: url.trim() }), setUrl(''), setLinkOpen(false)))
           }}
         >
-          <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" aria-label="Ссылка на картинку" autoFocus />
-          <button type="submit" className="pf-icon" disabled={busy || !/^https?:\/\//.test(url.trim())} aria-label="Поставить">
+          <TextField
+            look="plain"
+            size="sm"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://…"
+            aria-label="Ссылка на картинку"
+            autoFocus
+          />
+          <IconButton type="submit" className="pf-icon" disabled={busy || !/^https?:\/\//.test(url.trim())} label="Поставить" title={undefined}>
             <Check aria-hidden="true" />
-          </button>
-          <button type="button" className="pf-icon" onClick={() => setLinkOpen(false)} aria-label="Отмена">
-            <X aria-hidden="true" />
-          </button>
+          </IconButton>
+          <CloseButton size="sm" label="Отмена" title={undefined} onClick={() => setLinkOpen(false)} />
         </form>
       )}
 
@@ -181,7 +174,7 @@ export function AvatarEditor({ name }: { name: string }) {
               <li key={c.id}>
                 <button
                   type="button"
-                  className={on ? 'is-on' : ''}
+                  className={`pf-hero-tile${on ? ' is-on' : ''}`}
                   aria-pressed={on}
                   disabled={busy || !art}
                   title={c.character_name || 'Без имени'}
