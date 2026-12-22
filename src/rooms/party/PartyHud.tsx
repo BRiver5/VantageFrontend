@@ -17,7 +17,7 @@ import { errText } from '../table/parts'
 import { useEffectControl } from '../table/useEffects'
 import { durationText, effectsOfCard, selectParty, type PartyMember } from './partyData'
 import { setDeviceSettings, useDeviceSettings } from '../../settings/settings'
-import { CloseButton } from '../../ui/kit'
+import { CloseButton, IconButton } from '../../ui/kit'
 
 export function PartyHud() {
   const { data, isDm } = useRoom()
@@ -46,9 +46,9 @@ export function PartyHud() {
     <aside className={`pt-hud${open ? '' : ' is-closed'}`} aria-label="Отряд" data-tour="party-bar">
       {open && fxCard && <EffectsPanel key={fxCard.id} card={fxCard} canRemove={isDm} own={!isDm} onClose={isDm ? () => setPicked(null) : undefined} />}
       <div className="pt-bar">
-        <button type="button" className="pt-toggle" onClick={toggle} aria-expanded={open} title={open ? 'Свернуть отряд' : 'Показать отряд'} aria-label={open ? 'Свернуть отряд' : 'Показать отряд'}>
+        <IconButton shape="hex" className="pt-toggle" label={open ? 'Свернуть отряд' : 'Показать отряд'} aria-expanded={open} onClick={toggle}>
           {open ? <ChevronDown aria-hidden="true" /> : <Users aria-hidden="true" />}
-        </button>
+        </IconButton>
         {open && (
           <ol className="pt-list">
             {party.map((m) => (
@@ -151,7 +151,7 @@ function EffectsPanel({ card, canRemove, own, onClose }: { card: CharacterCard; 
           const title = shown.def.key === 'concentration' ? `Концентрация: ${shown.title}` : shown.title
           return (
             <li key={key} className={`pt-fx-row is-${shown.def.key}${expanded ? ' is-open' : ''}`}>
-              <button type="button" className="pt-fx-main" onClick={() => setOpenId(expanded ? null : key)} aria-expanded={expanded}>
+              <button type="button" className="pt-fx-item" onClick={() => setOpenId(expanded ? null : key)} aria-expanded={expanded}>
                 <span className="pt-fx-seal">
                   <Icon aria-hidden="true" />
                 </span>
@@ -163,9 +163,16 @@ function EffectsPanel({ card, canRemove, own, onClose }: { card: CharacterCard; 
                 )}
               </button>
               {canRemove && e.id && (
-                <button type="button" className="pt-fx-off" disabled={busy === key} onClick={() => void drop(key, e.id, e.label, e.rounds_left)} aria-label={`Снять: ${title}`} title="Снять">
+                <IconButton
+                  danger
+                  className="pt-fx-off"
+                  label={`Снять: ${title}`}
+                  title="Снять"
+                  disabled={busy === key}
+                  onClick={() => void drop(key, e.id, e.label, e.rounds_left)}
+                >
                   <X aria-hidden="true" />
-                </button>
+                </IconButton>
               )}
               {expanded && (
                 <p className="pt-fx-more">

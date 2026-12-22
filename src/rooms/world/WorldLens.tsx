@@ -3,16 +3,21 @@
  * отряда и где он сейчас. Мастер видит всё (туман полупрозрачный) и ведёт: выбирает мир, показывает карту,
  * открывает круги кистью, ставит отряд.
  */
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { Eye, EyeOff, Flag, Hand, Loader2, Sparkles } from 'lucide-react'
 
 import { listHomebrew, type Homebrew } from '../../api'
 import { drawVectors } from '../../homebrew/world/map/vectors'
 import { useRoom } from '../RoomProvider'
 import { clearWorldParty, moveWorldParty, patchWorldLens, resetWorldFog, revealWorld, useWorldLens, type WorldLensView } from './lensApi'
-import { CloseButton } from '../../ui/kit'
+import { Button, CloseButton, Segmented, Select, Slider } from '../../ui/kit'
 
 type Mode = 'look' | 'reveal' | 'party'
+const MODES: { value: Mode; label: string; icon: ReactNode; title: string }[] = [
+  { value: 'look', label: '', icon: <Hand aria-hidden="true" />, title: 'Двигать карту' },
+  { value: 'reveal', label: 'Открыть', icon: <Sparkles aria-hidden="true" />, title: 'Открыть игрокам: щёлкните или ведите кистью' },
+  { value: 'party', label: 'Отряд', icon: <Flag aria-hidden="true" />, title: 'Отряд: щелчок — сюда он пришёл' },
+]
 type Pt = [number, number]
 
 export function WorldLens({ view, setView, onClose }: { view: WorldLensView | null; setView: (v: WorldLensView) => void; onClose: () => void }) {
@@ -243,87 +248,67 @@ function DmTools({
     worlds && linked && !worlds.some((w) => w.id === linked) ? [...worlds, { id: linked, name: view?.setting?.name ?? 'Мир' } as Homebrew] : (worlds ?? [])
   return (
     <>
-      <label className="wm-field">
+      <span className="wl-labeled">
         <span>Мир</span>
-        <select
+        <Select
+          size="sm"
+          label="Мир"
           value={linked}
-          onChange={(e) => {
-            if (e.target.value && !window.confirm('Сменить мир? Туман и путь отряда начнутся заново')) return
-            void act(patchWorldLens(roomId, e.target.value ? { setting_id: e.target.value } : { clear: true }))
+          placeholder="— не выбран —"
+          options={[{ value: '', label: '— не выбран —' }, ...options.map((w) => ({ value: w.id, label: w.name }))]}
+          onChange={(v) => {
+            if (v && !window.confirm('Сменить мир? Туман и путь отряда начнутся заново')) return
+            void act(patchWorldLens(roomId, v ? { setting_id: v } : { clear: true }))
           }}
-        >
-          <option value="">— не выбран —</option>
-          {options.map((w) => (
-            <option key={w.id} value={w.id}>
-              {w.name}
-            </option>
-          ))}
-        </select>
-      </label>
+        />
+      </span>
       {linked && (
         <>
-          <button
-            type="button"
-            className={`wm-btn${view?.visible ? ' is-on' : ''}`}
+          <Button
+            size="sm"
+            className={view?.visible ? 'is-on' : undefined}
+            icon={view?.visible ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
             onClick={() => void act(patchWorldLens(roomId, { visible: !view?.visible }))}
             title="Показать карту игрокам"
           >
-            {view?.visible ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />} {view?.visible ? 'Игроки видят' : 'Скрыта от игроков'}
-          </button>
-          <button
-            type="button"
-            className={`wm-btn${view?.fog !== false ? ' is-on' : ''}`}
+            {view?.visible ? 'Игроки видят' : 'Скрыта от игроков'}
+          </Button>
+          <Button
+            size="sm"
+            className={view?.fog !== false ? 'is-on' : undefined}
             onClick={() => void act(patchWorldLens(roomId, { fog: view?.fog === false }))}
             title="Туман войны: игрокам видно только открытое"
           >
             Туман
-          </button>
+          </Button>
           <span className="wm-sep" />
-          <div className="wm-style">
-            <button type="button" className={mode === 'look' ? 'is-on' : ''} onClick={() => setMode('look')} title="Двигать карту">
-              <Hand aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={mode === 'reveal' ? 'is-on' : ''}
-              onClick={() => setMode('reveal')}
-              title="Открыть игрокам: щёлкните или ведите кистью"
-            >
-              <Sparkles aria-hidden="true" /> Открыть
-            </button>
-            <button type="button" className={mode === 'party' ? 'is-on' : ''} onClick={() => setMode('party')} title="Отряд: щелчок — сюда он пришёл">
-              <Flag aria-hidden="true" /> Отряд
-            </button>
-          </div>
+          <Segmented label="Что делает щелчок" value={mode} options={MODES} onChange={setMode} />
           {mode === 'reveal' && (
-            <label className="wm-slider">
-              <span>Кисть</span>
-              <input type="range" min={0.01} max={0.2} step={0.005} value={radius} onChange={(e) => setRadius(Number(e.target.value))} />
-            </label>
+            <span className="wl-slider">
+              <Slider showLabel label="Кисть" min={0.01} max={0.2} step={0.005} value={radius} format={null} onChange={setRadius} />
+            </span>
           )}
           {mode === 'party' && (
-            <label className="wm-slider" title="Сколько открывается вокруг отряда на каждом шаге">
-              <span>Обзор</span>
-              <input
-                type="range"
+            <span className="wl-slider" title="Сколько открывается вокруг отряда на каждом шаге">
+              <Slider
+                showLabel
+                label="Обзор"
                 min={0}
                 max={0.15}
                 step={0.005}
                 value={view?.sight ?? 0}
-                onChange={(e) => {
-                  const s = Number(e.target.value)
-                  void act(patchWorldLens(roomId, s > 0 ? { sight: s } : { no_sight: true }))
-                }}
+                format={null}
+                onChange={(s) => void act(patchWorldLens(roomId, s > 0 ? { sight: s } : { no_sight: true }))}
               />
-            </label>
+            </span>
           )}
-          <button type="button" className="wm-btn" onClick={() => window.confirm('Закрыть всю карту туманом?') && void act(resetWorldFog(roomId))}>
+          <Button size="sm" onClick={() => window.confirm('Закрыть всю карту туманом?') && void act(resetWorldFog(roomId))}>
             Скрыть всё
-          </button>
+          </Button>
           {view?.party && (
-            <button type="button" className="wm-btn" onClick={() => void act(clearWorldParty(roomId))}>
+            <Button size="sm" onClick={() => void act(clearWorldParty(roomId))}>
               Убрать отряд
-            </button>
+            </Button>
           )}
         </>
       )}

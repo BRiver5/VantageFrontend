@@ -11,10 +11,7 @@
 .dice-action-bar.is-secret .dice-fab { filter: drop-shadow(0 0 10px rgba(150, 120, 255, 0.75)); }
 
 .rm-log-row.is-secret .rm-log-text { font-style: italic; }
-.rm-log-reveal { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding: 1px 8px; border: none; border-radius: var(--radius-pill); cursor: pointer; background: rgba(110, 80, 200, 0.22); color: var(--arcane-0); font: inherit; font-size: 0.78em; font-style: normal; font-weight: 700; vertical-align: 1px; }
-.rm-log-reveal svg { width: 1em !important; height: 1em !important; color: inherit !important; }
-.rm-log-reveal:hover:not(:disabled) { background: rgba(110, 80, 200, 0.36); }
-.rm-log-reveal.is-error { background: rgba(200, 60, 40, 0.2); color: var(--ink-danger); }
+.rm-log-reveal { margin-left: 8px; }
 .rm-log-shown { margin-left: 6px; color: var(--ink-soft, var(--ink-faded)); font-size: 0.8em; }
 
 /* ---------- чат ---------- */
@@ -40,23 +37,12 @@
 .ch-line.is-emote p { font-family: var(--font-display); }
 .ch-compose { position: relative; flex: none; display: flex; flex-direction: column; gap: calc(var(--t) * 6); padding: calc(var(--t) * 10) calc(var(--t) * 14) calc(var(--t) * 12); border-top: 1px dashed rgb(var(--gold-2-rgb) / 0.45); }
 .ch-hints { position: absolute; left: calc(var(--t) * 14); right: calc(var(--t) * 14); bottom: 100%; display: flex; flex-direction: column; margin: 0 0 4px; padding: 4px; list-style: none; border-radius: var(--radius-md); background: rgb(var(--leather-0-rgb) / 0.97); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.4), 0 10px 24px rgba(0, 0, 0, 0.5); }
-.ch-hints button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 8px; border: none; border-radius: var(--radius-sm); cursor: pointer; background: none; color: var(--parchment); font: inherit; font-size: max(11.5px, calc(var(--t) * 12.5)); text-align: left; }
-.ch-hints button:hover { background: rgb(var(--gold-2-rgb) / 0.16); }
+.ch-hint-item { display: flex; align-items: center; gap: 6px; width: 100%; padding: 6px 8px; border: none; border-radius: var(--radius-sm); cursor: pointer; background: none; color: var(--parchment); font: inherit; font-size: max(11.5px, calc(var(--t) * 12.5)); text-align: left; }
+.ch-hint-item:hover { background: rgb(var(--gold-2-rgb) / 0.16); }
 .ch-hints i { color: var(--text-dim); font-style: normal; }
 .ch-hints svg { width: 1em; height: 1em; color: var(--arcane-3); }
 .ch-modes { display: flex; align-items: center; gap: 8px; }
-.ch-channel { display: inline-flex; padding: 2px; border-radius: var(--radius-pill); background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.3); }
-.ch-channel button { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: none; border-radius: var(--radius-pill); cursor: pointer; background: none; color: var(--text-dim); font: inherit; font-size: max(11px, calc(var(--t) * 12)); }
-.ch-channel button svg { width: 1.05em; height: 1.05em; }
-.ch-channel button.is-on { background: linear-gradient(180deg, var(--gold-3), var(--gold-1)); color: var(--on-gold); font-weight: 700; }
-.ch-as { flex: 1; min-width: 0; padding: 3px 6px; border: none; border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.3); color: var(--parchment); font: inherit; font-size: max(11px, calc(var(--t) * 12)); }
 .ch-input { display: flex; align-items: flex-end; gap: 8px; }
-.ch-input textarea { flex: 1; min-height: 36px; max-height: 120px; padding: 8px 10px; border: none; border-radius: var(--radius-md); resize: none; background: var(--paper, #ead9b5); color: var(--ink, var(--ink-text)); font: inherit; font-size: max(12.5px, calc(var(--t) * 14)); line-height: 1.35; field-sizing: content; }
-.ch-input textarea:focus { outline: 2px solid var(--gold-3); outline-offset: 1px; }
-.ch-send { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border: none; border-radius: 50%; cursor: pointer; background: linear-gradient(180deg, var(--gold-3), var(--gold-1)); color: var(--on-gold); transition: filter 0.15s ease; }
-.ch-send:hover:not(:disabled) { filter: brightness(1.12); }
-.ch-send:disabled { opacity: 0.45; cursor: default; }
-.ch-send svg { width: 17px; height: 17px; }
 
 /* ---------- часы: тонкие кольца без плашек ---------- */
 
@@ -90,26 +76,11 @@ button.ck-mark:hover .ck-cap, .ck-mark.is-open .ck-cap { opacity: 1; }
 .ck-pop { position: absolute; top: 0; left: calc(100% + var(--t) * 12); z-index: 2; display: flex; flex-direction: column; gap: 8px; width: max-content; min-width: 190px; padding: 10px 12px; border-radius: var(--radius-ml); background: rgb(var(--leather-0-rgb) / 0.96); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.35), 0 14px 30px rgba(0, 0, 0, 0.55); color: var(--parchment); font-size: 13px; animation: ck-pop 0.25s cubic-bezier(0.2, 1.1, 0.35, 1); }
 .ck-pop.is-new { width: 230px; }
 @keyframes ck-pop { from { opacity: 0; transform: translateX(-6px) scale(0.97); } }
-.ck-name { width: 100%; padding: 4px 0; border: none; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.35); background: transparent; color: var(--parchment); font: inherit; font-family: var(--font-display); font-size: 15px; }
-.ck-name:focus { outline: none; border-bottom-color: var(--gold-3); }
-.ck-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.ck-kinds button { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: none; border-radius: var(--radius-ms); cursor: pointer; background: rgba(255, 255, 255, 0.04); color: var(--text-dim); font: inherit; font-size: 11px; }
-.ck-kinds button svg { width: 16px; height: 16px; }
-.ck-kinds button.is-on { background: rgb(var(--gold-2-rgb) / 0.18); color: var(--gold-4); }
 .ck-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ck-step button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: none; border-radius: 50%; cursor: pointer; background: rgba(255, 255, 255, 0.06); color: var(--gold-3); }
-.ck-step button:hover:not(:disabled) { background: rgb(var(--gold-2-rgb) / 0.2); }
-.ck-step button:disabled { opacity: 0.3; cursor: default; }
-.ck-step button svg { width: 14px; height: 14px; }
 .ck-step b { font-family: var(--font-display); font-size: 18px; font-variant-numeric: tabular-nums; }
 .ck-step b i { color: var(--text-dim); font-family: inherit; font-size: 12px; font-style: normal; }
 .ck-acts { display: flex; align-items: center; gap: 6px; }
-.ck-acts button { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border: none; border-radius: var(--radius-pill); cursor: pointer; background: rgba(255, 255, 255, 0.05); color: var(--text-dim); font: inherit; font-size: 12px; }
-.ck-acts button svg { width: 13px; height: 13px; }
-.ck-acts button:hover { color: var(--parchment); }
-.ck-acts .is-danger { margin-left: auto; }
-.ck-acts .is-danger:hover { color: var(--alert-soft); }
-.ck-acts .is-go { margin-left: auto; background: linear-gradient(180deg, var(--gold-3), var(--gold-1)); color: var(--on-gold); font-weight: 700; }
+.ck-acts .ck-del, .ck-acts .ck-go { margin-left: auto; }
 
 /* ---------- общие заметки ---------- */
 
@@ -127,8 +98,6 @@ button.ck-mark:hover .ck-cap, .ck-mark.is-open .ck-cap { opacity: 1; }
 /* ---------- привал ---------- */
 
 .rm-rest-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.rm-rest-btns .tb-goldbtn { display: inline-flex; align-items: center; gap: 6px; }
-.rm-rest-btns svg { width: 1.1em; height: 1.1em; }
 
 /* ---------- бой: эффекты, легендарное, врасплох ---------- */
 
@@ -172,8 +141,6 @@ button.ck-mark:hover .ck-cap, .ck-mark.is-open .ck-cap { opacity: 1; }
 .sc-hb-nums input, .sc-hb-stats input { text-align: center; }
 .sc-hb-stats i { color: var(--text-dim); font-size: 0.8em; font-style: normal; }
 .sc-hb-text { display: flex; flex-direction: column; gap: 3px; }
-.sc-homebrew > .tb-goldbtn { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
-.sc-homebrew > .tb-goldbtn svg { width: 1.1em; height: 1.1em; }
 
 @media (prefers-reduced-motion: reduce) {
   .ch-line, .ck-mark, .ck-pop, .ck-seg.is-on, .tb-shared li, .tb-mapcorner-seal, .bt-conc { animation: none !important; }
@@ -191,8 +158,6 @@ button.ck-mark:hover .ck-cap, .ck-mark.is-open .ck-cap { opacity: 1; }
 .ck-strip .ck-pop .ck-step b { font-size: 18px; }
 .ck-strip .ck-pop .ck-step b i { font-size: 12px; }
 .ck-strip .ck-pop .ck-step button { width: 30px; height: 30px; }
-.ck-check { display: flex; align-items: center; gap: 6px; color: var(--text-dim); font-size: 12px; cursor: pointer; }
-.ck-check input { accent-color: var(--gold-2); }
 
 /* ---------- сотворение по механике сервера ---------- */
 

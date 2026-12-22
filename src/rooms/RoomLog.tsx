@@ -9,6 +9,7 @@ import { useRoom } from './RoomProvider'
 import { revealRoll } from './roomsApi'
 import type { RoomLogEntry } from '../types/rooms'
 import { TIME, formatServer } from '../lib/time'
+import { Button } from '../ui/kit'
 
 const ICON: Record<RoomLogEntry['kind'], LucideIcon> = {
   roll: Dices,
@@ -26,9 +27,12 @@ function RevealButton({ seq }: { seq: number }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   return (
-    <button
-      type="button"
-      className={`rm-log-reveal${error ? ' is-error' : ''}`}
+    <Button
+      variant="quiet"
+      size="sm"
+      className="rm-log-reveal"
+      icon={<Eye aria-hidden="true" />}
+      danger={error}
       disabled={busy}
       title={error ? 'Не удалось раскрыть' : 'Показать этот бросок всем'}
       onClick={() => {
@@ -40,8 +44,8 @@ function RevealButton({ seq }: { seq: number }) {
         )
       }}
     >
-      <Eye aria-hidden="true" /> раскрыть
-    </button>
+      раскрыть
+    </Button>
   )
 }
 

@@ -11,11 +11,12 @@ import { useAuth } from '../auth/AuthContext'
 import { useRoom } from './RoomProvider'
 import { approveMember, deleteRoom, kickMember, leaveRoom, partyRest, patchRoom, rejectMember, rotateInvite, setMemberRole, setRoomStatus } from './roomsApi'
 import { ASSIGNABLE_ROLES, ROLE_HINT, ROLE_LABEL } from './perms/permissions'
-import { Field, MEMBER_STATUS_RU, ROLE_RU, RoomAvatar, inviteLink } from './ui'
+import { MEMBER_STATUS_RU, ROLE_RU, RoomAvatar, inviteLink } from './ui'
 import { statusRu } from './applyEvent'
 import type { CharacterCard, RoomMemberView, RoomRole, RoomStatus } from '../types/rooms'
 import { Img } from '../media'
 import { copyText } from '../lib/clipboard'
+import { Button, Checkbox, IconButton, Segmented, Select, TextArea, TextField, buttonClass } from '../ui/kit'
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Ошибка сервера')
 
@@ -46,19 +47,29 @@ export function HeroCardLine({ card }: { card: CharacterCard }) {
 /** Хозяин выдаёт роль: игрок, доверенный, помощник мастера */
 function RoleSelect({ m, busy, onRole }: { m: RoomMemberView; busy: boolean; onRole: (m: RoomMemberView, role: RoomRole) => void }) {
   return (
-    <label className="pm-role" title={ROLE_HINT[m.role]}>
-      <select className="pm-select" value={m.role} disabled={busy} aria-label={`Роль: ${m.display_name || m.nickname || 'игрок'}`} onChange={(e) => onRole(m, e.target.value as RoomRole)}>
-        {ASSIGNABLE_ROLES.map((r) => (
-          <option key={r} value={r}>
-            {ROLE_LABEL[r]}
-          </option>
-        ))}
-      </select>
-    </label>
+    <span className="pm-role" title={ROLE_HINT[m.role]}>
+      <Select
+        size="sm"
+        className="pm-level"
+        value={m.role}
+        disabled={busy}
+        label={`Роль: ${m.display_name || m.nickname || 'игрок'}`}
+        options={ASSIGNABLE_ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
+        onChange={(r) => onRole(m, r)}
+      />
+    </span>
   )
 }
 
-function MemberRow({ m, card, isDm, me, busy, onAct, onRole }: {
+function MemberRow({
+  m,
+  card,
+  isDm,
+  me,
+  busy,
+  onAct,
+  onRole,
+}: {
   m: RoomMemberView
   card?: CharacterCard
   /** хозяин комнаты: заявки, исключение, роли */
@@ -82,26 +93,24 @@ function MemberRow({ m, card, isDm, me, busy, onAct, onRole }: {
         {card ? (
           <HeroCardLine card={card} />
         ) : (
-          <i>
-            {m.role === 'dm' ? ROLE_RU.dm : pending ? `хочет войти${m.character_name ? ` героем «${m.character_name}»` : ''}` : MEMBER_STATUS_RU[m.status]}
-          </i>
+          <i>{m.role === 'dm' ? ROLE_RU.dm : pending ? `хочет войти${m.character_name ? ` героем «${m.character_name}»` : ''}` : MEMBER_STATUS_RU[m.status]}</i>
         )}
       </span>
       {isDm && pending && (
         <span className="rm-member-acts">
-          <button type="button" className="cs-btn" disabled={busy} onClick={() => onAct('approve', m)}>
-            <Check aria-hidden="true" /> Принять
-          </button>
-          <button type="button" className="cw-mini-btn" disabled={busy} onClick={() => onAct('reject', m)} aria-label="Отклонить заявку" title="Отклонить">
+          <Button variant="primary" size="sm" icon={<Check aria-hidden="true" />} disabled={busy} onClick={() => onAct('approve', m)}>
+            Принять
+          </Button>
+          <IconButton label="Отклонить заявку" title="Отклонить" disabled={busy} onClick={() => onAct('reject', m)}>
             <X aria-hidden="true" />
-          </button>
+          </IconButton>
         </span>
       )}
       {isDm && onRole && m.status === 'approved' && m.role !== 'dm' && <RoleSelect m={m} busy={busy} onRole={onRole} />}
       {isDm && m.status === 'approved' && m.role !== 'dm' && (
-        <button type="button" className="cw-mini-btn" disabled={busy} onClick={() => onAct('kick', m)} title="Исключить из комнаты" aria-label="Исключить">
+        <IconButton label="Исключить" title="Исключить из комнаты" disabled={busy} onClick={() => onAct('kick', m)}>
           <UserMinus aria-hidden="true" />
-        </button>
+        </IconButton>
       )}
     </li>
   )
@@ -134,12 +143,12 @@ export function PartyRestPanel() {
     <section className="rm-panel rm-rest">
       <h3 className="rm-panel-title">Привал для всех</h3>
       <div className="rm-rest-btns">
-        <button type="button" className="tb-goldbtn is-quiet" disabled={!!busy || closed} onClick={() => void rest('short')}>
-          <Coffee aria-hidden="true" /> {busy === 'short' ? 'привал…' : 'Короткий'}
-        </button>
-        <button type="button" className="tb-goldbtn is-quiet" disabled={!!busy || closed} onClick={() => void rest('long')}>
-          <Moon aria-hidden="true" /> {busy === 'long' ? 'отдых…' : 'Продолжительный'}
-        </button>
+        <Button icon={<Coffee aria-hidden="true" />} disabled={!!busy || closed} onClick={() => void rest('short')}>
+          {busy === 'short' ? 'привал…' : 'Короткий'}
+        </Button>
+        <Button icon={<Moon aria-hidden="true" />} disabled={!!busy || closed} onClick={() => void rest('long')}>
+          {busy === 'long' ? 'отдых…' : 'Продолжительный'}
+        </Button>
       </div>
       {note && <p className="rm-hint">{note}</p>}
       {error && <p className="tb-err">{error}</p>}
@@ -266,15 +275,20 @@ export function InvitePanel() {
           {code}
         </output>
         <div className="rm-invite-acts">
-          <button type="button" className="cs-btn" onClick={() => void copy('link')}>
-            <Copy aria-hidden="true" /> {copied === 'link' ? 'Скопировано' : 'Копировать ссылку'}
-          </button>
-          <button type="button" className="cs-btn cs-btn--ghost" onClick={() => void copy('code')}>
-            {copied === 'code' ? 'Скопировано' : 'Только код'}
-          </button>
-          <button type="button" className="cw-mini-btn" disabled={busy} onClick={() => void rotate()} title="Старый код перестанет работать">
-            <RefreshCw aria-hidden="true" /> сменить
-          </button>
+          <Button variant="primary" icon={<Copy aria-hidden="true" />} onClick={() => void copy('link')}>
+            {copied === 'link' ? 'Скопировано' : 'Копировать ссылку'}
+          </Button>
+          <Button onClick={() => void copy('code')}>{copied === 'code' ? 'Скопировано' : 'Только код'}</Button>
+          <Button
+            variant="quiet"
+            size="sm"
+            icon={<RefreshCw aria-hidden="true" />}
+            disabled={busy}
+            onClick={() => void rotate()}
+            title="Старый код перестанет работать"
+          >
+            сменить
+          </Button>
         </div>
       </div>
       {error && <p className="auth-error">{error}</p>}
@@ -331,52 +345,56 @@ export function RoomSettingsPanel() {
   return (
     <div className="rm-panel">
       <h3 className="rm-panel-title">Статус</h3>
-      <div className="rm-status-pick" role="radiogroup" aria-label="Статус комнаты">
-        {STATUSES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            role="radio"
-            aria-checked={room.status === s}
-            className={`rm-status-btn${room.status === s ? ' is-on' : ''}`}
-            disabled={busy}
-            onClick={() => void run(() => setRoomStatus(roomId, s))}
-          >
-            <b>{statusRu(s)}</b>
-            <i>{STATUS_HINT[s]}</i>
-          </button>
-        ))}
-      </div>
+      <Segmented
+        className="rm-status-pick"
+        inline={false}
+        label="Статус комнаты"
+        value={room.status}
+        options={STATUSES.map((s) => ({
+          value: s,
+          disabled: busy,
+          label: (
+            <>
+              <b>{statusRu(s)}</b>
+              <i>{STATUS_HINT[s]}</i>
+            </>
+          ),
+        }))}
+        onChange={(s) => void run(() => setRoomStatus(roomId, s))}
+      />
 
       <h3 className="rm-panel-title">Настройки</h3>
       <div className="rm-form">
-        <Field label="Название">
-          <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <Field label="Описание">
-          <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
-        </Field>
-        <Field label="Игроков не больше">
-          <input type="number" min={1} max={20} value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value) || 1)} />
-        </Field>
-        <label className="rm-check">
-          <input type="checkbox" checked={rollsHidden} onChange={(e) => setRollsHidden(e.target.checked)} />
-          <span>Игроки могут бросать скрыто (видит только мастер или сам игрок)</span>
+        <TextField look="plain" label="Название" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+        <label className="ui-field ui-field--plain">
+          <span>Описание</span>
+          <TextArea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
-        <div className="rm-field">
+        <TextField
+          look="plain"
+          label="Игроков не больше"
+          type="number"
+          min={1}
+          max={20}
+          value={maxPlayers}
+          onChange={(e) => setMaxPlayers(Number(e.target.value) || 1)}
+        />
+        <Checkbox checked={rollsHidden} onChange={setRollsHidden}>
+          Игроки могут бросать скрыто (видит только мастер или сам игрок)
+        </Checkbox>
+        <div className="ui-field ui-field--plain">
           <span>Обложка</span>
           <div className="rm-cover-pick">
             <span className="rm-cover-prev">{room.cover_url && <Img src={room.cover_url} alt="" />}</span>
-            <label className="cw-mini-btn">
+            <label className={buttonClass({ size: 'sm' })}>
               Заменить
               <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={(e) => void uploadCover(e.target.files?.[0])} />
             </label>
           </div>
         </div>
         <div className="rm-form-acts">
-          <button
-            type="button"
-            className="cs-btn"
+          <Button
+            variant="primary"
             disabled={busy || !dirty || !name.trim()}
             onClick={() =>
               void run(
@@ -394,22 +412,26 @@ export function RoomSettingsPanel() {
             }
           >
             {saved ? 'Сохранено' : 'Сохранить'}
-          </button>
+          </Button>
         </div>
       </div>
 
       <h3 className="rm-panel-title is-danger">Опасная зона</h3>
-      <button
-        type="button"
-        className="cs-btn cs-btn--ghost is-danger rm-danger"
+      <Button
+        danger
+        className="rm-danger"
+        icon={<Trash2 aria-hidden="true" />}
         disabled={busy}
         onClick={() => {
           if (!confirm(`Удалить комнату «${room.name}» вместе со всем содержимым? Копии персонажей тоже исчезнут. Это нельзя отменить.`)) return
-          void run(() => deleteRoom(roomId), () => navigate('/rooms'))
+          void run(
+            () => deleteRoom(roomId),
+            () => navigate('/rooms'),
+          )
         }}
       >
-        <Trash2 aria-hidden="true" /> Удалить комнату
-      </button>
+        Удалить комнату
+      </Button>
       {error && <p className="auth-error">{error}</p>}
     </div>
   )
@@ -423,9 +445,10 @@ export function LeavePanel() {
   const [error, setError] = useState<string | null>(null)
   return (
     <div className="rm-panel">
-      <button
-        type="button"
-        className="cs-btn cs-btn--ghost is-danger rm-danger"
+      <Button
+        danger
+        className="rm-danger"
+        icon={<LogOut aria-hidden="true" />}
         disabled={busy}
         onClick={async () => {
           if (!confirm('Выйти из комнаты? Вернуться можно позже с тем же героем — прогресс сохранится.')) return
@@ -439,8 +462,8 @@ export function LeavePanel() {
           }
         }}
       >
-        <LogOut aria-hidden="true" /> Выйти из комнаты
-      </button>
+        Выйти из комнаты
+      </Button>
       {error && <p className="auth-error">{error}</p>}
     </div>
   )

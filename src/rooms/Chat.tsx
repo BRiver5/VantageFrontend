@@ -13,6 +13,7 @@ import { LogRow } from './RoomLog'
 import { useRoom } from './RoomProvider'
 import { listEventsOfType, sendChat } from './roomsApi'
 import { TIME, formatServer } from '../lib/time'
+import { Button, IconButton, Segmented, Select, TextArea } from '../ui/kit'
 
 const COMMANDS: { cmd: string; hint: string }[] = [
   { cmd: '/r ', hint: '/r 1d20+5 Атака — открытый бросок' },
@@ -20,6 +21,11 @@ const COMMANDS: { cmd: string; hint: string }[] = [
   { cmd: '/w ', hint: '/w ник текст — шёпот' },
   { cmd: '/me ', hint: '/me кивает — действие героя' },
   { cmd: '/ooc ', hint: '/ooc текст — вне игры' },
+]
+
+const CHANNELS = [
+  { value: 'ic' as const, label: 'в игре', icon: <Theater aria-hidden="true" />, title: 'От лица героя' },
+  { value: 'ooc' as const, label: 'вне игры', icon: <Feather aria-hidden="true" />, title: 'Вне игры' },
 ]
 
 const time = (iso?: string) => (iso ? formatServer(iso, TIME) : '')
@@ -200,9 +206,9 @@ export function ChatPanel({ withLog = false }: { withLog?: boolean }) {
       >
         {!olderDone && chat.some((m) => m.seq != null) && (
           <li className="ch-older">
-            <button type="button" className="tb-linkbtn" disabled={loadingOlder} onClick={() => void loadOlder()}>
+            <Button variant="quiet" size="sm" disabled={loadingOlder} onClick={() => void loadOlder()}>
               {loadingOlder ? 'листаем…' : 'раньше'}
-            </button>
+            </Button>
           </li>
         )}
         {feed.length === 0 && (
@@ -218,14 +224,14 @@ export function ChatPanel({ withLog = false }: { withLog?: boolean }) {
             {whisperNames.length > 0
               ? whisperNames.map((m) => (
                   <li key={m.user_id}>
-                    <button type="button" onClick={() => setText(`/w ${m.nickname} `)}>
+                    <button type="button" className="ch-hint-item" onClick={() => setText(`/w ${m.nickname} `)}>
                       <Ghost aria-hidden="true" /> {m.nickname} <i>{m.display_name}</i>
                     </button>
                   </li>
                 ))
               : COMMANDS.filter((c) => c.cmd.startsWith(text) || text === '/').map((c) => (
                   <li key={c.cmd}>
-                    <button type="button" onClick={() => setText(c.cmd)}>
+                    <button type="button" className="ch-hint-item" onClick={() => setText(c.cmd)}>
                       {c.hint}
                     </button>
                   </li>
@@ -233,41 +239,21 @@ export function ChatPanel({ withLog = false }: { withLog?: boolean }) {
           </ul>
         )}
         <div className="ch-modes">
-          <div className="ch-channel" role="radiogroup" aria-label="Как говорить">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={channel === 'ic'}
-              className={channel === 'ic' ? 'is-on' : ''}
-              onClick={() => setChannel('ic')}
-              title="От лица героя"
-            >
-              <Theater aria-hidden="true" /> в игре
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={channel === 'ooc'}
-              className={channel === 'ooc' ? 'is-on' : ''}
-              onClick={() => setChannel('ooc')}
-              title="Вне игры"
-            >
-              <Feather aria-hidden="true" /> вне игры
-            </button>
-          </div>
+          <Segmented label="Как говорить" value={channel} options={CHANNELS} onChange={setChannel} />
           {isDm && channel === 'ic' && (
-            <select className="ch-as" value={as ?? ''} onChange={(e) => setAs(e.target.value || null)} aria-label="От чьего лица">
-              <option value="">от мастера</option>
-              {(data?.characters ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              size="sm"
+              className="ch-as"
+              label="От чьего лица"
+              value={as ?? ''}
+              placeholder="от мастера"
+              options={[{ value: '', label: 'от мастера' }, ...(data?.characters ?? []).map((c) => ({ value: c.id, label: c.name }))]}
+              onChange={(v) => setAs(v || null)}
+            />
           )}
         </div>
         <div className="ch-input">
-          <textarea
+          <TextArea
             value={text}
             rows={1}
             maxLength={2000}
@@ -277,9 +263,9 @@ export function ChatPanel({ withLog = false }: { withLog?: boolean }) {
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKey}
           />
-          <button type="button" className="ch-send" disabled={busy || !text.trim() || closed} onClick={() => void send()} aria-label="Отправить">
+          <IconButton shape="hex" className="ch-send" label="Отправить" title={undefined} disabled={busy || !text.trim() || closed} onClick={() => void send()}>
             <Send aria-hidden="true" />
-          </button>
+          </IconButton>
         </div>
         {error && <p className="tb-err">{error}</p>}
       </footer>

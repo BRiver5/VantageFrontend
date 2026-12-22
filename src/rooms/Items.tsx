@@ -13,6 +13,7 @@ import { useRoom } from './RoomProvider'
 import { dropItem, transferCurrency, transferItem } from './roomsApi'
 import { RoomAvatar } from './ui'
 import { itemArt, relayArt, relayKey } from './table/parts'
+import { Button, NumberStepper, TextField } from '../ui/kit'
 
 const CURRENCIES: Currency[] = ['pp', 'gp', 'ep', 'sp', 'cp']
 
@@ -33,7 +34,14 @@ function HeroPicker({ heroes, value, onChange }: { heroes: CharacterCard[]; valu
   return (
     <div className="rm-pick-list" role="radiogroup" aria-label="Кому передать">
       {heroes.map((h) => (
-        <button key={h.id} type="button" role="radio" aria-checked={value === h.id} className={`rm-pick${value === h.id ? ' is-on' : ''}`} onClick={() => onChange(h.id)}>
+        <button
+          key={h.id}
+          type="button"
+          role="radio"
+          aria-checked={value === h.id}
+          className={`rm-pick-item${value === h.id ? ' is-on' : ''}`}
+          onClick={() => onChange(h.id)}
+        >
           <RoomAvatar src={h.avatar_url} name={h.name} size={36} />
           <span>
             <b>{h.name}</b>
@@ -78,12 +86,10 @@ export function TransferItemDialog({ characterId, item, onClose }: { characterId
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="cs-btn cs-btn--ghost" onClick={onClose}>
-            Отмена
-          </button>
-          <button type="button" className="cs-btn cw-next" disabled={!to || busy} onClick={() => void submit()}>
+          <Button onClick={onClose}>Отмена</Button>
+          <Button variant="primary" className="cw-next" disabled={!to || busy} onClick={() => void submit()}>
             Передать
-          </button>
+          </Button>
         </>
       }
     >
@@ -93,15 +99,7 @@ export function TransferItemDialog({ characterId, item, onClose }: { characterId
         {item.quantity > 1 && (
           <div className="rm-qty">
             <span>Сколько</span>
-            <button type="button" className="cw-mini-btn" onClick={() => setQty((n) => Math.max(1, n - 1))} aria-label="Меньше">
-              −
-            </button>
-            <b>
-              {qty} из {item.quantity}
-            </b>
-            <button type="button" className="cw-mini-btn" onClick={() => setQty((n) => Math.min(item.quantity, n + 1))} aria-label="Больше">
-              +
-            </button>
+            <NumberStepper label="Сколько" min={1} max={item.quantity} value={qty} onChange={setQty} format={(n) => `${n} из ${item.quantity}`} />
           </div>
         )}
         {error && <p className="auth-error">{error}</p>}
@@ -141,12 +139,10 @@ export function TransferCoinsDialog({ characterId, purse, onClose }: { character
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="cs-btn cs-btn--ghost" onClick={onClose}>
-            Отмена
-          </button>
-          <button type="button" className="cs-btn cw-next" disabled={!to || total <= 0 || busy} onClick={() => void submit()}>
+          <Button onClick={onClose}>Отмена</Button>
+          <Button variant="primary" className="cw-next" disabled={!to || total <= 0 || busy} onClick={() => void submit()}>
             Передать
-          </button>
+          </Button>
         </>
       }
     >
@@ -154,19 +150,20 @@ export function TransferCoinsDialog({ characterId, purse, onClose }: { character
         <HeroPicker heroes={heroes} value={to} onChange={setTo} />
         <div className="rm-coins">
           {CURRENCIES.map((c) => (
-            <label key={c}>
-              <CoinImg currency={c} size={22} />
-              <input
-                type="number"
-                min={0}
-                max={purse[c]}
-                inputMode="numeric"
-                value={amount[c] ?? ''}
-                placeholder={`из ${purse[c]}`}
-                aria-label={`Монет ${c}`}
-                onChange={(e) => setAmount((a) => ({ ...a, [c]: Math.max(0, Math.min(purse[c], parseInt(e.target.value, 10) || 0)) }))}
-              />
-            </label>
+            <TextField
+              key={c}
+              look="plain"
+              size="sm"
+              icon={<CoinImg currency={c} size={22} />}
+              type="number"
+              min={0}
+              max={purse[c]}
+              inputMode="numeric"
+              value={amount[c] ?? ''}
+              placeholder={`из ${purse[c]}`}
+              aria-label={`Монет ${c}`}
+              onChange={(e) => setAmount((a) => ({ ...a, [c]: Math.max(0, Math.min(purse[c], parseInt(e.target.value, 10) || 0)) }))}
+            />
           ))}
         </div>
         {error && <p className="auth-error">{error}</p>}
@@ -179,4 +176,3 @@ export function TransferCoinsDialog({ characterId, purse, onClose }: { character
 export async function dropToTable(roomId: string, characterId: string, item: InventoryItemInstance): Promise<void> {
   await dropItem(roomId, characterId, item.instance_id, item.quantity)
 }
-

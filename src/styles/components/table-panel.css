@@ -269,8 +269,6 @@ body:has(.tp-panel.is-right) .tp-panel.is-screen { right: calc(var(--panel-w) + 
 .tp-panel .ch-panel { flex: 1; }
 .tp-panel .ch-list .rm-log-row { gap: 8px; padding: 2px 4px; border: 0; font-size: 12.5px; }
 .tp-panel .ch-list .rm-log-row time { margin-left: auto; }
-.tp-panel .ch-list .rm-log-reveal { background: rgba(140, 110, 255, 0.2); color: var(--arcane-4); }
-.tp-panel .ch-list .rm-log-reveal:hover:not(:disabled) { background: rgba(140, 110, 255, 0.34); }
 
 /* последние сообщения игрока: правый нижний угол, гаснут сами */
 .tp-toasts { position: fixed; right: calc(var(--t) * 14); bottom: calc(var(--t) * 14); z-index: 80; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: min(340px, 60vw); margin: 0; padding: 0; list-style: none; pointer-events: none; }
@@ -334,3 +332,19 @@ body:has(.tp-panel.is-feed) .tp-toasts { display: none; }
 .tp-rowmark svg { width: 15px; height: 15px; }
 .tp-row .tp-row-del { opacity: 0; }
 .tp-row:hover .tp-row-del, .tp-row .tp-row-del:focus-visible { opacity: 1; }
+/* статус комнаты: четыре варианта сеткой 2×2, у каждого — подпись и пояснение */
+.ui-tabs.rm-status-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.rm-status-pick .ui-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.rm-status-pick .ui-tab i { color: var(--text-dim); font-size: 0.72rem; font-style: normal; line-height: 1.25; }
+/* чат: поле растёт до 120px, выбор лица занимает остаток строки */
+.ch-input .ui-area { flex: 1; min-height: 36px; max-height: 120px; resize: none; }
+.ch-modes .ch-as { flex: 1; min-width: 0; }
+/* новые часы: три вида в ряд, счётчик на всю ширину */
+.ui-tabs.ck-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ck-kinds .ui-tab { justify-content: center; padding-inline: 4px; }
+.ck-count { align-self: stretch; justify-content: space-between; }
+.ck-count i { color: var(--text-dim); font-size: 12px; font-style: normal; }
+/* карта мира в комнате: подпись слева от списка и ползунка */
+.wl-labeled { display: inline-flex; align-items: center; gap: 8px; color: rgb(var(--parchment-rgb) / 0.75); font-size: 0.78rem; }
+.wl-slider { display: inline-flex; width: 220px; }
+.wl-slider .ui-slider { flex: 1; }
