@@ -224,7 +224,7 @@ export function SpellDetailPage({ record, frame }: { record?: Spell; frame?: Det
   const s = record ?? one.data
   const error = record ? null : one.error
   const book = useBookRef(s?.spell_source)
-  const { backTo, backLabel } = useContextualBack('/spells', 'к гримуару')
+  const { backTo, backLabel, onClick: onBackClick } = useContextualBack('/spells', 'к гримуару')
   const { app } = useAppShell()
   const [areaOpen, setAreaOpen] = useState(false)
   if (error) return <p className="status-line is-error">Заклинание не найдено: {error}</p>
@@ -252,6 +252,7 @@ export function SpellDetailPage({ record, frame }: { record?: Spell; frame?: Det
       favorite={{ kind: 'spells', id: s.id, title: s.spell_name, subtitle: s.spell_level === 0 ? `заговор${s.school ? ` · ${s.school}` : ''}` : `${s.spell_level} круг${s.school ? ` · ${s.school}` : ''}` }}
       backTo={backTo}
       backLabel={backLabel}
+      onBackClick={onBackClick}
       kicker={s.school ? `школа: ${s.school}` : 'заклинание'}
       title={s.spell_name}
       image={schoolSrc}

@@ -18,7 +18,7 @@ import { isHtmlDescription } from '../../../classArticleHtml'
 import { WorldBackdrop } from '../../../creature/CreatureStage'
 import { useBookWorld } from '../../../worldArt'
 import { splitRaceArticle } from '../../../raceArticle'
-import { Chip, DetailSection, Rich, DetailTopline } from '../shared'
+import { Chip, DetailSection, Rich, DetailTopline, ListBackLink } from '../shared'
 import { useBookRef, useOne } from '../hooks'
 import { ElementEditionToggle } from '../../../editions/EditionControls'
 import { useEditionLink, useRecordEdition } from '../../../editions/useEdition'
@@ -90,9 +90,9 @@ export function SubraceDetailPage() {
     <section className={`book-page race-detail-page subrace-detail-page${world ? ' has-world' : ''}`}>
       {world && <WorldBackdrop art={world.art} />}
       <DetailTopline edition={<ElementEditionToggle resource="subraces" id={sr.id} record={sr} />}>
-        <Link to={backHref} className="back-link">
+        <ListBackLink base="/races" to={backHref}>
           <ArrowLeft aria-hidden="true" /> {parent ? `к расе «${parent.race_name}»` : 'к расе'}
-        </Link>
+        </ListBackLink>
       </DetailTopline>
 
       <header className="race-detail-hero">

@@ -3,7 +3,9 @@
  * адрес раздела, из которого пришли.
  */
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import type { MouseEvent as ReactMouseEvent } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavOrigin } from '../../lib/navOrigin'
 import { listSearch } from '../../lib/listSearch'
 import {
   getCachedEntity,
@@ -60,19 +62,43 @@ export function useListHref(base: string): string {
 }
 
 /**
+ * «Назад» туда, откуда пришли щелчком по ссылке на сайте (src/lib/navOrigin.ts): со страницы существа
+ * на предмет — обратно к существу. null — пришли из самого каталога `base` или не по ссылке.
+ * onClick возвращает по истории, чтобы страница-источник вернулась с прежней прокруткой.
+ */
+export function useOriginBack(base: string): { backTo: string; backLabel: string; onClick: (e: ReactMouseEvent<HTMLAnchorElement>) => void } | null {
+  const origin = useNavOrigin()
+  const navigate = useNavigate()
+  if (!origin) return null
+  const path = origin.from.split('?')[0]
+  if (path === base.split('?')[0]) return null
+  return {
+    backTo: origin.from,
+    backLabel: `к «${origin.label}»`,
+    onClick: (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      e.preventDefault()
+      navigate(-1)
+    },
+  }
+}
+
+/**
  * Кнопка «назад»: если на страницу пришли по ссылке из статьи (в location.state
  * лежит `from`/`fromLabel`) — ведём обратно именно туда, а не в общий каталог.
  */
 export function useContextualBack(
   defaultTo: string,
   defaultLabel: string,
-): { backTo: string; backLabel: string } {
+): { backTo: string; backLabel: string; onClick?: (e: ReactMouseEvent<HTMLAnchorElement>) => void } {
   const location = useLocation()
   const listHref = useListHref(defaultTo)
+  const origin = useOriginBack(defaultTo)
   const st = location.state as { from?: string; fromLabel?: string } | null
   if (st?.from) {
     return { backTo: st.from, backLabel: st.fromLabel ? `к «${st.fromLabel}»` : 'назад' }
   }
+  if (origin) return origin
   return { backTo: listHref, backLabel: defaultLabel }
 }
 

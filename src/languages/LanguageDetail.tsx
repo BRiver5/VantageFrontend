@@ -3,6 +3,7 @@
  * «Обзор» (описание, лингвистика, грамматика, история, словарик), «Алфавит и шрифты»,
  * «Письмо» (конструктор PDF) и «Носители» (кто говорит в каталоге). Вкладка — в адресе (#letter).
  */
+import { ListBackLink } from '../pages/details/shared'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, BookOpen, Feather, PenLine, Search, Type, Users } from 'lucide-react'
@@ -117,9 +118,9 @@ export function LanguageDetailPage() {
           </div>
         )}
         <div className="lp-hero-main">
-          <Link to="/languages" className="lp-back">
+          <ListBackLink base="/languages" className="lp-back">
             <ArrowLeft aria-hidden="true" /> Все языки
-          </Link>
+          </ListBackLink>
           <span className="lp-kicker">
             {lang.kind} язык
             {parent && (

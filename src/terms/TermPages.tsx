@@ -3,6 +3,7 @@
  * (GET /terms/{slug}). Тело — Markdown со ссылками `[текст](term:slug)`;
  * при наведении на ссылку — карточка с кратким описанием.
  */
+import { ListBackLink } from '../pages/details/shared'
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { FavoriteStar } from '../favorites/FavoriteStar'
 import { useRecordRecent } from '../recent/store'
@@ -279,9 +280,9 @@ function TermDetail({ slug }: { slug: string }) {
   return (
     <section className="book-page tm-page">
       <div className="detail-topline">
-        <Link to="/terms" className="back-link">
+        <ListBackLink base="/terms">
           <ArrowLeft aria-hidden="true" /> ко всем терминам
-        </Link>
+        </ListBackLink>
         {t && (
           <span className="detail-topline-end">
             <FavoriteStar target={{ kind: 'terms', id: slug, title: t.title }} />

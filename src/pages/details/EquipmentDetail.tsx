@@ -41,7 +41,7 @@ export function EquipmentDetailPage() {
   const { data: eq, error } = useOne<Equipment>('equipment', id)
   const book = useBookRef(eq?.book_source_id)
   const index = useEquipmentIndex()
-  const { backTo, backLabel } = useContextualBack('/equipment', 'к снаряжению')
+  const { backTo, backLabel, onClick: onBackClick } = useContextualBack('/equipment', 'к снаряжению')
   if (error) return <p className="status-line is-error">Снаряжение не найдено: {error}</p>
   if (!eq) return <p className="status-line">Разбираем походный тюк…</p>
 
@@ -55,7 +55,7 @@ export function EquipmentDetailPage() {
   return (
     <section className="book-page item-page">
       <DetailTopline edition={<ElementEditionToggle resource="equipment" id={eq.id} record={eq} />} favorite={{ kind: 'equipment', id: eq.id, title: eq.equipment_name }}>
-        <Link to={backTo} className="back-link">
+        <Link to={backTo} className="back-link" onClick={onBackClick}>
           <ArrowLeft aria-hidden="true" /> {backLabel}
         </Link>
       </DetailTopline>

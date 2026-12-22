@@ -604,3 +604,13 @@ a.se-hex-pick:hover { color: var(--gold-4); }
   .eq-drawer { transition: none; }
 }
 
+
+/* магический предмет в правой панели (src/itemDrawer.tsx): арт на свечении редкости над заголовком */
+.item-drawer { --rarity-glow: rgb(var(--rarity-common-rgb) / 0.32); }
+.item-drawer[data-rarity='uncommon'] { --rarity-glow: rgb(var(--rarity-uncommon-rgb) / 0.4); }
+.item-drawer[data-rarity='rare'] { --rarity-glow: rgb(var(--rarity-rare-rgb) / 0.4); }
+.item-drawer[data-rarity='very-rare'] { --rarity-glow: rgb(var(--rarity-very-rare-rgb) / 0.42); }
+.item-drawer[data-rarity='legendary'] { --rarity-glow: rgb(var(--rarity-legendary-rgb) / 0.45); }
+.item-drawer[data-rarity='artifact'] { --rarity-glow: rgb(var(--rarity-artifact-rgb) / 0.45); }
+.item-drawer-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; margin-bottom: 14px; }
+.item-drawer-hero .item-art { width: 180px; margin-bottom: 6px; }
