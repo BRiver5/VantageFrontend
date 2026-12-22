@@ -42,7 +42,7 @@ import { rankByQuery } from './fuzzy'
 import { notifyPaletteOpen, usePaletteCommands, type PaletteCommand } from './paletteCommands'
 import { clearRecent, useRecent, type RecentEntry } from '../recent/store'
 import { recentMeta } from '../recent/meta'
-import { CloseButton } from '../ui/kit'
+import { Button, CloseButton, Segmented, TextField } from '../ui/kit'
 
 /** Раздел → страница и значок. Без страницы (способности классов) результат раскрывается на месте */
 const ENTITY: Record<string, { path: string | null; icon: LucideIcon; label: string; to?: (id: string) => string }> = {
@@ -259,9 +259,10 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
   return createPortal(
     <div className="gs-layer" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="gs" role="dialog" aria-modal="true" aria-label={commands ? 'Команды и поиск' : 'Поиск по сайту'} onKeyDown={onKey}>
-        <label className="gs-input">
-          {loading ? <Loader2 className="gs-spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
-          <input
+        <div className="gs-input">
+          <TextField
+            className="gs-input-field"
+            icon={loading ? <Loader2 className="gs-spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -281,23 +282,38 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
             }
           />
           <CloseButton onClick={onClose} />
-        </label>
+        </div>
 
         {sections.length > 1 && (
-          <div className="gs-chips" role="radiogroup" aria-label="Раздел">
-            <button type="button" role="radio" aria-checked={!entity} className={!entity ? 'is-on' : ''} onClick={() => setEntity(null)}>
-              Всё <em>{Object.values(counts).reduce((a, b) => a + b, 0)}</em>
-            </button>
-            {sections.map(([key, n]) => {
-              const meta = metaOf(key)
-              const Icon = meta.icon
-              return (
-                <button key={key} type="button" role="radio" aria-checked={entity === key} className={entity === key ? 'is-on' : ''} onClick={() => setEntity(entity === key ? null : key)}>
-                  <Icon aria-hidden="true" /> {meta.label} <em>{n}</em>
-                </button>
-              )
-            })}
-          </div>
+          <Segmented
+            className="gs-chips"
+            label="Раздел"
+            inline={false}
+            value={entity ?? ''}
+            onChange={(v) => setEntity(v === '' || v === entity ? null : v)}
+            options={[
+              {
+                value: '',
+                label: (
+                  <>
+                    Всё <small>{Object.values(counts).reduce((a, b) => a + b, 0)}</small>
+                  </>
+                ),
+              },
+              ...sections.map(([key, n]) => {
+                const Icon = metaOf(key).icon
+                return {
+                  value: key,
+                  icon: <Icon aria-hidden="true" />,
+                  label: (
+                    <>
+                      {metaOf(key).label} <small>{n}</small>
+                    </>
+                  ),
+                }
+              }),
+            ]}
+          />
         )}
 
         <div className="gs-body" ref={listRef}>
@@ -309,7 +325,7 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
                 return (
                   <li key={c.id} id={`gs-cmd-${c.id}`} role="option" aria-selected={i === active} data-i={i}>
                     {head && <span className="gs-group">{c.group}</span>}
-                    <button type="button" className={`gs-hit gs-cmd${i === active ? ' is-active' : ''}`} onMouseMove={() => setActive(i)} onClick={() => runCmd(c)}>
+                    <button type="button" className={`gs-row gs-cmd${i === active ? ' is-active' : ''}`} onMouseMove={() => setActive(i)} onClick={() => runCmd(c)}>
                       <span className="gs-hit-icon">
                         <Icon aria-hidden="true" />
                       </span>
@@ -335,9 +351,9 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
                     <span>
                       <History aria-hidden="true" /> Недавно открытое
                     </span>
-                    <button type="button" className="gs-recent-clear" onClick={clearRecent}>
+                    <Button variant="link" className="gs-recent-clear" onClick={clearRecent}>
                       Очистить
-                    </button>
+                    </Button>
                   </span>
                   <ol id="gs-results" className="gs-list" role="listbox" aria-label="Недавно открытое">
                     {recent.map((r, j) => {
@@ -345,7 +361,7 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
                       const { icon: Icon, label } = recentMeta(r)
                       return (
                         <li key={`${r.kind}:${r.ref_id}`} id={`gs-recent-${j}`} role="option" aria-selected={i === active} data-i={i}>
-                          <button type="button" className={`gs-hit${i === active ? ' is-active' : ''}`} onMouseMove={() => setActive(i)} onClick={() => openRecent(r)}>
+                          <button type="button" className={`gs-row${i === active ? ' is-active' : ''}`} onMouseMove={() => setActive(i)} onClick={() => openRecent(r)}>
                             <span className="gs-hit-icon">
                               <Icon aria-hidden="true" />
                             </span>
@@ -381,7 +397,7 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
                 const open = expanded === hit.id
                 return (
                   <li key={`${hit.entity}-${hit.id}`} id={`gs-${hit.entity}-${hit.id}`} role="option" aria-selected={i === active} data-i={i}>
-                    <button type="button" className={`gs-hit${i === active ? ' is-active' : ''}${open ? ' is-open' : ''}`} onMouseMove={() => setActive(i)} onClick={() => go(hit)}>
+                    <button type="button" className={`gs-row${i === active ? ' is-active' : ''}${open ? ' is-open' : ''}`} onMouseMove={() => setActive(i)} onClick={() => go(hit)}>
                       <span className="gs-hit-icon">
                         <Icon aria-hidden="true" />
                       </span>
@@ -405,9 +421,9 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
               })}
               {hasMore && (
                 <li className="gs-more">
-                  <button type="button" disabled={more} onClick={() => void loadMore()}>
+                  <Button disabled={more} onClick={() => void loadMore()}>
                     {more ? 'Загружаем…' : `Показать ещё (${result.total - items.length})`}
-                  </button>
+                  </Button>
                 </li>
               )}
             </ol>
@@ -434,7 +450,7 @@ function SearchPalette({ initial, commands, onClose }: { initial: string; comman
 export function SearchBar() {
   const openSearch = useOpenSearch()
   return (
-    <button type="button" className="gs-bar" onClick={() => openSearch()}>
+    <button type="button" className="ui-field-box gs-bar" onClick={() => openSearch()}>
       <Search aria-hidden="true" />
       <span>Найти заклинание, монстра, класс, предмет…</span>
       <kbd>Ctrl K</kbd>
