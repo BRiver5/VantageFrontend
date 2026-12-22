@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import { isHex, normalizeKind } from '../maps/hex'
 import type { BattleMap, GridKind } from '../maps/types'
+import { Num, Pick } from './fields'
 
 const KINDS: [GridKind, string][] = [
   ['square', 'Квадраты'],
@@ -24,16 +25,14 @@ export function GridFields({ grid, onChange }: { grid: BattleMap['grid']; onChan
   }
   const hex = isHex(g)
   const field = (key: 'cell_px' | 'feet_per_cell' | 'cols' | 'rows' | 'offset_x' | 'offset_y', label: string, min = 0) => (
-    <label>
-      {label}
-      <input
-        type="number"
-        min={min}
-        value={g[key]}
-        onChange={(e) => setG({ ...g, [key]: Number(e.target.value) || 0 })}
-        onBlur={() => JSON.stringify(g) !== JSON.stringify(grid) && g.cell_px >= 10 && onChange(g)}
-      />
-    </label>
+    <Num
+      label={label}
+      type="number"
+      min={min}
+      value={g[key]}
+      onChange={(e) => setG({ ...g, [key]: Number(e.target.value) || 0 })}
+      onBlur={() => JSON.stringify(g) !== JSON.stringify(grid) && g.cell_px >= 10 && onChange(g)}
+    />
   )
   const commit = (patch: Partial<BattleMap['grid']>) => {
     const next = { ...g, ...patch }
@@ -42,16 +41,12 @@ export function GridFields({ grid, onChange }: { grid: BattleMap['grid']; onChan
   }
   return (
     <div className="me-grid">
-      <label>
-        Сетка
-        <select value={normalizeKind(g.kind)} onChange={(e) => commit({ kind: e.target.value as GridKind })}>
-          {KINDS.map(([k, label]) => (
-            <option key={k} value={k}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Pick<GridKind>
+        label="Сетка"
+        value={normalizeKind(g.kind)}
+        options={KINDS.map(([value, label]) => ({ value, label }))}
+        onChange={(kind) => commit({ kind })}
+      />
       {field('cell_px', hex ? 'Между центрами клеток, px' : 'Клетка, px', 10)}
       {field('feet_per_cell', 'Футов в клетке', 1)}
       {field('cols', 'Столбцов', 1)}
@@ -59,21 +54,25 @@ export function GridFields({ grid, onChange }: { grid: BattleMap['grid']; onChan
       {field('offset_x', 'Сдвиг X')}
       {field('offset_y', 'Сдвиг Y')}
       {!hex && (
-        <label>
-          Диагональ
-          <select value={g.diagonal} onChange={(e) => commit({ diagonal: e.target.value as BattleMap['grid']['diagonal'] })}>
-            <option value="5">Всегда 5 футов</option>
-            <option value="5-10">Чередование 5 и 10 футов</option>
-          </select>
-        </label>
+        <Pick<BattleMap['grid']['diagonal']>
+          label="Диагональ"
+          value={g.diagonal}
+          options={[
+            { value: '5', label: 'Всегда 5 футов' },
+            { value: '5-10', label: 'Чередование 5 и 10 футов' },
+          ]}
+          onChange={(diagonal) => commit({ diagonal })}
+        />
       )}
-      <label>
-        Область задевает клетку
-        <select value={g.area_rule} onChange={(e) => commit({ area_rule: e.target.value as BattleMap['grid']['area_rule'] })}>
-          <option value="touch">Хоть немного</option>
-          <option value="center">Центром</option>
-        </select>
-      </label>
+      <Pick<BattleMap['grid']['area_rule']>
+        label="Область задевает клетку"
+        value={g.area_rule}
+        options={[
+          { value: 'touch', label: 'Хоть немного' },
+          { value: 'center', label: 'Центром' },
+        ]}
+        onChange={(area_rule) => commit({ area_rule })}
+      />
     </div>
   )
 }

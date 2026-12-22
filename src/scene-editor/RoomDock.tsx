@@ -6,6 +6,7 @@
 import { House, Trash2 } from 'lucide-react'
 import type { SceneInterior } from '../scene/types'
 import { DockSlider } from './dockParts'
+import { Button } from '../ui/kit'
 
 type Props = {
   count: number
@@ -39,9 +40,9 @@ export function RoomDock({ count, selected, light, setLight, onRemove }: Props) 
         />
       </div>
       {selected && (
-        <button type="button" className="se-bbtn" onClick={onRemove} title="Убрать помещение (Delete): снова светит солнце">
+        <Button variant="frame" size="sm" danger onClick={onRemove} title="Убрать помещение (Delete): снова светит солнце">
           <Trash2 aria-hidden="true" /> Убрать
-        </button>
+        </Button>
       )}
     </div>
   )

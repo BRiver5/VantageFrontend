@@ -4,7 +4,8 @@ import { EyeOff, Lock, LockOpen, Search } from 'lucide-react'
 import type { BattleMap, Pt } from '../maps/types'
 import { EMPTY_FILTER, filterPlaceables, PLACE_KINDS, placeables, setLocked, toggleId, type PlaceFilter, type Tri } from './placeables'
 import type { Change } from './types'
-import { CloseButton } from '../ui/kit'
+import { Button, CloseButton, IconButton, TextField } from '../ui/kit'
+import { Pick } from './fields'
 
 type Props = {
   map: BattleMap
@@ -28,14 +29,16 @@ export function PlaceablesPanel({ map, picked, setPicked, change, onCenter, onOp
   const sel = new Set(picked)
   const pickedRows = all.filter((x) => sel.has(x.id))
   const tri = (key: 'hidden' | 'locked', label: string, yes: string, no: string) => (
-    <label>
-      {label}
-      <select value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value as Tri })}>
-        <option value="any">все</option>
-        <option value="yes">{yes}</option>
-        <option value="no">{no}</option>
-      </select>
-    </label>
+    <Pick<Tri>
+      label={label}
+      value={f[key]}
+      options={[
+        { value: 'any', label: 'все' },
+        { value: 'yes', label: yes },
+        { value: 'no', label: no },
+      ]}
+      onChange={(v) => setF({ ...f, [key]: v })}
+    />
   )
 
   return (
@@ -49,16 +52,22 @@ export function PlaceablesPanel({ map, picked, setPicked, change, onCenter, onOp
         {PLACE_KINDS.map((k) => {
           const on = f.kinds.includes(k.id)
           return (
-            <button key={k.id} type="button" className={on ? 'is-on' : ''} aria-pressed={on} onClick={() => setF({ ...f, kinds: on ? f.kinds.filter((x) => x !== k.id) : [...f.kinds, k.id] })}>
+            <Button key={k.id} variant="quiet" on={on} onClick={() => setF({ ...f, kinds: on ? f.kinds.filter((x) => x !== k.id) : [...f.kinds, k.id] })}>
               {k.label}
-            </button>
+            </Button>
           )
         })}
       </div>
-      <label className="me-outliner-q">
-        <Search aria-hidden="true" />
-        <input value={f.q} placeholder="Имя" aria-label="Поиск по имени" onChange={(e) => setF({ ...f, q: e.target.value })} />
-      </label>
+      <TextField
+        look="plain"
+        size="sm"
+        className="me-outliner-q"
+        icon={<Search aria-hidden="true" />}
+        value={f.q}
+        placeholder="Имя"
+        aria-label="Поиск по имени"
+        onChange={(e) => setF({ ...f, q: e.target.value })}
+      />
       <div className="me-outliner-tri">
         {tri('hidden', 'Скрытые', 'только', 'без них')}
         {tri('locked', 'Закреплённые', 'только', 'без них')}
@@ -66,12 +75,12 @@ export function PlaceablesPanel({ map, picked, setPicked, change, onCenter, onOp
       {/* строка всегда на месте: иначе при выборе список съезжает и второй клик двойного попадает в «Закрепить» */}
       <div className="me-outliner-bulk">
         <span>Выбрано: {pickedRows.length}</span>
-        <button type="button" className="me-ghost" disabled={!pickedRows.length} onClick={() => change((m) => setLocked(m, picked, true))}>
+        <Button variant="quiet" disabled={!pickedRows.length} onClick={() => change((m) => setLocked(m, picked, true))}>
           <Lock aria-hidden="true" /> Закрепить
-        </button>
-        <button type="button" className="me-ghost" disabled={!pickedRows.length} onClick={() => change((m) => setLocked(m, picked, false))}>
+        </Button>
+        <Button variant="quiet" disabled={!pickedRows.length} onClick={() => change((m) => setLocked(m, picked, false))}>
           <LockOpen aria-hidden="true" /> Открепить
-        </button>
+        </Button>
       </div>
       <ul className="me-outliner-list">
         {list.slice(0, LIMIT).map((x) => (
@@ -92,16 +101,14 @@ export function PlaceablesPanel({ map, picked, setPicked, change, onCenter, onOp
               <i>{kindLabel[x.kind]}</i>
               {x.hidden && <EyeOff aria-label="скрыто от игроков" />}
             </button>
-            <button
-              type="button"
-              className={`me-outliner-lock${x.locked ? ' is-on' : ''}`}
-              aria-pressed={x.locked}
-              aria-label={x.locked ? `Открепить «${x.name}»` : `Закрепить «${x.name}»`}
+            <IconButton
+              on={x.locked}
+              label={x.locked ? `Открепить «${x.name}»` : `Закрепить «${x.name}»`}
               title={x.locked ? 'Закреплено: на холсте не выбирается' : 'Закрепить'}
               onClick={() => change((m) => setLocked(m, [x.id], !x.locked))}
             >
               {x.locked ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
-            </button>
+            </IconButton>
           </li>
         ))}
         {list.length > LIMIT && <li className="me-outliner-more">Ещё {list.length - LIMIT}: уточните фильтр</li>}

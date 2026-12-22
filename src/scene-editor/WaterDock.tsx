@@ -5,7 +5,7 @@
 import { Droplets, Eraser } from 'lucide-react'
 import type { WaterStyle } from '../scene/types'
 import { WATER_STYLES } from '../scene/water'
-import { DockSlider, ModeBtn } from './dockParts'
+import { DockSlider, Modes } from './dockParts'
 
 export type WaterBrush = { radius: number; erase: boolean }
 export const WATER_BRUSH: WaterBrush = { radius: 110, erase: false }
@@ -27,16 +27,15 @@ export function WaterDock({ brush, setBrush, style, setStyle, waves, setWaves, r
   return (
     <div className="se-bar" role="toolbar" aria-label="Вода">
       <span className="se-bar-title">Вода</span>
-      <div className="se-modes" role="radiogroup" aria-label="Кисть">
-        <ModeBtn on={!brush.erase} onClick={() => setBrush({ ...brush, erase: false })} icon={Droplets} label="Вода" title="Ведите кистью — вода" />
-        <ModeBtn
-          on={brush.erase}
-          onClick={() => setBrush({ ...brush, erase: true })}
-          icon={Eraser}
-          label="Суша"
-          title="Стереть воду (или Shift с кистью воды)"
-        />
-      </div>
+      <Modes
+        label="Кисть"
+        value={brush.erase ? 'land' : 'water'}
+        onChange={(v) => setBrush({ ...brush, erase: v === 'land' })}
+        options={[
+          { value: 'water', label: 'Вода', title: 'Ведите кистью — вода', icon: <Droplets aria-hidden="true" /> },
+          { value: 'land', label: 'Суша', title: 'Стереть воду (или Shift с кистью воды)', icon: <Eraser aria-hidden="true" /> },
+        ]}
+      />
       <i className="se-bar-sep" />
       <div className="se-dsliders">
         <DockSlider
@@ -61,22 +60,16 @@ export function WaterDock({ brush, setBrush, style, setStyle, waves, setWaves, r
         />
       </div>
       <i className="se-bar-sep" />
-      <div className="se-modes" role="radiogroup" aria-label="Вид воды">
-        {WATER_STYLES.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            role="radio"
-            aria-checked={style === s.id}
-            className={`se-mode${style === s.id ? ' is-on' : ''}`}
-            title={s.label}
-            onClick={() => setStyle(s.id)}
-          >
-            <i className="se-swatch" style={{ background: SWATCH[s.id] }} aria-hidden="true" />
-            <span>{s.label}</span>
-          </button>
-        ))}
-      </div>
+      <Modes
+        label="Вид воды"
+        value={style}
+        onChange={setStyle}
+        options={WATER_STYLES.map((s) => ({
+          value: s.id,
+          label: s.label,
+          icon: <i className="se-swatch" style={{ background: SWATCH[s.id] }} aria-hidden="true" />,
+        }))}
+      />
     </div>
   )
 }

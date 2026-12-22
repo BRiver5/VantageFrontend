@@ -5,6 +5,7 @@
 import { Star } from 'lucide-react'
 import { assetThumb, assetTitle } from '../maps/assets'
 import { SCENE_ASSET_MIME, type Pick } from './pick'
+import { IconButton } from '../ui/kit'
 
 export const pickTitle = (p: Pick) => (p.from === 'biome' ? p.asset.title.ru || p.asset.title.en || p.key.split('/').pop() || p.key : assetTitle(p.asset))
 export const pickThumb = (p: Pick) => (p.from === 'biome' ? p.asset.urls.medium || p.asset.urls.original : assetThumb(p.asset))
@@ -38,7 +39,7 @@ export function AssetTile({ p, on, scatter, fav, big, onChoose, onFav, onDrag, o
     <div className={`se-asset${big ? ' is-big' : ''}${on ? ' is-on' : ''}${scatter ? ' is-scatter' : ''}`}>
       <button
         type="button"
-        className="se-asset-pick"
+        className="se-asset-thumb"
         title={`${title}${cells ? ` · ${cellsText(cells)} кл.` : ''}\n${pickNote(p)}\nКлик — взять · Ctrl+клик — в россыпь · перетащите на карту`}
         draggable
         onDragStart={(e) => {
@@ -55,15 +56,9 @@ export function AssetTile({ p, on, scatter, fav, big, onChoose, onFav, onDrag, o
         {big && cells && <span className="se-asset-size">{cellsText(cells)}</span>}
       </button>
       {onFav ? (
-        <button
-          type="button"
-          className={`se-asset-fav${fav ? ' is-on' : ''}`}
-          onClick={() => onFav(p)}
-          title={fav ? 'Убрать из избранного' : 'В избранное'}
-          aria-pressed={fav}
-        >
+        <IconButton className="se-asset-fav" on={fav} label={fav ? 'Убрать из избранного' : 'В избранное'} onClick={() => onFav(p)}>
           <Star aria-hidden="true" />
-        </button>
+        </IconButton>
       ) : (
         fav && <Star className="se-asset-star" aria-hidden="true" />
       )}

@@ -8,19 +8,23 @@ import { assetThumb, assetTitle, searchAssets, type Asset } from '../maps/assets
 import type { BiomeSet } from '../scene/biome'
 import { wheelSideways } from './dockParts'
 import { isStrip } from './TexturePicker'
+import { Segmented, TextField } from '../ui/kit'
 
 type Material = { id: string; label: string; cats: string[] }
 
 /** Материалы — префиксы категорий библиотеки (сервер ищет по началу категории) */
 export const MATERIALS: Material[] = [
-  { id: 'stone', label: 'Камень', cats: ['Стены / Гранит', 'Стены / Известняк', 'Стены / Базальт', 'Стены / Песчаник', 'Стены / Бурый песчаник', 'Стены / Мрамор'] },
+  {
+    id: 'stone',
+    label: 'Камень',
+    cats: ['Стены / Гранит', 'Стены / Известняк', 'Стены / Базальт', 'Стены / Песчаник', 'Стены / Бурый песчаник', 'Стены / Мрамор'],
+  },
   { id: 'brick', label: 'Кирпич', cats: ['Стены / Терракота'] },
   { id: 'wood', label: 'Дерево', cats: ['Стены / Дерево'] },
   { id: 'metal', label: 'Металл', cats: ['Стены / Металл'] },
   { id: 'other', label: 'Прочие', cats: ['Стены / Прочие'] },
   { id: 'fence', label: 'Заборы', cats: ['Линии / Дерево'] },
 ]
-
 
 const cache = new Map<string, Promise<Asset[]>>()
 function load(key: string, cats: string[], q: string): Promise<Asset[]> {
@@ -58,13 +62,16 @@ export function WallLibrary({ value, onChange, biome }: Props) {
     const m = MATERIALS.find((x) => x.id === mat) ?? MATERIALS[0]
     let live = true
     setBusy(true)
-    const t = setTimeout(() => {
-      void load(`${m.id}|${q}`, m.cats, q).then((items) => {
-        if (!live) return
-        setList(items)
-        setBusy(false)
-      })
-    }, q ? 250 : 0)
+    const t = setTimeout(
+      () => {
+        void load(`${m.id}|${q}`, m.cats, q).then((items) => {
+          if (!live) return
+          setList(items)
+          setBusy(false)
+        })
+      },
+      q ? 250 : 0,
+    )
     return () => {
       live = false
       clearTimeout(t)
@@ -81,25 +88,30 @@ export function WallLibrary({ value, onChange, biome }: Props) {
   const opts = mat === 'biome' ? fromBiome : list.map((a) => ({ value: a.id, title: assetTitle(a), thumb: assetThumb(a) }))
   return (
     <div className="se-bar-col se-walllib">
-      <div className="se-chips" role="radiogroup" aria-label="Материал стены">
-        {MATERIALS.map((m) => (
-          <button key={m.id} type="button" role="radio" aria-checked={mat === m.id} className={`se-chip${mat === m.id ? ' is-on' : ''}`} onClick={() => setMat(m.id)}>
-            {m.label}
-          </button>
-        ))}
-        {fromBiome.length > 0 && (
-          <button type="button" role="radio" aria-checked={mat === 'biome'} className={`se-chip${mat === 'biome' ? ' is-on' : ''}`} onClick={() => setMat('biome')}>
-            Биом
-          </button>
-        )}
-        <input className="se-search is-mini" type="search" placeholder="Поиск" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Поиск стены" />
+      <div className="se-chips">
+        <Segmented
+          label="Материал стены"
+          value={mat}
+          onChange={setMat}
+          options={[...MATERIALS.map((m) => ({ value: m.id, label: m.label })), ...(fromBiome.length > 0 ? [{ value: 'biome' as const, label: 'Биом' }] : [])]}
+        />
+        <TextField
+          look="plain"
+          size="sm"
+          className="se-mini-search"
+          type="search"
+          placeholder="Поиск"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="Поиск стены"
+        />
       </div>
       <div className="se-strips" onWheel={wheelSideways} role="radiogroup" aria-label="Текстура стены">
         <button
           type="button"
           role="radio"
           aria-checked={!value}
-          className={`se-strip${!value ? ' is-on' : ''}`}
+          className={`se-strip-tile se-strip${!value ? ' is-on' : ''}`}
           title="Без текстуры — цветом"
           onClick={() => {
             picked.current = true
@@ -116,7 +128,7 @@ export function WallLibrary({ value, onChange, biome }: Props) {
             type="button"
             role="radio"
             aria-checked={o.value === value}
-            className={`se-strip${o.value === value ? ' is-on' : ''}`}
+            className={`se-strip-tile se-strip${o.value === value ? ' is-on' : ''}`}
             title={o.title}
             onClick={() => {
               picked.current = true

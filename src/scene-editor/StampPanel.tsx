@@ -3,6 +3,7 @@ import type { useRoom } from '../rooms/RoomProvider'
 import { creatureName } from '../rooms/table/parts'
 import { BeastSearch } from './BeastSearch'
 import type { Stamp } from './types'
+import { Button, Checkbox } from '../ui/kit'
 
 type Props = {
   data: ReturnType<typeof useRoom>['data']
@@ -25,19 +26,29 @@ export function StampPanel({ data, stamp, setStamp, stampHidden, setStampHidden,
       />
       <div className="me-stamps">
         {(data?.characters ?? []).map((c) => (
-          <button key={c.id} type="button" className={stamp?.character_id === c.id ? 'is-on' : ''} onClick={() => setStamp({ character_id: c.id, label: c.name })}>
+          <Button
+            key={c.id}
+            variant="quiet"
+            className={stamp?.character_id === c.id ? 'is-on' : undefined}
+            onClick={() => setStamp({ character_id: c.id, label: c.name })}
+          >
             {c.name}
-          </button>
+          </Button>
         ))}
         {(data?.creatures ?? []).map((c) => (
-          <button key={c.id} type="button" className={`is-foe${stamp?.creature_id === c.id ? ' is-on' : ''}`} onClick={() => setStamp({ creature_id: c.id, label: creatureName(c) })}>
+          <Button
+            key={c.id}
+            variant="quiet"
+            className={stamp?.creature_id === c.id ? 'is-on' : undefined}
+            onClick={() => setStamp({ creature_id: c.id, label: creatureName(c) })}
+          >
             {creatureName(c)}
-          </button>
+          </Button>
         ))}
       </div>
-      <label className="me-check">
-        <input type="checkbox" checked={stampHidden} onChange={(e) => setStampHidden(e.target.checked)} /> ставить скрытыми (игроки не видят)
-      </label>
+      <Checkbox checked={stampHidden} onChange={setStampHidden}>
+        ставить скрытыми (игроки не видят)
+      </Checkbox>
       <p className="tb-hint">
         {stamp
           ? `«${stamp.label}»: кликните по клетке. Каждый следующий клик — ещё один такой же враг.`

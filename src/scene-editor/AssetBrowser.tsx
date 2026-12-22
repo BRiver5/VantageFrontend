@@ -14,7 +14,7 @@ import { biomeHits, biomeObjects, biomePick, groupLabel, groupOf, libPick, useLi
 import { rememberAsset, useFavs, useRecent } from './assetPrefs'
 import { AssetTile } from './AssetTile'
 import { pickId, type Pick } from './pick'
-import { CloseButton } from '../ui/kit'
+import { Button, CloseButton, Tabs, TextField } from '../ui/kit'
 
 type Props = {
   biome: BiomeSet | null
@@ -84,69 +84,67 @@ export function AssetBrowser({ biome, picked, onPick, scatterSet, onScatter }: P
   return (
     <section ref={root} className="se-assets" aria-label="Ассеты" data-tour="map-editor-assets">
       <header className="se-assets-head">
-        <label className="se-search-box">
-          <Search className="se-search-ico" aria-hidden="true" />
-          <input
-            ref={input}
-            className="se-search"
-            type="text"
-            placeholder="Найти объект…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                e.stopPropagation()
-                if (q) setQ('')
-                else e.currentTarget.blur()
-              } else if (e.key === 'Enter' && list[0]) {
-                choose(list[0], null)
-                e.currentTarget.blur()
-              }
-            }}
-            aria-label="Поиск ассетов"
-          />
-          {q && (
-            <CloseButton size="sm" className="se-search-x" onClick={() => (setQ(''), input.current?.focus())} title="Очистить (Esc)" label="Очистить поиск" />
-          )}
-        </label>
-        <button
-          type="button"
-          className="se-bbtn se-cat-open"
-          onClick={openCatalog}
-          title="Большой каталог: разделы библиотеки, подборки по атмосфере, крупные плитки"
-        >
+        <TextField
+          ref={input}
+          look="plain"
+          size="sm"
+          className="se-search-box"
+          icon={<Search aria-hidden="true" />}
+          end={
+            q && (
+              <CloseButton size="sm" className="se-search-x" onClick={() => (setQ(''), input.current?.focus())} title="Очистить (Esc)" label="Очистить поиск" />
+            )
+          }
+          type="text"
+          placeholder="Найти объект…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.stopPropagation()
+              if (q) setQ('')
+              else e.currentTarget.blur()
+            } else if (e.key === 'Enter' && list[0]) {
+              choose(list[0], null)
+              e.currentTarget.blur()
+            }
+          }}
+          aria-label="Поиск ассетов"
+        />
+        <Button variant="frame" size="sm" onClick={openCatalog} title="Большой каталог: разделы библиотеки, подборки по атмосфере, крупные плитки">
           <LayoutGrid aria-hidden="true" /> Каталог
-        </button>
+        </Button>
         {scatterSet.length > 0 && (
-          <button type="button" className="se-chip is-on" onClick={() => onScatter([])} title="Очистить набор россыпи">
+          <Button variant="quiet" on onClick={() => onScatter([])} title="Очистить набор россыпи">
             Россыпь: {scatterSet.length} ×
-          </button>
+          </Button>
         )}
       </header>
       <div className="se-chips" onWheel={onWheel}>
         {searching ? (
           <>
             <span className="se-found">{busy && !list.length ? 'Ищем…' : `Найдено: ${list.length}${more ? '+' : ''}`}</span>
-            <button type="button" className="se-chip" onClick={openCatalog}>
+            <Button variant="quiet" onClick={openCatalog}>
               Все находки в каталоге →
-            </button>
+            </Button>
           </>
         ) : (
           <>
-            <button type="button" className={`se-chip${strip === 'recent' ? ' is-on' : ''}`} onClick={() => setStrip('recent')} title="Что ставили последним">
-              <Clock aria-hidden="true" /> Недавние
-            </button>
-            <button type="button" className={`se-chip${strip === 'fav' ? ' is-on' : ''}`} onClick={() => setStrip('fav')}>
-              <Star aria-hidden="true" /> Избранное
-            </button>
-            <button type="button" className={`se-chip${strip === 'biome' && !group ? ' is-on' : ''}`} onClick={() => (setStrip('biome'), setGroup(null))}>
-              {biome ? biome.label : 'Биом'}
-            </button>
+            <Tabs<Strip>
+              label="Лента ассетов"
+              value={strip}
+              onChange={(v) => (setStrip(v), v === 'biome' && setGroup(null))}
+              options={[
+                { value: 'recent', label: <span title="Что ставили последним">Недавние</span>, icon: <Clock aria-hidden="true" /> },
+                { value: 'fav', label: 'Избранное', icon: <Star aria-hidden="true" /> },
+                { value: 'biome', label: biome ? biome.label : 'Биом' },
+              ]}
+            />
             {strip === 'biome' &&
               groups.map(([g, n]) => (
-                <button key={g} type="button" className={`se-chip is-group${group === g ? ' is-on' : ''}`} onClick={() => setGroup(group === g ? null : g)}>
+                <Button key={g} variant="quiet" on={group === g} onClick={() => setGroup(group === g ? null : g)}>
                   {groupLabel(g)} <small>{n}</small>
-                </button>
+                </Button>
               ))}
           </>
         )}
@@ -172,7 +170,7 @@ export function AssetBrowser({ biome, picked, onPick, scatterSet, onScatter }: P
           />
         ))}
         {!searching && (
-          <button type="button" className="se-asset se-asset-more" onClick={openCatalog} title="Открыть каталог">
+          <button type="button" className="se-asset-tile se-asset se-asset-more" onClick={openCatalog} title="Открыть каталог">
             <LayoutGrid aria-hidden="true" />
             <span>Ещё</span>
           </button>

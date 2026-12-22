@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { listBiomes, loadBiome, type BiomeInfo, type BiomeSet } from '../scene/biome'
 import { DEFAULT_WIND_ANGLE } from '../scene/sway'
 import type { MapScene, SceneWorld } from '../scene/types'
-import { Color, Range } from './fields'
+import { Check, Color, Pick, Range } from './fields'
 import { TexturePicker } from './TexturePicker'
 
 type Props = {
@@ -28,33 +28,19 @@ export function WorldPanel({ scene, biome, onScene, onBiome, flash }: Props) {
 
   return (
     <div className="se-panel-body">
-      <label className="se-select">
-        <span className="se-label">Биом</span>
-        <select
-          value={scene.biome}
-          onChange={(e) => {
-            const id = e.target.value
-            void loadBiome(id).then((set) => (set ? onBiome(set, keepWorld) : flash('Биом не загрузился')))
-          }}
-        >
-          {!list.some((b) => b.id === scene.biome) && <option value={scene.biome}>{scene.biome}</option>}
-          {families.map((f) => (
-            <optgroup key={f} label={FAMILY[f] ?? f}>
-              {list
-                .filter((b) => b.family === f)
-                .map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.label}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
-      <label className="se-check" title="При смене биома не трогать свет">
-        <input type="checkbox" checked={keepWorld} onChange={(e) => setKeepWorld(e.target.checked)} />
-        Свет не менять
-      </label>
+      <Pick
+        label="Биом"
+        value={scene.biome}
+        options={[
+          ...(list.some((b) => b.id === scene.biome) ? [] : [{ value: scene.biome, label: scene.biome }]),
+          // группы списка (семейства паков) — припиской к названию: у Select кита нет заголовков групп
+          ...families.flatMap((f) =>
+            list.filter((b) => b.family === f).map((b) => ({ value: b.id, label: families.length > 1 ? `${b.label} · ${FAMILY[f] ?? f}` : b.label })),
+          ),
+        ]}
+        onChange={(id) => void loadBiome(id).then((set) => (set ? onBiome(set, keepWorld) : flash('Биом не загрузился')))}
+      />
+      <Check label="Свет не менять" title="При смене биома не трогать свет" checked={keepWorld} onChange={setKeepWorld} />
       {!list.length && <p className="se-hint">Паки биомов не найдены в библиотеке</p>}
 
       <h4 className="se-h">Земля</h4>

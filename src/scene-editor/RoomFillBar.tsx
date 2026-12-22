@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import type { MapCanvasHandle } from '../maps/render/types'
 import type { Pt } from '../maps/types'
 import { everyFrame } from '../lib/frame'
+import { IconButton } from '../ui/kit'
 
 type Props = {
   canvas: RefObject<MapCanvasHandle | null>
@@ -39,15 +40,15 @@ export function RoomFillBar({ canvas, poly, label, busy, onAccept, onReject, onR
   return (
     <div ref={box} className="se-fillbar" role="toolbar" aria-label="Обстановка помещения">
       <span className="se-fillbar-label">{busy ? 'Расставляем…' : label}</span>
-      <button type="button" className="se-bbtn is-icon is-accent" title="Принять" aria-label="Принять" disabled={busy} onClick={onAccept}>
+      <IconButton label="Принять" className="is-heal" disabled={busy} onClick={onAccept}>
         <Check aria-hidden="true" />
-      </button>
-      <button type="button" className="se-bbtn is-icon is-danger" title="Убрать всё расставленное" aria-label="Убрать" disabled={busy} onClick={onReject}>
+      </IconButton>
+      <IconButton label="Убрать" title="Убрать всё расставленное" danger disabled={busy} onClick={onReject}>
         <X aria-hidden="true" />
-      </button>
-      <button type="button" className="se-bbtn is-icon" title="Расставить ещё раз, по-другому" aria-label="Ещё раз" disabled={busy} onClick={onRetry}>
+      </IconButton>
+      <IconButton label="Ещё раз" title="Расставить ещё раз, по-другому" disabled={busy} onClick={onRetry}>
         {busy ? <Loader2 className="se-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
-      </button>
+      </IconButton>
     </div>
   )
 }

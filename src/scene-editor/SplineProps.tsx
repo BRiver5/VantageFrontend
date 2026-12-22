@@ -11,13 +11,21 @@ import { Check, Color, Range } from './fields'
 import { LevelField } from './LevelField'
 import { addSegment } from './sceneOps'
 import { groundTexture, TexturePicker } from './TexturePicker'
-import { CloseButton } from '../ui/kit'
+import { Button, CloseButton, IconButton, Select } from '../ui/kit'
 
 type Common = { biome: BiomeSet | null; levels: MapLevel[]; onRemove: () => void }
 
 const DOOR_RU: Record<DoorSlot['kind'], string> = { door: 'Дверь', window: 'Окно', gap: 'Проём' }
 
-function Spans<T extends { id: string; from_t: number; to_t: number }>({ items, onChange, render }: { items: T[]; onChange: (list: T[]) => void; render: (x: T, set: (patch: Partial<T>) => void) => React.ReactNode }) {
+function Spans<T extends { id: string; from_t: number; to_t: number }>({
+  items,
+  onChange,
+  render,
+}: {
+  items: T[]
+  onChange: (list: T[]) => void
+  render: (x: T, set: (patch: Partial<T>) => void) => React.ReactNode
+}) {
   return (
     <>
       {items.map((x) => {
@@ -41,21 +49,33 @@ export function WallArtProps({ wall, onChange, biome, levels, onRemove }: Common
     <section className="se-props" aria-label="Стена">
       <header className="se-props-head">
         <h3>Стена · {{ free: 'от руки', line: 'линия', rect: 'прямоугольник', circle: 'круг' }[wall.shape]}</h3>
-        <button type="button" className="se-icon" onClick={onRemove} aria-label="Удалить стену" title="Удалить (Delete)">
+        <IconButton label="Удалить стену" title="Удалить (Delete)" danger onClick={onRemove}>
           <Trash2 aria-hidden="true" />
-        </button>
+        </IconButton>
       </header>
       <TexturePicker use="wall" label="Текстура" value={wall.texture} biome={biome} onChange={(v) => onChange({ texture: v })} />
       <Range label="Толщина" value={wall.width} min={2} max={400} unit="px" onChange={(v) => onChange({ width: v })} />
       <Color label="Оттенок" value={wall.tint} onChange={(v) => onChange({ tint: v })} fallback="#8a8478" />
       <div className="se-row">
         <Check label="Замкнута" checked={wall.closed} onChange={(v) => onChange(v ? { closed: true } : { closed: false, room: false })} />
-        {wall.closed && <Check label="Помещение" checked={!!wall.room} onChange={(v) => onChange({ room: v })} title="Внутри можно положить пол: ПКМ по помещению" />}
+        {wall.closed && (
+          <Check label="Помещение" checked={!!wall.room} onChange={(v) => onChange({ room: v })} title="Внутри можно положить пол: ПКМ по помещению" />
+        )}
       </div>
       {wall.closed && wall.room && (
         <>
           <TexturePicker use="ground" label="Пол" value={wall.floor} biome={biome} onChange={(v) => onChange({ floor: v })} />
-          {wall.floor && <Range label="Плитка пола" value={wall.floor_tile_px ?? 256} min={32} max={1024} step={8} unit="px" onChange={(v) => onChange({ floor_tile_px: v })} />}
+          {wall.floor && (
+            <Range
+              label="Плитка пола"
+              value={wall.floor_tile_px ?? 256}
+              min={32}
+              max={1024}
+              step={8}
+              unit="px"
+              onChange={(v) => onChange({ floor_tile_px: v })}
+            />
+          )}
           <p className="se-hint">Быстрее — ПКМ внутри помещения на карте.</p>
         </>
       )}
@@ -71,7 +91,14 @@ export function WallArtProps({ wall, onChange, biome, levels, onRemove }: Common
         </div>
       ))}
       {wall.decor.length < 8 && (
-        <TexturePicker use="decor" label="Добавить деталь" value={null} biome={biome} allowNone={false} onChange={(v) => v && onChange({ decor: [...wall.decor, { asset: v, spacing: 128, height_offset: 0, scale: 1 }] })} />
+        <TexturePicker
+          use="decor"
+          label="Добавить деталь"
+          value={null}
+          biome={biome}
+          allowNone={false}
+          onChange={(v) => v && onChange({ decor: [...wall.decor, { asset: v, spacing: 128, height_offset: 0, scale: 1 }] })}
+        />
       )}
 
       <h4 className="se-h">Правила</h4>
@@ -89,20 +116,20 @@ export function WallArtProps({ wall, onChange, biome, levels, onRemove }: Common
         items={wall.doors}
         onChange={(doors) => onChange({ doors })}
         render={(d, set) => (
-          <select value={d.kind} onChange={(e) => set({ kind: e.target.value as DoorSlot['kind'] })} aria-label="Вид проёма">
-            {Object.entries(DOOR_RU).map(([k, t]) => (
-              <option key={k} value={k}>
-                {t}
-              </option>
-            ))}
-          </select>
+          <Select<DoorSlot['kind']>
+            size="sm"
+            label="Вид проёма"
+            value={d.kind}
+            options={(Object.keys(DOOR_RU) as DoorSlot['kind'][]).map((k) => ({ value: k, label: DOOR_RU[k] }))}
+            onChange={(kind) => set({ kind })}
+          />
         )}
       />
       <div className="se-row">
         {(['door', 'window', 'gap'] as const).map((k) => (
-          <button key={k} type="button" className="se-btn" onClick={() => onChange({ doors: [...wall.doors, { id: uid('d'), from_t: 0.45, to_t: 0.55, kind: k }] })}>
+          <Button key={k} variant="quiet" onClick={() => onChange({ doors: [...wall.doors, { id: uid('d'), from_t: 0.45, to_t: 0.55, kind: k }] })}>
             + {DOOR_RU[k]}
-          </button>
+          </Button>
         ))}
       </div>
       <Range label="Слой" value={wall.z} min={-10} max={10} onChange={(v) => onChange({ z: v })} />
@@ -116,13 +143,15 @@ export function PathProps({ path, onChange, biome, levels, onRemove }: Common & 
     <section className="se-props" aria-label="Путь">
       <header className="se-props-head">
         <h3>Путь</h3>
-        <button type="button" className="se-icon" onClick={onRemove} aria-label="Удалить путь" title="Удалить (Delete)">
+        <IconButton label="Удалить путь" title="Удалить (Delete)" danger onClick={onRemove}>
           <Trash2 aria-hidden="true" />
-        </button>
+        </IconButton>
       </header>
       <TexturePicker use="path" label="Текстура" value={path.texture} biome={biome} onChange={(v) => onChange({ texture: v })} />
       <Range label="Ширина" value={path.width} min={4} max={1000} unit="px" onChange={(v) => onChange({ width: v })} />
-      {(!path.texture || groundTexture(path.texture)) && <Range label="Ширина края" value={Math.round(path.edge_soft * 100)} min={0} max={100} unit="%" onChange={(v) => onChange({ edge_soft: v / 100 })} />}
+      {(!path.texture || groundTexture(path.texture)) && (
+        <Range label="Ширина края" value={Math.round(path.edge_soft * 100)} min={0} max={100} unit="%" onChange={(v) => onChange({ edge_soft: v / 100 })} />
+      )}
       <Range label="Прозрачность" value={Math.round(path.opacity * 100)} min={0} max={100} unit="%" onChange={(v) => onChange({ opacity: v / 100 })} />
       <Check label="Замкнут" checked={path.closed} onChange={(v) => onChange({ closed: v })} />
 
@@ -132,21 +161,27 @@ export function PathProps({ path, onChange, biome, levels, onRemove }: Common & 
         onChange={(segments) => onChange({ segments })}
         render={(s, set) => (
           <>
-            <select value={s.kind} onChange={(e) => set({ kind: e.target.value as PathSegment['kind'] })} aria-label="Вид участка">
-              <option value="bridge">Мост</option>
-              <option value="stairs">Лестница</option>
-            </select>
+            <Select<PathSegment['kind']>
+              size="sm"
+              label="Вид участка"
+              value={s.kind}
+              options={[
+                { value: 'bridge', label: 'Мост' },
+                { value: 'stairs', label: 'Лестница' },
+              ]}
+              onChange={(kind) => set({ kind })}
+            />
             <TexturePicker use="span" label="Стиль" value={s.style_key} biome={biome} onChange={(v) => set({ style_key: v })} />
           </>
         )}
       />
       <div className="se-row">
-        <button type="button" className="se-btn" onClick={() => onChange(addSegment(path, 'bridge'))}>
+        <Button variant="quiet" onClick={() => onChange(addSegment(path, 'bridge'))}>
           + Мост
-        </button>
-        <button type="button" className="se-btn" onClick={() => onChange(addSegment(path, 'stairs'))}>
+        </Button>
+        <Button variant="quiet" onClick={() => onChange(addSegment(path, 'stairs'))}>
           + Лестница
-        </button>
+        </Button>
       </div>
       <p className="se-hint">Без стиля мост и ступени рисуются сами. Через воду и обрывы они будут ставиться автоматически, когда появятся вода и рельеф.</p>
       <Range label="Слой" value={path.z} min={-10} max={10} onChange={(v) => onChange({ z: v })} />

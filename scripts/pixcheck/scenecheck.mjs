@@ -46,7 +46,7 @@ async function scenario(page, out) {
   const game = async (label) => {
     await page.click('.se-rail button[aria-label^="Игровое"]')
     await page.waitForTimeout(150)
-    await page.click(`.se-flyout button[aria-label="${label}"], .se-flyout button:has-text("${label}")`)
+    await page.click(`[role=menu] button[aria-label="${label}"], [role=menu] button:has-text("${label}")`)
   }
   // mouse.click модификаторы не принимает — зажимаем клавиши сами
   const click = async (cx, cy, { modifiers = [], ...opts } = {}) => {

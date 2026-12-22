@@ -2,7 +2,7 @@
 import { ArrowDown, ArrowUp, Footprints, Mountain, Waves } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { BiomeSet } from '../scene/biome'
-import { DockMore, DockSlider, ModeBtn, TexRibbon } from './dockParts'
+import { DockMore, DockSlider, Modes, TexRibbon } from './dockParts'
 import { Range } from './fields'
 import type { PathDefaults } from './sceneOps'
 import { groundTexture } from './TexturePicker'
@@ -12,15 +12,38 @@ export function PathDock({ path, setPath, biome }: { path: PathDefaults; setPath
   return (
     <div className="se-bar" role="toolbar" aria-label="Пути">
       <span className="se-bar-title">Пути</span>
-      <TexRibbon use="path" label="Текстура пути" value={path.texture} onChange={(v) => setPath({ ...path, texture: v })} biome={biome} noneTitle="Грунт биома: край рвётся по травинкам" />
+      <TexRibbon
+        use="path"
+        label="Текстура пути"
+        value={path.texture}
+        onChange={(v) => setPath({ ...path, texture: v })}
+        biome={biome}
+        noneTitle="Грунт биома: край рвётся по травинкам"
+      />
       <i className="se-bar-sep" />
       <div className="se-dsliders">
         <DockSlider label="Ширина" value={path.width} min={4} max={600} step={2} onChange={(v) => setPath({ ...path, width: v })} />
-        {(!path.texture || groundTexture(path.texture)) && <DockSlider label="Край" value={Math.round(path.edge_soft * 100)} min={0} max={100} show={(v) => `${v}%`} onChange={(v) => setPath({ ...path, edge_soft: v / 100 })} />}
+        {(!path.texture || groundTexture(path.texture)) && (
+          <DockSlider
+            label="Край"
+            value={Math.round(path.edge_soft * 100)}
+            min={0}
+            max={100}
+            show={(v) => `${v}%`}
+            onChange={(v) => setPath({ ...path, edge_soft: v / 100 })}
+          />
+        )}
       </div>
       <DockMore label="Ещё: прозрачность, ширина точно">
         <Range label="Ширина" value={path.width} min={4} max={1000} unit="px" onChange={(v) => setPath({ ...path, width: v })} />
-        <Range label="Прозрачность" value={Math.round(path.opacity * 100)} min={0} max={100} unit="%" onChange={(v) => setPath({ ...path, opacity: v / 100 })} />
+        <Range
+          label="Прозрачность"
+          value={Math.round(path.opacity * 100)}
+          min={0}
+          max={100}
+          unit="%"
+          onChange={(v) => setPath({ ...path, opacity: v / 100 })}
+        />
         <p className="se-hint">Мосты и лестницы через рельеф ставятся сами; стиль — в свойствах готового пути.</p>
       </DockMore>
     </div>
@@ -39,11 +62,12 @@ export function RulesDock({ brush, setBrush }: { brush: Brush; setBrush: (b: Bru
   return (
     <div className="se-bar" role="toolbar" aria-label="Правила местности">
       <span className="se-bar-title">Местность</span>
-      <div className="se-modes" role="radiogroup" aria-label="Кисть">
-        {BRUSHES.map((b) => (
-          <ModeBtn key={b.id} on={brush === b.id} onClick={() => setBrush(b.id)} icon={b.icon} label={b.label} title={b.title} />
-        ))}
-      </div>
+      <Modes
+        label="Кисть"
+        value={brush}
+        onChange={setBrush}
+        options={BRUSHES.map((b) => ({ value: b.id, label: b.label, title: b.title, icon: <b.icon aria-hidden="true" /> }))}
+      />
     </div>
   )
 }

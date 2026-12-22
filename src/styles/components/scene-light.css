@@ -52,5 +52,5 @@
 .me-light-adv { display: grid; gap: 8px; margin-top: 4px; }
 .me-light-adv > summary { cursor: pointer; color: var(--gold-3); font-size: 12.5px; }
 .me-light-range { display: flex; align-items: center; gap: 6px; }
-.me-light-range input { min-width: 0; flex: 1; }
+.me-light-range .ui-range { min-width: 0; flex: 1; }
 .me-light-hint { margin: 0; color: var(--text-dim); font-size: 11.5px; line-height: 1.4; }

@@ -5,7 +5,7 @@
 import { Circle, Ghost, PenLine, Slash, Square } from 'lucide-react'
 import type { BiomeSet } from '../scene/biome'
 import { Check, Color, Range } from './fields'
-import { DockMore, DockSlider, ModeBtn } from './dockParts'
+import { DockMore, DockSlider, Modes } from './dockParts'
 import { WallLibrary } from './WallLibrary'
 import type { WallDefaults } from './sceneOps'
 import { TexturePicker } from './TexturePicker'
@@ -32,11 +32,12 @@ export function WallDock({ mode, setMode, wall, setWall, biome }: Props) {
   return (
     <div className="se-bar" role="toolbar" aria-label="Стены">
       <span className="se-bar-title">Стены</span>
-      <div className="se-modes" role="radiogroup" aria-label="Форма стены">
-        {SHAPES.map((s) => (
-          <ModeBtn key={s.id} on={mode === s.id} onClick={() => setMode(s.id)} icon={s.icon} label={s.label} title={s.title} />
-        ))}
-      </div>
+      <Modes
+        label="Форма стены"
+        value={mode}
+        onChange={setMode}
+        options={SHAPES.map((s) => ({ value: s.id, label: s.label, title: s.title, icon: <s.icon aria-hidden="true" /> }))}
+      />
       {mode !== 'game' && (
         <>
           <i className="se-bar-sep" />
@@ -57,13 +58,31 @@ export function WallDock({ mode, setMode, wall, setWall, biome }: Props) {
             />
             {d && (
               <>
-                <Range label="Шаг декора" value={d.spacing} min={8} max={1000} unit="px" onChange={(v) => setWall({ ...wall, decor: [{ ...d, spacing: v }] })} />
-                <Range label="Сдвиг декора" value={d.height_offset} min={-200} max={200} unit="px" onChange={(v) => setWall({ ...wall, decor: [{ ...d, height_offset: v }] })} />
+                <Range
+                  label="Шаг декора"
+                  value={d.spacing}
+                  min={8}
+                  max={1000}
+                  unit="px"
+                  onChange={(v) => setWall({ ...wall, decor: [{ ...d, spacing: v }] })}
+                />
+                <Range
+                  label="Сдвиг декора"
+                  value={d.height_offset}
+                  min={-200}
+                  max={200}
+                  unit="px"
+                  onChange={(v) => setWall({ ...wall, decor: [{ ...d, height_offset: v }] })}
+                />
               </>
             )}
             <div className="se-row">
               <Check label="Держит ход" checked={wall.blocks.move} onChange={(v) => setWall({ ...wall, blocks: { ...wall.blocks, move: v } })} />
-              <Check label="Закрывает обзор" checked={wall.blocks.sight} onChange={(v) => setWall({ ...wall, blocks: { ...wall.blocks, sight: v, light: v } })} />
+              <Check
+                label="Закрывает обзор"
+                checked={wall.blocks.sight}
+                onChange={(v) => setWall({ ...wall, blocks: { ...wall.blocks, sight: v, light: v } })}
+              />
             </div>
             <p className="se-hint">Без хода и обзора — просто картинка: забор, бордюр.</p>
             <Check label="Помещение (у замкнутых)" checked={!!wall.room} onChange={(v) => setWall({ ...wall, room: v })} />
