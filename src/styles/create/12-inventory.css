@@ -81,18 +81,7 @@
 .cw-inv-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cw-inv-row-body b { font-weight: 600; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cw-inv-row-body i { font-style: normal; font-size: 0.72rem; color: var(--text-dim); }
-.cw-inv-add {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: linear-gradient(180deg, var(--gold-3), var(--gold-2));
-  color: var(--bg-0);
-  cursor: pointer;
-}
-.cw-inv-add svg { width: 15px; height: 15px; stroke-width: 3; }
+.cw-inv-add { flex-shrink: 0; }
 .cw-inv-modal .cw-search { width: 100%; }
 
 @media (max-width: 900px) {

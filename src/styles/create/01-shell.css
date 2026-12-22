@@ -167,7 +167,7 @@
 
 /* кнопка «Фильтры» рядом с поиском и панель галочек — оформление из каталога */
 .cw-filter-menu { position: relative; z-index: 40; align-self: stretch; }
-.cw-filter-menu .quest-filter-btn { height: 100%; }
+.cw-filter-menu .cw-filter-btn { height: 100%; }
 /* панель раскрывается от правого края кнопки влево — кнопка стоит справа от
    поиска, и центрированная панель вылезала за край окна (в попапе черт — обрезалась) */
 .cw-filter-panel {

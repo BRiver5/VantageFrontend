@@ -278,25 +278,20 @@ function PickFilterMenu<T>({ picker, groups }: { picker: Picker<T>; groups: Pick
 
   return (
     <div className="cw-filter-menu" ref={ref}>
-      <button
-        type="button"
-        className={`rec-filter-btn quest-filter-btn${open ? ' is-open' : ''}${count ? ' has-active' : ''}`}
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-      >
+      <Button variant="flat" className={`cw-filter-btn${count ? ' has-active' : ''}`} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <SlidersHorizontal aria-hidden="true" />
         Фильтры
-        {count > 0 && <span className="rec-filter-count">{count}</span>}
-      </button>
+        {count > 0 && <small>{count}</small>}
+      </Button>
 
       {open && (
         <div className="quest-filter-panel cw-filter-panel">
           <div className="rec-filter-panel-head">
             <span>Фильтры</span>
             {count > 0 && (
-              <button type="button" className="rec-filter-reset" onClick={picker.clearFilters}>
+              <Button variant="quiet" onClick={picker.clearFilters}>
                 Сбросить всё
-              </button>
+              </Button>
             )}
           </div>
           {shown.map((g) => (

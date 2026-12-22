@@ -338,14 +338,14 @@ export default function CreateCharacterWizard() {
             </span>
 
             {isLast ? (
-              <button
-                type="button"
-                className="auth-submit cw-create"
+              <Button
+                variant="primary"
+                className="cw-create"
                 onClick={() => void submit()}
                 disabled={busy}
               >
                 {busy ? 'Вписываем в хроники…' : 'Создать героя'}
-              </button>
+              </Button>
             ) : (
               <Button
                 variant="primary"

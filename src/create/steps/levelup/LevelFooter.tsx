@@ -1,3 +1,4 @@
+import { Button } from '../../../ui/kit'
 /** Подвал уровня: что ещё не выбрано и кнопка «Принять» */
 type Props = {
   levelReady: boolean
@@ -24,14 +25,14 @@ export function LevelFooter({ levelReady, hpReady, skillsReady, subclassReady, a
           {(!cantripsReady || !spellsReady) && 'Выберите заклинания.'}
         </span>
       )}
-      <button
-        type="button"
-        className="auth-submit cw-accept"
+      <Button
+        variant="primary"
+        className="cw-accept"
         onClick={acceptLevel}
         disabled={!levelReady}
       >
         {done ? 'Пересмотреть награды' : `Принять ${level} уровень`}
-      </button>
+      </Button>
     </footer>
   )
 }

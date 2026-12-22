@@ -13,6 +13,7 @@ import type { AbilityName } from '../../types/character'
 import type { StepProps } from '../draft'
 import { backgroundAsiMode, evenBackgroundAsi, pickTwoOne, type BackgroundAsiOptions, type BgAsiMode, type OriginAsiNote } from '../originAsi'
 import { StepPanel } from './ui'
+import { Button, Segmented } from '../../ui/kit'
 
 const MODE_LABEL: Record<BgAsiMode, string> = { '2,1': '+2 и +1', '1,1,1': '+1, +1 и +1' }
 
@@ -53,20 +54,13 @@ export function BackgroundAsiPanel({ draft, update, opts }: StepProps & { opts: 
       <div className="cw-bgasi-head">
         <span className="cw-bgasi-title">Предыстория «{draft.background?.background_name}»: повышение характеристик</span>
         {opts.modes.length > 1 && (
-          <div className="cw-bgasi-modes" role="radiogroup" aria-label="Схема повышения">
-            {opts.modes.map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={mode === m}
-                className={`sort-btn${mode === m ? ' is-active' : ''}`}
-                onClick={() => switchMode(m)}
-              >
-                {MODE_LABEL[m]}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            className="cw-bgasi-modes"
+            label="Схема повышения"
+            value={mode}
+            onChange={switchMode}
+            options={opts.modes.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
+          />
         )}
       </div>
 
@@ -76,15 +70,9 @@ export function BackgroundAsiPanel({ draft, update, opts }: StepProps & { opts: 
             <span className="cw-bgasi-name">{ABILITY_LABELS[k].label}</span>
             {mode === '2,1' ? (
               ([2, 1] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  className={`sort-btn cw-bgasi-pick${asi[k] === v ? ' is-active' : ''}`}
-                  aria-pressed={asi[k] === v}
-                  onClick={() => set(k, asi[k] === v ? 0 : v)}
-                >
+                <Button key={v} variant="flat" className="cw-bgasi-pick" on={asi[k] === v} onClick={() => set(k, asi[k] === v ? 0 : v)}>
                   +{v}
-                </button>
+                </Button>
               ))
             ) : (
               <b className="cw-bgasi-fixed">+1</b>

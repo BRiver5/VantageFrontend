@@ -34,6 +34,7 @@ import type { AbilityName } from '../types/character'
 import { useReducedMotion } from '../settings/motion'
 import { countLabel } from '../lib/plural'
 import { matches } from '../input/keybindings'
+import { Button } from '../ui/kit'
 
 export type CelebrationScene =
   | { kind: 'level'; level: number; className: string }
@@ -357,16 +358,16 @@ export default function CelebrationOverlay({
         )}
       </div>
 
-      <button
-        type="button"
-        className="dice-reveal-skip celebrate-skip"
+      <Button
+        variant="secondary"
+        className="celebrate-skip"
         onClick={(e) => {
           e.stopPropagation()
           skipAll()
         }}
       >
         Пропустить
-      </button>
+      </Button>
     </div>,
     portalTarget,
   )

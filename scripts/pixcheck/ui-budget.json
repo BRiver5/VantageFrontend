@@ -1,8 +1,8 @@
 {
-  "button": 93,
+  "button": 87,
   "icon": 1,
   "close": 0,
-  "tab": 3,
+  "tab": 2,
   "toggle": 5,
   "dialog": 34,
   "menu": 12,
@@ -11,5 +11,5 @@
   "textarea": 7,
   "check": 2,
   "range": 1,
-  "stepper": 1
+  "stepper": 0
 }

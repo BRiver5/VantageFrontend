@@ -78,17 +78,7 @@ button.cw-sp-main:disabled { cursor: not-allowed; }
   color: var(--arcane-3);
 }
 .cw-sp-mark { width: 16px; height: 16px; flex-shrink: 0; color: var(--arcane-3); }
-.cw-sp-more {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  border-left: 1px solid rgb(var(--silver-2-rgb) / 0.12);
-  color: var(--text-dim);
-  cursor: pointer;
-}
-.cw-sp-more:hover { color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.08); }
-.cw-sp-more svg { width: 15px; height: 15px; }
+.cw-sp-more { flex-shrink: 0; align-self: center; }
 .cw-sp-hero { width: 70%; height: auto; margin: auto; filter: drop-shadow(0 0 18px rgb(var(--arcane-rgb) / 0.35)); }
 
 /* ---------- Магия на итоге: круги, ячейки, сотворение ---------- */
