@@ -16,6 +16,7 @@ import type { View } from '../WorldEditor'
 import { PagesSub, TimelineSub } from './SubWizards'
 import { AboutStep, EraStep, GenreStep, HubStep, NameStep, PurposeStep, SummaryStep } from './WizardSteps'
 import { SUB_STEPS, WIZARD_STEPS, isSkipped, saveProgress, stepIndex, type HubPath, type WizardStepId } from './wizardModel'
+import { Button, IconButton } from '../../../ui/kit'
 
 export function WorldWizard({
   d,
@@ -95,16 +96,14 @@ export function WorldWizard({
         <div className="ww-top-start">{back}</div>
         <h1 className="section-title gold-text cw-title ww-title">Создание мира</h1>
         <div className="ww-top-end">
-          <button
-            type="button"
-            className="ww-icon-btn"
+          <IconButton
             onClick={() => leave(undefined, false)}
             disabled={!named}
+            label="Сразу в редактор мира"
             title={named ? 'Сразу в редактор мира' : 'Сначала название'}
-            aria-label="Сразу в редактор мира"
           >
             <LayoutPanelLeft aria-hidden="true" />
-          </button>
+          </IconButton>
           {end}
         </div>
       </header>
@@ -132,13 +131,13 @@ export function WorldWizard({
         <footer className="cw-foot">
           <div className="cw-foot-inner">
             {sub ? (
-              <button type="button" className="cs-btn cs-btn--ghost" onClick={() => subGo(sub.step > 0 ? sub.step - 1 : null)}>
-                <ChevronLeft aria-hidden="true" /> {sub.step > 0 ? 'Назад' : 'К развилке'}
-              </button>
+              <Button icon={<ChevronLeft aria-hidden="true" />} onClick={() => subGo(sub.step > 0 ? sub.step - 1 : null)}>
+                {sub.step > 0 ? 'Назад' : 'К развилке'}
+              </Button>
             ) : (
-              <button type="button" className="cs-btn cs-btn--ghost" onClick={() => go(idx - 1)} disabled={idx === 0}>
-                <ChevronLeft aria-hidden="true" /> Назад
-              </button>
+              <Button icon={<ChevronLeft aria-hidden="true" />} onClick={() => go(idx - 1)} disabled={idx === 0}>
+                Назад
+              </Button>
             )}
             <span className="cw-foot-hint">
               {!named && 'Миру нужно название'}
@@ -146,27 +145,22 @@ export function WorldWizard({
             </span>
             {sub && subSteps ? (
               sub.step < subSteps.length - 1 ? (
-                <button type="button" className="cs-btn cw-next" onClick={() => subGo(sub.step + 1)}>
+                <Button variant="primary" className="cw-next" onClick={() => subGo(sub.step + 1)}>
                   Далее <ChevronRight aria-hidden="true" />
-                </button>
+                </Button>
               ) : (
-                <button type="button" className="cs-btn cw-next" onClick={() => subGo(null)}>
+                <Button variant="primary" className="cw-next" onClick={() => subGo(null)}>
                   Готово — к развилке
-                </button>
+                </Button>
               )
             ) : step === 'summary' ? (
-              <button type="button" className="cs-btn cw-next" onClick={() => leave(undefined, false)}>
+              <Button variant="primary" className="cw-next" onClick={() => leave(undefined, false)}>
                 В редактор <ChevronRight aria-hidden="true" />
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
-                className={`cs-btn cw-next${nextLabel === 'Пропустить' ? ' cs-btn--ghost' : ''}`}
-                onClick={() => go(idx + 1)}
-                disabled={!named}
-              >
+              <Button variant={nextLabel === 'Пропустить' ? 'secondary' : 'primary'} className="cw-next" onClick={() => go(idx + 1)} disabled={!named}>
                 {nextLabel} <ChevronRight aria-hidden="true" />
-              </button>
+              </Button>
             )}
           </div>
         </footer>,

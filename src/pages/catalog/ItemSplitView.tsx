@@ -12,7 +12,6 @@ import {
   Scale,
   Search,
   Sparkles,
-  X,
 } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import {
@@ -34,6 +33,7 @@ import { rarityKeyOf } from './rarity'
 import { itemFilters } from './filters'
 import { Chip, SourceBadge } from './shared'
 import { FilterMenu } from './FilterMenu'
+import { Button, CloseButton, TextField } from '../../ui/kit'
 
 /** Роль карточки на время перелёта. */
 export type RecRole = 'incoming' | 'returning' | undefined
@@ -164,9 +164,9 @@ export function ItemSplitView({
     <div className="item-tube">
       <div className="item-tube-main">
         <div className="detail-topline">
-          <button type="button" className="back-link back-link--btn item-tube-back" onClick={onClose}>
+          <Button variant="link" className="item-tube-back" onClick={onClose}>
             <ArrowLeft aria-hidden="true" /> к сокровищнице
-          </button>
+          </Button>
           <ElementEditionToggle resource="items" id={selected.id} record={selected} onSwitch={switchEdition} />
         </div>
 
@@ -212,25 +212,17 @@ export function ItemSplitView({
       <aside className="item-tube-recs" aria-label="Другие предметы">
         <div className="rec-head">
           <div className="rec-tools">
-            <label className="rec-search">
-              <Search aria-hidden="true" />
-              <input
-                type="search"
-                placeholder="Искать предмет…"
-                value={recQ}
-                onChange={(e) => setRecQ(e.target.value)}
-              />
-              {recQ && (
-                <button
-                  type="button"
-                  className="rec-search-clear"
-                  onClick={() => setRecQ('')}
-                  aria-label="Очистить поиск"
-                >
-                  <X aria-hidden="true" />
-                </button>
-              )}
-            </label>
+            <TextField
+              className="rec-search"
+              size="sm"
+              icon={<Search aria-hidden="true" />}
+              type="search"
+              placeholder="Искать предмет…"
+              aria-label="Искать предмет"
+              value={recQ}
+              onChange={(e) => setRecQ(e.target.value)}
+              end={recQ && <CloseButton size="sm" label="Очистить поиск" onClick={() => setRecQ('')} />}
+            />
             <FilterMenu
               groups={itemFilters}
               sel={recSel}

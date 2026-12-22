@@ -20,6 +20,7 @@ import { backgroundAsiOptions, backgroundBonuses, originAsiNote } from '../origi
 import { BackgroundAsiPanel, OriginAsiHint } from './BackgroundAsiPanel'
 import { EmptySlot, ValueSlot } from './RollSlots'
 import { PointsPanel, SkillsPanel } from './AbilityPanels'
+import { Button, NumberStepper, Tabs } from '../../ui/kit'
 
 const METHODS: { id: AbilityMethod; label: string; hint: string }[] = [
   { id: 'roll', label: 'Броски костей', hint: '6 раз по 4к6, младшая кость отбрасывается' },
@@ -230,28 +231,29 @@ export default function AbilitiesStep({ draft, update }: StepProps) {
       {bgOpts && <BackgroundAsiPanel key={draft.background?.id} draft={draft} update={update} opts={bgOpts} />}
       <OriginAsiHint note={originNote} />
 
-      <div className="cw-methods" role="tablist" aria-label="Способ получения характеристик">
-        {METHODS.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            role="tab"
-            aria-selected={draft.abilityMethod === m.id}
-            className={`cw-method${draft.abilityMethod === m.id ? ' is-active' : ''}`}
-            onClick={() => setMethod(m.id)}
-          >
-            <span className="cw-method-label">{m.label}</span>
-            <span className="cw-method-hint">{m.hint}</span>
-          </button>
-        ))}
-      </div>
+      <Tabs
+        className="cw-methods"
+        variant="box"
+        label="Способ получения характеристик"
+        value={draft.abilityMethod}
+        onChange={setMethod}
+        options={METHODS.map((m) => ({
+          value: m.id,
+          label: (
+            <>
+              <span className="cw-method-label">{m.label}</span>
+              <span className="cw-method-hint">{m.hint}</span>
+            </>
+          ),
+        }))}
+      />
 
       {draft.abilityMethod === 'roll' && (
         <StepPanel className="cw-roll-panel">
           <div className="cw-roll-actions">
-            <button
-              type="button"
-              className="cs-btn cw-roll-btn"
+            <Button
+              variant="primary"
+              className="cw-roll-btn"
               onClick={() => void rollOne()}
               disabled={rolls.length >= MAX_ROLLS || dice.rolling}
             >
@@ -261,11 +263,11 @@ export default function AbilitiesStep({ draft, update }: StepProps) {
                 : rolls.length >= MAX_ROLLS
                   ? 'Все шесть брошены'
                   : `Бросить 4к6 (${rolls.length + 1} из ${MAX_ROLLS})`}
-            </button>
+            </Button>
             {rolls.length > 0 && (
-              <button type="button" className="cs-btn cs-btn--ghost" onClick={resetRolls}>
+              <Button variant="secondary" onClick={resetRolls}>
                 <RotateCcw aria-hidden="true" /> Перебросить всё
-              </button>
+              </Button>
             )}
           </div>
 
@@ -350,15 +352,15 @@ export default function AbilitiesStep({ draft, update }: StepProps) {
                     {base != null && <Undo2 aria-hidden="true" className="cw-ability-undo" />}
                   </button>
                 ) : (
-                  <div className="cw-ability-stepper">
-                    <button type="button" onClick={() => adjust(key, -1)} aria-label="Меньше">
-                      −
-                    </button>
-                    <span className="cw-ability-slot is-static">{scoreOf(draft.baseScores, key)}</span>
-                    <button type="button" onClick={() => adjust(key, 1)} aria-label="Больше">
-                      +
-                    </button>
-                  </div>
+                  <NumberStepper
+                    look="slot"
+                    className="cw-ability-stepper"
+                    label={label.label}
+                    value={scoreOf(draft.baseScores, key)}
+                    min={draft.abilityMethod === 'pointbuy' ? 8 : 1}
+                    max={draft.abilityMethod === 'pointbuy' ? 15 : 20}
+                    onChange={(v) => adjust(key, v - scoreOf(draft.baseScores, key))}
+                  />
                 )}
 
                 <span className="cw-ability-total">

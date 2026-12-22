@@ -7,7 +7,7 @@
  * и климат (где холодно, теплее/холоднее, суше/влажнее — карта перекрашивается сразу).
  */
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Dices, Loader2, Lock, LockOpen, MapPin, Paintbrush, Trash2, Upload, Wand2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Dices, Loader2, Lock, LockOpen, MapPin, Paintbrush, Trash2, Upload, Wand2 } from 'lucide-react'
 import type { HomebrewMapPin, MapPinIcon } from '../../../api'
 import { GenInput } from '../../../tools/generators/genField'
 import { slotOf } from '../../../tools/generators/genNames'
@@ -20,6 +20,7 @@ import type { ClimateOpts } from './climate'
 import type { WorldRollPart } from '../../../api'
 import { newRoll, rollText, rollWorld, ROLL_PART_LABEL, ROLL_PARTS, type WorldRoll } from '../gen/worldRoll'
 import type { MapStyle } from './terrainGL'
+import { Button, CloseButton, IconButton, Select, Slider } from '../../../ui/kit'
 
 export type MapWizardStep = 'way' | 'shape' | 'scale' | 'climate' | 'look' | 'places'
 const STEPS: { id: MapWizardStep; label: string }[] = [
@@ -162,9 +163,7 @@ export function MapWizard({
         <span>
           {idx + 1} из {STEPS.length} · {STEPS[idx].label}
         </span>
-        <button type="button" className="wm-icon" onClick={onClose} title="Закрыть мастер: дальше кистями" aria-label="Закрыть мастер">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton onClick={onClose} title="Закрыть мастер: дальше кистями" label="Закрыть мастер" />
       </header>
       <ol className="wm-wiz-rail" aria-hidden="true">
         {STEPS.map((s, i) => (
@@ -211,26 +210,20 @@ export function MapWizard({
 
       <footer className="wm-wiz-foot">
         {idx > 0 && (
-          <button type="button" className="wm-btn" onClick={() => go(STEPS[idx - 1].id)} disabled={saving}>
+          <Button onClick={() => go(STEPS[idx - 1].id)} disabled={saving}>
             <ChevronLeft aria-hidden="true" /> Назад
-          </button>
+          </Button>
         )}
         <span className="wm-top-gap" />
         {step === 'places' ? (
-          <button type="button" className="cs-btn" onClick={onFinish} disabled={saving}>
+          <Button variant="primary" onClick={onFinish} disabled={saving}>
             {saving ? <Loader2 className="spin" aria-hidden="true" /> : null} Готово — сохранить карту
-          </button>
+          </Button>
         ) : (
           step !== 'way' && (
-            <button
-              type="button"
-              className="cs-btn"
-              onClick={() => go(STEPS[idx + 1].id)}
-              disabled={!canNext}
-              title={canNext ? undefined : 'Сначала выберите форму'}
-            >
+            <Button variant="primary" onClick={() => go(STEPS[idx + 1].id)} disabled={!canNext} title={canNext ? undefined : 'Сначала выберите форму'}>
               Далее <ChevronRight aria-hidden="true" />
-            </button>
+            </Button>
           )
         )}
       </footer>
@@ -258,12 +251,12 @@ function WayStep({
       <h2>Как сделаем карту?</h2>
       {hadUpload && <p className="wm-intro-note">У мира сейчас загруженная карта-картинка. Нарисованная заменит её, когда вы сохраните.</p>}
       <div className="wm-wiz-ways">
-        <button type="button" onClick={onGenerate}>
+        <button type="button" className="wm-way-card" onClick={onGenerate}>
           <Dices aria-hidden="true" />
           <b>Сгенерировать</b>
           <small>Выберите форму из готовых вариантов — потом всё можно перерисовать кистями</small>
         </button>
-        <button type="button" onClick={onDraw}>
+        <button type="button" className="wm-way-card" onClick={onDraw}>
           <Paintbrush aria-hidden="true" />
           <b>Нарисовать с нуля</b>
           <small>Кистью суши — берега станут неровными сами, у побережья появятся волны</small>
@@ -297,16 +290,14 @@ export function RollParts({ roll, locks, onLocks }: { roll: WorldRoll | null; lo
         const on = locks.includes(p)
         return (
           <li key={p}>
-            <button
-              type="button"
-              className="wm-roll-lock"
-              aria-pressed={on}
+            <IconButton
+              label={`${on ? 'Отпереть' : 'Запереть'}: ${ROLL_PART_LABEL[p]}`}
+              on={on}
               onClick={() => toggle(p)}
               title={on ? 'Заперто: не меняется при новом мире' : 'Запереть: оставить при новом мире'}
-              aria-label={`${on ? 'Отпереть' : 'Запереть'}: ${ROLL_PART_LABEL[p]}`}
             >
               {on ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
-            </button>
+            </IconButton>
             <b>{ROLL_PART_LABEL[p]}</b>
             <small>{text ? text[p] : '—'}</small>
           </li>
@@ -355,22 +346,15 @@ function ShapeStep({
       </p>
       <section className="wm-roll" aria-label="Бросок мира">
         <div className="wm-roll-nav">
-          <button type="button" className="wm-icon" onClick={() => onPos(pos - 1)} disabled={pos <= 0} aria-label="Предыдущий мир" title="Предыдущий мир">
+          <IconButton label="Предыдущий мир" onClick={() => onPos(pos - 1)} disabled={pos <= 0}>
             <ChevronLeft aria-hidden="true" />
-          </button>
-          <button type="button" className="cs-btn" onClick={onDice}>
+          </IconButton>
+          <Button variant="primary" onClick={onDice}>
             <Dices aria-hidden="true" /> {roll ? 'Другой мир' : 'Бросить мир'}
-          </button>
-          <button
-            type="button"
-            className="wm-icon"
-            onClick={() => onPos(pos + 1)}
-            disabled={pos >= hist.length - 1}
-            aria-label="Следующий мир"
-            title="Следующий мир"
-          >
+          </Button>
+          <IconButton label="Следующий мир" onClick={() => onPos(pos + 1)} disabled={pos >= hist.length - 1}>
             <ChevronRight aria-hidden="true" />
-          </button>
+          </IconButton>
         </div>
         {hist.length > 1 && (
           <div className="wm-roll-strip">
@@ -413,9 +397,9 @@ function ShapeStep({
             </div>
           </section>
         ))}
-        <button type="button" className="wm-btn wm-wiz-more" onClick={() => setThumbRoll((r) => r + 1)}>
+        <Button variant="quiet" className="wm-wiz-more" onClick={() => setThumbRoll((r) => r + 1)}>
           <Dices aria-hidden="true" /> Ещё варианты
-        </button>
+        </Button>
       </details>
     </>
   )
@@ -494,7 +478,7 @@ function LookStep({
             ['parchment', 'Пергамент', 'Чернила на старой бумаге'],
           ] as const
         ).map(([v, l, hint]) => (
-          <button key={v} type="button" className={style === v ? 'is-on' : undefined} aria-pressed={style === v} onClick={() => onStyle(v)}>
+          <button key={v} type="button" className={`wm-style-card${style === v ? ' is-on' : ''}`} aria-pressed={style === v} onClick={() => onStyle(v)}>
             <b>
               {l} {v === fit && genre && <em>к жанру</em>}
             </b>
@@ -502,10 +486,17 @@ function LookStep({
           </button>
         ))}
       </div>
-      <label className="wm-wiz-range">
-        <span>Берега: {roughness < 0.34 ? 'плавные' : roughness < 0.67 ? 'неровные' : 'изрезанные'}</span>
-        <input type="range" min={0} max={1} step={0.05} value={roughness} onChange={(e) => onRoughness(Number(e.target.value))} />
-      </label>
+      <Slider
+        className="wm-wiz-range"
+        label="Берега"
+        showLabel
+        min={0}
+        max={1}
+        step={0.05}
+        value={roughness}
+        onChange={onRoughness}
+        format={(r) => (r < 0.34 ? 'плавные' : r < 0.67 ? 'неровные' : 'изрезанные')}
+      />
     </>
   )
 }
@@ -535,13 +526,13 @@ function PlacesStep({
       <ul className="wm-wiz-places">
         {pins.map((pin) => (
           <li key={pin.id}>
-            <select value={pin.icon} onChange={(e) => onPatch(pin.id, { icon: e.target.value as MapPinIcon })} aria-label="Тип места">
-              {PIN_ICONS.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.label}
-                </option>
-              ))}
-            </select>
+            <Select
+              size="sm"
+              label="Тип места"
+              value={pin.icon}
+              onChange={(icon: MapPinIcon) => onPatch(pin.id, { icon })}
+              options={PIN_ICONS.map((i) => ({ value: i.id, label: i.label }))}
+            />
             <GenInput
               gen={PIN_NAMEGEN[pin.icon]}
               sample={slotOf(pin.id)}
@@ -551,9 +542,9 @@ function PlacesStep({
               aria-label="Название места"
               onValue={(label) => onPatch(pin.id, { label }, `wiz-label-${pin.id}`)}
             />
-            <button type="button" className="wm-icon" onClick={() => onRemove(pin.id)} title="Убрать место" aria-label="Убрать место">
+            <IconButton label="Убрать место" onClick={() => onRemove(pin.id)}>
               <Trash2 aria-hidden="true" />
-            </button>
+            </IconButton>
           </li>
         ))}
       </ul>

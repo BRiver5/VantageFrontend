@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { MessageSquare, Star, X } from 'lucide-react'
+import { MessageSquare, Star } from 'lucide-react'
 import { ApiError } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { getReviews, postComment, rate, unrate, type RatingSummary, type ReviewComment, type ReviewEntity, type Reviews } from './api'
@@ -15,6 +15,7 @@ import { PAGE, errText } from './reviewText'
 import { Stars } from './Stars'
 import { Avatar, Composer } from './CommentParts'
 import { CommentItem } from './CommentItem'
+import { Button, CloseButton, Segmented } from '../ui/kit'
 
 export { RatingMark, Stars } from './Stars'
 
@@ -115,9 +116,9 @@ export function ReviewsPanel({ entity, id, title, ratings = true }: { entity: Re
                 <span className="rv-mine-label">{s?.mine ? 'Ваша оценка' : 'Оцените'}</span>
                 <Stars value={s?.mine ?? null} size="lg" label="Ваша оценка" onPick={(v) => void run(() => rate(entity, id, v)).then((r) => r && setSummary(r))} />
                 {s?.mine != null && (
-                  <button type="button" className="rv-link" disabled={busy} onClick={() => void run(() => unrate(entity, id)).then((r) => r && setSummary(r))}>
+                  <Button variant="link" disabled={busy} onClick={() => void run(() => unrate(entity, id)).then((r) => r && setSummary(r))}>
                     убрать оценку
-                  </button>
+                  </Button>
                 )}
               </>
             ) : (
@@ -142,9 +143,7 @@ export function ReviewsPanel({ entity, id, title, ratings = true }: { entity: Re
       {error && (
         <p className="rv-error" role="alert">
           {error}
-          <button type="button" onClick={() => setError(null)} aria-label="Скрыть">
-            <X aria-hidden="true" />
-          </button>
+          <CloseButton size="sm" label="Скрыть" title={undefined} onClick={() => setError(null)} />
         </p>
       )}
 
@@ -153,14 +152,15 @@ export function ReviewsPanel({ entity, id, title, ratings = true }: { entity: Re
           <span>
             {countLabel(data.total, ['обсуждение', 'обсуждения', 'обсуждений'])}
           </span>
-          <span className="rv-sort" role="radiogroup" aria-label="Порядок">
-            <button type="button" role="radio" aria-checked={sort === 'new'} className={sort === 'new' ? 'is-on' : ''} onClick={() => setSort('new')}>
-              Новые
-            </button>
-            <button type="button" role="radio" aria-checked={sort === 'top'} className={sort === 'top' ? 'is-on' : ''} onClick={() => setSort('top')}>
-              Лучшие
-            </button>
-          </span>
+          <Segmented
+            label="Порядок"
+            value={sort}
+            onChange={setSort}
+            options={[
+              { value: 'new', label: 'Новые' },
+              { value: 'top', label: 'Лучшие' },
+            ]}
+          />
         </div>
       )}
 
@@ -185,8 +185,7 @@ export function ReviewsPanel({ entity, id, title, ratings = true }: { entity: Re
         ))}
       </ul>
       {data && data.items.length < data.total && (
-        <button
-          type="button"
+        <Button
           className="rv-more"
           onClick={() => {
             const next = shown + PAGE
@@ -195,7 +194,7 @@ export function ReviewsPanel({ entity, id, title, ratings = true }: { entity: Re
           }}
         >
           Ещё комментарии ({data.total - data.items.length})
-        </button>
+        </Button>
       )}
       {data && data.total === 0 && <p className="rv-empty">Обсуждения пока нет — будьте первым.</p>}
     </section>

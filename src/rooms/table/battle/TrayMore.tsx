@@ -9,6 +9,23 @@ import type { EffectExpiry, StatKey } from '../../../types/rooms'
 import type { Preset } from '../actionPresets'
 import { Img } from '../../../media'
 import { ABILITIES, type SlotPick } from './heroKit'
+import { Checkbox, Select, TextField } from '../../../ui/kit'
+
+const SLOT_LEVELS = [{ value: '', label: 'не тратить' }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ value: String(n), label: `${n} круг` }))]
+const POOLS = [
+  { value: 'spell', label: 'обычная' },
+  { value: 'pact', label: 'договор' },
+] as const
+const ABILITY_OPTIONS = ABILITIES.map((a) => ({ value: a.key, label: a.label }))
+const EXPIRY: { value: EffectExpiry; label: string }[] = [
+  { value: 'rounds', label: 'раундов' },
+  { value: 'save_ends', label: 'до успешного спасброска' },
+  { value: 'turn_end', label: 'до конца хода' },
+  { value: 'turn_start', label: 'до начала хода' },
+  { value: 'never', label: 'пока не снимут' },
+  { value: 'short_rest', label: 'до короткого отдыха' },
+  { value: 'long_rest', label: 'до долгого отдыха' },
+]
 
 export function PresetArt({ p }: { p: Preset }) {
   const [broken, setBroken] = useState(false)
@@ -90,71 +107,63 @@ export function MoreForm({
 }) {
   return (
     <div className="bt-moreform">
-      <label>
-        <span>Лечение</span>
-        <input className="bt-in" value={heal} placeholder="2d4+2" onChange={(e) => setHeal(e.target.value)} />
-      </label>
+      <TextField look="plain" size="sm" label="Лечение" value={heal} placeholder="2d4+2" onChange={(e) => setHeal(e.target.value)} />
       {!hasSky && (
         <div className="bt-pair">
-          <label>
+          <span className="bt-labeled">
             <span>Ячейка</span>
-            <select
-              className="bt-in"
-              value={slot?.level ?? ''}
-              onChange={(e) => onSlot(e.target.value ? { level: Number(e.target.value), pool: slot?.pool ?? 'spell' } : null)}
-            >
-              <option value="">не тратить</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-                <option key={n} value={n}>
-                  {n} круг
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
+            <Select
+              size="sm"
+              label="Ячейка"
+              value={slot ? String(slot.level) : ''}
+              placeholder="не тратить"
+              options={SLOT_LEVELS}
+              onChange={(v) => onSlot(v ? { level: Number(v), pool: slot?.pool ?? 'spell' } : null)}
+            />
+          </span>
+          <span className="bt-labeled">
             <span>Откуда</span>
-            <select
-              className="bt-in"
+            <Select
+              size="sm"
+              label="Откуда"
               value={slot?.pool ?? 'spell'}
               disabled={!slot}
-              onChange={(e) => slot && onSlot({ ...slot, pool: e.target.value as 'spell' | 'pact' })}
-            >
-              <option value="spell">обычная</option>
-              <option value="pact">договор</option>
-            </select>
-          </label>
+              options={POOLS}
+              onChange={(v) => slot && onSlot({ ...slot, pool: v })}
+            />
+          </span>
         </div>
       )}
-      <label className="bt-check">
-        <input type="checkbox" checked={saveOn} onChange={(e) => setSaveOn(e.target.checked)} />
-        <span>Цели делают спасбросок{dc != null ? ` (Сл ${dc})` : ''}</span>
-      </label>
+      <Checkbox checked={saveOn} onChange={setSaveOn}>
+        Цели делают спасбросок{dc != null ? ` (Сл ${dc})` : ''}
+      </Checkbox>
       {saveOn && (
         <>
           <div className="bt-pair">
-            <select className="bt-in" value={saveAbility} aria-label="Характеристика" onChange={(e) => setSaveAbility(e.target.value as StatKey)}>
-              {ABILITIES.map((a) => (
-                <option key={a.key} value={a.key}>
-                  {a.label}
-                </option>
-              ))}
-            </select>
-            <input className="bt-in" type="number" inputMode="numeric" aria-label="Сложность" value={saveDc} onChange={(e) => setSaveDc(e.target.value)} />
+            <Select size="sm" label="Характеристика" value={saveAbility} options={ABILITY_OPTIONS} onChange={setSaveAbility} />
+            <TextField
+              look="plain"
+              size="sm"
+              type="number"
+              inputMode="numeric"
+              aria-label="Сложность"
+              value={saveDc}
+              onChange={(e) => setSaveDc(e.target.value)}
+            />
           </div>
-          <label className="bt-check">
-            <input type="checkbox" checked={half} onChange={(e) => setHalf(e.target.checked)} />
-            <span>половина урона при успехе</span>
-          </label>
+          <Checkbox checked={half} onChange={setHalf}>
+            половина урона при успехе
+          </Checkbox>
         </>
       )}
-      <label className="bt-check">
-        <input type="checkbox" checked={effOn} onChange={(e) => (setEffOn(e.target.checked), !effLabel && setEffLabel(label))} />
-        <span>Наложить эффект на цели</span>
-      </label>
+      <Checkbox checked={effOn} onChange={(on) => (setEffOn(on), !effLabel && setEffLabel(label))}>
+        Наложить эффект на цели
+      </Checkbox>
       {effOn && (
         <div className="bt-effect">
-          <input
-            className="bt-in"
+          <TextField
+            look="plain"
+            size="sm"
             value={effLabel}
             maxLength={120}
             placeholder="Отравлен, Опутан, Благословение…"
@@ -162,18 +171,11 @@ export function MoreForm({
             onChange={(e) => setEffLabel(e.target.value)}
           />
           <div className="bt-pair">
-            <select className="bt-in" value={effExpiry} aria-label="Сколько длится" onChange={(e) => setEffExpiry(e.target.value as EffectExpiry)}>
-              <option value="rounds">раундов</option>
-              <option value="save_ends">до успешного спасброска</option>
-              <option value="turn_end">до конца хода</option>
-              <option value="turn_start">до начала хода</option>
-              <option value="never">пока не снимут</option>
-              <option value="short_rest">до короткого отдыха</option>
-              <option value="long_rest">до долгого отдыха</option>
-            </select>
+            <Select size="sm" label="Сколько длится" value={effExpiry} options={EXPIRY} onChange={setEffExpiry} />
             {effExpiry === 'rounds' && (
-              <input
-                className="bt-in"
+              <TextField
+                look="plain"
+                size="sm"
                 type="number"
                 min={1}
                 max={1000}
@@ -185,15 +187,10 @@ export function MoreForm({
             )}
             {effExpiry === 'save_ends' && (
               <span className="bt-pair is-tight">
-                <select className="bt-in" value={effAbility} aria-label="Спасбросок" onChange={(e) => setEffAbility(e.target.value as StatKey)}>
-                  {ABILITIES.map((a) => (
-                    <option key={a.key} value={a.key}>
-                      {a.label}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  className="bt-in"
+                <Select size="sm" label="Спасбросок" value={effAbility} options={ABILITY_OPTIONS} onChange={setEffAbility} />
+                <TextField
+                  look="plain"
+                  size="sm"
                   type="number"
                   inputMode="numeric"
                   aria-label="Сложность"
@@ -204,17 +201,15 @@ export function MoreForm({
               </span>
             )}
           </div>
-          <label className="bt-check">
-            <input type="checkbox" checked={effConc} onChange={(e) => setEffConc(e.target.checked)} />
-            <span>Требует концентрации</span>
-          </label>
+          <Checkbox checked={effConc} onChange={setEffConc}>
+            Требует концентрации
+          </Checkbox>
         </div>
       )}
       {isDm && (
-        <label className="bt-check">
-          <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} />
-          <span>Скрытое действие</span>
-        </label>
+        <Checkbox checked={secret} onChange={setSecret}>
+          Скрытое действие
+        </Checkbox>
       )}
     </div>
   )

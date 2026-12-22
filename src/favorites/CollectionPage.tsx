@@ -9,6 +9,7 @@ import { FavoriteGroups } from './FavoriteGroups'
 import { FavoriteStar } from './FavoriteStar'
 import { saveCollectionCopy } from './store'
 import { useAsync } from '../hooks/useAsync'
+import { Button, TextField } from '../ui/kit'
 
 export default function CollectionPage() {
   const { id = '' } = useParams<{ id: string }>()
@@ -64,10 +65,15 @@ export default function CollectionPage() {
           подборка{col.owner_name ? ` · ${col.owner_name}` : ''} · {n} {plural(n, ['запись', 'записи', 'записей'])}
         </span>
         {n > 6 && (
-          <label className="fav-find">
-            <Search aria-hidden="true" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Найти в подборке" aria-label="Поиск в подборке" />
-          </label>
+          <TextField
+            className="fav-find"
+            size="sm"
+            icon={<Search aria-hidden="true" />}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Найти в подборке"
+            aria-label="Поиск в подборке"
+          />
         )}
       </header>
       {col.description && <p className="fav-desc">{col.description}</p>}
@@ -77,9 +83,9 @@ export default function CollectionPage() {
         {col.is_mine ? (
           <Link to={`/favorites?c=${col.id}`}>Это ваша подборка: открыть в избранном</Link>
         ) : user ? (
-          <button type="button" className="fav-text-btn" disabled={saving} onClick={() => void save()}>
+          <Button variant="link" disabled={saving} onClick={() => void save()}>
             {saving ? 'Сохраняем…' : 'Сохранить к себе'}
-          </button>
+          </Button>
         ) : (
           <>
             <Link to="/login">Войдите</Link>, чтобы сохранить подборку к себе.

@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 import { formatCR, sizeRu } from '../../api'
 import type { BookMap, Creature, Spell } from '../../api'
 import { creatureBaseType, dangerTier } from './creatures'
+import { Segmented } from '../../ui/kit'
 
 export interface TableColumn<T> {
   head: string
@@ -60,14 +61,15 @@ export function CatalogTable<T extends { id: string }>({
 
 export function ViewToggle({ value, onChange }: { value: CatalogView; onChange: (v: CatalogView) => void }) {
   return (
-    <div className="view-toggle" role="group" aria-label="Вид списка">
-      <button type="button" className={value === 'cards' ? 'is-on' : ''} aria-pressed={value === 'cards'} onClick={() => onChange('cards')} title="Карточки">
-        <LayoutGrid aria-hidden="true" />
-      </button>
-      <button type="button" className={value === 'table' ? 'is-on' : ''} aria-pressed={value === 'table'} onClick={() => onChange('table')} title="Таблица">
-        <Rows3 aria-hidden="true" />
-      </button>
-    </div>
+    <Segmented
+      label="Вид списка"
+      value={value}
+      onChange={onChange}
+      options={[
+        { value: 'cards', label: null, icon: <LayoutGrid aria-hidden="true" />, title: 'Карточки' },
+        { value: 'table', label: null, icon: <Rows3 aria-hidden="true" />, title: 'Таблица' },
+      ]}
+    />
   )
 }
 

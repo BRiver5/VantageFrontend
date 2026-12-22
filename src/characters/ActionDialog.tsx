@@ -13,6 +13,7 @@ import { SheetModal } from './SheetModal'
 import type { Flow } from './useCharacterEngine'
 import { evalVisibleIf } from './visibleIf'
 import { CreaturePodium } from './CreaturePodium'
+import { Button, Checkbox, TextArea, TextField } from '../ui/kit'
 
 /** Типы «один из списка»: у всех значение — value выбранного варианта */
 const SINGLE = new Set(['choice', 'slot_level', 'creature', 'spell', 'skill', 'ability_score', 'damage_type', 'ability'])
@@ -75,10 +76,16 @@ function Options({
   return (
     <>
       {searchable && (
-        <label className="act-search">
-          <Search aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск…" aria-label={`Поиск: ${inp.label}`} />
-        </label>
+        <TextField
+          look="plain"
+          size="sm"
+          className="act-search"
+          icon={<Search aria-hidden="true" />}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Поиск…"
+          aria-label={`Поиск: ${inp.label}`}
+        />
       )}
       <div className={`act-options${multi ? ' is-multi' : ''}`} role={multi ? 'group' : 'radiogroup'} aria-label={inp.label}>
         {shown.map((o, i) => (
@@ -114,9 +121,10 @@ export function Field({
   let control
   if (inp.type === 'number') {
     control = (
-      <input
+      <TextField
+        look="plain"
+        size="sm"
         type="number"
-        className="ed-input"
         value={typeof value === 'number' ? value : ''}
         min={inp.min ?? undefined}
         max={inp.max ?? undefined}
@@ -126,14 +134,13 @@ export function Field({
     )
   } else if (inp.type === 'bool') {
     control = (
-      <label className="act-bool">
-        <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
-        <span>{value === true ? 'да' : 'нет'}</span>
-      </label>
+      <Checkbox className="act-bool" checked={value === true} onChange={onChange}>
+        {value === true ? 'да' : 'нет'}
+      </Checkbox>
     )
   } else if (inp.type === 'text') {
     control = (
-      <textarea className="ed-input ed-area" rows={3} maxLength={2000} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />
+      <TextArea rows={3} maxLength={2000} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />
     )
   } else if (inp.type === 'creature' && !isMulti(inp)) {
     // дикий облик: звери каруселью на подиуме
@@ -229,14 +236,14 @@ export function ActionDialog({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="cs-btn cs-btn--ghost" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             {failed && !prompt ? 'Закрыть' : 'Отмена'}
-          </button>
+          </Button>
           {prompt && (
-            <button type="button" className="cs-btn cw-next" disabled={!canSend} onClick={send}>
+            <Button variant="primary" className="cw-next" disabled={!canSend} onClick={send}>
               {flow.busy ? <Loader2 className="cw-spin" aria-hidden="true" /> : null}
               {prompt.confirm_label || 'OK'}
-            </button>
+            </Button>
           )}
         </>
       }

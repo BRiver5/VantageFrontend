@@ -23,19 +23,20 @@ import {
   type RowLevel,
 } from './permissions'
 import { useAsync } from '../../hooks/useAsync'
+import { Button, Select } from '../../ui/kit'
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : 'Ошибка сервера')
 
 function LevelSelect({ value, onChange, inheritLabel, label }: { value: RowLevel; onChange: (v: RowLevel) => void; inheritLabel: string; label: string }) {
   return (
-    <select className="pm-select" value={value} aria-label={label} onChange={(e) => onChange(e.target.value as RowLevel)}>
-      <option value="inherit">{inheritLabel}</option>
-      {LEVELS.map((l) => (
-        <option key={l} value={l}>
-          {LEVEL_LABEL[l]}
-        </option>
-      ))}
-    </select>
+    <Select
+      size="sm"
+      className="pm-level"
+      value={value}
+      label={label}
+      options={[{ value: 'inherit' as RowLevel, label: inheritLabel }, ...LEVELS.map((l) => ({ value: l as RowLevel, label: LEVEL_LABEL[l] }))]}
+      onChange={onChange}
+    />
   )
 }
 
@@ -83,18 +84,18 @@ export function PermissionsDialog({ kind, docId, title, onClose }: { kind: Permi
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="cs-btn cs-btn--ghost" onClick={onClose}>
-            Отмена
-          </button>
-          <button type="button" className="cs-btn cw-next" disabled={!draft || busy} onClick={() => void save()}>
+          <Button onClick={onClose}>Отмена</Button>
+          <Button variant="primary" className="cw-next" disabled={!draft || busy} onClick={() => void save()}>
             Сохранить
-          </button>
+          </Button>
         </>
       }
     >
       <div className="pm-dialog">
         {!draft || !view || !preview ? (
-          error ? null : <p className="rm-hint">Загружаем права…</p>
+          error ? null : (
+            <p className="rm-hint">Загружаем права…</p>
+          )
         ) : (
           <>
             <p className="rm-hint">Мастер и помощник мастера видят всё. Личный уровень игрока важнее общего.</p>
@@ -146,15 +147,22 @@ export function PermissionsDialog({ kind, docId, title, onClose }: { kind: Permi
 }
 
 /** Кнопка «Права доступа» для мастера и помощника; игроку не показывается */
-export function PermissionsButton({ kind, docId, title, className = 'tb-linkbtn' }: { kind: PermissionKind; docId: string; title: string; className?: string }) {
+export function PermissionsButton({ kind, docId, title, className }: { kind: PermissionKind; docId: string; title: string; className?: string }) {
   const { isDm } = useRoom()
   const [open, setOpen] = useState(false)
   if (!isDm) return null
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} title="Кто из игроков что видит и может">
-        <KeyRound aria-hidden="true" /> права доступа
-      </button>
+      <Button
+        variant="quiet"
+        size="sm"
+        className={className}
+        icon={<KeyRound aria-hidden="true" />}
+        onClick={() => setOpen(true)}
+        title="Кто из игроков что видит и может"
+      >
+        права доступа
+      </Button>
       {open && <PermissionsDialog kind={kind} docId={docId} title={title} onClose={() => setOpen(false)} />}
     </>
   )

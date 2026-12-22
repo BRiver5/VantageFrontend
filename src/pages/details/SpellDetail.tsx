@@ -3,20 +3,8 @@
  * сервера), область в клетках и 3D-сцена области (SpellArea).
  */
 import { useParams } from 'react-router-dom'
-import {
-  Expand,
-  Eye,
-  Hourglass,
-  Shield,
-  Sparkles,
-  Star,
-  Swords,
-  Target,
-  VenetianMask,
-  X,
-} from 'lucide-react'
+import { Expand, Eye, Hourglass, Shield, Sparkles, Star, Swords, Target, VenetianMask } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import type { Spell, SpellMechanics } from '../../api'
 import { SourceBadge } from '../catalog/shared'
 import { SpellSchoolMark, spellSchoolIcon } from '../../spellSchools'
@@ -28,7 +16,7 @@ import { SpellArea } from './SpellArea'
 import { showSpellArea } from './spellAreaGeometry'
 import { DAMAGE_TYPES } from '../../rules/codes'
 import { PriceMark } from '../../coins'
-import { useKeybinding } from '../../input/useKeybinding'
+import { IconButton, Modal } from '../../ui/kit'
 
 const CONCENTRATION_HINT =
   'Концентрация: одновременно можно поддерживать только одно такое заклинание. ' +
@@ -198,22 +186,11 @@ function SideBlock({ title, action, children }: { title: string; action?: ReactN
 
 /** Крупный просмотр области: та же сцена, большая, её удобно крутить */
 function AreaViewer({ spell, cells, onClose }: { spell: Spell; cells: string | null; onClose: () => void }) {
-  useKeybinding('dialog.close', onClose)
-  return createPortal(
-    <div className="area-viewer" role="dialog" aria-label={`Область: ${spell.spell_name}`}>
-      <button type="button" className="area-viewer-scrim" aria-label="Закрыть" onClick={onClose} />
-      <div className="area-viewer-box">
-        <header>
-          <b>{spell.spell_name}</b>
-          {cells && <span>{cells}</span>}
-          <button type="button" className="area-viewer-x" onClick={onClose} aria-label="Закрыть" autoFocus>
-            <X aria-hidden="true" />
-          </button>
-        </header>
-        <SpellArea spell={spell} size={[Math.min(760, window.innerWidth - 80), Math.min(500, window.innerHeight - 200)]} />
-      </div>
-    </div>,
-    document.body,
+  return (
+    <Modal open onClose={onClose} title={spell.spell_name} sub={cells} bodyClassName="area-viewer">
+      {/* сцена по ширине тела окна md (620 − поля) */}
+      <SpellArea spell={spell} size={[Math.min(570, window.innerWidth - 80), Math.min(500, window.innerHeight - 200)]} />
+    </Modal>
   )
 }
 
@@ -300,9 +277,9 @@ export function SpellDetailPage({ record, frame }: { record?: Spell; frame?: Det
             <SideBlock
               title="Область"
               action={
-                <button type="button" className="spell-side-act" onClick={() => setAreaOpen(true)} title="Открыть крупно">
+                <IconButton className="spell-side-act" onClick={() => setAreaOpen(true)} label="Открыть крупно">
                   <Expand aria-hidden="true" />
-                </button>
+                </IconButton>
               }
             >
               <SpellArea spell={s} compact />

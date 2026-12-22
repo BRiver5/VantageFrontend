@@ -24,6 +24,7 @@ const SpellCardsPage = lazy(() => import('./print/SpellCardsPage'))
 // демо сцены — только в разработке: в сборку для сайта не попадает
 const DemoScenePage = import.meta.env.DEV ? lazy(() => import('./scene/DemoScenePage')) : null
 const DemoSoundPage = import.meta.env.DEV ? lazy(() => import('./rooms/audio/DemoSoundPage')) : null
+const UiLab = import.meta.env.DEV ? lazy(() => import('./dev/UiLab')) : null
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import { MeRedirect } from './users/OwnProfile'
@@ -109,6 +110,16 @@ export default function App() {
                     element={
                       <Suspense fallback={<p className="status-line">Готовим звук…</p>}>
                         <DemoSoundPage />
+                      </Suspense>
+                    }
+                  />
+                )}
+                {UiLab && (
+                  <Route
+                    path="/dev/ui"
+                    element={
+                      <Suspense fallback={null}>
+                        <UiLab />
                       </Suspense>
                     }
                   />

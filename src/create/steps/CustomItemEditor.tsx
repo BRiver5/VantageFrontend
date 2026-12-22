@@ -10,6 +10,7 @@ import type { Equipment, Item } from '../../api'
 import { Img } from '../../media'
 import { GenInput } from '../../tools/generators/genField'
 import type { InventoryItemInstance } from '../../types/character'
+import { Button, Select, TextArea, TextField } from '../../ui/kit'
 
 export const CUSTOM_CATEGORIES = [
   'Прочее',
@@ -180,17 +181,18 @@ export function CustomItemEditor({
           />
           <div className="cw-custom-pair">
             {showCategory && (
-              <select className="ed-input" value={v.category} onChange={(e) => set({ category: e.target.value })} aria-label="Категория">
-                {CUSTOM_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <Select
+                size="sm"
+                label="Категория"
+                value={v.category}
+                options={CUSTOM_CATEGORIES.map((c) => ({ value: c, label: c }))}
+                onChange={(category) => set({ category })}
+              />
             )}
             {showCategory && (
-              <input
-                className="ed-input"
+              <TextField
+                look="plain"
+                size="sm"
                 type="number"
                 min={0}
                 step={0.1}
@@ -204,12 +206,11 @@ export function CustomItemEditor({
         </div>
       </div>
       {v.image && (
-        <button type="button" className="cw-mini-btn" onClick={() => set({ image: null })}>
+        <Button variant="quiet" onClick={() => set({ image: null })}>
           <Trash2 aria-hidden="true" /> убрать картинку
-        </button>
+        </Button>
       )}
-      <textarea
-        className="ed-input ed-area"
+      <TextArea
         rows={3}
         maxLength={2000}
         value={v.description}
@@ -220,13 +221,13 @@ export function CustomItemEditor({
       {error && <p className="ed-error">{error}</p>}
       <div className="cw-custom-actions">
         {onCancel && (
-          <button type="button" className="cs-btn cs-btn--ghost" onClick={onCancel}>
+          <Button variant="secondary" onClick={onCancel}>
             Отмена
-          </button>
+          </Button>
         )}
-        <button type="submit" className="cs-btn cw-next" disabled={!v.name.trim() || busy}>
+        <Button variant="primary" className="cw-next" type="submit" disabled={!v.name.trim() || busy}>
           {submitLabel}
-        </button>
+        </Button>
       </div>
     </form>
   )

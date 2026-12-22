@@ -10,6 +10,7 @@ import { saveGeneratedItem } from '../../api/userContent'
 import { Img } from '../../media'
 import { useAuth } from '../../auth/AuthContext'
 import { formatWeight } from '../../equipment'
+import { IconButton } from '../../ui/kit'
 
 /* сохранённые в этой вкладке: имя товара → id в «Своём» (кнопка помнит сохранение после переброса) */
 const saved = new Map<string, string>()
@@ -147,25 +148,23 @@ export function GoodsList({ values, items, source }: { values: string[]; items: 
               </span>
               <span className="gen-good-acts">
                 {real && (
-                  <Link className="gen-act" to={catalogPath(real)} title={`Открыть в справочнике: ${real.name}`} aria-label={`Открыть в справочнике: ${real.name}`}>
+                  <Link className="ui-icon-btn" to={catalogPath(real)} title={`Открыть в справочнике: ${real.name}`} aria-label={`Открыть в справочнике: ${real.name}`}>
                     <BookOpen aria-hidden="true" />
                   </Link>
                 )}
                 {savedId ? (
-                  <Link className="gen-act is-on" to={`/homebrew/${savedId}`} title="Сохранено в «Своё» — открыть" aria-label={`${item.name}: открыть в «Своём»`}>
+                  <Link className="ui-icon-btn is-on" to={`/homebrew/${savedId}`} title="Сохранено в «Своё» — открыть" aria-label={`${item.name}: открыть в «Своём»`}>
                     <BookmarkCheck aria-hidden="true" />
                   </Link>
                 ) : (
-                  <button
-                    type="button"
-                    className="gen-act"
+                  <IconButton
                     disabled={!user || busy === item.name}
                     onClick={() => void save(item)}
                     title={user ? 'Сохранить в «Своё»: оттуда предмет можно выдать игроку в комнате' : 'Войдите, чтобы сохранять предметы'}
-                    aria-label={`Сохранить в «Своё»: ${item.name}`}
+                    label={`Сохранить в «Своё»: ${item.name}`}
                   >
                     {busy === item.name ? <Loader2 className="gen-spin" aria-hidden="true" /> : <BookmarkPlus aria-hidden="true" />}
-                  </button>
+                  </IconButton>
                 )}
               </span>
               {hover?.i === i && <GoodCard item={item} real={real} look={look} anchor={hover.rect} />}

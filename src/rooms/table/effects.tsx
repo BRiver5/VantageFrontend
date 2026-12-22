@@ -8,10 +8,10 @@
  * таблица печатей и разбор — в effectDefs.ts.
  */
 import { useState, type CSSProperties } from 'react'
-import { createPortal } from 'react-dom'
 import { Sparkle, X } from 'lucide-react'
 import type { StatKey } from '../../types/rooms'
 import { CONDITIONS, type EffectDraft, type ShownEffect } from './effectDefs'
+import { Button, IconButton, Modal, Segmented, Select, TextField } from '../../ui/kit'
 
 /**
  * Печати по ободу: стоят дугой над жетоном или фигурой и чуть покачиваются.
@@ -90,30 +90,35 @@ export function EffectList({ effects, onRemove, onAdd }: { effects: ShownEffect[
               )}
             </span>
             {onRemove && (
-              <button type="button" className="fx-off" disabled={removing === key} onClick={() => remove(e, key)} aria-label={`Снять: ${e.title}`} title="Снять">
+              <IconButton danger className="fx-off" disabled={removing === key} onClick={() => remove(e, key)} label={`Снять: ${e.title}`} title="Снять">
                 <X aria-hidden="true" />
-              </button>
+              </IconButton>
             )}
           </div>
         )
       })}
       {onAdd && (
-        <button type="button" className="fx-add" onClick={onAdd}>
+        <Button variant="quiet" className="fx-add" onClick={onAdd}>
           <Sparkle aria-hidden="true" /> наложить состояние
-        </button>
+        </Button>
       )}
     </div>
   )
 }
 
-const SAVE_RU: { key: StatKey; label: string }[] = [
-  { key: 'str', label: 'Сил' },
-  { key: 'dex', label: 'Лов' },
-  { key: 'con', label: 'Тел' },
-  { key: 'int', label: 'Инт' },
-  { key: 'wis', label: 'Мдр' },
-  { key: 'cha', label: 'Хар' },
+const SAVE_RU: { value: StatKey; label: string }[] = [
+  { value: 'str', label: 'Сил' },
+  { value: 'dex', label: 'Лов' },
+  { value: 'con', label: 'Тел' },
+  { value: 'int', label: 'Инт' },
+  { value: 'wis', label: 'Мдр' },
+  { value: 'cha', label: 'Хар' },
 ]
+const HOW = [
+  { value: 'never', label: 'пока не снимут' },
+  { value: 'rounds', label: 'раунды' },
+  { value: 'save_ends', label: 'до спасброска' },
+] as const
 
 /** Выбор состояния: сетка печатей, своя подпись, длительность */
 export function ConditionPicker({ title, inCombat, onApply, onClose }: { title: string; inCombat: boolean; onApply: (d: EffectDraft) => Promise<void>; onClose: () => void }) {
@@ -149,72 +154,79 @@ export function ConditionPicker({ title, inCombat, onApply, onClose }: { title: 
     }
   }
 
-  return createPortal(
-    <div className="tb-drawer-layer fx-layer" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="fx-picker" role="dialog" aria-label={`Состояние: ${title}`}>
-        <header>
-          <b>Состояние</b>
-          <i>{title}</i>
-          <button type="button" className="tb-card-x" onClick={onClose} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
-        </header>
-        <div className="fx-grid" role="radiogroup" aria-label="Состояния">
-          {CONDITIONS.filter((c) => c.key !== 'concentration').map((c) => {
-            const Icon = c.icon
-            return (
-              <button key={c.key} type="button" role="radio" aria-checked={pick === c.key} className={`fx-cell is-${c.key}${pick === c.key ? ' is-on' : ''}`} onClick={() => (setPick(c.key), setLabel(''))} title={c.hint}>
-                <span className="fx-seal">
-                  <Icon aria-hidden="true" />
-                </span>
-                <i>{c.label}</i>
-              </button>
-            )
-          })}
-        </div>
-        <input className="bt-in" value={label} maxLength={120} placeholder="или своё: «Метка охотника», «Проклят»…" onChange={(e) => (setLabel(e.target.value), setPick(null))} />
-        <div className="fx-how" role="radiogroup" aria-label="Сколько длится">
-          <button type="button" role="radio" aria-checked={how === 'never'} className={how === 'never' ? 'is-on' : ''} onClick={() => setHow('never')}>
-            пока не снимут
-          </button>
-          {inCombat && (
-            <>
-              <button type="button" role="radio" aria-checked={how === 'rounds'} className={how === 'rounds' ? 'is-on' : ''} onClick={() => setHow('rounds')}>
-                раунды
-              </button>
-              <button type="button" role="radio" aria-checked={how === 'save_ends'} className={how === 'save_ends' ? 'is-on' : ''} onClick={() => setHow('save_ends')}>
-                до спасброска
-              </button>
-            </>
-          )}
-        </div>
-        {how === 'rounds' && (
-          <label className="fx-num">
-            <span>раундов</span>
-            <input className="bt-in" type="number" min={1} max={100} value={rounds} onChange={(e) => setRounds(Math.max(1, Number(e.target.value) || 1))} />
-          </label>
-        )}
-        {how === 'save_ends' && (
-          <div className="fx-save">
-            <select className="bt-in" value={ability} onChange={(e) => setAbility(e.target.value as StatKey)} aria-label="Спасбросок">
-              {SAVE_RU.map((a) => (
-                <option key={a.key} value={a.key}>
-                  {a.label}
-                </option>
-              ))}
-            </select>
-            <label className="fx-num">
-              <span>Сл</span>
-              <input className="bt-in" type="number" min={1} max={40} value={dc} onChange={(e) => setDc(Math.max(1, Number(e.target.value) || 1))} />
-            </label>
-          </div>
-        )}
-        {error && <p className="tb-err">{error}</p>}
-        <button type="button" className="tb-goldbtn" disabled={!name || busy} onClick={() => void apply()}>
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Состояние"
+      sub={title}
+      bodyClassName="fx-picker"
+      footer={
+        <Button variant="primary" disabled={!name || busy} onClick={() => void apply()}>
           {busy ? 'накладываем…' : name ? `Наложить: ${name}` : 'Выберите состояние'}
-        </button>
+        </Button>
+      }
+    >
+      <div className="fx-grid" role="radiogroup" aria-label="Состояния">
+        {CONDITIONS.filter((c) => c.key !== 'concentration').map((c) => {
+          const Icon = c.icon
+          return (
+            <button
+              key={c.key}
+              type="button"
+              role="radio"
+              aria-checked={pick === c.key}
+              className={`fx-cell is-${c.key}${pick === c.key ? ' is-on' : ''}`}
+              onClick={() => (setPick(c.key), setLabel(''))}
+              title={c.hint}
+            >
+              <span className="fx-seal">
+                <Icon aria-hidden="true" />
+              </span>
+              <i>{c.label}</i>
+            </button>
+          )
+        })}
       </div>
-    </div>,
-    document.body,
+      <TextField
+        look="plain"
+        size="sm"
+        value={label}
+        maxLength={120}
+        placeholder="или своё: «Метка охотника», «Проклят»…"
+        onChange={(e) => (setLabel(e.target.value), setPick(null))}
+      />
+      <Segmented label="Сколько длится" className="fx-how" value={how} options={inCombat ? HOW : HOW.slice(0, 1)} onChange={setHow} />
+      {how === 'rounds' && (
+        <TextField
+          look="plain"
+          size="sm"
+          className="fx-num"
+          label="раундов"
+          type="number"
+          min={1}
+          max={100}
+          value={rounds}
+          onChange={(e) => setRounds(Math.max(1, Number(e.target.value) || 1))}
+        />
+      )}
+      {how === 'save_ends' && (
+        <div className="fx-save">
+          <Select size="sm" label="Спасбросок" value={ability} options={SAVE_RU} onChange={setAbility} />
+          <TextField
+            look="plain"
+            size="sm"
+            className="fx-num"
+            label="Сл"
+            type="number"
+            min={1}
+            max={40}
+            value={dc}
+            onChange={(e) => setDc(Math.max(1, Number(e.target.value) || 1))}
+          />
+        </div>
+      )}
+      {error && <p className="tb-err">{error}</p>}
+    </Modal>
   )
 }

@@ -14,6 +14,7 @@ import { PuzzleCard, Handout } from './Puzzle'
 import { ClueList, InvestigationSection } from './Investigation'
 import { useCopy } from '../../hooks/useCopy'
 import { Notice } from './Notice'
+import { Button, buttonClass } from '../../ui/kit'
 
 const THING_LABEL: Record<string, string> = { cargo: 'Груз', relic: 'Вещь' }
 
@@ -69,27 +70,21 @@ export function Dossier({ quest, back, backLabel = 'Доска', saved = false }
   return (
     <div className="qb-dossier">
       <nav className="qb-nav">
-        <Link to={back} viewTransition className="it-btn">
+        <Link to={back} viewTransition className={buttonClass({ variant: 'link' })}>
           <ArrowLeft aria-hidden="true" /> {backLabel}
         </Link>
         <span className="qb-bar-gap" />
         {!saved && (
-          <button
-            type="button"
-            className="it-btn"
-            onClick={() => void save()}
-            disabled={saving}
-            title={user ? 'Сохранить задание в Мастерскую' : 'Войдите, чтобы сохранить'}
-          >
+          <Button variant="flat" onClick={() => void save()} disabled={saving} title={user ? 'Сохранить задание в Мастерскую' : 'Войдите, чтобы сохранить'}>
             {saving ? <Loader2 className="it-spin" aria-hidden="true" /> : <BookmarkPlus aria-hidden="true" />} Сохранить
-          </button>
+          </Button>
         )}
-        <button type="button" className="it-btn" onClick={() => copy(window.location.href, 'Ссылка на задание скопирована')}>
+        <Button variant="flat" onClick={() => copy(window.location.href, 'Ссылка на задание скопирована')}>
           {copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />} Ссылка
-        </button>
-        <button type="button" className="it-btn" onClick={() => window.print()}>
+        </Button>
+        <Button variant="flat" onClick={() => window.print()}>
           <Printer aria-hidden="true" /> Печать
-        </button>
+        </Button>
       </nav>
       {copied && (
         <p className="it-added" role="status">

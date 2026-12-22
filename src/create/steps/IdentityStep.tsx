@@ -21,6 +21,7 @@ import { AppearanceSection } from './AppearanceSection'
 import { ChoicePortrait, StepHeader, StepPanel } from './ui'
 import { Img } from '../../media'
 import { NamePickerButton } from '../../tools/generators/NamePicker'
+import { Button, IconButton, Segmented, TextArea, TextField } from '../../ui/kit'
 
 const VISIBILITY: { id: CharacterVisibility; label: string; hint: string; icon: LucideIcon }[] = [
   { id: 'private', label: 'Только я', hint: 'Лист видите только вы', icon: Lock },
@@ -52,9 +53,8 @@ function PersonalityField({
         <span>{label}</span>
         {options.length > 0 && (
           <span className="cw-pfield-tools">
-            <button
-              type="button"
-              className="cw-mini-btn"
+            <Button
+              variant="quiet"
               onClick={() => {
                 const pick = pickRandom(options)
                 if (pick) add(pick)
@@ -62,24 +62,24 @@ function PersonalityField({
               title="Случайный вариант из предыстории"
             >
               <Dices aria-hidden="true" /> к{options.length}
-            </button>
-            <button
-              type="button"
-              className={`cw-mini-btn${open ? ' is-on' : ''}`}
+            </Button>
+            <Button
+              variant="quiet"
+              className={open ? 'is-on' : undefined}
               onClick={() => setOpen((v) => !v)}
               aria-expanded={open}
             >
               варианты <ChevronDown aria-hidden="true" />
-            </button>
+            </Button>
           </span>
         )}
       </span>
-      <textarea rows={rows} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} />
+      <TextArea rows={rows} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} />
       {open && (
         <ol className="cw-pfield-list">
           {options.map((o, i) => (
             <li key={i}>
-              <button type="button" onClick={() => add(o)} title="Добавить в поле">
+              <button type="button" className="cw-pfield-item" onClick={() => add(o)} title="Добавить в поле">
                 <b>{i + 1}</b>
                 <span>{o}</span>
               </button>
@@ -149,15 +149,14 @@ function HeroPreview({ draft, update }: StepProps) {
           <span>{dragging ? 'Отпустите, чтобы поставить портрет' : 'Перетащите картинку или нажмите'}</span>
         </button>
         {ownArt && (
-          <button
-            type="button"
+          <IconButton
+            danger
             className="cw-hero-clear"
+            label="Убрать свой портрет"
             onClick={() => update({ avatarUrl: '' })}
-            title="Убрать свой портрет"
-            aria-label="Убрать свой портрет"
           >
             <Trash2 aria-hidden="true" />
-          </button>
+          </IconButton>
         )}
         <input
           ref={fileRef}
@@ -227,15 +226,15 @@ export default function IdentityStep({ draft, update }: StepProps) {
         <div className="cw-identity-form">
           <StepPanel className="cw-id-section">
             <div className="cw-name-row">
-              <label className="cw-field cw-field--name">
-                <span>Имя героя</span>
-                <input
-                  value={draft.name}
-                  onChange={(e) => update({ name: e.target.value })}
-                  autoFocus
-                  aria-required="true"
-                />
-              </label>
+              <TextField
+                look="plain"
+                className="cw-field cw-field--name"
+                label="Имя героя"
+                value={draft.name}
+                onChange={(e) => update({ name: e.target.value })}
+                autoFocus
+                aria-required="true"
+              />
               <div className="cw-name-tools">
                 <NamePickerButton
                   hints={[draft.subrace?.subrace_name, race?.race_name].filter((h): h is string => !!h)}
@@ -244,17 +243,17 @@ export default function IdentityStep({ draft, update }: StepProps) {
                 />
                 {nameGroups.length > 0 && (
                   <>
-                    <button type="button" className="cw-mini-btn" onClick={randomName} title="Случайное имя расы">
+                    <Button variant="quiet" onClick={randomName} title="Случайное имя расы">
                       <Dices aria-hidden="true" /> случайное
-                    </button>
-                    <button
-                      type="button"
-                      className={`cw-mini-btn${namesOpen ? ' is-on' : ''}`}
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      className={namesOpen ? 'is-on' : undefined}
                       onClick={() => setNamesOpen((v) => !v)}
                       aria-expanded={namesOpen}
                     >
                       имена расы <ChevronDown aria-hidden="true" />
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
@@ -270,9 +269,9 @@ export default function IdentityStep({ draft, update }: StepProps) {
                     </span>
                     <div className="cw-names-list">
                       {g.names.map((n) => (
-                        <button key={n} type="button" className="cw-name-chip" onClick={() => applyName(n, g.appendable)}>
+                        <Button variant="flat" key={n} onClick={() => applyName(n, g.appendable)}>
                           {n}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </div>
@@ -283,33 +282,21 @@ export default function IdentityStep({ draft, update }: StepProps) {
             <div className="cw-id-row">
               <div className="cw-id-sub">
                 <span className="cw-id-label">Кто видит лист</span>
-                <div className="cw-seg" role="radiogroup" aria-label="Видимость листа">
-                  {VISIBILITY.map(({ id, label, hint, icon: Icon }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      role="radio"
-                      aria-checked={draft.visibility === id}
-                      className={`cw-seg-btn${draft.visibility === id ? ' is-on' : ''}`}
-                      onClick={() => update({ visibility: id })}
-                      title={hint}
-                    >
-                      <Icon aria-hidden="true" /> {label}
-                    </button>
-                  ))}
-                </div>
+                <Segmented
+                  className="cw-seg"
+                  label="Видимость листа"
+                  value={draft.visibility}
+                  onChange={(id) => update({ visibility: id })}
+                  options={VISIBILITY.map(({ id, label, hint, icon: Icon }) => ({ value: id, label: <span title={hint}>{label}</span>, icon: <Icon aria-hidden="true" /> }))}
+                />
               </div>
 
               <div className="cw-id-sub">
                 <span className="cw-id-label">Мировоззрение</span>
-                <button
-                  type="button"
-                  className={`cw-align-btn${draft.alignment ? ' is-set' : ''}`}
-                  onClick={() => setAlignOpen(true)}
-                >
+                <Button variant="frame" className={`cw-align-btn${draft.alignment ? ' is-set' : ''}`} onClick={() => setAlignOpen(true)}>
                   <span className="cw-align-btn-hex">{abbr ?? '?'}</span>
                   {draft.alignment || 'Выбрать по схеме'}
-                </button>
+                </Button>
               </div>
             </div>
           </StepPanel>
@@ -333,7 +320,7 @@ export default function IdentityStep({ draft, update }: StepProps) {
               {personalityField('flaws', 'Слабости')}
               <label className="cw-field cw-field--wide">
                 <span>История героя</span>
-                <textarea rows={5} value={draft.backstory} onChange={(e) => update({ backstory: e.target.value })} />
+                <TextArea rows={5} value={draft.backstory} onChange={(e) => update({ backstory: e.target.value })} />
               </label>
             </div>
           </StepPanel>

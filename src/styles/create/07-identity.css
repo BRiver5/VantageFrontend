@@ -55,36 +55,8 @@
 }
 .cw-names-group { display: flex; flex-direction: column; gap: 6px; }
 .cw-names-list { display: flex; flex-wrap: wrap; gap: 5px; }
-.cw-name-chip {
-  padding: 3px 10px;
-  border-radius: var(--radius-2xs);
-  background: rgb(var(--bg-3-rgb) / 0.8);
-  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.2);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.86rem;
-  cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-.cw-name-chip:hover { background: rgb(var(--gold-2-rgb) / 0.2); color: var(--gold-4); }
 
 /* кнопка мировоззрения: гекс с сокращением + название */
-.cw-align-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 16px 4px 4px;
-  border-radius: var(--radius-xs);
-  border: 1px dashed rgb(var(--gold-2-rgb) / 0.5);
-  background: rgb(var(--bg-0-rgb) / 0.45);
-  color: var(--gold-3);
-  font: inherit;
-  font-size: 0.92rem;
-  cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease;
-}
-.cw-align-btn:hover { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.1); }
-.cw-align-btn.is-set { border-style: solid; color: var(--parchment); }
 .cw-align-btn-hex {
   display: grid;
   place-items: center;
@@ -164,22 +136,7 @@
   border-color: var(--gold-3);
   background: rgb(var(--gold-2-rgb) / 0.18);
 }
-.cw-hero-clear {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgb(var(--bg-0-rgb) / 0.8);
-  color: var(--silver-2);
-  cursor: pointer;
-}
-.cw-hero-clear svg { width: 16px; height: 16px; }
-.cw-hero-clear:hover { color: var(--danger); }
+.cw-hero-clear { position: absolute; top: 12px; left: 12px; z-index: 2; }
 .cw-hero-plate {
   position: relative;
   z-index: 3;
@@ -219,29 +176,6 @@
 
 /* переключатель видимости листа */
 .cw-seg { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.cw-seg-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 16px;
-  clip-path: var(--hex-chip);
-  --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-  --hex-edge: rgb(var(--silver-2-rgb) / 0.28);
-  background: var(--hex-edge);
-  color: var(--silver-2);
-  font: inherit;
-  font-size: 0.88rem;
-  cursor: pointer;
-  transition: color 0.16s ease, background 0.16s ease;
-}
-.cw-seg-btn svg { width: 15px; height: 15px; }
-.cw-seg-btn:hover { color: var(--gold-3); }
-.cw-seg-btn.is-on {
-  --hex-in: linear-gradient(180deg, var(--gold-3), var(--gold-2));
-  --hex-edge: var(--gold-1);
-  color: var(--bg-0);
-  font-weight: 600;
-}
 
 /* облик: график роста с ползунками слева, пол / возраст / дополнительно справа */
 .cw-look {
@@ -255,17 +189,7 @@
 .cw-look-side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .cw-look-extra { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .cw-look-extra .cw-id-grid { width: 100%; }
-.cw-plain-input {
-  width: 100%;
-  padding: 8px 12px;
-  color: var(--text);
-  background: var(--field-bg);
-  border: 1px solid var(--field-line);
-  border-radius: var(--field-radius);
-  font: inherit;
-  font-size: 0.95rem;
-}
-.cw-plain-input:focus { outline: none; border-color: var(--gold-2); }
+.cw-plain-input { margin-top: 8px; }
 
 /* ползунок: золотая заполненная часть до бегунка */
 .cw-slider { display: flex; flex-direction: column; gap: 6px; }
@@ -273,53 +197,8 @@
 .cw-slider-value { display: inline-flex; align-items: baseline; gap: 6px; }
 .cw-slider-value i { font-style: italic; font-size: 0.82rem; color: var(--gold-3); margin-right: 4px; }
 /* поле точного значения — компактное, без стрелок */
-.cw-slider-num {
-  width: 70px;
-  padding: 3px 8px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.25);
-  border-radius: var(--radius-2xs);
-  background: rgb(var(--bg-0-rgb) / 0.5);
-  color: var(--parchment);
-  font-family: var(--font-display);
-  font-size: 1rem;
-  text-align: right;
-  -moz-appearance: textfield;
-}
-.cw-slider-num::-webkit-outer-spin-button,
-.cw-slider-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.cw-slider-num:focus { outline: none; border-color: var(--gold-2); }
-/* ориентир расы, пока значение не задано, — тем же числом, что и под бегунком */
-.cw-slider-num::placeholder { color: var(--text-dim); opacity: 1; }
+.cw-slider-num { width: 96px; }
 .cw-slider-unit { font-size: 0.82rem; color: var(--text-dim); }
-.cw-range {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 6px;
-  border-radius: var(--radius-2xs);
-  background: linear-gradient(90deg, var(--gold-2) 0 var(--pct), rgb(var(--silver-2-rgb) / 0.2) var(--pct) 100%);
-  cursor: pointer;
-}
-.cw-slider.is-default .cw-range {
-  background: linear-gradient(90deg, rgb(var(--gold-2-rgb) / 0.4) 0 var(--pct), rgb(var(--silver-2-rgb) / 0.2) var(--pct) 100%);
-}
-.cw-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, var(--gold-4), var(--gold-2));
-  box-shadow: 0 0 0 3px rgb(var(--bg-0-rgb) / 0.9), 0 0 10px rgb(var(--gold-3-rgb) / 0.4);
-}
-.cw-range::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  border: none;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, var(--gold-4), var(--gold-2));
-  box-shadow: 0 0 0 3px rgb(var(--bg-0-rgb) / 0.9), 0 0 10px rgb(var(--gold-3-rgb) / 0.4);
-}
-.cw-range:focus-visible { outline: none; box-shadow: 0 0 0 2px rgb(var(--gold-2-rgb) / 0.4); }
 
 @media (max-width: 760px) {
   .cw-look { grid-template-columns: minmax(0, 1fr); }
@@ -340,7 +219,7 @@
   box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.22);
   scrollbar-width: thin;
 }
-.cw-pfield-list button {
+.cw-pfield-item {
   display: flex;
   gap: 8px;
   width: 100%;
@@ -353,12 +232,10 @@
   text-align: left;
   cursor: pointer;
 }
-.cw-pfield-list button:hover { background: rgb(var(--gold-2-rgb) / 0.12); }
+.cw-pfield-item:hover { background: rgb(var(--gold-2-rgb) / 0.12); }
 .cw-pfield-list b { flex-shrink: 0; font-family: var(--font-display); color: var(--gold-3); }
 
 /* схема мировоззрений */
-.cw-align-modal { width: min(640px, 100%); }
-.cw-align-modal .cw-modal-title { text-align: center; margin-bottom: 14px; }
 .cw-align-chart-wrap { display: flex; justify-content: center; }
 .cw-align-chart { width: min(480px, 100%); height: auto; overflow: visible; }
 .cw-align-frame { fill: rgb(var(--bg-0-rgb) / 0.5); stroke: rgb(var(--silver-2-rgb) / 0.6); stroke-width: 2; }
@@ -416,35 +293,6 @@
   font-size: 0.76rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-}
-.cw-field input,
-.cw-field select,
-.cw-field textarea {
-  width: 100%;
-  padding: 9px 12px;
-  color: var(--text);
-  background: var(--field-bg);
-  border: 1px solid var(--field-line);
-  border-radius: var(--field-radius);
-  font-family: var(--font-body);
-  font-size: 0.95rem;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
-}
-.cw-field textarea { resize: vertical; line-height: 1.5; }
-.cw-field input:focus,
-.cw-field select:focus,
-.cw-field textarea:focus {
-  outline: none;
-  border-color: var(--gold-2);
-  box-shadow: 0 0 0 1px rgb(var(--gold-2-rgb) / 0.35);
-}
-.cw-field input::placeholder,
-.cw-field textarea::placeholder { color: var(--text-dim); font-style: italic; }
-.cw-field--name input {
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--parchment);
 }
 .cw-field--tiny { flex: 0 0 120px; }
 .cw-field-row { display: flex; flex-wrap: wrap; gap: 12px; }

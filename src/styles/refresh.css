@@ -274,28 +274,7 @@ a.home-tile:focus-visible .home-tile-ico { color: var(--gold-3); }
 .tbl-flag.is-ritual { border-color: var(--arcane); color: var(--arcane); }
 [data-loading] > .tbl-wrap { opacity: 0.6; transition: opacity 0.2s ease; }
 
-/* переключатель вида */
-.view-toggle { display: inline-flex; flex: none; height: 52px; border: 1px solid rgb(var(--silver-2-rgb) / 0.3); background: var(--bg-1); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
-.view-toggle button {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  border: none;
-  background: none;
-  color: var(--text-dim);
-  cursor: pointer;
-  transition: color 0.15s ease, background 0.15s ease;
-}
-.view-toggle button + button { border-left: 1px solid rgb(var(--silver-2-rgb) / 0.22); }
-.view-toggle button svg { width: 18px; height: 18px; }
-.view-toggle button:hover { color: var(--parchment); }
-.view-toggle button.is-on { color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.1); }
-
 /* ---------- 7. Главная и плавающие элементы ---------- */
-
-/* переключатель редакции в боковой панели — читаемые годы */
-.rail-edition-year { font-size: 0.78rem; color: rgb(var(--parchment-rgb) / 0.5); }
-.rail-edition-year.is-on { color: var(--gold-3); }
 
 /* карточка заклинания — три строки: название; школа и параметры; классы и книга */
 .card--spell { gap: 10px; padding: 14px 16px 12px; }
@@ -340,42 +319,11 @@ a.home-tile:focus-visible .home-tile-ico { color: var(--gold-3); }
 .spell-area-iso.is-rotatable:active { cursor: grabbing; }
 .spell-area figcaption { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .spell-area-hint { display: block; font-family: var(--font-body); text-transform: none; font-size: 0.72rem; letter-spacing: 0; color: var(--text-dim); }
-.spell-area-hint button { padding: 0; border: none; background: none; color: var(--gold-3); font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 0.2em; }
 
 .spell-side-block h3 { display: flex; align-items: center; justify-content: space-between; }
-.spell-side-act {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  margin: -6px -6px -6px 0;
-  border: none;
-  background: none;
-  color: var(--text-dim);
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-.spell-side-act svg { width: 15px; height: 15px; }
-.spell-side-act:hover { color: var(--gold-3); }
+.spell-side-act { margin: -6px -6px -6px 0; }
 
-.area-viewer { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; }
-.area-viewer-scrim { position: absolute; inset: 0; border: none; background: rgb(var(--scrim-rgb) / 0.7); backdrop-filter: blur(3px); cursor: default; }
-.area-viewer-box {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 20px 20px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
-  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.98), rgb(var(--bg-0-rgb) / 0.99));
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
-  animation: site-menu-in 0.2s ease;
-}
-.area-viewer-box header { display: flex; align-items: baseline; gap: 14px; }
-.area-viewer-box header b { font-family: 'Cormorant', var(--font-display); font-size: 1.4rem; font-weight: 700; color: var(--parchment); }
-.area-viewer-box header span { font-size: 0.86rem; color: var(--text-dim); }
-.area-viewer-x { display: grid; place-items: center; width: 32px; height: 32px; margin-left: auto; border: none; background: none; color: var(--text-dim); cursor: pointer; }
-.area-viewer-x:hover { color: var(--parchment); }
-.area-viewer-x svg { width: 20px; height: 20px; }
+/* крупный просмотр области: оболочка — Modal кита, сцена по центру тела */
+.area-viewer { display: grid; place-items: center; }
 .spell-area--large { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .spell-area--large figcaption { font-size: 1.1rem; }

@@ -16,6 +16,7 @@ import { GenNav } from './generators/GenNav'
 import { Hub } from './generators/Hub'
 import { GeneratorView } from './generators/GeneratorView'
 import { SetGen } from './generators/SetGen'
+import { buttonClass } from '../ui/kit'
 
 /* ---------- страница ---------- */
 
@@ -82,7 +83,7 @@ export default function GeneratorsPage() {
         <div className="it-empty vt-panel">
           <Corners size={16} gold />
           <p>Такого генератора нет.</p>
-          <Link to={HUB} className="it-btn">
+          <Link to={HUB} className={buttonClass({ size: 'sm' })}>
             <ArrowLeft aria-hidden="true" /> Все генераторы
           </Link>
         </div>

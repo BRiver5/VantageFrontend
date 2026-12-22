@@ -18,6 +18,7 @@ import type {
 import { useBothEditions } from '../characters/useNames'
 import { Area, Box, Check, ListText, Num, Select, Text, Traits, type Setter } from './fields'
 import { HERO_ABILITIES, SIZES, SIZE_LABEL, SKILLS } from './model'
+import { Button, IconButton, NumberStepper, TextArea, TextField } from '../ui/kit'
 
 const HERO_SIZES = SIZES.filter((s) => s === 'Tiny' || s === 'Small' || s === 'Medium' || s === 'Large') as HomebrewRaceData['size'][]
 
@@ -79,17 +80,18 @@ export function RaceForm({ d, set }: { d: HomebrewRaceData; set: Setter<Homebrew
       <Box title="Увеличение характеристик" wide>
         <div className="hb-abilities">
           {HERO_ABILITIES.map((a) => (
-            <label key={a.key} className="hb-ability">
+            <div key={a.key} className="hb-ability">
               <span>{a.short}</span>
-              <input
-                type="number"
+              <NumberStepper
+                look="slot"
+                label={a.short}
                 min={-2}
                 max={3}
                 value={d.ability_bonuses[a.key] ?? 0}
-                onChange={(e) => set({ ability_bonuses: { ...d.ability_bonuses, [a.key]: Math.max(-2, Math.min(3, Number(e.target.value) || 0)) } })}
+                onChange={(v) => set({ ability_bonuses: { ...d.ability_bonuses, [a.key]: v } })}
               />
               <small>бонус</small>
-            </label>
+            </div>
           ))}
         </div>
         <div className="hb-checks">
@@ -127,7 +129,9 @@ function LeveledFeatures({ list, onChange }: { list: HomebrewFeature[]; onChange
     <Box title="Особенности по уровням" wide>
       {list.map((t, i) => (
         <div key={i} className="hb-trait has-level">
-          <input
+          <TextField
+            look="plain"
+            size="sm"
             className="hb-trait-level"
             type="number"
             min={1}
@@ -137,16 +141,25 @@ function LeveledFeatures({ list, onChange }: { list: HomebrewFeature[]; onChange
             title="Уровень класса"
             onChange={(e) => patch(i, { level: Math.max(1, Math.min(20, Number(e.target.value) || 1)) })}
           />
-          <input className="hb-trait-name" value={t.name} maxLength={200} placeholder="Название" aria-label="Название" onChange={(e) => patch(i, { name: e.target.value })} />
-          <textarea className="hb-area" rows={2} value={t.description} maxLength={20000} placeholder="Что даёт особенность" aria-label="Описание" onChange={(e) => patch(i, { description: e.target.value })} />
-          <button type="button" className="it-icon-btn it-remove" onClick={() => onChange(list.filter((_, k) => k !== i))} title="Убрать" aria-label="Убрать">
+          <TextField
+            look="plain"
+            size="sm"
+            className="hb-trait-name"
+            value={t.name}
+            maxLength={200}
+            placeholder="Название"
+            aria-label="Название"
+            onChange={(e) => patch(i, { name: e.target.value })}
+          />
+          <TextArea className="hb-area" rows={2} value={t.description} maxLength={20000} placeholder="Что даёт особенность" aria-label="Описание" onChange={(e) => patch(i, { description: e.target.value })} />
+          <IconButton danger onClick={() => onChange(list.filter((_, k) => k !== i))} label="Убрать">
             <Trash2 aria-hidden="true" />
-          </button>
+          </IconButton>
         </div>
       ))}
-      <button type="button" className="it-btn hb-add" onClick={() => onChange([...list, { level: last, name: '', description: '' }])}>
-        <Plus aria-hidden="true" /> Добавить особенность
-      </button>
+      <Button size="sm" className="hb-add" icon={<Plus aria-hidden="true" />} onClick={() => onChange([...list, { level: last, name: '', description: '' }])}>
+        Добавить особенность
+      </Button>
     </Box>
   )
 }
@@ -183,16 +196,41 @@ export function SubclassForm({ d, set }: { d: HomebrewSubclassData; set: Setter<
         <p className="hb-form-note">Всегда подготовлены с указанного уровня класса и не считаются в лимите — как заклинания домена или клятвы.</p>
         {d.spells.map((s, i) => (
           <div key={i} className="hb-trait has-level hb-spell-row">
-            <input className="hb-trait-level" type="number" min={1} max={20} value={s.level} aria-label="Уровень класса" title="Уровень класса" onChange={(e) => spellPatch(i, { level: Math.max(1, Math.min(20, Number(e.target.value) || 1)) })} />
-            <input className="hb-trait-name" value={s.name} maxLength={200} placeholder="Название заклинания" aria-label="Заклинание" onChange={(e) => spellPatch(i, { name: e.target.value })} />
-            <button type="button" className="it-icon-btn it-remove" onClick={() => set({ spells: d.spells.filter((_, k) => k !== i) })} title="Убрать" aria-label="Убрать">
+            <TextField
+              look="plain"
+              size="sm"
+              className="hb-trait-level"
+              type="number"
+              min={1}
+              max={20}
+              value={s.level}
+              aria-label="Уровень класса"
+              title="Уровень класса"
+              onChange={(e) => spellPatch(i, { level: Math.max(1, Math.min(20, Number(e.target.value) || 1)) })}
+            />
+            <TextField
+              look="plain"
+              size="sm"
+              className="hb-trait-name"
+              value={s.name}
+              maxLength={200}
+              placeholder="Название заклинания"
+              aria-label="Заклинание"
+              onChange={(e) => spellPatch(i, { name: e.target.value })}
+            />
+            <IconButton danger onClick={() => set({ spells: d.spells.filter((_, k) => k !== i) })} label="Убрать">
               <Trash2 aria-hidden="true" />
-            </button>
+            </IconButton>
           </div>
         ))}
-        <button type="button" className="it-btn hb-add" onClick={() => set({ spells: [...d.spells, { level: d.spells[d.spells.length - 1]?.level ?? d.level_available, name: '' }] })}>
-          <Plus aria-hidden="true" /> Добавить заклинание
-        </button>
+        <Button
+          size="sm"
+          className="hb-add"
+          icon={<Plus aria-hidden="true" />}
+          onClick={() => set({ spells: [...d.spells, { level: d.spells[d.spells.length - 1]?.level ?? d.level_available, name: '' }] })}
+        >
+          Добавить заклинание
+        </Button>
       </Box>
 
       <Box title="Описание" wide>

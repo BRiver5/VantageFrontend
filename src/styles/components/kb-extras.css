@@ -14,8 +14,6 @@
 .kb-secret-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px; color: rgb(var(--c)); font-family: var(--font-display); }
 .kb-secret-head svg { flex: none; width: 1em; height: 1em; }
 .kb-secret-state { font-family: var(--font-body); font-size: 12px; font-style: italic; opacity: 0.8; }
-.kb-secret-head .kb-chip { margin-left: auto; color: rgb(var(--c)); box-shadow: inset 0 0 0 1px rgba(var(--c), 0.4); }
-.kb-secret-head .kb-chip:hover { background: rgba(var(--c), 0.12); }
 .kb-secret-body { padding: 0 14px 10px 36px; }
 .kb-secret-body > :last-child { margin-bottom: 0; }
 .kb-doc.is-player-view { outline: 2px dashed rgb(var(--kb-good-rgb) / 0.35); outline-offset: 6px; border-radius: var(--radius-sm); }
@@ -47,7 +45,6 @@
 .kb-embed-tabs button { padding: 3px 9px; border: none; border-radius: var(--radius-pill); cursor: pointer; background: transparent; color: var(--text-dim); font: inherit; font-size: 12.5px; }
 .kb-embed-tabs button.is-on { background: rgba(var(--gold-2-rgb), 0.18); color: var(--accent-strong); }
 .kb-picker { display: flex; flex-direction: column; gap: 6px; }
-.kb-picker > input { padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text); font: inherit; }
 .kb-picker-list { display: flex; flex-direction: column; max-height: 240px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .kb-picker-list button { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 5px 8px; border: none; border-radius: var(--radius-sm); cursor: pointer; background: none; color: inherit; font: inherit; text-align: left; }
 .kb-picker-list button:hover { background: rgba(var(--gold-2-rgb), 0.12); }
@@ -58,8 +55,6 @@
 /* ---------- поля страниц: квест, НИП, лавка ---------- */
 
 .kb-typed { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; padding: 12px 14px; border-radius: var(--radius-md); background: rgb(var(--paper-light-rgb) / 0.4); box-shadow: inset 0 0 0 1px rgb(var(--ink-line-rgb) / 0.2); color: var(--ink); font-family: var(--font-body); }
-.kb-typed select, .kb-typed input:not([type='checkbox']), .kb-typed textarea { padding: 3px 6px; border: 1px solid rgb(var(--ink-line-rgb) / 0.3); border-radius: var(--radius-sm); background: rgba(255, 255, 255, 0.55); color: var(--ink); font: inherit; font-size: 14px; }
-.kb-typed input[type='number'] { width: 70px; }
 .kb-typed-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .kb-typed-head > svg { width: 18px; height: 18px; color: var(--ink-soft); }
 .kb-typed-giver { margin-left: auto; color: var(--ink-soft); font-size: 13px; }
@@ -82,8 +77,6 @@
 .kb-npc-portrait { position: relative; display: grid; flex: none; place-items: center; width: 96px; height: 96px; overflow: hidden; border-radius: 50%; background: rgb(var(--ink-line-rgb) / 0.1); font-size: 40px; }
 .kb-npc-portrait img { width: 100%; height: 100%; object-fit: cover; }
 .kb-npc-portrait-tools { position: absolute; bottom: 4px; display: flex; gap: 4px; }
-.kb-npc-portrait-tools button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: none; border-radius: 50%; cursor: pointer; background: rgba(var(--black-rgb), 0.55); color: var(--text); }
-.kb-npc-portrait-tools svg { width: 14px; height: 14px; }
 .kb-npc-facts { display: grid; flex: 1; grid-template-columns: auto 1fr; gap: 6px 12px; min-width: 220px; margin: 0; }
 .kb-npc-facts dt { color: var(--ink-soft); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; }
 .kb-npc-facts dd { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
@@ -108,18 +101,14 @@
 .kb-shop-name em, .kb-shop-sell em { color: var(--ink-soft); font-size: 12.5px; }
 .kb-shop-price { font-variant-numeric: tabular-nums; font-weight: 700; }
 .kb-shop-acts { display: inline-flex; align-items: center; gap: 6px; }
-.kb-shop-acts input[type='number'] { width: 64px; }
 .kb-shop-add { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
-.kb-shop-add label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.kb-shop-from { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .kb-shop-add .kb-picker { flex: 1; min-width: 200px; }
 .kb-shop-add .kb-picker-list button:hover { background: rgb(var(--ink-line-rgb) / 0.08); }
 .kb-shop-add .kb-picker-list i { color: var(--ink-soft); }
 .kb-shop-sell summary { cursor: pointer; color: var(--ink-soft); }
 .kb-shop-sell li > span:first-child { flex: 1; }
 .kb-shop-note { margin: 0; color: var(--kb-good); font-size: 13.5px; }
-.kb-typed .kb-chip { color: var(--ink-soft); box-shadow: inset 0 0 0 1px rgb(var(--ink-line-rgb) / 0.25); }
-.kb-typed .kb-chip.is-on { background: rgb(var(--ink-line-rgb) / 0.85); color: var(--parchment); }
-.kb-typed .kb-chip:disabled { cursor: default; opacity: 0.5; }
 
 /* ---------- журнал квестов ---------- */
 
@@ -143,3 +132,12 @@
 .kb-card-action:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .kb-card-action:disabled { opacity: 0.55; cursor: default; }
 .kb-card-text.is-error { color: var(--danger); }
+
+/* раскладка кнопок и полей кита на пергаменте */
+.kb-secret-head > .ui-btn { margin-left: auto; }
+.kb-npc-portrait-tools .ui-icon-btn { width: 26px; height: 26px; }
+.kb-shop-acts .ui-field { width: 80px; }
+.kb-pin-tools .ui-icon-btn { width: 24px; height: 24px; }
+.kb-random header > .ui-btn { margin-left: auto; }
+.kb-random li > .ui-btn { flex: none; }
+.kb-more-field .ui-field, .kb-more-field .ui-dd { min-width: 0; }

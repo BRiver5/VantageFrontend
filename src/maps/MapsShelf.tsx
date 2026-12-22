@@ -14,6 +14,7 @@ import { blankMap, blankSceneMap } from './newMaps'
 import type { BattleMap } from './types'
 import { imageFileSize } from '../lib/image'
 import { errText } from './errText'
+import { IconButton, TextField } from '../ui/kit'
 
 export function MapsShelf() {
   const { roomId, data } = useRoom()
@@ -59,26 +60,26 @@ export function MapsShelf() {
   return (
     <div className="tp-maps" data-tour="maps-shelf">
       <div className="tp-names-head">
-        <label className="tp-search">
-          <Search aria-hidden="true" />
-          <input type="search" value={q} placeholder="Найти карту" onChange={(e) => setQ(e.target.value)} aria-label="Найти карту" />
-          {q && (
-            <button type="button" onClick={() => setQ('')} aria-label="Очистить">
-              <X aria-hidden="true" />
-            </button>
-          )}
-        </label>
-        <button
-          type="button"
-          className={`tp-iconbtn${adding ? ' is-on' : ''}`}
-          aria-expanded={adding}
-          onClick={() => setAdding((v) => !v)}
-          aria-label="Новая карта"
-          title="Новая карта"
-          data-tour="map-blank"
-        >
+        <TextField
+          size="sm"
+          className="tp-find"
+          icon={<Search aria-hidden="true" />}
+          type="search"
+          value={q}
+          placeholder="Найти карту"
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="Найти карту"
+          end={
+            q && (
+              <IconButton label="Очистить" title={undefined} onClick={() => setQ('')}>
+                <X aria-hidden="true" />
+              </IconButton>
+            )
+          }
+        />
+        <IconButton label="Новая карта" on={adding} aria-pressed={undefined} aria-expanded={adding} onClick={() => setAdding((v) => !v)} data-tour="map-blank">
           <Plus aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
       {adding && (
         <ul className="tp-list">
@@ -145,26 +146,19 @@ export function MapsShelf() {
                   <span className="tp-thumb">{bg ? <Img src={bg} alt="" loading="lazy" draggable={false} /> : <MapIcon aria-hidden="true" />}</span>
                   <span className="tp-map-name">{m.name}</span>
                 </button>
-                <button
-                  type="button"
-                  className="tp-iconbtn"
-                  aria-label={`Редактор: ${m.name}`}
-                  title="Редактор"
-                  data-tour="map-edit"
-                  onClick={() => setEditing(m.id)}
-                >
+                <IconButton className="tp-map-act" label={`Редактор: ${m.name}`} title="Редактор" data-tour="map-edit" onClick={() => setEditing(m.id)}>
                   <PenLine aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="tp-iconbtn is-danger"
-                  aria-label={`Удалить: ${m.name}`}
+                </IconButton>
+                <IconButton
+                  danger
+                  className="tp-row-del"
+                  label={`Удалить: ${m.name}`}
                   title="Удалить"
                   disabled={busy}
                   onClick={() => confirm(`Удалить карту «${m.name}»?`) && void act(() => deleteMap(roomId, m.id))}
                 >
                   <Trash2 aria-hidden="true" />
-                </button>
+                </IconButton>
               </div>
             </li>
           )

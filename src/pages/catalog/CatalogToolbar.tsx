@@ -6,6 +6,7 @@ import { useMemo } from 'react'
 import { Loader2, Search, X } from 'lucide-react'
 import type { BookMap } from '../../api'
 import { plural } from '../../lib/plural'
+import { Button, CloseButton, TextField } from '../../ui/kit'
 import { type FilterGroup, type SortOption } from './config'
 import { FilterMenu } from './FilterMenu'
 import { SortMenu } from './SortMenu'
@@ -67,42 +68,33 @@ export function CatalogToolbar<T>({
   return (
     <div className="ct">
       <div className="ct-row">
-        <label className="ct-search">
-          {busy ? <Loader2 className="gs-spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
-          <input
-            type="search"
-            placeholder="Искать в разделе…"
-            value={q}
-            onChange={(e) => onQ(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape' && q) {
-                e.preventDefault()
-                e.stopPropagation()
-                onQ('')
-              }
-            }}
-            aria-label="Поиск в разделе"
-          />
-          <span className="ct-count" aria-live="polite">
-            {busy ? 'ищем…' : `${total.toLocaleString('ru')} ${plural(total, ['запись', 'записи', 'записей'])}`}
-          </span>
-          {q && (
-            <button type="button" className="ct-clear" onClick={() => onQ('')} aria-label="Очистить поиск">
-              <X aria-hidden="true" />
-            </button>
-          )}
-        </label>
+        <TextField
+          className="ct-search"
+          icon={busy ? <Loader2 className="gs-spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
+          type="search"
+          placeholder="Искать в разделе…"
+          value={q}
+          onChange={(e) => onQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && q) {
+              e.preventDefault()
+              e.stopPropagation()
+              onQ('')
+            }
+          }}
+          aria-label="Поиск в разделе"
+          end={
+            <>
+              <span className="ct-count" aria-live="polite">
+                {busy ? 'ищем…' : `${total.toLocaleString('ru')} ${plural(total, ['запись', 'записи', 'записей'])}`}
+              </span>
+              {q && <CloseButton size="sm" label="Очистить поиск" onClick={() => onQ('')} />}
+            </>
+          }
+        />
 
         {filters && filters.length > 0 && (
-          <FilterMenu
-            groups={filters}
-            sel={filterSel}
-            onToggle={onToggleFilter}
-            onReset={onResetFilters}
-            bookMap={bookMap}
-            items={allItems}
-            buttonClassName="ct-btn"
-          />
+          <FilterMenu groups={filters} sel={filterSel} onToggle={onToggleFilter} onReset={onResetFilters} bookMap={bookMap} items={allItems} variant="frame" />
         )}
 
         {sorts && sorts.length > 0 && <SortMenu sorts={sorts} value={sortKey} onChange={onSort} allowNone={sortAllowNone} />}
@@ -112,9 +104,9 @@ export function CatalogToolbar<T>({
       {active.length > 0 && (
         <div className="ct-active" aria-label="Выбранные фильтры">
           {active.map((a) => (
-            <button
+            <Button
               key={`${a.group}:${a.key}`}
-              type="button"
+              variant="quiet"
               className="ct-chip"
               title={`${a.groupLabel}: ${a.label} — убрать`}
               onClick={() => onToggleFilter(a.group, a.key)}
@@ -122,11 +114,11 @@ export function CatalogToolbar<T>({
               <i>{a.groupLabel}</i>
               {a.label}
               <X aria-hidden="true" />
-            </button>
+            </Button>
           ))}
-          <button type="button" className="ct-reset" onClick={onResetFilters}>
+          <Button variant="quiet" onClick={onResetFilters}>
             Сбросить всё
-          </button>
+          </Button>
         </div>
       )}
     </div>

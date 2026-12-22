@@ -9,6 +9,7 @@ import { BLEND_MODES, SHAPES, solid, type Layer, type Material, type ShapeKind, 
 import type { Symmetry, ToolOpts } from './FaceCanvas'
 import { screenDpr } from '../../lib/canvas'
 import { Row, Slider, Choice, Mini, PaintPicker } from './controls'
+import { Checkbox, Select } from '../../ui/kit'
 import { shade, SHAPE_TITLES } from './panelUtils'
 
 /* ---------- общие свойства слоя ---------- */
@@ -71,13 +72,13 @@ export function LayerCommon({
         />
       </Row>
       <Row label="Смешивание">
-        <select value={blend} onChange={(e) => onChange({ blend: e.target.value as Layer['blend'] })}>
-          {BLEND_MODES.map((b) => (
-            <option key={b} value={b}>
-              {BLEND_TITLES[b]}
-            </option>
-          ))}
-        </select>
+        <Select
+          look="bare"
+          label="Смешивание"
+          value={blend}
+          options={BLEND_MODES.map((b) => ({ value: b, label: BLEND_TITLES[b] }))}
+          onChange={(b) => onChange({ blend: b })}
+        />
       </Row>
       <Row label="Непрозрачность">
         <Slider value={opacity} min={0.05} max={1} onChange={(v) => onChange({ opacity: v })} />
@@ -96,7 +97,7 @@ export function ShapeGrid({ value, onChange }: { value: ShapeKind; onChange: (s:
           title={SHAPE_TITLES[s]}
           aria-label={SHAPE_TITLES[s]}
           aria-pressed={s === value}
-          className={s === value ? 'is-on' : ''}
+          className={`dw-shape-tile${s === value ? ' is-on' : ''}`}
           onClick={() => onChange(s)}
         >
           <Mini
@@ -153,10 +154,9 @@ export function BrushOptions({
           </Row>
           <Row label="Второй цвет">
             <span className="dw-inline">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={!!b.mix}
-                onChange={(e) => setBrush({ mix: e.target.checked ? shade(paintColor(b.paint)) : null })}
+                onChange={(on) => setBrush({ mix: on ? shade(paintColor(b.paint)) : null })}
                 aria-label="Плавный переход вдоль мазка"
               />
               {b.mix && <input type="color" value={b.mix} onChange={(e) => setBrush({ mix: e.target.value })} aria-label="Второй цвет мазка" />}
@@ -248,18 +248,13 @@ export function FillStroke({
     <>
       <Row label="Заливка">
         <span className="dw-inline">
-          <input type="checkbox" checked={!!fill} onChange={(e) => onChange({ fill: e.target.checked ? solid('#d8b25a') : null })} aria-label="Заливка" />
+          <Checkbox checked={!!fill} onChange={(on) => onChange({ fill: on ? solid('#d8b25a') : null })} aria-label="Заливка" />
           {fill && <PaintPicker value={fill} onChange={(f) => onChange({ fill: f })} />}
         </span>
       </Row>
       <Row label="Контур">
         <span className="dw-inline">
-          <input
-            type="checkbox"
-            checked={!!stroke}
-            onChange={(e) => onChange({ stroke: e.target.checked ? { paint: solid('#d8b25a'), width: 0.06 } : null })}
-            aria-label="Контур"
-          />
+          <Checkbox checked={!!stroke} onChange={(on) => onChange({ stroke: on ? { paint: solid('#d8b25a'), width: 0.06 } : null })} aria-label="Контур" />
           {stroke && (
             <>
               <PaintPicker value={stroke.paint} onChange={(paint) => onChange({ stroke: { ...stroke, paint } })} />

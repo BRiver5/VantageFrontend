@@ -19,6 +19,7 @@ import { KIND_ICON, KIND_SHORT } from './kinds'
 import { SIZE_LABEL, crLabel, skillLabel } from './model'
 import { LikeButton } from './publish'
 import { ago, DATE_TIME_LONG, formatServer } from '../lib/time'
+import { IconButton, buttonClass } from '../ui/kit'
 
 export interface RowOptions {
   actions?: CardActions
@@ -67,7 +68,7 @@ export function HbRow({ h, actions, author, pinned, extra }: { h: Homebrew } & R
         <span className="rec-acts">
           <LikeButton h={h} compact />
           {h.visibility === 'public' && (
-            <Link to={`${href(h)}#comments`} className="post-act" title="Обсуждение" aria-label={`Обсуждение: ${h.comments ?? 0}`}>
+            <Link to={`${href(h)}#comments`} className={buttonClass({ variant: 'quiet' })} title="Обсуждение" aria-label={`Обсуждение: ${h.comments ?? 0}`}>
               <MessageCircle aria-hidden="true" />
               <span>{h.comments ?? 0}</span>
             </Link>
@@ -95,19 +96,17 @@ export function HexAva({ name, avatar }: { name: string; avatar?: string | null 
 export function SaveButton({ h }: { h: Homebrew }) {
   const on = useIsFavorite('homebrew', h.id)
   return (
-    <button
-      type="button"
-      className={`post-save${on ? ' is-on' : ''}`}
-      aria-pressed={on}
-      title={on ? 'Сохранено' : 'Сохранить'}
-      aria-label={on ? 'Сохранено' : 'Сохранить'}
+    <IconButton
+      className="post-save"
+      on={on}
+      label={on ? 'Сохранено' : 'Сохранить'}
       onClick={(e) => {
         e.preventDefault()
         void toggleFavorite('homebrew', h.id, { title: h.name.slice(0, 200), subtitle: KIND_SHORT[h.kind], image: h.data.image ?? null })
       }}
     >
       {on ? <BookmarkCheck aria-hidden="true" /> : <Bookmark aria-hidden="true" />}
-    </button>
+    </IconButton>
   )
 }
 

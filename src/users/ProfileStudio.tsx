@@ -4,19 +4,13 @@ import { Camera, Check, Loader2, Pin, PinOff, Trash2 } from 'lucide-react'
 import { uploadMedia, type ProfileAccent, type ProfileRole } from '../api'
 import { AvatarEditor } from './OwnProfile'
 import { ACCENTS, ROLE_LABEL, SHOW_DICE, type Draft } from './profileLook'
+import { Button, Checkbox, IconButton, Slider, TextArea, TextField } from '../ui/kit'
 
 export function PinToggle({ on, full, onClick }: { on: boolean; full: boolean; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      className={`pv-pin${on ? ' is-on' : ''}`}
-      onClick={onClick}
-      disabled={!on && full}
-      aria-pressed={on}
-      title={on ? 'Открепить' : 'Закрепить в профиле'}
-    >
+    <IconButton className="pv-pin" on={on} onClick={onClick} disabled={!on && full} label={on ? 'Открепить' : 'Закрепить в профиле'}>
       {on ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
-    </button>
+    </IconButton>
   )
 }
 
@@ -39,13 +33,13 @@ function ImagePick({ value, onChange }: { value: string | null; onChange: (url: 
   return (
     <span className="pv-pick">
       <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void upload(e.target.files?.[0])} />
-      <button type="button" className="cmty-btn" onClick={() => file.current?.click()} disabled={busy}>
+      <Button size="sm" onClick={() => file.current?.click()} disabled={busy}>
         {busy ? <Loader2 className="it-spin" aria-hidden="true" /> : <Camera aria-hidden="true" />} {value ? 'Заменить' : 'Загрузить'}
-      </button>
+      </Button>
       {value && (
-        <button type="button" className="cmty-btn is-quiet" onClick={() => onChange(null)}>
+        <Button variant="quiet" size="sm" onClick={() => onChange(null)}>
           <Trash2 aria-hidden="true" /> Убрать
-        </button>
+        </Button>
       )}
       {err && <span className="pv-err">{err}</span>}
     </span>
@@ -87,23 +81,20 @@ export function Studio({
           <AvatarEditor name={draft.display_name.trim() || '?'} />
         </span>
       </div>
-      <label className="pv-field">
-        <span>Имя</span>
-        <input value={draft.display_name} maxLength={80} onChange={(e) => patch({ display_name: e.target.value })} />
-      </label>
+      <TextField
+        look="plain"
+        className="pv-field"
+        label="Имя"
+        value={draft.display_name}
+        maxLength={80}
+        onChange={(e) => patch({ display_name: e.target.value })}
+      />
       <div className="pv-field">
         <span>Обложка</span>
         <span className="pv-studio-row">
           <ImagePick value={draft.cover_url} onChange={(url) => patch({ cover_url: url, cover_y: 50 })} />
           {draft.cover_url && (
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={draft.cover_y}
-              onChange={(e) => patch({ cover_y: Number(e.target.value) })}
-              aria-label="Кадр обложки"
-            />
+            <Slider className="pv-cover-y" min={0} max={100} value={draft.cover_y} onChange={(v) => patch({ cover_y: v })} label="Кадр обложки" format={null} />
           )}
         </span>
       </div>
@@ -116,7 +107,7 @@ export function Studio({
               type="button"
               role="radio"
               aria-checked={draft.accent === a}
-              className={draft.accent === a ? 'is-on' : undefined}
+              className={`pv-swatch${draft.accent === a ? ' is-on' : ''}`}
               style={{ '--sw': ACCENTS[a].hex } as CSSProperties}
               onClick={() => patch({ accent: a })}
               title={ACCENTS[a].name}
@@ -126,32 +117,29 @@ export function Studio({
           ))}
         </span>
       </div>
-      <label className="pv-field">
-        <span>Звание</span>
-        <input value={draft.title} maxLength={48} onChange={(e) => patch({ title: e.target.value })} />
-      </label>
+      <TextField look="plain" className="pv-field" label="Звание" value={draft.title} maxLength={48} onChange={(e) => patch({ title: e.target.value })} />
       <div className="pv-field">
         <span>Кто вы</span>
         <span className="pv-studio-row">
           {(Object.keys(ROLE_LABEL) as ProfileRole[]).map((r) => (
-            <label key={r} className="pv-check">
-              <input
-                type="checkbox"
-                checked={draft.roles.includes(r)}
-                onChange={(e) => patch({ roles: e.target.checked ? [...draft.roles, r] : draft.roles.filter((x) => x !== r) })}
-              />
+            <Checkbox
+              key={r}
+              className="pv-check"
+              checked={draft.roles.includes(r)}
+              onChange={(v) => patch({ roles: v ? [...draft.roles, r] : draft.roles.filter((x) => x !== r) })}
+            >
               {ROLE_LABEL[r]}
-            </label>
+            </Checkbox>
           ))}
         </span>
       </div>
       <label className="pv-field">
         <span>Коротко о себе</span>
-        <textarea rows={2} maxLength={300} value={draft.bio} onChange={(e) => patch({ bio: e.target.value })} />
+        <TextArea rows={2} maxLength={300} value={draft.bio} onChange={(e) => patch({ bio: e.target.value })} />
       </label>
       <label className="pv-field">
         <span>Обо мне</span>
-        <textarea rows={5} maxLength={4000} value={draft.about} onChange={(e) => patch({ about: e.target.value })} />
+        <TextArea rows={5} maxLength={4000} value={draft.about} onChange={(e) => patch({ about: e.target.value })} />
       </label>
       <div className="pv-field">
         <span>Картинка к «Обо мне»</span>
@@ -160,13 +148,12 @@ export function Studio({
       <div className="pv-field">
         <span>Кости</span>
         <span className="pv-studio-row">
-          <label className="pv-check">
-            <input type="checkbox" checked={!!draft.dice} onChange={(e) => patch({ dice: e.target.checked ? SHOW_DICE : null })} />
+          <Checkbox className="pv-check" checked={!!draft.dice} onChange={(v) => patch({ dice: v ? SHOW_DICE : null })}>
             Показывать мой набор
-          </label>
-          <button type="button" className="cmty-btn is-quiet" onClick={onDice}>
+          </Checkbox>
+          <Button variant="link" onClick={onDice}>
             Настроить кости
-          </button>
+          </Button>
         </span>
       </div>
       {err && (
@@ -175,12 +162,12 @@ export function Studio({
         </p>
       )}
       <footer>
-        <button type="button" className="cmty-btn is-quiet" onClick={onCancel} disabled={busy}>
+        <Button onClick={onCancel} disabled={busy}>
           Отмена
-        </button>
-        <button type="button" className="cmty-btn is-solid" onClick={() => void save()} disabled={busy}>
+        </Button>
+        <Button variant="primary" onClick={() => void save()} disabled={busy}>
           {busy && <Loader2 className="it-spin" aria-hidden="true" />} Готово
-        </button>
+        </Button>
       </footer>
     </section>
   )

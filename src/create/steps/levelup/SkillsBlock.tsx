@@ -4,6 +4,7 @@ import { ABILITY_LABELS } from '../../../types/character'
 import type { LevelChoice } from '../../draft'
 import type { LevelRequirements } from './LevelParts'
 import { SKILL_BY_KEY } from './skillByKey'
+import { Button } from '../../../ui/kit'
 
 type Props = {
   req: LevelRequirements
@@ -33,10 +34,10 @@ export function SkillsBlock({ req, choice, backgroundSkills, patchLevel }: Props
           const on = choice.skills.includes(key)
           const full = choice.skills.length >= req.skillsNeeded
           return (
-            <button
+            <Button
               key={key}
-              type="button"
-              className={`cw-pill${on ? ' is-on' : ''}`}
+              variant="flat"
+              on={on}
               disabled={!on && full}
               onClick={() =>
                 patchLevel({
@@ -48,7 +49,7 @@ export function SkillsBlock({ req, choice, backgroundSkills, patchLevel }: Props
             >
               {skill?.label ?? key}
               <i>{skill ? ABILITY_LABELS[skill.ability].abbr : ''}</i>
-            </button>
+            </Button>
           )
         })}
       </div>

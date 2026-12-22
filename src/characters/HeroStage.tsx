@@ -36,6 +36,7 @@ import type { VitalsOp } from '../api'
 import { useWhy, WhyDot } from './WhyPopover'
 import { ConditionChips, ConditionsOrb, type StageConditions } from './ConditionsPanel'
 import { ArmorShield, HeroArt } from './HeroStageArt'
+import { Button, IconButton, TextField } from '../ui/kit'
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)
 
@@ -195,29 +196,30 @@ export function HeroStage({
                 apply('damage')
               }}
             >
-              <label className="cw-hpctl-field">
-                <span className="cw-hpctl-cap">хиты</span>
-                <input
-                  ref={amountRef}
-                  type="number"
-                  min={0}
-                  inputMode="numeric"
-                  value={amount}
-                  placeholder="—"
-                  aria-label="Сколько хитов"
-                  onChange={(e) => setAmount(e.target.value)}
-                />
-              </label>
+              <TextField
+                ref={amountRef}
+                className="cw-hpctl-field"
+                look="plain"
+                size="sm"
+                label="хиты"
+                type="number"
+                min={0}
+                inputMode="numeric"
+                value={amount}
+                placeholder="—"
+                aria-label="Сколько хитов"
+                onChange={(e) => setAmount(e.target.value)}
+              />
               <span className="cw-hpseg" role="group" aria-label="Хиты">
-                <button type="submit" className="cw-hpseg-btn is-dmg" title="Нанести урон (Enter)" aria-label="Нанести урон" disabled={busy}>
+                <IconButton type="submit" danger label="Нанести урон" title="Нанести урон (Enter)" disabled={busy}>
                   <Swords aria-hidden="true" />
-                </button>
-                <button type="button" className="cw-hpseg-btn is-heal" onClick={() => apply('heal')} title="Вылечить" aria-label="Вылечить" disabled={busy}>
+                </IconButton>
+                <IconButton className="is-heal" onClick={() => apply('heal')} label="Вылечить" disabled={busy}>
                   <Heart aria-hidden="true" />
-                </button>
-                <button type="button" className="cw-hpseg-btn is-temp" onClick={() => apply('temp')} title="Временные хиты" aria-label="Временные хиты" disabled={busy}>
+                </IconButton>
+                <IconButton className="is-temp" onClick={() => apply('temp')} label="Временные хиты" disabled={busy}>
                   <ShieldPlus aria-hidden="true" />
-                </button>
+                </IconButton>
               </span>
               {stage?.damageTypes && stage.damageTypes.length > 0 && (
                 <DamageTypePicker types={stage.damageTypes} value={dmgType} onChange={setDmgType} />
@@ -239,7 +241,7 @@ export function HeroStage({
                         <button
                           key={n}
                           type="button"
-                          className={combat.death_saves[kind] >= n ? 'is-on' : ''}
+                          className={`cw-death-pip${combat.death_saves[kind] >= n ? ' is-on' : ''}`}
                           onClick={() => setDeath(kind, combat.death_saves[kind] === n ? n - 1 : n)}
                           disabled={!vitals || busy}
                           aria-label={`${kind === 'successes' ? 'успехи' : 'провалы'}: ${n}`}
@@ -248,9 +250,9 @@ export function HeroStage({
                     </span>
                   ))}
                   {vitals && (
-                    <button type="button" className="cw-hphex-roll" onClick={() => void rollDeathSave()} disabled={roller.rolling || busy}>
+                    <Button variant="quiet" danger className="cw-hphex-roll" onClick={() => void rollDeathSave()} disabled={roller.rolling || busy}>
                       спасбросок
-                    </button>
+                    </Button>
                   )}
                 </span>
               ) : (
@@ -277,9 +279,9 @@ export function HeroStage({
               )}
             </div>
             {stage?.onHpJournal && (
-              <button type="button" className="cw-hphex-log" onClick={stage.onHpJournal} title="Журнал хитов: урон, лечение, отдых">
-                <ScrollText aria-hidden="true" /> журнал хитов
-              </button>
+              <Button variant="quiet" className="cw-hphex-log" icon={<ScrollText aria-hidden="true" />} onClick={stage.onHpJournal} title="Журнал хитов: урон, лечение, отдых">
+                журнал хитов
+              </Button>
             )}
             {form && (
               <span className="cw-hphex-own" title="Свои хиты — вернутся, когда облик спадёт">
@@ -316,9 +318,9 @@ export function HeroStage({
           <span className="cw-form-badge">
             <PawPrint aria-hidden="true" /> Дикий облик: {form.name}
             {form.onRevert && (
-              <button type="button" className="cw-mini-btn" onClick={form.onRevert} disabled={busy}>
+              <Button variant="quiet" onClick={form.onRevert} disabled={busy}>
                 выйти
-              </button>
+              </Button>
             )}
           </span>
         )}
@@ -383,18 +385,12 @@ export function HeroStage({
             <b>Вдохновение</b>
             {vitals ? (
               <span className="cw-insp-ctl">
-                <button
-                  type="button"
-                  onClick={() => vitals('inspiration', -1)}
-                  disabled={inspiration <= 0 || busy}
-                  title="Потратить вдохновение"
-                  aria-label="Потратить вдохновение"
-                >
+                <IconButton onClick={() => vitals('inspiration', -1)} disabled={inspiration <= 0 || busy} label="Потратить вдохновение">
                   <Minus aria-hidden="true" />
-                </button>
-                <button type="button" onClick={() => vitals('inspiration', 1)} disabled={busy} title="Получить вдохновение" aria-label="Получить вдохновение">
+                </IconButton>
+                <IconButton onClick={() => vitals('inspiration', 1)} disabled={busy} label="Получить вдохновение">
                   <Plus aria-hidden="true" />
-                </button>
+                </IconButton>
               </span>
             ) : (
               <i>{inspiration > 0 ? 'есть' : 'нет'}</i>

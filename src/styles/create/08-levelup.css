@@ -49,28 +49,6 @@
 .cw-hp-total b { font-family: var(--font-display); font-size: 1.3rem; }
 
 .cw-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.cw-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 14px;
-  clip-path: var(--hex-chip);
-  --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-  --hex-edge: rgb(var(--silver-2-rgb) / 0.24);
-  background: var(--hex-edge);
-  color: var(--text);
-  font-size: 0.88rem;
-  transition: transform 0.14s ease;
-}
-.cw-pill i { font-style: normal; color: var(--text-dim); font-size: 0.74rem; }
-.cw-pill:hover:not(:disabled) { transform: translateY(-1px); }
-.cw-pill:disabled { opacity: 0.38; cursor: default; }
-.cw-pill.is-on {
-  --hex-in: linear-gradient(180deg, var(--gold-3), var(--gold-2));
-  --hex-edge: var(--gold-1);
-  color: var(--bg-0);
-}
-.cw-pill.is-on i { color: rgb(var(--bg-0-rgb) / 0.7); }
 
 .cw-subclasses {
   display: grid;
@@ -153,16 +131,6 @@
 }
 .cw-asi-value i { font-style: normal; font-size: 1rem; margin-left: 4px; }
 .cw-asi-buttons { display: flex; gap: 6px; }
-.cw-asi-buttons button {
-  width: 26px;
-  height: 26px;
-  background: var(--bg-3);
-  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.26);
-  color: var(--gold-3);
-  line-height: 1;
-}
-.cw-asi-buttons button:disabled { opacity: 0.35; cursor: default; }
-.cw-asi-buttons button:hover:not(:disabled) { background: var(--gold-0); color: var(--gold-4); }
 
 /* ---------- Выбор заклинаний ---------- */
 

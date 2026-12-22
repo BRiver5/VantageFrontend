@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Lock, Plus, RotateCcw, Search, X } from 'lucide-react'
 import { comboFromEvent, combosOf, getAction, isLocked, isOverridden, reset, type ActionId } from '../input/keybindings'
 import { conflictIndex, conflictText, groupActions, hasCustomBinds, putCombo, removeCombo } from './controls'
+import { Button, IconButton, TextField } from '../ui/kit'
 
 type Capture = { id: ActionId; index: number } | null
 
@@ -61,24 +62,30 @@ export function ControlsPanel() {
   return (
     <div className="st-controls">
       <div className="st-toolbar">
-        <label className="st-search" data-tour="controls-search">
-          <Search aria-hidden="true" />
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Действие, раздел или клавиша" aria-label="Поиск по действиям" data-autofocus />
-        </label>
+        <TextField
+          className="st-search"
+          boxClassName="st-search-box"
+          icon={<Search aria-hidden="true" />}
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Действие, раздел или клавиша"
+          aria-label="Поиск по действиям"
+          data-autofocus
+          data-tour="controls-search"
+        />
         {confirmAll ? (
           <span className="st-confirm" role="group" aria-label="Сбросить все назначения?">
             <span>Вернуть все клавиши по умолчанию?</span>
-            <button type="button" className="st-btn is-danger" onClick={resetAll}>
+            <Button danger onClick={resetAll}>
               Сбросить
-            </button>
-            <button type="button" className="st-btn" onClick={() => setConfirmAll(false)}>
-              Отмена
-            </button>
+            </Button>
+            <Button onClick={() => setConfirmAll(false)}>Отмена</Button>
           </span>
         ) : (
-          <button type="button" className="st-btn" data-tour="controls-reset" onClick={() => (custom ? setConfirmAll(true) : resetAll())} disabled={!custom} title={custom ? undefined : 'Все клавиши и так по умолчанию'}>
+          <Button data-tour="controls-reset" onClick={() => (custom ? setConfirmAll(true) : resetAll())} disabled={!custom} title={custom ? undefined : 'Все клавиши и так по умолчанию'}>
             <RotateCcw aria-hidden="true" /> Сбросить все
-          </button>
+          </Button>
         )}
       </div>
 
@@ -120,12 +127,12 @@ export function ControlsPanel() {
                           <kbd>{c}</kbd>
                           {!locked && (
                             <>
-                              <button type="button" className="st-link" onClick={() => setCapture({ id, index: i })} aria-label={`Изменить ${c} для «${a.label}»`}>
+                              <Button variant="link" onClick={() => setCapture({ id, index: i })} aria-label={`Изменить ${c} для «${a.label}»`}>
                                 изменить
-                              </button>
-                              <button type="button" className="st-icon" onClick={() => (removeCombo(id, i), bump(), focusRow(id))} aria-label={`Удалить ${c} у «${a.label}»`} title="Удалить">
+                              </Button>
+                              <IconButton danger onClick={() => (removeCombo(id, i), bump(), focusRow(id))} label={`Удалить ${c} у «${a.label}»`} title="Удалить">
                                 <X aria-hidden="true" />
-                              </button>
+                              </IconButton>
                             </>
                           )}
                         </span>
@@ -133,14 +140,18 @@ export function ControlsPanel() {
                     )}
                     {capturing && capture.index >= combos.length && <CaptureChip onCancel={() => (setCapture(null), focusRow(id))} />}
                     {!locked && !(capturing && capture.index >= combos.length) && (
-                      <button type="button" className="st-icon" onClick={() => setCapture({ id, index: combos.length })} aria-label={`Добавить сочетание для «${a.label}»`} title="Добавить сочетание">
+                      <IconButton onClick={() => setCapture({ id, index: combos.length })} label={`Добавить сочетание для «${a.label}»`} title="Добавить сочетание">
                         <Plus aria-hidden="true" />
-                      </button>
+                      </IconButton>
                     )}
                     {!locked && isOverridden(id) && (
-                      <button type="button" className="st-icon" onClick={() => (reset(id), bump(), focusRow(id))} aria-label={`Вернуть по умолчанию «${a.label}»: ${a.defaults.join(', ')}`} title={`По умолчанию: ${a.defaults.join(', ') || 'нет'}`}>
+                      <IconButton
+                        onClick={() => (reset(id), bump(), focusRow(id))}
+                        label={`Вернуть по умолчанию «${a.label}»: ${a.defaults.join(', ')}`}
+                        title={`По умолчанию: ${a.defaults.join(', ') || 'нет'}`}
+                      >
                         <RotateCcw aria-hidden="true" />
-                      </button>
+                      </IconButton>
                     )}
                   </span>
                 </li>
@@ -160,9 +171,9 @@ function CaptureChip({ onCancel }: { onCancel: () => void }) {
   return (
     <span className="st-combo is-capturing" role="status" aria-live="polite">
       <kbd>Нажмите сочетание…</kbd>
-      <button ref={btn} type="button" className="st-link" onClick={onCancel}>
+      <Button ref={btn} variant="link" onClick={onCancel}>
         отмена (Esc)
-      </button>
+      </Button>
     </span>
   )
 }

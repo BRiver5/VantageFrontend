@@ -287,27 +287,6 @@
 }
 .hex-expand--sub:hover .hex-expand-title-text { color: var(--gold-4); }
 
-/* кнопка перехода к заклинаниям класса/подкласса */
-.spell-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  margin: 4px 0 8px;
-  padding: 10px 22px;
-  clip-path: var(--hex-chip);
-  color: var(--bg-0);
-  --hex-in: linear-gradient(180deg, var(--gold-3), var(--gold-2));
-  --hex-edge: var(--gold-1);
-  background: var(--hex-edge);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.95rem;
-  letter-spacing: 0.04em;
-  text-decoration: none;
-  transition: filter 0.16s ease, transform 0.16s ease;
-}
-.spell-cta svg { width: 18px; height: 18px; }
-.spell-cta:hover { filter: brightness(1.1); transform: translateY(-1px); }
 
 /* кость хитов — между жёлтым фоном обложки и персонажем (картинка прозрачная) */
 .book-cover.detail-plate { position: relative; }

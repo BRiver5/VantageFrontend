@@ -28,16 +28,6 @@
     position: fixed;
     right: 0;
     bottom: calc(var(--app-tabbar-h) + 14px);
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 52px;
-    color: var(--gold-3);
-    background: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-    border: 1px solid color-mix(in srgb, var(--gold-1) 55%, transparent);
-    border-right: none;
-    border-radius: var(--radius-ms) 0 0 var(--radius-ms);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
     touch-action: pan-y;
     animation: dice-tab-in 0.2s ease;
   }

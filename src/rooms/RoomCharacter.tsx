@@ -20,6 +20,7 @@ import { useAppShell } from '../shell'
 import { PopOutButton } from '../popout/PopOutWindow'
 import { closePopout, popoutKey, usePopout } from '../popout/store'
 import { useAsync } from '../hooks/useAsync'
+import { Button } from '../ui/kit'
 
 /** Экран героя на телефоне: кнопка обратно к столу (или в бой), меню и общий журнал */
 function useHudExtra(): HudExtra {
@@ -90,9 +91,9 @@ export function RoomHero({ characterId, inWindow = false }: { characterId: strin
     return (
       <div className="po-placeholder is-sheet" role="status">
         <p>{name}: лист открыт в отдельном окне</p>
-        <button type="button" className="po-btn" onClick={() => closePopout(popoutKey('sheet', characterId))}>
+        <Button size="sm" onClick={() => closePopout(popoutKey('sheet', characterId))}>
           вернуть сюда
-        </button>
+        </Button>
       </div>
     )
   }

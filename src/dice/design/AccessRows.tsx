@@ -1,5 +1,6 @@
-/** Доступ к своему набору кубиков строками «Видят / Копии»: выбранное золотом, без выпадашек и галочек */
+/** Доступ к своему набору кубиков строками «Видят / Копии»: выбор сегментами кита */
 import type { DesignRecord, DesignVisibility } from './api'
+import { Segmented } from '../../ui/kit'
 
 export type DesignAccessPatch = { visibility?: DesignVisibility; copyable?: boolean }
 
@@ -17,18 +18,20 @@ function Choice<T>({ label, value, options, onPick }: { label: string; value: T;
   return (
     <>
       <dt>{label}</dt>
-      <dd role="radiogroup" aria-label={label}>
-        {options
-          .filter(([v]) => onPick || v === value)
-          .map(([v, text]) =>
-            onPick ? (
-              <button key={text} type="button" role="radio" aria-checked={v === value} onClick={() => v !== value && onPick(v)}>
-                {text}
-              </button>
-            ) : (
-              <span key={text}>{text}</span>
-            ),
-          )}
+      <dd>
+        {onPick ? (
+          <Segmented
+            label={label}
+            value={String(value)}
+            options={options.map(([v, text]) => ({ value: String(v), label: text }))}
+            onChange={(s) => {
+              const hit = options.find(([v]) => String(v) === s)
+              if (hit && hit[0] !== value) onPick(hit[0])
+            }}
+          />
+        ) : (
+          options.filter(([v]) => v === value).map(([, text]) => <span key={text}>{text}</span>)
+        )}
       </dd>
     </>
   )

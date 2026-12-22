@@ -12,6 +12,7 @@ import { ShapeSwitch } from './bodyPanel'
 import { paintCss } from './panelUtils'
 import { ownDesignParts } from './state'
 import type { DesignStore } from './useDesignStore'
+import { Button, Checkbox, IconButton, Select } from '../../ui/kit'
 
 /** Перенос оформления: на какие кубики (null — окошко закрыто) и у каких из них уже своё */
 export interface CopyState {
@@ -48,7 +49,7 @@ export function DiceChooser({ design, die, admin, onDie, onShape, autoRotate, se
               type="button"
               role="tab"
               aria-selected={d === die}
-              className={`${d === die ? 'is-on' : ''}${own.length ? ' has-own' : ''}`}
+              className={`dw-die-tile${d === die ? ' is-on' : ''}${own.length ? ' has-own' : ''}`}
               title={own.length ? `У ${d} своё оформление: ${own.join(', ')}` : undefined}
               onClick={() => onDie(d)}
             >
@@ -60,28 +61,21 @@ export function DiceChooser({ design, die, admin, onDie, onShape, autoRotate, se
       </div>
       <div className="dw-left-rows">
         <ShapeSwitch design={design} die={die} admin={admin} onChange={onShape} />
-        <label className="dw-inline">
-          <input type="checkbox" checked={autoRotate} onChange={(e) => setAutoRotate(e.target.checked)} />
+        <Checkbox className="dw-inline" checked={autoRotate} onChange={setAutoRotate}>
           Вращать сам
-        </label>
-        <label className="dw-inline">
+        </Checkbox>
+        <span className="dw-inline">
           Свет
-          <select value={stage} onChange={(e) => setStage(e.target.value as Stage)} aria-label="Свет и фон превью">
-            {STAGES.map((s) => (
-              <option key={s} value={s}>
-                {STAGE_TITLES[s]}
-              </option>
-            ))}
-          </select>
-        </label>
+          <Select look="bare" label="Свет и фон превью" value={stage} options={STAGES.map((s) => ({ value: s, label: STAGE_TITLES[s] }))} onChange={setStage} />
+        </span>
       </div>
       <div className="dw-try" role="group" aria-label="Пробный бросок">
-        <button type="button" onClick={() => tryRoll(`1${die}`)} title="Бросить этот кубик на стол — как в игре">
+        <Button size="sm" onClick={() => tryRoll(`1${die}`)} title="Бросить этот кубик на стол — как в игре">
           <Dices size={15} /> Бросить {die}
-        </button>
-        <button type="button" onClick={() => tryRoll(DIE_KINDS.map((d) => `1${d}`))} title="Бросить весь набор">
+        </Button>
+        <Button size="sm" onClick={() => tryRoll(DIE_KINDS.map((d) => `1${d}`))} title="Бросить весь набор">
           Весь набор
-        </button>
+        </Button>
       </div>
       <CopyBox design={design} die={die} copy={copy} />
       {store.user && store.own.length > 0 && <MineList store={store} />}
@@ -94,22 +88,22 @@ function CopyBox({ design, die, copy }: { design: DiceDesign; die: DieKind; copy
   const { copyTo, setCopyTo, copyOwn, copyDesign } = copy
   return (
     <div className="dw-copy">
-      <button type="button" className="dw-link" aria-expanded={!!copyTo} onClick={() => setCopyTo((c) => (c ? null : DIE_KINDS.filter((d) => d !== die)))}>
+      <Button variant="link" aria-expanded={!!copyTo} onClick={() => setCopyTo((c) => (c ? null : DIE_KINDS.filter((d) => d !== die)))}>
         Перенести оформление {die}…
-      </button>
+      </Button>
       {copyTo && (
         <div className="dw-copy-box">
           <p>Корпус, числа, форма, слои и слова на гранях {die} заменят оформление выбранных кубиков:</p>
           <div className="dw-copy-dice">
             {DIE_KINDS.filter((d) => d !== die).map((d) => (
-              <label key={d} className={`dw-inline${ownDesignParts(design.dice[d]).length ? ' has-own' : ''}`}>
-                <input
-                  type="checkbox"
-                  checked={copyTo.includes(d)}
-                  onChange={(e) => setCopyTo((c) => (c ? (e.target.checked ? [...c, d] : c.filter((x) => x !== d)) : c))}
-                />
+              <Checkbox
+                key={d}
+                className={ownDesignParts(design.dice[d]).length ? 'has-own' : undefined}
+                checked={copyTo.includes(d)}
+                onChange={(on) => setCopyTo((c) => (c ? (on ? [...c, d] : c.filter((x) => x !== d)) : c))}
+              >
                 {d}
-              </label>
+              </Checkbox>
             ))}
           </div>
           {copyOwn.length > 0 && (
@@ -123,12 +117,12 @@ function CopyBox({ design, die, copy }: { design: DiceDesign; die: DieKind; copy
             </p>
           )}
           <span className="dw-inline">
-            <button type="button" className="dw-primary" disabled={!copyTo.length} onClick={copyDesign}>
+            <Button variant="primary" size="sm" disabled={!copyTo.length} onClick={copyDesign}>
               Перенести
-            </button>
-            <button type="button" className="dw-link" onClick={() => setCopyTo(null)}>
+            </Button>
+            <Button variant="link" onClick={() => setCopyTo(null)}>
               Отмена
-            </button>
+            </Button>
           </span>
         </div>
       )}
@@ -146,20 +140,14 @@ function MineList({ store }: { store: DesignStore }) {
         {own.map((r) => (
           <li key={r.id} className={r.id === designId ? 'is-on' : ''}>
             <div className="dw-mine-row">
-              <button type="button" onClick={() => store.open(r)} aria-current={r.id === designId || undefined}>
+              <button type="button" className="dw-mine-item" onClick={() => store.open(r)} aria-current={r.id === designId || undefined}>
                 <span className="dw-set-swatch" style={{ background: paintCss(r.data.body) }} />
                 {r.name}
                 {r.id === activeId && <em>бросаю</em>}
               </button>
-              <button
-                type="button"
-                className="dw-icon dw-mine-icon"
-                onClick={() => void store.remove(r)}
-                title="Удалить набор"
-                aria-label={`Удалить набор «${r.name}»`}
-              >
+              <IconButton danger className="dw-mine-icon" onClick={() => void store.remove(r)} title="Удалить набор" label={`Удалить набор «${r.name}»`}>
                 <Trash2 size={15} />
-              </button>
+              </IconButton>
             </div>
             {r.id === designId && (
               <AccessRows rec={r} onChange={(a) => void store.changeAccess(r, a)}>
@@ -168,9 +156,9 @@ function MineList({ store }: { store: DesignStore }) {
                   <>
                     <dt>Ссылка</dt>
                     <dd>
-                      <button type="button" className="is-act" onClick={() => void store.shareLink(r)}>
+                      <Button variant="quiet" onClick={() => void store.shareLink(r)}>
                         Скопировать
-                      </button>
+                      </Button>
                     </dd>
                   </>
                 )}

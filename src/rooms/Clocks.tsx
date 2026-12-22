@@ -16,6 +16,7 @@ import { createClock, deleteClock, patchClock, tickClock } from './roomsApi'
 import { errText } from './table/parts'
 import { plural } from '../lib/plural'
 import { useDismiss } from '../input/useDismiss'
+import { Button, Checkbox, IconButton, NumberStepper, Segmented, TextField } from '../ui/kit'
 
 /** Старые раундовые часы помечались невидимым U+2063 в конце названия: сервер снимает метку сам */
 const nameOf = (c: Pick<RoomClock, 'name'>) => c.name.replace(/\u2063+$/, '')
@@ -135,36 +136,37 @@ function ClockPop({ clock, onClose }: { clock: RoomClock; onClose: () => void })
     <div className="ck-pop" ref={ref} role="dialog" aria-label={nameOf(clock)}>
       {kind !== 'countdown' && (
         <div className="ck-step">
-          <button type="button" disabled={busy || clock.filled <= 0} onClick={() => void run(() => tickClock(roomId, clock.id, -1))} aria-label="Шаг назад">
+          <IconButton label="Шаг назад" title={undefined} disabled={busy || clock.filled <= 0} onClick={() => void run(() => tickClock(roomId, clock.id, -1))}>
             <Minus aria-hidden="true" />
-          </button>
+          </IconButton>
           <b>
             {clock.filled}
             <i>/{clock.segments}</i>
           </b>
-          <button
-            type="button"
+          <IconButton
+            label="Шаг вперёд"
+            title={undefined}
             disabled={busy || clock.filled >= clock.segments}
             onClick={() => void run(() => tickClock(roomId, clock.id, 1))}
-            aria-label="Шаг вперёд"
           >
             <Plus aria-hidden="true" />
-          </button>
+          </IconButton>
         </div>
       )}
       <div className="ck-acts">
-        <button
-          type="button"
+        <Button
+          variant="quiet"
+          size="sm"
+          icon={clock.visible ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
           disabled={busy}
           onClick={() => void run(() => patchClock(roomId, clock.id, { visible: !clock.visible }))}
           title={clock.visible ? 'Спрятать от игроков' : 'Показать игрокам'}
         >
-          {clock.visible ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
           {clock.visible ? 'видят все' : 'только вы'}
-        </button>
-        <button type="button" className="is-danger" disabled={busy} onClick={() => void run(() => deleteClock(roomId, clock.id), true)} title="Убрать часы">
+        </Button>
+        <IconButton danger className="ck-del" label="Убрать часы" disabled={busy} onClick={() => void run(() => deleteClock(roomId, clock.id), true)}>
           <Trash2 aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
       {error && <p className="tb-err">{error}</p>}
     </div>
@@ -228,7 +230,9 @@ export function NewClock({ inCombat, onClose, inline = false }: { inCombat: bool
         void save()
       }}
     >
-      <input
+      <TextField
+        look="plain"
+        size="sm"
         className="ck-name"
         value={name}
         maxLength={60}
@@ -236,38 +240,40 @@ export function NewClock({ inCombat, onClose, inline = false }: { inCombat: bool
         onChange={(e) => setName(e.target.value)}
         autoFocus={!inline}
       />
-      <div className="ck-kinds" role="radiogroup" aria-label="Вид часов">
-        {KINDS.map(({ k, label, icon: Icon }) => (
-          <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? 'is-on' : ''} onClick={() => setKind(k)}>
-            <Icon aria-hidden="true" /> {label}
-          </button>
-        ))}
-      </div>
-      <div className="ck-step">
-        <button type="button" onClick={() => setCount((n) => Math.max(1, n - 1))} aria-label="Меньше">
-          <Minus aria-hidden="true" />
-        </button>
-        <b>
-          {count}
-          <i> {unit}</i>
-        </b>
-        <button type="button" onClick={() => setCount((n) => Math.min(kind === 'countdown' ? 600 : 24, n + 1))} aria-label="Больше">
-          <Plus aria-hidden="true" />
-        </button>
-      </div>
+      <Segmented
+        className="ck-kinds"
+        inline={false}
+        label="Вид часов"
+        value={kind}
+        options={KINDS.map(({ k, label, icon: Icon }) => ({ value: k, label, icon: <Icon aria-hidden="true" /> }))}
+        onChange={setKind}
+      />
+      <NumberStepper
+        className="ck-count"
+        label={`Сколько ${unit}`}
+        min={1}
+        max={kind === 'countdown' ? 600 : 24}
+        value={count}
+        onChange={setCount}
+        format={(n) => (
+          <>
+            {n}
+            <i> {unit}</i>
+          </>
+        )}
+      />
       {kind === 'rounds' && combatId && (
-        <label className="ck-check">
-          <input type="checkbox" checked={thisFight} onChange={(e) => setThisFight(e.target.checked)} /> снять с концом боя
-        </label>
+        <Checkbox checked={thisFight} onChange={setThisFight}>
+          снять с концом боя
+        </Checkbox>
       )}
       <div className="ck-acts">
-        <button type="button" onClick={() => setVisible((v) => !v)}>
-          {visible ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+        <Button variant="quiet" size="sm" icon={visible ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />} onClick={() => setVisible((v) => !v)}>
           {visible ? 'видят все' : 'только вы'}
-        </button>
-        <button type="submit" className="is-go" disabled={busy}>
+        </Button>
+        <Button type="submit" variant="primary" size="sm" className="ck-go" disabled={busy}>
           повесить
-        </button>
+        </Button>
       </div>
       {error && <p className="tb-err">{error}</p>}
     </form>

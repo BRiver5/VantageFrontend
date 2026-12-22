@@ -4,7 +4,7 @@
  * в справочнике (бестиарий, сокровищница, гримуар…). Справа — колонка записи: автор, даты, отметка,
  * обсуждение и действия. Книга и мир — своими видами.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Check, Copy, Flag, Link2, Lock, MessageCircle, MoreHorizontal, Pencil, Send, Swords, Trash2 } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
@@ -41,7 +41,7 @@ import { AccessSwitch, LikeButton } from './publish'
 import { HexAva, SaveButton } from './rows'
 import { HomebrewBody } from './views'
 import { DATE_LONG, formatServer } from '../lib/time'
-import { useDismiss } from '../input/useDismiss'
+import { Button, Menu, MenuItem as KitMenuItem, buttonClass } from '../ui/kit'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
 import { copyText } from '../lib/clipboard'
 
@@ -306,7 +306,7 @@ function RecordAside({ h, onChange }: { h: Homebrew; onChange: (h: Homebrew) => 
 
       {h.is_mine && (
         <div className="hv-own-acts">
-          <Link to={`/homebrew/${h.id}/edit`} className="cmty-btn is-solid">
+          <Link to={`/homebrew/${h.id}/edit`} className={buttonClass({ variant: 'primary' })}>
             <Pencil aria-hidden="true" /> Править
           </Link>
           <AccessSwitch h={h} onChange={onChange} onNotice={setNotice} menu />
@@ -316,7 +316,7 @@ function RecordAside({ h, onChange }: { h: Homebrew; onChange: (h: Homebrew) => 
       {pub && (
         <div className="hv-counts">
           <LikeButton h={h} compact />
-          <a href="#comments" className="post-act" title="Обсуждение" aria-label={`Обсуждение: ${h.comments ?? 0}`}>
+          <a href="#comments" className={buttonClass({ variant: 'quiet' })} title="Обсуждение" aria-label={`Обсуждение: ${h.comments ?? 0}`}>
             <MessageCircle aria-hidden="true" />
             <span>{h.comments ?? 0}</span>
           </a>
@@ -327,43 +327,44 @@ function RecordAside({ h, onChange }: { h: Homebrew; onChange: (h: Homebrew) => 
       <ul className="hv-acts">
         {!h.is_mine && user && (
           <li>
-            <button type="button" onClick={() => void copyToMine()} disabled={busy}>
-              <Copy aria-hidden="true" /> Забрать себе
-            </button>
+            <Button variant="quiet" icon={<Copy aria-hidden="true" />} onClick={() => void copyToMine()} disabled={busy}>
+              Забрать себе
+            </Button>
           </li>
         )}
         {!h.is_mine && !user && (
           <li>
-            <Link to="/login">
+            <Link to="/login" className={buttonClass({ variant: 'quiet' })}>
               <Copy aria-hidden="true" /> Войти, чтобы забрать себе
             </Link>
           </li>
         )}
         {user && h.visibility !== 'private' && !h.hidden && (
           <li>
-            <button type="button" onClick={() => setSharing(true)}>
-              <Send aria-hidden="true" /> Поделиться в ленте
-            </button>
+            <Button variant="quiet" icon={<Send aria-hidden="true" />} onClick={() => setSharing(true)}>
+              Поделиться в ленте
+            </Button>
           </li>
         )}
         {h.kind === 'creature' && (
           <li>
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              icon={<Swords aria-hidden="true" />}
               onClick={() => {
                 addToTracker([toCreature(h.id, h.data)])
                 setNotice('Добавлено в трекер инициативы')
               }}
             >
-              <Swords aria-hidden="true" /> В трекер инициативы
-            </button>
+              В трекер инициативы
+            </Button>
           </li>
         )}
         {h.visibility !== 'private' && (
           <li>
-            <button type="button" onClick={() => void copyLink()}>
-              <Link2 aria-hidden="true" /> Скопировать ссылку
-            </button>
+            <Button variant="quiet" icon={<Link2 aria-hidden="true" />} onClick={() => void copyLink()}>
+              Скопировать ссылку
+            </Button>
           </li>
         )}
         {more.length > 0 && (
@@ -393,32 +394,20 @@ interface MenuItem {
 }
 
 function MoreMenu({ items }: { items: MenuItem[] }) {
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLSpanElement>(null)
-  useDismiss(box, () => setOpen(false), { enabled: open })
   return (
-    <span className="ws-menu" ref={box}>
-      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <MoreHorizontal aria-hidden="true" /> Ещё
-      </button>
-      {open && (
-        <span className="ws-menu-list" role="menu">
-          {items.map(({ key, icon: Icon, label, fn, danger }) => (
-            <button
-              key={key}
-              type="button"
-              role="menuitem"
-              className={danger ? 'is-danger' : undefined}
-              onClick={() => {
-                setOpen(false)
-                fn()
-              }}
-            >
-              <Icon aria-hidden="true" /> {label}
-            </button>
-          ))}
-        </span>
+    <Menu
+      label="Ещё"
+      trigger={({ open, toggle }) => (
+        <Button variant="quiet" icon={<MoreHorizontal aria-hidden="true" />} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
+          Ещё
+        </Button>
       )}
-    </span>
+    >
+      {items.map(({ key, icon: Icon, label, fn, danger }) => (
+        <KitMenuItem key={key} icon={<Icon aria-hidden="true" />} danger={danger} onClick={fn}>
+          {label}
+        </KitMenuItem>
+      ))}
+    </Menu>
   )
 }

@@ -8,6 +8,7 @@ import { EdField, EdSection, TextField } from '../../editorFields'
 import { FaceCropper } from '../../FacePortrait'
 import type { FaceCrop, PortraitInfo } from '../../portrait'
 import { ImageSource, XpField } from '../editorFields'
+import { Select } from '../../../ui/kit'
 
 type Props = {
   c: Character
@@ -24,15 +25,14 @@ export function HeroSection({ c, set, pic, setPic, face, setFace }: Props) {
       <div className="ed-grid">
         <TextField label="Имя" value={c.character_name} onChange={(v) => set({ character_name: v.slice(0, 120) })} wide />
         <TextField label="Игрок" value={c.player_display_name ?? ''} onChange={(v) => set({ player_display_name: v || null })} />
-        <EdField label="Мировоззрение" as="label">
-          <select className="ed-input ed-select" value={c.alignment ?? ''} onChange={(e) => set({ alignment: e.target.value || null })}>
-            <option value="">—</option>
-            {Object.values(ALIGNMENTS).map((a) => (
-              <option key={a.abbr} value={a.name}>
-                {a.abbr} · {a.name}
-              </option>
-            ))}
-          </select>
+        <EdField label="Мировоззрение">
+          <Select
+            size="sm"
+            label="Мировоззрение"
+            value={c.alignment ?? ''}
+            options={[{ value: '', label: '—' }, ...Object.values(ALIGNMENTS).map((a) => ({ value: a.name, label: `${a.abbr} · ${a.name}` }))]}
+            onChange={(v) => set({ alignment: v || null })}
+          />
         </EdField>
         <XpField value={c.experience_points} onChange={(v) => set({ experience_points: v })} />
         <ImageSource label="Портрет" value={pic.src} maxSide={900} onChange={(src) => setPic((p) => ({ ...p, src }))} />

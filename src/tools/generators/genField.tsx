@@ -6,6 +6,7 @@ import { useState, type InputHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
 import { Dices, ExternalLink, Loader2 } from 'lucide-react'
 import { genUrl, rollName, useGenExample } from './genNames'
+import { IconButton } from '../../ui/kit'
 
 /** 🎲 и ↗ рядом с полем */
 export function GenTools({
@@ -37,11 +38,11 @@ export function GenTools({
   }
   return (
     <span className="gen-tools">
-      <button type="button" className="gen-btn" onClick={() => void roll()} disabled={busy} title={`Предложить ${what}`} aria-label={`Предложить ${what}`}>
+      <IconButton onClick={() => void roll()} disabled={busy} label={`Предложить ${what}`}>
         {busy ? <Loader2 className="it-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />}
-      </button>
+      </IconButton>
       <Link
-        className="gen-btn"
+        className="ui-icon-btn"
         to={genUrl(gen)}
         target="_blank"
         rel="noopener"

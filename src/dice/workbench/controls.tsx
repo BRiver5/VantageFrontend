@@ -2,10 +2,11 @@
  * Мелкие поля редактора кубиков: строка с подписью, ползунок, выбор из вариантов, маленький
  * холст-образец, выбор краски (цвет, градиент, пигменты).
  */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { solid, type Paint } from '../design/types'
 import { shade } from './panelUtils'
 import { screenDpr } from '../../lib/canvas'
+import { Button, Segmented, Slider as KitSlider } from '../../ui/kit'
 
 /* ---------- мелкие поля ---------- */
 
@@ -18,6 +19,7 @@ export function Row({ label, children, wide }: { label: string; children: ReactN
   )
 }
 
+/** Ползунок кита; подпись — у строки (Row), label — для чтения с экрана */
 export function Slider({
   value,
   min,
@@ -25,6 +27,7 @@ export function Slider({
   step = 0.01,
   onChange,
   format,
+  label = '',
 }: {
   value: number
   min: number
@@ -32,26 +35,24 @@ export function Slider({
   step?: number
   onChange: (v: number) => void
   format?: (v: number) => string
+  label?: string
 }) {
-  const pct = `${(((value - min) / (max - min)) * 100).toFixed(1)}%`
-  return (
-    <span className="dw-slider" style={{ '--v': pct } as CSSProperties}>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-      {format && <output>{format(value)}</output>}
-    </span>
-  )
+  return <KitSlider className="dw-slider" value={value} min={min} max={max} step={step} onChange={onChange} format={format ?? null} label={label} />
 }
 
-export function Choice<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
-  return (
-    <span className="dw-choice" role="radiogroup">
-      {options.map(([v, label]) => (
-        <button key={v} type="button" role="radio" aria-checked={v === value} className={v === value ? 'is-on' : ''} onClick={() => onChange(v)}>
-          {label}
-        </button>
-      ))}
-    </span>
-  )
+/** Выбор одного из нескольких — сегменты кита */
+export function Choice<T extends string>({
+  value,
+  options,
+  onChange,
+  label = '',
+}: {
+  value: T
+  options: [T, string][]
+  onChange: (v: T) => void
+  label?: string
+}) {
+  return <Segmented className="dw-choice" label={label} value={value} options={options.map(([v, l]) => ({ value: v, label: l }))} onChange={onChange} />
 }
 
 /** Маленький холст: образцы фигур, узоров, шрифтов */
@@ -123,7 +124,7 @@ export function PaintPicker({ value, onChange }: { value: Paint; onChange: (p: P
             type="button"
             title={name}
             aria-label={name}
-            className={stops[at]?.color.toLowerCase() === color ? 'is-on' : ''}
+            className={`dw-pigment-swatch${stops[at]?.color.toLowerCase() === color ? ' is-on' : ''}`}
             style={{ background: color }}
             onClick={() => setStop(at, color)}
           />
@@ -136,9 +137,8 @@ export function PaintPicker({ value, onChange }: { value: Paint; onChange: (p: P
           </label>
         ))}
         {value.kind !== 'solid' && value.stops.length < 4 && (
-          <button
-            type="button"
-            className="dw-link"
+          <Button
+            variant="link"
             onClick={() =>
               onChange({
                 ...value,
@@ -150,7 +150,7 @@ export function PaintPicker({ value, onChange }: { value: Paint; onChange: (p: P
             }
           >
             + цвет
-          </button>
+          </Button>
         )}
       </span>
       {value.kind === 'linear' && (

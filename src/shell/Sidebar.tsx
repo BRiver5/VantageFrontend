@@ -21,6 +21,7 @@ import { EditionToggle } from '../ui/EditionToggle'
 import { BugReportHost, openBugReport } from '../bugs/BugReportDialog'
 import { userPath } from '../users/paths'
 import { useKeybinding } from '../input/useKeybinding'
+import { Button, IconButton } from '../ui/kit'
 
 type NavItem = { to: string; label: string; icon: LucideIcon }
 
@@ -44,28 +45,30 @@ export function Sidebar() {
           <VantageLogo size={38} />
         </Link>
 
-        <button
-          type="button"
-          className={`sidebar-rail-btn sidebar-rail-btn--menu${open ? ' is-on' : ''}`}
+        <IconButton
+          shape="hex"
+          on={open}
+          className="sidebar-rail-btn sidebar-rail-btn--menu"
+          label="Все разделы"
+          aria-pressed={undefined}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls="site-menu"
-          title="Все разделы"
           data-tour="sidebar-nav"
           onClick={() => setOpen((v) => !v)}
         >
           {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-        </button>
+        </IconButton>
 
-        <button type="button" className="sidebar-rail-btn" onClick={() => openSearch()} title="Поиск по сайту (Ctrl+K)" aria-label="Поиск" data-tour="sidebar-search">
+        <IconButton shape="hex" className="sidebar-rail-btn" onClick={() => openSearch()} label="Поиск" title="Поиск по сайту (Ctrl+K)" data-tour="sidebar-search">
           <Search aria-hidden="true" />
-        </button>
+        </IconButton>
 
         <RailEdition />
 
-        <button type="button" className="sidebar-rail-btn sidebar-rail-btn--bug" onClick={openBugReport} title="Сообщить о баге" aria-label="Сообщить о баге">
+        <IconButton shape="hex" danger className="sidebar-rail-btn sidebar-rail-btn--bug" onClick={openBugReport} label="Сообщить о баге">
           <Bug aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
 
       {open && createPortal(<SiteMenu onClose={close} onSearch={() => openSearch()} />, document.body)}
@@ -83,9 +86,9 @@ function RailEdition() {
   const is2024 = edition === '2024'
   return (
     <div className="rail-edition" data-tour="sidebar-edition">
-      <button type="button" className={`rail-edition-year${is2024 ? ' is-on' : ''}`} onClick={() => setEdition('2024')} aria-pressed={is2024}>
+      <Button variant="quiet" on={is2024} className="rail-edition-year" onClick={() => setEdition('2024')}>
         2024
-      </button>
+      </Button>
       <span className="rail-edition-switch">
         <EditionToggle
           value={edition}
@@ -95,9 +98,9 @@ function RailEdition() {
           title={`Редакция правил: ${edition} — для всего сайта`}
         />
       </span>
-      <button type="button" className={`rail-edition-year${!is2024 ? ' is-on' : ''}`} onClick={() => setEdition('2014')} aria-pressed={!is2024}>
+      <Button variant="quiet" on={!is2024} className="rail-edition-year" onClick={() => setEdition('2014')}>
         2014
-      </button>
+      </Button>
     </div>
   )
 }
@@ -171,7 +174,8 @@ function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => 
             <VantageLogo size={34} />
             <b className="gold-text">Vantage</b>
           </Link>
-          <button type="button" className="site-menu-search" onClick={() => (onClose(), onSearch())}>
+          {/* кнопка в виде поля поиска (TextField): открывает общий поиск */}
+          <button type="button" className="ui-field-box site-menu-search" onClick={() => (onClose(), onSearch())}>
             <Search aria-hidden="true" />
             <span>Заклинание, монстр, предмет…</span>
             <kbd>Ctrl K</kbd>
@@ -239,10 +243,10 @@ function SiteMenu({ onClose, onSearch }: { onClose: () => void; onSearch: () => 
             {utils.map((u) => {
               const Icon = u.icon
               return (
-                <button key={u.label} type="button" className="site-menu-util" onClick={u.onClick} data-tour={u.tour}>
+                <Button key={u.label} variant="quiet" className="site-menu-util" onClick={u.onClick} data-tour={u.tour}>
                   <Icon aria-hidden="true" />
                   <span>{u.label}</span>
-                </button>
+                </Button>
               )
             })}
           </div>

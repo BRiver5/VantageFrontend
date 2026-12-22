@@ -5,7 +5,7 @@
  */
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ExternalLink, Heart, Loader2, PawPrint, PencilLine, Plus, Shield, Trash2, X } from 'lucide-react'
+import { ExternalLink, Heart, Loader2, PawPrint, PencilLine, Plus, Shield, Trash2 } from 'lucide-react'
 import type { Companion, CompanionKind } from '../../../types/character'
 import { getOne, type Creature } from '../../../api'
 import { CreaturePicker } from '../../../tools/CreaturePicker'
@@ -23,6 +23,7 @@ import {
   editCompanion,
   kindLabel,
 } from '../../companions'
+import { Button, CloseButton, Segmented, Select, TextArea, TextField, buttonClass } from '../../../ui/kit'
 
 export function CompanionsTab({ list, onChange }: { list: Companion[]; onChange?: (list: Companion[]) => void }) {
   const [adding, setAdding] = useState(false)
@@ -71,37 +72,35 @@ export function CompanionsTab({ list, onChange }: { list: Companion[]; onChange?
       {onChange && !full && (
         <div className="cmp-add">
           {!adding ? (
-            <button type="button" className="it-btn is-main" onClick={() => setAdding(true)}>
+            <Button variant="primary" size="sm" onClick={() => setAdding(true)}>
               <Plus aria-hidden="true" /> Добавить спутника
-            </button>
+            </Button>
           ) : (
             <div className="cmp-add-box">
               <div className="cmp-add-head">
-                <div className="cmp-kinds" role="group" aria-label="Кто это">
-                  {COMPANION_KINDS.map((k) => (
-                    <button key={k.key} type="button" className={kind === k.key ? 'is-on' : ''} aria-pressed={kind === k.key} onClick={() => setKind(k.key)}>
-                      {k.label}
-                    </button>
-                  ))}
-                </div>
+                <Segmented
+                  className="cmp-kinds"
+                  label="Кто это"
+                  value={kind}
+                  onChange={setKind}
+                  options={COMPANION_KINDS.map((k) => ({ value: k.key, label: k.label }))}
+                />
                 {busy && <Loader2 className="it-spin" aria-label="Добавляем…" />}
-                <button type="button" className="it-btn" onClick={() => setAdding(false)} aria-label="Закрыть">
-                  <X aria-hidden="true" />
-                </button>
+                <CloseButton onClick={() => setAdding(false)} />
               </div>
               <CreaturePicker
                 onPick={(cr, count) => void pick(cr, count)}
                 status={
-                  <button
-                    type="button"
-                    className="it-btn"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => {
                       onChange([...list, blankCompanion(kind)])
                       setAdding(false)
                     }}
                   >
                     <PencilLine aria-hidden="true" /> Пустой — заполню сам
-                  </button>
+                  </Button>
                 }
               />
             </div>
@@ -143,7 +142,11 @@ function CompanionCard({ c, onChange, onRemove }: { c: Companion; onChange?: (fn
         </div>
         <span className="cmp-ac" title="Класс доспеха">
           <Shield aria-hidden="true" />
-          {editing ? <input type="number" min={0} max={60} value={c.ac} aria-label="КД" onChange={(e) => set({ ac: Number(e.target.value) })} /> : c.ac}
+          {editing ? (
+            <TextField look="plain" size="sm" type="number" min={0} max={60} value={c.ac} aria-label="КД" onChange={(e) => set({ ac: Number(e.target.value) })} />
+          ) : (
+            c.ac
+          )}
         </span>
       </header>
 
@@ -153,7 +156,7 @@ function CompanionCard({ c, onChange, onRemove }: { c: Companion; onChange?: (fn
           <strong>{c.hp}</strong>
           <span>/</span>
           {editing ? (
-            <input type="number" min={1} max={5000} value={c.hp_max} aria-label="Максимум хитов" onChange={(e) => set({ hp_max: Number(e.target.value) })} />
+            <TextField look="plain" size="sm" type="number" min={1} max={5000} value={c.hp_max} aria-label="Максимум хитов" onChange={(e) => set({ hp_max: Number(e.target.value) })} />
           ) : (
             <span>{c.hp_max}</span>
           )}
@@ -165,7 +168,9 @@ function CompanionCard({ c, onChange, onRemove }: { c: Companion; onChange?: (fn
         </div>
         {onChange && (
           <div className="cmp-hp-ctl">
-            <input
+            <TextField
+              look="plain"
+              size="sm"
               type="number"
               min={1}
               inputMode="numeric"
@@ -177,41 +182,29 @@ function CompanionCard({ c, onChange, onRemove }: { c: Companion; onChange?: (fn
                 if (e.key === 'Enter' && ok) hit((x) => companionHp(x, -n))
               }}
             />
-            <button type="button" className="it-btn is-danger" disabled={!ok} onClick={() => hit((x) => companionHp(x, -n))}>
+            <Button variant="secondary" size="sm" danger disabled={!ok} onClick={() => hit((x) => companionHp(x, -n))}>
               Урон
-            </button>
-            <button type="button" className="it-btn" disabled={!ok} onClick={() => hit((x) => companionHp(x, n))}>
+            </Button>
+            <Button variant="secondary" size="sm" disabled={!ok} onClick={() => hit((x) => companionHp(x, n))}>
               Лечение
-            </button>
-            <button type="button" className="it-btn" disabled={!ok} onClick={() => hit((x) => companionTemp(x, n))} title="Временные хиты">
+            </Button>
+            <Button variant="secondary" size="sm" disabled={!ok} onClick={() => hit((x) => companionTemp(x, n))} title="Временные хиты">
               Врем.
-            </button>
-            <button type="button" className="it-btn" disabled={c.hp === c.hp_max && c.temp_hp === 0} onClick={() => onChange((x) => ({ ...x, hp: x.hp_max, temp_hp: 0 }))} title="Полные хиты">
+            </Button>
+            <Button variant="secondary" size="sm" disabled={c.hp === c.hp_max && c.temp_hp === 0} onClick={() => onChange((x) => ({ ...x, hp: x.hp_max, temp_hp: 0 }))} title="Полные хиты">
               Полные
-            </button>
+            </Button>
           </div>
         )}
       </div>
 
       {editing ? (
         <div className="cmp-edit">
-          <label className="it-field">
-            <span>Скорость</span>
-            <input value={c.speed} maxLength={160} onChange={(e) => set({ speed: e.target.value })} />
-          </label>
-          <label className="it-field">
-            <span>Чувства</span>
-            <input value={c.senses} maxLength={240} onChange={(e) => set({ senses: e.target.value })} />
-          </label>
-          <label className="it-field">
+          <TextField look="plain" size="sm" label="Скорость" value={c.speed} maxLength={160} onChange={(e) => set({ speed: e.target.value })} />
+          <TextField look="plain" size="sm" label="Чувства" value={c.senses} maxLength={240} onChange={(e) => set({ senses: e.target.value })} />
+          <label className="ui-field ui-field--plain ui-field--sm">
             <span>Вид</span>
-            <select value={c.kind} onChange={(e) => set({ kind: e.target.value as CompanionKind })}>
-              {COMPANION_KINDS.map((k) => (
-                <option key={k.key} value={k.key}>
-                  {k.label}
-                </option>
-              ))}
-            </select>
+            <Select size="sm" label="Вид" value={c.kind} options={COMPANION_KINDS.map((k) => ({ value: k.key, label: k.label }))} onChange={(kind) => set({ kind })} />
           </label>
         </div>
       ) : (
@@ -254,9 +247,9 @@ function CompanionCard({ c, onChange, onRemove }: { c: Companion; onChange?: (fn
       )}
 
       {editing ? (
-        <label className="it-field cmp-notes">
+        <label className="ui-field cmp-notes">
           <span>Заметки</span>
-          <textarea rows={3} maxLength={4000} value={c.notes} onChange={(e) => set({ notes: e.target.value })} />
+          <TextArea rows={3} maxLength={4000} value={c.notes} onChange={(e) => set({ notes: e.target.value })} />
         </label>
       ) : (
         c.notes && <p className="cmp-notes-text">{c.notes}</p>
@@ -264,19 +257,19 @@ function CompanionCard({ c, onChange, onRemove }: { c: Companion; onChange?: (fn
 
       <footer className="cmp-foot">
         {c.source_ref && (
-          <Link to={statblockHref(c.source_ref)} className="it-btn" target="_blank" rel="noreferrer">
+          <Link to={statblockHref(c.source_ref)} className={buttonClass({ size: 'sm' })} target="_blank" rel="noreferrer">
             <ExternalLink aria-hidden="true" /> Статблок
           </Link>
         )}
         {onChange && (
-          <button type="button" className={`it-btn${editing ? ' is-main' : ''}`} onClick={() => setEditing((v) => !v)}>
+          <Button variant={editing ? 'primary' : 'secondary'} size="sm" onClick={() => setEditing((v) => !v)}>
             <PencilLine aria-hidden="true" /> {editing ? 'Готово' : 'Править'}
-          </button>
+          </Button>
         )}
         {onRemove && (
-          <button type="button" className="it-btn is-danger" onClick={onRemove} aria-label={`Убрать ${c.name}`}>
+          <Button variant="secondary" size="sm" danger onClick={onRemove} aria-label={`Убрать ${c.name}`}>
             <Trash2 aria-hidden="true" />
-          </button>
+          </Button>
         )}
       </footer>
     </article>
@@ -292,7 +285,9 @@ function NameInput({ value, onCommit }: { value: string; onCommit: (v: string) =
     else setDraft(value)
   }
   return (
-    <input
+    <TextField
+      look="plain"
+      size="sm"
       className="cmp-name-input"
       value={draft}
       maxLength={120}

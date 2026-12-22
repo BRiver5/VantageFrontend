@@ -12,6 +12,7 @@ import { EditionToggle, type EditionToggleSize } from '../ui/EditionToggle'
 import { editionHref, editionRedirectHref, otherEditionCaption, planElementEdition, sectionOf, type Edition, type EditionsMap } from './edition'
 import { useEdition, useGlobalEdition, useUrlEdition } from './useEdition'
 import { useAsync } from '../hooks/useAsync'
+import { Button } from '../ui/kit'
 
 export function GlobalEditionToggle({ size = 'normal', labels }: { size?: EditionToggleSize; labels?: 'both' | 'active' | 'none' }) {
   const [edition, setEdition] = useGlobalEdition()
@@ -39,10 +40,10 @@ export function SectionEditionToggle({ section }: { section: string }) {
         title={overridden ? `Редакция правил: ${edition} — только в этом разделе (везде ${global})` : `Редакция правил: ${edition}`}
       />
       {overridden && (
-        <button type="button" className="edition-reset" onClick={reset} title={`Вернуть разделу общую редакцию ${global}`}>
+        <Button variant="quiet" className="edition-reset" onClick={reset} title={`Вернуть разделу общую редакцию ${global}`}>
           <RotateCcw aria-hidden="true" />
           как везде
-        </button>
+        </Button>
       )}
     </div>
   )

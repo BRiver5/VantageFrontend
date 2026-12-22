@@ -70,7 +70,7 @@ export function Outline({
         <li key={r.key} style={{ paddingLeft: r.depth * 14 }}>
           <button
             type="button"
-            className={`${r.depth === 0 ? 'is-top' : ''}${r.key === active ? ' is-current' : ''}`}
+            className={`reader-toc-row${r.depth === 0 ? ' is-top' : ''}${r.key === active ? ' is-current' : ''}`}
             onClick={() => onPick(r.node.dest)}
           >
             <span>{r.node.title}</span>

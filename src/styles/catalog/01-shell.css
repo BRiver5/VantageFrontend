@@ -14,27 +14,6 @@ a.brand, a.cat-btn, a.sidebar-brand, a.sidebar-link { text-decoration: none; col
   margin-left: calc((100% - min(calc(100vw - var(--sidebar-w) - 72px), 1600px)) / 2);
 }
 
-/* поиск в ленте обзора предмета — оклад: золотые уголки (общий приём с карточками), свечение в фокусе */
-.rec-search::before,
-.rec-search::after {
-  content: '';
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border-color: var(--gold-2);
-  border-style: solid;
-  opacity: 0.7;
-  pointer-events: none;
-}
-.rec-search::before { top: 3px; left: 3px; border-width: 1px 0 0 1px; }
-.rec-search::after { bottom: 3px; right: 3px; border-width: 0 1px 1px 0; }
-
-.rec-search:focus-within {
-  box-shadow: 0 0 0 1px rgb(var(--gold-2-rgb) / 0.5), 0 0 18px -4px rgb(var(--gold-2-rgb) / 0.45);
-}
-.rec-search:focus-within::before,
-.rec-search:focus-within::after { opacity: 1; }
-
 /* кнопка «Фильтры» с выпадающим меню (лента обзора предмета, мастер создания) */
 /* z-index: карточки с view-transition-name образуют слои — без этого меню
    фильтров перекрывается предметами и в сетке, и в ленте обзора */

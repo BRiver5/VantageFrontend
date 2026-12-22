@@ -10,6 +10,7 @@ import type { SearchHit } from '../../../api'
 import type { Character, Sheet, SheetAbility } from '../../../types/character'
 import { EdSection } from '../../editorFields'
 import { useDelayedEffect } from '../../../hooks/useDelayedEffect'
+import { IconButton, TextField as KitTextField } from '../../../ui/kit'
 
 export type AbilityActions = {
   toggle: (grantId: string, enabled: boolean) => void
@@ -61,8 +62,9 @@ export function GrantsSection({ sheet, actions }: Props) {
       <div className="ed-sub">
         <h5>У героя · {sheet.abilities.length}</h5>
         {sheet.abilities.length > 8 && (
-          <input
-            className="ed-input"
+          <KitTextField
+            look="plain"
+            size="sm"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Найти среди умений героя"
@@ -81,25 +83,24 @@ export function GrantsSection({ sheet, actions }: Props) {
                       {a.name}
                       {a.implementation_status === 'text_only' && <i className="ed-grant-note"> · только текст</i>}
                     </span>
-                    <button
-                      type="button"
-                      className={`ed-btn ed-btn--icon${off ? '' : ' is-on'}`}
+                    <IconButton
+                      
+                      className={off ? undefined : 'is-on'}
+                      label={off ? `Включить «${a.name}»` : `Отключить «${a.name}»`}
                       onClick={() => actions.toggle(a.grant_id, off)}
                       title={off ? 'Включить' : 'Отключить'}
-                      aria-label={off ? `Включить «${a.name}»` : `Отключить «${a.name}»`}
                     >
                       {off ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                    </button>
+                    </IconButton>
                     {a.source_kind === 'manual' && (
-                      <button
-                        type="button"
-                        className="ed-btn ed-btn--icon is-danger"
+                      <IconButton
+                        danger
+                        label={`Убрать «${a.name}»`}
                         onClick={() => actions.detach(a.grant_id)}
                         title="Убрать"
-                        aria-label={`Убрать «${a.name}»`}
                       >
                         <Trash2 aria-hidden="true" />
-                      </button>
+                      </IconButton>
                     )}
                   </div>
                 )
@@ -147,8 +148,9 @@ function AbilitySearch({ onPick, have }: { onPick: (slug: string) => void; have:
     <div className="ed-search">
       <span className="ed-search-box">
         <Search aria-hidden="true" />
-        <input
-          className="ed-input"
+        <KitTextField
+          look="plain"
+          size="sm"
           value={q}
           disabled={busy}
           placeholder="Название умения: «Дикий облик», «Боевой стиль», «Ki»…"
@@ -164,12 +166,12 @@ function AbilitySearch({ onPick, have }: { onPick: (slug: string) => void; have:
         />
       </span>
       {open && shown.length > 0 && (
-        <ul className="ed-search-list" id={listId} role="listbox">
+        <ul className="ui-menu ed-search-list" id={listId} role="listbox">
           {shown.map((h) => (
             <li key={h.id}>
               <button
                 type="button"
-                className={have.has(h.title.trim().toLocaleLowerCase('ru')) ? 'is-owned' : undefined}
+                className={`ui-menu-item${have.has(h.title.trim().toLocaleLowerCase('ru')) ? ' is-owned' : ''}`}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => void pick(h)}
               >

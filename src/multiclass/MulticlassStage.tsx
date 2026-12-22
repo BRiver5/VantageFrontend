@@ -5,7 +5,7 @@
  * Подкласс каждого класса выбирается печатью-гексагоном у его портрета.
  */
 import { useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Check, Minus, Plus, Shield, Sparkles, Swords, X } from 'lucide-react'
+import { Check, Plus, Shield, Sparkles, Swords, X } from 'lucide-react'
 import { realImage, type GameClass, type Subclass } from '../api'
 import { Img } from '../media'
 import { Corners } from '../ornaments'
@@ -17,6 +17,7 @@ import type { ClassListItem, MulticlassState } from './useMulticlass'
 import { accentOf } from './accents'
 import { useDismiss } from '../input/useDismiss'
 import { useKeybinding } from '../input/useKeybinding'
+import { Button, CloseButton, NumberStepper } from '../ui/kit'
 
 
 export interface StageFigure {
@@ -36,30 +37,19 @@ export interface StageFigure {
 
 function LevelCounter({ value, max, onChange, label }: { value: number; max: number; onChange: (n: number) => void; label: string }) {
   return (
-    <div className="mc-counter" role="group" aria-label={`Уровень: ${label}`}>
-      <button
-        type="button"
-        className="mc-counter-btn"
-        onClick={() => onChange(value - 1)}
-        disabled={value <= 1}
-        aria-label="Понизить уровень"
-      >
-        <Minus aria-hidden="true" />
-      </button>
-      <span className="mc-counter-val" aria-live="polite">
-        <b>{value}</b>
-        <small>ур.</small>
-      </span>
-      <button
-        type="button"
-        className="mc-counter-btn"
-        onClick={() => onChange(value + 1)}
-        disabled={value >= max}
-        aria-label="Повысить уровень"
-      >
-        <Plus aria-hidden="true" />
-      </button>
-    </div>
+    <NumberStepper
+      className="mc-counter"
+      label={`Уровень: ${label}`}
+      value={value}
+      min={1}
+      max={max}
+      onChange={onChange}
+      format={(v) => (
+        <>
+          {v} <small>ур.</small>
+        </>
+      )}
+    />
   )
 }
 
@@ -97,7 +87,7 @@ export function SubclassSeal({ fig, unlockAt }: { fig: StageFigure; unlockAt: nu
       </span>
 
       {open && (
-        <div className="mc-subpop" role="listbox" aria-label={`Подклассы: ${fig.cls.class_name}`}>
+        <div className="ui-menu ui-menu--end mc-subpop" role="listbox" aria-label={`Подклассы: ${fig.cls.class_name}`}>
           <p className="mc-subpop-title">Подкласс · {fig.cls.class_name}</p>
           <div className="mc-subpop-list">
             {fig.subs.map((s) => {
@@ -128,8 +118,10 @@ export function SubclassSeal({ fig, unlockAt }: { fig: StageFigure; unlockAt: nu
             })}
           </div>
           {fig.sub && (
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              size="sm"
+              danger
               className="mc-subpop-clear"
               onClick={() => {
                 fig.onSub(null)
@@ -137,7 +129,7 @@ export function SubclassSeal({ fig, unlockAt }: { fig: StageFigure; unlockAt: nu
               }}
             >
               <X aria-hidden="true" /> Без подкласса
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -175,9 +167,7 @@ function Figure({ fig, index, max }: { fig: StageFigure; index: number; max: num
         )}
         <SubclassSeal fig={fig} unlockAt={unlockAt} />
         {fig.onRemove && (
-          <button type="button" className="mc-fig-remove" onClick={fig.onRemove} title="Убрать класс" aria-label={`Убрать класс ${fig.cls.class_name}`}>
-            <X aria-hidden="true" />
-          </button>
+          <CloseButton size="sm" className="mc-fig-remove" onClick={fig.onRemove} label={`Убрать класс ${fig.cls.class_name}`} title="Убрать класс" />
         )}
       </div>
       <h2
@@ -260,9 +250,7 @@ function ClassPicker({
       <header className="mc-picker-head">
         <span className="mc-picker-kicker">Мультикласс</span>
         <h3 className="mc-picker-title gold-text">{first ? 'Второй класс' : 'Ещё один класс'}</h3>
-        <button type="button" className="mc-picker-close" onClick={onClose} aria-label="Закрыть выбор класса">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton className="mc-picker-close" onClick={onClose} label="Закрыть выбор класса" />
       </header>
       {full ? (
         <p className="mc-picker-note">Уровень персонажа уже 20 — сначала понизьте уровень одного из классов.</p>

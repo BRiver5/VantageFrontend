@@ -12,6 +12,7 @@ import { HUB, groupUrl, hubUrl, useTree, type TreeCat, type TreeSection } from '
 import { CatIcon, Pending } from './ui'
 import { GenCard } from './GenCard'
 import { SavedView } from './GeneratorView'
+import { Button } from '../../ui/kit'
 
 export function Hub({ fav, catalog, query, onQuery }: { fav: Fav; catalog: NamegenCatalog; query: string; onQuery: (q: string) => void }) {
   const [params] = useSearchParams()
@@ -52,9 +53,9 @@ export function Hub({ fav, catalog, query, onQuery }: { fav: Fav; catalog: Nameg
       <div className={`gen-body${busy ? ' is-busy' : ''}`}>
         <div className="gen-scope">
           <span>{busy && !found ? 'Ищем…' : `Найдено: ${list.length}`}</span>
-          <button type="button" className="gen-scope-wide" onClick={() => onQuery('')}>
+          <Button variant="flat" onClick={() => onQuery('')}>
             Сбросить поиск
-          </button>
+          </Button>
         </div>
         {busy && !found ? (
           <Pending text="Ищем…" />
@@ -192,9 +193,9 @@ export function CategoryView({
             {c.label} <small>{c.count}</small>
           </Link>
         ))}
-        <button type="button" className="it-btn gen-roll-all" onClick={rollAll} title="Новые примеры во всех карточках (Пробел)">
+        <Button variant="flat" className="gen-roll-all" onClick={rollAll} title="Новые примеры во всех карточках (Пробел)">
           <Dices aria-hidden="true" /> Бросить все
-        </button>
+        </Button>
       </header>
       {tabs && cat.groups.length > 1 && (
         <nav className="gen-tabs-groups" aria-label="Подгруппы">

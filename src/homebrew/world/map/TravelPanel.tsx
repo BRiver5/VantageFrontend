@@ -4,6 +4,7 @@ import { fmtKm } from './relief'
 import { GenInput } from '../../../tools/generators/genField'
 import { DIFFICULT, MODES, PACES, TERRAIN_LABEL, fmtDuration, plural, speedOf, type Plan, type Terrain } from './travel'
 import { SEASONS, terrainNote, type DayLog, type Season } from './journey'
+import { Button, Segmented, Select } from '../../../ui/kit'
 
 export function TravelPanel({
   mode,
@@ -61,37 +62,21 @@ export function TravelPanel({
     // щелчки по панели не должны ставить остановки на карте под ней
     <aside className="wm-travel" aria-label="Путешествие" onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
       <h3>Путешествие</h3>
-      <div className="wm-modes" role="radiogroup" aria-label="Как едут">
-        {MODES.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            role="radio"
-            aria-checked={mode === m.id}
-            className={mode === m.id ? 'is-on' : ''}
-            title={m.note}
-            onClick={() => onMode(m.id)}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        className="wm-modes"
+        label="Как едут"
+        value={mode}
+        onChange={onMode}
+        options={MODES.map((m) => ({ value: m.id, label: m.label, title: m.note }))}
+      />
       {mode !== 'ship' && (
-        <div className="wm-modes" role="radiogroup" aria-label="Темп">
-          {PACES.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              role="radio"
-              aria-checked={pace === p.id}
-              className={pace === p.id ? 'is-on' : ''}
-              title={p.note}
-              onClick={() => onPace(p.id)}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          className="wm-modes"
+          label="Темп"
+          value={pace}
+          onChange={onPace}
+          options={PACES.map((p) => ({ value: p.id, label: p.label, title: p.note }))}
+        />
       )}
       <p className="wm-travel-note">
         {mode === 'ship' ? MODES[3].note : `${PACES.find((p) => p.id === pace)!.note}. ${MODES.find((m) => m.id === mode)!.note}`}
@@ -156,21 +141,15 @@ export function TravelPanel({
             <>
               <div className="wm-travel-head">
                 <h4>Дорога по дням</h4>
-                <select value={season} onChange={(e) => onSeason(e.target.value as Season)} aria-label="Время года">
-                  {SEASONS.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-                <button type="button" className="wm-btn" onClick={onReroll} title="Другая погода и встречи">
+                <Select size="sm" label="Время года" value={season} onChange={onSeason} options={SEASONS.map((s) => ({ value: s.id, label: s.label }))} />
+                <Button variant="quiet" onClick={onReroll} title="Другая погода и встречи">
                   Перебросить
-                </button>
+                </Button>
               </div>
               <ol className="wm-travel-days">
                 {days.slice(0, 60).map((d) => (
                   <li key={d.day} className={day === d.day ? 'is-on' : ''}>
-                    <button type="button" onClick={() => onDay(day === d.day ? null : d.day)} title="Показать, где отряд к вечеру">
+                    <button type="button" className="wm-travel-row" onClick={() => onDay(day === d.day ? null : d.day)} title="Показать, где отряд к вечеру">
                       <b>День {d.day}</b> · {terrainNote(d.terrain)} · {fmtKm(d.km)}
                     </button>
                     <div className={`wm-travel-weather is-${d.weather.id}`} title={d.weather.rule || undefined}>
@@ -198,28 +177,28 @@ export function TravelPanel({
           aria-label="Название маршрута"
           onValue={onName}
         />
-        <button type="button" className="wm-btn" onClick={onSave} disabled={stops < 2} title="Маршрут сохранится с картой; его видите только вы">
+        <Button variant="quiet" onClick={onSave} disabled={stops < 2} title="Маршрут сохранится с картой; его видите только вы">
           Сохранить
-        </button>
+        </Button>
       </div>
       <div className="wm-relief-acts">
         {routes.length > 0 && (
-          <select value={routeId ?? ''} onChange={(e) => e.target.value && onOpen(e.target.value)} aria-label="Сохранённые маршруты">
-            <option value="">Сохранённые маршруты…</option>
-            {routes.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name || 'Без названия'}
-              </option>
-            ))}
-          </select>
+          <Select
+            size="sm"
+            label="Сохранённые маршруты"
+            placeholder="Сохранённые маршруты…"
+            value={routeId ?? ''}
+            onChange={(v) => v && onOpen(v)}
+            options={routes.map((r) => ({ value: r.id, label: r.name || 'Без названия' }))}
+          />
         )}
-        <button type="button" className="wm-btn" onClick={onClear} disabled={!stops && !routeId}>
+        <Button variant="quiet" onClick={onClear} disabled={!stops && !routeId}>
           Новый маршрут
-        </button>
+        </Button>
         {routeId && (
-          <button type="button" className="wm-btn wm-danger" onClick={onDelete}>
+          <Button variant="quiet" danger onClick={onDelete}>
             Удалить
-          </button>
+          </Button>
         )}
       </div>
     </aside>

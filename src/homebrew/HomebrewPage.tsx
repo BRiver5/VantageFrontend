@@ -18,8 +18,23 @@ import { PickMenu, SearchToggle, SectionSwitch } from './workshop/WorkshopHeader
 import { MyLibrary } from './workshop/MyLibrary'
 import { CommunityView, PostsFeed } from './workshop/CommunityView'
 import { Aside } from './workshop/Aside'
+import { Button, Segmented, buttonClass, type TabOption } from '../ui/kit'
 
 export type { CardActions } from './browse'
+
+const STATUS_OPTIONS: TabOption<Status>[] = [
+  { value: 'all', label: 'Все' },
+  { value: 'draft', label: 'Черновики' },
+  { value: 'pub', label: 'Опубликованные' },
+]
+const SORT_OPTIONS: TabOption<HomebrewFeedSort>[] = [
+  { value: 'new', label: 'Свежее' },
+  { value: 'top', label: 'Популярное' },
+]
+const VIEW_OPTIONS: TabOption<View>[] = [
+  { value: 'rows', label: <List aria-hidden="true" />, title: 'Постами' },
+  { value: 'grid', label: <LayoutGrid aria-hidden="true" />, title: 'Плиткой' },
+]
 
 /** /feed — лента сообщества и разделы опубликованного */
 export function FeedPage() {
@@ -102,77 +117,29 @@ function HomebrewPage({ scope }: { scope: Scope }) {
           )}
           <span className="cmty-bar-end">
             {mine ? (
-              <span className="cmty-sort" role="radiogroup" aria-label="Состояние" data-tour="ws-status">
-                {(
-                  [
-                    ['all', 'Все'],
-                    ['draft', 'Черновики'],
-                    ['pub', 'Опубликованные'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={status === id}
-                    className={status === id ? 'is-on' : undefined}
-                    onClick={() => setParam({ st: id === 'all' ? null : id, pub: null, tab: null })}
-                  >
-                    {label}
-                  </button>
-                ))}
+              <span className="cmty-sort" data-tour="ws-status">
+                <Segmented
+                  label="Состояние"
+                  value={status}
+                  options={STATUS_OPTIONS}
+                  onChange={(id) => setParam({ st: id === 'all' ? null : id, pub: null, tab: null })}
+                />
               </span>
             ) : (
-              <span className="cmty-sort" role="radiogroup" aria-label="Порядок">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={sort === 'new'}
-                  className={sort === 'new' ? 'is-on' : undefined}
-                  onClick={() => setParam({ sort: null })}
-                >
-                  Свежее
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={sort === 'top'}
-                  className={sort === 'top' ? 'is-on' : undefined}
-                  onClick={() => setParam({ sort: 'top' })}
-                >
-                  Популярное
-                </button>
-              </span>
+              <Segmented
+                className="cmty-sort"
+                label="Порядок"
+                value={sort}
+                options={SORT_OPTIONS}
+                onChange={(id) => setParam({ sort: id === 'new' ? null : id })}
+              />
             )}
             {!posts && <SearchToggle q={q} onChange={setQ} />}
-            {!mine && !posts && (
-              <span className="cmty-view" role="radiogroup" aria-label="Вид">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={view === 'rows'}
-                  className={view === 'rows' ? 'is-on' : undefined}
-                  onClick={() => setParam({ view: null })}
-                  title="Постами"
-                >
-                  <List aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={view === 'grid'}
-                  className={view === 'grid' ? 'is-on' : undefined}
-                  onClick={() => setParam({ view: 'grid' })}
-                  title="Плиткой"
-                >
-                  <LayoutGrid aria-hidden="true" />
-                </button>
-              </span>
-            )}
+            {!mine && !posts && <Segmented label="Вид" value={view} options={VIEW_OPTIONS} onChange={(v) => setParam({ view: v === 'rows' ? null : v })} />}
             {mine && (
               <>
                 <CreateMenu />
-                <Link to="/feed" className="cmty-btn is-quiet">
+                <Link to="/feed" className={buttonClass({ variant: 'frame' })}>
                   Лента
                 </Link>
               </>
@@ -197,15 +164,16 @@ function HomebrewPage({ scope }: { scope: Scope }) {
         <div className="o-toast" role="status">
           <span>{toast.text}</span>
           {toast.undo && (
-            <button
-              type="button"
+            <Button
+              variant="link"
+              icon={<Undo2 aria-hidden="true" />}
               onClick={() => {
                 toast.undo?.()
                 setToast(null)
               }}
             >
-              <Undo2 aria-hidden="true" /> Отменить
-            </button>
+              Отменить
+            </Button>
           )}
         </div>
       )}

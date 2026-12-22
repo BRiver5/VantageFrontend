@@ -9,6 +9,7 @@ import { normSpellName } from '../../spellIndex'
 import { SheetModal } from '../SheetModal'
 import { SchoolGlyph } from './SchoolGlyph'
 import { ROMAN, circleName, type SpellPrep } from './spellModel'
+import { Button, Checkbox, TextField } from '../../ui/kit'
 
 /**
  * Добавить заклинания: волшебник вписывает в книгу из списка волшебника
@@ -79,13 +80,9 @@ export function AddSpellsModal({
       actions={
         <>
           {book && prep.canPay && (
-            <label className="cw-prep-pay">
-              <input type="checkbox" checked={pay} onChange={(e) => setPay(e.target.checked)} />
-              <Coins aria-hidden="true" />
-              <span>
-                списать {cost} зм{hours > 0 && <i> · {hours} ч работы</i>}
-              </span>
-            </label>
+            <Checkbox className="cw-prep-pay" checked={pay} onChange={setPay}>
+              <Coins aria-hidden="true" /> списать {cost} зм{hours > 0 && <i> · {hours} ч работы</i>}
+            </Checkbox>
           )}
           {!book && picked.size > 0 && (
             <span className="cw-field-note">
@@ -93,10 +90,10 @@ export function AddSpellsModal({
             </span>
           )}
           <span className="cw-smodal-spacer" />
-          <button type="button" className="cs-btn cw-next" disabled={picked.size === 0 || poor} onClick={submit}>
+          <Button variant="primary" className="cw-next" disabled={picked.size === 0 || poor} onClick={submit}>
             <BookPlus aria-hidden="true" /> {book ? 'Вписать' : 'Добавить'}
             {picked.size > 0 && ` (${picked.size})`}
-          </button>
+          </Button>
         </>
       }
     >
@@ -112,10 +109,17 @@ export function AddSpellsModal({
           )}
         </p>
       )}
-      <label className="cw-prep-search">
-        <Search aria-hidden="true" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Найти заклинание" autoFocus />
-      </label>
+      <TextField
+        look="plain"
+        size="sm"
+        className="cw-prep-search"
+        icon={<Search aria-hidden="true" />}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Найти заклинание"
+        aria-label="Найти заклинание"
+        autoFocus
+      />
       {catalog.length === 0 ? (
         <p className="cw-field-note">Загружаю каталог…</p>
       ) : shown.length === 0 ? (
@@ -133,14 +137,13 @@ export function AddSpellsModal({
               {shown
                 .filter((s) => s.spell_level === circle)
                 .map((s) => (
-                  <label key={s.id} className={`cw-prep-row${picked.has(s.id) ? ' is-on' : ''}`}>
-                    <input type="checkbox" checked={picked.has(s.id)} onChange={() => toggle(s)} />
+                  <Checkbox key={s.id} className={`cw-prep-row${picked.has(s.id) ? ' is-on' : ''}`} checked={picked.has(s.id)} onChange={() => toggle(s)}>
                     <SchoolGlyph school={s.school} className="cw-prep-row-glyph" />
                     <span>
                       <b>{s.spell_name}</b>
                       <i>{[s.school, s.casting_time, s.concentration && 'концентрация', s.ritual && 'ритуал'].filter(Boolean).join(' · ')}</i>
                     </span>
-                  </label>
+                  </Checkbox>
                 ))}
             </div>
           </section>

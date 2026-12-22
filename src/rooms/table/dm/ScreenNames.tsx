@@ -7,6 +7,7 @@ import { useDelayedEffect } from '../../../hooks/useDelayedEffect'
 import { readString, writeString } from '../../../lib/storage'
 import { copyText } from '../../../lib/clipboard'
 import { useAsync } from '../../../hooks/useAsync'
+import { IconButton, TextField } from '../../../ui/kit'
 
 const GEN_KEY = 'vantage-screen-namegen'
 
@@ -68,18 +69,25 @@ export function Names() {
   return (
     <div className="tp-names">
       <div className="tp-names-head">
-        <label className="tp-search">
-          <Search aria-hidden="true" />
-          <input value={q} placeholder={gen?.title ?? 'Генератор'} onChange={(e) => setQ(e.target.value)} aria-label="Какие имена" />
-          {q && (
-            <button type="button" onClick={() => setQ('')} aria-label="Очистить">
-              <X aria-hidden="true" />
-            </button>
-          )}
-        </label>
-        <button type="button" className="tp-iconbtn" onClick={() => roll.run()} disabled={!gen || roll.busy} aria-label="Ещё имена" title="Ещё">
+        <TextField
+          size="sm"
+          className="tp-find"
+          icon={<Search aria-hidden="true" />}
+          value={q}
+          placeholder={gen?.title ?? 'Генератор'}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="Какие имена"
+          end={
+            q && (
+              <IconButton label="Очистить" title={undefined} onClick={() => setQ('')}>
+                <X aria-hidden="true" />
+              </IconButton>
+            )
+          }
+        />
+        <IconButton onClick={() => roll.run()} disabled={!gen || roll.busy} label="Ещё имена" title="Ещё">
           <Dices aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
       {q.trim() && (
         <ul className="tp-list">
@@ -97,7 +105,7 @@ export function Names() {
         <ul className={`tp-names-list${roll.busy ? ' is-busy' : ''}`}>
           {roll.items.map((n, i) => (
             <li key={`${n.text}-${i}`}>
-              <button type="button" onClick={() => copy(n.text)} title="Скопировать">
+              <button type="button" className="tp-names-item" onClick={() => copy(n.text)} title="Скопировать">
                 <span>{n.text}</span>
                 {copied === n.text && <Check aria-label="скопировано" />}
               </button>

@@ -1,9 +1,10 @@
 /** Всплывающее из шапки экрана героя (выборы, события, броски, привал) и меню за шевроном. */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, Coffee, Dices, Expand, Home, Library, ListChecks, Moon, Users, X } from 'lucide-react'
+import { Bell, Coffee, Dices, Expand, Home, Library, ListChecks, Moon, Users } from 'lucide-react'
 import type { StageEngine } from '../HeroStage'
 import type { HudControls, Pop } from './hudTypes'
+import { CloseButton } from '../../ui/kit'
 
 /** Окно из круглой кнопки шапки; закрывается подложкой */
 export function HudPop({
@@ -28,7 +29,7 @@ export function HudPop({
   return (
     <>
       <button type="button" className="hud-scrim" aria-label="Закрыть" onClick={() => setPop(null)} />
-      <div className={`hud-pop hud-pop--${pop}`} role="dialog">
+      <div className={`hud-pop hud-pop--${pop}`} data-skin="site" role="dialog">
         {pop === 'decisions' && (
           <>
             <h3 className="hud-pop-title">
@@ -65,6 +66,7 @@ export function HudPop({
             <div className="hud-rest">
               <button
                 type="button"
+                className="hud-rest-tile"
                 disabled={!stage?.onShortRest || busy}
                 onClick={() => {
                   setPop(null)
@@ -77,6 +79,7 @@ export function HudPop({
               </button>
               <button
                 type="button"
+                className="hud-rest-tile"
                 disabled={!controls?.onLongRest || busy}
                 onClick={() => {
                   setPop(null)
@@ -104,9 +107,7 @@ export function HudSideMenu({ controls, onClose }: { controls?: HudControls; onC
       <aside className="hud-menu" aria-label="Меню" onClick={(e) => e.stopPropagation()}>
         <header>
           <b className="gold-text">Меню</b>
-          <button type="button" className="hud-win-close" onClick={() => onClose()} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
+          <CloseButton className="hud-win-close" onClick={() => onClose()} />
         </header>
         <div className="hud-menu-list">
           <Link to={controls?.backTo?.to ?? '/characters'} className="hud-menu-item">

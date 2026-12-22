@@ -45,6 +45,7 @@ import { casterKind } from './dnd5e'
 import { childEdition, editionFromSearch, mixedSteps, stepEdition, withHeroEdition } from './createEdition'
 import { EditionToggle } from '../ui/EditionToggle'
 import { Stepper } from '../ui/Stepper'
+import { Button } from '../ui/kit'
 
 type StepId =
   | 'race'
@@ -260,9 +261,9 @@ export default function CreateCharacterWizard() {
         <h1 className="section-title gold-text cw-title">
           <ScrollText aria-hidden="true" /> Создание героя
         </h1>
-        <button type="button" className="cs-btn cs-btn--ghost cw-restart" onClick={restart} title="Стереть черновик и начать с первого шага">
+        <Button variant="secondary" className="cw-restart" onClick={restart} title="Стереть черновик и начать с первого шага">
           <RotateCcw aria-hidden="true" /> Начать заново
-        </button>
+        </Button>
         <div className="cw-hero-ed" data-tour="create-edition">
           <span className="cw-hero-ed-label">Правила героя</span>
           <EditionToggle
@@ -319,14 +320,13 @@ export default function CreateCharacterWizard() {
       {createPortal(
         <footer className="cw-foot" data-tour="create-foot">
           <div className="cw-foot-inner">
-            <button
-              type="button"
-              className="cs-btn cs-btn--ghost"
+            <Button
+              variant="secondary"
               onClick={() => go(safeIdx - 1)}
               disabled={safeIdx === 0 || busy}
             >
               <ChevronLeft aria-hidden="true" /> Назад
-            </button>
+            </Button>
 
             <span className="cw-foot-hint">
               {!canAdvance && step.id === 'levelup' && 'Пройдите все уровни, чтобы продолжить'}
@@ -338,23 +338,23 @@ export default function CreateCharacterWizard() {
             </span>
 
             {isLast ? (
-              <button
-                type="button"
-                className="auth-submit cw-create"
+              <Button
+                variant="primary"
+                className="cw-create"
                 onClick={() => void submit()}
                 disabled={busy}
               >
                 {busy ? 'Вписываем в хроники…' : 'Создать героя'}
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
-                className="cs-btn cw-next"
+              <Button
+                variant="primary"
+                className="cw-next"
                 onClick={() => go(safeIdx + 1)}
                 disabled={!canAdvance || busy}
               >
                 Далее <ChevronRight aria-hidden="true" />
-              </button>
+              </Button>
             )}
           </div>
         </footer>,

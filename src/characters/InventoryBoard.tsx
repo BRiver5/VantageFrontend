@@ -6,7 +6,7 @@
  * Добавление из каталога — в окне управления инвентарём.
  */
 import { useState, type DragEvent } from 'react'
-import { ArrowDownToLine, BookOpen, Gem, Minus, PackageOpen, Package, Plus, Send, Shield, ShieldOff, Sparkles, Swords, Trash2 } from 'lucide-react'
+import { ArrowDownToLine, BookOpen, Gem, PackageOpen, Package, Plus, Send, Shield, ShieldOff, Sparkles, Swords, Trash2 } from 'lucide-react'
 import { realImage } from '../api'
 import type { Currency, Equipment, Item } from '../api'
 import { categoryIcon } from '../equipment'
@@ -17,6 +17,7 @@ import { InventoryManager } from '../create/steps/InventoryManager'
 import type { InventoryItemInstance } from '../types/character'
 import { Img } from '../media'
 import { toggleWorn, wearKind, type WearKind } from './wear'
+import { Button, NumberStepper, buttonClass } from '../ui/kit'
 
 const COLS = 7
 const cellKey = (col: number, row: number) => `${col}:${row}`
@@ -187,9 +188,9 @@ export function InventoryBoard({
       <div className="cw-ib-bar">
         <span className="cw-field-note">{current ? 'Нажмите пустую клетку, чтобы переложить предмет' : 'Перетаскивайте предметы; нажмите — подробности'}</span>
         {!locked && (
-          <button type="button" className="cw-mini-btn" onClick={() => setManage(true)}>
+          <Button variant="quiet" onClick={() => setManage(true)}>
             <Plus aria-hidden="true" /> добавить
-          </button>
+          </Button>
         )}
       </div>
 
@@ -216,22 +217,14 @@ export function InventoryBoard({
                 <b>×{current.quantity}</b>
               </span>
             ) : (
-              <span className="cw-inv-qty-ctl" aria-label="Количество">
-                <button type="button" onClick={() => patch(current.instance_id, { quantity: Math.max(1, current.quantity - 1) })} aria-label="Меньше">
-                  <Minus aria-hidden="true" />
-                </button>
-                <b>{current.quantity}</b>
-                <button type="button" onClick={() => patch(current.instance_id, { quantity: current.quantity + 1 })} aria-label="Больше">
-                  <Plus aria-hidden="true" />
-                </button>
-              </span>
+              <NumberStepper className="cw-inv-qty-ctl" label="Количество" min={1} value={current.quantity} onChange={(v) => patch(current.instance_id, { quantity: v })} />
             )}
           </div>
           <div className="cw-ib-detail-actions">
             {wear && (
-              <button
-                type="button"
-                className={`cw-mini-btn${current.equipped ? ' is-on' : ''}`}
+              <Button
+                variant="quiet"
+                className={current.equipped ? 'is-on' : undefined}
                 onClick={() => onChange(toggleWorn(items, current.instance_id))}
                 title={
                   wear === 'armor' || wear === 'shield'
@@ -243,41 +236,41 @@ export function InventoryBoard({
               >
                 {wear === 'weapon' ? <Swords aria-hidden="true" /> : current.equipped ? <ShieldOff aria-hidden="true" /> : <Shield aria-hidden="true" />}{' '}
                 {WEAR_LABEL[wear][current.equipped ? 1 : 0]}
-              </button>
+              </Button>
             )}
             {current.equipment?.id && (
-              <button type="button" className="cw-mini-btn" onClick={() => drawer.open(current.equipment!.id)}>
+              <Button variant="quiet" onClick={() => drawer.open(current.equipment!.id)}>
                 <BookOpen aria-hidden="true" /> подробнее
-              </button>
+              </Button>
             )}
             {current.magic_item?.id && (
-              <a className="cw-mini-btn" href={`/items/${current.magic_item.id}`} target="_blank" rel="noreferrer">
+              <a className={buttonClass({ variant: 'quiet' })} href={`/items/${current.magic_item.id}`} target="_blank" rel="noreferrer">
                 <BookOpen aria-hidden="true" /> подробнее
               </a>
             )}
             {current.magic_item?.attunement_required && (
-              <button
-                type="button"
-                className={`cw-mini-btn${current.is_attuned ? ' is-on' : ''}`}
+              <Button
+                variant="quiet"
+                className={current.is_attuned ? 'is-on' : undefined}
                 onClick={() => patch(current.instance_id, current.is_attuned ? { is_attuned: false } : { is_attuned: true, equipped: true })}
               >
                 <Sparkles aria-hidden="true" /> {current.is_attuned ? 'настроено' : 'настроить'}
-              </button>
+              </Button>
             )}
             {onTransfer && (
-              <button type="button" className="cw-mini-btn" onClick={() => onTransfer(current)}>
+              <Button variant="quiet" onClick={() => onTransfer(current)}>
                 <Send aria-hidden="true" /> передать
-              </button>
+              </Button>
             )}
             {onDropToTable && (
-              <button type="button" className="cw-mini-btn" onClick={() => onDropToTable(current)}>
+              <Button variant="quiet" onClick={() => onDropToTable(current)}>
                 <ArrowDownToLine aria-hidden="true" /> на стол
-              </button>
+              </Button>
             )}
             {!locked && (
-              <button type="button" className="cw-mini-btn cw-mini-btn--danger" onClick={() => remove(current.instance_id)}>
+              <Button variant="quiet" danger onClick={() => remove(current.instance_id)}>
                 <Trash2 aria-hidden="true" /> удалить
-              </button>
+              </Button>
             )}
           </div>
 
@@ -308,9 +301,9 @@ export function InventoryBoard({
                   )
                 })}
               </div>
-              <button type="button" className="cw-mini-btn" onClick={() => unpack(current)} disabled={!index}>
+              <Button variant="quiet" onClick={() => unpack(current)} disabled={!index}>
                 <PackageOpen aria-hidden="true" /> выложить в инвентарь
-              </button>
+              </Button>
             </div>
           )}
         </div>

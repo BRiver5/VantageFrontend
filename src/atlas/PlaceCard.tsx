@@ -1,11 +1,12 @@
 /** Карточка места на карте атласа: сводка, статья, события хронологии со ссылкой на место */
 import { useEffect, useState } from 'react'
-import { BookOpen, Crosshair, Hourglass, X } from 'lucide-react'
+import { BookOpen, Crosshair, Hourglass } from 'lucide-react'
 import { FR_WIKI, getAtlasArticle, getEvents } from '../api/atlas'
 import type { AtlasArticle, AtlasEvent, AtlasMarker } from '../api/atlas'
 import { useAtlas, useWorldParams } from './AtlasContext'
 import { AtlasText } from './AtlasText'
 import { placeName } from './mapIcons'
+import { Button, CloseButton, IconButton } from '../ui/kit'
 
 export function PlaceCard({
   place,
@@ -49,12 +50,10 @@ export function PlaceCard({
           <span className="atlas-dot" style={{ background: color }} />
           {layerName}
         </span>
-        <button type="button" className="atlas-icon-btn" onClick={onFocus} title="Показать на карте">
+        <IconButton label="Показать на карте" onClick={onFocus}>
           <Crosshair aria-hidden="true" />
-        </button>
-        <button type="button" className="atlas-icon-btn" onClick={onClose} title="Закрыть">
-          <X aria-hidden="true" />
-        </button>
+        </IconButton>
+        <CloseButton onClick={onClose} />
       </header>
       <div className="atlas-place-scroll">
         {place.image && <img className="atlas-place-img" src={place.image} alt={place.name} loading="lazy" />}
@@ -64,13 +63,14 @@ export function PlaceCard({
         {place.summary && <p className="atlas-place-summary">{pick(place.summary_ru, place.summary)}</p>}
 
         {(article || place.wiki) && (
-          <button
-            type="button"
-            className="atlas-btn"
+          <Button
+            variant="frame"
+            size="sm"
+            className="atlas-place-read"
             onClick={() => set(article ? { article: place.id, page: null } : { page: place.wiki ?? null, article: null })}
           >
             <BookOpen aria-hidden="true" /> Вся статья
-          </button>
+          </Button>
         )}
 
         {events && events.total > 0 && (
@@ -81,17 +81,17 @@ export function PlaceCard({
             <ol>
               {events.items.map((ev) => (
                 <li key={ev.id}>
-                  <button type="button" className="atlas-year-link" onClick={() => go({ kind: 'year', year: ev.year })}>
+                  <Button variant="link" className="atlas-year-link" onClick={() => go({ kind: 'year', year: ev.year })}>
                     {fmtYear(ev.year)}
-                  </button>
+                  </Button>
                   <AtlasText src={pick(ev.text_ru, ev.text)} />
                 </li>
               ))}
             </ol>
             {events.total > events.items.length && place.wiki && (
-              <button type="button" className="atlas-btn is-ghost" onClick={() => set({ tab: 'timeline', link: place.wiki, year: null, era: null })}>
+              <Button size="sm" onClick={() => set({ tab: 'timeline', link: place.wiki, year: null, era: null })}>
                 Все {events.total} — в хронологии
-              </button>
+              </Button>
             )}
           </section>
         )}

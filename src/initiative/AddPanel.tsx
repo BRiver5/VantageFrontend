@@ -14,6 +14,7 @@ import { addCombatants, parseInit, updateCombatant, type Combatant, type Encount
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
 import { useAsync } from '../hooks/useAsync'
 import type { Update } from './InitiativeRow'
+import { Button, Segmented, Tabs, TextField } from '../ui/kit'
 
 /* ---------- добавление ---------- */
 
@@ -21,21 +22,15 @@ type Tab = 'bestiary' | 'hero' | 'custom'
 
 export function AddPanel({ enc, update }: { enc: Encounter; update: Update }) {
   const [tab, setTab] = useState<Tab>('bestiary')
-  const tabs: { key: Tab; label: string }[] = [
-    { key: 'bestiary', label: 'Бестиарий' },
-    { key: 'hero', label: 'Герои' },
-    { key: 'custom', label: 'Вручную' },
+  const tabs: { value: Tab; label: string }[] = [
+    { value: 'bestiary', label: 'Бестиарий' },
+    { value: 'hero', label: 'Герои' },
+    { value: 'custom', label: 'Вручную' },
   ]
   return (
     <aside className="it-add vt-panel" aria-label="Добавить участников">
       <Corners size={16} gold />
-      <div className="cw-tabs it-tabs" role="tablist">
-        {tabs.map((t) => (
-          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className={`cw-tab${tab === t.key ? ' is-on' : ''}`} onClick={() => setTab(t.key)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs className="it-tabs" label="Добавить участников" value={tab} options={tabs} onChange={setTab} />
       {tab === 'bestiary' && <BestiaryPicker update={update} started={enc.round > 0} />}
       {tab === 'hero' && <HeroPicker enc={enc} update={update} />}
       {tab === 'custom' && (
@@ -65,14 +60,15 @@ function BestiaryPicker({ update, started }: { update: Update; started: boolean 
     <CreaturePicker
       onPick={add}
       options={
-        <span className="it-seg" role="radiogroup" aria-label="Хиты монстров">
-          <button type="button" role="radio" aria-checked={!rollHp} className={!rollHp ? 'is-on' : ''} onClick={() => setRollHp(false)} title="Средние хиты из статблока">
-            Средние хиты
-          </button>
-          <button type="button" role="radio" aria-checked={rollHp} className={rollHp ? 'is-on' : ''} onClick={() => setRollHp(true)} title="Бросить хиты по формуле">
-            Бросок
-          </button>
-        </span>
+        <Segmented
+          label="Хиты монстров"
+          value={rollHp ? 'roll' : 'avg'}
+          options={[
+            { value: 'avg', label: <span title="Средние хиты из статблока">Средние хиты</span> },
+            { value: 'roll', label: <span title="Бросить хиты по формуле">Бросок</span> },
+          ]}
+          onChange={(v) => setRollHp(v === 'roll')}
+        />
       }
       status={
         added && (
@@ -165,9 +161,9 @@ function HeroPicker({ enc, update }: { enc: Encounter; update: Update }) {
         </ul>
       )}
 
-      <button type="button" className={`it-more${manual ? ' is-open' : ''}`} onClick={() => setManual((v) => !v)} aria-expanded={manual}>
+      <Button variant="quiet" className="it-more" onClick={() => setManual((v) => !v)} aria-expanded={manual}>
         Герой без листа <ChevronDown aria-hidden="true" />
-      </button>
+      </Button>
       {manual && <ManualForm update={update} side="hero" />}
     </div>
   )
@@ -208,38 +204,25 @@ function ManualForm({ update, side: fixedSide }: { update: Update; side?: Combat
   return (
     <form className="it-form" onSubmit={submit}>
       {!fixedSide && (
-        <span className="it-seg" role="radiogroup" aria-label="Сторона">
-          <button type="button" role="radio" aria-checked={side === 'monster'} className={side === 'monster' ? 'is-on' : ''} onClick={() => setSide('monster')}>
-            Монстр / НИП
-          </button>
-          <button type="button" role="radio" aria-checked={side === 'hero'} className={side === 'hero' ? 'is-on' : ''} onClick={() => setSide('hero')}>
-            Герой
-          </button>
-        </span>
+        <Segmented
+          className="it-form-side"
+          label="Сторона"
+          value={side}
+          options={[
+            { value: 'monster', label: 'Монстр / НИП' },
+            { value: 'hero', label: 'Герой' },
+          ]}
+          onChange={setSide}
+        />
       )}
-      <label className="it-field is-wide">
-        <span>Имя</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-      <label className="it-field">
-        <span>Инициатива</span>
-        <input inputMode="numeric" value={init} onChange={(e) => setInit(e.target.value)} />
-      </label>
-      <label className="it-field">
-        <span>Мод.</span>
-        <input inputMode="numeric" value={bonus} onChange={(e) => setBonus(e.target.value)} />
-      </label>
-      <label className="it-field">
-        <span>Хиты</span>
-        <input inputMode="numeric" value={hp} onChange={(e) => setHp(e.target.value)} />
-      </label>
-      <label className="it-field">
-        <span>КД</span>
-        <input inputMode="numeric" value={ac} onChange={(e) => setAc(e.target.value)} />
-      </label>
-      <button type="submit" className="it-btn is-main it-form-submit">
+      <TextField look="plain" size="sm" className="it-field is-wide" label="Имя" value={name} onChange={(e) => setName(e.target.value)} />
+      <TextField look="plain" size="sm" className="it-field" label="Инициатива" inputMode="numeric" value={init} onChange={(e) => setInit(e.target.value)} />
+      <TextField look="plain" size="sm" className="it-field" label="Мод." inputMode="numeric" value={bonus} onChange={(e) => setBonus(e.target.value)} />
+      <TextField look="plain" size="sm" className="it-field" label="Хиты" inputMode="numeric" value={hp} onChange={(e) => setHp(e.target.value)} />
+      <TextField look="plain" size="sm" className="it-field" label="КД" inputMode="numeric" value={ac} onChange={(e) => setAc(e.target.value)} />
+      <Button type="submit" variant="primary" size="sm" className="it-form-submit">
         <Plus aria-hidden="true" /> Добавить
-      </button>
+      </Button>
     </form>
   )
 }

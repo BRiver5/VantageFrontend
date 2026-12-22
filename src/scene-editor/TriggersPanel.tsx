@@ -5,6 +5,8 @@ import { BlockList, type BlockRefs } from '../maps/blocks'
 import type { BattleMap, MapTrigger, SceneAction, TriggerEvent } from '../maps/types'
 import { uid } from './batch'
 import { useRefs } from './useRefs'
+import { Button, Checkbox } from '../ui/kit'
+import { Num, Pick } from './fields'
 
 const EVENTS: { id: TriggerEvent; label: string; match?: 'zone_id' | 'wall_id' | 'object_id' | 'group' | 'variable' }[] = [
   { id: 'token_enters_zone', label: 'входит в зону', match: 'zone_id' },
@@ -41,66 +43,58 @@ export function TriggersPanel({ map, onChange, onFire }: { map: BattleMap; onCha
           const matchRefs = ev?.match ? (refs[ev.match as keyof BlockRefs] ?? null) : null
           return (
             <li key={t.id} className={open === t.id ? 'is-open' : ''}>
-              <button type="button" className="me-list-head" onClick={() => setOpen(open === t.id ? null : t.id)}>
+              <button type="button" className="me-list-row" onClick={() => setOpen(open === t.id ? null : t.id)}>
                 <b>{t.name || 'Триггер'}</b>
                 <i>Когда {ev?.label ?? t.event}</i>
               </button>
               {open === t.id && (
                 <div className="me-trig">
-                  <label>
-                    Название
-                    <input value={t.name} onChange={(e) => set(t.id, { name: e.target.value })} />
-                  </label>
-                  <label>
-                    Когда
-                    <select value={t.event} onChange={(e) => set(t.id, { event: e.target.value as TriggerEvent, match: {} })}>
-                      {EVENTS.map((e) => (
-                        <option key={e.id} value={e.id}>
-                          {e.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <Num label="Название" value={t.name} onChange={(e) => set(t.id, { name: e.target.value })} />
+                  <Pick<TriggerEvent>
+                    label="Когда"
+                    value={t.event}
+                    options={EVENTS.map((e) => ({ value: e.id, label: e.label }))}
+                    onChange={(event) => set(t.id, { event, match: {} })}
+                  />
                   {ev?.match &&
                     (matchRefs ? (
-                      <label>
-                        Какая
-                        <select value={String(t.match[ev.match] ?? '')} onChange={(e) => set(t.id, { match: e.target.value ? { [ev.match!]: e.target.value } : {} })}>
-                          <option value="">любая</option>
-                          {matchRefs.map((r) => (
-                            <option key={r.id} value={r.id}>
-                              {r.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      <Pick
+                        label="Какая"
+                        value={String(t.match[ev.match] ?? '')}
+                        options={[{ value: '', label: 'любая' }, ...matchRefs.map((r) => ({ value: r.id, label: r.label }))]}
+                        onChange={(v) => set(t.id, { match: v ? { [ev.match!]: v } : {} })}
+                      />
                     ) : (
-                      <label>
-                        {ev.match === 'group' ? 'Группа' : 'Переменная'}
-                        <input value={String(t.match[ev.match] ?? '')} onChange={(e) => set(t.id, { match: e.target.value ? { [ev.match!]: e.target.value } : {} })} />
-                      </label>
+                      <Num
+                        label={ev.match === 'group' ? 'Группа' : 'Переменная'}
+                        value={String(t.match[ev.match] ?? '')}
+                        onChange={(e) => set(t.id, { match: e.target.value ? { [ev.match!]: e.target.value } : {} })}
+                      />
                     ))}
-                  <label>
-                    Если
-                    <input className="is-expr" placeholder="token.side == 'party'" value={t.condition ?? ''} onChange={(e) => set(t.id, { condition: e.target.value || null })} />
-                  </label>
-                  <label className="me-check">
-                    <input type="checkbox" checked={t.once} onChange={(e) => set(t.id, { once: e.target.checked })} /> только один раз
-                  </label>
-                  <label className="me-check">
-                    <input type="checkbox" checked={t.enabled} onChange={(e) => set(t.id, { enabled: e.target.checked })} /> включён
-                  </label>
+                  <Num
+                    label="Если"
+                    className="is-expr"
+                    placeholder="token.side == 'party'"
+                    value={t.condition ?? ''}
+                    onChange={(e) => set(t.id, { condition: e.target.value || null })}
+                  />
+                  <Checkbox checked={t.once} onChange={(v) => set(t.id, { once: v })}>
+                    только один раз
+                  </Checkbox>
+                  <Checkbox checked={t.enabled} onChange={(v) => set(t.id, { enabled: v })}>
+                    включён
+                  </Checkbox>
                   <p className="me-say">Сделать:</p>
                   <BlockList value={t.actions} onChange={(actions: SceneAction[]) => set(t.id, { actions })} refs={refs} />
                   <span className="me-row">
                     {onFire && (
-                      <button type="button" className="me-ghost" onClick={() => onFire(t.id)} title="Запустить сейчас (на сохранённой карте)">
+                      <Button variant="quiet" onClick={() => onFire(t.id)} title="Запустить сейчас (на сохранённой карте)">
                         <Play aria-hidden="true" /> Запустить
-                      </button>
+                      </Button>
                     )}
-                    <button type="button" className="me-del" onClick={() => onChange(list.filter((x) => x.id !== t.id))}>
+                    <Button variant="quiet" danger onClick={() => onChange(list.filter((x) => x.id !== t.id))}>
                       <Trash2 aria-hidden="true" /> Удалить
-                    </button>
+                    </Button>
                   </span>
                 </div>
               )}
@@ -108,17 +102,26 @@ export function TriggersPanel({ map, onChange, onFire }: { map: BattleMap; onCha
           )
         })}
       </ul>
-      <button
-        type="button"
-        className="me-ghost"
+      <Button
+        variant="quiet"
         onClick={() => {
-          const t: MapTrigger = { id: uid('tr'), name: 'Новый триггер', enabled: true, event: 'token_enters_zone', match: {}, condition: null, actions: [], once: false, cooldown_rounds: 0 }
+          const t: MapTrigger = {
+            id: uid('tr'),
+            name: 'Новый триггер',
+            enabled: true,
+            event: 'token_enters_zone',
+            match: {},
+            condition: null,
+            actions: [],
+            once: false,
+            cooldown_rounds: 0,
+          }
           onChange([...list, t])
           setOpen(t.id)
         }}
       >
         <Plus aria-hidden="true" /> Триггер
-      </button>
+      </Button>
     </section>
   )
 }

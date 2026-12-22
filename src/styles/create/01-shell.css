@@ -137,37 +137,11 @@
   width: 100%;
 }
 
-.cw-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: min(640px, 100%);
-  padding: 10px 16px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.26);
-  border-radius: var(--radius-xs);
-  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
-}
-.cw-search:focus-within {
-  border-color: rgb(var(--gold-2-rgb) / 0.6);
-  box-shadow: 0 0 0 3px rgb(var(--gold-2-rgb) / 0.12);
-}
-.cw-search svg { width: 17px; height: 17px; color: var(--gold-2); flex-shrink: 0; }
-.cw-search input {
-  flex: 1;
-  min-width: 0;
-  background: none;
-  border: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.98rem;
-}
-.cw-search input:focus { outline: none; }
-.cw-search input::placeholder { color: var(--text-dim); font-style: italic; }
+.cw-search { width: min(640px, 100%); }
 
 /* кнопка «Фильтры» рядом с поиском и панель галочек — оформление из каталога */
 .cw-filter-menu { position: relative; z-index: 40; align-self: stretch; }
-.cw-filter-menu .quest-filter-btn { height: 100%; }
+.cw-filter-menu .cw-filter-btn { height: 100%; }
 /* панель раскрывается от правого края кнопки влево — кнопка стоит справа от
    поиска, и центрированная панель вылезала за край окна (в попапе черт — обрезалась) */
 .cw-filter-panel {

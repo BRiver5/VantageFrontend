@@ -5,8 +5,8 @@
  */
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
 import { useKeybinding } from '../../input/useKeybinding'
+import { Tabs, CloseButton } from '../../ui/kit'
 
 export interface PanelTab<T extends string> {
   id: T
@@ -31,7 +31,7 @@ interface Props<T extends string> {
 export function Panel<T extends string>({ side, title, onClose, tabs, tab, onTab, tools, wide, className = '', children }: Props<T>) {
   useKeybinding('dialog.close', () => {
     // окна поверх панели закрываются первыми
-    if (document.querySelector('.cw-modal-layer, .tb-layer, .kb-suggest, .tp-pop')) return
+    if (document.querySelector('.ui-modal-layer, .tb-layer, .kb-suggest, .tp-pop')) return
     onClose()
   })
   return createPortal(
@@ -41,21 +41,28 @@ export function Panel<T extends string>({ side, title, onClose, tabs, tab, onTab
     >
       <header className="tp-head">
         {tabs ? (
-          <nav className="tp-tabs" role="tablist">
-            {tabs.map((t) => (
-              <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} className={t.id === tab ? 'is-on' : ''} onClick={() => onTab?.(t.id)}>
-                {t.label}
-                {!!t.badge && <em>{t.badge}</em>}
-              </button>
-            ))}
-          </nav>
+          <Tabs
+            className="tp-tabs"
+            label={title ?? 'Разделы'}
+            value={tab ?? tabs[0].id}
+            options={tabs.map((t) => ({
+              value: t.id,
+              label: t.badge ? (
+                <>
+                  {t.label}
+                  <em>{t.badge}</em>
+                </>
+              ) : (
+                t.label
+              ),
+            }))}
+            onChange={(t) => onTab?.(t)}
+          />
         ) : (
           <h2>{title}</h2>
         )}
         {tools}
-        <button type="button" className="tp-x" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton className="tp-x" onClick={onClose} />
       </header>
       <div className="tp-body">{children}</div>
     </aside>,

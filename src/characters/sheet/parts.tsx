@@ -19,6 +19,7 @@ import { useAbility } from '../../abilities/abilityData'
 import { ChoicePortrait } from '../../create/steps/ui'
 import { Img } from '../../media'
 import { type FeatureRow, type RollShown, signed } from './rules'
+import { Button, IconButton } from '../../ui/kit'
 
 /**
  * История бросков — закреплена в правом нижнем углу экрана. Новый бросок
@@ -39,9 +40,9 @@ export function RollLog({ rolls, onClear, inline = false }: { rolls: RollShown[]
             </li>
           ))}
         </ol>
-        <button type="button" className="cw-mini-btn" onClick={onClear}>
+        <Button variant="quiet" onClick={onClear}>
           <Trash2 aria-hidden="true" /> очистить
-        </button>
+        </Button>
       </div>
     )
   }
@@ -52,17 +53,12 @@ export function RollLog({ rolls, onClear, inline = false }: { rolls: RollShown[]
       <header className="cw-rolllog-head">
         <Dices aria-hidden="true" />
         <span>Броски · {rolls.length}</span>
-        <button type="button" onClick={onClear} title="Очистить историю" aria-label="Очистить историю">
+        <IconButton label="Очистить историю" onClick={onClear}>
           <Trash2 aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={() => setCollapsed((v) => !v)}
-          title={collapsed ? 'Развернуть' : 'Свернуть'}
-          aria-expanded={!collapsed}
-        >
+        </IconButton>
+        <IconButton label={collapsed ? 'Развернуть' : 'Свернуть'} onClick={() => setCollapsed((v) => !v)} aria-expanded={!collapsed}>
           <ChevronDown aria-hidden="true" />
-        </button>
+        </IconButton>
       </header>
       <div key={last.id} className={`cw-rolllog-last${mark(last)}`} role="status" aria-live="polite">
         <span className="cw-rolllog-label">{last.label}</span>

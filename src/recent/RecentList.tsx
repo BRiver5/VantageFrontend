@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { History } from 'lucide-react'
 import { recentMeta } from './meta'
 import { clearRecent, useRecent } from './store'
+import { Button } from '../ui/kit'
 
 export function RecentStrip() {
   const recent = useRecent().filter((r) => recentMeta(r).href)
@@ -25,9 +26,9 @@ export function RecentStrip() {
           )
         })}
       </ul>
-      <button type="button" className="recent-clear" onClick={clearRecent}>
+      <Button variant="link" className="recent-clear" onClick={clearRecent}>
         Очистить
-      </button>
+      </Button>
     </section>
   )
 }

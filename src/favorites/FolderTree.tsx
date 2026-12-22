@@ -5,6 +5,7 @@ import { plural } from '../lib/plural'
 import { dragSource, useDragging, useDropTarget } from './dnd'
 import { childrenOf, pathTo } from './folders'
 import { createCollection, type FavoriteCollection } from './store'
+import { Button, TextField } from '../ui/kit'
 
 /* ---------- дерево слева ---------- */
 
@@ -130,12 +131,13 @@ export function NewFolder({
   parent,
   onCreated,
   label,
-  className = 'fav-add',
+  link,
 }: {
   parent: string | null
   onCreated: (id: string) => void
   label: string
-  className?: string
+  /** словом-ссылкой (строка действий папки), иначе тихой кнопкой (дерево) */
+  link?: boolean
 }) {
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
@@ -151,9 +153,9 @@ export function NewFolder({
   }
   if (!adding)
     return (
-      <button type="button" className={className} onClick={() => setAdding(true)}>
+      <Button variant={link ? 'link' : 'quiet'} className="fav-add" onClick={() => setAdding(true)}>
         <Plus aria-hidden="true" /> {label}
-      </button>
+      </Button>
     )
   return (
     <form
@@ -163,7 +165,9 @@ export function NewFolder({
         void create()
       }}
     >
-      <input
+      <TextField
+        look="plain"
+        size="sm"
         autoFocus
         value={name}
         onChange={(e) => setName(e.target.value)}
@@ -238,9 +242,9 @@ function Crumb({ target, label, onPick }: { target: string | null; label: string
   const drop = useDropTarget(target)
   return (
     <>
-      <button type="button" className={`fav-crumb${drop.dropClass}`} onClick={() => onPick(target)} {...drop.props}>
+      <Button variant="link" className={`fav-crumb${drop.dropClass}`} onClick={() => onPick(target)} {...drop.props}>
         {label}
-      </button>
+      </Button>
       <ChevronRight className="fav-crumb-sep" aria-hidden="true" />
     </>
   )

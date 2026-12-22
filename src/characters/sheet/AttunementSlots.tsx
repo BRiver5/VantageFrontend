@@ -10,8 +10,9 @@ import { realImage } from '../../api'
 import { Img } from '../../media'
 import type { CustomModifier, InventoryItemInstance } from '../../types/character'
 import { itemPreset } from '../itemPresets'
-import { BONUS_TARGETS } from './editor/BonusesSection'
+import { BONUS_TARGETS, TARGET_OPTIONS } from './editor/BonusesSection'
 import { useDismiss } from '../../input/useDismiss'
+import { Button, IconButton, Select, TextField } from '../../ui/kit'
 
 const TARGETS = BONUS_TARGETS.flatMap((g) => g.items)
 const targetLabel = (path: string) => TARGETS.find((t) => t.value === path)?.label ?? path
@@ -154,9 +155,9 @@ function AttunedItem({
       <h5 className="att-pop-title">{nameOf(it)}</h5>
       <p className="att-pop-note">Бонусы предмета действуют, пока вы на него настроены. Нет нужного — добавьте свой.</p>
       <ItemBonuses bonuses={it.bonuses ?? []} onChange={onBonuses} />
-      <button type="button" className="cw-mini-btn cw-mini-btn--danger" onClick={onRelease}>
+      <Button variant="quiet" danger onClick={onRelease}>
         <X aria-hidden="true" /> снять настройку
-      </button>
+      </Button>
     </>
   )
 }
@@ -171,63 +172,64 @@ export function ItemBonuses({ bonuses, onChange }: { bonuses: CustomModifier[]; 
         const isList = (t?.op ?? m.op) === 'union'
         return (
           <div key={i} className="att-bonus">
-            <select
-              className="ed-input"
+            <Select
+              size="sm"
+              label="Что усиливает"
               value={m.target}
-              onChange={(e) => {
-                const next = TARGETS.find((x) => x.value === e.target.value)
-                set(i, { target: e.target.value, op: next?.op ?? 'add', label: '', value: next?.op === 'union' ? [] : 1 })
+              options={[...(t ? [] : [{ value: m.target, label: m.target }]), ...TARGET_OPTIONS]}
+              onChange={(v) => {
+                const next = TARGETS.find((x) => x.value === v)
+                set(i, { target: v, op: next?.op ?? 'add', label: '', value: next?.op === 'union' ? [] : 1 })
               }}
-              aria-label="Что усиливает"
-            >
-              {!t && <option value={m.target}>{m.target}</option>}
-              {BONUS_TARGETS.map((g) => (
-                <optgroup key={g.group} label={g.group}>
-                  {g.items.map((x) => (
-                    <option key={x.value} value={x.value}>
-                      {x.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            />
             {isList ? (
-              <input
-                className="ed-input"
+              <TextField
+                look="plain"
+                size="sm"
                 value={Array.isArray(m.value) ? m.value.join(', ') : String(m.value ?? '')}
                 placeholder="через запятую"
-                onChange={(e) => set(i, { label: '', value: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })}
+                onChange={(e) =>
+                  set(i, {
+                    label: '',
+                    value: e.target.value
+                      .split(',')
+                      .map((x) => x.trim())
+                      .filter(Boolean),
+                  })
+                }
                 aria-label="Значения"
               />
             ) : (
-              <input
-                className="ed-input att-bonus-num"
+              <TextField
+                look="plain"
+                size="sm"
+                className="att-bonus-num"
                 type="number"
                 value={Number(m.value) || 0}
                 onChange={(e) => set(i, { label: '', value: Number(e.target.value) })}
                 aria-label="Величина"
               />
             )}
-            <button type="button" className="ed-btn ed-btn--icon is-danger" onClick={() => onChange(bonuses.filter((_, j) => j !== i))} aria-label="Убрать бонус">
+            <IconButton danger label="Убрать бонус" onClick={() => onChange(bonuses.filter((_, j) => j !== i))}>
               <Trash2 aria-hidden="true" />
-            </button>
+            </IconButton>
           </div>
         )
       })}
-      <button
-        type="button"
-        className="cw-mini-btn"
+      <Button
+        variant="quiet"
         onClick={() => onChange([...bonuses, { label: '', target: 'char.ac', op: 'add', value: 1, enabled: true }])}
       >
         <Plus aria-hidden="true" /> бонус
-      </button>
+      </Button>
     </div>
   )
 }
 
 function SlotPopover({ anchor, onClose, children }: { anchor: DOMRect; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
-  useDismiss(ref, onClose, { on: 'mousedown', deferred: true })
+  // выпадающий список (Select) рисуется в body — клик в нём не закрывает слот
+  useDismiss((t) => !!ref.current?.contains(t) || !!(t as Element).closest?.('.ui-dd-pop'), onClose, { on: 'mousedown', deferred: true })
   const width = Math.min(360, window.innerWidth - 24)
   const left = Math.max(12, Math.min(anchor.left + anchor.width / 2 - width / 2, window.innerWidth - width - 12))
   return createPortal(

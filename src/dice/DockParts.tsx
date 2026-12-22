@@ -1,11 +1,12 @@
 /** Части меню кубиков (DiceRoller): кнопка, которую на телефоне можно смахнуть, и строка одного кубика. */
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { DieType } from './DiceShapeIcons'
 import { DieImage } from './diceAssets'
 import { useAppShell } from '../shell'
 import { readString, writeString } from '../lib/storage'
 import type { Mode } from './rollMath'
+import { Button, IconButton, NumberStepper } from '../ui/kit'
 
 const MAX_QTY = 10
 
@@ -50,9 +51,9 @@ export function StashableFab({
 
   if (app && stashed) {
     return (
-      <button type="button" className="dice-stash-tab" aria-label="Показать кнопку кубика" onClick={() => setStashed(false)}>
+      <IconButton className="dice-stash-tab" label="Показать кнопку кубика" onClick={() => setStashed(false)}>
         <ChevronLeft aria-hidden="true" />
-      </button>
+      </IconButton>
     )
   }
 
@@ -135,6 +136,7 @@ export function DieRow({
   onCount: (n: number) => void
   onMode: (m: Mode) => void
 }) {
+  const pair = type === 20 && !!mode
   const label = mode && type === 20 ? `d20 с ${mode === 'adv' ? 'преимуществом' : 'помехой'}` : `${count}d${type}`
   return (
     <li className={`dq-row${active ? ' is-active' : ''}`} style={{ '--i': index } as CSSProperties} onPointerEnter={touch ? undefined : () => onActive(true)}>
@@ -143,28 +145,31 @@ export function DieRow({
       </button>
       {(count > 1 || (type === 20 && mode)) && <em className={`dq-badge${mode && type === 20 ? ` is-${mode}` : ''}`}>{mode && type === 20 ? (mode === 'adv' ? 'П' : 'Пм') : `×${count}`}</em>}
       {touch && (
-        <button type="button" className="dq-tab" onClick={() => onActive(!active)} aria-label={`Настроить d${type}`} aria-expanded={active}>
+        <IconButton className="dq-tab" label={`Настроить d${type}`} aria-expanded={active} onClick={() => onActive(!active)}>
           <ChevronRight aria-hidden="true" />
-        </button>
+        </IconButton>
       )}
-      <div className="dq-side" aria-hidden={!active}>
-        <div className="dq-qty" role="group" aria-label={`Сколько d${type}`}>
-          <button type="button" onClick={() => onCount(Math.max(1, count - 1))} disabled={count <= 1 || (type === 20 && !!mode)} tabIndex={active ? 0 : -1} aria-label="Меньше">
-            <Minus aria-hidden="true" />
-          </button>
-          <b>{type === 20 && mode ? 2 : count}</b>
-          <button type="button" onClick={() => onCount(Math.min(MAX_QTY, count + 1))} disabled={count >= MAX_QTY || (type === 20 && !!mode)} tabIndex={active ? 0 : -1} aria-label="Больше">
-            <Plus aria-hidden="true" />
-          </button>
-        </div>
+      {/* inert: спрятанная панель не ловит фокус и не читается с экрана */}
+      <div className="dq-side" inert={!active}>
+        {/* с преимуществом или помехой к20 всегда две: счётчик стоит на 2 и выключен */}
+        <NumberStepper
+          look="hex"
+          className="dq-qty"
+          label={`Сколько d${type}`}
+          value={pair ? 2 : count}
+          min={1}
+          max={MAX_QTY}
+          disabled={pair}
+          onChange={onCount}
+        />
         {type === 20 && (
-          <div className="dq-mode" role="radiogroup" aria-label="Преимущество или помеха">
-            <button type="button" role="radio" aria-checked={mode === 'adv'} className={`is-adv${mode === 'adv' ? ' is-on' : ''}`} tabIndex={active ? 0 : -1} onClick={() => onMode(mode === 'adv' ? null : 'adv')}>
+          <div className="dq-mode" role="group" aria-label="Преимущество или помеха">
+            <Button variant="quiet" tone="success" on={mode === 'adv'} onClick={() => onMode(mode === 'adv' ? null : 'adv')}>
               Преимущество
-            </button>
-            <button type="button" role="radio" aria-checked={mode === 'dis'} className={`is-dis${mode === 'dis' ? ' is-on' : ''}`} tabIndex={active ? 0 : -1} onClick={() => onMode(mode === 'dis' ? null : 'dis')}>
+            </Button>
+            <Button variant="quiet" danger on={mode === 'dis'} onClick={() => onMode(mode === 'dis' ? null : 'dis')}>
               Помеха
-            </button>
+            </Button>
           </div>
         )}
       </div>

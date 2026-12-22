@@ -15,6 +15,7 @@ import type { RoutePoint } from './mapLayers'
 import { areaLabel, pin, placeName, SNAP_PX, type LayerInfo } from './mapIcons'
 import { MapLegend } from './MapLegend'
 import { PlaceCard } from './PlaceCard'
+import { Button, CloseButton, TextField } from '../ui/kit'
 
 export default function AtlasMap() {
   const { world, map } = useAtlas()
@@ -273,20 +274,21 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
         <div ref={host} className={`atlas-map ${labelClass}${level < 0.5 ? ' is-far' : level < 1.5 ? ' is-mid' : ''}`} />
 
         <div className="atlas-map-panel">
-          <label className="atlas-search">
-            <Search aria-hidden="true" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={example ? `Найти место: ${example}…` : 'Найти место…'} />
-            {query && (
-              <button type="button" onClick={() => setQuery('')} aria-label="Очистить">
-                <X aria-hidden="true" />
-              </button>
-            )}
-          </label>
+          <TextField
+            className="atlas-search"
+            size="sm"
+            icon={<Search aria-hidden="true" />}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={example ? `Найти место: ${example}…` : 'Найти место…'}
+            aria-label="Найти место"
+            end={query && <CloseButton size="sm" label="Очистить" onClick={() => setQuery('')} />}
+          />
           {results.length > 0 && (
             <ul className="atlas-results">
               {results.map((m) => (
                 <li key={m.id}>
-                  <button type="button" onClick={() => { onSelect(m.id); setQuery('') }}>
+                  <button type="button" className="ui-menu-item" onClick={() => { onSelect(m.id); setQuery('') }}>
                     <span className="atlas-dot" style={{ background: colors.get(m.layer) }} />
                     {placeName(m)}
                     {m.name_ru && <small>{m.name}</small>}
@@ -326,26 +328,27 @@ function MapView({ data, placeId, onSelect }: { data: MapData; placeId: string |
               )}
               {toCursor !== null && <div className="atlas-route-cursor">до курсора: {fmtMiles(toCursor)} · {fmtKm(toCursor)}</div>}
               <footer>
-                <button type="button" className="atlas-btn is-ghost" disabled={!route.length} onClick={() => setRoute((r) => r.slice(0, -1))}>
+                <Button size="sm" disabled={!route.length} onClick={() => setRoute((r) => r.slice(0, -1))}>
                   <Undo2 aria-hidden="true" /> Отменить
-                </button>
-                <button type="button" className="atlas-btn is-ghost" disabled={!route.length} onClick={() => setRoute([])}>
+                </Button>
+                <Button size="sm" disabled={!route.length} onClick={() => setRoute([])}>
                   Сбросить
-                </button>
+                </Button>
               </footer>
             </section>
           )}
           <div className="atlas-tools-row">
-            <button
-              type="button"
-              className={`atlas-route-btn${routing ? ' is-on' : ''}`}
+            <Button
+              variant="frame"
+              className="atlas-route-btn"
+              on={routing}
               data-tour="atlas-route"
               onClick={() => setRouting((r) => !r)}
               title={routing ? 'Закончить маршрут' : 'Проложить маршрут и измерить расстояние'}
             >
               {routing ? <X aria-hidden="true" /> : <Route aria-hidden="true" />}
               {routing ? 'Готово' : 'Маршрут'}
-            </button>
+            </Button>
             <div className="atlas-scale" title="Масштаб">
               <span className="atlas-scale-bar" style={{ width: `${Math.round(scale.px)}px` }} />
               <span className="atlas-scale-label">{fmtMiles(scale.miles)} · {fmtKm(scale.miles)}</span>

@@ -11,10 +11,12 @@ import { createPost, homebrewFeed, searchCatalog, updatePost, type Homebrew, typ
 import { uploadMedia, uploadVideo } from '../api/media'
 import { useAuth } from '../auth/AuthContext'
 import { Img } from '../media'
+import { Button, MenuItem, TextField } from '../ui/kit'
 import { KIND_SHORT } from './kinds'
 import { FormatTools, LinkInput, MOD, PostEditorContent, insertCard, postMarkdown, usePostEditor } from './postEditor'
 import { HexAva, RecordAtt } from './rows'
 import { useDismiss } from '../input/useDismiss'
+import { CloseButton } from '../ui/kit'
 
 const TEXT_MAX = 8000
 const MEDIA_MAX = 10
@@ -170,9 +172,7 @@ export function PostComposer({
                 {m.kind === 'video' && <Film className="pn-media-kind" aria-hidden="true" />}
                 {m.busy && <Loader2 className="it-spin pn-media-busy" aria-label="Загружается" />}
                 {m.error && <span className="pn-media-err">{m.error}</span>}
-                <button type="button" className="pn-media-x" onClick={() => setMedia((all) => all.filter((x) => x.key !== m.key))} aria-label="Убрать">
-                  <X aria-hidden="true" />
-                </button>
+                <CloseButton size="sm" className="pn-media-x" onClick={() => setMedia((all) => all.filter((x) => x.key !== m.key))} label="Убрать" />
               </li>
             ))}
           </ul>
@@ -184,25 +184,25 @@ export function PostComposer({
             <span className="pn-tools">
               <FormatTools editor={editor} onLink={() => setLinking(true)} />
               <span className="pn-sep" aria-hidden="true" />
-              <button
-                type="button"
-                className="pn-tool is-text"
+              <Button
+                variant="quiet"
+                icon={<ImagePlus aria-hidden="true" />}
                 disabled={media.length >= MEDIA_MAX}
                 onClick={() => files.current?.click()}
                 title="Фото или видео — можно вставить из буфера или перетащить"
               >
-                <ImagePlus aria-hidden="true" /> Фото, видео
-              </button>
+                Фото, видео
+              </Button>
               <span className="pn-picker-anchor">
-                <button
-                  type="button"
-                  className="pn-tool is-text"
+                <Button
+                  variant="quiet"
+                  icon={<Library aria-hidden="true" />}
                   aria-expanded={picker}
                   onClick={() => setPicker((v) => !v)}
                   title="Мир, запись или страница справочника; можно просто вставить ссылку отдельной строкой"
                 >
-                  <Library aria-hidden="true" /> Карточка
-                </button>
+                  Карточка
+                </Button>
                 {picker && (
                   <CardPicker
                     onClose={() => setPicker(false)}
@@ -215,14 +215,16 @@ export function PostComposer({
               </span>
             </span>
             <span className="post-new-acts">
-              {onCancel && (
-                <button type="button" className="it-btn" onClick={onCancel}>
-                  Отмена
-                </button>
-              )}
-              <button type="submit" className="cs-btn" disabled={busy || empty || loading} title={loading ? 'Дождитесь загрузки' : `${MOD}Enter`}>
-                {(busy || loading) && <Loader2 className="it-spin" aria-hidden="true" />} Опубликовать
-              </button>
+              {onCancel && <Button onClick={onCancel}>Отмена</Button>}
+              <Button
+                variant="primary"
+                type="submit"
+                disabled={busy || empty || loading}
+                title={loading ? 'Дождитесь загрузки' : `${MOD}Enter`}
+                icon={busy || loading ? <Loader2 className="it-spin" aria-hidden="true" /> : undefined}
+              >
+                Опубликовать
+              </Button>
             </span>
           </div>
         )}
@@ -272,12 +274,16 @@ export function PostEditForm({ p, onCancel, onDone }: { p: Post; onCancel: () =>
           <FormatTools editor={editor} onLink={() => setLinking(true)} />
         </span>
         <span className="post-edit-acts">
-          <button type="button" className="it-btn" onClick={onCancel}>
-            Отмена
-          </button>
-          <button type="button" className="cs-btn" disabled={busy} onClick={() => void save()} title={`${MOD}Enter`}>
-            {busy && <Loader2 className="it-spin" aria-hidden="true" />} Сохранить
-          </button>
+          <Button onClick={onCancel}>Отмена</Button>
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={() => void save()}
+            title={`${MOD}Enter`}
+            icon={busy ? <Loader2 className="it-spin" aria-hidden="true" /> : undefined}
+          >
+            Сохранить
+          </Button>
         </span>
       </div>
     </div>
@@ -358,40 +364,39 @@ function CardPicker({ onPick, onClose }: { onPick: (url: string) => void; onClos
   }, [q])
 
   return (
-    <div className="pn-picker" ref={box} role="dialog" aria-label="Карточка">
-      <label className="pn-picker-q">
-        <Search aria-hidden="true" />
-        <input
-          autoFocus
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Мир, монстр, заклинание, запись…"
-          aria-label="Что прикрепить"
-          onKeyDown={(e) => {
-            if (!found?.length) return
-            if (e.key === 'ArrowDown') setAt((i) => Math.min(found.length - 1, i + 1))
-            else if (e.key === 'ArrowUp') setAt((i) => Math.max(0, i - 1))
-            else if (e.key === 'Enter') onPick(found[at].url)
-            else return
-            e.preventDefault()
-          }}
-        />
-      </label>
+    <div className="ui-menu pn-picker" ref={box} role="dialog" aria-label="Карточка">
+      <TextField
+        look="plain"
+        className="pn-picker-q"
+        icon={<Search aria-hidden="true" />}
+        autoFocus
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Мир, монстр, заклинание, запись…"
+        aria-label="Что прикрепить"
+        onKeyDown={(e) => {
+          if (!found?.length) return
+          if (e.key === 'ArrowDown') setAt((i) => Math.min(found.length - 1, i + 1))
+          else if (e.key === 'ArrowUp') setAt((i) => Math.max(0, i - 1))
+          else if (e.key === 'Enter') onPick(found[at].url)
+          else return
+          e.preventDefault()
+        }}
+      />
       {found && (
         <ul className="pn-picker-list" role="listbox">
           {found.map((f, i) => (
             <li key={f.url}>
-              <button
-                type="button"
+              <MenuItem
                 role="option"
                 aria-selected={i === at}
-                className={i === at ? 'is-at' : undefined}
+                className={i === at ? 'is-active' : undefined}
                 onMouseEnter={() => setAt(i)}
                 onClick={() => onPick(f.url)}
               >
                 <b>{f.title}</b>
                 <small>{f.label}</small>
-              </button>
+              </MenuItem>
             </li>
           ))}
           {!found.length && <li className="pn-picker-none">{failed ? 'Поиск не ответил' : 'Ничего не нашлось'}</li>}

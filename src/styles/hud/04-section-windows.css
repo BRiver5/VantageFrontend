@@ -7,12 +7,11 @@
   display: flex;
   flex-direction: column;
   margin: calc(var(--u) * 5);
-  background:
-    radial-gradient(ellipse 70% 90% at 50% 0%, rgb(var(--gold-2-rgb) / 0.09), transparent 70%),
-    linear-gradient(168deg, rgb(var(--plate-top-rgb) / 0.985), rgb(var(--bg-0-rgb) / 0.99));
+  border-radius: var(--window-radius);
+  background: var(--window-bg);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--gold-2) 58%, transparent),
-    0 0 0 100vmax rgb(var(--scrim-rgb) / 0.5);
+    inset 0 0 0 1px var(--window-line),
+    0 0 0 100vmax var(--window-veil);
   animation: hud-win-in 0.18s ease;
 }
 @keyframes hud-win-in {
@@ -51,17 +50,7 @@
 }
 .hud-win-close {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: calc(var(--u) * 34);
-  height: calc(var(--u) * 34);
-  padding: 0;
-  border-radius: 50%;
-  background: rgb(var(--bg-0-rgb) / 0.6);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold-2) 60%, transparent);
-  color: var(--gold-3);
 }
-.hud-win-close svg { width: calc(var(--u) * 16); height: calc(var(--u) * 16); }
 .hud-win-body {
   flex: 1;
   min-height: 0;
@@ -87,37 +76,6 @@
   grid-template-rows: minmax(0, 1fr);
   gap: calc(var(--u) * 10);
   height: 100%;
-}
-.hud-split-tabs {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 3);
-  min-height: 0;
-  overflow-y: auto;
-}
-.hud-split-tabs button {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: calc(var(--u) * 6);
-  min-height: calc(var(--u) * 36);
-  padding: calc(var(--u) * 3) calc(var(--u) * 8);
-  background: none;
-  box-shadow: inset 2px 0 0 rgb(var(--silver-2-rgb) / 0.2);
-  color: var(--text-dim);
-  font-size: calc(var(--u) * 12.5);
-  text-align: left;
-}
-.hud-split-tabs em {
-  color: var(--text-dim);
-  font-size: calc(var(--u) * 11);
-  font-style: normal;
-}
-.hud-split-tabs button.is-on {
-  background: linear-gradient(90deg, rgb(var(--gold-2-rgb) / 0.2), transparent);
-  box-shadow: inset 2px 0 0 var(--gold-3);
-  color: var(--gold-4);
 }
 .hud-split-pane {
   min-width: 0;
@@ -302,12 +260,7 @@
   border: none;
 }
 .hud-win--bag .cw-purse span { flex: 1; min-width: 0; gap: 2px; }
-.hud-win--bag .cw-purse input {
-  width: 100%;
-  min-width: 0;
-  padding: 0 2px;
-  font-size: calc(var(--u) * 12);
-}
+.hud-win--bag .cw-purse .ui-field { width: 100%; }
 
 /* магия: круги слева, заклинания справа */
 .cw-book.is-tabbed {
@@ -356,26 +309,6 @@
   font-size: calc(var(--u) * 12);
   text-overflow: ellipsis;
 }
-.cw-book-tabs {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  gap: calc(var(--u) * 4);
-  min-height: 0;
-  overflow-y: auto;
-}
-.cw-book-tabs button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: calc(var(--u) * 40);
-  padding: 0;
-  background: rgb(var(--arcane-2-rgb) / 0.1);
-  box-shadow: inset 0 0 0 1px rgb(var(--arcane-rgb) / 0.26);
-  color: var(--text);
-}
 .cw-book-tabs span {
   color: var(--arcane-4);
   font-family: var(--font-display);
@@ -389,11 +322,6 @@
   font-style: normal;
   line-height: 1.1;
 }
-.cw-book-tabs button.is-on {
-  background: linear-gradient(180deg, rgb(var(--arcane-2-rgb) / 0.42), rgb(var(--arcane-2-rgb) / 0.14));
-  box-shadow: inset 0 0 0 1.5px var(--arcane-3), 0 0 10px rgb(var(--arcane-rgb) / 0.4);
-}
-.cw-book-tabs button.is-on i { color: var(--arcane-5); }
 .cw-book-main {
   display: flex;
   flex-direction: column;

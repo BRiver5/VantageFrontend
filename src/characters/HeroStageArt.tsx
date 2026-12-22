@@ -4,6 +4,7 @@
  */
 import { useState } from 'react'
 import { Camera } from 'lucide-react'
+import { IconButton } from '../ui/kit'
 import { FaceAvatar } from './FacePortrait'
 import { DEFAULT_FACE, type FaceCrop } from './portrait'
 import { Img } from '../media'
@@ -34,9 +35,9 @@ export function HeroArt({ src, crop, onEdit }: { src: string | null; crop: FaceC
         <FaceAvatar src={src} crop={crop} className="cw-art-face" />
       )}
       {onEdit && (
-        <button type="button" className="cw-art-edit" onClick={onEdit} title="Сменить портрет и рамку">
+        <IconButton className="cw-art-edit" onClick={onEdit} label="Сменить портрет и рамку">
           <Camera aria-hidden="true" />
-        </button>
+        </IconButton>
       )}
     </div>
   )

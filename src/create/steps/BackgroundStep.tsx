@@ -27,6 +27,7 @@ import { StepEdition } from './StepEdition'
 import { abilitiesFromSkills, skillKeysFromNames } from '../../skills'
 import { ABILITY_KEYS, ABILITY_LABELS, DEFAULT_SKILLS } from '../../types/character'
 import { Img } from '../../media'
+import { Button } from '../../ui/kit'
 
 const bgName = (b: Background) => b.background_name
 
@@ -177,13 +178,12 @@ export default function BackgroundStep({ draft, update }: StepProps) {
         placeholder="Искать предысторию…"
         extra={
           draft.background && (
-            <button
-              type="button"
-              className="cs-btn cs-btn--ghost"
+            <Button
+              variant="secondary"
               onClick={() => pick(null)}
             >
               Без предыстории
-            </button>
+            </Button>
           )
         }
       />

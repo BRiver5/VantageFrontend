@@ -41,6 +41,7 @@ import {
 } from './ui'
 import { Img } from '../../media'
 import { countLabel } from '../../lib/plural'
+import { Button, IconButton } from '../../ui/kit'
 
 const spellName = (s: Spell) => s.spell_name
 const circleLabel = (n: number) => (n === 0 ? 'заговор' : `${n} круг`)
@@ -99,9 +100,9 @@ export function SpellCard({
       ) : (
         <span className="cw-sp-main">{body}</span>
       )}
-      <button type="button" className="cw-sp-more" onClick={onDetails} title="Подробнее" aria-label="Подробнее">
+      <IconButton className="cw-sp-more" label="Подробнее" onClick={onDetails}>
         <BookOpen aria-hidden="true" />
-      </button>
+      </IconButton>
     </div>
   )
 }
@@ -354,9 +355,9 @@ export default function SpellsStep({
           {prepared.length > 0 && (
             <div className="cw-sp-picked">
               {prepared.map((s) => (
-                <button key={s.id} type="button" className="cw-chip cw-chip--removable" onClick={() => toggle(s)}>
+                <Button variant="flat" key={s.id} onClick={() => toggle(s)}>
                   {s.spell_name} <X aria-hidden="true" />
-                </button>
+                </Button>
               ))}
             </div>
           )}

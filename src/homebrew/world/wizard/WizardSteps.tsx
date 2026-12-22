@@ -11,6 +11,7 @@ import { GenInput } from '../../../tools/generators/genField'
 import { CATEGORIES, WORLD_NAMEGEN, categoryOf, worldMap, yearLabel } from '../worldModel'
 import { WorldStarts } from '../WorldStarts'
 import { ABOUT_PROMPTS, GENRE, GENRES, PURPOSES, genreLabel, hubOrder, type HubPath } from './wizardModel'
+import { IconButton, TextArea, TextField } from '../../../ui/kit'
 
 type StepProps = { d: HomebrewSettingData; set: Setter<HomebrewSettingData> }
 
@@ -60,8 +61,9 @@ export function GenreStep({ d, set }: StepProps) {
           </li>
         ))}
       </ul>
-      <input
-        className="ww-line ww-custom"
+      <TextField
+        look="plain"
+        className="ww-custom"
         value={custom}
         maxLength={200}
         placeholder="Или своё: мистический вестерн, космоопера…"
@@ -110,7 +112,7 @@ export function AboutStep({ d, set }: StepProps) {
       <StepHeader title="Пара слов о мире" />
       <div className="ww-about">
         <div className="ww-about-main">
-          <textarea
+          <TextArea
             className="ww-about-text"
             value={text}
             maxLength={20000}
@@ -118,9 +120,9 @@ export function AboutStep({ d, set }: StepProps) {
             placeholder="Каков этот мир, чем он отличается от других, где начинаются приключения…"
             aria-label="О мире"
           />
-          <button type="button" className="ww-icon-btn ww-ask" onClick={ask} title="Подсказать вопрос" aria-label="Подсказать вопрос">
+          <IconButton className="ww-ask" onClick={ask} label="Подсказать вопрос">
             <PenLine aria-hidden="true" />
-          </button>
+          </IconButton>
         </div>
         <ImagePicker value={d.image} onChange={(image) => set({ image })} query={d.name} shape="banner" label="Баннер мира" />
       </div>
@@ -135,20 +137,24 @@ export function EraStep({ d, set }: StepProps) {
     <div className="ww-step">
       <StepHeader title="Какой сейчас год?" />
       <div className="ww-era">
-        <label className="ww-era-field">
-          <input
-            className="ww-line"
-            type="number"
-            value={d.current_year ?? ''}
-            onChange={(e) => set({ current_year: e.target.value === '' ? null : Math.max(-1e6, Math.min(1e6, Math.trunc(Number(e.target.value) || 0))) })}
-            placeholder="1492"
-          />
-          <span>год</span>
-        </label>
-        <label className="ww-era-field">
-          <input className="ww-line" value={d.era ?? ''} maxLength={40} onChange={(e) => set({ era: e.target.value })} placeholder="ЛД, от Падения…" />
-          <span>летоисчисление</span>
-        </label>
+        <TextField
+          look="plain"
+          className="ww-era-field"
+          label="Год"
+          type="number"
+          value={d.current_year ?? ''}
+          onChange={(e) => set({ current_year: e.target.value === '' ? null : Math.max(-1e6, Math.min(1e6, Math.trunc(Number(e.target.value) || 0))) })}
+          placeholder="1492"
+        />
+        <TextField
+          look="plain"
+          className="ww-era-field"
+          label="Летоисчисление"
+          value={d.era ?? ''}
+          maxLength={40}
+          onChange={(e) => set({ era: e.target.value })}
+          placeholder="ЛД, от Падения…"
+        />
       </div>
       {d.current_year != null && <p className="ww-era-now">Сейчас идёт {yearLabel(d.current_year, d.era)}</p>}
     </div>

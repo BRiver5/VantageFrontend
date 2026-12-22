@@ -5,12 +5,13 @@
  * передать соседу. Экономию действий показываем тем, что сервер прислал.
  */
 import { useEffect, useState } from 'react'
-import { ArrowDownToLine, Backpack, Hand, PawPrint, Send, UserRound, X } from 'lucide-react'
+import { ArrowDownToLine, Backpack, Hand, PawPrint, Send, UserRound } from 'lucide-react'
 import { getCharacter, roomCharacterRef } from '../api'
 import type { InventoryItemInstance } from '../types/character'
 import { dropItem, handTo, patchToken, pickUp, tokenVision, type MyUnit } from './api'
 import type { BattleMap } from './types'
 import { errText } from './errText'
+import { Button, CloseButton, Segmented, Select, TextField } from '../ui/kit'
 
 const VISION: Record<string, string> = { normal: 'обычное', darkvision: 'тёмное', blindsight: 'слепое', truesight: 'истинное', tremorsense: 'чувство вибрации' }
 const invName = (x: InventoryItemInstance) => x.equipment?.equipment_name ?? x.magic_item?.item_name ?? 'Предмет'
@@ -82,13 +83,19 @@ export function MapUnits({
   return (
     <div className="mu-panel">
       {units.length > 1 && (
-        <div className="mu-chips" role="tablist" aria-label="Мои существа">
+        <div className="mu-chips" role="group" aria-label="Мои существа">
           {units.map((u) => (
-            <button key={u.token_id} type="button" role="tab" aria-selected={selected === u.token_id} className={selected === u.token_id ? 'is-on' : ''} onClick={() => onSelect(selected === u.token_id ? null : u.token_id)} title={u.spell ? `Призвано: ${u.spell}` : undefined}>
-              {u.kind === 'character' ? <UserRound aria-hidden="true" /> : <PawPrint aria-hidden="true" />}
+            <Button
+              key={u.token_id}
+              variant="quiet"
+              on={selected === u.token_id}
+              icon={u.kind === 'character' ? <UserRound aria-hidden="true" /> : <PawPrint aria-hidden="true" />}
+              onClick={() => onSelect(selected === u.token_id ? null : u.token_id)}
+              title={u.spell ? `Призвано: ${u.spell}` : undefined}
+            >
               {u.label}
               {u.my_turn && <i className="mu-turn" aria-label="ходит сейчас" />}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -102,9 +109,7 @@ export function MapUnits({
               </span>
             )}
             {unit.ac != null && <span className="mu-ac">КД {unit.ac}</span>}
-            <button type="button" className="mu-x" onClick={() => onSelect(null)} aria-label="Снять выбор">
-              <X aria-hidden="true" />
-            </button>
+            <CloseButton size="sm" className="mu-x" onClick={() => onSelect(null)} label="Снять выбор" />
           </header>
           <p className="mu-speed">
             {left != null ? `Осталось ${left} из ${unit.speed.walk} фт.` : `Скорость ${unit.speed.walk} фт.`}
@@ -113,31 +118,44 @@ export function MapUnits({
           {(unit.speed.fly > 0 || (modes?.length ?? 0) > 1) && (
             <div className="mu-row">
               {unit.speed.fly > 0 && (
-                <span className="mu-seg" role="radiogroup" aria-label="Как двигаться">
-                  <button type="button" role="radio" aria-checked={moveMode === 'walk'} className={moveMode === 'walk' ? 'is-on' : ''} onClick={() => onMoveMode('walk', flyHeight)}>
-                    пешком
-                  </button>
-                  <button type="button" role="radio" aria-checked={moveMode === 'fly'} className={moveMode === 'fly' ? 'is-on' : ''} onClick={() => onMoveMode('fly', flyHeight)}>
-                    полёт
-                  </button>
+                <span className="mu-seg">
+                  <Segmented
+                    label="Как двигаться"
+                    value={moveMode}
+                    onChange={(v) => onMoveMode(v, flyHeight)}
+                    options={[
+                      { value: 'walk', label: 'пешком' },
+                      { value: 'fly', label: 'полёт' },
+                    ]}
+                  />
                   {moveMode === 'fly' && (
-                    <label className="mu-fly">
-                      <input type="number" min={0} max={unit.speed.fly} step={5} value={flyHeight} onChange={(e) => onMoveMode('fly', Math.max(0, Number(e.target.value) || 0))} aria-label="Высота полёта, фт" /> фт
-                    </label>
+                    <TextField
+                      look="plain"
+                      size="sm"
+                      className="mu-fly"
+                      type="number"
+                      min={0}
+                      max={unit.speed.fly}
+                      step={5}
+                      value={flyHeight}
+                      onChange={(e) => onMoveMode('fly', Math.max(0, Number(e.target.value) || 0))}
+                      aria-label="Высота полёта, фт"
+                      end="фт"
+                    />
                   )}
                 </span>
               )}
               {(modes?.length ?? 0) > 1 && tok && (
-                <label className="mu-vision">
+                <span className="mu-vision">
                   Зрение
-                  <select value={tok.vision_mode} onChange={(e) => void run(() => patchToken(roomId, map.id, tok.id, { vision_mode: e.target.value }))}>
-                    {modes!.map((m) => (
-                      <option key={m} value={m}>
-                        {VISION[m] ?? m}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <Select
+                    size="sm"
+                    label="Зрение"
+                    value={tok.vision_mode}
+                    onChange={(v) => void run(() => patchToken(roomId, map.id, tok.id, { vision_mode: v }))}
+                    options={modes!.map((m) => ({ value: m, label: VISION[m] ?? m }))}
+                  />
+                </span>
               )}
             </div>
           )}
@@ -153,9 +171,14 @@ export function MapUnits({
               {unit.reach_items.map((id) => (
                 <li key={id}>
                   <span>{itemName(id)}</span>
-                  <button type="button" disabled={busy} onClick={() => void run(() => pickUp(roomId, map.id, id, unit.token_id))}>
-                    <Hand aria-hidden="true" /> Поднять
-                  </button>
+                  <Button
+                    variant="quiet"
+                    icon={<Hand aria-hidden="true" />}
+                    disabled={busy}
+                    onClick={() => void run(() => pickUp(roomId, map.id, id, unit.token_id))}
+                  >
+                    Поднять
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -165,13 +188,23 @@ export function MapUnits({
               {unit.carried.map((id) => (
                 <li key={id}>
                   <span>Несёт: {itemName(id)}</span>
-                  <button type="button" disabled={busy} onClick={() => void run(() => dropItem(roomId, map.id, { token_id: unit.token_id, map_item_id: id }))}>
-                    <ArrowDownToLine aria-hidden="true" /> Бросить
-                  </button>
+                  <Button
+                    variant="quiet"
+                    icon={<ArrowDownToLine aria-hidden="true" />}
+                    disabled={busy}
+                    onClick={() => void run(() => dropItem(roomId, map.id, { token_id: unit.token_id, map_item_id: id }))}
+                  >
+                    Бросить
+                  </Button>
                   {near.length > 0 && (
-                    <button type="button" disabled={busy} onClick={() => setGiving({ map_item_id: id, name: itemName(id) })}>
-                      <Send aria-hidden="true" /> Передать
-                    </button>
+                    <Button
+                      variant="quiet"
+                      icon={<Send aria-hidden="true" />}
+                      disabled={busy}
+                      onClick={() => setGiving({ map_item_id: id, name: itemName(id) })}
+                    >
+                      Передать
+                    </Button>
                   )}
                 </li>
               ))}
@@ -179,9 +212,10 @@ export function MapUnits({
           )}
           {unit.kind === 'character' && tok?.character_id && (
             <>
-              <button
-                type="button"
+              <Button
+                variant="quiet"
                 className="mu-bag"
+                icon={<Backpack aria-hidden="true" />}
                 aria-expanded={!!bag}
                 onClick={() => {
                   if (bag) return setBag(null)
@@ -191,8 +225,8 @@ export function MapUnits({
                   )
                 }}
               >
-                <Backpack aria-hidden="true" /> {bag ? 'Скрыть сумку' : 'Из сумки…'}
-              </button>
+                {bag ? 'Скрыть сумку' : 'Из сумки…'}
+              </Button>
               {bag && (
                 <ul className="mu-items is-bag">
                   {bag.length === 0 && <li className="mu-empty">Сумка пуста</li>}
@@ -202,13 +236,28 @@ export function MapUnits({
                         {invName(x)}
                         {x.quantity > 1 && <i> ×{x.quantity}</i>}
                       </span>
-                      <button type="button" disabled={busy} onClick={() => void run(() => dropItem(roomId, map.id, { token_id: unit.token_id, instance_id: x.instance_id, quantity: x.quantity > 1 ? 1 : undefined }))} title="Положить на клетку под собой">
-                        <ArrowDownToLine aria-hidden="true" /> Бросить
-                      </button>
+                      <Button
+                        variant="quiet"
+                        icon={<ArrowDownToLine aria-hidden="true" />}
+                        disabled={busy}
+                        onClick={() =>
+                          void run(() =>
+                            dropItem(roomId, map.id, { token_id: unit.token_id, instance_id: x.instance_id, quantity: x.quantity > 1 ? 1 : undefined }),
+                          )
+                        }
+                        title="Положить на клетку под собой"
+                      >
+                        Бросить
+                      </Button>
                       {near.some((t) => t.character_id) && (
-                        <button type="button" disabled={busy} onClick={() => setGiving({ instance_id: x.instance_id, name: invName(x) })}>
-                          <Send aria-hidden="true" /> Передать
-                        </button>
+                        <Button
+                          variant="quiet"
+                          icon={<Send aria-hidden="true" />}
+                          disabled={busy}
+                          onClick={() => setGiving({ instance_id: x.instance_id, name: invName(x) })}
+                        >
+                          Передать
+                        </Button>
                       )}
                     </li>
                   ))}
@@ -222,23 +271,27 @@ export function MapUnits({
               {near
                 .filter((t) => giving.map_item_id || t.character_id)
                 .map((t) => (
-                  <button
+                  <Button
                     key={t.id}
-                    type="button"
+                    variant="quiet"
                     disabled={busy}
                     onClick={() =>
-                      void run(() => handTo(roomId, map.id, { token_id: unit.token_id, to_token_id: t.id, ...(giving.map_item_id ? { map_item_id: giving.map_item_id } : { instance_id: giving.instance_id }) })).then(() => {
+                      void run(() =>
+                        handTo(roomId, map.id, {
+                          token_id: unit.token_id,
+                          to_token_id: t.id,
+                          ...(giving.map_item_id ? { map_item_id: giving.map_item_id } : { instance_id: giving.instance_id }),
+                        }),
+                      ).then(() => {
                         setGiving(null)
                         setBag(null)
                       })
                     }
                   >
                     {t.label}
-                  </button>
+                  </Button>
                 ))}
-              <button type="button" className="mu-x" onClick={() => setGiving(null)} aria-label="Отмена">
-                <X aria-hidden="true" />
-              </button>
+              <CloseButton size="sm" className="mu-x" onClick={() => setGiving(null)} label="Отмена" />
             </div>
           )}
           {unit.kind !== 'character' && (unit.actions?.length ?? 0) > 0 && (

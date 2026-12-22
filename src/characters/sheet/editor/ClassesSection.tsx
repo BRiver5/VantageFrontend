@@ -4,6 +4,7 @@ import { GraduationCap, Plus, Trash2 } from 'lucide-react'
 import type { GameClass, Subclass } from '../../../api'
 import type { Character, ClassLevel } from '../../../types/character'
 import { EdField, EdSection, Stepper } from '../../editorFields'
+import { Button, IconButton, Select } from '../../../ui/kit'
 
 type Props = {
   c: Character
@@ -22,14 +23,14 @@ export function ClassesSection({ c, level, classCatalog, subclasses, setClasses,
       title="Класс и уровень"
       lead="Обычно уровень повышают пунктом «Новый уровень» в меню ☰ на листе: там бросок хитов, выбор подкласса и список новых умений. Здесь — правка вручную."
       actions={
-        <button
-          type="button"
-          className="ed-btn"
+        <Button
+          variant="frame"
+          size="sm"
           onClick={() => setClasses((list) => [...list, { class_id: '', level: 1, subclass_id: null, hp_rolls: [] }])}
           disabled={level >= 20}
         >
           <Plus aria-hidden="true" /> мультикласс
-        </button>
+        </Button>
       }
     >
       <div className="ed-table ed-table--classes">
@@ -45,34 +46,28 @@ export function ClassesSection({ c, level, classCatalog, subclasses, setClasses,
           const subs = subclasses[cl.class_id] ?? []
           return (
             <div key={i} className="ed-tr">
-              <select
-                className="ed-input ed-select"
+              <Select
+                size="sm"
+                label="Класс"
+                placeholder="— класс —"
                 value={cl.class_id}
-                onChange={(e) => setClass(i, { class_id: e.target.value, subclass_id: null })}
-                aria-label="Класс"
-              >
-                <option value="">— класс —</option>
-                {classCatalog.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {edLabel(x.class_name, x.editions)}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="ed-input ed-select"
+                options={[{ value: '', label: '— класс —' }, ...classCatalog.map((x) => ({ value: x.id, label: edLabel(x.class_name, x.editions) }))]}
+                onChange={(v) => setClass(i, { class_id: v, subclass_id: null })}
+              />
+              <Select
+                size="sm"
+                label="Подкласс"
+                placeholder={cat?.subclass_level && cl.level < cat.subclass_level ? `с ${cat.subclass_level} ур.` : 'нет'}
                 value={cl.subclass_id ?? ''}
                 disabled={subs.length === 0}
-                onChange={(e) => setClass(i, { subclass_id: e.target.value || null })}
-                aria-label="Подкласс"
-              >
-                <option value="">{cat?.subclass_level && cl.level < cat.subclass_level ? `с ${cat.subclass_level} ур.` : 'нет'}</option>
-                {subs.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.subclass_name}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: '', label: cat?.subclass_level && cl.level < cat.subclass_level ? `с ${cat.subclass_level} ур.` : 'нет' },
+                  ...subs.map((s) => ({ value: s.id, label: s.subclass_name })),
+                ]}
+                onChange={(v) => setClass(i, { subclass_id: v || null })}
+              />
               <Stepper
+                label="Уровень"
                 value={cl.level}
                 min={1}
                 max={20 - (level - cl.level)}
@@ -82,16 +77,9 @@ export function ClassesSection({ c, level, classCatalog, subclasses, setClasses,
                 }
               />
               <span className="ed-readout">к{cat?.hit_dice ?? '—'}</span>
-              <button
-                type="button"
-                className="ed-btn ed-btn--icon is-danger"
-                onClick={() => setClasses((list) => list.filter((_, j) => j !== i))}
-                disabled={c.classes.length <= 1}
-                title="Убрать класс"
-                aria-label="Убрать класс"
-              >
+              <IconButton danger label="Убрать класс" onClick={() => setClasses((list) => list.filter((_, j) => j !== i))} disabled={c.classes.length <= 1}>
                 <Trash2 aria-hidden="true" />
-              </button>
+              </IconButton>
             </div>
           )
         })}

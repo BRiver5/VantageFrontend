@@ -7,6 +7,8 @@ import type { NoteInput } from '../layers/api'
 import type { MapNote } from '../layers/types'
 import { openKbPage } from './bus'
 import { NOTE_ICONS, NOTE_TINTS } from './icons'
+import { Button, Checkbox, Slider } from '../../ui/kit'
+import { Num, Pick } from '../../scene-editor/fields'
 
 export function NoteProps({ roomId, note, onChange, onRemove }: { roomId: string; note: MapNote; onChange: (patch: NoteInput) => void; onRemove: () => void }) {
   const [pages, setPages] = useState<ScreenNote[] | null>(null)
@@ -26,61 +28,78 @@ export function NoteProps({ roomId, note, onChange, onRemove }: { roomId: string
   return (
     <section className="ly-props">
       <h3>Метка</h3>
-      <label>
-        Страница
-        <select value={note.page_id ?? ''} onChange={(e) => onChange({ page_id: e.target.value || null })}>
-          <option value="">— без страницы —</option>
-          {(pages ?? []).map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.folder ? `${p.folder} / ` : ''}
-              {p.title || 'Без названия'}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Pick
+        label="Страница"
+        value={note.page_id ?? ''}
+        options={[
+          { value: '', label: '— без страницы —' },
+          ...(pages ?? []).map((p) => ({ value: p.id, label: `${p.folder ? `${p.folder} / ` : ''}${p.title || 'Без названия'}` })),
+        ]}
+        onChange={(v) => onChange({ page_id: v || null })}
+      />
       {note.page_id && (
         <p className="ly-hint">
           {page ? (page.shared ? 'Страницу видят игроки: метка видна им целиком.' : 'Страница закрыта от игроков.') : 'Страница не найдена.'}{' '}
-          <button type="button" className="ly-link" onClick={() => note.page_id && openKbPage(note.page_id)}>
+          <Button variant="link" onClick={() => note.page_id && openKbPage(note.page_id)}>
             <BookOpen aria-hidden="true" /> открыть
-          </button>
+          </Button>
         </p>
       )}
-      <label>
-        Подпись
-        <input value={label} maxLength={120} placeholder={page?.title ?? 'Без подписи'} onChange={(e) => setLabel(e.target.value)} onBlur={commitLabel} onKeyDown={(e) => e.key === 'Enter' && commitLabel()} />
-      </label>
+      <Num
+        label="Подпись"
+        value={label}
+        maxLength={120}
+        placeholder={page?.title ?? 'Без подписи'}
+        onChange={(e) => setLabel(e.target.value)}
+        onBlur={commitLabel}
+        onKeyDown={(e) => e.key === 'Enter' && commitLabel()}
+      />
       <div className="ly-icons" role="radiogroup" aria-label="Значок">
         {NOTE_ICONS.map((i) => (
-          <button key={i.id} type="button" role="radio" aria-checked={note.icon === i.id} className={note.icon === i.id ? 'is-on' : ''} title={i.label} aria-label={i.label} onClick={() => onChange({ icon: i.id })}>
+          <button
+            key={i.id}
+            type="button"
+            role="radio"
+            aria-checked={note.icon === i.id}
+            className={`ly-icon-tile${note.icon === i.id ? ' is-on' : ''}`}
+            title={i.label}
+            aria-label={i.label}
+            onClick={() => onChange({ icon: i.id })}
+          >
             {i.glyph}
           </button>
         ))}
       </div>
-      <label>
-        Размер
-        <input type="range" min={16} max={128} step={4} value={note.size} onChange={(e) => onChange({ size: Number(e.target.value) })} />
-      </label>
+      <Slider showLabel label="Размер" min={16} max={128} step={4} value={note.size} format={null} onChange={(size) => onChange({ size })} />
       <div className="ly-tints" role="radiogroup" aria-label="Цвет">
         {NOTE_TINTS.map((c) => (
-          <button key={c} type="button" role="radio" aria-checked={(note.tint ?? NOTE_TINTS[0]) === c} className={(note.tint ?? NOTE_TINTS[0]) === c ? 'is-on' : ''} style={{ background: c }} aria-label={`Цвет ${c}`} onClick={() => onChange({ tint: c })} />
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={(note.tint ?? NOTE_TINTS[0]) === c}
+            className={`ly-swatch${(note.tint ?? NOTE_TINTS[0]) === c ? ' is-on' : ''}`}
+            style={{ background: c }}
+            aria-label={`Цвет ${c}`}
+            onClick={() => onChange({ tint: c })}
+          />
         ))}
         <input type="color" value={note.tint ?? NOTE_TINTS[0]} onChange={(e) => onChange({ tint: e.target.value })} aria-label="Свой цвет" />
       </div>
-      <label className="me-check">
-        <input type="checkbox" checked={note.always_visible} onChange={(e) => onChange({ always_visible: e.target.checked })} /> видна всегда (сквозь туман)
-      </label>
+      <Checkbox checked={note.always_visible} onChange={(v) => onChange({ always_visible: v })}>
+        видна всегда (сквозь туман)
+      </Checkbox>
       {note.page_id && (
-        <label className="me-check">
-          <input type="checkbox" checked={!!note.limited} onChange={(e) => onChange({ limited: e.target.checked })} /> без доступа к странице — только подпись
-        </label>
+        <Checkbox checked={!!note.limited} onChange={(v) => onChange({ limited: v })}>
+          без доступа к странице — только подпись
+        </Checkbox>
       )}
-      <label className="me-check">
-        <input type="checkbox" checked={!!note.hidden} onChange={(e) => onChange({ hidden: e.target.checked })} /> только мастеру
-      </label>
-      <button type="button" className="me-del" onClick={onRemove} title="Страница базы знаний останется">
+      <Checkbox checked={!!note.hidden} onChange={(v) => onChange({ hidden: v })}>
+        только мастеру
+      </Checkbox>
+      <Button variant="quiet" danger onClick={onRemove} title="Страница базы знаний останется">
         <Trash2 aria-hidden="true" /> Убрать метку
-      </button>
+      </Button>
     </section>
   )
 }

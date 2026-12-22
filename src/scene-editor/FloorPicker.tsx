@@ -7,6 +7,7 @@ import { CircleDot } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { assetThumb, assetTitle, searchAssets, type Asset } from '../maps/assets'
 import { DockSlider } from './dockParts'
+import { Button, TextField } from '../ui/kit'
 
 const QUICK = ['доски', 'паркет', 'ёлочка', 'плитка', 'камень', 'булыжник', 'пещера пол', 'ковёр']
 
@@ -54,8 +55,9 @@ export function FloorPicker({ at, value, tile, onPick, onTile, onClose, onRadial
         <header>
           <h2>Пол помещения</h2>
         </header>
-        <input
-          className="se-search"
+        <TextField
+          look="plain"
+          size="sm"
           type="search"
           value={q}
           placeholder="Поиск текстуры"
@@ -65,9 +67,9 @@ export function FloorPicker({ at, value, tile, onPick, onTile, onClose, onRadial
         />
         <div className="se-chips">
           {QUICK.map((x) => (
-            <button key={x} type="button" className={`se-chip${q === x ? ' is-on' : ''}`} onClick={() => setQ(x)}>
+            <Button key={x} variant="quiet" on={q === x} onClick={() => setQ(x)}>
               {x}
-            </button>
+            </Button>
           ))}
         </div>
         <div className="se-floor-grid" role="radiogroup" aria-label="Текстура пола">
@@ -91,9 +93,9 @@ export function FloorPicker({ at, value, tile, onPick, onTile, onClose, onRadial
           {!busy && !list.length && <p className="se-hint">Ничего не нашлось</p>}
         </div>
         <DockSlider label="Плитка" value={tile} min={32} max={1024} step={8} onChange={onTile} show={(v) => `${v}px`} />
-        <button type="button" className="se-floor-radial" onClick={onRadial}>
+        <Button variant="link" className="se-floor-back" onClick={onRadial}>
           <CircleDot aria-hidden="true" /> Назад к пространству
-        </button>
+        </Button>
       </section>
     </>
   )

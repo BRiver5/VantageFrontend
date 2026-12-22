@@ -15,6 +15,7 @@ import { EditionToggle } from '../ui/EditionToggle'
 import { editionEmptyText } from '../characters/editionFilter'
 import { newHeroHref } from '../create/createEdition'
 import { DirMenu } from '../ui/directory/ContextMenu'
+import { Button, buttonClass, IconButton } from '../ui/kit'
 import { MIN_SLOTS, type MenuState } from './heroes/model'
 import { EmptySlot, HeroBanner } from './heroes/HeroBanner'
 import { useHeroFilters } from './heroes/useHeroFilters'
@@ -166,12 +167,10 @@ export default function CharactersPage() {
             <p>Импортировать его в облако как нового персонажа?</p>
           </div>
           <div className="chars-banner-actions">
-            <button type="button" className="cs-btn" disabled={importing} onClick={() => void runImport()}>
+            <Button variant="primary" disabled={importing} onClick={() => void runImport()}>
               {importing ? 'Импорт…' : 'Импортировать'}
-            </button>
-            <button type="button" className="cs-btn cs-btn--ghost" onClick={dismissImport}>
-              Не сейчас
-            </button>
+            </Button>
+            <Button onClick={dismissImport}>Не сейчас</Button>
           </div>
         </div>
       )}
@@ -188,26 +187,24 @@ export default function CharactersPage() {
       ) : (
         <div className="lobby-stage">
           {edges.left && (
-            <button type="button" className="lobby-scroll is-left" onClick={() => scrollBy(-1)} aria-label="Прокрутить влево">
+            <IconButton shape="hex" className="lobby-scroll is-left" onClick={() => scrollBy(-1)} label="Прокрутить влево" title={undefined}>
               <ChevronLeft aria-hidden="true" />
-            </button>
+            </IconButton>
           )}
           {edges.right && (
-            <button type="button" className="lobby-scroll is-right" onClick={() => scrollBy(1)} aria-label="Прокрутить вправо">
+            <IconButton shape="hex" className="lobby-scroll is-right" onClick={() => scrollBy(1)} label="Прокрутить вправо" title={undefined}>
               <ChevronRight aria-hidden="true" />
-            </button>
+            </IconButton>
           )}
           {filtered && shown.length === 0 && !isEmpty && (
             <div className="lobby-none">
               <p>{editionEmptyText(otherFilters ? 'all' : edF)}</p>
               {!otherFilters && edF !== 'all' && (
                 <p className="lobby-none-actions">
-                  <Link to={newHeroHref(edF)} className="sort-btn">
+                  <Link to={newHeroHref(edF)} className={buttonClass({})}>
                     <Plus aria-hidden="true" /> Создать по правилам {edF}
                   </Link>
-                  <button type="button" className="sort-btn" onClick={() => setEdF('all')}>
-                    Показать всех
-                  </button>
+                  <Button onClick={() => setEdF('all')}>Показать всех</Button>
                 </p>
               )}
             </div>

@@ -1,6 +1,5 @@
 /* ---------- Окно управления инвентарём ---------- */
 
-.cw-inv-modal { width: min(1180px, 100%); }
 .cw-inv-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
@@ -9,12 +8,6 @@
 }
 .cw-inv-left,
 .cw-inv-right { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.cw-inv-right .cw-seg {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-.cw-inv-right .cw-seg-btn { justify-content: center; }
 .cw-inv-grid--edit { gap: 4px; }
 .cw-inv-slot {
   aspect-ratio: 1;
@@ -45,19 +38,6 @@
 .cw-inv-detail-body b { color: var(--parchment); }
 .cw-inv-detail-body i { font-style: normal; font-size: 0.78rem; color: var(--text-dim); }
 .cw-inv-qty-ctl { display: inline-flex; align-items: center; gap: 8px; }
-.cw-inv-qty-ctl button {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: rgb(var(--bg-0-rgb) / 0.6);
-  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.3);
-  color: var(--text);
-  cursor: pointer;
-}
-.cw-inv-qty-ctl button:hover { color: var(--gold-4); }
-.cw-inv-qty-ctl svg { width: 13px; height: 13px; }
 .cw-inv-qty-ctl b { min-width: 2ch; text-align: center; font-family: var(--font-display); }
 .cw-inv-catalog {
   display: flex;
@@ -82,19 +62,7 @@
 .cw-inv-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .cw-inv-row-body b { font-weight: 600; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cw-inv-row-body i { font-style: normal; font-size: 0.72rem; color: var(--text-dim); }
-.cw-inv-add {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: linear-gradient(180deg, var(--gold-3), var(--gold-2));
-  color: var(--bg-0);
-  cursor: pointer;
-}
-.cw-inv-add svg { width: 15px; height: 15px; stroke-width: 3; }
-.cw-inv-foot { justify-content: flex-end; gap: 10px; }
+.cw-inv-add { flex-shrink: 0; }
 .cw-inv-modal .cw-search { width: 100%; }
 
 @media (max-width: 900px) {

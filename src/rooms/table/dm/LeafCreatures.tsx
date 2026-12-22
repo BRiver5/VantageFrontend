@@ -16,6 +16,7 @@ import { CardEffects, CreatureBack, HpControls, STAT_RU, statsOf } from '../Card
 import { creatureArt, creatureHp, creatureName, errText, Hex, HpVessel, SIZE_RU } from '../parts'
 import { Img } from '../../../media'
 import { HomebrewCreature } from './HomebrewCreature'
+import { Button, IconButton, TextField } from '../../../ui/kit'
 
 type Mine = HomebrewOf<'creature'>
 
@@ -42,9 +43,9 @@ function BeastPage({ c, onFlip }: { c: RoomCreature; onFlip: () => void }) {
             {meta && <p>{meta}</p>}
           </div>
           {c.on_screen_only ? (
-            <button
-              type="button"
-              className="tb-goldbtn"
+            <Button
+              variant="primary"
+              size="sm"
               disabled={busy}
               onClick={async () => {
                 setBusy(true)
@@ -59,7 +60,7 @@ function BeastPage({ c, onFlip }: { c: RoomCreature; onFlip: () => void }) {
               }}
             >
               <Eye aria-hidden="true" /> На стол
-            </button>
+            </Button>
           ) : (
             <span className="sc-page-state">
               <Eye aria-hidden="true" /> на столе
@@ -84,9 +85,9 @@ function BeastPage({ c, onFlip }: { c: RoomCreature; onFlip: () => void }) {
             </div>
           ))}
         </dl>
-        <button type="button" className="tb-linkbtn" onClick={onFlip}>
+        <Button variant="quiet" className="sc-page-flip" onClick={onFlip}>
           <EyeOff aria-hidden="true" /> что видят игроки
-        </button>
+        </Button>
         {error && <p className="tb-err">{error}</p>}
       </div>
       {(s.actions?.length ?? 0) > 0 && (
@@ -233,25 +234,27 @@ export function LeafCreatures() {
   return (
     <div className="tp-creatures">
       <div className="tp-names-head">
-        <label className="tp-search">
-          <Search aria-hidden="true" />
-          <input type="search" value={q} placeholder="Найти существо" onChange={(e) => setQ(e.target.value)} aria-label="Найти существо" autoFocus />
-          {q && (
-            <button type="button" onClick={() => setQ('')} aria-label="Очистить">
-              <X aria-hidden="true" />
-            </button>
-          )}
-        </label>
-        <button
-          type="button"
-          className={`tp-iconbtn${own ? ' is-on' : ''}`}
-          aria-pressed={own}
-          onClick={() => setOwn((v) => !v)}
-          aria-label="Своё существо"
-          title="Своё существо"
-        >
+        <TextField
+          size="sm"
+          className="tp-find"
+          icon={<Search aria-hidden="true" />}
+          type="search"
+          value={q}
+          placeholder="Найти существо"
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="Найти существо"
+          autoFocus
+          end={
+            q && (
+              <IconButton label="Очистить" title={undefined} onClick={() => setQ('')}>
+                <X aria-hidden="true" />
+              </IconButton>
+            )
+          }
+        />
+        <IconButton on={own} onClick={() => setOwn((v) => !v)} label="Своё существо">
           <FilePlus2 aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
       {error && <p className="tb-err">{error}</p>}
       {own && <HomebrewCreature count={1} onDone={() => setOwn(false)} />}
@@ -283,29 +286,23 @@ export function LeafCreatures() {
                     )}
                   </button>
                   {hidden ? (
-                    <button
-                      type="button"
-                      className="tp-iconbtn"
-                      onClick={() => run(revealCreature(roomId, c.id))}
-                      aria-label={`На стол: ${creatureName(c)}`}
-                      title="За ширмой. На стол"
-                    >
+                    <IconButton onClick={() => run(revealCreature(roomId, c.id))} label={`На стол: ${creatureName(c)}`} title="За ширмой. На стол">
                       <EyeOff aria-hidden="true" />
-                    </button>
+                    </IconButton>
                   ) : (
-                    <span className="tp-iconbtn is-quiet" title="На столе">
+                    <span className="tp-rowmark" title="На столе">
                       <Eye aria-hidden="true" />
                     </span>
                   )}
-                  <button
-                    type="button"
-                    className="tp-iconbtn is-danger"
+                  <IconButton
+                    danger
+                    className="tp-row-del"
                     onClick={() => confirm(`Убрать «${creatureName(c)}»?`) && run(removeRoomCreature(roomId, c.id))}
-                    aria-label={`Убрать: ${creatureName(c)}`}
+                    label={`Убрать: ${creatureName(c)}`}
                     title="Убрать"
                   >
                     <Trash2 aria-hidden="true" />
-                  </button>
+                  </IconButton>
                 </div>
                 {open && isFullCreature(c) && (back ? <CreatureBack c={c} onFlip={() => setBack(false)} /> : <BeastPage c={c} onFlip={() => setBack(true)} />)}
               </li>

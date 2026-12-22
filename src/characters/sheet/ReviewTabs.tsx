@@ -3,6 +3,7 @@
  */
 import type { ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { Tabs } from '../../ui/kit'
 
 /** Итог создания на телефоне: разделы вместо длинной ленты */
 export function ReviewTabs({
@@ -16,14 +17,13 @@ export function ReviewTabs({
 }) {
   return (
     <>
-      <nav className="cw-rtabs" aria-label="Разделы листа">
-        {tabs.map(({ id, label, icon: Icon }) => (
-          <button key={id} type="button" className={current.id === id ? 'is-on' : ''} aria-pressed={current.id === id} onClick={() => onSelect(id)}>
-            <Icon aria-hidden="true" />
-            <span>{label}</span>
-          </button>
-        ))}
-      </nav>
+      <Tabs
+        className="cw-rtabs"
+        label="Разделы листа"
+        value={current.id}
+        onChange={onSelect}
+        options={tabs.map(({ id, label, icon: Icon }) => ({ value: id, icon: <Icon aria-hidden="true" />, label: <span>{label}</span> }))}
+      />
       <div key={current.id} className="cw-rpane">
         {current.body}
       </div>

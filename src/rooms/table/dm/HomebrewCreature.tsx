@@ -10,6 +10,9 @@ import { errText, SIZE_RU } from '../parts'
 import { Img } from '../../../media'
 import { GenInput } from '../../../tools/generators/genField'
 import { SIZES, STAT_KEYS, newId, traitsOf } from './common'
+import { Button, Select, TextArea, TextField } from '../../../ui/kit'
+
+const SIZE_OPTIONS = SIZES.map((sz) => ({ value: sz, label: SIZE_RU[sz] ?? sz }))
 
 /** Своё существо: статблок формой, без бестиария */
 export function HomebrewCreature({ count, onDone }: { count: number; onDone: () => void }) {
@@ -113,62 +116,54 @@ export function HomebrewCreature({ count, onDone }: { count: number; onDone: () 
           }}
         />
         <div className="sc-hb-name">
-          <GenInput gen="creatures-monster-epithet" hint="Имя: Болотная карга" what="имя" className="bt-in" value={name} maxLength={80} aria-label="Имя" onValue={setName} autoFocus />
+          {/* поле генератора — своя разметка, рамка кита */}
+          <span className="ui-field ui-field--plain ui-field--sm">
+            <GenInput gen="creatures-monster-epithet" hint="Имя: Болотная карга" what="имя" wrapClass="ui-field-box" value={name} maxLength={80} aria-label="Имя" onValue={setName} autoFocus />
+          </span>
           <div className="sc-hb-row">
-            <input className="bt-in" value={type} maxLength={40} placeholder="вид: фея, нежить…" onChange={(e) => setType(e.target.value)} />
-            <select className="bt-in" value={size} aria-label="Размер" onChange={(e) => setSize(e.target.value as (typeof SIZES)[number])}>
-              {SIZES.map((sz) => (
-                <option key={sz} value={sz}>
-                  {SIZE_RU[sz] ?? sz}
-                </option>
-              ))}
-            </select>
+            <TextField look="plain" size="sm" value={type} maxLength={40} placeholder="вид: фея, нежить…" onChange={(e) => setType(e.target.value)} />
+            <Select size="sm" label="Размер" value={size} options={SIZE_OPTIONS} onChange={setSize} />
           </div>
         </div>
       </div>
       <div className="sc-hb-nums">
-        <label>
-          <span>КД</span>
-          <input className="bt-in" type="number" min={1} max={40} value={ac} onChange={(e) => setAc(Number(e.target.value) || 1)} />
-        </label>
-        <label>
-          <span>Хиты</span>
-          <input className="bt-in" type="number" min={1} max={9999} value={hp} onChange={(e) => setHp(Number(e.target.value) || 1)} />
-        </label>
-        <label>
-          <span>Скорость</span>
-          <input className="bt-in" type="number" min={0} max={200} step={5} value={speed} onChange={(e) => setSpeed(Number(e.target.value) || 0)} />
-        </label>
-        <label>
-          <span>ПО</span>
-          <input className="bt-in" value={cr} maxLength={5} placeholder="1/2" onChange={(e) => setCr(e.target.value)} />
-        </label>
+        <TextField look="plain" size="sm" label="КД" type="number" min={1} max={40} value={ac} onChange={(e) => setAc(Number(e.target.value) || 1)} />
+        <TextField look="plain" size="sm" label="Хиты" type="number" min={1} max={9999} value={hp} onChange={(e) => setHp(Number(e.target.value) || 1)} />
+        <TextField look="plain" size="sm" label="Скорость" type="number" min={0} max={200} step={5} value={speed} onChange={(e) => setSpeed(Number(e.target.value) || 0)} />
+        <TextField look="plain" size="sm" label="ПО" value={cr} maxLength={5} placeholder="1/2" onChange={(e) => setCr(e.target.value)} />
       </div>
       <div className="sc-hb-stats">
         {STAT_KEYS.map(([key, label]) => (
-          <label key={key}>
-            <span>{label}</span>
-            <input className="bt-in" type="number" min={1} max={30} value={stats[key]} onChange={(e) => setStats((s) => ({ ...s, [key]: Math.max(1, Math.min(30, Number(e.target.value) || 1)) }))} />
-            <i>{(() => { const m = Math.floor((stats[key] - 10) / 2); return m >= 0 ? `+${m}` : `${m}` })()}</i>
-          </label>
+          <TextField
+            key={key}
+            look="plain"
+            size="sm"
+            label={label}
+            type="number"
+            min={1}
+            max={30}
+            value={stats[key]}
+            onChange={(e) => setStats((s) => ({ ...s, [key]: Math.max(1, Math.min(30, Number(e.target.value) || 1)) }))}
+            end={<i>{(() => { const m = Math.floor((stats[key] - 10) / 2); return m >= 0 ? `+${m}` : `${m}` })()}</i>}
+          />
         ))}
       </div>
       <label className="sc-hb-text">
         <span>Особенности — по строке: «Название. Описание»</span>
-        <textarea className="bt-in" rows={2} value={features} placeholder="Амфибия. Дышит воздухом и водой." onChange={(e) => setFeatures(e.target.value)} />
+        <TextArea rows={2} value={features} placeholder="Амфибия. Дышит воздухом и водой." onChange={(e) => setFeatures(e.target.value)} />
       </label>
       <label className="sc-hb-text">
         <span>Действия</span>
-        <textarea className="bt-in" rows={3} value={actions} placeholder="Когти. Рукопашная атака оружием: +5 к попаданию, досягаемость 5 фт., одна цель. Попадание: 10 (2к6 + 3) рубящего урона." onChange={(e) => setActions(e.target.value)} />
+        <TextArea rows={3} value={actions} placeholder="Когти. Рукопашная атака оружием: +5 к попаданию, досягаемость 5 фт., одна цель. Попадание: 10 (2к6 + 3) рубящего урона." onChange={(e) => setActions(e.target.value)} />
       </label>
       <label className="sc-hb-text">
         <span>Легендарные действия (если есть)</span>
-        <textarea className="bt-in" rows={2} value={legendary} placeholder="Удар хвостом. Совершает одну атаку хвостом." onChange={(e) => setLegendary(e.target.value)} />
+        <TextArea rows={2} value={legendary} placeholder="Удар хвостом. Совершает одну атаку хвостом." onChange={(e) => setLegendary(e.target.value)} />
       </label>
       {error && <p className="tb-err">{error}</p>}
-      <button type="button" className="tb-goldbtn" disabled={busy} onClick={() => void save()}>
+      <Button variant="primary" disabled={busy} onClick={() => void save()}>
         <Plus aria-hidden="true" /> За ширму{count > 1 ? ` ×${count}` : ''}
-      </button>
+      </Button>
     </div>
   )
 }

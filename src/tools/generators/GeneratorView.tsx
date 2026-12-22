@@ -28,6 +28,7 @@ import type { Fav } from './state'
 import { HUB, hubUrl } from './tree'
 import { Failed, Pending, ViewHead } from './ui'
 import { optsFromLink, shareLink } from './viewLink'
+import { Button, Checkbox, IconButton, Select } from '../../ui/kit'
 
 export function GeneratorView({ def, fav, catalog }: { def: GeneratorMeta; fav: Fav; catalog: NamegenCatalog }) {
   const [params, setParams] = useSearchParams()
@@ -88,10 +89,9 @@ export function GeneratorView({ def, fav, catalog }: { def: GeneratorMeta; fav: 
             {def.gendered && <Seg value={roll.opts.gender} options={GENDERS} label="Пол" onChange={(gender) => roll.change({ gender })} />}
             <NameFilters roll={roll} />
             {def.family_label && (
-              <label className="gen-check">
-                <input type="checkbox" checked={roll.opts.family} onChange={(e) => roll.change({ family: e.target.checked })} />
+              <Checkbox className="gen-check" checked={roll.opts.family} onChange={(family) => roll.change({ family })}>
                 {def.family_label}
-              </label>
+              </Checkbox>
             )}
             {def.latin && <LatinCheck roll={roll} />}
           </div>
@@ -105,28 +105,21 @@ export function GeneratorView({ def, fav, catalog }: { def: GeneratorMeta; fav: 
           )}
 
           <div className="gen-actions">
-            <button
-              type="button"
-              className="it-btn is-main"
-              onClick={() => roll.run()}
-              disabled={roll.busy || allPinned}
-              title={allPinned ? 'Все закреплены' : undefined}
-            >
+            <Button variant="flat" onClick={() => roll.run()} disabled={roll.busy || allPinned} title={allPinned ? 'Все закреплены' : undefined}>
               {roll.busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Ещё
               {roll.pinned.length > 0 && <small className="gen-pinned-count">закреплено {roll.pinned.length}</small>}
-            </button>
-            <button type="button" className="it-btn" disabled={!items.length} onClick={() => copy(items.map((n) => n.text).join('\n'), 'Все скопированы')}>
+            </Button>
+            <Button variant="flat" disabled={!items.length} onClick={() => copy(items.map((n) => n.text).join('\n'), 'Все скопированы')}>
               {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />} Копировать все
-            </button>
-            <button
-              type="button"
-              className="it-btn"
+            </Button>
+            <Button
+              variant="flat"
               disabled={!items.length}
               onClick={() => copy(shareLink(def.id, roll), 'Ссылка на этот список скопирована')}
               title="Ссылка откроет этот же список"
             >
               <Link2 aria-hidden="true" /> Ссылка
-            </button>
+            </Button>
           </div>
           <CopiedNote text={roll.failed && roll.batch ? 'Не удалось связаться с сервером — попробуйте ещё раз' : copied} />
           <ShortNote roll={roll} />
@@ -205,25 +198,13 @@ export function VariantList({ vset, current }: { vset: VSet; current: string }) 
   )
   return (
     <nav className="gen-vars" aria-label={vset.label}>
-      <select className="gen-vars-select" value={current} onChange={(e) => go(e.target.value)} aria-label={vset.label}>
-        {groups.map((g) =>
-          g.title ? (
-            <optgroup key={g.title} label={g.title}>
-              {g.members.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </optgroup>
-          ) : (
-            g.members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))
-          ),
-        )}
-      </select>
+      <Select
+        className="gen-vars-select"
+        label={vset.label}
+        value={current}
+        options={groups.flatMap((g) => g.members.map((m) => ({ value: m.id, label: g.title ? `${g.title}: ${m.label}` : m.label })))}
+        onChange={go}
+      />
       <div className="gen-vars-list">
         {groups.map((g) =>
           g.title ? (
@@ -299,19 +280,18 @@ export function SavedView() {
                 <Link to={`${HUB}/${n.gen}`} className="gen-saved-from" title="Открыть генератор">
                   {n.genTitle}
                 </Link>
-                <button type="button" className="gen-act" onClick={() => removeSaved(n.text)} title="Убрать из списка" aria-label={`Убрать «${n.text}»`}>
+                <IconButton label={`Убрать «${n.text}»`} title="Убрать из списка" danger onClick={() => removeSaved(n.text)}>
                   <X aria-hidden="true" />
-                </button>
+                </IconButton>
               </li>
             ))}
           </ul>
           <div className="gen-actions">
-            <button type="button" className="it-btn" onClick={() => copy(list.map((n) => n.text).join('\n'), 'Весь список скопирован')}>
+            <Button variant="flat" onClick={() => copy(list.map((n) => n.text).join('\n'), 'Весь список скопирован')}>
               {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />} Копировать все
-            </button>
-            <button
-              type="button"
-              className="it-btn"
+            </Button>
+            <Button
+              variant="flat"
               onClick={() => {
                 if (!sure) return setSure(true)
                 clearSaved()
@@ -320,7 +300,7 @@ export function SavedView() {
               onBlur={() => setSure(false)}
             >
               <Trash2 aria-hidden="true" /> {sure ? 'Точно очистить?' : 'Очистить'}
-            </button>
+            </Button>
             <span className="it-note gen-actions-note">Список хранится в этом браузере.</span>
           </div>
           <CopiedNote text={copied} />

@@ -4,9 +4,7 @@
  * истинной нейтральности в центре. Открывается попапом с кнопки.
  */
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
-import { useKeybinding } from '../../input/useKeybinding'
+import { Button, Modal } from '../../ui/kit'
 
 export interface AlignmentInfo {
   name: string
@@ -88,107 +86,84 @@ export function AlignmentChart({
   const current = BY_NAME.get(value) ?? null
   const shown = hover ? ALIGNMENTS[hover] : current
 
-  useKeybinding('dialog.close', () => onClose())
-
-  return createPortal(
-    <div className="cw-modal-layer" onClick={onClose}>
-      <div
-        className="cw-modal cw-align-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Мировоззрение"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button type="button" className="cw-modal-close" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
-        <div className="cw-modal-scroll">
-          <h3 className="cw-modal-title gold-text">Мировоззрение</h3>
-          <div className="cw-align-chart-wrap">
-            <svg className="cw-align-chart" viewBox="0 0 500 500" role="radiogroup" aria-label="Схема мировоззрений">
-              <rect className="cw-align-frame" x="1" y="1" width="498" height="498" />
-              {REGIONS.map(({ key, d, transform }) => {
-                const a = ALIGNMENTS[key]
-                const on = value === a.name
-                return (
-                  <path
-                    key={key}
-                    d={d}
-                    transform={transform}
-                    className={`cw-align-region${on ? ' is-on' : ''}${hover === key ? ' is-hover' : ''}`}
-                    role="radio"
-                    aria-checked={on}
-                    aria-label={a.name}
-                    tabIndex={0}
-                    onMouseEnter={() => setHover(key)}
-                    onMouseLeave={() => setHover(null)}
-                    onFocus={() => setHover(key)}
-                    onBlur={() => setHover(null)}
-                    onClick={() => onChange(a.name)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault()
-                        onChange(a.name)
-                      }
-                    }}
-                  />
-                )
-              })}
-              {Object.entries(LABELS).map(([key, [x, y, rot]]) => {
-                const a = ALIGNMENTS[key]
-                const words = a.name.split(' ')
-                const on = value === a.name
-                return (
-                  <g
-                    key={key}
-                    className={`cw-align-text${on ? ' is-on' : ''}`}
-                    transform={`translate(${x} ${y}) rotate(${rot})`}
-                    aria-hidden="true"
-                  >
-                    {key === 'n' ? (
-                      <text className="cw-align-abbr" y="7">Н</text>
-                    ) : rot ? (
-                      <text className="cw-align-name" y="5">{a.name}</text>
-                    ) : (
-                      <>
-                        <text className="cw-align-abbr" y="-6">{a.abbr}</text>
-                        {words.map((w, i) => (
-                          <text key={w} className="cw-align-name" y={14 + i * 15}>
-                            {w}
-                          </text>
-                        ))}
-                      </>
-                    )}
-                  </g>
-                )
-              })}
-              {CORNERS.map(([label, x, y, anchor]) => (
-                <text key={label} className="cw-align-corner" x={x} y={y} textAnchor={anchor} aria-hidden="true">
-                  {label}
-                </text>
-              ))}
-            </svg>
-          </div>
-          <div className="cw-align-about">
-            {shown ? (
-              <>
-                <b>{shown.name}</b>
-                <p>{shown.about}</p>
-              </>
-            ) : (
-              <p>Наведите на область схемы, чтобы прочитать о мировоззрении, и нажмите, чтобы выбрать.</p>
-            )}
-          </div>
-        </div>
-        <footer className="cw-modal-foot">
-          {value && (
-            <button type="button" className="cs-btn cs-btn--ghost" onClick={() => onChange('')}>
-              Без мировоззрения
-            </button>
-          )}
-        </footer>
+  return (
+    <Modal open onClose={onClose} title="Мировоззрение" level="sheet" footer={value && <Button onClick={() => onChange('')}>Без мировоззрения</Button>}>
+      <div className="cw-align-chart-wrap">
+        <svg className="cw-align-chart" viewBox="0 0 500 500" role="radiogroup" aria-label="Схема мировоззрений">
+          <rect className="cw-align-frame" x="1" y="1" width="498" height="498" />
+          {REGIONS.map(({ key, d, transform }) => {
+            const a = ALIGNMENTS[key]
+            const on = value === a.name
+            return (
+              <path
+                key={key}
+                d={d}
+                transform={transform}
+                className={`cw-align-region${on ? ' is-on' : ''}${hover === key ? ' is-hover' : ''}`}
+                role="radio"
+                aria-checked={on}
+                aria-label={a.name}
+                tabIndex={0}
+                onMouseEnter={() => setHover(key)}
+                onMouseLeave={() => setHover(null)}
+                onFocus={() => setHover(key)}
+                onBlur={() => setHover(null)}
+                onClick={() => onChange(a.name)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    onChange(a.name)
+                  }
+                }}
+              />
+            )
+          })}
+          {Object.entries(LABELS).map(([key, [x, y, rot]]) => {
+            const a = ALIGNMENTS[key]
+            const words = a.name.split(' ')
+            const on = value === a.name
+            return (
+              <g key={key} className={`cw-align-text${on ? ' is-on' : ''}`} transform={`translate(${x} ${y}) rotate(${rot})`} aria-hidden="true">
+                {key === 'n' ? (
+                  <text className="cw-align-abbr" y="7">
+                    Н
+                  </text>
+                ) : rot ? (
+                  <text className="cw-align-name" y="5">
+                    {a.name}
+                  </text>
+                ) : (
+                  <>
+                    <text className="cw-align-abbr" y="-6">
+                      {a.abbr}
+                    </text>
+                    {words.map((w, i) => (
+                      <text key={w} className="cw-align-name" y={14 + i * 15}>
+                        {w}
+                      </text>
+                    ))}
+                  </>
+                )}
+              </g>
+            )
+          })}
+          {CORNERS.map(([label, x, y, anchor]) => (
+            <text key={label} className="cw-align-corner" x={x} y={y} textAnchor={anchor} aria-hidden="true">
+              {label}
+            </text>
+          ))}
+        </svg>
       </div>
-    </div>,
-    document.body,
+      <div className="cw-align-about">
+        {shown ? (
+          <>
+            <b>{shown.name}</b>
+            <p>{shown.about}</p>
+          </>
+        ) : (
+          <p>Наведите на область схемы, чтобы прочитать о мировоззрении, и нажмите, чтобы выбрать.</p>
+        )}
+      </div>
+    </Modal>
   )
 }

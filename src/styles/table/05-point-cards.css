@@ -47,19 +47,7 @@
   top: calc(var(--t) * 8);
   right: calc(var(--t) * 8);
   z-index: 5;
-  display: grid;
-  place-items: center;
-  width: max(30px, calc(var(--t) * 34));
-  height: max(30px, calc(var(--t) * 34));
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-  background: rgb(var(--leather-0-rgb) / 0.55);
-  color: var(--parchment);
-  transition: transform 0.2s var(--spring), background 0.2s ease;
 }
-.tb-card-x:hover { background: rgb(var(--leather-0-rgb) / 0.85); transform: rotate(90deg); }
-.tb-card-x svg { width: 55%; height: 55%; }
 
 /* лист напарника */
 .tb-herocard {
@@ -74,7 +62,6 @@
 .tb-herocard-vitals { position: relative; display: flex; align-items: center; justify-content: center; gap: calc(var(--t) * 16); margin-top: calc(var(--t) * 16); }
 .tb-herocard .bt-arc { --arc-ink: var(--ink); }
 .tb-herocard-vitals .bt-arc { width: calc(var(--t) * 250); }
-.tb-herocard .tb-card-x { background: rgb(var(--ink-shade-rgb) / 0.25); color: var(--ink); }
 .tb-inkbtn { display: block; margin-top: calc(var(--t) * 16); color: var(--ink); font-family: var(--font-display); font-size: max(13px, calc(var(--t) * 15)); font-weight: 700; text-align: center; text-decoration: underline; text-underline-offset: 4px; }
 .tb-ac { position: relative; display: grid; place-items: center; width: max(40px, calc(var(--t) * 56)); height: max(40px, calc(var(--t) * 56)); color: var(--gold-2); flex: none; }
 .tb-ac svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgba(30, 18, 8, 0.85); stroke-width: 1.4; }
@@ -112,28 +99,6 @@
 .tb-linkbtn:disabled { opacity: 0.45; cursor: default; }
 .tb-err { display: block; color: var(--danger-pale); font-size: max(11px, calc(var(--t) * 12.5)); }
 .tb-hint { margin: 0; color: var(--text-dim); font-size: max(11px, calc(var(--t) * 13)); font-style: italic; }
-
-/* переключатель из нескольких вариантов */
-.tb-tri { display: flex; gap: 2px; }
-.tb-tri button {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: max(30px, calc(var(--t) * 32));
-  padding: 0 calc(var(--t) * 10);
-  border: none;
-  cursor: pointer;
-  background: rgba(255, 225, 170, 0.07);
-  color: var(--text-dim);
-  font-size: max(11px, calc(var(--t) * 12.5));
-  transition: background 0.2s ease, color 0.2s ease;
-}
-.tb-tri button svg { width: 1.1em; height: 1.1em; }
-.tb-tri button:first-child { border-radius: var(--radius-ms) 0 0 var(--radius-ms); }
-.tb-tri button:last-child { border-radius: 0 var(--radius-ms) var(--radius-ms) 0; }
-.tb-tri button.is-on { background: linear-gradient(180deg, var(--gold-2), var(--gold-1)); color: var(--on-gold); font-weight: 700; }
 
 /* карта существа */
 .tb-tarot {
@@ -186,27 +151,12 @@
 
 /* хиты мастером */
 .tb-hpctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--t) * 6); margin: calc(var(--t) * 6) 0 calc(var(--t) * 10); }
-.tb-hpctl input { width: calc(var(--t) * 74); min-height: max(30px, calc(var(--t) * 32)); padding: 0 6px; border: none; border-bottom: 1.5px solid var(--gold-2); background: transparent; color: var(--parchment); font: inherit; font-family: var(--font-display); font-size: max(14px, calc(var(--t) * 18)); text-align: center; }
-.tb-hpctl input::placeholder { color: var(--text-dim); font-size: 0.75em; }
-.tb-hpctl button { display: grid; place-items: center; width: max(30px, calc(var(--t) * 34)); height: max(30px, calc(var(--t) * 34)); border: none; border-radius: 50%; cursor: pointer; color: #fff; transition: transform 0.18s var(--spring), opacity 0.2s ease; }
-.tb-hpctl button svg { width: 58%; height: 58%; }
-.tb-hpctl button:disabled { opacity: 0.32; cursor: default; }
-.tb-hpctl button:hover:not(:disabled) { transform: scale(1.14); }
-.tb-hpctl .is-dmg { background: #a63a2d; }
-.tb-hpctl .is-heal { background: #2f8a50; }
-.tb-hpctl .is-temp { background: #2f6e96; }
 
 /* оборот карты: что видно игрокам */
 .tb-back { display: flex; flex-direction: column; gap: calc(var(--t) * 12); height: 100%; padding: calc(var(--t) * 26) calc(var(--t) * 22); overflow-y: auto; }
 .tb-back h3 { margin: 0; color: var(--gold-3); font-family: var(--font-display); font-size: max(18px, calc(var(--t) * 24)); font-weight: 700; }
 .tb-back-hint { margin: 0; color: var(--text-dim); font-size: max(11px, calc(var(--t) * 12.5)); font-style: italic; }
 .tb-eyes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--t) * 4) calc(var(--t) * 12); margin: 0; padding: 0; list-style: none; }
-.tb-eyes button { display: flex; align-items: center; gap: calc(var(--t) * 8); width: 100%; min-height: max(30px, calc(var(--t) * 34)); border: none; background: none; cursor: pointer; color: var(--text-dim); font-size: max(11px, calc(var(--t) * 13.5)); text-align: left; transition: color 0.2s ease; }
-.tb-eyes svg { width: 1.3em; height: 1.3em; flex: none; }
-.tb-eyes .is-on { color: var(--gold-4); }
-.tb-eyes .is-on svg { color: #8fe0a6; }
-.tb-back-row { display: flex; flex-direction: column; gap: calc(var(--t) * 5); color: var(--text-dim); font-size: max(11px, calc(var(--t) * 12.5)); }
-.tb-back-row input { padding: 6px 2px; border: none; border-bottom: 1px solid var(--gold-1); background: none; color: var(--parchment); font: inherit; font-size: max(13px, calc(var(--t) * 15)); }
 .tb-back-foot { display: flex; flex-wrap: wrap; gap: calc(var(--t) * 12); margin-top: auto; }
 
 /* предмет в руках */
@@ -251,7 +201,7 @@
     linear-gradient(90deg, transparent 66.1%, rgb(var(--ink-shade-rgb) / 0.3) 66.3%, rgba(255, 240, 200, 0.2) 66.6%, transparent 66.9%),
     linear-gradient(0deg, transparent 49.7%, rgb(var(--ink-shade-rgb) / 0.3) 50%, rgba(255, 240, 200, 0.2) 50.3%, transparent 50.6%);
 }
-.tb-mapopen .tb-card-x { top: calc(var(--t) * 22); right: calc(var(--t) * 22); background: rgb(var(--ink-shade-rgb) / 0.4); color: #fff3d8; }
+.tb-mapopen .tb-card-x { top: calc(var(--t) * 22); right: calc(var(--t) * 22); }
 .tb-map-paper {
   position: absolute;
   inset: 5.5% 6.5%;

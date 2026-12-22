@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronDown, ChevronLeft, Dices, Maximize2, Minimize2, MoreVertical } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { IconButton, Menu, buttonClass } from '../../ui/kit'
 import { baseSet } from '../design/baseSet'
 import { useAuth } from '../../auth/AuthContext'
 import { loadDraft } from '../design/api'
@@ -158,7 +159,6 @@ function Workbench({ models: initialModels }: { models: Models }) {
   const phone = useMediaQuery(PHONE_QUERY)
   const [sheet, setSheet] = useState<'tool' | 'dice' | null>(null)
   const [orbBig, setOrbBig] = useState(false)
-  const [menu, setMenu] = useState(false)
   /** Нажали инструмент на телефоне: настройки открываются сразу; повторное нажатие их прячет */
   const tapTool = (id: Tool | Panel) => {
     if (railActive === id && sheet === 'tool') return setSheet(null)
@@ -169,6 +169,7 @@ function Workbench({ models: initialModels }: { models: Models }) {
   /* ---------- куски разметки: собираются в стол (компьютер) или в телефонный вид ---------- */
   const undoRedo = <UndoRedo history={history} />
   const fileActions = <FileActions store={store} />
+  const fileMenu = <FileActions store={store} menu />
   const diceChooser = (
     <DiceChooser
       design={design}
@@ -252,9 +253,9 @@ function Workbench({ models: initialModels }: { models: Models }) {
       />
     )
     return (
-      <div className="dw-page is-phone">
+      <div data-skin="dice" className="dw-page is-phone">
         <header className="dw-top">
-          <Link to="/me?tab=dice" className="dw-icon dw-back" aria-label="В профиль">
+          <Link to="/me?tab=dice" className="ui-icon-btn dw-back" aria-label="В профиль" title="В профиль">
             <ChevronLeft size={20} />
           </Link>
           <input
@@ -266,17 +267,17 @@ function Workbench({ models: initialModels }: { models: Models }) {
             aria-label="Название набора"
           />
           {undoRedo}
-          <button type="button" className="dw-icon" onClick={() => setMenu((m) => !m)} aria-label="Ещё" aria-expanded={menu}>
-            <MoreVertical size={20} />
-          </button>
-          {menu && (
-            <>
-              <div className="dw-backdrop is-clear" onClick={() => setMenu(false)} />
-              <div className="dw-menu" onClick={() => setMenu(false)}>
-                {fileActions}
-              </div>
-            </>
-          )}
+          <Menu
+            label="Набор"
+            align="end"
+            trigger={({ open, toggle }) => (
+              <IconButton label="Ещё" aria-expanded={open} aria-haspopup="menu" onClick={toggle}>
+                <MoreVertical size={20} />
+              </IconButton>
+            )}
+          >
+            {fileMenu}
+          </Menu>
           {status && (
             <span className="dw-status" role="status">
               {status}
@@ -288,9 +289,9 @@ function Workbench({ models: initialModels }: { models: Models }) {
           <div className="dw-phone-head">
             <div className={`dw-mini${orbBig ? ' is-big' : ''}`}>
               {preview}
-              <button type="button" className="dw-mini-toggle" onClick={() => setOrbBig((b) => !b)} aria-label={orbBig ? 'Уменьшить кубик' : 'Кубик крупно'}>
+              <IconButton className="dw-mini-toggle" label={orbBig ? 'Уменьшить кубик' : 'Кубик крупно'} onClick={() => setOrbBig((b) => !b)}>
                 {orbBig ? <Minimize2 size={15} /> : <Maximize2 size={14} />}
-              </button>
+              </IconButton>
             </div>
             {faceHead}
           </div>
@@ -302,9 +303,9 @@ function Workbench({ models: initialModels }: { models: Models }) {
           <section className="dw-right dw-sheet" aria-label={sheet === 'dice' ? 'Кубик и наборы' : 'Настройки'}>
             <header className="dw-sheet-head">
               <i aria-hidden="true" />
-              <button type="button" className="dw-icon" onClick={() => setSheet(null)} aria-label="Спрятать настройки">
+              <IconButton label="Спрятать настройки" onClick={() => setSheet(null)}>
                 <ChevronDown size={20} />
-              </button>
+              </IconButton>
             </header>
             <div className="dw-right-scroll">
               {sheet === 'dice' ? (
@@ -320,29 +321,21 @@ function Workbench({ models: initialModels }: { models: Models }) {
         )}
 
         <nav className="dw-tools" aria-label="Инструменты">
-          <button
-            type="button"
-            aria-label="Кубик и наборы"
-            aria-pressed={sheet === 'dice'}
+          <IconButton
+            label="Кубик и наборы"
+            on={sheet === 'dice'}
             className={`dw-tools-dice${sheet === 'dice' ? ' is-open' : ''}`}
             onClick={() => setSheet((s) => (s === 'dice' ? null : 'dice'))}
           >
             <Dices size={21} />
-          </button>
+          </IconButton>
           {RAIL.map((r) => {
             const Icon = r.icon
             const on = railActive === r.id
             return (
-              <button
-                key={r.id}
-                type="button"
-                aria-label={r.title}
-                aria-pressed={on}
-                className={`${on ? 'is-on' : ''}${on && sheet === 'tool' ? ' is-open' : ''}`}
-                onClick={() => tapTool(r.id)}
-              >
+              <IconButton key={r.id} label={r.title} on={on} className={on && sheet === 'tool' ? 'is-open' : undefined} onClick={() => tapTool(r.id)}>
                 <Icon size={21} />
-              </button>
+              </IconButton>
             )
           })}
         </nav>
@@ -351,9 +344,9 @@ function Workbench({ models: initialModels }: { models: Models }) {
   }
 
   return (
-    <div className="dw-page">
+    <div data-skin="dice" className="dw-page">
       <header className="dw-top">
-        <Link to="/me?tab=dice" className="dw-back" title="В профиль">
+        <Link to="/me?tab=dice" className={buttonClass({ variant: 'link', size: 'sm' })} title="В профиль">
           <ChevronLeft size={16} /> Профиль
         </Link>
         <input
@@ -396,17 +389,9 @@ function Workbench({ models: initialModels }: { models: Models }) {
             {RAIL.map((r) => {
               const Icon = r.icon
               return (
-                <button
-                  key={r.id}
-                  type="button"
-                  title={`${r.title} (${r.key})`}
-                  aria-label={r.title}
-                  aria-pressed={railActive === r.id}
-                  className={railActive === r.id ? 'is-on' : ''}
-                  onClick={() => pickTool(r.id)}
-                >
+                <IconButton key={r.id} label={r.title} title={`${r.title} (${r.key})`} on={railActive === r.id} onClick={() => pickTool(r.id)}>
                   <Icon size={20} />
-                </button>
+                </IconButton>
               )
             })}
           </nav>

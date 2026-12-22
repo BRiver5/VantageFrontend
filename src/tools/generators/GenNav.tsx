@@ -11,6 +11,7 @@ import { presetsOf, variantsOf } from './catalogData'
 import { RECENT_KEY, readIds } from './state'
 import { HUB, groupUrl, hubUrl, useTree } from './tree'
 import { CatIcon } from './ui'
+import { IconButton, TextField } from '../../ui/kit'
 
 /* ---------- верхнее меню ---------- */
 
@@ -106,21 +107,22 @@ export function SearchBox({
       onBlur={(e) => !boxRef.current?.contains(e.relatedTarget as Node) && setFocus(false)}
       onKeyDown={(e) => e.key === 'Escape' && setFocus(false)}
     >
-      <label className="gen-search">
-        <Search aria-hidden="true" />
-        <input
-          value={query}
-          onChange={(e) => onQuery(e.target.value)}
-          placeholder="Найти генератор: дракон, таверна, эльф…"
-          aria-label="Поиск генератора"
-          type="search"
-        />
-        {query && (
-          <button type="button" onClick={() => onQuery('')} aria-label="Очистить поиск">
-            <X aria-hidden="true" />
-          </button>
-        )}
-      </label>
+      <TextField
+        className="gen-search"
+        icon={<Search aria-hidden="true" />}
+        value={query}
+        onChange={(e) => onQuery(e.target.value)}
+        placeholder="Найти генератор: дракон, таверна, эльф…"
+        aria-label="Поиск генератора"
+        type="search"
+        end={
+          query && (
+            <IconButton label="Очистить поиск" onClick={() => onQuery('')}>
+              <X aria-hidden="true" />
+            </IconButton>
+          )
+        }
+      />
       {open && (
         <div className="gen-recent" role="region" aria-label="Недавние генераторы">
           <span className="gen-recent-title">

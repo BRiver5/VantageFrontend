@@ -1,9 +1,9 @@
 /** Окно метки на столе: страница «От мастера» целиком или только подпись */
-import { X } from 'lucide-react'
 import { useRoom } from '../../rooms/RoomProvider'
 import { MarkdownBody } from '../../rooms/kb/Markdown'
 import type { MapNote } from '../layers/types'
 import { glyphOf } from './icons'
+import { CloseButton } from '../../ui/kit'
 
 export function NotePopup({ note, onClose }: { note: MapNote; onClose: () => void }) {
   const { data } = useRoom()
@@ -27,9 +27,7 @@ export function NotePopup({ note, onClose }: { note: MapNote; onClose: () => voi
           {glyphOf(note.icon)}
         </span>
         <b>{title}</b>
-        <button type="button" className="ly-note-x" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton size="sm" className="ly-note-x" onClick={onClose} />
       </header>
       {page && page.body == null ? (
         <p className="ly-hint">Мастер открыл только заголовок.</p>

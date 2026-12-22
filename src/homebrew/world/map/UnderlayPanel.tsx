@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react'
 
 import { splitFrame, type HomebrewMapUnderlay } from '../../../api'
 import { ImagePicker } from '../../fields'
+import { Button, Checkbox, Slider } from '../../../ui/kit'
 
 export function UnderlayMenu({
   value,
@@ -35,7 +36,7 @@ export function UnderlayMenu({
     }
   }, [onClose])
   return (
-    <div ref={ref} className="wm-menu-list wm-relief" role="dialog" aria-label="Подложка">
+    <div ref={ref} className="ui-menu wm-menu-list wm-relief" role="dialog" aria-label="Подложка">
       <h3>Подложка</h3>
       <p className="wm-scale-note">Картинка под картой, чтобы обвести, — например, карта из книги. Её видите только вы, в редакторе.</p>
       {!value ? (
@@ -51,24 +52,29 @@ export function UnderlayMenu({
         />
       ) : (
         <>
-          <label className="wm-slider">
-            <span>Прозрачность</span>
-            <input type="range" min={0.1} max={1} step={0.05} value={value.opacity} onChange={(e) => onChange({ ...value, opacity: Number(e.target.value) })} />
-            <output>{Math.round(value.opacity * 100)}%</output>
-          </label>
-          <label className="wm-underlay-show">
-            <input type="checkbox" checked={value.visible} onChange={(e) => onChange({ ...value, visible: e.target.checked })} /> Показывать
-          </label>
+          <Slider
+            label="Прозрачность"
+            showLabel
+            min={0.1}
+            max={1}
+            step={0.05}
+            value={value.opacity}
+            onChange={(opacity) => onChange({ ...value, opacity })}
+            format={(v) => `${Math.round(v * 100)}%`}
+          />
+          <Checkbox checked={value.visible} onChange={(visible) => onChange({ ...value, visible })}>
+            Показывать
+          </Checkbox>
           <div className="wm-relief-acts">
-            <button type="button" className="wm-btn" onClick={onAlign} title="Подогнать подложку к карте по двум точкам">
+            <Button variant="quiet" onClick={onAlign} title="Подогнать подложку к карте по двум точкам">
               Совместить по 2 точкам
-            </button>
-            <button type="button" className="wm-btn" onClick={() => onChange({ ...value, x: 0, y: 0, scale: 1, angle: 0 })}>
+            </Button>
+            <Button variant="quiet" onClick={() => onChange({ ...value, x: 0, y: 0, scale: 1, angle: 0 })}>
               Во всю ширину
-            </button>
-            <button type="button" className="wm-btn" onClick={() => onChange(null)}>
+            </Button>
+            <Button variant="quiet" onClick={() => onChange(null)}>
               Убрать подложку
-            </button>
+            </Button>
           </div>
         </>
       )}

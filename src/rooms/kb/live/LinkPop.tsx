@@ -9,6 +9,12 @@ import { normalizeLink } from '../../../homebrew/postBody'
 import { useDismiss } from '../../../input/useDismiss'
 import { norm } from '../context'
 import { Pop } from './LivePop'
+import { Button, Tabs, TextField } from '../../../ui/kit'
+
+const LINK_TABS = [
+  { value: 'page' as const, label: 'Статья', icon: <FileText aria-hidden="true" /> },
+  { value: 'url' as const, label: 'Адрес', icon: <Globe aria-hidden="true" /> },
+]
 
 export interface LinkTarget {
   from: number
@@ -86,18 +92,12 @@ export function LinkPop({
   return (
     <Pop x={at.x} y={at.y} wide>
       <div ref={ref} className="kb-linkpop">
-        <div className="kb-linkpop-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={tab === 'page'} className={tab === 'page' ? 'is-on' : ''} onClick={() => setTab('page')}>
-            <FileText aria-hidden="true" /> Статья
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'url'} className={tab === 'url' ? 'is-on' : ''} onClick={() => setTab('url')}>
-            <Globe aria-hidden="true" /> Адрес
-          </button>
-        </div>
+        <Tabs className="kb-linkpop-tabs" label="Куда ссылка" value={tab} options={LINK_TABS} onChange={setTab} />
 
         {tab === 'page' ? (
           <>
-            <input
+            <TextField
+              size="sm"
               className="kb-linkpop-input"
               value={q}
               autoFocus
@@ -119,7 +119,7 @@ export function LinkPop({
                     type="button"
                     role="option"
                     aria-selected={i === active}
-                    className={i === active ? 'is-on' : ''}
+                    className={`kb-live-item${i === active ? ' is-on' : ''}`}
                     onMouseEnter={() => setActive(i)}
                     onClick={() => linkPage(o.title, o.fresh)}
                   >
@@ -139,17 +139,35 @@ export function LinkPop({
               linkUrl()
             }}
           >
-            <input className="kb-linkpop-input" value={url} autoFocus placeholder="https://…" aria-label="Адрес" onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && onClose()} />
-            {!selected && <input className="kb-linkpop-input" value={text} placeholder="Текст ссылки" aria-label="Текст ссылки" onChange={(e) => setText(e.target.value)} />}
+            <TextField
+              size="sm"
+              className="kb-linkpop-input"
+              value={url}
+              autoFocus
+              placeholder="https://…"
+              aria-label="Адрес"
+              onChange={(e) => setUrl(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && onClose()}
+            />
+            {!selected && (
+              <TextField
+                size="sm"
+                className="kb-linkpop-input"
+                value={text}
+                placeholder="Текст ссылки"
+                aria-label="Текст ссылки"
+                onChange={(e) => setText(e.target.value)}
+              />
+            )}
             <div className="kb-linkpop-acts">
               {href && (
-                <button type="button" className="kb-linkpop-ghost" onClick={unlink}>
-                  <Link2Off aria-hidden="true" /> Убрать
-                </button>
+                <Button variant="quiet" icon={<Link2Off aria-hidden="true" />} onClick={unlink}>
+                  Убрать
+                </Button>
               )}
-              <button type="submit" className="kb-linkpop-ok" disabled={!url.trim()}>
+              <Button type="submit" variant="primary" size="sm" disabled={!url.trim()}>
                 Вставить
-              </button>
+              </Button>
             </div>
           </form>
         )}

@@ -28,6 +28,7 @@ import { novelPath } from './LibraryHub'
 import { ReviewsPanel } from '../reviews/Reviews'
 import { downloadUrl } from '../lib/download'
 import { useAsync } from '../hooks/useAsync'
+import { Button, buttonClass } from '../ui/kit'
 
 let settingsPromise: Promise<Setting[]> | null = null
 const loadSettings = () => (settingsPromise ??= getSettings().catch((e: unknown) => ((settingsPromise = null), Promise.reject(e))))
@@ -143,12 +144,12 @@ export default function NovelPage() {
           </div>
           <div className="novel-steps">
             {prev && (
-              <Link to={novelPath(world, prev)} className="read-link" title={prev.title_ru}>
+              <Link to={novelPath(world, prev)} className={buttonClass({ variant: 'quiet' })} title={prev.title_ru}>
                 <ChevronLeft aria-hidden="true" /> Предыдущая
               </Link>
             )}
             {next && (
-              <Link to={novelPath(world, next)} className="read-link" title={next.title_ru}>
+              <Link to={novelPath(world, next)} className={buttonClass({ variant: 'quiet' })} title={next.title_ru}>
                 Следующая <ChevronRight aria-hidden="true" />
               </Link>
             )}
@@ -224,14 +225,14 @@ function NovelReadActions({ world, data, readPath, onChanged }: { world: string;
   const admin = isAdmin && (
     <>
       <input ref={fileRef} type="file" accept=".epub,.fb2,.docx,.pdf,.zip,application/epub+zip,application/pdf,application/zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
-      <button type="button" className="read-link" onClick={() => fileRef.current?.click()} disabled={busy != null}>
+      <Button variant="quiet" onClick={() => fileRef.current?.click()} disabled={busy != null}>
         {busy != null ? <Loader2 className="spin" aria-hidden="true" /> : <Upload aria-hidden="true" />}
         {busy != null ? `Загрузка ${Math.round(busy * 100)}%` : has ? 'Заменить EPUB' : 'Загрузить EPUB'}
-      </button>
+      </Button>
       {has && (
-        <button type="button" className="read-link" onClick={() => void onDelete()}>
+        <Button variant="quiet" onClick={() => void onDelete()}>
           <Trash2 aria-hidden="true" /> Убрать EPUB
-        </button>
+        </Button>
       )}
     </>
   )
@@ -262,15 +263,15 @@ function NovelReadActions({ world, data, readPath, onChanged }: { world: string;
         <span className="hero-read-meta">EPUB · {formatMb(book.epub_size ?? 0)} · читайте прямо на сайте</span>
       )}
       <div className="hero-read-actions">
-        <Link to={target} className="read-btn">
+        <Link to={target} className={buttonClass({ variant: 'primary' })}>
           {user ? <BookOpenText aria-hidden="true" /> : <LogIn aria-hidden="true" />}
           {!user ? 'Войдите, чтобы читать' : pos ? 'Продолжить чтение' : 'Начать читать'}
         </Link>
         {user && (
-          <button type="button" className="read-link" onClick={() => void onDownload()} disabled={downloading}>
+          <Button variant="quiet" onClick={() => void onDownload()} disabled={downloading}>
             {downloading ? <Loader2 className="spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
             Скачать EPUB
-          </button>
+          </Button>
         )}
         {admin}
       </div>

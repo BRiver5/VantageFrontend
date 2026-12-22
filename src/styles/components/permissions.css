@@ -19,21 +19,11 @@
 .pm-who b { overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
 .pm-who i { color: var(--text-dim); font-size: 12.5px; font-style: normal; line-height: 1.35; }
 .pm-who i svg { width: 12px; height: 12px; vertical-align: -1px; }
-.pm-select {
-  max-width: 190px;
-  padding: 6px 8px;
-  border: 1px solid var(--field-line);
-  border-radius: var(--field-radius);
-  background: var(--field-bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-}
-.pm-select:focus-visible { outline: 2px solid var(--gold-3); outline-offset: 1px; }
+.pm-level { max-width: 190px; }
 
 /* роль в списке участников */
 .pm-role { display: inline-flex; align-items: center; gap: 6px; }
-.pm-role .pm-select { max-width: 170px; padding: 3px 6px; font-size: 12px; }
+.pm-role .pm-level { max-width: 170px; }
 .pm-role-tag {
   display: inline-block;
   margin-left: 6px;
@@ -54,6 +44,6 @@
 
 @media (max-width: 560px) {
   .pm-row { grid-template-columns: auto minmax(0, 1fr); }
-  .pm-row .pm-select { grid-column: 1 / -1; max-width: none; width: 100%; }
+  .pm-row .pm-level { grid-column: 1 / -1; max-width: none; width: 100%; }
   .pm-row.is-all { grid-template-columns: minmax(0, 1fr); }
 }

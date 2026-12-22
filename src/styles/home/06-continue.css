@@ -93,5 +93,3 @@
 .recent-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recent-chip:hover { border-color: rgb(var(--gold-2-rgb) / 0.5); color: var(--gold-4); }
 .recent-chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.recent-clear { padding: 2px 4px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 0.76rem; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.recent-clear:hover { color: var(--text); }

@@ -4,7 +4,7 @@
  * предметов. Мир — баннер во всю ширину с тем, что в нём есть; книга — обложка.
  * Действия автора — в меню «⋯» в углу карточки.
  */
-import { useRef, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Copy, Globe, Heart, Link2, Map as MapIcon, MoreHorizontal, Pencil, Swords, Trash2, Send } from 'lucide-react'
 import type { Feat, Homebrew, HomebrewOf, Item, Spell } from '../api'
@@ -14,7 +14,7 @@ import { count, excerptOf, worldStats } from './browseText'
 import { creatureCardOf, featCard, itemCard, spellCard } from '../pages/catalog/cards/renderers'
 import { KIND_ICON } from './kinds'
 import { subtitleOf, toCreature } from './model'
-import { useDismiss } from '../input/useDismiss'
+import { IconButton, Menu, MenuItem } from '../ui/kit'
 
 /* ---------- записи в виде справочника ---------- */
 
@@ -226,13 +226,7 @@ export function HbSlot({ h, actions, children }: { h: Homebrew; actions?: CardAc
 /** Меню «⋯»: всё, что можно сделать с записью, — списком, без россыпи кнопок */
 export function ActionsMenu({ h, actions }: { h: Homebrew; actions: CardActions }) {
   const navigate = useNavigate()
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLSpanElement>(null)
-  useDismiss(box, () => setOpen(false), { enabled: open })
-  const run = (fn?: (h: Homebrew) => void) => () => {
-    setOpen(false)
-    fn?.(h)
-  }
+  const run = (fn?: (h: Homebrew) => void) => () => fn?.(h)
   const items: { key: string; icon: typeof Pencil; label: string; fn: () => void; danger?: boolean }[] = []
   if (h.is_mine) items.push({ key: 'edit', icon: Pencil, label: 'Править', fn: () => navigate(`/homebrew/${h.id}/edit`) })
   if (actions.onPublish && h.visibility !== 'public') items.push({ key: 'pub', icon: Globe, label: 'Опубликовать', fn: run(actions.onPublish) })
@@ -245,19 +239,22 @@ export function ActionsMenu({ h, actions }: { h: Homebrew; actions: CardActions 
   if (actions.onDelete) items.push({ key: 'del', icon: Trash2, label: 'Удалить', fn: run(actions.onDelete), danger: true })
   if (!items.length) return null
   return (
-    <span className="ws-menu" ref={box}>
-      <button type="button" className="ws-menu-btn" aria-haspopup="menu" aria-expanded={open} aria-label="Действия" title="Действия" onClick={() => setOpen((v) => !v)}>
-        <MoreHorizontal aria-hidden="true" />
-      </button>
-      {open && (
-        <span className="ws-menu-list" role="menu">
-          {items.map(({ key, icon: Icon, label, fn, danger }) => (
-            <button key={key} type="button" role="menuitem" className={danger ? 'is-danger' : undefined} onClick={fn}>
-              <Icon aria-hidden="true" /> {label}
-            </button>
-          ))}
-        </span>
-      )}
+    <span className="ws-menu">
+      <Menu
+        label="Действия"
+        align="end"
+        trigger={({ open, toggle }) => (
+          <IconButton className="ws-menu-btn" label="Действия" on={open} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
+            <MoreHorizontal aria-hidden="true" />
+          </IconButton>
+        )}
+      >
+        {items.map(({ key, icon: Icon, label, fn, danger }) => (
+          <MenuItem key={key} icon={<Icon aria-hidden="true" />} danger={danger} onClick={fn}>
+            {label}
+          </MenuItem>
+        ))}
+      </Menu>
     </span>
   )
 }

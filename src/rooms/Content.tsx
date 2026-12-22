@@ -8,11 +8,11 @@
  */
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
 import type { RoomEventMessage } from '../types/rooms'
 import { useRoom, useRoomEvents } from './RoomProvider'
 import { Img } from '../media'
 import { loadImage } from '../lib/image'
+import { CloseButton } from '../ui/kit'
 
 interface Shown {
   id: string
@@ -56,9 +56,7 @@ export function ContentOverlay() {
   // в body: у родителей страницы бывают transform/filter, из-за них fixed «приклеивается» не к окну
   return createPortal(
     <div className="rm-content" role="dialog" aria-modal="true" aria-label={shown.title || 'Показ мастера'} onClick={() => setShown(null)}>
-      <button type="button" className="rm-content-close" aria-label="Закрыть" onClick={() => setShown(null)}>
-        <X aria-hidden="true" />
-      </button>
+      <CloseButton className="rm-content-close" onClick={() => setShown(null)} />
       {shown.title && <h2>{shown.title}</h2>}
       <div className={`rm-content-grid${shown.urls.length > 1 ? ' is-many' : ''}`} onClick={(e) => e.stopPropagation()}>
         {shown.urls.map((u) => (

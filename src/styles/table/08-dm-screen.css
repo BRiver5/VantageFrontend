@@ -1,6 +1,5 @@
 /* ---------- ширма мастера ---------- */
 
-.tb-tri button:focus-visible { outline: 2px solid var(--gold-3); outline-offset: 1px; }
 
 .sc-tokens { display: flex; flex-wrap: wrap; align-items: flex-start; gap: calc(var(--t) * 12); margin-top: calc(var(--t) * 10); }
 .sc-token { display: flex; flex-direction: column; align-items: center; gap: calc(var(--t) * 3); width: calc(var(--t) * 88); border: none; background: none; cursor: pointer; color: var(--parchment); --hex: calc(var(--t) * 66); transition: transform 0.22s var(--spring), opacity 0.2s ease; touch-action: none; }
@@ -37,11 +36,6 @@
 .sc-page-acts b { color: var(--gold-3); }
 
 /* карты */
-.sc-iconbtn { display: grid; place-items: center; width: max(30px, calc(var(--t) * 34)); height: max(30px, calc(var(--t) * 34)); border: none; border-radius: 50%; background: rgb(var(--leather-0-rgb) / 0.85); cursor: pointer; color: var(--gold-3); transition: transform 0.18s var(--spring); }
-.sc-iconbtn svg { width: 50%; height: 50%; }
-.sc-iconbtn:hover { transform: scale(1.14); }
-.sc-iconbtn.is-on svg { fill: currentColor; }
-.sc-iconbtn.is-danger { color: #eda69c; }
 
 /* начало боя */
 .sc-battleset { position: absolute; right: calc(var(--t) * 18); bottom: calc(var(--t) * 84); width: clamp(320px, calc(var(--t) * 480), 80vw); padding: calc(var(--t) * 14) calc(var(--t) * 16); border-radius: calc(var(--t) * 10); background: var(--leather); box-shadow: inset 0 0 0 1px #a8473a, 0 14px 40px rgba(0, 0, 0, 0.75); transform-origin: 100% 100%; animation: sc-pop 0.42s var(--spring); }
@@ -60,7 +54,6 @@
 [data-room] .rm-toast { background: rgb(var(--leather-0-rgb) / 0.9); box-shadow: inset 0 0 0 1px var(--gold-1), 0 6px 18px rgba(0, 0, 0, 0.6); }
 
 /* полноэкранный показ и окна сайта поверх сцены */
-[data-room] .cw-modal-layer { z-index: 125; }
 
 @media (prefers-reduced-motion: reduce) {
   .tb-scene *, .bt-scene *, .tb-layer *, .tb-light, .bt-fog, .bt-embers i, .tb-drawer, .tb-menu, .tb-scroll { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

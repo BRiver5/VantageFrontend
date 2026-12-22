@@ -36,6 +36,7 @@ export function Stars({
           <button
             key={i}
             type="button"
+            className="rv-star-btn"
             role="radio"
             aria-checked={value === i}
             aria-label={`${i} из 5`}

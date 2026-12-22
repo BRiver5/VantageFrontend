@@ -6,6 +6,7 @@ import { CircleDot } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { assetThumb, assetTitle, type Asset } from '../maps/assets'
 import { PORTAL_TABS, portalAssets } from './portals'
+import { Button, Tabs, TextField } from '../ui/kit'
 
 type Props = {
   at: { x: number; y: number }
@@ -48,8 +49,9 @@ export function PortalPicker({ at, kind, value, onPick, onClose, onBack }: Props
         <header>
           <h2>{title}</h2>
         </header>
-        <input
-          className="se-search"
+        <TextField
+          look="plain"
+          size="sm"
           type="search"
           value={q}
           placeholder="Поиск"
@@ -57,15 +59,7 @@ export function PortalPicker({ at, kind, value, onPick, onClose, onBack }: Props
           onChange={(e) => setQ(e.target.value)}
           autoFocus
         />
-        {tabs.length > 1 && (
-          <div className="se-chips">
-            {tabs.map(([label, cat]) => (
-              <button key={cat} type="button" className={`se-chip${tab === cat ? ' is-on' : ''}`} onClick={() => setTab(cat)}>
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
+        {tabs.length > 1 && <Tabs label="Раздел библиотеки" value={tab} onChange={setTab} options={tabs.map(([label, cat]) => ({ value: cat, label }))} />}
         <div className="se-floor-grid se-portal-grid" role="radiogroup" aria-label={title}>
           <button
             type="button"
@@ -93,9 +87,9 @@ export function PortalPicker({ at, kind, value, onPick, onClose, onBack }: Props
           {busy && !list.length && <p className="se-hint">Ищем…</p>}
           {!busy && !list.length && <p className="se-hint">Пусто: войдите, чтобы видеть ассеты паков, или поищите иначе</p>}
         </div>
-        <button type="button" className="se-floor-radial" onClick={onBack}>
+        <Button variant="link" className="se-floor-back" onClick={onBack}>
           <CircleDot aria-hidden="true" /> {kind === 'door' ? 'Назад к двери' : 'Назад к окну'}
-        </button>
+        </Button>
       </section>
     </>
   )

@@ -2,6 +2,8 @@
 import { useState } from 'react'
 import type { MapWeather, WeatherKind } from '../maps/types'
 import { NO_WEATHER, WEATHER_KINDS, weatherLabel } from '../maps/weather'
+import { Slider } from '../ui/kit'
+import { Pick } from './fields'
 
 const WIND_DIRS: { deg: number; label: string }[] = [
   { deg: 270, label: 'на север ↑' },
@@ -22,57 +24,55 @@ export function WeatherFields({ weather, onChange }: { weather: MapWeather | und
     setDraft({})
     onChange({ ...w, ...patch })
   }
-  const wind = ((Math.round(w.wind_deg / 45) * 45) % 360 + 360) % 360
+  const wind = (((Math.round(w.wind_deg / 45) * 45) % 360) + 360) % 360
   return (
     <>
-      <label>
-        Погода
-        <select value={w.kind} onChange={(e) => commit({ kind: e.target.value as WeatherKind })}>
-          {WEATHER_KINDS.map((k) => (
-            <option key={k} value={k}>
-              {weatherLabel(k)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Pick<WeatherKind>
+        label="Погода"
+        value={w.kind}
+        options={WEATHER_KINDS.map((k) => ({ value: k, label: weatherLabel(k) }))}
+        onChange={(kind) => commit({ kind })}
+      />
       {w.kind !== 'none' && (
         <>
-          <label>
-            Сила: {Math.round((draft.intensity ?? w.intensity) * 100)}%
-            <input
-              type="range"
+          <div
+            className="se-wslider"
+            onPointerUp={() => draft.intensity != null && commit({ intensity: draft.intensity })}
+            onKeyUp={() => draft.intensity != null && commit({ intensity: draft.intensity })}
+          >
+            <Slider
+              showLabel
+              label="Сила"
               min={0.05}
               max={1}
               step={0.05}
               value={draft.intensity ?? w.intensity}
-              onChange={(e) => setDraft((d) => ({ ...d, intensity: Number(e.target.value) }))}
-              onPointerUp={() => draft.intensity != null && commit({ intensity: draft.intensity })}
-              onKeyUp={() => draft.intensity != null && commit({ intensity: draft.intensity })}
+              format={(v) => `${Math.round(v * 100)}%`}
+              onChange={(v) => setDraft((d) => ({ ...d, intensity: v }))}
             />
-          </label>
-          <label>
-            Ветер дует
-            <select value={wind} onChange={(e) => commit({ wind_deg: Number(e.target.value) })}>
-              {WIND_DIRS.map((d) => (
-                <option key={d.deg} value={d.deg}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Сила ветра: {Math.round((draft.wind ?? w.wind) * 100)}%
-            <input
-              type="range"
+          </div>
+          <Pick
+            label="Ветер дует"
+            value={String(wind)}
+            options={WIND_DIRS.map((d) => ({ value: String(d.deg), label: d.label }))}
+            onChange={(v) => commit({ wind_deg: Number(v) })}
+          />
+          <div
+            className="se-wslider"
+            onPointerUp={() => draft.wind != null && commit({ wind: draft.wind })}
+            onKeyUp={() => draft.wind != null && commit({ wind: draft.wind })}
+          >
+            <Slider
+              showLabel
+              label="Сила ветра"
               min={0}
               max={1}
               step={0.05}
               value={draft.wind ?? w.wind}
-              onChange={(e) => setDraft((d) => ({ ...d, wind: Number(e.target.value) }))}
-              onPointerUp={() => draft.wind != null && commit({ wind: draft.wind })}
-              onKeyUp={() => draft.wind != null && commit({ wind: draft.wind })}
+              format={(v) => `${Math.round(v * 100)}%`}
+              onChange={(v) => setDraft((d) => ({ ...d, wind: v }))}
             />
-          </label>
+          </div>
           <p className="tb-hint">Под крышами и в зонах «без погоды» осадков нет.</p>
         </>
       )}

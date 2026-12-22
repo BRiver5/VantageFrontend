@@ -11,6 +11,7 @@ import { useCopy } from '../../hooks/useCopy'
 import { usePreset } from './state'
 import { Failed, Pending, RerollBtn } from './ui'
 import { NO_THEME, RANDOM_THEME, THEME_KEY, goodsSource, npcHref, readTheme, setLink, setToText, setValueText } from './setLinks'
+import { Button, Segmented } from '../../ui/kit'
 
 export function PersonLink({ p, set }: { p: SetPerson; set: GeneratedSet }) {
   return (
@@ -95,45 +96,40 @@ export function SetGen({ meta, themes }: { meta: SetMeta; themes: ThemeMeta[] })
   return (
     <div className={`gen-card${p.busy === 'all' ? ' is-busy' : ''}`} aria-busy={!!p.busy}>
       <div className="gen-opts">
-        <div className="gen-chips gen-themes" role="radiogroup" aria-label="Тема набора">
-          {[
+        <Segmented
+          className="gen-themes"
+          label="Тема набора"
+          value={theme}
+          options={[
             { id: RANDOM_THEME, label: 'Случайная', description: 'Каждый раз новая тема' },
             { id: NO_THEME, label: 'Без темы', description: 'Всё вперемешку, как в любом краю' },
             ...own,
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="radio"
-              aria-checked={theme === t.id}
-              className={`gen-chip${theme === t.id ? ' is-on' : ''}${rolled === t.id ? ' is-rolled' : ''}`}
-              onClick={() => chooseTheme(t.id)}
-              title={rolled === t.id ? `Выпала эта тема. ${t.description} Нажмите, чтобы оставить её.` : t.description}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+          ].map((t) => ({
+            value: t.id,
+            label: (
+              <span
+                className={rolled === t.id ? 'gen-rolled' : undefined}
+                title={rolled === t.id ? `Выпала эта тема. ${t.description} Нажмите, чтобы оставить её.` : t.description}
+              >
+                {t.label}
+              </span>
+            ),
+          }))}
+          onChange={chooseTheme}
+        />
         {meta.options.length > 0 && (
           <div className="gen-opts-row">
             {meta.options.map((o) =>
               o.choices.length <= 4 ? (
                 <Seg key={o.key} value={opts[o.key] ?? o.default} options={o.choices} label={o.label} onChange={(v) => chooseOpt(o.key, v)} />
               ) : (
-                <div key={o.key} className="gen-chips" role="radiogroup" aria-label={o.label}>
-                  {o.choices.map((c) => (
-                    <button
-                      key={c.key}
-                      type="button"
-                      role="radio"
-                      aria-checked={opts[o.key] === c.key}
-                      className={`gen-chip${opts[o.key] === c.key ? ' is-on' : ''}`}
-                      onClick={() => chooseOpt(o.key, c.key)}
-                    >
-                      {c.label}
-                    </button>
-                  ))}
-                </div>
+                <Segmented
+                  key={o.key}
+                  label={o.label}
+                  value={opts[o.key] ?? ''}
+                  options={o.choices.map((c) => ({ value: c.key, label: c.label }))}
+                  onChange={(v) => chooseOpt(o.key, v)}
+                />
               ),
             )}
           </div>
@@ -194,21 +190,20 @@ export function SetGen({ meta, themes }: { meta: SetMeta; themes: ThemeMeta[] })
       )}
 
       <div className="gen-actions">
-        <button type="button" className="it-btn is-main" onClick={() => p.roll(make())} disabled={!!p.busy}>
+        <Button variant="flat" onClick={() => p.roll(make())} disabled={!!p.busy}>
           {p.busy === 'all' ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Ещё
-        </button>
-        <button type="button" className="it-btn" disabled={!set} onClick={() => set && copy(setToText(set))}>
+        </Button>
+        <Button variant="flat" disabled={!set} onClick={() => set && copy(setToText(set))}>
           {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />} Копировать
-        </button>
-        <button
-          type="button"
-          className="it-btn"
+        </Button>
+        <Button
+          variant="flat"
           disabled={!set || set.seed == null}
           onClick={() => set && copy(setLink(meta, set, theme), 'Ссылка на этот набор скопирована')}
           title={set && set.seed == null ? 'После переброса строки набор не повторить ссылкой — нажмите «Ещё»' : 'Ссылка откроет этот же набор'}
         >
           <Link2 aria-hidden="true" /> Ссылка
-        </button>
+        </Button>
         <span className="it-note gen-keys">
           <kbd>Пробел</kbd> ещё
         </span>

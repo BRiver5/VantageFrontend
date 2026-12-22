@@ -4,9 +4,8 @@
  * живая сводка: КД с надетым доспехом, атаки и кошель.
  */
 import { applySmartSearch, useSmartRanks } from '../../search/sectionSearch'
-import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Backpack, Check, ChevronDown, Search, Shield, Swords } from 'lucide-react'
+import { Fragment, useMemo, useState } from 'react'
+import { Backpack, Shield, Swords } from 'lucide-react'
 import { realImage } from '../../api'
 import type { Currency, Equipment, EquipmentGrant, EquipmentIndex, GrantEntry } from '../../api'
 import { CoinImg, PriceMark } from '../../coins'
@@ -26,7 +25,7 @@ import {
 import { StepHeader, StepStatus } from './ui'
 import { Img } from '../../media'
 import { countLabel } from '../../lib/plural'
-import { useDismiss } from '../../input/useDismiss'
+import { Select } from '../../ui/kit'
 
 const COIN_CURRENCY: Record<string, Currency> = {
   copper: 'cp',
@@ -107,8 +106,8 @@ function GearTile({
 }
 
 /**
- * Выпадающий список предметов с картинками, уроном/КД и ценой. Меню рисуется
- * в body: карточка варианта обрезана по углам и срезала бы его.
+ * Выпадающий список предметов с картинками, уроном/КД и ценой — Select кита:
+ * меню в body (карточка варианта обрезана по углам и срезала бы его), умный поиск по базе.
  */
 function GearSelect({
   entry,
@@ -121,113 +120,37 @@ function GearSelect({
   index: EquipmentIndex | null
   onChange: (slug: string) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [pos, setPos] = useState<{ top: number; left: number; width: number; up: boolean } | null>(null)
-  const btnRef = useRef<HTMLButtonElement>(null)
-  const popRef = useRef<HTMLDivElement>(null)
   const candidates = useMemo(() => choiceCandidates(entry, index), [entry, index])
-  const current = value ? index?.bySlug.get(value) : undefined
   const label = entryChoiceLabel(entry)
 
   // умный поиск, как на главной: опечатки, неверная раскладка, английские названия
   const ranks = useSmartRanks('equipment', query)
-  const visible = useMemo(
-    () => (query.trim() ? applySmartSearch(candidates, query, ranks, (eq) => eq.id, (eq) => eq.equipment_name) : candidates),
+  const options = useMemo(
+    () =>
+      (query.trim() ? applySmartSearch(candidates, query, ranks, (eq) => eq.id, (eq) => eq.equipment_name) : candidates).map((eq) => ({
+        value: eq.slug,
+        label: eq.equipment_name,
+        hint: gearMeta(eq),
+        image: <GearImage key={eq.slug} eq={eq} />,
+        end: <PriceMark cost={eq.cost} costCopper={eq.cost_copper} />,
+      })),
     [candidates, query, ranks],
   )
 
-  // меню под кнопкой; если внизу не хватает места — над ней
-  useLayoutEffect(() => {
-    if (!open || !btnRef.current) return
-    const r = btnRef.current.getBoundingClientRect()
-    const up = window.innerHeight - r.bottom < 340 && r.top > window.innerHeight - r.bottom
-    setPos({ top: up ? r.top - 6 : r.bottom + 6, left: r.left, width: Math.max(r.width, 320), up })
-  }, [open])
-
-  // закрытие: клик мимо, Escape, прокрутка страницы (меню привязано к кнопке)
-  useDismiss([popRef, btnRef], () => setOpen(false), { enabled: open, on: 'mousedown', scroll: 'outside' })
-
   return (
-    <>
-      <button
-        ref={btnRef}
-        type="button"
-        className={`cw-gsel${current ? '' : ' is-empty'}${open ? ' is-open' : ''}`}
-        onClick={() => {
-          setQuery('')
-          setOpen((v) => !v)
-        }}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-      >
-        <span className="cw-gsel-face">
-          {current ? <GearImage key={current.slug} eq={current} /> : <b>?</b>}
-        </span>
-        <span className="cw-gsel-text">
-          <b>{current?.equipment_name ?? `${label}…`}</b>
-          <i>{current ? gearMeta(current) : 'выберите предмет'}</i>
-        </span>
-        <ChevronDown className="cw-gsel-chevron" aria-hidden="true" />
-      </button>
-
-      {open &&
-        pos &&
-        createPortal(
-          <div
-            ref={popRef}
-            className={`cw-gsel-pop${pos.up ? ' is-up' : ''}`}
-            style={{
-              left: Math.min(pos.left, window.innerWidth - pos.width - 12),
-              width: pos.width,
-              ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }),
-            }}
-          >
-            {candidates.length > 8 && (
-              <label className="cw-gsel-search">
-                <Search aria-hidden="true" />
-                <input
-                  autoFocus
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Найти…"
-                  aria-label="Найти предмет"
-                />
-              </label>
-            )}
-            <div className="cw-gsel-list" role="listbox" aria-label={label}>
-              {visible.map((eq) => {
-                const on = eq.slug === value
-                return (
-                  <button
-                    key={eq.slug}
-                    type="button"
-                    role="option"
-                    aria-selected={on}
-                    className={`cw-gsel-opt${on ? ' is-on' : ''}`}
-                    onClick={() => {
-                      onChange(eq.slug)
-                      setOpen(false)
-                    }}
-                  >
-                    <span className="cw-gsel-face">
-                      <GearImage eq={eq} />
-                    </span>
-                    <span className="cw-gsel-text">
-                      <b>{eq.equipment_name}</b>
-                      <i>{gearMeta(eq)}</i>
-                    </span>
-                    <PriceMark cost={eq.cost} costCopper={eq.cost_copper} className="cw-gsel-price" />
-                    {on && <Check className="cw-gsel-check" aria-hidden="true" />}
-                  </button>
-                )
-              })}
-              {visible.length === 0 && <p className="cw-gsel-empty">Ничего не нашлось</p>}
-            </div>
-          </div>,
-          document.body,
-        )}
-    </>
+    <Select
+      className="cw-gear-select"
+      label={label}
+      placeholder={`${label}…`}
+      placeholderHint="выберите предмет"
+      value={value ?? ''}
+      options={options}
+      onChange={onChange}
+      searchable={candidates.length > 8}
+      searchPlaceholder="Найти предмет"
+      onSearch={setQuery}
+    />
   )
 }
 

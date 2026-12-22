@@ -1,6 +1,7 @@
 /** Левая колонка экрана героя: хиты, КД, кости хитов, инициатива, скорость, мастерство, вдохновение, характеристики. */
 import type { CSSProperties } from 'react'
 import { Award, Footprints, Minus, Plus, Skull, Star, Zap } from 'lucide-react'
+import { IconButton } from '../../ui/kit'
 import { DieImage, hitDieType } from '../../dice/diceAssets'
 import { formatDice } from '../../equipment'
 import { abilityMod } from '../../create/dnd5e'
@@ -112,13 +113,13 @@ export function HudLeft({
           </button>
           {inspOpen && vitals && (
             <span className="ghud-insp-pop">
-              <button type="button" onClick={() => vitals('inspiration', -1)} disabled={inspiration <= 0 || busy} aria-label="Потратить вдохновение">
+              <IconButton label="Потратить вдохновение" onClick={() => vitals('inspiration', -1)} disabled={inspiration <= 0 || busy}>
                 <Minus aria-hidden="true" />
-              </button>
+              </IconButton>
               <b>{inspiration}</b>
-              <button type="button" onClick={() => vitals('inspiration', 1)} disabled={busy} aria-label="Получить вдохновение">
+              <IconButton label="Получить вдохновение" onClick={() => vitals('inspiration', 1)} disabled={busy}>
                 <Plus aria-hidden="true" />
-              </button>
+              </IconButton>
             </span>
           )}
         </div>

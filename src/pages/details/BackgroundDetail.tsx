@@ -41,6 +41,7 @@ import { Img, bgUrl } from '../../media'
 import { DetailSection, MobileFold, Rich, DetailTopline, ListBackLink } from './shared'
 import { ElementEditionToggle } from '../../editions/EditionControls'
 import { useBookRef, useOne } from './hooks'
+import { Button } from '../../ui/kit'
 
 /** Текст без разметки — для сравнения фрагментов описаний между собой */
 function plainText(html: string | null | undefined): string {
@@ -90,9 +91,9 @@ function BackgroundFact({
               </Link>
             )
           return (
-            <button type="button" className="bg-fact-value is-link" key={v.label} onClick={v.onClick} title={v.hint}>
+            <Button variant="quiet" className="bg-fact-act" key={v.label} onClick={v.onClick} title={v.hint}>
               {v.label}
-            </button>
+            </Button>
           )
         })}
       </div>

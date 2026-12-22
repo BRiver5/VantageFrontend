@@ -1,10 +1,5 @@
 /* ---------- попапы листа: шапка слева, текст справа ---------- */
 
-[data-hud='sheet'] .cw-modal-layer { padding: calc(var(--u) * 6); }
-[data-hud='sheet'] .cw-smodal {
-  width: min(calc(var(--u) * 720), 100%);
-  max-height: calc(100dvh - var(--u) * 12);
-}
 [data-hud='sheet'] .cw-smodal-scroll {
   display: grid;
   grid-template-columns: calc(var(--u) * 170) minmax(0, 1fr);
@@ -26,7 +21,6 @@
 [data-hud='sheet'] .cw-smodal-kicker { font-size: calc(var(--u) * 10.5); letter-spacing: 0.04em; }
 [data-hud='sheet'] .cw-smodal-body { padding-right: calc(var(--u) * 26); }
 [data-hud='sheet'] .cw-smodal-body .rich { font-size: calc(var(--u) * 13); }
-[data-hud='sheet'] .cw-smodal-foot { padding: calc(var(--u) * 6) calc(var(--u) * 12); }
 [data-hud='sheet'] .eng-toast {
   z-index: 55;
   left: calc(50% - var(--rail) / 2);
@@ -35,8 +29,7 @@
   font-size: calc(var(--u) * 12.5);
 }
 
-[data-hud='sheet'] .jr-drawer { width: min(calc(var(--u) * 420), 70vw); font-size: calc(var(--u) * 13); }
-[data-hud='sheet'] .jr-head { padding: calc(var(--u) * 7) calc(var(--u) * 12); }
+[data-hud='sheet'] .jr-body { font-size: calc(var(--u) * 13); }
 [data-hud='sheet'] .jr-body { padding: calc(var(--u) * 8) calc(var(--u) * 10) calc(var(--u) * 14); }
 [data-hud='sheet'] .eng-journal > li { padding: calc(var(--u) * 5) calc(var(--u) * 8); }
 [data-hud='sheet'] .eng-journal header { gap: calc(var(--u) * 5); }
@@ -139,8 +132,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ghud-sigil,
   .hud-rotate-sigil,
-  .hud-rotate-phone,
-  .ghud-round.is-alert .ghud-round-ring { animation: none; }
+  .hud-rotate-phone { animation: none; }
   .hud-rotate-phone { rotate: 0deg; }
 }
 

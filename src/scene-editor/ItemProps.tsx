@@ -1,35 +1,29 @@
 /** Свойства предмета на карте */
 import { Trash2 } from 'lucide-react'
 import type { BattleMap, MapItem } from '../maps/types'
+import { Button, Checkbox } from '../ui/kit'
+import { Num, Pick } from './fields'
 
 export function ItemProps({ item, map, onChange, onRemove }: { item: MapItem; map: BattleMap; onChange: (i: Partial<MapItem>) => void; onRemove: () => void }) {
   const boxes = map.objects.filter((o) => o.container)
   return (
     <section>
       <h3>Предмет на карте</h3>
-      <label>
-        Название
-        <input value={item.name} onChange={(e) => onChange({ name: e.target.value })} />
-      </label>
+      <Num label="Название" value={item.name} onChange={(e) => onChange({ name: e.target.value })} />
       {boxes.length > 0 && (
-        <label>
-          Лежит в
-          <select value={item.container_object_id ?? ''} onChange={(e) => onChange({ container_object_id: e.target.value || null })}>
-            <option value="">на полу</option>
-            {boxes.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name || 'контейнер'}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Pick
+          label="Лежит в"
+          value={item.container_object_id ?? ''}
+          options={[{ value: '', label: 'на полу' }, ...boxes.map((o) => ({ value: o.id, label: o.name || 'контейнер' }))]}
+          onChange={(v) => onChange({ container_object_id: v || null })}
+        />
       )}
-      <label className="me-check">
-        <input type="checkbox" checked={!!item.hidden} onChange={(e) => onChange({ hidden: e.target.checked })} /> спрятан
-      </label>
-      <button type="button" className="me-del" onClick={onRemove}>
+      <Checkbox checked={!!item.hidden} onChange={(v) => onChange({ hidden: v })}>
+        спрятан
+      </Checkbox>
+      <Button variant="quiet" danger onClick={onRemove}>
         <Trash2 aria-hidden="true" /> Убрать
-      </button>
+      </Button>
     </section>
   )
 }

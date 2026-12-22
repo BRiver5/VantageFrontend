@@ -203,36 +203,8 @@
 }
 .setting-meta svg { width: 15px; height: 15px; stroke-width: 1.6; }
 
-/* стрелки карусели — гексагоны */
-.car-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 5;
-  width: 46px;
-  height: 52px;
-  clip-path: var(--hex-point);
-  background: var(--silver-grad);
-  padding: 1.4px;
-  transition: filter 0.2s ease, opacity 0.28s ease;
-}
-/* докрутили до края — стрелка гаснет и не кликается */
-.car-arrow.is-disabled {
-  opacity: 0.18;
-  pointer-events: none;
-}
-.car-arrow span {
-  width: 100%;
-  height: 100%;
-  clip-path: var(--hex-point);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-  color: var(--gold-3);
-}
-.car-arrow svg { width: 20px; height: 20px; }
-.car-arrow:hover { filter: brightness(1.3) drop-shadow(0 0 12px rgb(var(--silver-3-rgb) / 0.45)); }
+/* стрелки карусели — IconButton hex кита; здесь только место */
+.car-arrow { top: 50%; transform: translateY(-50%); z-index: 5; }
 .car-arrow--left { left: -12px; }
 .car-arrow--right { right: -12px; }
 

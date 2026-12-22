@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, X } from 'lucide-react'
 import { type SortOption, flipSort, parseSort } from './config'
 import { useDismiss } from '../../input/useDismiss'
+import { Button } from '../../ui/kit'
 
 /** Кнопка с текущей сортировкой: на компьютере — выпадающий список, на телефоне — нижняя шторка. Рядом — обратный порядок. */
 export function SortMenu<T>({
@@ -38,39 +39,33 @@ export function SortMenu<T>({
 
   return (
     <div className="sort-menu" ref={ref}>
-      <button
-        type="button"
-        className={`ct-btn sort-menu-btn${current ? ' has-active' : ''}${open ? ' is-open' : ''}`}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-      >
+      <Button variant="frame" className="sort-menu-btn" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <ArrowUpDown aria-hidden="true" />
         <span className="sort-menu-label">{currentLabel ?? 'Сортировка'}</span>
         <ChevronDown className="ct-btn-caret" aria-hidden="true" />
-      </button>
+      </Button>
       {current && (
-        <button
-          type="button"
-          className={`ct-btn sort-dir-btn${reverse ? ' has-active' : ''}`}
+        <Button
+          variant="frame"
+          className="sort-dir-btn"
+          on={reverse}
           aria-label="Обратный порядок"
-          aria-pressed={reverse}
           title={reverse ? 'Вернуть прямой порядок' : 'Обратный порядок'}
           onClick={() => onChange(flipSort(value))}
         >
           {reverse ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />}
-        </button>
+        </Button>
       )}
       {open && (
         <>
           <button type="button" className="sort-sheet-scrim" aria-label="Закрыть" onClick={() => setOpen(false)} />
-          <div className="sort-sheet" role="dialog" aria-label="Сортировка">
+          <div className="ui-menu ui-menu--end sort-sheet" role="dialog" aria-label="Сортировка">
             <p className="sort-sheet-title">Сортировка</p>
             {options.map(({ key, label, icon: Icon }) => (
               <button
                 type="button"
                 key={key}
-                className={`sort-sheet-row${selected === key ? ' is-on' : ''}`}
+                className={`ui-menu-item${selected === key ? ' is-on' : ''}`}
                 aria-pressed={selected === key}
                 onClick={() => choose(key)}
               >

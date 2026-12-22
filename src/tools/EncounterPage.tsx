@@ -21,6 +21,7 @@ import { MonsterRow } from './encounter/MonsterRow'
 import { Meter } from './encounter/Meter'
 import { buildForecast } from './encounter/forecastData'
 import { Forecast } from './encounter/Forecast'
+import { Button, IconButton, Segmented, buttonClass } from '../ui/kit'
 
 export default function EncounterPage() {
   const [globalEdition] = useGlobalEdition()
@@ -109,30 +110,22 @@ export default function EncounterPage() {
       </header>
 
       <div className="it-bar en-bar vt-panel" role="toolbar" aria-label="Правила и действия">
-        <span className="it-seg" role="radiogroup" aria-label="Редакция правил">
-          {editions.map((e) => (
-            <button
-              key={e}
-              type="button"
-              role="radio"
-              aria-checked={edition === e}
-              className={edition === e ? 'is-on' : ''}
-              onClick={() => setOverride(e === globalEdition ? null : e)}
-            >
-              {e}
-            </button>
-          ))}
-        </span>
+        <Segmented
+          label="Редакция правил"
+          value={edition}
+          options={editions.map((e) => ({ value: e, label: e }))}
+          onChange={(e) => setOverride(e === globalEdition ? null : e)}
+        />
         <span className="it-bar-gap" />
-        <Link to="/tools/encounter/how" className="it-btn" title="Статья: как считаются сложность и прогноз боя">
+        <Link to="/tools/encounter/how" className={buttonClass({ size: 'sm' })} title="Статья: как считаются сложность и прогноз боя">
           <CircleHelp aria-hidden="true" /> Как это считается
         </Link>
-        <button type="button" className="it-btn is-main" onClick={toTracker} disabled={!monsters.length} title="Добавить всех противников в трекер инициативы">
+        <Button variant="primary" size="sm" onClick={toTracker} disabled={!monsters.length} title="Добавить всех противников в трекер инициативы">
           <Swords aria-hidden="true" /> В трекер инициативы
-        </button>
-        <button type="button" className="it-btn is-danger" onClick={clearAll} title="Очистить" aria-label="Очистить" disabled={pristine}>
+        </Button>
+        <IconButton label="Очистить" danger onClick={clearAll} disabled={pristine}>
           <Trash2 aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
 
       {sent !== null && (

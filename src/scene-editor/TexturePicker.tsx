@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react'
 import { assetThumb, assetTitle, searchAssets, type Asset } from '../maps/assets'
 import { isCliffStrip, type BiomeSet } from '../scene/biome'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { Button, TextField } from '../ui/kit'
 
 /** path — земля тропы или полоса; span — полоса моста/лестницы */
 export type TextureUse = 'path' | 'span' | 'wall' | 'ground' | 'decor'
@@ -17,7 +18,13 @@ const BIOME_PREFIX: Record<TextureUse, string[]> = {
   ground: ['terrain/', 'patterns/', 'materials/'],
   decor: ['objects/'],
 }
-const LIB_KINDS: Record<TextureUse, string[]> = { path: ['terrain', 'wall_texture'], span: ['wall_texture'], wall: ['wall_texture'], ground: ['terrain', 'material'], decor: ['decor'] }
+const LIB_KINDS: Record<TextureUse, string[]> = {
+  path: ['terrain', 'wall_texture'],
+  span: ['wall_texture'],
+  wall: ['wall_texture'],
+  ground: ['terrain', 'material'],
+  decor: ['decor'],
+}
 
 /** полоса стены, а не заглушка торца («…_end»): заметно длиннее, чем высота */
 export const isStrip = (a: Pick<Asset, 'width_px' | 'height_px'>) => !a.width_px || !a.height_px || a.width_px / a.height_px >= 3.5
@@ -48,7 +55,8 @@ export function useTextureOptions(use: TextureUse, biome: BiomeSet | null, activ
     let live = true
     const kinds = LIB_KINDS[use]
     // стены без поиска — из «Стены / …» (иначе первыми идут линии и заборы), и только полосы, без торцевых заглушек
-    const reqs = use === 'wall' && !q ? [searchAssets({ kind: 'wall_texture', category: 'Стены', limit: 120 })] : kinds.map((kind) => searchAssets({ kind, q, limit: 60 }))
+    const reqs =
+      use === 'wall' && !q ? [searchAssets({ kind: 'wall_texture', category: 'Стены', limit: 120 })] : kinds.map((kind) => searchAssets({ kind, q, limit: 60 }))
     void Promise.all(reqs).then((rs) => live && setLib(rs.flatMap((r) => r.items).filter((a) => use !== 'wall' || isStrip(a))))
     return () => {
       live = false
@@ -79,26 +87,52 @@ export function TexturePicker({ use, value, biome, onChange, label, allowNone = 
   return (
     <div className="se-tex">
       <span className="se-label">{label}</span>
-      <button type="button" className="se-tex-cur" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+      <Button variant="frame" className="se-tex-cur" on={open} aria-pressed={undefined} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         {cur ? <img src={cur.thumb} alt="" /> : <span className="se-tex-none" />}
         <span>{cur?.title ?? (value ? 'выбрано' : 'цветом')}</span>
-      </button>
+      </Button>
       {open && (
         <div className="se-tex-pop">
-          <input className="se-search" type="search" placeholder="Поиск" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Поиск текстуры" autoFocus />
+          <TextField
+            look="plain"
+            size="sm"
+            type="search"
+            placeholder="Поиск"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            aria-label="Поиск текстуры"
+            autoFocus
+          />
           <div className="se-tex-grid">
             {allowNone && (
-              <button type="button" className={`se-asset${!value ? ' is-on' : ''}`} title="Без текстуры" onClick={() => (onChange(null), setOpen(false))}>
+              <button
+                type="button"
+                className={`se-tex-tile se-asset${!value ? ' is-on' : ''}`}
+                title="Без текстуры"
+                onClick={() => (onChange(null), setOpen(false))}
+              >
                 <span className="se-tex-none" />
               </button>
             )}
             {fromBiome.filter(match).map((o) => (
-              <button key={o.value} type="button" className={`se-asset${o.value === value ? ' is-on' : ''}`} title={`${o.title} (биом)`} onClick={() => (onChange(o.value), setOpen(false))}>
+              <button
+                key={o.value}
+                type="button"
+                className={`se-tex-tile se-asset${o.value === value ? ' is-on' : ''}`}
+                title={`${o.title} (биом)`}
+                onClick={() => (onChange(o.value), setOpen(false))}
+              >
                 <img src={o.thumb} alt="" loading="lazy" />
               </button>
             ))}
             {libOpts.map((o) => (
-              <button key={o.value} type="button" className={`se-asset${o.value === value ? ' is-on' : ''}`} title={o.title} onClick={() => (onChange(o.value), setOpen(false))}>
+              <button
+                key={o.value}
+                type="button"
+                className={`se-tex-tile se-asset${o.value === value ? ' is-on' : ''}`}
+                title={o.title}
+                onClick={() => (onChange(o.value), setOpen(false))}
+              >
                 <img src={o.thumb} alt="" loading="lazy" />
               </button>
             ))}

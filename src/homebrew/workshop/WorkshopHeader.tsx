@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Search, X } from 'lucide-react'
 
 import type { HomebrewKind } from '../../api'
-import { useDismiss } from '../../input/useDismiss'
 import { writeString } from '../../lib/storage'
+import { IconButton, Menu, MenuItem, TextField } from '../../ui/kit'
 import { KINDS, LAST_SECTION, labelOf, storedSection, type SectionId } from './model'
 
 /* ---------- шапка: «Лента» и раздел с шевроном ---------- */
@@ -48,41 +48,32 @@ export function PickMenu({
   value: SectionId
   onPick: (s: SectionId) => void
 }) {
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLSpanElement>(null)
-  useDismiss(box, () => setOpen(false), { enabled: open })
   return (
-    <span className={`cmty-pick${open ? ' is-open' : ''}`} ref={box}>
-      <button
-        type="button"
-        className={`cmty-switch-btn${on ? ' is-on' : ''}`}
-        aria-current={on ? 'page' : undefined}
-        onClick={() => (onLabel && !on ? onLabel() : setOpen((v) => !v))}
-      >
-        {label}
-      </button>
-      <button type="button" className="cmty-pick-chev" aria-haspopup="menu" aria-expanded={open} aria-label="Другой раздел" onClick={() => setOpen((v) => !v)}>
-        <ChevronDown aria-hidden="true" />
-      </button>
-      {open && (
-        <span className="cmty-pick-list" role="menu">
-          {options.map((o) => (
+    <span className="cmty-pick">
+      <Menu
+        label="Раздел"
+        trigger={({ open, toggle }) => (
+          <>
             <button
-              key={o.id}
               type="button"
-              role="menuitemradio"
-              aria-checked={value === o.id}
-              className={value === o.id ? 'is-on' : undefined}
-              onClick={() => {
-                setOpen(false)
-                onPick(o.id)
-              }}
+              className={`cmty-switch-btn${on ? ' is-on' : ''}`}
+              aria-current={on ? 'page' : undefined}
+              onClick={() => (onLabel && !on ? onLabel() : toggle())}
             >
-              {o.label}
+              {label}
             </button>
-          ))}
-        </span>
-      )}
+            <IconButton label="Другой раздел" on={open} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
+              <ChevronDown aria-hidden="true" />
+            </IconButton>
+          </>
+        )}
+      >
+        {options.map((o) => (
+          <MenuItem key={o.id} checked={value === o.id} onClick={() => onPick(o.id)}>
+            {o.label}
+          </MenuItem>
+        ))}
+      </Menu>
     </span>
   )
 }
@@ -96,39 +87,41 @@ export function SearchToggle({ q, onChange }: { q: string; onChange: (q: string)
   }, [open])
   if (!open && !q)
     return (
-      <button type="button" className="cmty-icon" onClick={() => setOpen(true)} aria-label="Поиск" title="Поиск">
+      <IconButton label="Поиск" onClick={() => setOpen(true)}>
         <Search aria-hidden="true" />
-      </button>
+      </IconButton>
     )
   return (
-    <label className="cmty-search">
-      <Search aria-hidden="true" />
-      <input
-        ref={input}
-        value={q}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={() => !q && setOpen(false)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') {
-            onChange('')
-            setOpen(false)
-          }
-        }}
-        placeholder="Поиск по названию"
-        aria-label="Поиск по названию"
-      />
-      {q && (
-        <button
-          type="button"
-          onClick={() => {
-            onChange('')
-            setOpen(false)
-          }}
-          aria-label="Очистить поиск"
-        >
-          <X aria-hidden="true" />
-        </button>
-      )}
-    </label>
+    <TextField
+      ref={input}
+      look="plain"
+      size="sm"
+      className="cmty-search"
+      icon={<Search aria-hidden="true" />}
+      value={q}
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={() => !q && setOpen(false)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          onChange('')
+          setOpen(false)
+        }
+      }}
+      placeholder="Поиск по названию"
+      aria-label="Поиск по названию"
+      end={
+        q && (
+          <IconButton
+            label="Очистить поиск"
+            onClick={() => {
+              onChange('')
+              setOpen(false)
+            }}
+          >
+            <X aria-hidden="true" />
+          </IconButton>
+        )
+      }
+    />
   )
 }

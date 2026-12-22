@@ -462,8 +462,8 @@ a.se-hex-pick:hover { color: var(--gold-4); }
 .eq-drawer-veil {
   position: absolute;
   inset: 0;
-  background: rgb(var(--scrim-rgb) / 0.62);
-  backdrop-filter: blur(3px);
+  background: var(--window-veil);
+  backdrop-filter: var(--window-veil-blur);
   opacity: 0;
   pointer-events: auto;
   transition: opacity 0.28s ease;
@@ -481,11 +481,10 @@ a.se-hex-pick:hover { color: var(--gold-4); }
   width: min(440px, calc(100vw - 16px));
   pointer-events: auto;
   overflow: hidden;
-  background:
-    linear-gradient(165deg, rgb(var(--bg-2-rgb) / 0.98), rgb(var(--plate-bottom-rgb) / 0.99)) padding-box,
-    linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.45), rgb(var(--silver-1-rgb) / 0.22) 40%, rgb(var(--silver-2-rgb) / 0.35)) border-box;
-  border-left: 1px solid transparent;
-  box-shadow: -18px 0 48px rgba(0, 0, 0, 0.55);
+  border-left: 1px solid var(--window-line);
+  border-radius: var(--window-radius);
+  background: var(--window-bg);
+  box-shadow: var(--window-shadow);
   transform: translateX(100%);
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -501,21 +500,7 @@ a.se-hex-pick:hover { color: var(--gold-4); }
   flex: none;
   padding: 14px 16px 0;
 }
-.eq-drawer-icon-btn {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--text-dim);
-  cursor: pointer;
-  transition: color 0.16s ease, background 0.16s ease;
-}
-.eq-drawer-icon-btn:hover { color: var(--gold-3); }
-.eq-drawer-icon-btn svg { width: 18px; height: 18px; }
-.eq-drawer-icon-btn--close { margin-left: auto; }
+.eq-drawer-close { margin-left: auto; }
 
 .eq-drawer-scroll {
   flex: 1;

@@ -8,6 +8,7 @@ import { LevelsPanel } from './LevelsPanel'
 import { SeWindow } from './SeWindow'
 import { SidePanel } from './SidePanel'
 import type { Change, PatchProps } from './types'
+import { Tabs } from '../ui/kit'
 
 export type MapSide = 'map' | 'levels' | 'script'
 
@@ -38,19 +39,17 @@ export function MapWindow(p: MapWindowProps) {
   return (
     <SeWindow title="Настройки карты" onClose={p.onClose} width={380} side={p.left ? 'left' : 'right'}>
       <div className="me-props se-inspect">
-        <nav className="me-tabs is-top">
-          {(
-            [
-              ['map', 'Карта'],
-              ['levels', `Этажи${map.levels?.length ? ` · ${map.levels.length}` : ''}`],
-              ['script', `Сценарий${script ? ` · ${script}` : ''}`],
-            ] as const
-          ).map(([id, label]) => (
-            <button key={id} type="button" className={side === id ? 'is-on' : ''} aria-pressed={side === id} onClick={() => setSide(id)}>
-              {label}
-            </button>
-          ))}
-        </nav>
+        <Tabs<MapSide>
+          className="me-tabs is-top"
+          label="Настройки карты"
+          value={side}
+          onChange={setSide}
+          options={[
+            { value: 'map', label: 'Карта' },
+            { value: 'levels', label: `Этажи${map.levels?.length ? ` · ${map.levels.length}` : ''}` },
+            { value: 'script', label: `Сценарий${script ? ` · ${script}` : ''}` },
+          ]}
+        />
         {side === 'levels' ? (
           <LevelsPanel
             map={map}

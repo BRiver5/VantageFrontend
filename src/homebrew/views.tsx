@@ -25,6 +25,7 @@ import { WorldView } from './world/WorldView'
 import { Dossier } from '../tools/quests/Dossier'
 import { lookupOf, same } from './lookup'
 import { ABILITIES, SIZE_LABEL, abilityMod, crLabel, heroAbilityLabel, proficiencyForCr, signed, skillLabel } from './model'
+import { Button } from '../ui/kit'
 
 /** Тело записи по её виду */
 export function HomebrewBody({ h }: { h: Homebrew }) {
@@ -407,15 +408,15 @@ export function BookBlock({ d }: { d: HomebrewBookData }) {
               <MarkdownBody src={ch.body} pages={lookup} onOpen={open} linkHint={(p, exists) => (exists ? `Глава «${p}»` : `Главы «${p}» в книге нет`)} />
             </div>
             <footer className="hb-book-pager">
-              <button type="button" className="it-btn" disabled={i === 0} onClick={() => setAt(i - 1)}>
-                <ChevronLeft aria-hidden="true" /> {i > 0 ? chapters[i - 1].title : 'Начало'}
-              </button>
+              <Button size="sm" icon={<ChevronLeft aria-hidden="true" />} disabled={i === 0} onClick={() => setAt(i - 1)}>
+                {i > 0 ? chapters[i - 1].title : 'Начало'}
+              </Button>
               <span>
                 {i + 1} / {chapters.length}
               </span>
-              <button type="button" className="it-btn" disabled={i >= chapters.length - 1} onClick={() => setAt(i + 1)}>
+              <Button size="sm" disabled={i >= chapters.length - 1} onClick={() => setAt(i + 1)}>
                 {i < chapters.length - 1 ? chapters[i + 1].title : 'Конец'} <ChevronRight aria-hidden="true" />
-              </button>
+              </Button>
             </footer>
           </section>
         </div>

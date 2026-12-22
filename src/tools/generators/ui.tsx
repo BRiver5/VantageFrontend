@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ChevronRight, Dices, Loader2, RotateCcw, Sparkles, Star } from 'lucide-react'
 
 import { Corners } from '../../ornaments'
+import { Button, IconButton } from '../../ui/kit'
 import type { Fav } from './state'
 import { CAT_ICONS, HUB } from './tree'
 
@@ -21,9 +22,9 @@ export function Failed({ retry, text = 'Не удалось связаться �
     <div className="it-empty vt-panel" role="alert">
       <Corners size={16} gold />
       <p>{text}</p>
-      <button type="button" className="it-btn" onClick={retry}>
+      <Button variant="flat" size="sm" onClick={retry}>
         <RotateCcw aria-hidden="true" /> Повторить
-      </button>
+      </Button>
     </div>
   )
 }
@@ -50,16 +51,9 @@ export function ViewHead({ title, id, fav, crumbs = [] }: { title: string; id: s
       </nav>
       <div className="gen-view-title">
         <h1>{title}</h1>
-        <button
-          type="button"
-          className={`it-icon-btn gen-fav${on ? ' is-on' : ''}`}
-          aria-pressed={on}
-          onClick={() => fav.toggle(id, title)}
-          title={on ? 'Убрать из избранного' : 'В избранное'}
-          aria-label={on ? 'Убрать из избранного' : 'В избранное'}
-        >
+        <IconButton className="gen-fav" on={on} onClick={() => fav.toggle(id, title)} label={on ? 'Убрать из избранного' : 'В избранное'}>
           <Star aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
     </header>
   )
@@ -74,15 +68,8 @@ export function CatIcon({ id }: { id: string }) {
 
 export function RerollBtn({ onClick, what, busy }: { onClick: () => void; what: string; busy?: boolean }) {
   return (
-    <button
-      type="button"
-      className="it-icon-btn gen-reroll"
-      onClick={onClick}
-      disabled={busy}
-      title={`Перебросить: ${what}`}
-      aria-label={`Перебросить: ${what}`}
-    >
+    <IconButton className="gen-reroll" onClick={onClick} disabled={busy} label={`Перебросить: ${what}`}>
       {busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />}
-    </button>
+    </IconButton>
   )
 }

@@ -2,6 +2,7 @@
 import type { MapObject } from '../maps/types'
 import { isPlant } from '../scene/sway'
 import { Check, Color, Range } from './fields'
+import { Button } from '../ui/kit'
 
 export function ObjectArtFields({ obj, onChange }: { obj: MapObject; onChange: (patch: Partial<MapObject>) => void }) {
   return (
@@ -19,9 +20,9 @@ export function ObjectArtFields({ obj, onChange }: { obj: MapObject; onChange: (
         <Check label="Тень" checked={(obj.shadow ?? 'auto') === 'auto'} onChange={(v) => onChange({ shadow: v ? 'auto' : 'none' })} />
       </div>
       {obj.group && (
-        <button type="button" className="se-btn" onClick={() => onChange({ group: null })}>
+        <Button variant="quiet" onClick={() => onChange({ group: null })}>
           Убрать из группы
-        </button>
+        </Button>
       )}
     </section>
   )

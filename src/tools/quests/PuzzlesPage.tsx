@@ -9,6 +9,7 @@ import { Check, Dices, Link2, Loader2, Printer } from 'lucide-react'
 import { getPuzzle, getPuzzleKinds, type Puzzle, type PuzzleDifficulty, type PuzzleFamily, type PuzzleKind } from '../../api/quests'
 import { PuzzleCard } from './Puzzle'
 import { useCopy } from '../../hooks/useCopy'
+import { Button, Segmented, Select, TextField } from '../../ui/kit'
 
 const FAMILY_LABEL: Record<PuzzleFamily, string> = { cipher: 'Шифры', logic: 'Логика', riddle: 'Загадки' }
 const DIFFS: { id: PuzzleDifficulty; label: string }[] = [
@@ -120,42 +121,23 @@ export default function PuzzlesPage() {
 
         <div className="pz-main">
           <div className="qb-bar" role="toolbar" aria-label="Настройки головоломки">
-            <span className="it-seg" role="radiogroup" aria-label="Сложность">
-              {DIFFS.map((d) => (
-                <button
-                  key={d.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={difficulty === d.id}
-                  className={difficulty === d.id ? 'is-on' : ''}
-                  onClick={() => change({ d: d.id })}
-                >
-                  {d.label}
-                </button>
-              ))}
-            </span>
+            <Segmented label="Сложность" value={difficulty} options={DIFFS.map((d) => ({ value: d.id, label: d.label }))} onChange={(d) => change({ d })} />
             {kind === 'runes' && (
-              <label className="qb-field">
+              <span className="qb-field">
                 <span>Письмо</span>
-                <select value={script} onChange={(e) => change({ sc: e.target.value })}>
-                  {scripts.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                <Select label="Письмо" value={script} options={scripts.map((s) => ({ value: s.id, label: s.label }))} onChange={(sc) => change({ sc })} />
+              </span>
             )}
             <span className="qb-bar-gap" />
-            <button type="button" className="it-btn is-main" disabled={busy} onClick={() => change({ s: null })}>
+            <Button variant="flat" disabled={busy} onClick={() => change({ s: null })}>
               {busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Другая
-            </button>
-            <button type="button" className="it-btn" onClick={() => copy(window.location.href, 'Ссылка на головоломку скопирована')}>
+            </Button>
+            <Button variant="flat" onClick={() => copy(window.location.href, 'Ссылка на головоломку скопирована')}>
               {copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />} Ссылка
-            </button>
-            <button type="button" className="it-btn" onClick={() => window.print()}>
+            </Button>
+            <Button variant="flat" onClick={() => window.print()}>
               <Printer aria-hidden="true" /> Печать
-            </button>
+            </Button>
           </div>
           {isCipher && (
             <form
@@ -166,10 +148,18 @@ export default function PuzzlesPage() {
               }}
             >
               <label htmlFor="pz-msg">Свой текст</label>
-              <input id="pz-msg" value={draft} maxLength={160} placeholder="Встреча в полночь у старого колодца" onChange={(e) => setDraft(e.target.value)} />
-              <button type="submit" className="it-btn">
+              <TextField
+                look="plain"
+                size="sm"
+                id="pz-msg"
+                value={draft}
+                maxLength={160}
+                placeholder="Встреча в полночь у старого колодца"
+                onChange={(e) => setDraft(e.target.value)}
+              />
+              <Button type="submit" variant="flat">
                 Зашифровать
-              </button>
+              </Button>
             </form>
           )}
           {copied && (

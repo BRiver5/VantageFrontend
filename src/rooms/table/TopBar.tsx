@@ -17,6 +17,7 @@ import { Panel } from './Panel'
 import { PingSettingsPanel } from './PingSettings'
 import { SettingsDialog } from '../../settings/SettingsDialog'
 import { WorldLens } from '../world/WorldLens'
+import { Button, IconButton } from '../../ui/kit'
 import { useWorldLens } from '../world/lensApi'
 
 type Tab = 'feed' | 'people' | 'room'
@@ -81,9 +82,9 @@ export function TopBar({ center, onSheet }: { center?: ReactNode; onSheet?: () =
   return (
     <>
       <header className="tb-top" data-tour="room-topbar">
-        <button type="button" className="tb-round tb-chevron" onClick={() => setMenu((v) => !v)} aria-label="Меню: переходы" aria-expanded={menu}>
+        <IconButton shape="hex" label="Меню: переходы" className="tb-chevron" onClick={() => setMenu((v) => !v)} aria-expanded={menu} title={undefined}>
           <ChevronRight aria-hidden="true" />
-        </button>
+        </IconButton>
         <div className="tb-title">
           {center ?? (
             <>
@@ -148,16 +149,16 @@ export function TopBar({ center, onSheet }: { center?: ReactNode; onSheet?: () =
                 </>
               )}
               <PingSettingsPanel isDm={isDm} />
-              <button
-                type="button"
-                className="tb-linkbtn"
+              <Button
+                variant="quiet"
+                className="tp-allprefs"
                 onClick={() => {
                   setTab(null)
                   setPrefs(true)
                 }}
               >
                 Все настройки и клавиши…
-              </button>
+              </Button>
             </>
           )}
         </Panel>

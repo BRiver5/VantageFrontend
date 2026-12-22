@@ -21,6 +21,7 @@ import { LeafCreatures } from './dm/LeafCreatures'
 import { LeafMaps } from './dm/LeafMaps'
 import { ScreenPanel } from './dm/LeafScreen'
 import { WorldLensHost } from '../world/WorldLens'
+import { IconButton } from '../../ui/kit'
 
 type Leaf = 'creatures' | 'notes' | 'maps' | 'world' | 'sound' | 'screen' | 'fight'
 
@@ -90,32 +91,23 @@ function DmRailIn() {
     <>
       <nav className="tp-rail" aria-label="Колонка мастера" data-tour="gm-screen">
         {LEAVES.map(({ id, label, icon: Icon }) => (
-          <button
+          <IconButton
             key={id}
-            type="button"
-            className={`tp-rail-btn${active === id ? ' is-on' : ''}${id === 'sound' && playing ? ' is-live' : ''}`}
-            aria-pressed={active === id}
-            aria-label={label}
-            title={label}
+            shape="hex"
+            className={id === 'sound' && playing ? 'is-live' : undefined}
+            on={active === id}
+            label={label}
             data-tour={`gm-leaf-${id}`}
             onClick={() => open(id)}
           >
             <Icon aria-hidden="true" />
-          </button>
+          </IconButton>
         ))}
         <span className="tp-rail-gap" />
         {!inCombat && (
-          <button
-            type="button"
-            className={`tp-rail-btn is-fight${active === 'fight' ? ' is-on' : ''}`}
-            aria-pressed={active === 'fight'}
-            aria-label="В бой"
-            title="В бой"
-            data-tour="gm-fight"
-            onClick={() => open('fight')}
-          >
+          <IconButton shape="hex" danger on={active === 'fight'} label="В бой" data-tour="gm-fight" onClick={() => open('fight')}>
             <Swords aria-hidden="true" />
-          </button>
+          </IconButton>
         )}
       </nav>
       {active === 'screen' && <ScreenPanel onClose={() => setLeaf(null)} />}

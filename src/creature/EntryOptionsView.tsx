@@ -5,6 +5,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import { DieChipIcon } from '../dice/diceAssets'
+import { Button } from '../ui/kit'
 import type { DieType } from '../dice/DiceShapeIcons'
 import { highlightTerms, useTermIndex } from '../terms/terms'
 import { hasMechanics, labelledParts, optionForRoll, type EntryOption, type EntryOptions } from './entryOptions'
@@ -35,10 +36,17 @@ export function EntryOptionsView({ entry, opts, roller, termKey }: { entry: stri
     if (v != null) setPicked(optionForRoll(opts, v))
   }
   const dieButton = die ? (
-    <button type="button" className="trait-opt-die" onClick={() => void rollPick()} disabled={roller.rolling} title={`Бросить к${die}: случайный вариант`}>
-      <DieChipIcon type={die as DieType} />
-      <span>к{die}</span>
-    </button>
+    <Button
+      variant="frame"
+      size="sm"
+      className="trait-opt-die"
+      icon={<DieChipIcon type={die as DieType} />}
+      onClick={() => void rollPick()}
+      disabled={roller.rolling}
+      title={`Бросить к${die}: случайный вариант`}
+    >
+      к{die}
+    </Button>
   ) : null
 
   if (!hasMechanics(opts)) {

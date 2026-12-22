@@ -1,0 +1,53 @@
+/* ============================================================
+   Раскладка контролов кита в разделах сайта (6.3g): только место, размер и перенос.
+   Вид задаёт кит; правила разделов в legacy ему проигрывают, поэтому раскладка — здесь.
+   ============================================================ */
+
+/* поиск по сайту: разделы одной строкой с прокруткой */
+.gs-chips.ui-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.gs-chips .ui-tab { flex: none; }
+
+/* лобби героев: шестигранники поверх портрета и по краям ряда, меньше обычных */
+.lobby-hero-menu.ui-icon-btn--hex,
+.lobby-hero-del.ui-icon-btn--hex,
+.lobby-scroll.ui-icon-btn--hex { position: absolute; }
+.lobby-hero-menu.ui-icon-btn--hex,
+.lobby-hero-del.ui-icon-btn--hex { width: 32px; height: calc(32px * var(--hex-aspect)); }
+.lobby-hero-menu.ui-icon-btn--hex svg,
+.lobby-hero-del.ui-icon-btn--hex svg { width: 15px; height: 15px; }
+.lobby-arrange .ui-icon-btn { width: 26px; height: 24px; border-color: transparent; }
+.lobby-tools .ui-dd { flex: none; }
+
+/* застёжка свитка сидит на нижнем валике */
+.parchment-scroll-toggle.ui-btn { position: absolute; }
+
+/* стрелки карусели миров и гекс выбора подкласса — поверх картинки */
+.car-arrow.ui-icon-btn--hex,
+.hex-pick.ui-icon-btn--hex { position: absolute; }
+.hex-pick.ui-icon-btn--hex { width: 30%; height: auto; aspect-ratio: 0.87; }
+.hex-pick--hive.ui-icon-btn--hex { width: 28%; }
+.hex-pick.ui-icon-btn--hex svg { width: 46%; height: 46%; }
+
+/* языки: кнопка во всю ширину, поиск, письмо, вкладки на липкой полосе */
+.lt-wide.ui-btn { width: 100%; }
+.lp-search.ui-field { width: min(280px, 100%); }
+.lw-textarea.ui-area { min-height: 150px; font-size: 0.98rem; line-height: 1.55; }
+.lw-switch.ui-check small { display: block; color: var(--text-dim); font-size: 0.78rem; }
+.lp-tabs > .ui-tabs { flex: none; border-bottom: 0; }
+.lw-pager .ui-icon-btn { width: 34px; height: 34px; }
+.lw-seg.ui-tabs { flex-wrap: nowrap; }
+.lw-seg .ui-tab { flex: 1 1 0; justify-content: center; min-width: 0; padding-inline: 8px; white-space: nowrap; }
+@media (max-width: 720px) {
+  .lp-search.ui-field { width: 100%; }
+}
+
+/* профиль: значки у портрета в оформлении мельче */
+.pv-studio-ava .pf-face-tools .ui-icon-btn { width: 28px; height: 28px; }
+
+/* крестик на превью скриншота в окне «Сообщить о баге» */
+.bug-shot .ui-close { position: absolute; top: 6px; right: 6px; }
+
+/* мультикласс: крестик «убрать класс» в углу фигуры, список подклассов под печатью */
+.mc-fig-remove.ui-close { position: absolute; top: 4%; left: -2%; }
+.mc-subpop.ui-menu { z-index: 30; right: -6px; width: min(300px, 80vw); padding: 0; }
+.class-detail-seal .mc-subpop.ui-menu { right: auto; left: -6px; }

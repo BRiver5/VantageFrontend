@@ -5,11 +5,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { FlaskConical, Loader2, Minus, Plus, Search, Skull } from 'lucide-react'
+import { FlaskConical, Loader2, Plus, Search, Skull } from 'lucide-react'
 import { fetchPage, formatCR, imageVariant, listHomebrew, realImage, splitTitle, type Creature } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { Img } from '../media'
 import { toCreature } from '../homebrew/model'
+import { NumberStepper, TextField } from '../ui/kit'
 
 export function CreaturePicker({ onPick, options, status }: { onPick: (c: Creature, count: number) => void; options?: ReactNode; status?: ReactNode }) {
   const { user } = useAuth()
@@ -86,23 +87,19 @@ export function CreaturePicker({ onPick, options, status }: { onPick: (c: Creatu
 
   return (
     <div className="it-pane">
-      <label className="it-search">
-        <Search aria-hidden="true" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Поиск существ" autoFocus />
-        {loading && <Loader2 className="it-spin" aria-hidden="true" />}
-      </label>
+      <TextField
+        className="it-search"
+        icon={<Search aria-hidden="true" />}
+        end={loading && <Loader2 className="it-spin" aria-hidden="true" />}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        aria-label="Поиск существ"
+        autoFocus
+      />
 
       <div className="it-opts">
         <span className="it-opts-label">Сколько</span>
-        <span className="it-stepper" aria-label="Сколько добавить">
-          <button type="button" onClick={() => setCount((n) => Math.max(1, n - 1))} aria-label="Меньше">
-            <Minus aria-hidden="true" />
-          </button>
-          <b>×{count}</b>
-          <button type="button" onClick={() => setCount((n) => Math.min(20, n + 1))} aria-label="Больше">
-            <Plus aria-hidden="true" />
-          </button>
-        </span>
+        <NumberStepper label="Сколько добавить" value={count} min={1} max={20} onChange={setCount} format={(n) => `×${n}`} />
         {options}
       </div>
 

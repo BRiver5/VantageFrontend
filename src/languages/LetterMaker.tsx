@@ -7,6 +7,7 @@ import { forFont } from './scripts'
 import { ensureFonts, EXPORT_WIDTH, INKS, PAPERS, renderLetter, toPdf, type LetterOptions, type Paper } from './letter'
 import { canvasBlob } from '../lib/canvas'
 import { downloadBlob } from '../lib/download'
+import { Button, Checkbox, IconButton, Segmented, TextArea, TextField } from '../ui/kit'
 
 const SAMPLE =
   'Друг мой, пишу тебе из таверны у старого моста.\nВстретимся на рассвете у северных ворот. Возьми верёвку и факелы, и никому ни слова.'
@@ -29,26 +30,15 @@ function Group({ title, children, aside }: { title: string; children: ReactNode;
 
 function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
   return (
-    <div className="lw-seg" role="radiogroup" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} className={value === v ? 'is-on' : ''} onClick={() => onChange(v)}>
-          {text}
-        </button>
-      ))}
-    </div>
+    <Segmented className="lw-seg" inline={false} label={label} value={value} onChange={onChange} options={options.map(([v, text]) => ({ value: v, label: text }))} />
   )
 }
 
 function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
   return (
-    <label className="lw-switch">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span className="lw-switch-track" aria-hidden="true" />
-      <span className="lw-switch-text">
-        {label}
-        {hint && <small>{hint}</small>}
-      </span>
-    </label>
+    <Checkbox className="lw-switch" checked={checked} onChange={onChange} hint={hint}>
+      {label}
+    </Checkbox>
   )
 }
 
@@ -143,15 +133,15 @@ export function LetterMaker({ script, language }: { script: ScriptId | null; lan
         <div className="lw-stage-bar">
           {preview.length > 1 ? (
             <div className="lw-pager">
-              <button type="button" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} aria-label="Предыдущий лист">
+              <IconButton onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} label="Предыдущий лист">
                 <ChevronLeft aria-hidden="true" />
-              </button>
+              </IconButton>
               <span>
                 {pageLabel(page)} <small>из {preview.length}</small>
               </span>
-              <button type="button" onClick={() => setPage((p) => Math.min(preview.length - 1, p + 1))} disabled={page >= preview.length - 1} aria-label="Следующий лист">
+              <IconButton onClick={() => setPage((p) => Math.min(preview.length - 1, p + 1))} disabled={page >= preview.length - 1} label="Следующий лист">
                 <ChevronRight aria-hidden="true" />
-              </button>
+              </IconButton>
             </div>
           ) : (
             <span className="lw-stage-meta">{size.toUpperCase()} · один лист</span>
@@ -161,7 +151,7 @@ export function LetterMaker({ script, language }: { script: ScriptId | null; lan
 
       <div className="lw-panel">
         <Group title="Текст" aside={<small className="lw-count">{text.length} / {MAX}</small>}>
-          <textarea className="lw-input lw-textarea" value={text} onChange={(e) => setText(e.target.value)} rows={6} maxLength={MAX} placeholder="Пишите по-русски — письмо запишется знаками языка" aria-label="Текст письма" />
+          <TextArea className="lw-textarea" value={text} onChange={(e) => setText(e.target.value)} rows={6} maxLength={MAX} placeholder="Пишите по-русски — письмо запишется знаками языка" aria-label="Текст письма" />
           {text.trim() && (
             <p className="lw-key">
               <span>Звучит как</span> {shown.text.slice(0, 140)}
@@ -169,10 +159,7 @@ export function LetterMaker({ script, language }: { script: ScriptId | null; lan
             </p>
           )}
           {shown.dropped && <p className="lw-warn">Знаков для «{shown.dropped}» в шрифте нет — они пропущены.</p>}
-          <label className="lw-field">
-            <span>Подпись</span>
-            <input className="lw-input" value={signature} onChange={(e) => setSignature(e.target.value)} maxLength={60} placeholder="Имя отправителя" />
-          </label>
+          <TextField look="plain" className="lw-sign" label="Подпись" value={signature} onChange={(e) => setSignature(e.target.value)} maxLength={60} placeholder="Имя отправителя" />
         </Group>
 
         {fonts.length > 1 && (
@@ -235,14 +222,14 @@ export function LetterMaker({ script, language }: { script: ScriptId | null; lan
         </Group>
 
         <div className="lw-actions">
-          <button type="button" className="lt-btn is-primary is-wide" onClick={() => void run('pdf')} disabled={!!busy || !text.trim()}>
+          <Button variant="primary" className="lt-wide" onClick={() => void run('pdf')} disabled={!!busy || !text.trim()}>
             {busy === 'pdf' ? <Loader2 className="lw-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
             {busy === 'pdf' ? 'Собираем PDF…' : 'Скачать PDF'}
-          </button>
-          <button type="button" className="lt-btn" onClick={() => void run('png')} disabled={!!busy || !text.trim()} title="Картинка текущего листа">
+          </Button>
+          <Button onClick={() => void run('png')} disabled={!!busy || !text.trim()} title="Картинка текущего листа">
             {busy === 'png' ? <Loader2 className="lw-spin" aria-hidden="true" /> : <FileImage aria-hidden="true" />}
             PNG
-          </button>
+          </Button>
         </div>
         {error && <p className="lw-warn">{error}</p>}
       </div>

@@ -57,39 +57,8 @@
 .cw-save--saved { color: var(--success); border-color: rgb(var(--success-rgb) / 0.3); }
 .cw-save--error { color: var(--danger-soft); border-color: rgb(var(--danger-soft-rgb) / 0.4); }
 .cw-save--view { color: var(--silver-2); font-style: italic; }
-
-.cw-vis {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 42px;
-  padding: 8px 26px 8px 20px;
-  clip-path: var(--hex-chip);
-  --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-  --hex-edge: rgb(var(--gold-2-rgb) / 0.45);
-  background: var(--hex-edge);
-  color: var(--gold-3);
-  cursor: pointer;
-}
-.cw-vis:hover { --hex-edge: rgb(var(--gold-3-rgb) / 0.75); }
-.cw-vis svg { width: 18px; height: 18px; flex: none; }
-.cw-vis { border: 0; font: inherit; }
-.cw-vis-label {
-  color: var(--parchment);
-  font-family: var(--font-display);
-  font-size: 0.98rem;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-.cw-vis:focus-visible { outline: none; --hex-edge: var(--gold-3); }
-.cw-vis[aria-expanded='true'] { --hex-edge: var(--gold-3); }
-.cw-vis .cw-vis-caret { width: 14px; height: 14px; margin-left: -4px; color: var(--text-dim); pointer-events: none; transition: transform 0.15s; }
-.cw-vis[aria-expanded='true'] .cw-vis-caret { transform: rotate(180deg); }
-/* обёртка: у самой кнопки clip-path шестигранника — меню внутри неё обрезалось бы */
-.cw-vis-wrap { position: relative; display: inline-flex; }
-.cw-vis-pop { min-width: 100%; }
-.cw-vis-pop .cw-burger-item.is-on { color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.1); }
-.cw-vis-check { margin-left: auto; }
+/* выбор видимости в шапке листа (Select кита) */
+.cw-vis-wrap { display: inline-flex; }
 
 /* ---------- лицо в рамке ---------- */
 
@@ -170,22 +139,6 @@ button.cw-orb:disabled { cursor: default; }
 .cw-orb--insp .cw-orb-hex .hex-badge-inner svg { width: 14px; height: 14px; }
 .cw-orb--insp.is-on .cw-orb-hex .hex-badge-inner b { color: var(--gold-4); }
 .cw-insp-ctl { display: flex; gap: 5px; margin-top: 3px; }
-.cw-insp-ctl button {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: calc(24px * var(--hex-aspect));
-  padding: 0;
-  border: none;
-  clip-path: var(--hex-point);
-  background: rgb(var(--gold-3-rgb) / 0.18);
-  color: var(--gold-3);
-  cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-.cw-insp-ctl button svg { width: 12px; height: 12px; }
-.cw-insp-ctl button:hover:not(:disabled) { background: var(--gold-2); color: var(--bg-0); }
-.cw-insp-ctl button:disabled { opacity: 0.35; cursor: default; }
 
 /* шестигранник хитов: налит ровно настолько, сколько хитов осталось */
 .cw-orb--hp { gap: 14px; }
@@ -281,7 +234,7 @@ button.cw-orb:disabled { cursor: default; }
 }
 .cw-hphex-death > svg { width: 22px; height: 22px; color: var(--danger-pale); }
 .cw-hphex-pips { display: flex; gap: 5px; }
-.cw-hphex-pips button {
+.cw-death-pip {
   width: 13px;
   height: calc(13px * var(--hex-aspect));
   padding: 0;
@@ -290,22 +243,9 @@ button.cw-orb:disabled { cursor: default; }
   background: rgb(var(--silver-2-rgb) / 0.3);
   cursor: pointer;
 }
-.cw-hphex-pips.is-successes button.is-on { background: radial-gradient(circle at 40% 35%, #d8f5da, var(--crit) 65%); }
-.cw-hphex-pips.is-failures button.is-on { background: radial-gradient(circle at 40% 35%, #ffd2cc, #d0493e 65%); }
-.cw-hphex-roll {
-  margin-top: 2px;
-  padding: 2px 10px;
-  border: 1px solid rgb(var(--danger-pale-rgb) / 0.55);
-  border-radius: var(--radius-pill);
-  background: rgb(var(--bg-0-rgb) / 0.7);
-  color: var(--danger-pale);
-  font: inherit;
-  font-size: 0.66rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.cw-hphex-roll:hover:not(:disabled) { background: rgb(var(--danger-rgb) / 0.2); }
+.cw-hphex-pips.is-successes .cw-death-pip.is-on { background: radial-gradient(circle at 40% 35%, #d8f5da, var(--crit) 65%); }
+.cw-hphex-pips.is-failures .cw-death-pip.is-on { background: radial-gradient(circle at 40% 35%, #ffd2cc, #d0493e 65%); }
+.cw-hphex-roll { margin-top: 2px; }
 
 /* урон / лечение / временные — одна панель: число сверху, три ячейки под ним */
 .cw-hpctl {
@@ -318,105 +258,13 @@ button.cw-orb:disabled { cursor: default; }
     linear-gradient(180deg, var(--bg-3), var(--bg-0));
   box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.24);
 }
-.cw-hpctl-field {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 6px 10px 4px;
-  cursor: text;
-}
-/* золотая черта под числом — загорается при вводе */
-.cw-hpctl-field::after {
-  content: '';
-  position: absolute;
-  left: 22%;
-  right: 22%;
-  bottom: 2px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(var(--gold-3-rgb) / 0.35), transparent);
-  transition: left 0.2s ease, right 0.2s ease, background 0.2s ease;
-}
-.cw-hpctl-field:focus-within::after { left: 8%; right: 8%; background: linear-gradient(90deg, transparent, var(--gold-3), transparent); }
-.cw-hpctl-cap { font-size: 0.58rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-dim); }
-.cw-hpctl-field input {
-  width: 100%;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--parchment);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.7rem;
-  line-height: 1.1;
-  text-align: center;
-}
-.cw-hpctl-field input:focus { outline: none; }
-.cw-hpctl-field input::placeholder { color: rgb(var(--silver-2-rgb) / 0.3); }
+.cw-hpctl-field { padding: 6px 8px 8px; }
 
-.cw-hpseg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid rgb(var(--silver-2-rgb) / 0.16); }
-.cw-hpseg-btn {
-  --tone: 228, 196, 110;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 9px 2px;
-  border: none;
-  background: linear-gradient(180deg, rgba(var(--tone), 0.04), rgba(var(--tone), 0.12));
-  color: rgb(var(--tone));
-  font: inherit;
-  cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
-}
-.cw-hpseg-btn + .cw-hpseg-btn { box-shadow: inset 1px 0 0 rgb(var(--silver-2-rgb) / 0.14); }
-.cw-hpseg-btn svg { width: 19px; height: 19px; transition: transform 0.2s ease; }
-/* цветная полоска снизу — подсказка цвета, при наведении ячейка заливается */
-.cw-hpseg-btn::after {
-  content: '';
-  position: absolute;
-  left: 28%;
-  right: 28%;
-  bottom: 0;
-  height: 2px;
-  background: rgb(var(--tone));
-  opacity: 0.5;
-  transition: left 0.18s ease, right 0.18s ease, opacity 0.18s ease;
-}
-.cw-hpseg-btn:hover { background: linear-gradient(180deg, rgba(var(--tone), 0.16), rgba(var(--tone), 0.3)); color: #fff; }
-.cw-hpseg-btn:hover svg { transform: scale(1.15); }
-.cw-hpseg-btn:hover::after { left: 0; right: 0; opacity: 1; }
-.cw-hpseg-btn:active svg { transform: scale(0.92); }
-.cw-hpseg-btn:focus-visible { outline: 1px solid rgb(var(--tone)); outline-offset: -2px; }
-.cw-hpseg-btn.is-dmg { --tone: 238, 120, 108; }
-.cw-hpseg-btn.is-heal { --tone: 128, 204, 134; }
-.cw-hpseg-btn.is-temp { --tone: 132, 190, 232; }
+.cw-hpseg { display: flex; justify-content: center; gap: 6px; padding: 0 8px 8px; }
 
 /* журнал хитов — язычок под шестигранником и всплывающее окно */
 .cw-hpwrap { position: relative; display: flex; flex-direction: column; align-items: center; }
-.cw-hphex-log {
-  position: relative;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: -10px;
-  padding: 3px 12px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.35);
-  border-radius: var(--radius-pill);
-  background: var(--bg-1);
-  color: var(--text-dim);
-  font: inherit;
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-.cw-hphex-log svg { width: 13px; height: 13px; }
-.cw-hphex-log em { font-style: normal; color: var(--gold-3); letter-spacing: 0; }
-.cw-hphex-log:hover,
-.cw-hphex-log.is-on { color: var(--gold-4); border-color: var(--gold-2); }
+.cw-hphex-log { position: relative; z-index: 2; margin-top: -10px; }
 /* окно в body, координаты задаются у кнопки; ниже попапов (200), выше страницы */
 .cw-hplog {
   position: fixed;
@@ -440,9 +288,6 @@ button.cw-orb:disabled { cursor: default; }
 }
 .cw-hplog-head > svg { width: 16px; height: 16px; }
 .cw-hplog-head b { flex: 1; font-family: var(--font-display); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; }
-.cw-hplog-head button { display: grid; place-items: center; width: 26px; height: 26px; border: none; border-radius: 50%; background: none; color: var(--text-dim); cursor: pointer; }
-.cw-hplog-head button:hover { color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.12); }
-.cw-hplog-head button svg { width: 15px; height: 15px; }
 .cw-hplog-empty { padding: 16px 14px; font-size: 0.82rem; font-style: italic; color: var(--text-dim); }
 .cw-hplog-list { overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; }
 .cw-hplog-row {
@@ -538,22 +383,11 @@ button.cw-orb:disabled { cursor: default; }
   z-index: 2;
   top: 10px;
   right: 10px;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.5);
-  border-radius: 50%;
-  background: rgb(var(--bg-0-rgb) / 0.75);
-  color: var(--gold-3);
-  cursor: pointer;
   opacity: 0;
-  transition: opacity 0.16s ease, background 0.16s ease;
+  transition: opacity 0.16s ease;
 }
-.cw-art-edit svg { width: 16px; height: 16px; }
 .cw-art:hover .cw-art-edit,
 .cw-art-edit:focus-visible { opacity: 1; }
-.cw-art-edit:hover { background: rgb(var(--gold-2-rgb) / 0.25); }
 @media (hover: none) { .cw-art-edit { opacity: 1; } }
 
 /* имя под портретом; лента «раса · класс · подкласс · уровень» — строкой под сценой */
@@ -602,21 +436,6 @@ button.cw-orb:disabled { cursor: default; }
 .cw-ribbon-lvl .hex-badge-inner i { margin-top: 0; color: var(--gold-2); }
 
 .cw-hstage-conds { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
-.cw-hstage-conds button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 9px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: rgb(var(--danger-rgb) / 0.16);
-  box-shadow: inset 0 0 0 1px rgb(var(--danger-rgb) / 0.45);
-  color: var(--danger-pale);
-  font: inherit;
-  font-size: 0.74rem;
-  cursor: pointer;
-}
-.cw-hstage-conds button:disabled { cursor: default; }
 .cw-hstage-conds svg { width: 12px; height: 12px; }
 
 /* состояния и отдых под правыми значками */

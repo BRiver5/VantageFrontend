@@ -12,6 +12,7 @@ import { setPaletteCommands } from '../search/paletteCommands'
 import { KIND_ICON } from './kinds'
 import { KIND_GROUPS, KIND_LABEL, newPath } from './model'
 import { useDismiss } from '../input/useDismiss'
+import { Button, MenuItem, TextField } from '../ui/kit'
 
 /** Набирают ли сейчас текст: тогда N и цифры — это буквы, а не команды */
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
@@ -60,7 +61,8 @@ export function CreateList({ autoFocus = false, onDone }: { autoFocus?: boolean;
 
   return (
     <div className="mk">
-      <input
+      <TextField
+        look="plain"
         className="mk-name"
         autoFocus={autoFocus}
         value={name}
@@ -69,7 +71,7 @@ export function CreateList({ autoFocus = false, onDone }: { autoFocus?: boolean;
         placeholder="Название"
         aria-label="Название"
       />
-      <div className="mk-list" role="menu" aria-label="Что создать">
+      <div role="menu" aria-label="Что создать">
         {KIND_GROUPS.map((g) => (
           <section key={g.title} aria-label={g.title}>
             <h3 className="mk-group">{g.title}</h3>
@@ -77,20 +79,18 @@ export function CreateList({ autoFocus = false, onDone }: { autoFocus?: boolean;
               const Icon = KIND_ICON[k]
               const i = DECK.indexOf(k)
               return (
-                <button
+                <MenuItem
                   key={k}
-                  type="button"
-                  role="menuitem"
                   className={`mk-row${active === i ? ' is-active' : ''}`}
+                  icon={<Icon aria-hidden="true" />}
                   onMouseEnter={() => setActive(i)}
                   onFocus={() => setActive(i)}
                   onKeyDown={move}
                   onClick={() => go(k)}
                 >
-                  <Icon className="mk-ico" aria-hidden="true" />
                   <b>{KIND_LABEL[k].one}</b>
                   <kbd aria-hidden="true">{i + 1}</kbd>
-                </button>
+                </MenuItem>
               )
             })}
           </section>
@@ -135,19 +135,20 @@ export function CreateMenu() {
 
   return (
     <span className="mk-anchor" ref={box}>
-      <button
-        type="button"
-        className="cs-btn ws-create-btn"
+      <Button
+        variant="primary"
+        className="ws-create-btn"
+        icon={<Plus aria-hidden="true" />}
         data-tour="ws-create"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         title="Создать — клавиша N"
       >
-        <Plus aria-hidden="true" /> Создать
-      </button>
+        Создать
+      </Button>
       {open && (
-        <div className="mk-pop">
+        <div className="ui-menu ui-menu--end mk-pop">
           <CreateList autoFocus onDone={() => setOpen(false)} />
         </div>
       )}

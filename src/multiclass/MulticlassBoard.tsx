@@ -17,6 +17,7 @@ import { countLabel } from '../lib/plural'
 import { buildTimeline, anchorFor, type BuildClass, type LevelOrder, type TimelineRow } from './progression'
 import { multiclassPrereq, multiclassProficiencies, type MulticlassProficiencies } from './rules'
 import { accentOf } from './accents'
+import { Segmented } from '../ui/kit'
 
 const CIRCLES = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
 
@@ -284,14 +285,19 @@ export function MulticlassBoard({
       <section className="detail-section">
         <div className="mc-table-head">
           <h2 className="detail-subtitle gold-text">Таблица развития</h2>
-          <div className="mc-seg" role="radiogroup" aria-label="Порядок уровней">
-            <span className="mc-seg-label">Уровни:</span>
-            <button type="button" role="radio" aria-checked={order === 'sequential'} className={`mc-seg-btn${order === 'sequential' ? ' is-on' : ''}`} onClick={() => onOrder('sequential')}>
-              подряд
-            </button>
-            <button type="button" role="radio" aria-checked={order === 'alternate'} className={`mc-seg-btn${order === 'alternate' ? ' is-on' : ''}`} onClick={() => onOrder('alternate')}>
-              поочерёдно
-            </button>
+          <div className="mc-seg">
+            <span className="mc-seg-label" aria-hidden="true">
+              Уровни:
+            </span>
+            <Segmented
+              label="Порядок уровней"
+              value={order}
+              onChange={onOrder}
+              options={[
+                { value: 'sequential', label: 'подряд' },
+                { value: 'alternate', label: 'поочерёдно' },
+              ]}
+            />
           </div>
         </div>
 

@@ -6,22 +6,12 @@
  */
 import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  BookOpen,
-  Feather,
-  Gem,
-  GraduationCap,
-  PawPrint,
-  ScrollText,
-  Sparkles,
-  Sprout,
-  UserCog,
-  X,
-} from 'lucide-react'
+import { BookOpen, Feather, Gem, GraduationCap, PawPrint, ScrollText, Sparkles, Sprout, UserCog } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Contribution, SheetBase } from '../types/character'
 import { contributionsOf, type WhyRow } from './sheetView'
 import { useDismiss } from '../input/useDismiss'
+import { CloseButton } from '../ui/kit'
 
 const KIND: Record<string, { icon: LucideIcon; label: string }> = {
   race: { icon: Sprout, label: 'раса' },
@@ -147,9 +137,7 @@ function Popover({
       <header className="why-pop-head">
         <b>{req.title}</b>
         {req.total != null && <strong>{req.total}</strong>}
-        <button type="button" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton onClick={onClose} />
       </header>
       <ul className="why-pop-rows">
         {base != null && (

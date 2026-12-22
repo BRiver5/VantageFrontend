@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom'
 import { Award, Dices, Gem, Shield, Sparkles, Star } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Corners } from '../../ornaments'
+import { Button } from '../../ui/kit'
 import { playAddResult, playComparing } from '../diceSounds'
 import { useReducedMotion } from '../../settings/motion'
 import type { RollBonusCard, RollMode } from '../../characters/rollBonuses'
@@ -275,33 +276,33 @@ export function RollTheater({ spec, onDone }: { spec: RollSpec; onDone: (o: Roll
             {reactions.map((r) => {
               const Icon = r.icon ?? Star
               return (
-                <button key={r.key} type="button" className="rt-react" disabled={busy} onClick={() => void react(r)} title={r.hint}>
+                <Button key={r.key} className="rt-react" disabled={busy} onClick={() => void react(r)} title={r.hint}>
                   <Icon aria-hidden="true" />
                   <span>
                     <b>{r.label}</b>
                     {r.hint && <i>{r.hint}</i>}
                   </span>
-                </button>
+                </Button>
               )
             })}
-            <button type="button" className="cs-btn cs-btn--ghost rt-done" onClick={finish}>
+            <Button variant="quiet" onClick={finish}>
               Готово
-            </button>
+            </Button>
           </div>
         )}
       </div>
 
       {!done && (
-        <button
-          type="button"
-          className="dice-reveal-skip"
+        <Button
+          variant="frame"
+          className="dice-skip"
           onClick={(e) => {
             e.stopPropagation()
             skip()
           }}
         >
           Пропустить
-        </button>
+        </Button>
       )}
     </div>,
     document.body,

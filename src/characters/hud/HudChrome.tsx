@@ -4,11 +4,10 @@
  */
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  X,
-} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Corners } from '../../ornaments'
+import { Button, CloseButton, Tabs } from '../../ui/kit'
+import { cx } from '../../ui/kit/cx'
 
 /* ---------- просьба повернуть экран ---------- */
 
@@ -48,7 +47,7 @@ export function RotateGate({ coarse, text, backTo = '/characters', backLabel = '
 
 /* ---------- мелкие кирпичи ---------- */
 
-/** Круглая кнопка шапки: значок, подпись и счётчик */
+/** Кнопка шапки: значок над подписью и счётчик (плоская кнопка кита) */
 export function RoundButton({
   icon: Icon,
   label,
@@ -65,13 +64,26 @@ export function RoundButton({
   onClick: () => void
 }) {
   return (
-    <button type="button" className={`ghud-round${on ? ' is-on' : ''}${alert ? ' is-alert' : ''}`} onClick={onClick} aria-label={label} aria-expanded={on}>
-      <span className="ghud-round-ring">
-        <Icon aria-hidden="true" />
-        {badge ? <em>{badge}</em> : null}
-      </span>
-      <i>{label}</i>
-    </button>
+    <Button
+      variant="flat"
+      className={cx('ghud-round', on && 'is-on', alert && 'is-alert')}
+      icon={<HudSign icon={Icon} badge={badge} />}
+      onClick={onClick}
+      aria-label={label}
+      aria-expanded={on}
+    >
+      {label}
+    </Button>
+  )
+}
+
+/** Значок кнопки HUD со счётчиком в углу */
+export function HudSign({ icon: Icon, badge }: { icon: LucideIcon; badge?: number | string }) {
+  return (
+    <span className="ghud-sign">
+      <Icon aria-hidden="true" />
+      {badge ? <em className="ghud-badge">{badge}</em> : null}
+    </span>
   )
 }
 
@@ -92,7 +104,7 @@ export function HudWindow({
   children: ReactNode
 }) {
   return (
-    <section className={`hud-win hud-win--${id}`} role="dialog" aria-label={title}>
+    <section className={`hud-win hud-win--${id}`} data-skin="site" role="dialog" aria-label={title}>
       <Corners size={22} gold />
       <header className="hud-win-head">
         <span className="hud-win-sign">
@@ -100,9 +112,7 @@ export function HudWindow({
         </span>
         <h2 className="gold-text">{title}</h2>
         {aside && <span className="hud-win-aside">{aside}</span>}
-        <button type="button" className="hud-win-close" onClick={onClose} aria-label="Закрыть">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton className="hud-win-close" onClick={onClose} />
       </header>
       <div className="hud-win-body">{children}</div>
     </section>
@@ -123,14 +133,22 @@ export function HudSplit({
 }) {
   return (
     <div className="hud-split">
-      <nav className="hud-split-tabs" aria-label="Разделы">
-        {tabs.map((t) => (
-          <button key={t.key} type="button" className={active === t.key ? 'is-on' : ''} aria-pressed={active === t.key} onClick={() => onChange(t.key)}>
-            <span>{t.label}</span>
-            {t.count != null && <em>{t.count}</em>}
-          </button>
-        ))}
-      </nav>
+      <Tabs
+        className="hud-split-tabs"
+        variant="box"
+        label="Разделы"
+        value={active}
+        onChange={onChange}
+        options={tabs.map((t) => ({
+          value: t.key,
+          label: (
+            <>
+              <span>{t.label}</span>
+              {t.count != null && <small>{t.count}</small>}
+            </>
+          ),
+        }))}
+      />
       <div key={active} className="hud-split-pane">
         {children}
       </div>

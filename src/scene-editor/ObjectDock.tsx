@@ -6,7 +6,8 @@
 import { Beer, Grid3x3, Hand, Mountain, Shrub, Sparkles, Stone, Trees, TreeDeciduous } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { BiomeSet } from '../scene/biome'
-import { DockSlider, ModeBtn } from './dockParts'
+import { DockSlider, Modes } from './dockParts'
+import { Button } from '../ui/kit'
 import { ROOM_PRESETS } from './furnish'
 import { PRESETS, presetLayersIn } from './scatterPresets'
 import type { ObjectSettings } from './types'
@@ -36,42 +37,37 @@ export function ObjectDock({ obj, setObj, biome, ownCount, assets }: Props) {
     <div className="se-bar se-bar-tall" role="toolbar" aria-label="Объекты">
       <span className="se-bar-title">Объекты</span>
       <div className="se-bar-col">
-        <div className="se-modes is-grid" role="radiogroup" aria-label="Как ставить">
-          <ModeBtn on={mode === 'one'} onClick={() => choose('one')} icon={Hand} label="Поштучно" title="Клик — поставить выбранный ассет" />
-          {PRESETS.map((p) => {
-            const have = presetLayersIn(p, biome).length
-            return (
-              <ModeBtn
-                key={p.id}
-                on={mode === p.id}
-                onClick={() => choose(p.id)}
-                icon={ICONS[p.id] ?? Sparkles}
-                label={p.label}
-                title={have ? p.hint : 'В этом биоме нет подходящих ассетов'}
-                disabled={!have}
-              />
-            )
+        <Modes
+          grid
+          label="Как ставить"
+          value={mode}
+          onChange={choose}
+          options={[
+            { value: 'one', label: 'Поштучно', title: 'Клик — поставить выбранный ассет', icon: <Hand aria-hidden="true" /> },
+            ...PRESETS.map((p) => {
+              const have = presetLayersIn(p, biome).length
+              const Icon = ICONS[p.id] ?? Sparkles
+              return {
+                value: p.id,
+                label: p.label,
+                title: have ? p.hint : 'В этом биоме нет подходящих ассетов',
+                disabled: !have,
+                icon: <Icon aria-hidden="true" />,
+              }
+            }),
+            { value: 'own', label: ownCount ? `Свой · ${ownCount}` : 'Свой', title: 'Свой набор: Ctrl+клик по ассетам', icon: <Sparkles aria-hidden="true" /> },
+          ]}
+        />
+        <Modes
+          grid
+          label="Помещение целиком"
+          value={mode}
+          onChange={choose}
+          options={ROOM_PRESETS.map((p) => {
+            const Icon = ICONS[p.id] ?? Sparkles
+            return { value: `room:${p.id}`, label: p.label, title: p.hint, icon: <Icon aria-hidden="true" /> }
           })}
-          <ModeBtn
-            on={mode === 'own'}
-            onClick={() => choose('own')}
-            icon={Sparkles}
-            label={ownCount ? `Свой · ${ownCount}` : 'Свой'}
-            title="Свой набор: Ctrl+клик по ассетам"
-          />
-        </div>
-        <div className="se-modes is-grid" role="radiogroup" aria-label="Помещение целиком">
-          {ROOM_PRESETS.map((p) => (
-            <ModeBtn
-              key={p.id}
-              on={mode === `room:${p.id}`}
-              onClick={() => choose(`room:${p.id}`)}
-              icon={ICONS[p.id] ?? Sparkles}
-              label={p.label}
-              title={p.hint}
-            />
-          ))}
-        </div>
+        />
         {obj.room ? (
           <span className="se-bar-note">Наведите на помещение и щёлкните: обставится целиком</span>
         ) : obj.scatter ? (
@@ -92,15 +88,9 @@ export function ObjectDock({ obj, setObj, biome, ownCount, assets }: Props) {
             )}
           </div>
         ) : (
-          <button
-            type="button"
-            className={`se-bbtn${obj.snap ? ' is-on' : ''}`}
-            aria-pressed={obj.snap}
-            title="Ставить по клеткам; Shift меняет на время"
-            onClick={() => setObj({ ...obj, snap: !obj.snap })}
-          >
+          <Button variant="frame" size="sm" on={obj.snap} title="Ставить по клеткам; Shift меняет на время" onClick={() => setObj({ ...obj, snap: !obj.snap })}>
             <Grid3x3 aria-hidden="true" /> По сетке
-          </button>
+          </Button>
         )}
       </div>
       <i className="se-bar-sep" />

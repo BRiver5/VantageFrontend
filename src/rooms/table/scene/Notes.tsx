@@ -2,7 +2,7 @@
  * Стол: заметки, которые мастер открыл партии, — каждому по его уровню доступа.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Feather, PenLine, X } from 'lucide-react'
+import { Check, Feather, PenLine } from 'lucide-react'
 import { ApiError, getCharacter, roomCharacterRef, updateCharacter } from '../../../api'
 import type { SharedNote } from '../../../types/rooms'
 import { canEditNote } from '../../perms/permissions'
@@ -13,6 +13,7 @@ import { MarkdownBody, type PageLookup } from '../../kb/Markdown'
 import { parsePage } from '../../kb/mdparse'
 import { QuestLog, TypedPanel } from '../../kb/PageTypes'
 import { useAsync } from '../../../hooks/useAsync'
+import { Button, TextArea, CloseButton } from '../../../ui/kit'
 
 /* ---------- личные заметки: карта в углу ---------- */
 
@@ -52,22 +53,22 @@ function SharedNoteItem({ n, lookup, onOpen, refs, onOpenPage }: { n: SharedNote
         {icon ? `${icon} ` : ''}
         {n.title || 'Без названия'}
         {canEditNote(n) && draft == null && (
-          <button type="button" className="tb-linkbtn" onClick={() => setDraft(n.body ?? '')} title="Вы владелец страницы">
+          <Button variant="quiet" onClick={() => setDraft(n.body ?? '')} title="Вы владелец страницы">
             <PenLine aria-hidden="true" /> править
-          </button>
+          </Button>
         )}
       </h3>
       {n.folder && <i>{n.folder}</i>}
       {draft != null ? (
         <div className="pm-note-edit">
-          <textarea value={draft} aria-label={`Текст страницы «${n.title}»`} onChange={(e) => setDraft(e.target.value)} />
+          <TextArea value={draft} aria-label={`Текст страницы «${n.title}»`} onChange={(e) => setDraft(e.target.value)} />
           <div>
-            <button type="button" className="tb-goldbtn" disabled={busy} onClick={() => void save()}>
+            <Button variant="primary" disabled={busy} onClick={() => void save()}>
               <Check aria-hidden="true" /> Сохранить
-            </button>
-            <button type="button" className="tb-linkbtn" disabled={busy} onClick={() => setDraft(null)}>
+            </Button>
+            <Button variant="quiet" disabled={busy} onClick={() => setDraft(null)}>
               Отмена
-            </button>
+            </Button>
           </div>
           {error && <span className="tb-err">{error}</span>}
         </div>
@@ -162,9 +163,7 @@ function NotesPaper({ characterId }: { characterId: string }) {
   return (
     <>
       <span className="tb-map-folds" aria-hidden="true" />
-      <button type="button" className="tb-card-x" onClick={close} aria-label="Закрыть">
-        <X aria-hidden="true" />
-      </button>
+      <CloseButton className="tb-card-x" onClick={close} />
       <div className="tb-map-paper">
         {shared > 0 ? (
           <div className="tb-map-tabs" role="tablist">

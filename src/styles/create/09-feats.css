@@ -109,31 +109,10 @@ button.cw-feat-card:hover { transform: translateY(-2px); filter: brightness(1.14
 /* «Подробнее» — в правом верхнем углу карточки, поверх неё */
 .cw-feat-slot { position: relative; display: flex; }
 .cw-feat-slot > .cw-feat-card { flex: 1; min-width: 0; padding-right: 110px; }
-.cw-feat-more {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.3);
-  background: rgb(var(--bg-0-rgb) / 0.75);
-  color: var(--silver-2);
-  font: inherit;
-  font-size: 0.76rem;
-  cursor: pointer;
-  transition: color 0.14s ease, border-color 0.14s ease;
-}
-.cw-feat-more svg { width: 13px; height: 13px; }
-.cw-feat-more:hover { color: var(--gold-4); border-color: var(--gold-2); }
 .cw-feat-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.cw-feat-detail-foot { justify-content: center; }
 .cw-feat-modal .cw-sheet-bg .bg-hero { margin-top: 12px; }
 
 /* окно-каталог черт */
-.cw-feat-modal { width: min(1040px, 100%); }
 .cw-feat-modal .cw-modal-title { text-align: center; margin-bottom: 12px; }
 .cw-feat-count { margin: 8px 0; text-align: center; font-size: 0.8rem; color: var(--text-dim); }
 .cw-feat-grid {

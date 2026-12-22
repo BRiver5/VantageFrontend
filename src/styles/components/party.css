@@ -21,22 +21,7 @@
 /* ---------- полоска героев ---------- */
 
 .pt-bar { display: flex; align-items: flex-end; gap: 6px; max-width: 100%; }
-.pt-toggle {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.45);
-  border-radius: 50%;
-  background: rgb(var(--bg-1-rgb) / 0.88);
-  color: var(--gold-3);
-  cursor: pointer;
-}
-.pt-toggle svg { width: 16px; height: 16px; }
-.pt-toggle:hover { border-color: var(--gold-3); }
-.pt-toggle:focus-visible, .pt-chip:focus-visible, .pt-fx button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.pt-chip:focus-visible, .pt-fx-item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 .pt-list {
   display: flex;
@@ -138,27 +123,11 @@
 .pt-fx-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--border); color: var(--gold-3); font-size: 12px; font-weight: 600; }
 .pt-fx-head svg { width: 14px; height: 14px; }
 .pt-fx-head span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pt-fx-x, .pt-fx-off {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  color: var(--text-dim);
-  cursor: pointer;
-}
-.pt-fx-x:hover, .pt-fx-off:hover { color: var(--danger-soft); background: rgb(var(--white-rgb) / 0.06); }
-.pt-fx-x svg, .pt-fx-off svg { width: 14px; height: 14px; }
-.pt-fx-off:disabled { opacity: 0.4; cursor: wait; }
 
 .pt-fx-list { margin: 0; padding: 4px; list-style: none; }
 .pt-fx-row { display: flex; flex-wrap: wrap; align-items: center; border-radius: var(--radius-sm); }
 .pt-fx-row:hover, .pt-fx-row.is-open { background: rgb(var(--white-rgb) / 0.04); }
-.pt-fx-main {
+.pt-fx-item {
   display: flex;
   flex: 1 1 0;
   align-items: center;

@@ -4,13 +4,11 @@
  * «похожими» и фильтрами. Нажатие на имя — подставить его в поле.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Dices, ExternalLink, Loader2, Search, Sparkles, X } from 'lucide-react'
-import { Corners } from '../../ornaments'
-import { useFocusTrap } from '../../ui/focusTrap'
+import { Dices, ExternalLink, Loader2, Search, Sparkles } from 'lucide-react'
 import { getNamegenCatalog, searchGenerators, type GeneratorMeta, type NamegenCatalog } from '../../api/namegen'
 import { BATCH_SIZE, CopiedNote, GENDERS, HotkeysNote, LatinCheck, NameFilters, NameRows, Seg, ShortNote, useNameRoll, useRollHotkeys } from './kit'
 import { useKeybinding } from '../../input/useKeybinding'
+import { Button, Checkbox, Modal, Segmented, TextField, buttonClass } from '../../ui/kit'
 
 /** Категории, где генераторы дают имена людей и народов */
 const NAME_CATEGORIES = ['races', 'real', 'characters']
@@ -75,7 +73,6 @@ function useFind(query: string): string[] | null {
 
 export function NamePicker({ hints = [], title = 'Генератор имён', onPick, onClose }: NamePickerProps) {
   const box = useRef<HTMLDivElement>(null)
-  useFocusTrap(box)
   const [catalog, setCatalog] = useState<NamegenCatalog | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -98,10 +95,8 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [genId])
 
-  useKeybinding('dialog.close', (e) => {
-    e.stopPropagation()
-    onClose()
-  })
+  // Escape закрывает окно (Modal); дальше окна, под которым открыт генератор, он не идёт
+  useKeybinding('dialog.close', (e) => e.stopPropagation())
 
   const pick = (name: string) => {
     onPick(name)
@@ -118,19 +113,9 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
   const chips = suggested ?? []
   const extra = def && !chips.some((g) => g.id === def.id) ? [def] : []
 
-  return createPortal(
-    <div className="gen-picker-layer" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} className="it-page gen-page gen-picker" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
-        <Corners size={18} gold />
-        <header className="gen-picker-head">
-          <h2 className="gold-text">
-            <Sparkles aria-hidden="true" /> {title}
-          </h2>
-          <button type="button" className="win-close" onClick={onClose} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
-        </header>
-
+  return (
+    <Modal open onClose={onClose} level="over" size="wide" icon={<Sparkles aria-hidden="true" />} title={title} bodyClassName="it-page gen-page">
+      <div ref={box} className="gen-picker">
         {failed ? (
           <p className="it-note is-error">Не удалось загрузить генераторы — проверьте связь и откройте окно ещё раз.</p>
         ) : !catalog || !suggested ? (
@@ -140,18 +125,22 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
         ) : (
           <>
             <div className="gen-picker-gens">
-              <div className="gen-chips" role="radiogroup" aria-label="Генератор">
-                {[...chips, ...extra].map((g) => (
-                  <button key={g.id} type="button" role="radio" aria-checked={g.id === genId} className={`gen-chip${g.id === genId ? ' is-on' : ''}`} onClick={() => choose(g.id)} title={g.description}>
-                    {g.title}
-                  </button>
-                ))}
-              </div>
+              <Segmented
+                label="Генератор"
+                value={genId ?? ''}
+                options={[...chips, ...extra].map((g) => ({ value: g.id, label: <span title={g.description}>{g.title}</span> }))}
+                onChange={choose}
+              />
               <div className="gen-picker-find">
-                <label className="gen-search">
-                  <Search aria-hidden="true" />
-                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Другой генератор: дворф, японские, пираты…" aria-label="Найти другой генератор" type="search" />
-                </label>
+                <TextField
+                  className="gen-search"
+                  icon={<Search aria-hidden="true" />}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Другой генератор: дворф, японские, пираты…"
+                  aria-label="Найти другой генератор"
+                  type="search"
+                />
                 {query.trim() && (
                   <ul className="gen-picker-found" role="listbox" aria-label="Найденные генераторы">
                     {found === null ? (
@@ -178,10 +167,9 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
                 {def.gendered && <Seg value={roll.opts.gender} options={GENDERS} label="Пол" onChange={(gender) => roll.change({ gender })} />}
                 <NameFilters roll={roll} />
                 {def.family_label && (
-                  <label className="gen-check">
-                    <input type="checkbox" checked={roll.opts.family} onChange={(e) => roll.change({ family: e.target.checked })} />
+                  <Checkbox className="gen-check" checked={roll.opts.family} onChange={(family) => roll.change({ family })}>
                     {def.family_label}
-                  </label>
+                  </Checkbox>
                 )}
                 {def.latin && <LatinCheck roll={roll} />}
               </div>
@@ -198,12 +186,18 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
             )}
 
             <div className="gen-actions">
-              <button type="button" className="it-btn is-main" onClick={() => roll.run()} disabled={roll.busy || !genId || roll.pinned.length >= BATCH_SIZE} data-autofocus>
+              <Button variant="flat" onClick={() => roll.run()} disabled={roll.busy || !genId || roll.pinned.length >= BATCH_SIZE} data-autofocus>
                 {roll.busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Ещё
                 {roll.pinned.length > 0 && <small className="gen-pinned-count">закреплено {roll.pinned.length}</small>}
-              </button>
+              </Button>
               {def && (
-                <a className="it-btn" href={`/tools/generators/${def.id}`} target="_blank" rel="noreferrer" title="Открыть этот генератор на отдельной вкладке">
+                <a
+                  className={buttonClass({ variant: 'flat' })}
+                  href={`/tools/generators/${def.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Открыть этот генератор на отдельной вкладке"
+                >
                   <ExternalLink aria-hidden="true" /> Все генераторы
                 </a>
               )}
@@ -214,19 +208,18 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
           </>
         )}
       </div>
-    </div>,
-    document.body,
+    </Modal>
   )
 }
 
 /** Кнопка «генератор» рядом с полем имени: открывает окно и подставляет выбранное */
-export function NamePickerButton({ hints, onPick, className = 'cw-mini-btn', label = 'генератор', title }: { hints?: string[]; onPick: (name: string) => void; className?: string; label?: string; title?: string }) {
+export function NamePickerButton({ hints, onPick, className, label = 'генератор', title }: { hints?: string[]; onPick: (name: string) => void; className?: string; label?: string; title?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} title="Подобрать имя в генераторе" aria-haspopup="dialog">
+      <Button variant="quiet" className={className} onClick={() => setOpen(true)} title="Подобрать имя в генераторе" aria-haspopup="dialog">
         <Sparkles aria-hidden="true" /> {label}
-      </button>
+      </Button>
       {open && <NamePicker hints={hints} title={title} onPick={onPick} onClose={() => setOpen(false)} />}
     </>
   )

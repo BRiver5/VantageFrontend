@@ -14,6 +14,7 @@
 @layer tokens, reset, legacy, layout, components, pages, utilities;
 
 @import './styles/tokens.css' layer(tokens);
+@import './styles/ui/skins.css' layer(tokens);
 
 @import './styles/base.css' layer(legacy);
 @import './styles/primitives.css' layer(legacy);
@@ -117,6 +118,8 @@
 /* освежение интерфейса — последним в legacy, чтобы перекрывать старое при равной специфичности */
 @import './styles/refresh.css' layer(legacy);
 
+/* UI-кит — первым в слое: правила разделов той же силы перекрывают его */
+@import './styles/ui/kit.css' layer(components);
 @import './styles/components/pause-pings.css' layer(components);
 @import './styles/components/ruler.css' layer(components);
 @import './styles/components/token-hud.css' layer(components);
@@ -155,6 +158,8 @@
 @import './styles/components/sound-deck.css' layer(components);
 @import './styles/components/table-panel.css' layer(components);
 @import './styles/components/kb-live.css' layer(components);
+@import './styles/components/site-kit.css' layer(components);
+@import './styles/components/sheet-kit.css' layer(components);
 @import './styles/print.css' layer(utilities);
 /* атлас — без слоя: стили Leaflet (leaflet.css из JS) тоже без слоя и иначе перебили бы любой слой */
 @import './styles/details/08-atlas.css';

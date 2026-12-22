@@ -9,6 +9,7 @@ import type {
 } from '../../api'
 import { type FilterGroup } from './config'
 import { useDismiss } from '../../input/useDismiss'
+import { Button, type ButtonVariant } from '../../ui/kit'
 
 /** Кнопка «Фильтры» с выпадающим меню. Одна на каталог и на подробный обзор. */
 export function FilterMenu<T>({
@@ -18,7 +19,7 @@ export function FilterMenu<T>({
   onReset,
   bookMap,
   items,
-  buttonClassName = 'rec-filter-btn quest-filter-btn',
+  variant = 'secondary',
 }: {
   groups: FilterGroup<T>[]
   sel: Record<string, string[]>
@@ -27,8 +28,8 @@ export function FilterMenu<T>({
   bookMap: BookMap
   /** полный список раздела — из него берутся варианты вроде «только эти книги» */
   items: T[]
-  /** вид кнопки: гекс-плашка по умолчанию, в шапке каталога — своя */
-  buttonClassName?: string
+  /** вид кнопки: тёмный шестигранник по умолчанию, в шапке каталога — рамкой */
+  variant?: ButtonVariant
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -40,25 +41,20 @@ export function FilterMenu<T>({
 
   return (
     <div className="quest-filter" ref={ref}>
-      <button
-        type="button"
-        className={`${buttonClassName}${open ? ' is-open' : ''}${count ? ' has-active' : ''}`}
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-      >
+      <Button variant={variant} className="quest-filter-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         <SlidersHorizontal aria-hidden="true" />
         Фильтры
         {count > 0 && <span className="rec-filter-count">{count}</span>}
-      </button>
+      </Button>
 
       {open && (
         <div className="quest-filter-panel qf-panel">
           <div className="qf-head">
             <span>Фильтры{count > 0 && <em>{count}</em>}</span>
             {count > 0 && (
-              <button type="button" className="qf-reset" onClick={onReset}>
+              <Button variant="quiet" onClick={onReset}>
                 Сбросить всё
-              </button>
+              </Button>
             )}
           </div>
           {groups.map((g) => {
@@ -75,18 +71,17 @@ export function FilterMenu<T>({
                   {opts.map((o) => {
                     const on = s.includes(o.key)
                     return (
-                      <button
+                      <Button
                         key={o.key}
-                        type="button"
-                        className={`qf-opt${on ? ' is-on' : ''}`}
+                        variant="quiet"
+                        on={on}
                         style={o.color ? ({ '--rarity-dot': o.color } as CSSProperties) : undefined}
                         title={o.hint}
-                        aria-pressed={on}
                         onClick={() => onToggle(g.key, o.key)}
                       >
                         {on ? <Check aria-hidden="true" /> : o.color ? <i className="qf-dot" aria-hidden="true" /> : null}
                         {o.label}
-                      </button>
+                      </Button>
                     )
                   })}
                 </div>

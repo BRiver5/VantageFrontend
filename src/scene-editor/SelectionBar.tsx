@@ -9,6 +9,7 @@ import { setLocked } from './placeables'
 import { toggleGroup, transformObjects } from './sceneOps'
 import { allHidden, canHide, countKinds, onlyKind, setHiddenMany, setLevelMany } from './selection'
 import type { Change } from './types'
+import { Button, IconButton, Select } from '../ui/kit'
 
 type Props = {
   map: BattleMap
@@ -29,10 +30,10 @@ export function SelectionBar({ map, picked, setPicked, change, onProps, propsOpe
   const hideable = canHide(map, picked)
   const hidden = hideable && allHidden(map, picked)
   const levels = sortedLevels(map.levels ?? []).reverse()
-  const btn = (label: string, Icon: typeof Copy, onClick: () => void, extra = '') => (
-    <button type="button" className={`se-bbtn is-icon${extra}`} aria-label={label} title={label} onClick={onClick}>
+  const btn = (label: string, Icon: typeof Copy, onClick: () => void, tone: { on?: boolean; danger?: boolean } = {}) => (
+    <IconButton label={label} className={tone.on ? 'is-on' : undefined} danger={tone.danger} onClick={onClick}>
       <Icon aria-hidden="true" />
-    </button>
+    </IconButton>
   )
   return (
     <div className="se-bar" role="toolbar" aria-label="Выбранное">
@@ -40,15 +41,21 @@ export function SelectionBar({ map, picked, setPicked, change, onProps, propsOpe
       {kinds.length > 1 && (
         <div className="se-kinds" role="group" aria-label="Оставить только">
           {kinds.map((k) => (
-            <button key={k.id} type="button" className="se-kind" title={`Оставить только: ${k.label.toLowerCase()}`} onClick={() => setPicked(onlyKind(map, picked, k.id))}>
+            <Button
+              key={k.id}
+              variant="frame"
+              size="sm"
+              title={`Оставить только: ${k.label.toLowerCase()}`}
+              onClick={() => setPicked(onlyKind(map, picked, k.id))}
+            >
               {k.label} <b>{k.n}</b>
-            </button>
+            </Button>
           ))}
         </div>
       )}
       <i className="se-bar-sep" />
       <div className="se-acts">
-        {picked.length === 1 && btn('Свойства (двойной клик, Enter)', Settings2, onProps, propsOpen ? ' is-on' : '')}
+        {picked.length === 1 && btn('Свойства (двойной клик, Enter)', Settings2, onProps, { on: propsOpen })}
         {objects && btn('Группа (Ctrl+G)', Group, () => change((m) => toggleGroup(m, picked)))}
         {btn('Копия рядом (Ctrl+D)', Copy, onDuplicate)}
         {objects && (
@@ -59,25 +66,23 @@ export function SelectionBar({ map, picked, setPicked, change, onProps, propsOpe
             {btn('Больше (+)', Plus, () => change((m) => transformObjects(m, picked, 0, 1.1)))}
           </>
         )}
-        {hideable && btn(hidden ? 'Показать игрокам' : 'Скрыть от игроков', hidden ? Eye : EyeOff, () => change((m) => setHiddenMany(m, picked, !hidden)), hidden ? ' is-on' : '')}
+        {hideable &&
+          btn(hidden ? 'Показать игрокам' : 'Скрыть от игроков', hidden ? Eye : EyeOff, () => change((m) => setHiddenMany(m, picked, !hidden)), { on: hidden })}
         {btn('Закрепить: на холсте больше не выбирается', Lock, () => {
           change((m) => setLocked(m, picked, true))
           setPicked([])
         })}
         {levels.length > 0 && (
-          <select className="se-bselect" aria-label="Перенести на этаж" title="Перенести на этаж" value="" onChange={(e) => change((m) => setLevelMany(m, picked, e.target.value === '*' ? null : e.target.value))}>
-            <option value="" disabled>
-              Этаж…
-            </option>
-            <option value="*">на все этажи</option>
-            {levels.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name || 'Этаж'}
-              </option>
-            ))}
-          </select>
+          <Select
+            size="sm"
+            label="Перенести на этаж"
+            placeholder="Этаж…"
+            value=""
+            options={[{ value: '*', label: 'на все этажи' }, ...levels.map((l) => ({ value: l.id, label: l.name || 'Этаж' }))]}
+            onChange={(v) => change((m) => setLevelMany(m, picked, v === '*' ? null : v))}
+          />
         )}
-        {btn('Удалить (Delete)', Trash2, onRemove, ' is-danger')}
+        {btn('Удалить (Delete)', Trash2, onRemove, { danger: true })}
       </div>
       <i className="se-bar-sep" />
       {btn('Снять выбор (Esc)', X, () => setPicked([]))}

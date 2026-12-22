@@ -6,7 +6,7 @@
  * Клик — взять и закрыть, Ctrl+клик — в россыпь (окно не закрывается), ☆ — в избранное,
  * перетаскивание — окно прячется, ассет ложится на карту.
  */
-import { Clock, Search, Star, X } from 'lucide-react'
+import { Clock, Search, Star } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { assetCategories } from '../maps/assets'
 import type { BiomeSet } from '../scene/biome'
@@ -26,6 +26,7 @@ import {
 } from './assetData'
 import { rememberAsset, toggleFav, useFavs, useRecent } from './assetPrefs'
 import { AssetTile } from './AssetTile'
+import { Button, CloseButton, TextField } from '../ui/kit'
 import { pickId, type Pick } from './pick'
 import { useAsync } from '../hooks/useAsync'
 
@@ -180,7 +181,7 @@ export function AssetCatalog({ biome, picked, onPick, scatterSet, onScatter, que
     setView(v)
   }
   const navBtn = (v: CatalogView, label: React.ReactNode, count?: number, key?: string) => (
-    <button key={key} type="button" className={`se-cat-nav${isView(v) ? ' is-on' : ''}`} onClick={() => go(v)}>
+    <button key={key} type="button" className={`se-cat-row${isView(v) ? ' is-on' : ''}`} onClick={() => go(v)}>
       <span>{label}</span>
       {count !== undefined && <small>{count}</small>}
     </button>
@@ -191,32 +192,29 @@ export function AssetCatalog({ biome, picked, onPick, scatterSet, onScatter, que
       <section className="se-cat" role="dialog" aria-label="Каталог объектов">
         <header className="se-cat-head">
           <h2>Каталог</h2>
-          <label className="se-cat-search">
-            <Search aria-hidden="true" />
-            <input
-              ref={input}
-              type="text"
-              value={query}
-              placeholder="Что поставить? Например: бочка, дуб, факел, сундук…"
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && first && choose(first, null)}
-              aria-label="Поиск ассетов"
-            />
-            {query && (
-              <button
-                type="button"
-                className="se-search-x"
-                onClick={() => (setQuery(''), input.current?.focus())}
-                aria-label="Очистить поиск"
-                title="Очистить (Esc)"
-              >
-                <X aria-hidden="true" />
-              </button>
-            )}
-          </label>
-          <button type="button" className="se-win-x" onClick={onClose} aria-label="Закрыть каталог" title="Закрыть (Esc)">
-            <X aria-hidden="true" />
-          </button>
+          <TextField
+            ref={input}
+            className="se-cat-search"
+            icon={<Search aria-hidden="true" />}
+            end={
+              query && (
+                <CloseButton
+                  size="sm"
+                  className="se-search-x"
+                  onClick={() => (setQuery(''), input.current?.focus())}
+                  title="Очистить (Esc)"
+                  label="Очистить поиск"
+                />
+              )
+            }
+            type="text"
+            value={query}
+            placeholder="Что поставить? Например: бочка, дуб, факел, сундук…"
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && first && choose(first, null)}
+            aria-label="Поиск ассетов"
+          />
+          <CloseButton size="sm" className="se-win-x" onClick={onClose} title="Закрыть (Esc)" label="Закрыть каталог" />
         </header>
         <div className="se-cat-main">
           <nav className="se-cat-side" aria-label="Разделы каталога">
@@ -260,7 +258,7 @@ export function AssetCatalog({ biome, picked, onPick, scatterSet, onScatter, que
                     <button
                       key={x.id}
                       type="button"
-                      className={`se-cat-nav is-sub${!searching && lib.sub === x.id ? ' is-on' : ''}`}
+                      className={`se-cat-row is-sub${!searching && lib.sub === x.id ? ' is-on' : ''}`}
                       onClick={() => go({ kind: 'library', section: s.id, sub: x.id })}
                     >
                       <span>{x.id}</span>
@@ -281,14 +279,9 @@ export function AssetCatalog({ biome, picked, onPick, scatterSet, onScatter, que
             <div className="se-cat-title">
               <h3>{heading}</h3>
               {searching && lib?.section && (
-                <button
-                  type="button"
-                  className="se-chip is-on"
-                  onClick={() => setView({ kind: 'library', section: null, sub: null })}
-                  title="Искать во всей библиотеке"
-                >
+                <Button variant="quiet" on onClick={() => setView({ kind: 'library', section: null, sub: null })} title="Искать во всей библиотеке">
                   {lib.sub ?? lib.section} ×
-                </button>
+                </Button>
               )}
             </div>
             {grouped === null && view.kind === 'vibe' && !searching && <p className="se-hint">Собираем подборку…</p>}

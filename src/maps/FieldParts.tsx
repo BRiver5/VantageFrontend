@@ -7,6 +7,7 @@ import { editMap, fireTrigger, interactObject, patchMap, type MyUnit } from './a
 import { getAttribution, type AssetCredit } from './assets'
 import { errText } from './errText'
 import type { BattleMap, MapObject, Pt } from './types'
+import { Button, CloseButton, IconButton } from '../ui/kit'
 
 /** Виртуальный джойстик: угол и отклонение 0..1 */
 export function Joystick({ onAim }: { onAim: (angle: number, magnitude: number) => void }) {
@@ -55,31 +56,39 @@ export function DmMapTools({ map, roomId, onError, onDone }: { map: BattleMap; r
   const [open, setOpen] = useState(false)
   const groups = [...new Set(map.tokens.filter((t) => t.group && (t.dormant || t.hidden)).map((t) => t.group!))]
   const triggers = (map.triggers ?? []).filter((t) => t.enabled)
-  const run = (fn: () => Promise<unknown>, ok: string) => fn().then(() => onDone(ok), (e) => onError(errText(e)))
+  const run = (fn: () => Promise<unknown>, ok: string) =>
+    fn().then(
+      () => onDone(ok),
+      (e) => onError(errText(e)),
+    )
   if (!groups.length && !triggers.length && map.fog.mode === 'off') return null
   return (
     <div className={`mp-dmtools${open ? ' is-open' : ''}`}>
-      <button type="button" className="mp-dmtools-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+      <Button variant="quiet" className="mp-dmtools-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         Сценарий
-      </button>
+      </Button>
       {open && (
         <div className="mp-dmtools-pop">
           {groups.length > 0 && (
             <section>
               <b>Разбудить</b>
               {groups.map((g) => (
-                <button
+                <Button
                   key={g}
-                  type="button"
+                  variant="quiet"
                   onClick={() =>
                     run(
-                      () => editMap(roomId, map.id, { revision: map.revision, tokens: { update: map.tokens.filter((t) => t.group === g).map((t) => ({ id: t.id, dormant: false, hidden: false })) } }),
+                      () =>
+                        editMap(roomId, map.id, {
+                          revision: map.revision,
+                          tokens: { update: map.tokens.filter((t) => t.group === g).map((t) => ({ id: t.id, dormant: false, hidden: false })) },
+                        }),
                       `Группа «${g}» проснулась`,
                     )
                   }
                 >
                   {g}
-                </button>
+                </Button>
               ))}
             </section>
           )}
@@ -87,18 +96,23 @@ export function DmMapTools({ map, roomId, onError, onDone }: { map: BattleMap; r
             <section>
               <b>Запустить</b>
               {triggers.map((t) => (
-                <button key={t.id} type="button" onClick={() => run(() => fireTrigger(roomId, map.id, t.id), `«${t.name}» запущен`)}>
+                <Button key={t.id} variant="quiet" onClick={() => run(() => fireTrigger(roomId, map.id, t.id), `«${t.name}» запущен`)}>
                   {t.name}
-                </button>
+                </Button>
               ))}
             </section>
           )}
           {map.fog.mode !== 'off' && (
             <section>
               <b>Туман</b>
-              <button type="button" onClick={() => run(() => patchMap(roomId, map.id, { fog: { ...map.fog, mode: 'off' }, revision: map.revision } as Partial<BattleMap>), 'Туман снят')}>
+              <Button
+                variant="quiet"
+                onClick={() =>
+                  run(() => patchMap(roomId, map.id, { fog: { ...map.fog, mode: 'off' }, revision: map.revision } as Partial<BattleMap>), 'Туман снят')
+                }
+              >
                 снять
-              </button>
+              </Button>
             </section>
           )}
         </div>
@@ -109,7 +123,10 @@ export function DmMapTools({ map, roomId, onError, onDone }: { map: BattleMap; r
 
 /** «Авторы»: ассеты карты под CC-BY требуют подписи */
 export function Credits({ map }: { map: BattleMap }) {
-  const ids = useMemo(() => [...new Set([...map.layers, ...map.objects, ...map.tokens, ...map.items].map((x) => x.asset_id).filter((x): x is string => !!x))].sort(), [map.layers, map.objects, map.tokens, map.items])
+  const ids = useMemo(
+    () => [...new Set([...map.layers, ...map.objects, ...map.tokens, ...map.items].map((x) => x.asset_id).filter((x): x is string => !!x))].sort(),
+    [map.layers, map.objects, map.tokens, map.items],
+  )
   const [open, setOpen] = useState(false)
   const [list, setList] = useState<AssetCredit[] | null>(null)
   const key = ids.join(',')
@@ -118,18 +135,17 @@ export function Credits({ map }: { map: BattleMap }) {
   const named = (list ?? []).filter((c) => c.attribution || c.license.attribution)
   return (
     <div className={`mp-credits${open ? ' is-open' : ''}`}>
-      <button
-        type="button"
+      <IconButton
+        label="Авторы ассетов карты"
+        title="Авторы ассетов"
         onClick={() => {
           setOpen((v) => !v)
           if (!list) void getAttribution(ids.slice(0, 200)).then(setList, () => setList([]))
         }}
         aria-expanded={open}
-        aria-label="Авторы ассетов карты"
-        title="Авторы ассетов"
       >
         ©
-      </button>
+      </IconButton>
       {open && (
         <div className="mp-credits-pop">
           {!list && <p>Загружаем…</p>}
@@ -169,9 +185,9 @@ export function ObjectMenu({
     <div className="mp-objmenu" role="dialog" aria-label={obj.name}>
       <b>{obj.name}</b>
       {(obj.interactions ?? []).map((ia) => (
-        <button
+        <Button
           key={ia.id}
-          type="button"
+          variant="quiet"
           onClick={() => {
             const who = units.find((u) => u.token_id === selected) ?? units[0]
             void interactObject(roomId, map.id, obj.id, ia.id, who?.token_id).then(
@@ -183,11 +199,9 @@ export function ObjectMenu({
         >
           {ia.label}
           {ia.economy === 'action' ? ' · действие' : ia.economy === 'bonus' ? ' · бонусное' : ''}
-        </button>
+        </Button>
       ))}
-      <button type="button" className="mp-objmenu-x" onClick={onClose} aria-label="Закрыть">
-        ×
-      </button>
+      <CloseButton size="sm" className="mp-objmenu-x" onClick={onClose} />
     </div>
   )
 }

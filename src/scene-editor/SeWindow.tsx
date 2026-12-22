@@ -2,8 +2,8 @@
  * Плавающее окно редактора в духе BG2: гравированная рамка, заголовок — ручка для перетаскивания, × — закрыть.
  * Свойства выбранного, настройки карты, мир — всё в таких окнах поверх холста, а не колонкой справа.
  */
-import { X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
+import { CloseButton } from '../ui/kit'
 
 type Props = {
   title: ReactNode
@@ -43,9 +43,7 @@ export function SeWindow({ title, onClose, children, side = 'right', width = 340
       >
         <h2>{title}</h2>
         {extra}
-        <button type="button" className="se-win-x" onClick={onClose} aria-label="Закрыть окно">
-          <X aria-hidden="true" />
-        </button>
+        <CloseButton size="sm" className="se-win-x" onClick={onClose} label="Закрыть окно" />
       </header>
       <div className="se-win-body">{children}</div>
     </section>

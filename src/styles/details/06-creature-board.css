@@ -511,8 +511,7 @@ a.chip--link:hover { color: var(--gold-4); --hex-edge: rgb(var(--gold-3-rgb) / 0
 .trait-spell-table .tbl tbody tr.trait-spell-group-row:hover { background: rgb(var(--gold-2-rgb) / 0.04); }
 .trait-spell-note { font-family: var(--font-body, inherit); font-size: 0.82rem; font-weight: 400; color: var(--text-dim); }
 .trait-spell-eye { width: 1%; text-align: center; }
-.trait-spell-eye button { display: inline-grid; place-items: center; width: 30px; height: 28px; margin: 0 6px; color: var(--text-dim); transition: color 0.15s ease; }
-.trait-spell-eye button:hover, .trait-spell-eye button:focus-visible { color: var(--gold-3); }
+.trait-spell-eye .ui-icon-btn { margin: 0 6px; }
 .trait-spell-eye svg { width: 17px; height: 17px; }
 .beast-toast-part i { font-style: normal; color: var(--text-dim); }
 
@@ -529,9 +528,6 @@ a.chip--link:hover { color: var(--gold-4); --hex-edge: rgb(var(--gold-3-rgb) / 0
 .trait-opt-table .trait-opt-effect { min-width: 260px; color: var(--text-dim); }
 .trait-opt-label { font-family: inherit; letter-spacing: 0; color: var(--text); }
 .trait-opt-table .tbl tbody tr.is-picked { background: rgb(var(--gold-2-rgb) / 0.14); box-shadow: inset 3px 0 0 var(--gold-2); }
-.trait-opt-die { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid rgb(var(--gold-2-rgb) / 0.45); border-radius: 999px; color: var(--gold-3); font: inherit; font-size: 0.82rem; background: rgb(var(--gold-2-rgb) / 0.06); cursor: pointer; }
-.trait-opt-die:hover:not(:disabled), .trait-opt-die:focus-visible { background: rgb(var(--gold-2-rgb) / 0.16); }
-.trait-opt-die:disabled { opacity: 0.6; cursor: default; }
 .trait-opt-die .die-chip-icon { width: 15px; height: 15px; }
 .trait-opt-listbox { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 6px; }
 .trait-opt-list { display: grid; gap: 6px; margin: 0; }

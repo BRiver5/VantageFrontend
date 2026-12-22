@@ -8,6 +8,7 @@ import { exampleOgre, exampleParty, luckDensity, outcomesByCount } from '../guid
 import { GuideFigure, LineChart, StackedRows } from '../guideCharts'
 import { C1, OUTCOMES, pct1 } from './style'
 import { Section } from './Section'
+import { buttonClass } from '../../ui/kit'
 
 export function Luck() {
   const pts = useMemo(() => luckDensity(30), [])
@@ -134,7 +135,7 @@ export function Limits() {
         показывает модель, а партия с жрецом — живучее.
       </p>
       <p className="gd-end">
-        <Link to="/tools/encounter" className="it-btn is-main">
+        <Link to="/tools/encounter" className={buttonClass({ variant: 'primary', size: 'sm' })}>
           <ArrowLeft aria-hidden="true" /> К расчёту сложности
         </Link>
       </p>

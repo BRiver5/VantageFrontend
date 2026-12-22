@@ -3,6 +3,7 @@ import { Dices, Heart } from 'lucide-react'
 import { averageHitDie } from '../../deriveCharacter'
 import type { LevelChoice } from '../../draft'
 import { HpEquation } from './LevelParts'
+import { Button, TextField } from '../../../ui/kit'
 
 type Props = {
   choice: LevelChoice
@@ -30,38 +31,38 @@ export function HpBlock({ choice, maxFirst, hitDie, conMod, hpGain, hpValue, rol
         </>
       ) : (
         <div className="cw-hp-row">
-          <button
-            type="button"
-            className="cs-btn cw-roll-btn"
+          <Button
+            variant="primary"
+            className="cw-roll-btn"
             onClick={() => void rollHp()}
             disabled={rolling}
           >
             <Dices aria-hidden="true" />
             {rolling ? 'Кость катится…' : `Бросить 1к${hitDie}`}
-          </button>
-          <button
-            type="button"
-            className={`cs-btn cs-btn--ghost${choice.hpMode === 'average' ? ' is-active' : ''}`}
+          </Button>
+          <Button
+            variant="secondary"
+            className={choice.hpMode === 'average' ? 'is-on' : undefined}
             onClick={() => patchLevel({ hpMode: 'average', hpRoll: averageHitDie(hitDie) })}
           >
             Среднее ({averageHitDie(hitDie)})
-          </button>
-          <label className="cw-field cw-field--tiny">
-            <span>Своё значение</span>
-            <input
-              type="number"
-              min={1}
-              max={hitDie}
-              value={choice.hpRoll ?? ''}
-              onChange={(e) => {
-                const v = parseInt(e.target.value, 10)
-                patchLevel({
-                  hpMode: 'manual',
-                  hpRoll: Number.isNaN(v) ? null : Math.max(1, Math.min(hitDie, v)),
-                })
-              }}
-            />
-          </label>
+          </Button>
+          <TextField
+            look="plain"
+            className="cw-field cw-field--tiny"
+            label="Своё значение"
+            type="number"
+            min={1}
+            max={hitDie}
+            value={choice.hpRoll ?? ''}
+            onChange={(e) => {
+              const v = parseInt(e.target.value, 10)
+              patchLevel({
+                hpMode: 'manual',
+                hpRoll: Number.isNaN(v) ? null : Math.max(1, Math.min(hitDie, v)),
+              })
+            }}
+          />
           {choice.hpRoll != null ? (
             <HpEquation die={hitDie} value={hpValue} conMod={conMod} total={hpGain} />
           ) : (

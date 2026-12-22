@@ -6,12 +6,10 @@
  * Вставленная ссылка на картинку тоже подходит.
  */
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
-import { createPortal } from 'react-dom'
-import { ImagePlus, Loader2, Search, Upload, X } from 'lucide-react'
+import { ImagePlus, Loader2, Search, Upload } from 'lucide-react'
 import { galleryImages, imageVariant, myUploads, uploadMedia, type GalleryEntity, type GalleryImage } from '../api'
 import { useAuth } from '../auth/AuthContext'
-import { useKeybinding } from '../input/useKeybinding'
-import { useFocusTrap } from './focusTrap'
+import { Button, Modal } from './kit'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
 
 type Tab = GalleryEntity | 'all' | 'mine'
@@ -61,13 +59,10 @@ export function ImageGallery({
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-  const boxRef = useRef<HTMLDivElement>(null)
   const reqRef = useRef(0)
   // сервер листает записи (у записи бывает несколько картинок), а не плитки
   const offsetRef = useRef(0)
   const fallbackTried = useRef(false)
-  useFocusTrap(boxRef)
-  useKeybinding('dialog.close', onClose)
 
   const load = useCallback(
     async (skip: number) => {
@@ -163,23 +158,23 @@ export function ImageGallery({
 
   const tabs = user ? TABS : TABS.filter((t) => t.value !== 'mine')
 
-  return createPortal(
-    <div className="ig-layer" onClick={onClose}>
-      <div
-        ref={boxRef}
-        className={`ig-box${dragging ? ' is-drag' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Галерея картинок"
-        onClick={(e) => e.stopPropagation()}
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDragging(true)
-        }}
-        onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
-        onDrop={onDrop}
-      >
-        <header className="ig-head">
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      size="wide"
+      label="Галерея картинок"
+      className={dragging ? 'ig-box is-drag' : 'ig-box'}
+      bodyClassName="ig-body"
+      flush
+      onDragOver={(e) => {
+        e.preventDefault()
+        setDragging(true)
+      }}
+      onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
+      onDrop={onDrop}
+      actions={
+        <>
           <label className="ig-search">
             <Search aria-hidden="true" />
             <input
@@ -191,12 +186,14 @@ export function ImageGallery({
               disabled={tab === 'mine'}
             />
           </label>
-          <button type="button" className="cs-btn ig-upload" onClick={() => fileRef.current?.click()} disabled={uploading}>
-            {uploading ? <Loader2 className="it-spin" aria-hidden="true" /> : <Upload aria-hidden="true" />} Загрузить
-          </button>
-          <button type="button" className="win-close" onClick={onClose} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
+          <Button
+            variant="primary"
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading}
+            icon={uploading ? <Loader2 className="it-spin" aria-hidden="true" /> : <Upload aria-hidden="true" />}
+          >
+            Загрузить
+          </Button>
           <input
             ref={fileRef}
             type="file"
@@ -208,56 +205,55 @@ export function ImageGallery({
               void upload(f)
             }}
           />
-        </header>
+        </>
+      }
+    >
+      <nav className="ig-tabs" aria-label="Раздел галереи">
+        {tabs.map((t) => (
+          <button key={t.value} type="button" className={tab === t.value ? 'is-on' : undefined} aria-pressed={tab === t.value} onClick={() => setTab(t.value)}>
+            {t.label}
+          </button>
+        ))}
+      </nav>
 
-        <nav className="ig-tabs" aria-label="Раздел галереи">
-          {tabs.map((t) => (
-            <button key={t.value} type="button" className={tab === t.value ? 'is-on' : undefined} aria-pressed={tab === t.value} onClick={() => setTab(t.value)}>
-              {t.label}
-            </button>
+      <div className="ig-scroll">
+        {error && <p className="ig-note is-error">{error}</p>}
+        {tiles && !tiles.length && !loading && (
+          <p className="ig-note">
+            {tab === 'mine' ? 'Вы ещё ничего не загружали.' : `Картинок${q.trim() ? ` по запросу «${q.trim()}»` : ''} не нашлось.`} Перетащите файл сюда или
+            вставьте из буфера — Ctrl+V.
+          </p>
+        )}
+        <ul className="ig-grid">
+          {tiles?.map((t) => (
+            <li key={t.url}>
+              <button type="button" className={`ig-tile${value === t.url ? ' is-on' : ''}`} onClick={() => pick(t.url)} title={t.name}>
+                <img src={imageVariant(t.url, 'low')} alt="" loading="lazy" />
+                <span>{t.name}</span>
+              </button>
+            </li>
           ))}
-        </nav>
-
-        <div className="ig-scroll">
-          {error && <p className="ig-note is-error">{error}</p>}
-          {tiles && !tiles.length && !loading && (
-            <p className="ig-note">
-              {tab === 'mine' ? 'Вы ещё ничего не загружали.' : `Картинок${q.trim() ? ` по запросу «${q.trim()}»` : ''} не нашлось.`} Перетащите файл сюда или вставьте
-              из буфера — Ctrl+V.
-            </p>
-          )}
-          <ul className="ig-grid">
-            {tiles?.map((t) => (
-              <li key={t.url}>
-                <button type="button" className={`ig-tile${value === t.url ? ' is-on' : ''}`} onClick={() => pick(t.url)} title={t.name}>
-                  <img src={imageVariant(t.url, 'low')} alt="" loading="lazy" />
-                  <span>{t.name}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {loading && (
-            <p className="ig-note">
-              <Loader2 className="it-spin" aria-hidden="true" /> Ищем…
-            </p>
-          )}
-          {more && !loading && (
-            <button type="button" className="it-btn ig-more" onClick={() => void load(offsetRef.current)}>
-              Ещё картинки
-            </button>
-          )}
-        </div>
-
-        <footer className="ig-foot">
-          <ImagePlus aria-hidden="true" /> Перетащите файл на окно или вставьте картинку из буфера (Ctrl+V)
-        </footer>
-        {dragging && (
-          <div className="ig-drop" aria-hidden="true">
-            <Upload /> Отпустите — загрузим
-          </div>
+        </ul>
+        {loading && (
+          <p className="ig-note">
+            <Loader2 className="it-spin" aria-hidden="true" /> Ищем…
+          </p>
+        )}
+        {more && !loading && (
+          <button type="button" className="it-btn ig-more" onClick={() => void load(offsetRef.current)}>
+            Ещё картинки
+          </button>
         )}
       </div>
-    </div>,
-    document.body,
+
+      <footer className="ig-foot">
+        <ImagePlus aria-hidden="true" /> Перетащите файл на окно или вставьте картинку из буфера (Ctrl+V)
+      </footer>
+      {dragging && (
+        <div className="ig-drop" aria-hidden="true">
+          <Upload /> Отпустите — загрузим
+        </div>
+      )}
+    </Modal>
   )
 }

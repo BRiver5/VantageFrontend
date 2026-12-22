@@ -9,6 +9,7 @@ import { Play, Shuffle, Volume2, VolumeX, Waves, X } from 'lucide-react'
 import type { AmbientLayer } from '../../types/rooms'
 import { AtmosphereEngine } from './atmosphere'
 import { readJson, writeJson } from '../../lib/storage'
+import { Button, IconButton, Slider } from '../../ui/kit'
 
 type FsSound = { key: string; id: number; kind: 'ambience' | 'sfx'; ru: string; category: string }
 type TtaSound = { key: string; file: string; ru: string }
@@ -116,24 +117,24 @@ export default function DemoSoundPage() {
         Тот же движок, что в комнате. Откройте страницу во второй вкладке: атмосфера и гром должны совпадать. Состояние хранится в localStorage.
       </p>
       {blocked && (
-        <button type="button" className="ra-unlock" style={{ alignSelf: 'start' }} onClick={() => engine.current?.resume()}>
-          <Volume2 aria-hidden="true" /> Включить звук
-        </button>
+        <Button className="ra-unlock" style={{ alignSelf: 'start' }} icon={<Volume2 aria-hidden="true" />} onClick={() => engine.current?.resume()}>
+          Включить звук
+        </Button>
       )}
 
       <h4 className="ra-h">
         Атмосферы
-        <input type="range" min={0} max={1} step={0.05} value={bus} onChange={(e) => setBus(Number(e.target.value))} aria-label="Громкость" title="Громкость" />
-        <button type="button" className="tb-linkbtn" onClick={() => save({ ...state, layers: [], mix: null })}>
+        <Slider className="ra-bus-volume" min={0} max={1} step={0.05} value={bus} format={null} label="Громкость" onChange={setBus} />
+        <Button variant="quiet" size="sm" onClick={() => save({ ...state, layers: [], mix: null })}>
           тишина
-        </button>
+        </Button>
       </h4>
       <div className="ra-mixes">
         {manifest.mixes.map((m) => (
           <span key={m.title} className="ra-mix">
-            <button type="button" className={state.mix === m.title ? 'is-on' : ''} onClick={() => applyMix(m.title)}>
+            <Button variant="quiet" size="sm" className={state.mix === m.title ? 'is-on' : undefined} onClick={() => applyMix(m.title)}>
               {m.title}
-            </button>
+            </Button>
           </span>
         ))}
       </div>
@@ -148,17 +149,25 @@ export default function DemoSoundPage() {
                 {l.every_min}–{l.every_max}с
               </span>
             )}
-            <input type="range" min={0} max={1} step={0.05} value={l.volume} aria-label={`Громкость: ${l.name}`} onChange={(e) => {
-                const v = Number(e.target.value)
+            <Slider
+              className="ra-layer-volume"
+              min={0}
+              max={1}
+              step={0.05}
+              value={l.volume}
+              format={null}
+              label={`Громкость: ${l.name}`}
+              onChange={(v) => {
                 engine.current?.live(l.id, v)
                 patch(l.id, { volume: v })
-              }} />
-            <button type="button" className="sc-iconbtn" aria-label="Заглушить" onClick={() => patch(l.id, { muted: !l.muted })}>
+              }}
+            />
+            <IconButton label="Заглушить" title={undefined} onClick={() => patch(l.id, { muted: !l.muted })}>
               {l.muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
-            </button>
-            <button type="button" className="sc-iconbtn" aria-label="Убрать" onClick={() => putLayers(state.layers.filter((x) => x.id !== l.id), state.mix)}>
+            </IconButton>
+            <IconButton danger label="Убрать" title={undefined} onClick={() => putLayers(state.layers.filter((x) => x.id !== l.id), state.mix)}>
               <X aria-hidden="true" />
-            </button>
+            </IconButton>
           </li>
         ))}
         {state.layers.length === 0 && <li className="tb-hint">Тишина. Выберите атмосферу или добавьте слой из библиотеки ниже.</li>}
@@ -177,19 +186,17 @@ export default function DemoSoundPage() {
                     источник
                   </a>
                 </span>
-                <button type="button" className="sc-iconbtn" title="Прослушать один раз" aria-label={`Прослушать ${s.name}`} onClick={() => void new Audio(s.url).play()}>
+                <IconButton title="Прослушать один раз" label={`Прослушать ${s.name}`} onClick={() => void new Audio(s.url).play()}>
                   <Play aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="sc-iconbtn"
+                </IconButton>
+                <IconButton
                   title={s.kind === 'sfx' ? 'В атмосферу: время от времени' : 'В атмосферу: непрерывно'}
-                  aria-label={`Добавить слой ${s.name}`}
+                  label={`Добавить слой ${s.name}`}
                   disabled={state.layers.some((l) => l.url === s.url)}
                   onClick={() => putLayers([...state.layers, layerOf(s)], state.mix)}
                 >
                   {s.kind === 'sfx' ? <Shuffle aria-hidden="true" /> : <Waves aria-hidden="true" />}
-                </button>
+                </IconButton>
               </li>
             ))}
           </ul>

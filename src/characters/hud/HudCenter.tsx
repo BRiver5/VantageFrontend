@@ -1,5 +1,6 @@
 /** Центр экрана героя: фигура на знаке, состояния и эффекты, дуга ресурсов класса, ячейки заклинаний. */
-import { Sparkles, TriangleAlert, X, Zap } from 'lucide-react'
+import { Sparkles, TriangleAlert, Zap } from 'lucide-react'
+import { Button, CloseButton } from '../../ui/kit'
 import type { SheetEffect, SheetResource, SheetView } from '../../types/character'
 import { effectTerm } from '../EnginePanel'
 import type { FaceCrop } from '../portrait'
@@ -58,18 +59,14 @@ export function HudCenter({
             </span>
           ))}
           {activeLabels.map((l) => (
-            <button key={l} type="button" onClick={() => onTab('actions')}>
+            <Button key={l} variant="quiet" size="sm" onClick={() => onTab('actions')}>
               <Zap aria-hidden="true" /> {l}
-            </button>
+            </Button>
           ))}
           {effects.map((e) => (
             <span key={e.id} className="is-effect" title={`${e.label} — ${effectTerm(e)}`}>
               <Sparkles aria-hidden="true" /> {e.label}
-              {onEndEffect && (
-                <button type="button" className="ghud-state-end" aria-label={`Снять эффект «${e.label}»`} title="Снять" onClick={() => onEndEffect(e)}>
-                  <X aria-hidden="true" />
-                </button>
-              )}
+              {onEndEffect && <CloseButton size="sm" className="ghud-state-end" label={`Снять эффект «${e.label}»`} onClick={() => onEndEffect(e)} />}
             </span>
           ))}
         </div>

@@ -14,6 +14,7 @@ import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, useEd
 import StarterKit from '@tiptap/starter-kit'
 import { Bold, Heading2, Italic, Link2, List, ListOrdered, Quote, X } from 'lucide-react'
 import { UrlCard, cardUrl, normalizeLink, splitPost } from './postBody'
+import { Button, IconButton, TextField } from '../ui/kit'
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 export const MOD = MAC ? '⌘' : 'Ctrl+'
@@ -209,17 +210,9 @@ export function FormatTools({ editor, onLink }: { editor: Editor; onLink: () => 
     }),
   })
   const tool = (label: string, Icon: typeof Bold, active: boolean, run: () => void, hint?: string) => (
-    <button
-      type="button"
-      className="pn-tool"
-      title={hint ? `${label} · ${hint}` : label}
-      aria-label={label}
-      aria-pressed={active}
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={run}
-    >
+    <IconButton label={label} title={hint ? `${label} · ${hint}` : label} on={active} onMouseDown={(e) => e.preventDefault()} onClick={run}>
       <Icon aria-hidden="true" />
-    </button>
+    </IconButton>
   )
   const c = () => editor.chain().focus()
   return (
@@ -259,37 +252,38 @@ export function LinkInput({ editor, onClose }: { editor: Editor; onClose: () => 
     done()
   }
   return (
-    <label className="pe-link">
-      <Link2 aria-hidden="true" />
-      <input
-        autoFocus
-        value={href}
-        onChange={(e) => setHref(e.target.value)}
-        placeholder="https://… или /bestiary/…"
-        aria-label="Адрес ссылки"
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault()
-            apply()
-          } else if (e.key === 'Escape') {
-            e.preventDefault()
-            e.stopPropagation()
-            done()
-          }
-        }}
-      />
-      {current && (
-        <button
-          type="button"
-          className="pn-tool is-text"
-          onClick={() => {
-            editor.chain().focus().extendMarkRange('link').unsetLink().run()
-            done()
-          }}
-        >
-          Убрать
-        </button>
-      )}
-    </label>
+    <TextField
+      look="plain"
+      className="pe-link"
+      icon={<Link2 aria-hidden="true" />}
+      autoFocus
+      value={href}
+      onChange={(e) => setHref(e.target.value)}
+      placeholder="https://… или /bestiary/…"
+      aria-label="Адрес ссылки"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          apply()
+        } else if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          done()
+        }
+      }}
+      end={
+        current ? (
+          <Button
+            variant="quiet"
+            onClick={() => {
+              editor.chain().focus().extendMarkRange('link').unsetLink().run()
+              done()
+            }}
+          >
+            Убрать
+          </Button>
+        ) : undefined
+      }
+    />
   )
 }

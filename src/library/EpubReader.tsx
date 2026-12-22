@@ -30,6 +30,7 @@ import {
 import { novelPath } from './LibraryHub'
 import { writeString, readString } from '../lib/storage'
 import { useAsync } from '../hooks/useAsync'
+import { IconButton, Segmented, Slider, Tabs } from '../ui/kit'
 
 type Flow = 'paginated' | 'scrolled-doc'
 
@@ -342,12 +343,12 @@ export default function EpubReader() {
     >
       <header className="reader-bar">
         <div className="reader-side">
-          <Link to={backTo} className="reader-btn" title="Закрыть книгу">
+          <Link to={backTo} className="ui-icon-btn reader-btn" title="Закрыть книгу" aria-label="Закрыть книгу">
             <ArrowLeft aria-hidden="true" />
           </Link>
-          <button type="button" className={`reader-btn${panel ? ' is-on' : ''}`} onClick={() => setPanel((o) => !o)} title="Оглавление" aria-pressed={panel} disabled={!toc.length}>
+          <IconButton className="reader-btn" on={panel} onClick={() => setPanel((o) => !o)} label="Оглавление" disabled={!toc.length}>
             <PanelLeft aria-hidden="true" />
-          </button>
+          </IconButton>
           <div className="reader-heading">
             <span className="reader-title">{title}</span>
             <span className="reader-sub">{where?.chapter || meta?.book.author || 'загрузка…'}</span>
@@ -355,24 +356,24 @@ export default function EpubReader() {
         </div>
 
         <div className="reader-center">
-          <div className="reader-seg" role="radiogroup" aria-label="Режим чтения">
-            <button type="button" role="radio" aria-checked={flow === 'paginated'} className={flow === 'paginated' ? 'is-on' : ''} onClick={() => changeFlow('paginated')} title="Страницы">
-              <BookOpen aria-hidden="true" />
-              <span>Страницы</span>
-            </button>
-            <button type="button" role="radio" aria-checked={flow === 'scrolled-doc'} className={flow === 'scrolled-doc' ? 'is-on' : ''} onClick={() => changeFlow('scrolled-doc')} title="Лента">
-              <Rows3 aria-hidden="true" />
-              <span>Лента</span>
-            </button>
-          </div>
+          <Segmented
+            className="reader-seg"
+            label="Режим чтения"
+            value={flow}
+            onChange={changeFlow}
+            options={[
+              { value: 'paginated', icon: <BookOpen aria-hidden="true" />, label: <span>Страницы</span>, title: 'Страницы' },
+              { value: 'scrolled-doc', icon: <Rows3 aria-hidden="true" />, label: <span>Лента</span>, title: 'Лента' },
+            ]}
+          />
           <div className="reader-zoom">
-            <button type="button" className="reader-btn" onClick={() => updatePrefs({ font: Math.max(70, prefs.font - 10) })} title="Мельче" disabled={prefs.font <= 70}>
+            <IconButton className="reader-btn" onClick={() => updatePrefs({ font: Math.max(70, prefs.font - 10) })} label="Мельче" disabled={prefs.font <= 70}>
               <AArrowDown aria-hidden="true" />
-            </button>
+            </IconButton>
             <span className="reader-zoom-value">{prefs.font}%</span>
-            <button type="button" className="reader-btn" onClick={() => updatePrefs({ font: Math.min(200, prefs.font + 10) })} title="Крупнее" disabled={prefs.font >= 200}>
+            <IconButton className="reader-btn" onClick={() => updatePrefs({ font: Math.min(200, prefs.font + 10) })} label="Крупнее" disabled={prefs.font >= 200}>
               <AArrowUp aria-hidden="true" />
-            </button>
+            </IconButton>
           </div>
           <div className="novel-themes" role="radiogroup" aria-label="Тема">
             {THEMES.map((t) => (
@@ -381,7 +382,7 @@ export default function EpubReader() {
                 type="button"
                 role="radio"
                 aria-checked={prefs.theme === t.id}
-                className={prefs.theme === t.id ? 'is-on' : ''}
+                className={`novel-theme-swatch${prefs.theme === t.id ? ' is-on' : ''}`}
                 style={{ background: t.bg, color: t.fg }}
                 onClick={() => updatePrefs({ theme: t.id })}
                 title={t.label}
@@ -394,7 +395,7 @@ export default function EpubReader() {
 
         <div className="reader-side reader-side--end">
           {links && (
-            <a className="reader-btn" href={resolvePdfUrl(links.download_url)} title="Скачать EPUB" download={links.filename}>
+            <a className="ui-icon-btn reader-btn" href={resolvePdfUrl(links.download_url)} title="Скачать EPUB" aria-label="Скачать EPUB" download={links.filename}>
               <Download aria-hidden="true" />
             </a>
           )}
@@ -405,17 +406,13 @@ export default function EpubReader() {
       <div className="reader-body">
         {panel && toc.length > 0 && (
           <aside className="reader-panel" aria-label="Оглавление">
-            <div className="reader-tabs" role="tablist">
-              <button type="button" role="tab" aria-selected className="is-on">
-                Оглавление
-              </button>
-            </div>
+            <Tabs className="reader-tabs" variant="box" label="Оглавление" value="toc" onChange={() => {}} options={[{ value: 'toc', label: 'Оглавление' }]} />
             <ul className="reader-toc">
               {toc.map((row) => (
                 <li key={row.id} style={{ paddingLeft: row.depth * 14 }}>
                   <button
                     type="button"
-                    className={`${row.depth === 0 ? 'is-top' : ''}${where && baseHref(row.href) === baseHref(where.href) ? ' is-current' : ''}`}
+                    className={`reader-toc-row${row.depth === 0 ? ' is-top' : ''}${where && baseHref(row.href) === baseHref(where.href) ? ' is-current' : ''}`}
                     onClick={() => {
                       void rendRef.current?.display(row.href)
                       if (narrow) setPanel(false)
@@ -430,7 +427,7 @@ export default function EpubReader() {
         )}
         {panel && narrow && <div className="reader-panel-scrim" onClick={() => setPanel(false)} />}
 
-        <div className="reader-stage novel-stage">
+        <div className="reader-stage novel-stage" data-skin={prefs.theme === 'night' ? undefined : 'parchment'}>
           {error ? (
             <p className="status-line is-error reader-status">{error}</p>
           ) : (
@@ -439,12 +436,12 @@ export default function EpubReader() {
           <div ref={stageRef} className="novel-pages" />
           {loaded && flow === 'paginated' && (
             <>
-              <button type="button" className="reader-flip reader-flip--prev" onClick={prev} disabled={where?.atStart} aria-label="Назад">
+              <IconButton shape="hex" className="reader-flip reader-flip--prev" onClick={prev} disabled={where?.atStart} label="Назад" title={undefined}>
                 <ChevronLeft aria-hidden="true" />
-              </button>
-              <button type="button" className="reader-flip reader-flip--next" onClick={next} disabled={where?.atEnd} aria-label="Вперёд">
+              </IconButton>
+              <IconButton shape="hex" className="reader-flip reader-flip--next" onClick={next} disabled={where?.atEnd} label="Вперёд" title={undefined}>
                 <ChevronRight aria-hidden="true" />
-              </button>
+              </IconButton>
             </>
           )}
         </div>
@@ -452,25 +449,19 @@ export default function EpubReader() {
 
       <footer className="reader-foot">
         <span className="reader-page novel-chapter">{where?.chapter || ' '}</span>
-        <div className="reader-scrub">
-          <input
-            type="range"
+        <div className="reader-scrub" title={locReady ? undefined : 'Размечаем страницы книги…'}>
+          <Slider
             min={0}
             max={1000}
             value={shown}
             disabled={!locReady}
-            title={locReady ? undefined : 'Размечаем страницы книги…'}
-            onChange={(e) => setScrub(Number(e.target.value))}
-            onPointerUp={() => {
+            onChange={setScrub}
+            onRelease={() => {
               if (scrub != null) goShare(scrub / 1000)
               setScrub(null)
             }}
-            onKeyUp={() => {
-              if (scrub != null) goShare(scrub / 1000)
-              setScrub(null)
-            }}
-            style={{ '--fill': `${shown / 10}%` } as CSSProperties}
-            aria-label="Перейти к месту в книге"
+            format={null}
+            label="Перейти к месту в книге"
           />
           {scrub != null && (
             <span className="reader-scrub-tip" style={{ left: `${scrub / 10}%` }}>
@@ -479,9 +470,9 @@ export default function EpubReader() {
           )}
         </div>
         <span className="reader-pct">{pct != null ? `${pct}%` : locReady ? '0%' : '…'}</span>
-        <button type="button" className="reader-btn" onClick={toggleFullscreen} title="Во весь экран (F)">
+        <IconButton className="reader-btn" onClick={toggleFullscreen} label="Во весь экран (F)">
           {fullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
-        </button>
+        </IconButton>
       </footer>
     </div>,
     document.body,

@@ -5,6 +5,7 @@ import type { Background, Race, Subrace } from '../../../api'
 import { DEFAULT_SKILLS } from '../../../types/character'
 import type { Character, CustomBackground } from '../../../types/character'
 import { AreaField, ChipList, EdField, EdSection, TextField } from '../../editorFields'
+import { Button, Select, TextField as KitTextField } from '../../../ui/kit'
 
 const CUSTOM = '__custom'
 const EMPTY_BG: CustomBackground = { name: '', description: '', skills: [], tools: [], languages: [], feature_name: '', feature_text: '' }
@@ -27,57 +28,48 @@ export function OriginSection({ c, set, raceCatalog, bgCatalog, subraces, origin
       lead="Раса, подраса и предыстория из каталога. Их бонусы, владения и умения сервер выдаст сам после сохранения."
     >
       <div className="ed-grid">
-        <EdField label="Раса" as="label">
-          <select
-            className="ed-input ed-select"
+        <EdField label="Раса">
+          <Select
+            size="sm"
+            label="Раса"
             value={c.race_id ?? ''}
-            onChange={(e) => set({ race_id: e.target.value || null, subrace_id: null })}
-          >
-            <option value="">—</option>
-            {[...raceCatalog]
-              .sort((a, b) => a.race_name.localeCompare(b.race_name, 'ru'))
-              .map((r) => (
-                <option key={r.id} value={r.id}>
-                  {edLabel(r.race_name, r.editions)}
-                </option>
-              ))}
-          </select>
+            options={[
+              { value: '', label: '—' },
+              ...[...raceCatalog]
+                .sort((a, b) => a.race_name.localeCompare(b.race_name, 'ru'))
+                .map((r) => ({ value: r.id, label: edLabel(r.race_name, r.editions) })),
+            ]}
+            onChange={(v) => set({ race_id: v || null, subrace_id: null })}
+          />
         </EdField>
-        <EdField label="Подраса" as="label">
-          <select
-            className="ed-input ed-select"
+        <EdField label="Подраса">
+          <Select
+            size="sm"
+            label="Подраса"
+            placeholder={subraces.length ? '—' : 'нет'}
             value={c.subrace_id ?? ''}
             disabled={subraces.length === 0}
-            onChange={(e) => set({ subrace_id: e.target.value || null })}
-          >
-            <option value="">{subraces.length ? '—' : 'нет'}</option>
-            {subraces.map((sr) => (
-              <option key={sr.id} value={sr.id}>
-                {sr.subrace_name}
-              </option>
-            ))}
-          </select>
+            options={[{ value: '', label: subraces.length ? '—' : 'нет' }, ...subraces.map((sr) => ({ value: sr.id, label: sr.subrace_name }))]}
+            onChange={(v) => set({ subrace_id: v || null })}
+          />
         </EdField>
-        <EdField label="Предыстория" as="label">
-          <select
-            className="ed-input ed-select"
+        <EdField label="Предыстория">
+          <Select
+            size="sm"
+            label="Предыстория"
             value={c.background_id ?? (c.custom_background ? CUSTOM : '')}
-            onChange={(e) => {
-              const v = e.target.value
+            options={[
+              { value: '', label: '—' },
+              { value: CUSTOM, label: '✎ Своя предыстория…' },
+              ...[...bgCatalog]
+                .sort((a, b) => a.background_name.localeCompare(b.background_name, 'ru'))
+                .map((b) => ({ value: b.id, label: edLabel(b.background_name, b.editions) })),
+            ]}
+            onChange={(v) => {
               if (v === CUSTOM) set({ background_id: null, custom_background: c.custom_background ?? { ...EMPTY_BG } })
               else set({ background_id: v || null, custom_background: null })
             }}
-          >
-            <option value="">—</option>
-            <option value={CUSTOM}>✎ Своя предыстория…</option>
-            {[...bgCatalog]
-              .sort((a, b) => a.background_name.localeCompare(b.background_name, 'ru'))
-              .map((b) => (
-                <option key={b.id} value={b.id}>
-                  {edLabel(b.background_name, b.editions)}
-                </option>
-              ))}
-          </select>
+          />
         </EdField>
       </div>
       {!c.background_id && c.custom_background && (
@@ -88,9 +80,11 @@ export function OriginSection({ c, set, raceCatalog, bgCatalog, subraces, origin
         <h5>Внешность</h5>
         <div className="ed-grid">
           <TextField label="Пол" value={c.gender} onChange={(v) => set({ gender: v })} />
-          <EdField label="Возраст" as="label">
-            <input
-              className="ed-input"
+          <EdField label="Возраст">
+            <KitTextField
+              look="plain"
+              size="sm"
+              aria-label="Возраст"
               inputMode="numeric"
               value={c.age ?? ''}
               placeholder="—"
@@ -127,15 +121,14 @@ function CustomBackgroundFields({ bg, onChange }: { bg: CustomBackground; onChan
       <EdField label="Навыки" hint={`${skills.size} выбрано`} wide>
         <div className="ed-chips ed-chips--pick">
           {DEFAULT_SKILLS.map((s) => (
-            <button
+            <Button
               key={s.key}
-              type="button"
-              className={`ed-chip ed-chip--pick${skills.has(s.key) ? ' is-on' : ''}`}
-              aria-pressed={skills.has(s.key)}
+              variant="quiet"
+              on={skills.has(s.key)}
               onClick={() => onChange({ skills: skills.has(s.key) ? bg.skills.filter((k) => k !== s.key) : [...bg.skills, s.key] })}
             >
               {s.label}
-            </button>
+            </Button>
           ))}
         </div>
       </EdField>

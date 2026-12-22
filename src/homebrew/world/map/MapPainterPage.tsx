@@ -66,6 +66,7 @@ import {
   type Vec,
 } from './painterTools'
 import { useMapEngine } from './useMapEngine'
+import { Button, buttonClass, IconButton, Segmented } from '../../../ui/kit'
 import { useMapView } from './useMapView'
 import { useUndoHistory } from './useUndoHistory'
 import { useMapPointer } from './useMapPointer'
@@ -123,7 +124,7 @@ export default function MapPainterPage() {
   if (error) return <MapMessage id={id} text={error} />
   if (!world) {
     return (
-      <div className="wm-page wm-loading">
+      <div data-skin="atlas" className="wm-page wm-loading">
         <Loader2 className="spin" aria-hidden="true" /> Открываю карту…
       </div>
     )
@@ -133,9 +134,9 @@ export default function MapPainterPage() {
 
 function MapMessage({ id, text }: { id: string; text: string }) {
   return (
-    <div className="wm-page wm-loading">
+    <div data-skin="atlas" className="wm-page wm-loading">
       <p>{text}</p>
-      <Link to={`/homebrew/${id}`} className="cs-btn">
+      <Link to={`/homebrew/${id}`} className={buttonClass({ variant: 'primary' })}>
         <ArrowLeft aria-hidden="true" /> К миру
       </Link>
     </div>
@@ -1333,44 +1334,36 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     )
 
   return (
-    <div className="wm-page">
+    <div data-skin="atlas" className="wm-page">
       <div className="wm-top">
-        <button type="button" className="wm-back" onClick={() => leave(`/homebrew/${world.id}/edit`)}>
+        <Button variant="link" className="wm-back" onClick={() => leave(`/homebrew/${world.id}/edit`)}>
           <ArrowLeft aria-hidden="true" /> {world.data.name || 'Мир'}
-        </button>
+        </Button>
         <span className="wm-title">Карта мира</span>
-        <nav className="wm-style" aria-label="Стиль карты">
-          {(
-            [
-              ['painted', 'Цветная'],
-              ['parchment', 'Пергамент'],
-            ] as const
-          ).map(([v, l]) => (
-            <button
-              key={v}
-              type="button"
-              className={style === v ? 'is-on' : ''}
-              aria-pressed={style === v}
-              onClick={() => {
-                setStyle(v)
-                markDirty()
-              }}
-            >
-              {l}
-            </button>
-          ))}
-        </nav>
+        <Segmented
+          className="wm-style"
+          label="Стиль карты"
+          value={style}
+          onChange={(v) => {
+            setStyle(v)
+            markDirty()
+          }}
+          options={[
+            { value: 'painted', label: 'Цветная' },
+            { value: 'parchment', label: 'Пергамент' },
+          ]}
+        />
         <div className="wm-menu">
-          <button
-            type="button"
-            className="wm-btn"
+          <Button
+            variant="frame"
+            size="sm"
             onClick={() => setReliefMenu((v) => !v)}
             disabled={!ready}
             aria-expanded={reliefMenu}
             title="Масштаб, снег на вершинах, горизонтали"
           >
             <Mountain aria-hidden="true" /> Рельеф
-          </button>
+          </Button>
           {reliefMenu && (
             <ReliefMenu
               W={W}
@@ -1413,16 +1406,16 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           )}
         </div>
         <div className="wm-menu">
-          <button
-            type="button"
-            className="wm-btn"
+          <Button
+            variant="frame"
+            size="sm"
             onClick={() => setUnderlayMenu((v) => !v)}
             disabled={!ready}
             aria-expanded={underlayMenu}
             title="Картинка под картой, чтобы обвести"
           >
             <ImageIcon aria-hidden="true" /> Подложка
-          </button>
+          </Button>
           {underlayMenu && (
             <UnderlayMenu
               value={underlay}
@@ -1440,16 +1433,16 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           )}
         </div>
         <div className="wm-menu">
-          <button
-            type="button"
-            className="wm-btn"
+          <Button
+            variant="frame"
+            size="sm"
             onClick={() => setSettleMenu((v) => !v)}
             disabled={!ready || blank}
             aria-expanded={settleMenu}
             title={blank ? 'Сначала нарисуйте или создайте сушу' : 'Города, дороги и названия земель — сами'}
           >
             <Castle aria-hidden="true" /> Заселить
-          </button>
+          </Button>
           {settleMenu && (
             <SettleMenu
               recipe={genRecipe}
@@ -1469,68 +1462,66 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           )}
         </div>
         <div className="wm-menu">
-          <button
-            type="button"
-            className={`wm-btn${LAYERS.some((l) => layers[l.id].hidden || layers[l.id].locked) ? ' is-on' : ''}`}
+          <Button
+            variant="frame"
+            size="sm"
+            className={LAYERS.some((l) => layers[l.id].hidden || layers[l.id].locked) ? 'is-on' : undefined}
             onClick={() => setLayersMenu((v) => !v)}
             disabled={!ready}
             aria-expanded={layersMenu}
             title="Слои: скрыть или запереть ландшафт, названия, города…"
           >
             <LayersIcon aria-hidden="true" /> Слои
-          </button>
+          </Button>
           {layersMenu && <LayersMenu layers={layers} counts={layerCounts} onChange={setLayers} onClose={() => setLayersMenu(false)} />}
         </div>
         <span className="wm-top-gap" />
-        <button type="button" className="wm-icon" onClick={doUndo} disabled={!undoN} title="Отменить (Ctrl+Z)" aria-label="Отменить">
+        <IconButton label="Отменить" onClick={doUndo} disabled={!undoN} title="Отменить (Ctrl+Z)">
           <Undo2 aria-hidden="true" />
-        </button>
-        <button type="button" className="wm-icon" onClick={doRedo} disabled={!redoN} title="Вернуть (Ctrl+Shift+Z)" aria-label="Вернуть">
+        </IconButton>
+        <IconButton label="Вернуть" onClick={doRedo} disabled={!redoN} title="Вернуть (Ctrl+Shift+Z)">
           <Redo2 aria-hidden="true" />
-        </button>
+        </IconButton>
         {!wiz && (
-          <button
-            type="button"
-            className="wm-btn"
+          <Button
+            variant="frame"
+            size="sm"
             onClick={() => openWizard(blank ? 'way' : 'places')}
             disabled={!ready}
             title="Мастер карты: форма, вид, главные места"
           >
             <Wand2 aria-hidden="true" /> Мастер
-          </button>
+          </Button>
         )}
         <div className="wm-menu">
-          <button
-            type="button"
-            className="wm-btn"
+          <Button
+            variant="frame"
+            size="sm"
             onClick={() => setGenMenu((v) => !v)}
             disabled={!ready}
             aria-expanded={genMenu}
             title="Случайная суша с горами, лесами и пустынями"
           >
             <Dices aria-hidden="true" /> Случайный мир
-          </button>
+          </Button>
           {genMenu && (
-            <div className="wm-menu-list wm-roll-menu" role="menu">
+            <div className="ui-menu wm-menu-list wm-roll-menu" role="menu">
               <div className="wm-roll-nav">
-                <button
-                  type="button"
-                  className="wm-icon"
+                <IconButton
+                  label="Прошлый мир"
                   onClick={() => menuRoll(backRolls[backRolls.length - 1], true)}
                   disabled={!backRolls.length}
-                  aria-label="Прошлый мир"
                   title="Вернуть прошлый мир"
                 >
                   <ChevronLeft aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
+                </IconButton>
+                <Button
+                  variant="primary"
                   role="menuitem"
-                  className="cs-btn"
                   onClick={() => menuRoll(rollWorld(newRoll(), new Set(genRecipe?.locks ?? []), rollNow, world.data.genre))}
                 >
                   <Dices aria-hidden="true" /> {rollNow ? 'Другой мир' : 'Бросить мир'}
-                </button>
+                </Button>
               </div>
               <RollParts roll={rollNow} locks={genRecipe?.locks ?? []} onLocks={setLocks} />
               <small className="wm-roll-menu-sub">Только форма суши</small>
@@ -1539,6 +1530,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
                   key={p}
                   type="button"
                   role="menuitem"
+                  className="ui-menu-item"
                   onClick={() => {
                     if (!confirmNewWorld()) return
                     void generate(p)
@@ -1549,34 +1541,28 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
                 </button>
               ))}
               <small className="wm-roll-menu-sub">Рельеф остаётся</small>
-              <button type="button" role="menuitem" onClick={clearWorld} title="Стереть места, карты городов, дороги, границы, королевства, подписи и наброски">
+              <button type="button" role="menuitem" className="ui-menu-item" onClick={clearWorld} title="Стереть места, карты городов, дороги, границы, королевства, подписи и наброски">
                 <Eraser aria-hidden="true" /> Очистить мир
               </button>
             </div>
           )}
         </div>
-        <button
-          type="button"
-          className="wm-icon"
-          onClick={() => void download()}
-          disabled={!ready}
-          title="Скачать картинку карты (PNG, без меток)"
-          aria-label="Скачать картинку"
-        >
+        <IconButton label="Скачать картинку" onClick={() => void download()} disabled={!ready} title="Скачать картинку карты (PNG, без меток)">
           <Download aria-hidden="true" />
-        </button>
-        <button type="button" className="wm-btn" onClick={() => leave(`/homebrew/${world.id}?w=map`)} title="Страница мира, вкладка «Карта»">
+        </IconButton>
+        <Button variant="frame" size="sm" onClick={() => leave(`/homebrew/${world.id}?w=map`)} title="Страница мира, вкладка «Карта»">
           <Eye aria-hidden="true" /> На странице мира
-        </button>
-        <button
-          type="button"
-          className={`cs-btn wm-save${save === 'dirty' ? ' is-dirty' : ''}`}
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
+          className={`wm-save${save === 'dirty' ? ' is-dirty' : ''}`}
           onClick={() => void doSave()}
           disabled={!ready || save === 'saving'}
           title="Сохранить (Ctrl+S)"
         >
           {saveLabel}
-        </button>
+        </Button>
       </div>
       {saveError && (
         <p className="wm-error" role="alert">
@@ -1589,27 +1575,25 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           {TOOL_GROUPS.map((g, i) => (
             <div key={i} className="wm-tool-group">
               {g.map((t) => (
-                <button
+                <IconButton
                   key={t.id}
-                  type="button"
-                  className={tool === t.id ? 'is-on' : ''}
-                  aria-pressed={tool === t.id}
+                  label={t.label}
+                  on={tool === t.id}
                   title={`${t.label} (${t.key})`}
-                  aria-label={t.label}
                   onClick={() => {
                     setTool(t.id)
                     if (t.id !== 'select') setSel(null)
                   }}
                 >
                   <t.icon aria-hidden="true" />
-                </button>
+                </IconButton>
               ))}
             </div>
           ))}
           <div className="wm-tool-group wm-tool-end">
-            <button type="button" onClick={fit} title="Вся карта (0)" aria-label="Вся карта">
+            <IconButton label="Вся карта" onClick={fit} title="Вся карта (0)">
               <Maximize aria-hidden="true" />
-            </button>
+            </IconButton>
             <span className="wm-zoom">{Math.round(zoom * 100)}%</span>
           </div>
         </nav>

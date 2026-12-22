@@ -25,6 +25,7 @@ import { useMusic } from './audio/musicStore'
 import type { MusicView } from '../types/music'
 import { presetOf } from './sound/presets'
 import { clamp01 } from '../lib/math'
+import { Button, IconButton, Slider } from '../ui/kit'
 
 /** Плеер: невидим, пока всё играет; кнопка — если браузер не дал звук */
 export function RoomAudioPlayer() {
@@ -145,14 +146,21 @@ export function RoomAudioPlayer() {
   return (
     <div className={`ra-player${open ? ' is-open' : ''}`}>
       {blocked ? (
-        <button type="button" className="ra-unlock" onClick={unlock}>
-          <Volume2 aria-hidden="true" /> Включить звук
-        </button>
+        <Button className="ra-unlock" icon={<Volume2 aria-hidden="true" />} onClick={unlock}>
+          Включить звук
+        </Button>
       ) : (
         <>
-          <button type="button" className="ra-note" onClick={() => setOpen((v) => !v)} aria-label="Звук комнаты: громкость у меня" aria-expanded={open}>
+          <IconButton
+            shape="hex"
+            className="ra-note"
+            label="Звук комнаты: громкость у меня"
+            title={undefined}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
             {silent ? <VolumeX aria-hidden="true" /> : playing ? <Music2 aria-hidden="true" /> : <AudioLines aria-hidden="true" />}
-          </button>
+          </IconButton>
           {open && (
             <span className="ra-pop ra-pop--buses">
               {playing && view && <i>{presetOf(view).title}</i>}
@@ -172,15 +180,7 @@ function BusSlider({ label, k, value }: { label: string; k: keyof Pick<DeviceSet
   return (
     <label className="ra-bus">
       <span>{label}</span>
-      <input
-        type="range"
-        min={0}
-        max={1}
-        step={0.05}
-        value={value}
-        aria-label={`${label}: громкость у меня`}
-        onChange={(e) => setDeviceSettings({ [k]: Number(e.target.value) })}
-      />
+      <Slider min={0} max={1} step={0.05} value={value} format={null} label={`${label}: громкость у меня`} onChange={(v) => setDeviceSettings({ [k]: v })} />
     </label>
   )
 }
@@ -200,9 +200,9 @@ function SoundCredits({ layers }: { layers: readonly AmbientLayer[] }) {
   const shown = (list ?? []).filter((c) => c.attribution)
   return (
     <div className="ra-credits">
-      <button type="button" className="tb-linkbtn" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <Button variant="quiet" size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         авторы звуков
-      </button>
+      </Button>
       {open && (
         <ul>
           {list === null && <li className="tb-hint">Загружаем…</li>}

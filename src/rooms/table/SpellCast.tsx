@@ -15,7 +15,7 @@ export interface MapAimSpec {
   color: string
 }
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Clock3, Crosshair, Dices, Hand, Info, Minus, Plus, Shield, Sparkles, Sun, Wand2 } from 'lucide-react'
+import { Clock3, Crosshair, Hand, Info, Shield, Sparkles, Sun, Wand2 } from 'lucide-react'
 import { fetchPage, type SpellMechanics } from '../../api'
 import type { CastPlan, CastPreview, CastRequest, CombatantView, FixedRolls, StatKey } from '../../types/rooms'
 import { useRoom } from '../RoomProvider'
@@ -23,6 +23,8 @@ import { castPreview, castSpell } from '../roomsApi'
 import { errText } from './parts'
 import { ManualRolls } from './ManualRolls'
 import { facesFor, manualReady } from './spellCastMath'
+import { Button, Checkbox, NumberStepper, Segmented, TextField } from '../../ui/kit'
+import { ADVANTAGE, MODES } from './castOptions'
 
 export { ManualRolls }
 
@@ -263,13 +265,7 @@ export function SpellCast({
         )}
 
         {choice.length > 0 && (
-          <div className="sp-choice" role="radiogroup" aria-label="Вид урона">
-            {choice.map((c) => (
-              <button key={c} type="button" role="radio" aria-checked={damageType === c} className={damageType === c ? 'is-on' : ''} onClick={() => setDamageType(c)}>
-                {typeRu(c)}
-              </button>
-            ))}
-          </div>
+          <Segmented label="Вид урона" className="sp-choice" value={damageType ?? ''} options={choice.map((c) => ({ value: c, label: typeRu(c) }))} onChange={setDamageType} />
         )}
 
         {total > 0 && targets.length > 0 && (
@@ -281,64 +277,61 @@ export function SpellCast({
             {targets.map((id) => (
               <span key={id} className="sp-shot">
                 <b>{nameOf(id)}</b>
-                <button type="button" disabled={!shots[id]} onClick={() => setShots((s) => ({ ...s, [id]: Math.max(0, (s[id] ?? 0) - 1) }))} aria-label="Меньше">
-                  <Minus aria-hidden="true" />
-                </button>
-                <em>{shots[id] ?? 0}</em>
-                <button type="button" disabled={left <= 0} onClick={() => setShots((s) => ({ ...s, [id]: (s[id] ?? 0) + 1 }))} aria-label="Больше">
-                  <Plus aria-hidden="true" />
-                </button>
+                <NumberStepper
+                  look="hex"
+                  label={`Снаряды: ${nameOf(id)}`}
+                  value={shots[id] ?? 0}
+                  min={0}
+                  max={(shots[id] ?? 0) + left}
+                  onChange={(n) => setShots((s) => ({ ...s, [id]: n }))}
+                />
               </span>
             ))}
           </div>
         )}
 
         {(mech.attack || mech.projectiles?.attack) && (
-          <div className="tb-tri" role="radiogroup" aria-label="Преимущество">
-            {([[null, 'Обычно'], ['adv', 'Преимущество'], ['dis', 'Помеха']] as const).map(([v, text]) => (
-              <button key={text} type="button" role="radio" aria-checked={advantage === v} className={advantage === v ? 'is-on' : ''} onClick={() => setAdvantage(v)}>
-                {text}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Преимущество"
+            value={advantage ?? 'none'}
+            options={ADVANTAGE}
+            onChange={(v) => setAdvantage(v === 'none' ? null : v)}
+          />
         )}
 
         <div className="sp-flags">
           {mech.ritual && (
-            <label className="bt-check">
-              <input type="checkbox" checked={ritual} onChange={(e) => (setRitual(e.target.checked), e.target.checked && setRepeat(false))} />
-              <span>ритуалом — без ячейки</span>
-            </label>
+            <Checkbox checked={ritual} onChange={(on) => (setRitual(on), on && setRepeat(false))}>
+              ритуалом — без ячейки
+            </Checkbox>
           )}
           {mech.level > 0 && mech.duration.kind !== 'instant' && (
-            <label className="bt-check">
-              <input type="checkbox" checked={repeat} onChange={(e) => (setRepeat(e.target.checked), e.target.checked && setRitual(false))} />
-              <span>повтор длящегося — без ячейки</span>
-            </label>
+            <Checkbox checked={repeat} onChange={(on) => (setRepeat(on), on && setRitual(false))}>
+              повтор длящегося — без ячейки
+            </Checkbox>
           )}
           {mech.summons?.some((s) => s.choose_count) && (
-            <label className="sp-count">
-              <span>сколько призвать</span>
-              <input className="bt-in" type="number" min={1} max={30} value={summonCount} onChange={(e) => setSummonCount(Math.max(1, Math.min(30, Number(e.target.value) || 1)))} />
-            </label>
+            <TextField
+              look="plain"
+              size="sm"
+              className="sp-count"
+              label="сколько призвать"
+              type="number"
+              min={1}
+              max={30}
+              value={summonCount}
+              onChange={(e) => setSummonCount(Math.max(1, Math.min(30, Number(e.target.value) || 1)))}
+            />
           )}
           {wantsForm && <SummonForm hint={mech.summons?.[0]?.name} value={summonRef} onChange={setSummonRef} />}
           {isDm && (
-            <label className="bt-check">
-              <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} />
-              <span>скрыто от игроков</span>
-            </label>
+            <Checkbox checked={secret} onChange={setSecret}>
+              скрыто от игроков
+            </Checkbox>
           )}
         </div>
 
-        <div className="sp-mode" role="radiogroup" aria-label="Кто бросает">
-          <button type="button" role="radio" aria-checked={mode === 'auto'} className={mode === 'auto' ? 'is-on' : ''} onClick={() => setMode('auto')}>
-            <Dices aria-hidden="true" /> бросает сервер
-          </button>
-          <button type="button" role="radio" aria-checked={mode === 'manual'} className={mode === 'manual' ? 'is-on' : ''} onClick={() => setMode('manual')}>
-            <Hand aria-hidden="true" /> ввожу сам
-          </button>
-        </div>
+        <Segmented label="Кто бросает" value={mode} options={MODES} onChange={setMode} />
         {mode === 'manual' && <ManualRolls attackFor={attackFor} saveFor={saveFor} faces={faces} value={fixed} onChange={setFixed} />}
       </div>
       <footer>
@@ -359,9 +352,9 @@ export function SpellCast({
             ))}
           </ul>
         )}
-        <button type="button" className="tb-goldbtn" disabled={busy || !ready || (!!maxTargets && targets.length > maxTargets)} onClick={() => void cast()}>
+        <Button variant="primary" disabled={busy || !ready || (!!maxTargets && targets.length > maxTargets)} onClick={() => void cast()}>
           <Wand2 aria-hidden="true" /> {busy ? 'творим…' : reaction ? 'Сотворить реакцией' : 'Сотворить'}
-        </button>
+        </Button>
       </footer>
     </>
   )
@@ -390,21 +383,21 @@ function SummonForm({ hint, value, onChange }: { hint?: string; value: { id: str
     return (
       <div className="sp-form is-set">
         <span>Форма: <b>{value.name}</b></span>
-        <button type="button" className="tb-linkbtn" onClick={() => onChange(null)}>
+        <Button variant="quiet" onClick={() => onChange(null)}>
           сменить
-        </button>
+        </Button>
       </div>
     )
   }
   return (
     <div className="sp-form">
       <span>Форма призыва{hint ? ` (${hint})` : ''}</span>
-      <input className="bt-in" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Существо из бестиария…" aria-label="Форма призыва" />
+      <TextField look="plain" size="sm" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Существо из бестиария…" aria-label="Форма призыва" />
       {found.length > 0 && (
         <ul>
           {found.map((c) => (
             <li key={c.id}>
-              <button type="button" onClick={() => onChange({ id: c.id, name: c.name })}>
+              <button type="button" className="sp-found-item" onClick={() => onChange({ id: c.id, name: c.name })}>
                 {c.name}
                 {c.challenge_rating != null && <i> · ПО {c.challenge_rating}</i>}
               </button>

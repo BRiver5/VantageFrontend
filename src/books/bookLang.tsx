@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import type { Book } from '../api'
 import { readString, removeKey, writeString } from '../lib/storage'
+import { Segmented } from '../ui/kit'
 
 /** Язык самой книги (её PDF), из «Языков» в админке. */
 export type BookLang = 'ru' | 'en'
@@ -41,22 +42,7 @@ export function LangFilter({ value, onChange }: { value: LangFilterValue; onChan
     ['ru', LABEL.ru],
     ['en', LABEL.en],
   ]
-  return (
-    <div className="lang-filter" role="radiogroup" aria-label="Язык книг">
-      {options.map(([v, label]) => (
-        <button
-          key={v}
-          type="button"
-          role="radio"
-          aria-checked={value === v}
-          className={value === v ? 'is-on' : ''}
-          onClick={() => onChange(v)}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  )
+  return <Segmented className="lang-filter" label="Язык книг" value={value} onChange={onChange} options={options.map(([v, label]) => ({ value: v, label }))} />
 }
 
 /** Плашка языка в углу постера. */

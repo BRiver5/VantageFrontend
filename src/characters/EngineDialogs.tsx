@@ -5,14 +5,13 @@
  * (create/LevelUpWizard).
  */
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
+import { Button, Modal } from '../ui/kit'
 import { BellRing, Check, ChevronDown, Coffee, Loader2, RotateCcw, ScrollText, Undo2, X } from 'lucide-react'
 import { listEvents } from '../api'
 import type { Character, CharacterEvent, PendingDecision, Sheet } from '../types/character'
 import { Stepper } from './editorFields'
 import { SheetModal } from './SheetModal'
 import { classSlugs, valuesOf, type Names } from './sheetView'
-import { useKeybinding } from '../input/useKeybinding'
 import { serverDate, DAY_MON, TIME } from '../lib/time'
 import { readString, writeString } from '../lib/storage'
 import { useAsync } from '../hooks/useAsync'
@@ -55,19 +54,19 @@ export function ShortRestDialog({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="cs-btn cs-btn--ghost" onClick={onClose}>
+          <Button variant="secondary" onClick={onClose}>
             Отмена
-          </button>
-          <button
-            type="button"
-            className="cs-btn cw-next"
+          </Button>
+          <Button
+            variant="primary"
+            className="cw-next"
             onClick={() => {
               onRest(Object.fromEntries(Object.entries(spend).filter(([, n]) => n > 0)))
               onClose()
             }}
           >
             <Check aria-hidden="true" /> Отдохнуть{total ? ` · ${total} к.` : ''}
-          </button>
+          </Button>
         </>
       }
     >
@@ -160,9 +159,9 @@ function JournalList({
                 <time>{clock(ev.created_at)}</time>
                 {ev.undone && <em>отменено</em>}
                 {canUndo && ev === top && !ev.undone && (
-                  <button type="button" className="cw-mini-btn" onClick={() => onUndo(ev.id)}>
+                  <Button variant="quiet" onClick={() => onUndo(ev.id)}>
                     <Undo2 aria-hidden="true" /> отменить
-                  </button>
+                  </Button>
                 )}
               </header>
               {ev.log.length > 0 && (
@@ -201,9 +200,9 @@ export function JournalModal(props: JournalProps) {
       visual={<ScrollText className="cw-smodal-glyph" aria-hidden="true" />}
       onClose={props.onClose}
       actions={
-        <button type="button" className="cs-btn cw-next" onClick={props.onClose}>
+        <Button variant="primary" className="cw-next" onClick={props.onClose}>
           Закрыть
-        </button>
+        </Button>
       }
     >
       <JournalList {...props} filter={(ev) => HP_EVENT_KINDS.has(ev.kind)} />
@@ -214,23 +213,10 @@ export function JournalModal(props: JournalProps) {
 /** Журнал действий — панель справа: всё, что делал герой, с отменой последнего */
 export function JournalDrawer(props: JournalProps) {
   const { onClose } = props
-  useKeybinding('dialog.close', () => onClose())
-  return createPortal(
-    <div className="jr-layer" onClick={onClose}>
-      <aside className="jr-drawer" role="dialog" aria-label="Журнал действий" onClick={(e) => e.stopPropagation()}>
-        <header className="jr-head">
-          <ScrollText aria-hidden="true" />
-          <b>Журнал действий</b>
-          <button type="button" className="cw-mini-btn" onClick={onClose} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
-        </header>
-        <div className="jr-body">
-          <JournalList {...props} />
-        </div>
-      </aside>
-    </div>,
-    document.body,
+  return (
+    <Modal open onClose={onClose} size="drawer" level="sheet" icon={<ScrollText aria-hidden="true" />} title="Журнал действий" bodyClassName="jr-body">
+      <JournalList {...props} />
+    </Modal>
   )
 }
 
@@ -273,9 +259,9 @@ export function PendingBanner({
     })
   const restore =
     canPlay && onRestore && dismissedCount > 0 ? (
-      <button type="button" className="eng-pending-restore" disabled={busy} onClick={onRestore} title="Снова показать отклонённые решения">
+      <Button variant="quiet" size="sm" className="eng-pending-restore" disabled={busy} onClick={onRestore} title="Снова показать отклонённые решения">
         <RotateCcw aria-hidden="true" /> вернуть отклонённые · {dismissedCount}
-      </button>
+      </Button>
     ) : null
   if (decisions.length === 0) return restore ? <div className="eng-pending is-empty">{restore}</div> : null
   return (
@@ -297,19 +283,12 @@ export function PendingBanner({
               </span>
               {canPlay && (
                 <>
-                  <button type="button" className="cs-btn" disabled={busy} onClick={() => onDecide(d)}>
+                  <Button variant="primary" disabled={busy} onClick={() => onDecide(d)}>
                     Решить
-                  </button>
-                  <button
-                    type="button"
-                    className="cw-mini-btn"
-                    disabled={busy}
-                    onClick={() => onDismiss(d)}
-                    title="Отклонить: больше не напоминать"
-                    aria-label="Отклонить решение"
-                  >
+                  </Button>
+                  <Button variant="quiet" disabled={busy} onClick={() => onDismiss(d)} title="Отклонить: больше не напоминать" aria-label="Отклонить решение">
                     <X aria-hidden="true" />
-                  </button>
+                  </Button>
                 </>
               )}
             </li>

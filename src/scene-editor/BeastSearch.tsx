@@ -8,6 +8,7 @@ import { addCreatures } from '../rooms/roomsApi'
 import { useRoom } from '../rooms/RoomProvider'
 import { errText } from './batch'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { TextField } from '../ui/kit'
 
 /** Бестиарий прямо в конструкторе: найти, добавить в комнату и сразу ставить */
 export function BeastSearch({ onAdded }: { onAdded: (c: { id: string; name: string }) => void }) {
@@ -32,13 +33,21 @@ export function BeastSearch({ onAdded }: { onAdded: (c: { id: string; name: stri
   })
   return (
     <div className="me-beasts">
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Бестиарий: гоблин, волк, скелет…" aria-label="Поиск существа" />
+      <TextField
+        look="plain"
+        size="sm"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        placeholder="Бестиарий: гоблин, волк, скелет…"
+        aria-label="Поиск существа"
+      />
       {found.length > 0 && (
         <ul>
           {found.map((c) => (
             <li key={c.id}>
               <button
                 type="button"
+                className="me-beast-row"
                 disabled={busy === c.id}
                 onClick={async () => {
                   setBusy(c.id)

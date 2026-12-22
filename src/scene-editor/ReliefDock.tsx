@@ -7,9 +7,10 @@ import { useState } from 'react'
 import { assetThumb, assetTitle, searchAssets, type Asset } from '../maps/assets'
 import { DEFAULT_CLIFF, DEFAULT_FACE, INK, INK_CLIFFS, inkCliff, type InkCliff } from '../scene/relief'
 import type { ReliefStroke } from '../scene/types'
-import { DockMore, DockSlider, ModeBtn, wheelSideways } from './dockParts'
+import { DockMore, DockSlider, Modes, wheelSideways } from './dockParts'
 import { DEFAULT_BRIDGE, DEFAULT_STAIRS } from '../scene/crossings'
 import { useAsync } from '../hooks/useAsync'
+import { Slider, TextField } from '../ui/kit'
 
 export type ReliefBrush = { radius: number; height_ft: number; mode: ReliefStroke['mode'] }
 export const RELIEF_BRUSH: ReliefBrush = { radius: 120, height_ft: 10, mode: 'add' }
@@ -52,7 +53,15 @@ function SpanRibbon({ label, list, value, onChange, wide }: { label: string; lis
       <div className="se-ribbon is-pop" onWheel={wheelSideways} role="radiogroup" aria-label={label}>
         {!list.length && <p className="se-hint">Загружаем…</p>}
         {list.map((o) => (
-          <button key={o.value} type="button" role="radio" aria-checked={o.value === value} className={`se-tile${wide ? ' is-wide' : ''}${o.value === value ? ' is-on' : ''}`} title={o.title} onClick={() => onChange(o.value)}>
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={o.value === value}
+            className={`se-tile${wide ? ' is-wide' : ''}${o.value === value ? ' is-on' : ''}`}
+            title={o.title}
+            onClick={() => onChange(o.value)}
+          >
             <img src={o.thumb} alt="" loading="lazy" />
           </button>
         ))}
@@ -77,18 +86,29 @@ export function ReliefDock({ brush, setBrush, cliff, setCliff, face, setFace, br
   return (
     <div className="se-bar" role="toolbar" aria-label="Рельеф">
       <span className="se-bar-title">Рельеф</span>
-      <div className="se-modes" role="radiogroup" aria-label="Режим кисти">
-        {MODES.map(({ id, label, title, Icon }) => (
-          <ModeBtn key={id} on={brush.mode === id} onClick={() => setBrush({ ...brush, mode: id })} icon={Icon} label={label} title={title} />
-        ))}
-      </div>
+      <Modes
+        label="Режим кисти"
+        value={brush.mode}
+        onChange={(mode) => setBrush({ ...brush, mode })}
+        options={MODES.map(({ id, label, title, Icon }) => ({ value: id, label, title, icon: <Icon aria-hidden="true" /> }))}
+      />
       <i className="se-bar-sep" />
       <div className="se-dsliders">
-        <DockSlider label="Кисть" value={brush.radius} min={20} max={600} step={5} onChange={(v) => setBrush({ ...brush, radius: v })} title="[ ] — меньше и больше" />
-        <label className="se-dslider">
+        <DockSlider
+          label="Кисть"
+          value={brush.radius}
+          min={20}
+          max={600}
+          step={5}
+          onChange={(v) => setBrush({ ...brush, radius: v })}
+          title="[ ] — меньше и больше"
+        />
+        <div className="se-dslider se-dslider-num">
           <span>Высота, фт</span>
-          <input type="range" min={-40} max={60} step={1} value={brush.height_ft} aria-label="Высота" onChange={(e) => setBrush({ ...brush, height_ft: +e.target.value })} />
-          <input
+          <Slider label="Высота" min={-40} max={60} step={1} value={brush.height_ft} format={null} onChange={(v) => setBrush({ ...brush, height_ft: v })} />
+          <TextField
+            look="plain"
+            size="sm"
             type="number"
             className="se-dnum"
             min={-200}
@@ -98,13 +118,30 @@ export function ReliefDock({ brush, setBrush, cliff, setCliff, face, setFace, br
             aria-label="Высота числом"
             onChange={(e) => Number.isFinite(+e.target.value) && setBrush({ ...brush, height_ft: Math.max(-200, Math.min(500, +e.target.value)) })}
           />
-        </label>
-        <DockSlider label="Уступ" value={face ?? DEFAULT_FACE} min={0.2} max={1.2} step={0.05} show={(v) => `${Math.round(v * 100)}%`} onChange={setFace} title="Ширина каменного уступа у края (у южных краёв — шире)" />
+        </div>
+        <DockSlider
+          label="Уступ"
+          value={face ?? DEFAULT_FACE}
+          min={0.2}
+          max={1.2}
+          step={0.05}
+          show={(v) => `${Math.round(v * 100)}%`}
+          onChange={setFace}
+          title="Ширина каменного уступа у края (у южных краёв — шире)"
+        />
       </div>
       <i className="se-bar-sep" />
       <div className="se-ribbon" onWheel={wheelSideways} role="radiogroup" aria-label="Камень обрывов">
         {INK_CLIFFS.map((c) => (
-          <button key={c.id} type="button" role="radio" aria-checked={c.id === cur} className={`se-tile is-wide${c.id === cur ? ' is-on' : ''}`} title={c.label} onClick={() => setCliff(c.id)}>
+          <button
+            key={c.id}
+            type="button"
+            role="radio"
+            aria-checked={c.id === cur}
+            className={`se-tile is-wide${c.id === cur ? ' is-on' : ''}`}
+            title={c.label}
+            onClick={() => setCliff(c.id)}
+          >
             <span className="se-tex-none" style={{ background: inkThumb(c), backgroundClip: 'border-box' }} />
           </button>
         ))}
@@ -112,7 +149,9 @@ export function ReliefDock({ brush, setBrush, cliff, setCliff, face, setFace, br
       <DockMore label="Мосты и лестницы">
         <SpanRibbon label="Мосты через низины" list={span.bridges} value={bridge || DEFAULT_BRIDGE} onChange={setBridge} />
         <SpanRibbon label="Лестницы на обрывах" list={span.stairs} value={stairs || DEFAULT_STAIRS} onChange={setStairs} wide />
-        <p className="se-hint">Мост и лестница встают сами, где дорога пересекает рельеф: мост — над низиной между двумя возвышенностями, лестница — на обрыве.</p>
+        <p className="se-hint">
+          Мост и лестница встают сами, где дорога пересекает рельеф: мост — над низиной между двумя возвышенностями, лестница — на обрыве.
+        </p>
       </DockMore>
     </div>
   )

@@ -16,6 +16,7 @@ import { DetailSection, MobileFold, Rich, StatRow } from '../shared'
 import { SubclassHive } from '../SubclassHive'
 import { ClassProgressionTable } from './ClassProgressionTable'
 import type { ClassArticleData, LegacySubclasses } from './classHooks'
+import { Button, buttonClass } from '../../../ui/kit'
 
 /** Как называется группа подклассов у конкретного класса (термин dnd.su). */
 const SUBCLASS_GROUP_LABEL: Record<string, string> = {
@@ -61,7 +62,7 @@ export function ClassText({
         {c.is_caster && (
           <Link
             to={`/spells?class=${encodeURIComponent(c.class_name.toLowerCase())}`}
-            className="spell-cta"
+            className={buttonClass({ variant: 'primary' })}
             target={embedded ? '_blank' : undefined}
             rel={embedded ? 'noopener' : undefined}
           >
@@ -70,11 +71,11 @@ export function ClassText({
           </Link>
         )}
         {subclasses.length > 0 && (
-          <button type="button" className="spell-cta spell-cta--ghost subclass-jump" onClick={onJumpToSubclasses}>
+          <Button className="subclass-jump" onClick={onJumpToSubclasses}>
             <Users aria-hidden="true" />
             {selectedSub ? 'Сменить архетип' : `${SUBCLASS_GROUP_LABEL[c.class_name] ?? 'Подклассы'} — ${subclasses.length}`}
             <ArrowDown aria-hidden="true" />
-          </button>
+          </Button>
         )}
       </div>
 

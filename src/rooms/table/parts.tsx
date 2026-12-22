@@ -15,6 +15,7 @@ import { parsePortrait } from '../../characters/portrait'
 import type { AnyCreature, CharacterCard, HpBand, RoomItem } from '../../types/rooms'
 import { isFullCreature } from '../../types/rooms'
 import { Img } from '../../media'
+import { IconButton } from '../../ui/kit'
 import { BAND_LABEL, BAND_RATIO } from '../health'
 import { countLabel } from '../../lib/plural'
 import { hashString } from '../../lib/random'
@@ -374,7 +375,7 @@ export function Emerge({
     timer.current = setTimeout(() => latestClose.current(), CLOSE_MS)
   }, [])
 
-  useKeybinding('dialog.close', () => !document.querySelector('.cw-modal-layer') && close())
+  useKeybinding('dialog.close', () => !document.querySelector('.ui-modal-layer') && close())
   useEffect(() => () => clearTimeout(timer.current), [])
 
   const vars = {
@@ -393,14 +394,21 @@ export function Emerge({
   )
 }
 
-/* ---------- круглая кнопка шапки ---------- */
+/* ---------- кнопка шапки: шестигранник кита ---------- */
 
 export function Round({ icon: Icon, label, badge, on, alert, onClick, tour }: { icon: LucideIcon; label: string; badge?: number; on?: boolean; alert?: boolean; onClick: () => void; tour?: string }) {
   return (
-    <button type="button" className={`tb-round${on ? ' is-on' : ''}${alert ? ' is-alert' : ''}`} onClick={onClick} aria-label={label} aria-expanded={on} title={label} data-tour={tour}>
+    <IconButton
+      shape="hex"
+      label={label}
+      className={`tb-round${on ? ' is-on' : ''}${alert ? ' is-alert' : ''}`}
+      onClick={onClick}
+      aria-expanded={on}
+      data-tour={tour}
+    >
       <Icon aria-hidden="true" />
       {badge ? <em>{badge}</em> : null}
-    </button>
+    </IconButton>
   )
 }
 

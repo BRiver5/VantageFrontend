@@ -31,16 +31,10 @@
 .en-row-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .en-row-who > b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .en-group { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--text-muted); font-size: 0.9rem; }
-.en-row-x { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: var(--text-dim); cursor: pointer; }
-.en-row-x svg { width: 16px; height: 16px; }
-.en-row-x:hover:not(:disabled) { color: var(--danger-soft); }
-.en-row-x:disabled { opacity: 0.3; cursor: default; }
-.en-row-x:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 .en-col-add { display: flex; flex-wrap: wrap; gap: 6px; }
 .en-col-add .is-flipped { transform: rotate(180deg); }
 .en-hero-pick { max-height: 320px; overflow-y: auto; }
-.en-page .it-stepper button:disabled { opacity: 0.35; cursor: default; }
 /* поиск противников — без собственных отступов панели, результаты прокручиваются */
 .en-col > .it-pane { padding: 0; overflow: visible; }
 .en-col > .it-pane .it-results { max-height: 50vh; overflow-y: auto; }
@@ -183,7 +177,7 @@
   clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
 }
 .en-fc-head { align-items: center; }
-.en-fc-head .it-seg { margin-right: auto; }
+.en-fc-spend { margin-right: auto; }
 .en-stale { color: #e8853a; }
 .en-forecast > .it-note { font-size: 0.8rem; line-height: 1.5; margin: 0; }
 
@@ -205,7 +199,6 @@
 }
 @media (max-width: 640px) {
   .en-bar .it-bar-gap { display: none; }
-  .en-bar .it-btn { padding: 6px 11px; }
   .en-mon {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
@@ -215,7 +208,7 @@
   }
   .en-mon > .it-avatar { grid-area: ava; }
   .en-mon > .en-row-who { grid-area: who; }
-  .en-mon > .it-stepper { grid-area: step; justify-self: start; }
+  .en-mon > .ui-stepper { grid-area: step; justify-self: start; }
   .en-mon-xp { grid-area: xp; }
   .en-mon > .en-row-x { grid-area: remove; }
   .en-forecast { padding: var(--space-4); }

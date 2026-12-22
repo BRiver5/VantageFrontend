@@ -2,6 +2,7 @@
 import { defaultLight, lightFor } from '../maps/objectLight'
 import type { MapObject, ObjectLight } from '../maps/types'
 import { Check, Color, Range } from './fields'
+import { Button } from '../ui/kit'
 
 type Props = { obj: MapObject; onChange: (light: ObjectLight | null) => void }
 
@@ -10,14 +11,13 @@ export function ObjectLightFields({ obj, onChange }: Props) {
   if (!light)
     return (
       <section className="se-props" aria-label="Свет объекта">
-        <button
-          type="button"
-          className="se-btn"
+        <Button
+          variant="quiet"
           onClick={() => onChange(lightFor(obj) ?? defaultLight(false))}
           title="Объект станет источником света: ярко на 5 фт, тускло ещё на 15"
         >
           Светит
-        </button>
+        </Button>
       </section>
     )
   const set = (patch: Partial<ObjectLight>) => onChange({ ...light, ...patch })
@@ -31,9 +31,9 @@ export function ObjectLightFields({ obj, onChange }: Props) {
       <Range label="Яркий" value={light.bright_ft} min={0} max={60} step={5} unit=" фт" onChange={(v) => set({ bright_ft: v })} />
       <Range label="Тусклый, ещё" value={light.dim_ft} min={0} max={60} step={5} unit=" фт" onChange={(v) => set({ dim_ft: v })} />
       <Color label="Цвет" value={light.color} fallback="#ffd27a" onChange={(v) => set({ color: v })} />
-      <button type="button" className="se-btn" onClick={() => onChange(null)}>
+      <Button variant="quiet" onClick={() => onChange(null)}>
         Не светит
-      </button>
+      </Button>
     </section>
   )
 }

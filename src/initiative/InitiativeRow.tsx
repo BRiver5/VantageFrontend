@@ -2,11 +2,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, ExternalLink, Heart, Minus, Shield, ShieldPlus, Skull, UserRound, X } from 'lucide-react'
+import { ExternalLink, Heart, Minus, Shield, ShieldPlus, Skull, UserRound, X } from 'lucide-react'
 import { formatCR, imageVariant } from '../api'
 import { statblockHref } from '../tools/trackerBridge'
 import { Img } from '../media'
 import { DiceShapeIcon } from '../dice/DiceShapeIcons'
+import { Button, Checkbox, IconButton, TextField } from '../ui/kit'
 import { applyHp, concentrationDc, isDown, parseInit, removeCombatant, setTemp, toggleSlot, updateCombatant, type Combatant, type Encounter } from './tracker'
 
 export type Update = (fn: (e: Encounter) => Encounter) => void
@@ -58,7 +59,7 @@ export function Row({ c, active, update, rolling, onRoll }: { c: Combatant; acti
       <div className="it-init">
         <span className="it-init-hex">
           <input
-            className="it-init-input"
+            className="it-cell it-init-input"
             inputMode="numeric"
             value={initText}
             aria-label={`Инициатива: ${c.name}`}
@@ -85,7 +86,7 @@ export function Row({ c, active, update, rolling, onRoll }: { c: Combatant; acti
 
       <div className="it-who">
         <span className="it-name-line">
-          <input className="it-name" value={c.name} aria-label="Имя" onChange={(e) => set({ name: e.target.value })} />
+          <input className="it-cell it-name" value={c.name} aria-label="Имя" onChange={(e) => set({ name: e.target.value })} />
           {c.creatureId && (
             <Link to={statblockHref(c.creatureId)} target="_blank" rel="noopener" className="it-link" title="Статблок в новой вкладке" aria-label="Статблок">
               <ExternalLink aria-hidden="true" />
@@ -95,49 +96,57 @@ export function Row({ c, active, update, rolling, onRoll }: { c: Combatant; acti
         <span className="it-meta">
           <label className="it-ac" title="Класс доспеха">
             <Shield aria-hidden="true" />
-            <input inputMode="numeric" value={c.ac ?? ''} aria-label="Класс доспеха" onChange={(e) => set({ ac: parseInit(e.target.value) })} />
+            <input
+              className="it-cell"
+              inputMode="numeric"
+              value={c.ac ?? ''}
+              aria-label="Класс доспеха"
+              onChange={(e) => set({ ac: parseInit(e.target.value) })}
+            />
           </label>
           <label className="it-mod" title="Модификатор инициативы">
             иниц.
-            <input inputMode="numeric" value={c.bonus} aria-label="Модификатор инициативы" onChange={(e) => set({ bonus: parseInit(e.target.value) ?? 0 })} />
+            <input
+              className="it-cell"
+              inputMode="numeric"
+              value={c.bonus}
+              aria-label="Модификатор инициативы"
+              onChange={(e) => set({ bonus: parseInit(e.target.value) ?? 0 })}
+            />
           </label>
           {c.cr != null && <span title="Показатель опасности">ПО {formatCR(c.cr)}</span>}
           {h?.passive != null && <span title="Пассивная Внимательность">ПВ {h.passive}</span>}
           {h?.dc != null && <span title="СЛ спасброска от заклинаний">СЛ {h.dc}</span>}
-          <button
-            type="button"
-            className={`it-conc${c.concentration ? ' is-on' : ''}`}
-            aria-pressed={!!c.concentration}
-            onClick={() => {
-              set({ concentration: !c.concentration })
+          <Checkbox
+            className="it-conc"
+            checked={!!c.concentration}
+            onChange={(on) => {
+              set({ concentration: on })
               setConcCheck(null)
             }}
             title={c.concentration ? 'Поддерживает концентрацию — нажмите, чтобы снять' : 'Отметить концентрацию на заклинании'}
           >
-            <span className="it-conc-box" aria-hidden="true">
-              {c.concentration && <Check />}
-            </span>
             Концентрация
-          </button>
+          </Checkbox>
         </span>
         {concCheck != null && c.concentration && (
           <span className="it-conc-check" role="status">
             <span title={`Чтобы удержать концентрацию — спасбросок Телосложения со СЛ ${concCheck}: 10 или половина урона, если больше`}>
               Спасбросок <b>Тел</b> СЛ <b>{concCheck}</b>
             </span>
-            <button type="button" onClick={() => setConcCheck(null)}>
+            <Button variant="quiet" onClick={() => setConcCheck(null)}>
               Удержал
-            </button>
-            <button
-              type="button"
-              className="is-lost"
+            </Button>
+            <Button
+              variant="quiet"
+              danger
               onClick={() => {
                 set({ concentration: false })
                 setConcCheck(null)
               }}
             >
               Сбита
-            </button>
+            </Button>
           </span>
         )}
         {!!h?.slots?.length && (
@@ -166,7 +175,7 @@ export function Row({ c, active, update, rolling, onRoll }: { c: Combatant; acti
           <b>{c.hp}</b>
           <span>/</span>
           <input
-            className="it-hp-max"
+            className="it-cell it-hp-max"
             inputMode="numeric"
             value={c.maxHp}
             aria-label="Максимум хитов"
@@ -185,7 +194,9 @@ export function Row({ c, active, update, rolling, onRoll }: { c: Combatant; acti
       </div>
 
       <div className="it-hp-ctl">
-        <input
+        <TextField
+          look="plain"
+          size="sm"
           className="it-hp-input"
           inputMode="numeric"
           value={hpText}
@@ -194,20 +205,20 @@ export function Row({ c, active, update, rolling, onRoll }: { c: Combatant; acti
           onChange={(e) => setHpText(e.target.value)}
           onKeyDown={onHpKey}
         />
-        <button type="button" className="it-icon-btn is-dmg" onClick={() => hp('damage')} title="Урон" aria-label="Урон">
+        <IconButton label="Урон" danger onClick={() => hp('damage')}>
           <Minus aria-hidden="true" />
-        </button>
-        <button type="button" className="it-icon-btn is-heal" onClick={() => hp('heal')} title="Лечение" aria-label="Лечение">
+        </IconButton>
+        <IconButton label="Лечение" className="is-heal" onClick={() => hp('heal')}>
           <Heart aria-hidden="true" />
-        </button>
-        <button type="button" className="it-icon-btn is-temp" onClick={() => hp('temp')} title="Временные хиты" aria-label="Временные хиты">
+        </IconButton>
+        <IconButton label="Временные хиты" className="is-temp" onClick={() => hp('temp')}>
           <ShieldPlus aria-hidden="true" />
-        </button>
+        </IconButton>
       </div>
 
-      <button type="button" className="it-icon-btn it-remove" onClick={() => update((e) => removeCombatant(e, c.id))} title="Убрать из боя" aria-label={`Убрать ${c.name}`}>
+      <IconButton label={`Убрать ${c.name}`} title="Убрать из боя" danger className="it-remove" onClick={() => update((e) => removeCombatant(e, c.id))}>
         <X aria-hidden="true" />
-      </button>
+      </IconButton>
     </li>
   )
 }

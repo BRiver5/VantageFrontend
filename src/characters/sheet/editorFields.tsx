@@ -11,6 +11,7 @@ import { imageFileToDataUrl } from '../../create/flavor'
 import { EdField } from '../editorFields'
 import { XP_TABLE, fmtXp } from './editorData'
 import { useDismiss } from '../../input/useDismiss'
+import { Button, IconButton, TextField } from '../../ui/kit'
 
 /** Картинка ссылкой или файлом с устройства (файл ужимается и встраивается в лист) */
 export function ImageSource({
@@ -39,19 +40,20 @@ export function ImageSource({
   return (
     <EdField label={label} wide hint={embedded ? 'загружено с устройства' : undefined}>
       <span className="ed-img-src">
-        <input
-          className="ed-input"
+        <TextField
+          look="plain"
+          size="sm"
           value={embedded ? '' : (value ?? '')}
           placeholder={embedded ? 'вставьте ссылку, чтобы заменить' : 'https://…'}
           onChange={(e) => onChange(e.target.value.trim() || null)}
         />
-        <button type="button" className="ed-btn" onClick={() => fileRef.current?.click()}>
+        <Button variant="frame" size="sm" onClick={() => fileRef.current?.click()}>
           <ImagePlus aria-hidden="true" /> файл
-        </button>
+        </Button>
         {value && (
-          <button type="button" className="ed-btn ed-btn--icon is-danger" onClick={() => onChange(null)} title="Убрать" aria-label="Убрать картинку">
+          <IconButton danger label="Убрать картинку" onClick={() => onChange(null)} title="Убрать">
             <Trash2 aria-hidden="true" />
-          </button>
+          </IconButton>
         )}
         <input
           ref={fileRef}
@@ -86,16 +88,17 @@ export function XpField({ value, onChange }: { value: number; onChange: (v: numb
   return (
     <EdField label="Опыт" hint={`по опыту — ${byXp} ур.`} className="ed-xp-field">
       <span className="ed-img-src">
-        <input
-          className="ed-input"
+        <TextField
+          look="plain"
+          size="sm"
           inputMode="numeric"
           value={value}
           onChange={(e) => onChange(Math.max(0, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0))}
           aria-label="Опыт"
         />
-        <button type="button" className={`ed-btn${open ? ' is-on' : ''}`} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <Button variant="frame" size="sm" className={open ? 'is-on' : undefined} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
           <BookOpen aria-hidden="true" /> таблица
-        </button>
+        </Button>
       </span>
       {open && (
         <div className="ed-xp" ref={ref}>

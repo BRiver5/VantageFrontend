@@ -3,7 +3,7 @@
  * свой приём можно сохранить. Действие уходит на сервер боя.
  */
 import { useEffect, useMemo, useState } from 'react'
-import { BookmarkPlus, Hand, Dices, Wand2, X } from 'lucide-react'
+import { BookmarkPlus, Dices, Wand2 } from 'lucide-react'
 import { getEngineDictionaries, type EngineDictionaries, type Spell } from '../../../api'
 import { useCatalogList } from '../../../create/useCatalog'
 import type { AttackEntry } from '../../../types/character'
@@ -12,6 +12,7 @@ import { useRoom } from '../../RoomProvider'
 import { combatAction, patchRoomCharacter } from '../../roomsApi'
 import { loadBeastPresets, normDice, saveBeastPresets, type Preset } from '../actionPresets'
 import { ManualRolls, SpellCast, type ChanceMap, type MapAimSpec } from '../SpellCast'
+import { ADVANTAGE, MODES } from '../castOptions'
 import { facesFor, manualReady } from '../spellCastMath'
 import type { AimInfo, AimRequest } from '../../../maps/types'
 import { errText, nameOf } from './combatMath'
@@ -19,6 +20,7 @@ import { ABILITIES, CUSTOM_TAG, type Cmd, type HeroKit, ROMAN, type SlotPick, sl
 import { AimBlock } from './AimBlock'
 import { MoreForm, PresetArt } from './TrayMore'
 import { trayPresets } from './trayPresets'
+import { Button, Segmented, Select, TextField, CloseButton } from '../../../ui/kit'
 
 export function ActionTray({
   actor,
@@ -292,7 +294,7 @@ export function ActionTray({
     <ul className={`bt-presets${cmd === 'spell' ? ' is-spells' : ''}${castPick ? ' is-compact' : ''}`}>
       {presets.map((p) => (
         <li key={p.key}>
-          <button type="button" className={picked === p.key ? 'is-on' : ''} onClick={() => applyPreset(p)}>
+          <button type="button" className={`bt-preset-item${picked === p.key ? ' is-on' : ''}`} onClick={() => applyPreset(p)}>
             <span className="bt-preset-art">
               <PresetArt p={p} />
             </span>
@@ -310,9 +312,7 @@ export function ActionTray({
     <header>
       <b>{reaction ? 'Реакция' : cmd === 'attack' ? 'Атака' : cmd === 'spell' ? 'Заклинание' : 'Действие'}</b>
       <i>{castPick ? `${nameOf(actor)} · ${castPick.name}` : nameOf(actor)}</i>
-      <button type="button" className="tb-card-x" onClick={onClose} aria-label="Отменить">
-        <X aria-hidden="true" />
-      </button>
+      <CloseButton className="tb-card-x" onClick={onClose} label="Отменить" />
     </header>
   )
   if (castPick?.mech) {
@@ -346,7 +346,7 @@ export function ActionTray({
           <ul className={`bt-presets${cmd === 'spell' ? ' is-spells' : ''}`}>
             {presets.map((p) => (
               <li key={p.key}>
-                <button type="button" className={picked === p.key ? 'is-on' : ''} onClick={() => applyPreset(p)}>
+                <button type="button" className={`bt-preset-item${picked === p.key ? ' is-on' : ''}`} onClick={() => applyPreset(p)}>
                   <span className="bt-preset-art">
                     <PresetArt p={p} />
                   </span>
@@ -359,16 +359,14 @@ export function ActionTray({
                   </i>
                 </button>
                 {p.custom && (
-                  <button
-                    type="button"
+                  <CloseButton
+                    size="sm"
                     className="bt-preset-x"
                     disabled={saving}
                     onClick={() => void dropOwn(p)}
-                    aria-label={`Убрать приём: ${p.name}`}
                     title="Убрать приём"
-                  >
-                    <X aria-hidden="true" />
-                  </button>
+                    label={`Убрать приём: ${p.name}`}
+                  />
                 )}
               </li>
             ))}
@@ -376,72 +374,48 @@ export function ActionTray({
         )}
         {cmd === 'spell' && hero && doc && presets.length === 0 && <p className="bt-empty">В листе нет заклинаний — опишите его ниже</p>}
         <div className="bt-name">
-          <input
-            className="bt-in"
+          <TextField
+            look="plain"
+            size="sm"
             value={label}
             placeholder={cmd === 'spell' ? 'Название заклинания' : cmd === 'attack' ? 'Чем бьёт' : 'Что делает'}
             aria-label="Название"
             onChange={(e) => setLabel(e.target.value)}
           />
           {cmd === 'attack' && (
-            <button
-              type="button"
-              className="bt-save"
+            <Button
+              variant="quiet"
               disabled={!canSave || saving}
               onClick={() => void saveOwn()}
               title={hero ? 'Сохранить приём в лист героя' : 'Запомнить приём существа'}
             >
               <BookmarkPlus aria-hidden="true" />
               <span>в приёмы</span>
-            </button>
+            </Button>
           )}
         </div>
         <div className="bt-pair">
-          <label>
-            <span>Бонус</span>
-            <input className="bt-in" type="number" inputMode="numeric" value={bonus} placeholder="без броска" onChange={(e) => setBonus(e.target.value)} />
-          </label>
-          <label>
-            <span>Урон</span>
-            <input className="bt-in" value={dice} placeholder="2d6+3" onChange={(e) => setDice(e.target.value)} />
-          </label>
+          <TextField
+            look="plain"
+            size="sm"
+            label="Бонус"
+            type="number"
+            inputMode="numeric"
+            value={bonus}
+            placeholder="без броска"
+            onChange={(e) => setBonus(e.target.value)}
+          />
+          <TextField look="plain" size="sm" label="Урон" value={dice} placeholder="2d6+3" onChange={(e) => setDice(e.target.value)} />
         </div>
-        <select className="bt-in" value={type} aria-label="Тип урона" onChange={(e) => setType(e.target.value)}>
-          <option value="">тип урона не важен</option>
-          {(dict?.damage_types ?? []).map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-        <div className="tb-tri" role="radiogroup" aria-label="Преимущество">
-          {(
-            [
-              [null, 'Обычно'],
-              ['adv', 'Преимущество'],
-              ['dis', 'Помеха'],
-            ] as const
-          ).map(([v, text]) => (
-            <button
-              key={text}
-              type="button"
-              role="radio"
-              aria-checked={advantage === v}
-              className={advantage === v ? 'is-on' : ''}
-              onClick={() => setAdvantage(v)}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-        <div className="sp-mode" role="radiogroup" aria-label="Кто бросает">
-          <button type="button" role="radio" aria-checked={!manual} className={!manual ? 'is-on' : ''} onClick={() => setManual(false)}>
-            <Dices aria-hidden="true" /> бросает сервер
-          </button>
-          <button type="button" role="radio" aria-checked={manual} className={manual ? 'is-on' : ''} onClick={() => setManual(true)}>
-            <Hand aria-hidden="true" /> ввожу сам
-          </button>
-        </div>
+        <Select
+          label="Тип урона"
+          value={type}
+          placeholder="тип урона не важен"
+          options={[{ value: '', label: 'тип урона не важен' }, ...(dict?.damage_types ?? [])]}
+          onChange={setType}
+        />
+        <Segmented label="Преимущество" value={advantage ?? 'none'} options={ADVANTAGE} onChange={(v) => setAdvantage(v === 'none' ? null : v)} />
+        <Segmented label="Кто бросает" value={manual ? 'manual' : 'auto'} options={MODES} onChange={(v) => setManual(v === 'manual')} />
         {manual && <ManualRolls attackFor={manualAttack} saveFor={[]} faces={manualFaces} value={fixed} onChange={setFixed} />}
 
         {(cmd === 'spell' || !hero) && (heal || saveOn) && !more && (
@@ -456,9 +430,9 @@ export function ActionTray({
           </p>
         )}
 
-        <button type="button" className="tb-linkbtn bt-more" onClick={() => setMore((v) => !v)} aria-expanded={more}>
+        <Button variant="quiet" className="bt-more" onClick={() => setMore((v) => !v)} aria-expanded={more}>
           {more ? 'меньше' : hasSky ? 'лечение, спасбросок…' : 'ячейка, лечение, спасбросок…'}
-        </button>
+        </Button>
         {more && (
           <MoreForm
             heal={heal}
@@ -499,14 +473,13 @@ export function ActionTray({
       <footer>
         {error && <p className="tb-err">{error}</p>}
         {aimBlock}
-        <button
-          type="button"
-          className="tb-goldbtn"
+        <Button
+          variant="primary"
           disabled={busy || (needsTarget && targets.length === 0) || (manual && !manualReady(fixed, manualAttack, manualFaces))}
           onClick={() => void submit()}
         >
           {cmd === 'spell' ? <Wand2 aria-hidden="true" /> : <Dices aria-hidden="true" />} {cmd === 'spell' ? 'Сотворить' : 'Бросить кости'}
-        </button>
+        </Button>
       </footer>
     </aside>
   )

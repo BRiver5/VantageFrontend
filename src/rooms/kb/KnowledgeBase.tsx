@@ -10,7 +10,7 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Eye, FilePlus2, Network, Pin, PinOff, ScrollText, X } from 'lucide-react'
+import { Eye, FilePlus2, Network, Pin, PinOff, ScrollText } from 'lucide-react'
 import type { ScreenNote } from '../../types/rooms'
 import { DirectoryList } from '../../ui/directory/DirectoryList'
 import { folderPath } from '../../ui/directory/model'
@@ -26,6 +26,7 @@ import { PageRow } from './TreeView'
 import { TEMPLATES } from './templates'
 import { PageView } from './PageView'
 import { useKeybinding } from '../../input/useKeybinding'
+import { Button, IconButton, Menu, MenuItem, CloseButton } from '../../ui/kit'
 
 /* ---------- рабочая область ---------- */
 
@@ -39,7 +40,6 @@ export function KnowledgeWorkspace() {
     setGraph(false)
     setQuests(false)
   }
-  const [newMenu, setNewMenu] = useState(false)
   const byTitle = useMemo(() => new Map(notes.map((n) => [norm(n.title), n])), [notes])
   const current = notes.find((n) => n.id === kb.current) ?? null
 
@@ -111,7 +111,6 @@ export function KnowledgeWorkspace() {
     if (n) kb.setCurrent(n.id)
   }
   const newPage = async (tpl: (typeof TEMPLATES)[number], folder?: string) => {
-    setNewMenu(false)
     const body = writePage({ tags: [], extra: {} }, tpl.body)
     const typed = tpl.type ? typePatch({}, tpl.type) : {}
     const n = await kb.create({
@@ -133,9 +132,7 @@ export function KnowledgeWorkspace() {
         <aside className="kb-nav">
           <header className="kb-brand">
             <b>Заметки</b>
-            <button type="button" className="tp-x" onClick={kb.close} aria-label="Закрыть заметки">
-              <X aria-hidden="true" />
-            </button>
+            <CloseButton className="tp-x" onClick={kb.close} label="Закрыть заметки" />
           </header>
           <div className="kb-tree">
             {kb.notes == null && !kb.error && <p className="kb-hint">Открываем архив…</p>}
@@ -168,39 +165,27 @@ export function KnowledgeWorkspace() {
               toolbar={
                 <>
                   <span className="kb-new-wrap">
-                    <button type="button" className="dir-btn is-main" onClick={() => setNewMenu((v) => !v)} aria-expanded={newMenu}>
-                      <FilePlus2 aria-hidden="true" /> Страница
-                    </button>
-                    {newMenu && (
-                      <span className="kb-new-menu">
-                        {TEMPLATES.map((t) => (
-                          <button key={t.name} type="button" onClick={() => void newPage(t)}>
-                            <t.icon aria-hidden="true" /> {t.name}
-                          </button>
-                        ))}
-                      </span>
-                    )}
+                    <Menu
+                      label="Новая страница"
+                      trigger={({ open, toggle }) => (
+                        <Button variant="quiet" onClick={toggle} aria-expanded={open}>
+                          <FilePlus2 aria-hidden="true" /> Страница
+                        </Button>
+                      )}
+                    >
+                      {TEMPLATES.map((t) => (
+                        <MenuItem key={t.name} icon={<t.icon aria-hidden="true" />} onClick={() => void newPage(t)}>
+                          {t.name}
+                        </MenuItem>
+                      ))}
+                    </Menu>
                   </span>
-                  <button
-                    type="button"
-                    className={`dir-icon-btn${graph ? ' is-on' : ''}`}
-                    aria-pressed={graph}
-                    onClick={() => (setGraph((v) => !v), setQuests(false))}
-                    title="Граф связей"
-                    aria-label="Граф связей"
-                  >
+                  <IconButton on={graph} onClick={() => (setGraph((v) => !v), setQuests(false))} label="Граф связей">
                     <Network aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    className={`dir-icon-btn${quests ? ' is-on' : ''}`}
-                    aria-pressed={quests}
-                    onClick={() => (setQuests((v) => !v), setGraph(false))}
-                    title="Квесты"
-                    aria-label="Квесты"
-                  >
+                  </IconButton>
+                  <IconButton on={quests} onClick={() => (setQuests((v) => !v), setGraph(false))} label="Квесты">
                     <ScrollText aria-hidden="true" />
-                  </button>
+                  </IconButton>
                 </>
               }
               renderItem={(n) => (
@@ -250,7 +235,7 @@ export function KnowledgeWorkspace() {
                 notes.length === 0 && kb.notes != null ? (
                   <div className="kb-welcome-tpl">
                     {TEMPLATES.slice(1).map((t) => (
-                      <button key={t.name} type="button" onClick={() => void newPage(t)}>
+                      <button key={t.name} type="button" className="kb-welcome-item" onClick={() => void newPage(t)}>
                         <t.icon aria-hidden="true" />
                         {t.name}
                       </button>
@@ -263,10 +248,8 @@ export function KnowledgeWorkspace() {
           </div>
         </aside>
         {stage && (
-          <main className="kb-stage">
-            <button type="button" className="tp-x kb-stage-x" onClick={() => (kb.setCurrent(null), closeViews())} aria-label="Закрыть страницу">
-              <X aria-hidden="true" />
-            </button>
+          <main className="kb-stage" data-skin="parchment">
+            <CloseButton className="tp-x kb-stage-x" onClick={() => (kb.setCurrent(null), closeViews())} label="Закрыть страницу" />
             {quests ? (
               <div className="kb-quests-stage">
                 <h2>Квесты</h2>

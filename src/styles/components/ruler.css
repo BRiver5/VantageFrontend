@@ -6,28 +6,7 @@
   --rl-line-rgb: 143 211 255;
 }
 
-.rl-toggle {
-  position: absolute;
-  top: 44px;
-  right: 10px;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgb(var(--black-rgb) / 0.72);
-  color: var(--parchment);
-  cursor: pointer;
-  opacity: 0.75;
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-.rl-toggle svg { width: 16px; height: 16px; }
-.rl-toggle:hover, .rl-toggle:focus-visible { opacity: 1; }
-.rl-toggle:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.rl-toggle.is-on { opacity: 1; color: var(--rl-line); box-shadow: inset 0 0 0 1.5px var(--rl-line), 0 0 12px rgb(var(--rl-line-rgb) / 0.35); }
+.rl-toggle { position: absolute; top: 44px; right: 10px; z-index: 4; }
 
 .rl-bar, .rl-warn {
   position: absolute;
@@ -55,17 +34,7 @@
 .rl-warn { top: 10px; align-items: center; box-shadow: inset 0 0 0 1px rgb(var(--alert-rgb) / 0.65); animation: mp-rise 0.2s ease; pointer-events: none; }
 .rl-warn b { color: var(--danger-soft); font-weight: 600; }
 .rl-warn.is-ask { pointer-events: auto; }
-.rl-warn button {
-  padding: 3px 10px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: rgb(var(--white-rgb) / 0.1);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.rl-warn button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.rl-warn .rl-go { background: rgb(var(--alert-rgb) / 0.85); color: #fff; }
+.rl-warn .ui-btn { flex: none; }
 
 @media (max-width: 560px) {
   .rl-bar i { display: none; }

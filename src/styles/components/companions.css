@@ -39,7 +39,7 @@
 .cmp-bar { height: 6px; overflow: hidden; border-radius: var(--radius-pill); background: rgb(var(--text-rgb) / 0.1); }
 .cmp-bar i { display: block; height: 100%; border-radius: inherit; background: var(--hp); transition: width var(--dur-fast); }
 .cmp-hp-ctl { display: flex; flex-wrap: wrap; gap: 6px; }
-.cmp-hp-ctl input { width: 76px; }
+.cmp-hp-ctl .ui-field { width: 76px; }
 .cmp-hp-ctl .it-btn { padding-inline: 16px; }
 
 .cmp-card input, .cmp-card select, .cmp-card textarea {

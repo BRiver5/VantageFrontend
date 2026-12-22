@@ -17,6 +17,7 @@ import { CATEGORIES, CATEGORY, breadcrumbs, categoryOf, categoryTree, worldMap, 
 import { TimelineScale } from './TimelineScale'
 import { pinSvg } from './map/pinIcons'
 import { useAsync } from '../../hooks/useAsync'
+import { Button, Tabs } from '../../ui/kit'
 
 type Tab = 'overview' | 'map' | 'pages' | 'timeline' | 'books'
 const TAB_IDS = new Set<string>(['overview', 'map', 'pages', 'timeline', 'books'])
@@ -62,16 +63,23 @@ export function WorldView({ h }: { h: HomebrewOf<'setting'> }) {
 
   return (
     <div className="wv">
-      <nav className="ws-sections wv-tabs" aria-label="Мир">
-        {tabs
+      <Tabs
+        className="wv-tabs"
+        label="Мир"
+        value={tab}
+        options={tabs
           .filter((t) => t.show)
-          .map((t) => (
-            <button key={t.id} type="button" className={!page && tab === t.id ? 'is-on' : undefined} onClick={() => go({ w: t.id, page: null })}>
-              {t.label}
-              {!!t.n && <i>{t.n}</i>}
-            </button>
-          ))}
-      </nav>
+          .map((t) => ({
+            value: t.id,
+            label: (
+              <>
+                {t.label}
+                {!!t.n && <i>{t.n}</i>}
+              </>
+            ),
+          }))}
+        onChange={(w) => go({ w, page: null })}
+      />
 
       {page ? (
         <ArticleView world={d} page={page} pages={pages} events={events} onOpen={(id) => go({ page: id })} onOpenTitle={openTitle} onBack={() => go({ page: null })} map={map} />
@@ -160,9 +168,9 @@ function Overview({
                   ))}
                   {list.length > 8 && (
                     <li>
-                      <button type="button" className="wv-more" onClick={() => onTab('pages')}>
+                      <Button variant="link" onClick={() => onTab('pages')}>
                         ещё {list.length - 8}
-                      </button>
+                      </Button>
                     </li>
                   )}
                 </ul>
@@ -191,9 +199,9 @@ function Overview({
                 </li>
               ))}
             </ol>
-            <button type="button" className="wv-more" onClick={() => onTab('timeline')}>
+            <Button variant="link" onClick={() => onTab('timeline')}>
               вся хронология
-            </button>
+            </Button>
           </section>
         )}
       </aside>
@@ -264,9 +272,9 @@ function ArticleView({
   const pin = map?.pins.find((p) => p.page_id === page.id)
   return (
     <article className="wv-article">
-      <button type="button" className="back-link wv-back" onClick={onBack}>
-        <ChevronLeft aria-hidden="true" /> К миру
-      </button>
+      <Button variant="link" className="wv-back" icon={<ChevronLeft aria-hidden="true" />} onClick={onBack}>
+        К миру
+      </Button>
       <p className="wd-crumbs">
         <cat.icon aria-hidden="true" /> {cat.many}
         {crumbs.map((c) => (

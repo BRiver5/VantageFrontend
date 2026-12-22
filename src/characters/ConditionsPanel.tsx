@@ -2,11 +2,10 @@
  * Состояния героя на сцене листа: наложенные состояния с раундами и череп истощения.
  */
 import { useId, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { createPortal } from 'react-dom'
-import { Minus, Plus, TriangleAlert, X } from 'lucide-react'
+import { Plus, TriangleAlert } from 'lucide-react'
 import { countLabel } from '../lib/plural'
 import { CONDITION_ORDER, conditionText, exhaustionText, type Edition } from '../rules/conditionInfo'
-import { useKeybinding } from '../input/useKeybinding'
+import { Button, Checkbox, CloseButton, Modal, NumberStepper, TextField } from '../ui/kit'
 
 /** Состояния героя на листе: что наложено, сколько раундов осталось, уровень истощения */
 export interface StageConditions {
@@ -231,75 +230,54 @@ function ConditionsDrawer({ model, busy, onClose }: { model: StageConditions; bu
   const label = (code: string) => model.labels[code] ?? code
   const remindRounds = Math.max(0, Math.min(999, Math.floor(Number(remind) || 0))) || null
 
-  useKeybinding('dialog.close', onClose)
-
-  return createPortal(
-    <div className="cw-cdrawer-layer" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <aside className="cw-cdrawer" role="dialog" aria-label="Состояния героя">
-        <header className="cw-cdrawer-head">
-          <TriangleAlert aria-hidden="true" />
-          <b>Состояния</b>
-          <button type="button" className="cw-cdrawer-x" onClick={onClose} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
-        </header>
-
-        <div className="cw-cdrawer-body">
-          <section className={`cw-cdrawer-exh${model.exhaustion >= 6 ? ' is-dead' : ''}`}>
-            <SkullConstellation level={model.exhaustion} onSet={model.onExhaustion} busy={busy} className="cw-skull--big" />
-            <div className="cw-cdrawer-exh-side">
-              <span className="cw-cdrawer-kicker">Истощение</span>
-              <span className="cw-cdrawer-exh-num">
-                <b>{model.exhaustion}</b>
-                <i>/6 · {EXH_WORD[model.exhaustion] ?? ''}</i>
-              </span>
-              <Stepper value={model.exhaustion} min={0} max={6} busy={busy} label="уровень истощения" onChange={model.onExhaustion} />
-            </div>
-            <p className="cw-cdrawer-exh-text">{exhaustionText(model.exhaustion, model.edition)}</p>
-          </section>
-
-          <label className="cw-conds-remind">
-            Длительность
-            <input
-              type="number"
-              min={1}
-              max={999}
-              inputMode="numeric"
-              placeholder="—"
-              value={remind}
-              onChange={(e) => setRemind(e.target.value)}
-              aria-label="Сколько раундов действует новое состояние"
-            />
-            р.
-            <small>для новых галочек; пусто — без срока</small>
-          </label>
-
-          <ul className="cw-cdrawer-list">
-            {CONDITION_ORDER.map((code) => {
-              const cur = on.get(code)
-              return (
-                <li key={code} className={`cw-cdrawer-row${cur ? ' is-on' : ''}`}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={!!cur}
-                      disabled={busy}
-                      onChange={(e) => (e.target.checked ? model.onAdd(code, remindRounds) : model.onRemove(code))}
-                    />
-                    <span>
-                      <b>{label(code)}</b>
-                      <i>{conditionText(code, model.edition)}</i>
-                    </span>
-                  </label>
-                  {cur && <RoundsCtl rounds={cur.rounds} label={cur.label} busy={busy} onRounds={(d) => model.onRounds(code, d)} />}
-                </li>
-              )
-            })}
-          </ul>
+  return (
+    <Modal open onClose={onClose} size="drawer" icon={<TriangleAlert aria-hidden="true" />} title="Состояния" bodyClassName="cw-cdrawer-body">
+      <section className={`cw-cdrawer-exh${model.exhaustion >= 6 ? ' is-dead' : ''}`}>
+        <SkullConstellation level={model.exhaustion} onSet={model.onExhaustion} busy={busy} className="cw-skull--big" />
+        <div className="cw-cdrawer-exh-side">
+          <span className="cw-cdrawer-kicker">Истощение</span>
+          <span className="cw-cdrawer-exh-num">
+            <b>{model.exhaustion}</b>
+            <i>/6 · {EXH_WORD[model.exhaustion] ?? ''}</i>
+          </span>
+          <Stepper value={model.exhaustion} min={0} max={6} busy={busy} label="уровень истощения" onChange={model.onExhaustion} />
         </div>
-      </aside>
-    </div>,
-    document.body,
+        <p className="cw-cdrawer-exh-text">{exhaustionText(model.exhaustion, model.edition)}</p>
+      </section>
+
+      <div className="cw-conds-remind">
+        Длительность
+        <TextField
+          look="plain"
+          size="sm"
+          type="number"
+          min={1}
+          max={999}
+          inputMode="numeric"
+          placeholder="—"
+          value={remind}
+          onChange={(e) => setRemind(e.target.value)}
+          aria-label="Сколько раундов действует новое состояние"
+        />
+        р.
+        <small>для новых галочек; пусто — без срока</small>
+      </div>
+
+      <ul className="cw-cdrawer-list">
+        {CONDITION_ORDER.map((code) => {
+          const cur = on.get(code)
+          return (
+            <li key={code} className={`cw-cdrawer-row${cur ? ' is-on' : ''}`}>
+              <Checkbox checked={!!cur} disabled={busy} onChange={(v) => (v ? model.onAdd(code, remindRounds) : model.onRemove(code))}>
+                <b>{label(code)}</b>
+                <i>{conditionText(code, model.edition)}</i>
+              </Checkbox>
+              {cur && <RoundsCtl rounds={cur.rounds} label={cur.label} busy={busy} onRounds={(d) => model.onRounds(code, d)} />}
+            </li>
+          )
+        })}
+      </ul>
+    </Modal>
   )
 }
 
@@ -314,9 +292,7 @@ export function ConditionChips({ model, busy }: { model: StageConditions; busy: 
         <li key={a.code} className="cw-cond-chip" title={conditionText(a.code, model.edition)}>
           <span className="cw-cond-name">{a.label}</span>
           <RoundsCtl rounds={a.rounds} label={a.label} busy={busy} onRounds={(d) => model.onRounds(a.code, d)} />
-          <button type="button" className="cw-cond-x" disabled={busy} onClick={() => model.onRemove(a.code)} aria-label={`Снять: ${a.label}`}>
-            <X aria-hidden="true" />
-          </button>
+          <CloseButton size="sm" className="cw-cond-x" disabled={busy} onClick={() => model.onRemove(a.code)} label={`Снять: ${a.label}`} />
         </li>
       ))}
     </ul>
@@ -326,33 +302,23 @@ export function ConditionChips({ model, busy }: { model: StageConditions; busy: 
 function RoundsCtl({ rounds: left, label, busy, onRounds }: { rounds: number | null; label: string; busy: boolean; onRounds: (delta: number) => void }) {
   if (left == null)
     return (
-      <button type="button" className="cw-cond-timer" disabled={busy} onClick={() => onRounds(1)} title="Напомнить: поставить счётчик раундов">
+      <Button variant="quiet" size="sm" className="cw-cond-timer" disabled={busy} onClick={() => onRounds(1)} title="Напомнить: поставить счётчик раундов">
         <Plus aria-hidden="true" /> раунды
-      </button>
+      </Button>
     )
   return (
-    <span className="cw-cond-rounds">
-      <button type="button" disabled={busy} onClick={() => onRounds(-1)} aria-label={`${label}: на раунд меньше`}>
-        <Minus aria-hidden="true" />
-      </button>
-      <b>{rounds(left)}</b>
-      <button type="button" disabled={busy} onClick={() => onRounds(1)} aria-label={`${label}: на раунд больше`}>
-        <Plus aria-hidden="true" />
-      </button>
-    </span>
+    <NumberStepper
+      className="cw-cond-rounds"
+      value={left}
+      min={0}
+      format={rounds}
+      disabled={busy}
+      label={`${label}: раунды`}
+      onChange={(v) => onRounds(v - left)}
+    />
   )
 }
 
 function Stepper({ value, min, max, busy, label, onChange }: { value: number; min: number; max: number; busy: boolean; label: string; onChange: (v: number) => void }) {
-  return (
-    <span className="cw-cond-rounds">
-      <button type="button" disabled={busy || value <= min} onClick={() => onChange(value - 1)} aria-label={`Уменьшить ${label}`}>
-        <Minus aria-hidden="true" />
-      </button>
-      <b aria-label={label}>{value}</b>
-      <button type="button" disabled={busy || value >= max} onClick={() => onChange(value + 1)} aria-label={`Увеличить ${label}`}>
-        <Plus aria-hidden="true" />
-      </button>
-    </span>
-  )
+  return <NumberStepper className="cw-cond-rounds" value={value} min={min} max={max} disabled={busy} label={label} onChange={onChange} />
 }
