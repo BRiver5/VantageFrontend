@@ -10,7 +10,7 @@ import type { Equipment, Item } from '../../api'
 import { Img } from '../../media'
 import { GenInput } from '../../tools/generators/genField'
 import type { InventoryItemInstance } from '../../types/character'
-import { Button } from '../../ui/kit'
+import { Button, Select, TextField } from '../../ui/kit'
 
 export const CUSTOM_CATEGORIES = [
   'Прочее',
@@ -181,17 +181,18 @@ export function CustomItemEditor({
           />
           <div className="cw-custom-pair">
             {showCategory && (
-              <select className="ed-input" value={v.category} onChange={(e) => set({ category: e.target.value })} aria-label="Категория">
-                {CUSTOM_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+              <Select
+                size="sm"
+                label="Категория"
+                value={v.category}
+                options={CUSTOM_CATEGORIES.map((c) => ({ value: c, label: c }))}
+                onChange={(category) => set({ category })}
+              />
             )}
             {showCategory && (
-              <input
-                className="ed-input"
+              <TextField
+                look="plain"
+                size="sm"
                 type="number"
                 min={0}
                 step={0.1}

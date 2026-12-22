@@ -684,7 +684,7 @@
 .cw-prep-row span { display: flex; flex-direction: column; min-width: 0; }
 .cw-prep-row b { font-weight: 600; font-size: 0.86rem; color: var(--arcane-6); }
 .cw-prep-row i { font-style: normal; font-size: 0.7rem; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cw-prep-pay { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #f3d68a; cursor: pointer; }
+.cw-prep-pay { align-items: center; }
 .cw-prep-pay svg { width: 15px; height: 15px; }
 .cw-prep-pay i { font-style: normal; color: var(--text-dim); }
 .cw-prep-poor { color: var(--danger-pale); }

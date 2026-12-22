@@ -441,7 +441,6 @@
 .ed-grant-plus { display: inline; width: 13px; height: 13px; vertical-align: -2px; color: var(--gold-3); }
 .ed-values-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 8px; }
 .ed-values-bar .ed-input { flex: 1 1 240px; }
-.ed-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--text-dim); cursor: pointer; }
 .ed-values { display: flex; flex-direction: column; margin-bottom: 8px; }
 .ed-value { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr) minmax(90px, 0.7fr) auto; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px dashed rgb(var(--silver-2-rgb) / 0.1); font-size: 0.8rem; }
 .ed-value-name { display: flex; flex-direction: column; min-width: 0; }

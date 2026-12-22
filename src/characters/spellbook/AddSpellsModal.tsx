@@ -9,7 +9,7 @@ import { normSpellName } from '../../spellIndex'
 import { SheetModal } from '../SheetModal'
 import { SchoolGlyph } from './SchoolGlyph'
 import { ROMAN, circleName, type SpellPrep } from './spellModel'
-import { Button } from '../../ui/kit'
+import { Button, Checkbox } from '../../ui/kit'
 
 /**
  * Добавить заклинания: волшебник вписывает в книгу из списка волшебника
@@ -80,13 +80,9 @@ export function AddSpellsModal({
       actions={
         <>
           {book && prep.canPay && (
-            <label className="cw-prep-pay">
-              <input type="checkbox" checked={pay} onChange={(e) => setPay(e.target.checked)} />
-              <Coins aria-hidden="true" />
-              <span>
-                списать {cost} зм{hours > 0 && <i> · {hours} ч работы</i>}
-              </span>
-            </label>
+            <Checkbox className="cw-prep-pay" checked={pay} onChange={setPay}>
+              <Coins aria-hidden="true" /> списать {cost} зм{hours > 0 && <i> · {hours} ч работы</i>}
+            </Checkbox>
           )}
           {!book && picked.size > 0 && (
             <span className="cw-field-note">

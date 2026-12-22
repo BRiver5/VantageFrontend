@@ -13,7 +13,7 @@ import { SheetModal } from './SheetModal'
 import type { Flow } from './useCharacterEngine'
 import { evalVisibleIf } from './visibleIf'
 import { CreaturePodium } from './CreaturePodium'
-import { Button } from '../ui/kit'
+import { Button, Checkbox, TextArea, TextField } from '../ui/kit'
 
 /** Типы «один из списка»: у всех значение — value выбранного варианта */
 const SINGLE = new Set(['choice', 'slot_level', 'creature', 'spell', 'skill', 'ability_score', 'damage_type', 'ability'])
@@ -115,9 +115,10 @@ export function Field({
   let control
   if (inp.type === 'number') {
     control = (
-      <input
+      <TextField
+        look="plain"
+        size="sm"
         type="number"
-        className="ed-input"
         value={typeof value === 'number' ? value : ''}
         min={inp.min ?? undefined}
         max={inp.max ?? undefined}
@@ -127,14 +128,13 @@ export function Field({
     )
   } else if (inp.type === 'bool') {
     control = (
-      <label className="act-bool">
-        <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
-        <span>{value === true ? 'да' : 'нет'}</span>
-      </label>
+      <Checkbox className="act-bool" checked={value === true} onChange={onChange}>
+        {value === true ? 'да' : 'нет'}
+      </Checkbox>
     )
   } else if (inp.type === 'text') {
     control = (
-      <textarea className="ed-input ed-area" rows={3} maxLength={2000} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />
+      <TextArea rows={3} maxLength={2000} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />
     )
   } else if (inp.type === 'creature' && !isMulti(inp)) {
     // дикий облик: звери каруселью на подиуме

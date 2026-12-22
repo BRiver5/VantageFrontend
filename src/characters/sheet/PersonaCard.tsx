@@ -6,6 +6,7 @@ import type { SheetView } from '../../types/character'
 import type { SheetPatch } from '../sheetPlay'
 import { PERSONA_FIELDS } from './rules'
 import { Card } from './parts'
+import { TextArea } from '../../ui/kit'
 
 /** Живой лист: черты, история и заметки правятся прямо в карточке */
 export function PersonaEditCard({ sheet, onPatch }: { sheet: SheetView; onPatch: SheetPatch }) {
@@ -15,7 +16,7 @@ export function PersonaEditCard({ sheet, onPatch }: { sheet: SheetView; onPatch:
         {PERSONA_FIELDS.map(([key, label]) => (
           <label key={key} className="cw-field">
             <span>{label}</span>
-            <textarea
+            <TextArea
               rows={3}
               value={sheet.personality[key]}
               placeholder={`${label}…`}
@@ -25,7 +26,7 @@ export function PersonaEditCard({ sheet, onPatch }: { sheet: SheetView; onPatch:
         ))}
         <label className="cw-field cw-field--wide">
           <span>История</span>
-          <textarea
+          <TextArea
             rows={5}
             value={sheet.backstory}
             placeholder="Откуда герой и что привело его в путь…"
@@ -34,7 +35,7 @@ export function PersonaEditCard({ sheet, onPatch }: { sheet: SheetView; onPatch:
         </label>
         <label className="cw-field cw-field--wide">
           <span>Заметки</span>
-          <textarea
+          <TextArea
             rows={5}
             value={sheet.notes}
             placeholder="Квесты, имена, долги, подсказки мастера…"

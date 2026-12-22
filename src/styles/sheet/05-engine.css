@@ -330,35 +330,7 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 
 .cw-ftile.is-disabled { opacity: 0.45; filter: grayscale(0.7); }
 .cw-ftile-lock { width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; color: var(--silver-2); }
-.cw-ftoggle { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; cursor: pointer; color: var(--text-dim); font-size: 0.84rem; }
-.cw-ftoggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.cw-ftoggle-track {
-  position: relative;
-  width: 46px;
-  height: 24px;
-  border-radius: var(--radius-pill);
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.35);
-  background: rgb(var(--bg-0-rgb) / 0.7);
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-.cw-ftoggle-knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--silver-1);
-  color: var(--bg-0);
-  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), background 0.2s ease;
-}
-.cw-ftoggle-knob svg { width: 11px; height: 11px; }
-.cw-ftoggle.is-on { color: var(--success-pale); }
-.cw-ftoggle.is-on .cw-ftoggle-track { background: rgb(var(--success-rgb) / 0.22); border-color: rgb(var(--success-rgb) / 0.6); }
-.cw-ftoggle.is-on .cw-ftoggle-knob { transform: translateX(22px); background: var(--success); }
-.cw-ftoggle input:focus-visible + .cw-ftoggle-track { outline: 1px solid var(--gold-2); outline-offset: 2px; }
+.cw-ftoggle { margin-right: auto; }
 
 .eng-effects { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
 .eng-effects li {
@@ -508,8 +480,6 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 .act-hint { margin-top: -4px; font-size: 0.74rem; color: var(--text-dim); }
 .act-field.has-error .ed-input,
 .act-field.has-error .act-options { box-shadow: 0 0 0 1px rgb(var(--danger-rgb) / 0.6); }
-.act-bool { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-.act-bool input { width: 18px; height: 18px; accent-color: var(--gold-2); }
 .act-search { display: flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid rgb(var(--silver-2-rgb) / 0.25); background: rgb(var(--bg-0-rgb) / 0.5); }
 .act-search svg { width: 14px; height: 14px; color: var(--text-dim); }
 .act-search input { flex: 1; min-width: 0; padding: 7px 0; border: none; background: none; color: var(--text); font: inherit; outline: none; }

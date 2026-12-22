@@ -23,7 +23,7 @@ import {
   editCompanion,
   kindLabel,
 } from '../../companions'
-import { Button, CloseButton, buttonClass } from '../../../ui/kit'
+import { Button, CloseButton, Select, TextArea, TextField, buttonClass } from '../../../ui/kit'
 
 export function CompanionsTab({ list, onChange }: { list: Companion[]; onChange?: (list: Companion[]) => void }) {
   const [adding, setAdding] = useState(false)
@@ -164,7 +164,9 @@ function CompanionCard({ c, onChange, onRemove }: { c: Companion; onChange?: (fn
         </div>
         {onChange && (
           <div className="cmp-hp-ctl">
-            <input
+            <TextField
+              look="plain"
+              size="sm"
               type="number"
               min={1}
               inputMode="numeric"
@@ -194,23 +196,11 @@ function CompanionCard({ c, onChange, onRemove }: { c: Companion; onChange?: (fn
 
       {editing ? (
         <div className="cmp-edit">
-          <label className="it-field">
-            <span>Скорость</span>
-            <input value={c.speed} maxLength={160} onChange={(e) => set({ speed: e.target.value })} />
-          </label>
-          <label className="it-field">
-            <span>Чувства</span>
-            <input value={c.senses} maxLength={240} onChange={(e) => set({ senses: e.target.value })} />
-          </label>
-          <label className="it-field">
+          <TextField look="plain" size="sm" label="Скорость" value={c.speed} maxLength={160} onChange={(e) => set({ speed: e.target.value })} />
+          <TextField look="plain" size="sm" label="Чувства" value={c.senses} maxLength={240} onChange={(e) => set({ senses: e.target.value })} />
+          <label className="ui-field ui-field--plain ui-field--sm">
             <span>Вид</span>
-            <select value={c.kind} onChange={(e) => set({ kind: e.target.value as CompanionKind })}>
-              {COMPANION_KINDS.map((k) => (
-                <option key={k.key} value={k.key}>
-                  {k.label}
-                </option>
-              ))}
-            </select>
+            <Select size="sm" label="Вид" value={c.kind} options={COMPANION_KINDS.map((k) => ({ value: k.key, label: k.label }))} onChange={(kind) => set({ kind })} />
           </label>
         </div>
       ) : (
@@ -253,9 +243,9 @@ function CompanionCard({ c, onChange, onRemove }: { c: Companion; onChange?: (fn
       )}
 
       {editing ? (
-        <label className="it-field cmp-notes">
+        <label className="ui-field cmp-notes">
           <span>Заметки</span>
-          <textarea rows={3} maxLength={4000} value={c.notes} onChange={(e) => set({ notes: e.target.value })} />
+          <TextArea rows={3} maxLength={4000} value={c.notes} onChange={(e) => set({ notes: e.target.value })} />
         </label>
       ) : (
         c.notes && <p className="cmp-notes-text">{c.notes}</p>
