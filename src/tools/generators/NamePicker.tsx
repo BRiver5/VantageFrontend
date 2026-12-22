@@ -4,10 +4,8 @@
  * «похожими» и фильтрами. Нажатие на имя — подставить его в поле.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Dices, ExternalLink, Loader2, Search, Sparkles, X } from 'lucide-react'
-import { Corners } from '../../ornaments'
-import { useFocusTrap } from '../../ui/focusTrap'
+import { Dices, ExternalLink, Loader2, Search, Sparkles } from 'lucide-react'
+import { Modal } from '../../ui/kit'
 import { getNamegenCatalog, searchGenerators, type GeneratorMeta, type NamegenCatalog } from '../../api/namegen'
 import { BATCH_SIZE, CopiedNote, GENDERS, HotkeysNote, LatinCheck, NameFilters, NameRows, Seg, ShortNote, useNameRoll, useRollHotkeys } from './kit'
 import { useKeybinding } from '../../input/useKeybinding'
@@ -75,7 +73,6 @@ function useFind(query: string): string[] | null {
 
 export function NamePicker({ hints = [], title = 'Генератор имён', onPick, onClose }: NamePickerProps) {
   const box = useRef<HTMLDivElement>(null)
-  useFocusTrap(box)
   const [catalog, setCatalog] = useState<NamegenCatalog | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -98,10 +95,8 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [genId])
 
-  useKeybinding('dialog.close', (e) => {
-    e.stopPropagation()
-    onClose()
-  })
+  // Escape закрывает окно (Modal); дальше окна, под которым открыт генератор, он не идёт
+  useKeybinding('dialog.close', (e) => e.stopPropagation())
 
   const pick = (name: string) => {
     onPick(name)
@@ -118,19 +113,9 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
   const chips = suggested ?? []
   const extra = def && !chips.some((g) => g.id === def.id) ? [def] : []
 
-  return createPortal(
-    <div className="gen-picker-layer" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} className="it-page gen-page gen-picker" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
-        <Corners size={18} gold />
-        <header className="gen-picker-head">
-          <h2 className="gold-text">
-            <Sparkles aria-hidden="true" /> {title}
-          </h2>
-          <button type="button" className="win-close" onClick={onClose} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
-        </header>
-
+  return (
+    <Modal open onClose={onClose} level="over" size="wide" icon={<Sparkles aria-hidden="true" />} title={title} bodyClassName="it-page gen-page">
+      <div ref={box} className="gen-picker">
         {failed ? (
           <p className="it-note is-error">Не удалось загрузить генераторы — проверьте связь и откройте окно ещё раз.</p>
         ) : !catalog || !suggested ? (
@@ -214,8 +199,7 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
           </>
         )}
       </div>
-    </div>,
-    document.body,
+    </Modal>
   )
 }
 

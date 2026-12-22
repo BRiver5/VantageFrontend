@@ -358,24 +358,7 @@ a.home-tile:focus-visible .home-tile-ico { color: var(--gold-3); }
 .spell-side-act svg { width: 15px; height: 15px; }
 .spell-side-act:hover { color: var(--gold-3); }
 
-.area-viewer { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; }
-.area-viewer-scrim { position: absolute; inset: 0; border: none; background: rgb(var(--scrim-rgb) / 0.7); backdrop-filter: blur(3px); cursor: default; }
-.area-viewer-box {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 20px 20px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
-  background: linear-gradient(180deg, rgb(var(--bg-2-rgb) / 0.98), rgb(var(--bg-0-rgb) / 0.99));
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
-  animation: site-menu-in 0.2s ease;
-}
-.area-viewer-box header { display: flex; align-items: baseline; gap: 14px; }
-.area-viewer-box header b { font-family: 'Cormorant', var(--font-display); font-size: 1.4rem; font-weight: 700; color: var(--parchment); }
-.area-viewer-box header span { font-size: 0.86rem; color: var(--text-dim); }
-.area-viewer-x { display: grid; place-items: center; width: 32px; height: 32px; margin-left: auto; border: none; background: none; color: var(--text-dim); cursor: pointer; }
-.area-viewer-x:hover { color: var(--parchment); }
-.area-viewer-x svg { width: 20px; height: 20px; }
+/* крупный просмотр области: оболочка — Modal кита, сцена по центру тела */
+.area-viewer { display: grid; place-items: center; }
 .spell-area--large { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .spell-area--large figcaption { font-size: 1.1rem; }
