@@ -3,6 +3,7 @@ import { useEffect, useState, type DragEvent } from 'react'
 import { Search } from 'lucide-react'
 import { searchCatalog } from '../../api/catalog'
 import type { SearchHit } from '../../api/types'
+import { TextField } from '../../ui/kit'
 
 export function CatalogPicker({
   entities,
@@ -49,10 +50,16 @@ export function CatalogPicker({
   }
   return (
     <div className="kb-picker">
-      <label className="kb-search">
-        <Search aria-hidden="true" />
-        <input type="search" value={q} placeholder={placeholder} autoFocus={autoFocus} onChange={(e) => setQ(e.target.value)} />
-      </label>
+      <TextField
+        size="sm"
+        className="kb-search"
+        icon={<Search aria-hidden="true" />}
+        type="search"
+        value={q}
+        placeholder={placeholder}
+        autoFocus={autoFocus}
+        onChange={(e) => setQ(e.target.value)}
+      />
       {state === 'error' && <p className="tb-err">Каталог не ответил</p>}
       {shown.length > 0 && (
         <ul className="kb-picker-list">
@@ -60,6 +67,7 @@ export function CatalogPicker({
             <li key={`${h.entity}:${h.id}`}>
               <button
                 type="button"
+                className="kb-picker-item"
                 draggable={!!dragText}
                 onDragStart={drag(h)}
                 onClick={() => onPick(h)}
