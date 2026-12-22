@@ -483,7 +483,8 @@ a.chip--link:hover { color: var(--gold-4); --hex-edge: rgb(var(--gold-3-rgb) / 0
 .trait b { color: var(--gold-3); font-family: var(--font-display); letter-spacing: 0.04em; }
 
 /* запись статблока: имя строкой, рядом броски и Сл, под ним текст (src/creature/StatblockSections.tsx) */
-.trait--entry { display: flex; flex-direction: column; gap: 4px; }
+.trait--entry { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; border: 1px solid rgb(var(--silver-2-rgb) / 0.16); border-radius: 6px; background: rgb(var(--bg-1-rgb) / 0.35); }
+.trait-list:has(> .trait--entry) { gap: 8px; }
 .trait-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 /* шрифт заголовков с капителью визуально мельче текста того же кегля */
 .trait-name { font-size: 1.32rem; font-weight: 600; line-height: 1.25; }
