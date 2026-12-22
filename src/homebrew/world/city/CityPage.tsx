@@ -38,10 +38,16 @@ import { cityContext, cityProfile, riverNear, sampleCoast, sampleLand, TRADE_LAB
 import { populate, SET_OF } from './populate'
 import { buildArticle, inBatches, placeSet, templeName } from './article'
 import { PLACE_LOOK, drawCity, drawOverlay, lookOf, placeAt } from './cityDraw'
+import { Button, Checkbox, IconButton, NumberStepper, Select, Slider as KitSlider, TextArea, TextField } from '../../../ui/kit'
 
 const PLACE_KINDS = Object.keys(PLACE_LOOK) as CityPlaceKind[]
 const SIZE_LABEL = { village: 'Деревня', town: 'Городок', city: 'Город', capital: 'Столица' } as const
 const COAST_LABEL = { auto: 'По карте мира', none: 'Нет', n: 'Север', s: 'Юг', e: 'Восток', w: 'Запад' } as const
+const TRI_BY_SIZE = [
+  { value: 'auto', label: 'По размеру' },
+  { value: '1', label: 'Есть' },
+  { value: '0', label: 'Нет' },
+]
 /** пока сервер строит первый план — пустой план нужного размера */
 const EMPTY_PLAN = asServerPlan({})
 
@@ -425,16 +431,16 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
   return (
     <div className="wm-page">
       <div className="wm-top">
-        <button type="button" className="wm-back" onClick={() => void back()}>
+        <Button variant="link" className="wm-back" onClick={() => void back()}>
           <ArrowLeft aria-hidden="true" /> {world.name}
-        </button>
+        </Button>
         <span className="wm-title">{data.name || 'Город'}</span>
         <span className="wm-top-gap" />
         {editable && (
-          <button type="button" className="wm-btn" onClick={() => void save()} disabled={!dirty || saving === 'saving'}>
+          <Button size="sm" onClick={() => void save()} disabled={!dirty || saving === 'saving'}>
             {saving === 'saving' ? <Loader2 className="spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
             {saving === 'error' ? 'Не сохранилось — ещё раз' : dirty ? 'Сохранить' : 'Сохранено'}
-          </button>
+          </Button>
         )}
       </div>
       <div className="wc-body">
@@ -459,18 +465,18 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
               <h3>Дом · {ward.name || WARD_LABEL[ward.kind]}</h3>
               {editable && (
                 <>
-                  <button type="button" className="wm-btn" onClick={() => setEdit(building.id, 'remove', building.removed ? null : '1')}>
+                  <Button size="sm" onClick={() => setEdit(building.id, 'remove', building.removed ? null : '1')}>
                     {building.removed ? <RotateCcw aria-hidden="true" /> : <Trash2 aria-hidden="true" />}
                     {building.removed ? 'Вернуть дом' : 'Снести дом'}
-                  </button>
+                  </Button>
                   {!building.removed && (
                     <>
                       <p className="wm-travel-note">Сделать местом — имя, хозяева и товары соберёт генератор:</p>
                       <div className="wc-kinds">
                         {PLACE_KINDS.map((k) => (
-                          <button key={k} type="button" className="wm-btn" onClick={() => addPlace(k)}>
+                          <Button key={k} size="sm" onClick={() => addPlace(k)}>
                             <span aria-hidden="true">{PLACE_LOOK[k].glyph}</span> {PLACE_LOOK[k].label}
-                          </button>
+                          </Button>
                         ))}
                       </div>
                     </>
@@ -486,34 +492,35 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
               </span>
               {editable && ward.kind !== 'water' && (
                 <>
-                  <label className="wm-field">
+                  <div className="wm-field">
                     <span>Имя</span>
-                    <input
+                    <TextField
+                      look="plain"
+                      size="sm"
+                      aria-label="Имя"
                       value={editOf(ward.id, 'name') ?? ''}
                       maxLength={200}
                       placeholder={WARD_LABEL[ward.kind]}
                       onChange={(e) => setEdit(ward.id, 'name', e.target.value.trim() ? e.target.value : null)}
                     />
-                  </label>
-                  <label className="wm-field">
+                  </div>
+                  <div className="wm-field">
                     <span>Вид</span>
-                    <select value={ward.kind} onChange={(e) => setEdit(ward.id, 'ward', e.target.value)}>
-                      {(server ? WARD_CHOICES_V3 : WARD_CHOICES).map((k) => (
-                        <option key={k} value={k}>
-                          {WARD_LABEL[k]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                    <Select
+                      size="sm"
+                      label="Вид"
+                      value={ward.kind}
+                      onChange={(v) => setEdit(ward.id, 'ward', v)}
+                      options={(server ? WARD_CHOICES_V3 : WARD_CHOICES).map((k) => ({ value: k, label: WARD_LABEL[k] }))}
+                    />
+                  </div>
                   {server && <WardSliders ward={ward as ServerWard} editOf={editOf} setEdit={setEdit} />}
                   {data.edits.some((e) => e.target === ward.id || e.target.startsWith(`${ward.id}-`)) && (
-                    <button
-                      type="button"
-                      className="wm-btn"
+                    <Button size="sm"
                       onClick={() => change((d) => ({ ...d, edits: d.edits.filter((e) => e.target !== ward.id && !e.target.startsWith(`${ward.id}-`)) }))}
                     >
                       <RotateCcw aria-hidden="true" /> Как было
-                    </button>
+                    </Button>
                   )}
                 </>
               )}
@@ -585,65 +592,69 @@ function CityPanel({
     set({ trades: next.length ? next : null })
   }
   const set = (p: Partial<CityData>) => change((d) => ({ ...d, ...p }))
-  const tri = (v: boolean | null | undefined) => (v == null ? '' : v ? '1' : '0')
-  const untri = (s: string) => (s === '' ? null : s === '1')
+  // «как решит генератор» — не пустая строка: у Select пустое значение — это подсказка без выбора
+  const tri = (v: boolean | null | undefined) => (v == null ? 'auto' : v ? '1' : '0')
+  const untri = (s: string) => (s === 'auto' ? null : s === '1')
   return (
     <>
       <h3>Город</h3>
-      <label className="wm-field">
+      <div className="wm-field">
         <span>Название</span>
-        <input value={data.name} maxLength={200} disabled={!editable} onChange={(e) => set({ name: e.target.value })} />
-      </label>
-      <label className="wm-field">
+        <TextField look="plain" size="sm" aria-label="Название" value={data.name} maxLength={200} disabled={!editable} onChange={(e) => set({ name: e.target.value })} />
+      </div>
+      <div className="wm-field">
         <span>Размер</span>
-        <select value={data.size} disabled={!editable} onChange={(e) => set({ size: e.target.value as CityData['size'] })}>
-          {Object.entries(SIZE_LABEL).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="wm-field">
+        <Select
+          size="sm"
+          label="Размер"
+          value={data.size}
+          disabled={!editable}
+          onChange={(v) => set({ size: v as CityData['size'] })}
+          options={Object.entries(SIZE_LABEL).map(([k, v]) => ({ value: k, label: v }))}
+        />
+      </div>
+      <div className="wm-field">
         <span>Стены</span>
-        <select value={tri(data.walls)} disabled={!editable} onChange={(e) => set({ walls: untri(e.target.value) })}>
-          <option value="">По размеру</option>
-          <option value="1">Есть</option>
-          <option value="0">Нет</option>
-        </select>
-      </label>
-      <label className="wm-field">
+        <Select size="sm" label="Стены" value={tri(data.walls)} disabled={!editable} onChange={(v) => set({ walls: untri(v) })} options={TRI_BY_SIZE} />
+      </div>
+      <div className="wm-field">
         <span>Цитадель</span>
-        <select value={tri(data.citadel)} disabled={!editable} onChange={(e) => set({ citadel: untri(e.target.value) })}>
-          <option value="">По размеру</option>
-          <option value="1">Есть</option>
-          <option value="0">Нет</option>
-        </select>
-      </label>
-      <label className="wm-field">
+        <Select size="sm" label="Цитадель" value={tri(data.citadel)} disabled={!editable} onChange={(v) => set({ citadel: untri(v) })} options={TRI_BY_SIZE} />
+      </div>
+      <div className="wm-field">
         <span>Берег</span>
-        <select value={!server && data.coast === 'auto' ? 'none' : data.coast} disabled={!editable} onChange={(e) => set({ coast: e.target.value as CityData['coast'] })}>
-          {(server ? (['auto', 'none', 'n', 's', 'e', 'w'] as const) : (['none', 'n', 's', 'e', 'w'] as const)).map((k) => (
-            <option key={k} value={k}>
-              {k === 'auto' ? `${COAST_LABEL.auto}: ${mapWater.coast ? COAST_LABEL[mapWater.coast].toLowerCase() : 'нет'}` : COAST_LABEL[k]}
-            </option>
-          ))}
-        </select>
-      </label>
+        <Select
+          size="sm"
+          label="Берег"
+          value={!server && data.coast === 'auto' ? 'none' : data.coast}
+          disabled={!editable}
+          onChange={(v) => set({ coast: v as CityData['coast'] })}
+          options={(server ? (['auto', 'none', 'n', 's', 'e', 'w'] as const) : (['none', 'n', 's', 'e', 'w'] as const)).map((k) => ({
+            value: k,
+            label: k === 'auto' ? `${COAST_LABEL.auto}: ${mapWater.coast ? COAST_LABEL[mapWater.coast].toLowerCase() : 'нет'}` : COAST_LABEL[k],
+          }))}
+        />
+      </div>
       {server ? (
-        <label className="wm-field">
+        <div className="wm-field">
           <span>Река через город</span>
-          <select value={tri(data.river)} disabled={!editable} onChange={(e) => set({ river: untri(e.target.value) })}>
-            <option value="">По карте мира: {mapWater.river ? 'есть' : 'нет'}</option>
-            <option value="1">Есть</option>
-            <option value="0">Нет</option>
-          </select>
-        </label>
+          <Select
+            size="sm"
+            label="Река через город"
+            value={tri(data.river)}
+            disabled={!editable}
+            onChange={(v) => set({ river: untri(v) })}
+            options={[
+              { value: 'auto', label: `По карте мира: ${mapWater.river ? 'есть' : 'нет'}` },
+              { value: '1', label: 'Есть' },
+              { value: '0', label: 'Нет' },
+            ]}
+          />
+        </div>
       ) : (
-        <label className="wm-field wc-check">
-          <input type="checkbox" checked={!!data.river} disabled={!editable} onChange={(e) => set({ river: e.target.checked })} />
-          <span>Река через город</span>
-        </label>
+        <Checkbox className="wc-check" checked={!!data.river} disabled={!editable} onChange={(v) => set({ river: v })}>
+          Река через город
+        </Checkbox>
       )}
       {server && (
         <>
@@ -654,25 +665,24 @@ function CityPanel({
           <Slider label="Леса и сады" value={data.greenery ?? 1} min={0} max={2} step={0.1} show={(v) => v.toFixed(1)} disabled={!editable} onChange={(v) => set({ greenery: v })} />
         </>
       )}
-      <label className="wm-field">
+      <div className="wm-field">
         <span>Облик</span>
-        <select value={data.culture ?? ''} disabled={!editable} onChange={(e) => set({ culture: e.target.value || realmCulture })}>
-          {CULTURE_OPTIONS.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.id ? c.label : 'Как у королевства'}
-            </option>
-          ))}
-        </select>
-      </label>
+        <Select
+          size="sm"
+          label="Облик"
+          value={data.culture || 'realm'}
+          disabled={!editable}
+          onChange={(v) => set({ culture: v === 'realm' ? realmCulture : v })}
+          options={CULTURE_OPTIONS.map((c) => ({ value: c.id || 'realm', label: c.id ? c.label : 'Как у королевства' }))}
+        />
+      </div>
       {editable && (
-        <button
-          type="button"
-          className="wm-btn"
+        <Button size="sm"
           onClick={newPlan}
           title={server ? 'Новое зерно: другие кварталы и улицы. Правки домов сбросятся' : 'Новый план новым генератором: река, порт, причалы, текстуры. Правки домов сбросятся'}
         >
           <Dices aria-hidden="true" /> {server ? 'Другой план' : 'Перестроить новым генератором'}
-        </button>
+        </Button>
       )}
       {planState && (
         <span className="wm-hint">
@@ -683,52 +693,46 @@ function CityPanel({
       <h3>Чем живёт</h3>
       <div className="wc-trades" role="group" aria-label="Чем живёт город">
         {TRADES.map((t) => (
-          <button
-            key={t}
-            type="button"
-            className={profile.trades.includes(t) ? 'is-on' : undefined}
-            aria-pressed={profile.trades.includes(t)}
-            disabled={!editable}
-            onClick={() => toggleTrade(t)}
-          >
+          <Button key={t} variant="quiet" size="sm" on={profile.trades.includes(t)} disabled={!editable} onClick={() => toggleTrade(t)}>
             {TRADE_LABEL[t]}
-          </button>
+          </Button>
         ))}
       </div>
-      <label className="wm-field">
+      <div className="wm-field">
         <span>Достаток</span>
-        <select value={data.wealth ?? ''} disabled={!editable} onChange={(e) => set({ wealth: (e.target.value || null) as CityWealth | null })}>
-          <option value="">По месту — {WEALTH_LABEL[profile.wealth]}</option>
-          {(Object.keys(WEALTH_LABEL) as CityWealth[]).map((w) => (
-            <option key={w} value={w}>
-              {WEALTH_LABEL[w]}
-            </option>
-          ))}
-        </select>
-      </label>
+        <Select
+          size="sm"
+          label="Достаток"
+          value={data.wealth ?? 'auto'}
+          disabled={!editable}
+          onChange={(v) => set({ wealth: v === 'auto' ? null : (v as CityWealth) })}
+          options={[
+            { value: 'auto', label: `По месту — ${WEALTH_LABEL[profile.wealth]}` },
+            ...(Object.keys(WEALTH_LABEL) as CityWealth[]).map((w) => ({ value: w, label: WEALTH_LABEL[w] })),
+          ]}
+        />
+      </div>
       <span className="wm-hint">
         {data.trades?.length ? 'Поправлено вручную' : landReady ? 'По карте мира: горы, лес, берег, дороги вокруг' : 'Смотрю карту мира…'}
         {data.gen < 2 ? ' · на план не влияет, пока не нажать «Другой план»' : ''}
       </span>
       {editable && data.trades?.length ? (
-        <button type="button" className="wm-btn" onClick={() => set({ trades: null })}>
+        <Button size="sm" onClick={() => set({ trades: null })}>
           <RotateCcw aria-hidden="true" /> По карте мира
-        </button>
+        </Button>
       ) : null}
       {editable && (
         <div className="wc-acts">
-          <button
-            type="button"
-            className="wm-btn"
+          <Button size="sm"
             onClick={onPopulate}
             disabled={!!work || !landReady}
             title="Таверны, лавки, храмы, гильдии, жители — по размеру и занятиям"
           >
             <Users aria-hidden="true" /> Населить город
-          </button>
-          <button type="button" className="wm-btn" onClick={onArticle} disabled={!!work} title="Статья вики: чем живёт, кто правит, беда, слухи, места">
+          </Button>
+          <Button size="sm" onClick={onArticle} disabled={!!work} title="Статья вики: чем живёт, кто правит, беда, слухи, места">
             <BookOpen aria-hidden="true" /> Заполнить статью
-          </button>
+          </Button>
         </div>
       )}
       {work && (
@@ -743,7 +747,7 @@ function CityPanel({
           <ul className="wc-places">
             {data.places.map((p) => (
               <li key={p.id}>
-                <button type="button" onClick={() => pick(p.id)}>
+                <button type="button" className="wc-place-row" onClick={() => pick(p.id)}>
                   <span aria-hidden="true">{PLACE_LOOK[p.kind].glyph}</span> {p.name || PLACE_LOOK[p.kind].label}
                 </button>
               </li>
@@ -751,10 +755,10 @@ function CityPanel({
           </ul>
         </>
       )}
-      <label className="wm-field wc-notes">
+      <div className="wm-field wc-notes">
         <span>Заметки</span>
-        <textarea value={data.notes ?? ''} maxLength={20000} disabled={!editable} rows={4} onChange={(e) => set({ notes: e.target.value })} />
-      </label>
+        <TextArea aria-label="Заметки" value={data.notes ?? ''} maxLength={20000} disabled={!editable} rows={4} onChange={(e) => set({ notes: e.target.value })} />
+      </div>
     </>
   )
 }
@@ -809,25 +813,23 @@ function PlacePanel({
       <h3>
         <span aria-hidden="true">{PLACE_LOOK[place.kind].glyph}</span> {PLACE_LOOK[place.kind].label}
       </h3>
-      <label className="wm-field">
+      <div className="wm-field">
         <span>Имя</span>
-        <input value={place.name} maxLength={200} disabled={!editable} onChange={(e) => patch({ name: e.target.value })} />
-      </label>
+        <TextField look="plain" size="sm" aria-label="Имя" value={place.name} maxLength={200} disabled={!editable} onChange={(e) => patch({ name: e.target.value })} />
+      </div>
       {kind && editable && (
-        <button
-          type="button"
-          className="wm-btn"
+        <Button size="sm"
           onClick={() => patch({ seed: Math.floor(Math.random() * 2 ** 31), fixed: {}, name: '' })}
           title="Собрать заново: другое имя, хозяева, товары"
         >
           <Dices aria-hidden="true" /> Другой вариант
-        </button>
+        </Button>
       )}
       {place.kind === 'board' && <BoardQuests place={place} profile={profile} editable={editable} patch={patch} />}
       {place.kind === 'board' && editable && (
-        <button type="button" className="wm-btn" onClick={() => patch({ seed: Math.floor(Math.random() * 2 ** 31) })} title="Другие объявления">
+        <Button size="sm" onClick={() => patch({ seed: Math.floor(Math.random() * 2 ** 31) })} title="Другие объявления">
           <Dices aria-hidden="true" /> Сменить объявления
-        </button>
+        </Button>
       )}
       {busy && <Loader2 className="spin" aria-hidden="true" />}
       {set && (
@@ -837,9 +839,9 @@ function PlacePanel({
               <dt>
                 {f.label}
                 {editable && typeof f.value === 'string' && (
-                  <button type="button" className="wc-reroll" title="Перебросить это поле" onClick={() => void reroll(f.key)}>
+                  <IconButton className="wc-reroll" label="Перебросить это поле" onClick={() => void reroll(f.key)}>
                     <Dices aria-hidden="true" />
-                  </button>
+                  </IconButton>
                 )}
               </dt>
               <dd>{Array.isArray(f.value) ? f.value.join(' · ') : f.value}</dd>
@@ -847,14 +849,14 @@ function PlacePanel({
           ))}
         </dl>
       )}
-      <label className="wm-field wc-notes">
+      <div className="wm-field wc-notes">
         <span>Заметка</span>
-        <textarea value={place.note ?? ''} maxLength={20000} disabled={!editable} rows={3} onChange={(e) => patch({ note: e.target.value })} />
-      </label>
+        <TextArea aria-label="Заметка" value={place.note ?? ''} maxLength={20000} disabled={!editable} rows={3} onChange={(e) => patch({ note: e.target.value })} />
+      </div>
       {editable && (
-        <button type="button" className="wm-btn" onClick={remove}>
+        <Button size="sm" onClick={remove}>
           <MapPin aria-hidden="true" /> Убрать место
-        </button>
+        </Button>
       )}
     </>
   )
@@ -884,28 +886,27 @@ function Slider({
   const [held, setHeld] = useState(false)
   const shown = held ? v : value
   return (
-    <label className="wm-field">
-      <span>
-        {label}: <b>{show(shown)}</b>
-      </span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={shown}
-        disabled={disabled}
-        onPointerDown={() => (setV(value), setHeld(true))}
-        onChange={(e) => {
-          setV(Number(e.target.value))
-          if (!held) onChange(Number(e.target.value))
-        }}
-        onPointerUp={(e) => {
-          setHeld(false)
-          onChange(Number((e.target as HTMLInputElement).value))
-        }}
-      />
-    </label>
+    <KitSlider
+      className="wm-field wc-slider"
+      label={label}
+      showLabel
+      format={show}
+      min={min}
+      max={max}
+      step={step}
+      value={shown}
+      disabled={disabled}
+      onPointerDown={() => (setV(value), setHeld(true))}
+      onChange={(x) => {
+        setV(x)
+        if (!held) onChange(x)
+      }}
+      onRelease={() => {
+        if (!held) return
+        setHeld(false)
+        onChange(v)
+      }}
+    />
   )
 }
 
@@ -927,17 +928,17 @@ function WardSliders({
         <>
           <Slider label="Плотность застройки" value={ward.density} min={0.05} max={1.6} step={0.05} show={(v) => v.toFixed(2)} onChange={(v) => setEdit(ward.id, 'density', String(v))} />
           {ownDensity && (
-            <button type="button" className="wm-btn" onClick={() => setEdit(ward.id, 'density', null)}>
+            <Button size="sm" onClick={() => setEdit(ward.id, 'density', null)}>
               <RotateCcw aria-hidden="true" /> Плотность — авто
-            </button>
+            </Button>
           )}
         </>
       )}
       <Slider label="Деревья" value={ward.trees ?? 0} min={0} max={1} step={0.02} show={(v) => v.toFixed(2)} onChange={(v) => setEdit(ward.id, 'trees', String(v))} />
       {ownTrees && (
-        <button type="button" className="wm-btn" onClick={() => setEdit(ward.id, 'trees', null)}>
+        <Button size="sm" onClick={() => setEdit(ward.id, 'trees', null)}>
           <RotateCcw aria-hidden="true" /> Деревья — авто
-        </button>
+        </Button>
       )}
     </>
   )
@@ -975,14 +976,14 @@ function BoardQuests({ place, profile, editable, patch }: { place: CityPlace; pr
   return (
     <div className="wc-board">
       <div className="wc-board-party">
-        <label className="wm-field">
+        <div className="wm-field">
           <span>Уровень партии</span>
-          <input type="number" min={1} max={20} value={level} disabled={!editable} onChange={(e) => setNum('level', clampInt(Number(e.target.value), 1, 20))} />
-        </label>
-        <label className="wm-field">
+          <NumberStepper label="Уровень партии" value={level} min={1} max={20} editable disabled={!editable} onChange={(v) => setNum('level', clampInt(v, 1, 20))} />
+        </div>
+        <div className="wm-field">
           <span>Героев</span>
-          <input type="number" min={1} max={8} value={size} disabled={!editable} onChange={(e) => setNum('size', clampInt(Number(e.target.value), 1, 8))} />
-        </label>
+          <NumberStepper label="Героев" value={size} min={1} max={8} editable disabled={!editable} onChange={(v) => setNum('size', clampInt(v, 1, 8))} />
+        </div>
       </div>
       {state === 'busy' && <Loader2 className="spin" aria-hidden="true" />}
       {state === 'error' && <span className="wm-hint">Объявления не загрузились</span>}
