@@ -21,6 +21,8 @@ type BoxAttrs = Omit<HTMLAttributes<HTMLElement>, 'title' | 'children' | 'classN
 export interface ModalProps extends BoxAttrs {
   open: boolean
   onClose: () => void
+  /** своё действие по Escape (шаг назад внутри окна); по умолчанию — onClose */
+  onEscape?: () => void
   /** заголовок в шапке; без него окну нужна подпись label */
   title?: ReactNode
   /** подпись окна для читалок экрана, когда заголовка нет или он не текст */
@@ -64,6 +66,7 @@ const stack: object[] = []
 export function Modal({
   open,
   onClose,
+  onEscape,
   title,
   label,
   icon,
@@ -101,7 +104,7 @@ export function Modal({
   useKeybinding(
     'dialog.close',
     () => {
-      if (stack[stack.length - 1] === me && !busy) onClose()
+      if (stack[stack.length - 1] === me && !busy) (onEscape ?? onClose)()
     },
     open,
   )
