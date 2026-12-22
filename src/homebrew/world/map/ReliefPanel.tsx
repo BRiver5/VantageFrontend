@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { latitudeRange, latWord, planetSpan, type ClimateOpts } from './climate'
+import { Button, Segmented, Slider, TextField } from '../../../ui/kit'
 
 /** Быстрый выбор положения на планете */
 const PLACES: { id: string; label: string; share: number; center: number }[] = [
@@ -21,44 +22,50 @@ export function ScalePicker({ W, kmPerPx, onChange }: { W: number; kmPerPx: numb
   useEffect(() => setText(widthKm ? String(widthKm) : ''), [widthKm])
   return (
     <div className="wm-scale">
-      <div className="wm-scale-presets">
-        {SCALES.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            className={cur === s.id ? 'is-on' : undefined}
-            aria-pressed={cur === s.id}
-            onClick={() => onChange(kmPerPxFor(s.km, W))}
-          >
-            <b>{s.label}</b>
-            <small>
-              {s.like}, ≈ {fmtKm(s.km)}
-            </small>
-          </button>
-        ))}
-      </div>
-      <label className="wm-field wm-scale-own">
-        <span>Ширина карты, км</span>
-        <input
-          type="number"
-          inputMode="numeric"
-          min={MIN_WIDTH_KM}
-          max={MAX_WIDTH_KM}
-          placeholder="не задана"
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value)
-            const v = Number(e.target.value)
-            if (e.target.value.trim() && v >= MIN_WIDTH_KM) onChange(kmPerPxFor(v, W))
-          }}
-        />
-      </label>
+      <Segmented
+        className="wm-scale-presets"
+        label="Масштаб"
+        inline={false}
+        value={cur ?? ''}
+        onChange={(id) => {
+          const s = SCALES.find((x) => x.id === id)
+          if (s) onChange(kmPerPxFor(s.km, W))
+        }}
+        options={SCALES.map((s) => ({
+          value: s.id,
+          label: (
+            <>
+              <b>{s.label}</b>
+              <small>
+                {s.like}, ≈ {fmtKm(s.km)}
+              </small>
+            </>
+          ),
+        }))}
+      />
+      <TextField
+        look="plain"
+        size="sm"
+        className="wm-scale-own"
+        label="Ширина карты, км"
+        type="number"
+        inputMode="numeric"
+        min={MIN_WIDTH_KM}
+        max={MAX_WIDTH_KM}
+        placeholder="не задана"
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          const v = Number(e.target.value)
+          if (e.target.value.trim() && v >= MIN_WIDTH_KM) onChange(kmPerPxFor(v, W))
+        }}
+      />
       {kmPerPx ? (
         <p className="wm-scale-note">
           1 пиксель карты ≈ {fmtKm(kmPerPx)}. В углу карты — линейка.{' '}
-          <button type="button" className="wm-link" onClick={() => onChange(null)}>
+          <Button variant="link" onClick={() => onChange(null)}>
             Убрать масштаб
-          </button>
+          </Button>
         </p>
       ) : (
         <p className="wm-scale-note">Без масштаба линейки на карте нет.</p>
@@ -78,58 +85,65 @@ export function ClimatePicker({ value, onChange }: { value: ClimateOpts; onChang
   const setSpan = (p: Partial<typeof span>) => onChange({ ...value, ...span, ...p })
   return (
     <div className="wm-climate">
-      <div className="wm-climate-lat" role="radiogroup" aria-label="Где карта на планете">
-        {PLACES.map((p) => {
-          const on = Math.abs(span.share - p.share) < 0.01 && Math.abs(span.center - p.center) < 0.01
-          return (
-            <button
-              key={p.id}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              className={on ? 'is-on' : undefined}
-              onClick={() => setSpan({ share: p.share, center: p.center })}
-            >
-              {p.label}
-            </button>
-          )
-        })}
-      </div>
-      <label className="wm-slider">
-        <span>Область</span>
-        <input type="range" min={0.1} max={1} step={0.05} value={span.share} onChange={(e) => setSpan({ share: Number(e.target.value) })} />
-        <span>Весь мир</span>
-        <output>{Math.round(span.share * 100)}%</output>
-      </label>
-      <label className="wm-slider">
-        <span>Юг</span>
-        <input type="range" min={-0.9} max={0.9} step={0.05} value={span.center} onChange={(e) => setSpan({ center: Number(e.target.value) })} />
-        <span>Север</span>
-        <output>{latWord(Math.round(span.center * 90))}</output>
-      </label>
+      <Segmented
+        className="wm-climate-lat"
+        label="Где карта на планете"
+        inline={false}
+        value={PLACES.find((p) => Math.abs(span.share - p.share) < 0.01 && Math.abs(span.center - p.center) < 0.01)?.id ?? ''}
+        onChange={(id) => {
+          const p = PLACES.find((x) => x.id === id)
+          if (p) setSpan({ share: p.share, center: p.center })
+        }}
+        options={PLACES.map((p) => ({ value: p.id, label: p.label }))}
+      />
+      <Slider
+        label="Область"
+        showLabel
+        after="Весь мир"
+        min={0.1}
+        max={1}
+        step={0.05}
+        value={span.share}
+        onChange={(share) => setSpan({ share })}
+        format={(v) => `${Math.round(v * 100)}%`}
+      />
+      <Slider
+        label="Юг"
+        showLabel
+        after="Север"
+        min={-0.9}
+        max={0.9}
+        step={0.05}
+        value={span.center}
+        onChange={(center) => setSpan({ center })}
+        format={(v) => latWord(Math.round(v * 90))}
+      />
       <p className="wm-climate-span">
         Верх карты — {latWord(top)}, низ — {latWord(bottom)}
         {Math.abs(span.center) + span.share > 1 ? ' (карта заходит за полюс)' : ''}
       </p>
-      <label className="wm-slider">
-        <span>Холоднее</span>
-        <input
-          type="range"
-          min={-1}
-          max={1}
-          step={0.05}
-          value={value.temperature}
-          onChange={(e) => onChange({ ...value, temperature: Number(e.target.value) })}
-        />
-        <span>Теплее</span>
-        <output>{word(value.temperature, 'холодный', 'умеренный', 'жаркий')}</output>
-      </label>
-      <label className="wm-slider">
-        <span>Суше</span>
-        <input type="range" min={-1} max={1} step={0.05} value={value.humidity} onChange={(e) => onChange({ ...value, humidity: Number(e.target.value) })} />
-        <span>Влажнее</span>
-        <output>{word(value.humidity, 'сухой', 'обычный', 'влажный')}</output>
-      </label>
+      <Slider
+        label="Холоднее"
+        showLabel
+        after="Теплее"
+        min={-1}
+        max={1}
+        step={0.05}
+        value={value.temperature}
+        onChange={(temperature) => onChange({ ...value, temperature })}
+        format={(v) => word(v, 'холодный', 'умеренный', 'жаркий')}
+      />
+      <Slider
+        label="Суше"
+        showLabel
+        after="Влажнее"
+        min={-1}
+        max={1}
+        step={0.05}
+        value={value.humidity}
+        onChange={(humidity) => onChange({ ...value, humidity })}
+        format={(v) => word(v, 'сухой', 'обычный', 'влажный')}
+      />
     </div>
   )
 }
@@ -182,42 +196,39 @@ export function ReliefMenu({
       document.removeEventListener('keydown', key)
     }
   }, [onClose])
-  const noSnow = snowLine >= SNOW_OFF
   return (
-    <div ref={ref} className="wm-menu-list wm-relief" role="dialog" aria-label="Рельеф">
+    <div ref={ref} className="ui-menu wm-menu-list wm-relief" role="dialog" aria-label="Рельеф">
       <h3>Масштаб</h3>
       <ScalePicker W={W} kmPerPx={kmPerPx} onChange={onKmPerPx} />
       <h3>Снег на вершинах</h3>
-      <label className="wm-slider">
-        <span>Выше</span>
-        <input type="range" min={1000} max={SNOW_OFF} step={100} value={snowLine} onChange={(e) => onSnowLine(Number(e.target.value))} />
-        <output>{noSnow ? 'нет' : `${snowLine.toLocaleString('ru-RU')} м`}</output>
-      </label>
+      <Slider
+        label="Выше"
+        showLabel
+        min={1000}
+        max={SNOW_OFF}
+        step={100}
+        value={snowLine}
+        onChange={onSnowLine}
+        format={(v) => (v >= SNOW_OFF ? 'нет' : `${v.toLocaleString('ru-RU')} м`)}
+      />
       <h3>Горизонтали</h3>
-      <div className="wm-relief-steps" role="radiogroup" aria-label="Шаг горизонталей">
-        {CONTOUR_STEPS.map((s) => (
-          <button
-            key={s ?? 'off'}
-            type="button"
-            role="radio"
-            aria-checked={contour === s}
-            className={contour === s ? 'is-on' : undefined}
-            onClick={() => onContour(s)}
-          >
-            {s ? `${s} м` : 'нет'}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        className="wm-relief-steps"
+        label="Шаг горизонталей"
+        value={String(contour ?? 'off')}
+        onChange={(v) => onContour(v === 'off' ? null : Number(v))}
+        options={CONTOUR_STEPS.map((s) => ({ value: String(s ?? 'off'), label: s ? `${s} м` : 'нет' }))}
+      />
       <p className="wm-scale-note">Каждая пятая линия жирнее. На море — линии глубин.</p>
       <h3>Климат</h3>
       <ClimatePicker value={climate} onChange={onClimate} />
       <div className="wm-relief-acts">
-        <button type="button" className="wm-btn" onClick={onApplyClimate} title="Лес, пустыни, снег и болота — по температуре и дождям">
+        <Button variant="quiet" onClick={onApplyClimate} title="Лес, пустыни, снег и болота — по температуре и дождям">
           {inArea ? 'Перекрасить область по климату' : 'Перекрасить по климату'}
-        </button>
-        <button type="button" className="wm-btn" onClick={onRivers} title="Реки стекут по нынешнему рельефу; прежние реки заменятся">
+        </Button>
+        <Button variant="quiet" onClick={onRivers} title="Реки стекут по нынешнему рельефу; прежние реки заменятся">
           {inArea ? 'Реки в области заново' : 'Проложить реки заново'}
-        </button>
+        </Button>
       </div>
       {inArea && (
         <p className="wm-scale-note">Закрашена область (инструмент «Область заселения») — меняется только она. Сотрите её, чтобы пересчитать всю карту.</p>

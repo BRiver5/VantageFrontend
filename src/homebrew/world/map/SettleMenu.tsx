@@ -7,6 +7,7 @@ import { Lasso, Trash2 } from 'lucide-react'
 import { SETTLE_CULTURE_OPTIONS } from './placeNames'
 import type { SettleKind } from './settle'
 import type { HomebrewMapGen } from '../../../api'
+import { Button, Checkbox, Select, Slider } from '../../../ui/kit'
 
 export interface SettleChoice {
   towns: boolean
@@ -86,89 +87,84 @@ export function SettleMenu({
     }
   }, [onClose])
   const row = (key: 'towns' | 'roads' | 'labels', label: string, hint: string) => (
-    <label className="wm-settle-row">
-      <input type="checkbox" checked={c[key]} onChange={(e) => setC({ ...c, [key]: e.target.checked })} />
-      <span>
-        {label}
-        <small>{hint}</small>
-      </span>
-    </label>
+    <Checkbox row hint={hint} checked={c[key]} onChange={(v) => setC({ ...c, [key]: v })}>
+      {label}
+    </Checkbox>
   )
   const anyKind = Object.values(c.kinds).some(Boolean)
   const nothing = !(c.towns && anyKind) && !c.roads && !c.labels
   const inArea = c.onlyArea && areaShare > 0
   return (
-    <div ref={ref} className="wm-menu-list wm-relief wm-settle" role="dialog" aria-label="Заселить мир">
+    <div ref={ref} className="ui-menu wm-menu-list wm-relief wm-settle" role="dialog" aria-label="Заселить мир">
       <h3>Заселить мир</h3>
       {row('towns', 'Места', 'Где удобно жить: у рек и берегов, на равнинах, не в пустыне и не в болоте')}
       <div className="wm-modes wm-settle-kinds" role="group" aria-label="Какие места">
         {(Object.keys(KIND_LABEL) as SettleKind[]).map((k) => (
-          <button
-            key={k}
-            type="button"
-            className={c.kinds[k] ? 'is-on' : ''}
-            aria-pressed={c.kinds[k]}
-            disabled={!c.towns}
-            onClick={() => setC({ ...c, kinds: { ...c.kinds, [k]: !c.kinds[k] } })}
-          >
+          <Button key={k} variant="quiet" on={c.kinds[k]} disabled={!c.towns} onClick={() => setC({ ...c, kinds: { ...c.kinds, [k]: !c.kinds[k] } })}>
             {KIND_LABEL[k]}
-          </button>
+          </Button>
         ))}
       </div>
       {row('roads', 'Дороги и мосты', 'Между городами, в обход гор и топей; мосты — где дорога пересекает реку')}
       {row('labels', 'Подписи земель', 'Королевства, хребты, моря, озёра, леса и пустыни')}
 
-      <label className="wm-field wm-settle-field">
-        <span>
-          Густота <b>{densityWord(c.density)}</b>
-        </span>
-        <input type="range" min={0.3} max={2.5} step={0.1} value={c.density} onChange={(e) => setC({ ...c, density: Number(e.target.value) })} />
-      </label>
-      <label className="wm-field wm-settle-field">
+      <Slider
+        className="wm-settle-field"
+        label="Густота"
+        showLabel
+        min={0.3}
+        max={2.5}
+        step={0.1}
+        value={c.density}
+        onChange={(density) => setC({ ...c, density })}
+        format={densityWord}
+      />
+      <div className="wm-field wm-settle-field">
         <span>Королевств</span>
-        <select value={c.realms} onChange={(e) => setC({ ...c, realms: Number(e.target.value) })} disabled={!c.towns || !c.kinds.capital}>
-          <option value={0}>сколько уместится</option>
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="wm-field wm-settle-field">
+        <Select
+          size="sm"
+          label="Королевств"
+          value={String(c.realms)}
+          onChange={(v) => setC({ ...c, realms: Number(v) })}
+          disabled={!c.towns || !c.kinds.capital}
+          options={[{ value: '0', label: 'сколько уместится' }, ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: String(n), label: String(n) }))]}
+        />
+      </div>
+      <div className="wm-field wm-settle-field">
         <span>В каком духе названия</span>
-        <select value={c.culture} onChange={(e) => setC({ ...c, culture: e.target.value })}>
-          {SETTLE_CULTURE_OPTIONS.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </label>
+        <Select
+          size="sm"
+          label="В каком духе названия"
+          value={c.culture}
+          onChange={(culture) => setC({ ...c, culture })}
+          options={SETTLE_CULTURE_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+        />
+      </div>
 
       <div className="wm-settle-area">
         {areaShare > 0 ? (
           <>
-            <label className="wm-settle-row">
-              <input type="checkbox" checked={c.onlyArea} onChange={(e) => setC({ ...c, onlyArea: e.target.checked })} />
-              <span>
-                Только в закрашенной области
-                <small>{areaShare < 0.01 ? 'меньше 1%' : `${Math.round(areaShare * 100)}%`} карты; остальное не тронется</small>
-              </span>
-            </label>
+            <Checkbox
+              row
+              hint={`${areaShare < 0.01 ? 'меньше 1%' : `${Math.round(areaShare * 100)}%`} карты; остальное не тронется`}
+              checked={c.onlyArea}
+              onChange={(onlyArea) => setC({ ...c, onlyArea })}
+            >
+              Только в закрашенной области
+            </Checkbox>
             <div className="wm-relief-acts">
-              <button type="button" className="wm-btn" onClick={onPaintArea}>
+              <Button variant="quiet" onClick={onPaintArea}>
                 <Lasso aria-hidden="true" /> Дорисовать
-              </button>
-              <button type="button" className="wm-btn wm-danger" onClick={onClearArea}>
+              </Button>
+              <Button variant="quiet" danger onClick={onClearArea}>
                 <Trash2 aria-hidden="true" /> Стереть
-              </button>
+              </Button>
             </div>
           </>
         ) : (
-          <button type="button" className="wm-btn" onClick={onPaintArea} title="Кисть «Область заселения» (A)">
+          <Button variant="quiet" onClick={onPaintArea} title="Кисть «Область заселения» (A)">
             <Lasso aria-hidden="true" /> Выбрать область кистью
-          </button>
+          </Button>
         )}
       </div>
 
@@ -176,9 +172,9 @@ export function SettleMenu({
         Уже стоящие метки останутся, дороги их свяжут. Можно заселять по частям: страну за страной, каждую в своём духе. Всё отменяется Ctrl+Z.
       </p>
       <div className="wm-relief-acts">
-        <button type="button" className="wm-btn" disabled={nothing} onClick={() => onSettle({ ...c, onlyArea: inArea })}>
+        <Button variant="frame" disabled={nothing} onClick={() => onSettle({ ...c, onlyArea: inArea })}>
           {inArea ? 'Заселить область' : 'Заселить всю карту'}
-        </button>
+        </Button>
       </div>
     </div>
   )

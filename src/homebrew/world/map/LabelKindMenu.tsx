@@ -54,7 +54,7 @@ export function LabelKindMenu({
   return (
     <div
       ref={ref}
-      className="wm-kind-menu"
+      className="ui-menu wm-kind-menu"
       role="menu"
       aria-label="Что подписать"
       style={{ left: Math.max(8, left), top: Math.max(8, top) }}
@@ -70,6 +70,7 @@ export function LabelKindMenu({
               key={k.id}
               type="button"
               role="menuitem"
+              className="ui-menu-item"
               disabled={!!busy || off}
               title={off ? 'Слой скрыт или заперт — откройте его в «Слоях»' : undefined}
               onClick={() => onPick(k)}

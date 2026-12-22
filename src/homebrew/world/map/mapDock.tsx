@@ -12,6 +12,7 @@ import { SKETCH_INK, measureText, pathLength, type Measure } from './overlays'
 import { fmtKm } from './relief'
 import { DeleteBtn, DockTitle, IconRow, Slider, StyleSelect } from './DockParts'
 import { LABEL_KINDS } from './labelKinds'
+import { Button, IconButton, Segmented, Select, TextField } from '../../../ui/kit'
 
 /** у каких меток бывает карта города */
 const CITY_ICONS = new Set<MapPinIcon>(['capital', 'city', 'town', 'port', 'castle'])
@@ -133,9 +134,9 @@ export function mapDock({
   area: { size: number; setSize: (v: number) => void; share: number; clear: () => void; settle: () => void }
 }): ReactNode {
   const dice = (onClick: () => void) => (
-    <button type="button" className="wm-icon" onClick={onClick} disabled={naming} title="Предложить название" aria-label="Предложить название">
+    <IconButton label="Предложить название" onClick={onClick} disabled={naming}>
       {naming ? <Loader2 className="spin" aria-hidden="true" /> : <Dices aria-hidden="true" />}
-    </button>
+    </IconButton>
   )
   /** Размер кисти в пикселях и, если задан масштаб, в км поперёк */
   const sizeShow = (px: number) => (kmPerPx ? `${px} · ${fmtKm(px * kmPerPx)}` : `${px}`)
@@ -144,59 +145,61 @@ export function mapDock({
     dock = (
       <>
         <DockTitle icon={MapPin} title="Метка" />
-        <label className="wm-field">
+        <div className="wm-field">
           <span>Название</span>
-          <input
+          <TextField
             ref={dockInput}
+            look="plain"
+            size="sm"
+            aria-label="Название"
             value={selPin.label}
             placeholder={pageTitle(selPin.page_id) || 'Название на карте'}
             maxLength={200}
             onChange={(e) => patchPin({ label: e.target.value }, `pin-label-${selPin.id}`)}
           />
-        </label>
+        </div>
         {dice(suggestPin)}
         <IconRow value={selPin.icon} onPick={(icon) => patchPin({ icon })} />
-        <label className="wm-field">
+        <div className="wm-field">
           <span>Статья</span>
-          <select value={selPin.page_id ?? ''} onChange={(e) => patchPin({ page_id: e.target.value || null })}>
-            <option value="">— не связана —</option>
-            {CATEGORIES.map((c) => {
-              const list = pages.filter((p) => categoryOf(p) === c.id)
-              return list.length ? (
-                <optgroup key={c.id} label={c.many}>
-                  {list.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title || 'Без названия'}
-                    </option>
-                  ))}
-                </optgroup>
-              ) : null
-            })}
-          </select>
-        </label>
+          <Select
+            size="sm"
+            label="Статья"
+            value={selPin.page_id ?? ''}
+            onChange={(v) => patchPin({ page_id: v || null })}
+            options={[
+              { value: '', label: '— не связана —' },
+              // разделы идут подряд: название раздела — перед названием статьи
+              ...CATEGORIES.flatMap((c) =>
+                pages.filter((p) => categoryOf(p) === c.id).map((p) => ({ value: p.id, label: `${c.many} · ${p.title || 'Без названия'}` })),
+              ),
+            ]}
+          />
+        </div>
         {realms.length > 0 && (
-          <label className="wm-field">
+          <div className="wm-field">
             <span>Королевство</span>
-            <select value={selPin.realm ?? ''} onChange={(e) => patchPin({ realm: e.target.value || null })}>
-              <option value="">—</option>
-              {realms.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name || 'Без названия'}
-                  {r.kind ? ` · ${REALM_KIND_LABEL[r.kind]}` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+            <Select
+              size="sm"
+              label="Королевство"
+              value={selPin.realm ?? ''}
+              onChange={(v) => patchPin({ realm: v || null })}
+              options={[
+                { value: '', label: '—' },
+                ...realms.map((r) => ({ value: r.id, label: `${r.name || 'Без названия'}${r.kind ? ` · ${REALM_KIND_LABEL[r.kind]}` : ''}` })),
+              ]}
+            />
+          </div>
         )}
         {CITY_ICONS.has(selPin.icon) && (
-          <button type="button" className="wm-btn" onClick={openCity} title="План города: кварталы, стены, таверны и лавки">
+          <Button variant="quiet" onClick={openCity} title="План города: кварталы, стены, таверны и лавки">
             <Building2 aria-hidden="true" /> {selPin.city_id ? 'Открыть город' : 'Карта города'}
-          </button>
+          </Button>
         )}
         {!selPin.page_id && (
-          <button type="button" className="wm-btn" onClick={createArticle} title="Новая статья в разделе «Места» с этим названием">
+          <Button variant="quiet" onClick={createArticle} title="Новая статья в разделе «Места» с этим названием">
             <FilePlus2 aria-hidden="true" /> Создать статью
-          </button>
+          </Button>
         )}
         <DeleteBtn onClick={deleteSelected} />
       </>
@@ -205,20 +208,22 @@ export function mapDock({
     dock = (
       <>
         <DockTitle icon={Type} title="Подпись" />
-        <label className="wm-field wm-grow">
+        <div className="wm-field wm-grow">
           <span>Текст</span>
-          <input ref={dockInput} value={selLabel.text} maxLength={200} onChange={(e) => patchLabel({ text: e.target.value }, `label-text-${selLabel.id}`)} />
-        </label>
+          <TextField
+            ref={dockInput}
+            look="plain"
+            size="sm"
+            aria-label="Текст"
+            value={selLabel.text}
+            maxLength={200}
+            onChange={(e) => patchLabel({ text: e.target.value }, `label-text-${selLabel.id}`)}
+          />
+        </div>
         {dice(suggestLabel)}
-        <button
-          type="button"
-          className="wm-icon"
-          onClick={editLabel}
-          title="Править текст на карте (Enter, двойной щелчок)"
-          aria-label="Править текст на карте"
-        >
+        <IconButton label="Править текст на карте" onClick={editLabel} title="Править текст на карте (Enter, двойной щелчок)">
           <PenLine aria-hidden="true" />
-        </button>
+        </IconButton>
         <StyleSelect value={selLabel.style} onChange={(s) => patchLabel({ style: s })} />
         <Slider
           label="Размер"
@@ -264,25 +269,25 @@ export function mapDock({
       <>
         <DockTitle icon={Waves} title={selBridge.ford ? 'Брод' : 'Мост'} />
         <span className="wm-hint">{selBridge.ford ? 'Дорога переходит реку вброд' : 'Мост ставится сам там, где дорога пересекает реку'}</span>
-        <button type="button" className="wm-btn" onClick={deleteSelected} title="Delete — то же самое">
+        <Button variant="quiet" onClick={deleteSelected} title="Delete — то же самое">
           {selBridge.ford ? 'Вернуть мост' : 'Убрать мост'}
-        </button>
+        </Button>
       </>
     )
   } else if (selLine) {
     dock = (
       <>
         <DockTitle icon={TOOL[selLine.kind].icon} title={LINE_LOOK[selLine.kind].label} />
-        <label className="wm-field">
+        <div className="wm-field">
           <span>Вид</span>
-          <select value={selLine.kind} onChange={(e) => patchLine({ kind: e.target.value as LineTool })}>
-            {(['river', 'road', 'border', 'canyon'] as const).map((k) => (
-              <option key={k} value={k}>
-                {LINE_LOOK[k].label}
-              </option>
-            ))}
-          </select>
-        </label>
+          <Select
+            size="sm"
+            label="Вид"
+            value={selLine.kind}
+            onChange={(kind: LineTool) => patchLine({ kind })}
+            options={(['river', 'road', 'border', 'canyon'] as const).map((k) => ({ value: k, label: LINE_LOOK[k].label }))}
+          />
+        </div>
         <Slider
           label="Толщина"
           min={0.3}
@@ -298,14 +303,13 @@ export function mapDock({
           </span>
         )}
         {selLine.kind === 'river' && (
-          <button
-            type="button"
-            className="wm-btn"
+          <Button
+            variant="quiet"
             onClick={() => patchLine({ points: [...selLine.points].reverse() })}
             title="Река шире к устью — поменять местами исток и устье"
           >
             <Shuffle aria-hidden="true" /> Развернуть
-          </button>
+          </Button>
         )}
         <DeleteBtn onClick={deleteSelected} />
       </>
@@ -321,40 +325,24 @@ export function mapDock({
       <>
         <DockTitle icon={info.icon} title={info.label} />
         {brushTool === 'relief' && (
-          <div className="wm-modes" role="radiogroup" aria-label="Что делает кисть">
-            {SCULPT_MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                role="radio"
-                aria-checked={sculptMode === m.id}
-                className={sculptMode === m.id ? 'is-on' : ''}
-                title={m.hint}
-                onClick={() => setSculptMode(m.id)}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            className="wm-modes"
+            label="Что делает кисть"
+            value={sculptMode}
+            onChange={setSculptMode}
+            options={SCULPT_MODES.map((m) => ({ value: m.id, label: m.label, title: m.hint }))}
+          />
         )}
         <Slider label="Размер" min={8} max={400} step={1} value={b.size} show={sizeShow(b.size)} onChange={(v) => setB({ size: v })} />
         {brushTool === 'relief' && (
           <>
-            <div className="wm-modes" role="radiogroup" aria-label="Где работает кисть">
-              {LIMITS.map((x) => (
-                <button
-                  key={x.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={sculptLimit.kind === x.id}
-                  className={sculptLimit.kind === x.id ? 'is-on' : ''}
-                  title={x.hint}
-                  onClick={() => setSculptLimit({ ...sculptLimit, kind: x.id })}
-                >
-                  {x.label}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              className="wm-modes"
+              label="Где работает кисть"
+              value={sculptLimit.kind}
+              onChange={(kind) => setSculptLimit({ ...sculptLimit, kind })}
+              options={LIMITS.map((x) => ({ value: x.id, label: x.label, title: x.hint }))}
+            />
             {sculptLimit.kind !== 'all' && (
               <Slider
                 label="Порог"
@@ -381,15 +369,9 @@ export function mapDock({
           <Slider label="Рваный край" min={0} max={1} step={0.01} value={b.noise} show={`${Math.round(b.noise * 100)}%`} onChange={(v) => setB({ noise: v })} />
         )}
         {brushTool !== 'land' && brushTool !== 'sea' && brushTool !== 'smooth' && brushTool !== 'relief' && (
-          <button
-            type="button"
-            className={`wm-btn${erase ? ' is-on' : ''}`}
-            aria-pressed={erase}
-            onClick={() => setErase((v) => !v)}
-            title="Кисть стирает (E). Правая кнопка мыши тоже стирает"
-          >
+          <Button variant="quiet" on={erase} onClick={() => setErase((v) => !v)} title="Кисть стирает (E). Правая кнопка мыши тоже стирает">
             <Eraser aria-hidden="true" /> Стирать
-          </button>
+          </Button>
         )}
         {(brushTool === 'land' || brushTool === 'sea') && (
           <>
@@ -406,9 +388,8 @@ export function mapDock({
                 markDirty()
               }}
             />
-            <button
-              type="button"
-              className="wm-btn"
+            <Button
+              variant="quiet"
               title="Тот же рисунок суши, другой узор берегов и рельефа"
               onClick={() => {
                 setSeed(Math.floor(Math.random() * 1e6) + 1)
@@ -416,7 +397,7 @@ export function mapDock({
               }}
             >
               <Shuffle aria-hidden="true" /> Другой узор
-            </button>
+            </Button>
           </>
         )}
         <span className="wm-hint">{brushTool === 'relief' ? SCULPT_MODES.find((m) => m.id === sculptMode)!.hint : info.hint} · [ ] — размер</span>
@@ -453,9 +434,9 @@ export function mapDock({
                 </>
               )}
             </span>
-            <button type="button" className="wm-btn" onClick={clearMeasure}>
+            <Button variant="quiet" onClick={clearMeasure}>
               <Eraser aria-hidden="true" /> Заново
-            </button>
+            </Button>
           </>
         ) : null}
         {!kmPerPx && <span className="wm-hint">Масштаб не задан — длина в пикселях. Задайте его в меню «Рельеф».</span>}
@@ -466,27 +447,24 @@ export function mapDock({
     dock = (
       <>
         <DockTitle icon={info.icon} title={info.label} />
-        <div className="wm-modes" role="radiogroup" aria-label="Цвет карандаша">
-          {(Object.keys(SKETCH_INK) as SketchColor[]).map((c) => (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={sketchColor === c}
-              className={sketchColor === c ? 'is-on' : ''}
-              onClick={() => setSketchColor(c)}
-            >
-              <i className="wm-ink" style={{ background: SKETCH_INK[c].color }} aria-hidden="true" /> {SKETCH_INK[c].label}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="wm-btn" aria-pressed={!showSketch} onClick={() => setShowSketch(!showSketch)}>
+        <Segmented
+          className="wm-modes"
+          label="Цвет карандаша"
+          value={sketchColor}
+          onChange={setSketchColor}
+          options={(Object.keys(SKETCH_INK) as SketchColor[]).map((c) => ({
+            value: c,
+            label: SKETCH_INK[c].label,
+            icon: <i className="wm-ink" style={{ background: SKETCH_INK[c].color }} aria-hidden="true" />,
+          }))}
+        />
+        <Button variant="quiet" aria-pressed={!showSketch} onClick={() => setShowSketch(!showSketch)}>
           {showSketch ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />} {showSketch ? 'Скрыть' : 'Показать'}
-        </button>
+        </Button>
         {sketchCount > 0 && (
-          <button type="button" className="wm-btn wm-danger" onClick={clearSketch}>
+          <Button variant="quiet" danger onClick={clearSketch}>
             <Trash2 aria-hidden="true" /> Стереть весь набросок
-          </button>
+          </Button>
         )}
         <span className="wm-hint">{info.hint}</span>
       </>
@@ -505,26 +483,20 @@ export function mapDock({
       <>
         <DockTitle icon={info.icon} title={info.label} />
         <Slider label="Размер" min={20} max={600} step={1} value={area.size} show={sizeShow(area.size)} onChange={area.setSize} />
-        <button
-          type="button"
-          className={`wm-btn${erase ? ' is-on' : ''}`}
-          aria-pressed={erase}
-          onClick={() => setErase((v) => !v)}
-          title="Кисть стирает (E). Правая кнопка мыши тоже стирает"
-        >
+        <Button variant="quiet" on={erase} onClick={() => setErase((v) => !v)} title="Кисть стирает (E). Правая кнопка мыши тоже стирает">
           <Eraser aria-hidden="true" /> Стирать
-        </button>
+        </Button>
         {area.share > 0 && (
           <>
             <span className="wm-measure">
               Закрашено: <b>{area.share < 0.01 ? '<1' : Math.round(area.share * 100)}%</b> карты
             </span>
-            <button type="button" className="wm-btn wm-danger" onClick={area.clear}>
+            <Button variant="quiet" danger onClick={area.clear}>
               <Trash2 aria-hidden="true" /> Стереть область
-            </button>
-            <button type="button" className="wm-btn" onClick={area.settle}>
+            </Button>
+            <Button variant="quiet" onClick={area.settle}>
               <Castle aria-hidden="true" /> Заселить область…
-            </button>
+            </Button>
           </>
         )}
         <span className="wm-hint">{info.hint}</span>

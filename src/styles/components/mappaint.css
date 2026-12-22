@@ -20,6 +20,7 @@
 /* ---------- верхняя полоса ---------- */
 .wm-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 7px 12px;
@@ -27,70 +28,12 @@
   background: linear-gradient(180deg, #1c1a16, #131210);
   box-shadow: 0 1px 0 rgb(0 0 0 / 0.6);
 }
-.wm-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 260px;
-  padding: 5px 8px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--gold-4);
-  font: inherit;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.wm-back:hover { background: rgb(var(--gold-3-rgb) / 0.08); }
-.wm-back svg { flex: none; width: 16px; height: 16px; }
+.wm-back { flex: none; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .wm-title { color: rgb(var(--gold-4-rgb) / 0.55); font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; letter-spacing: 0.06em; }
 .wm-top-gap { flex: 1; }
 
-.wm-style { display: flex; gap: 2px; margin-left: 14px; }
-.wm-style button {
-  padding: 5px 10px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: rgb(var(--gold-4-rgb) / 0.6);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.wm-style button:hover { color: var(--gold-4); }
-.wm-style button.is-on { border-bottom-color: var(--gold-3); color: var(--gold-4); }
+.wm-style { margin-left: 14px; }
 
-.wm-btn,
-.wm-icon {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.28);
-  border-radius: var(--radius-sm);
-  background: linear-gradient(180deg, #24211b, #191713);
-  color: var(--gold-4);
-  font: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.wm-icon { padding: 5px 7px; }
-.wm-btn:hover:not(:disabled),
-.wm-icon:hover:not(:disabled) { border-color: rgb(var(--gold-3-rgb) / 0.6); background: linear-gradient(180deg, #2d2920, #1f1c16); }
-.wm-btn:disabled,
-.wm-icon:disabled { opacity: 0.4; cursor: default; }
-.wm-btn svg,
-.wm-icon svg { width: 15px; height: 15px; }
-.wm-btn.is-on { border-color: var(--gold-3); background: linear-gradient(180deg, rgb(var(--gold-3-rgb) / 0.3), rgb(var(--gold-3-rgb) / 0.12)); }
-.wm-danger { border-color: rgb(200 90 80 / 0.35); color: var(--danger-pale); }
-.wm-danger:hover:not(:disabled) { border-color: rgb(var(--danger-rgb) / 0.7); }
-
-.wm-save { padding: 6px 14px; }
-.wm-save svg { width: 15px; height: 15px; }
 .wm-save.is-dirty::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #f0a74a; box-shadow: 0 0 6px #f0a74a; }
 .wm-error { margin: 0; padding: 6px 14px; background: rgb(150 40 30 / 0.35); color: #ffd2c8; }
 
@@ -110,26 +53,7 @@
 .wm-tool-group { display: flex; flex-direction: column; gap: 3px; padding-bottom: 10px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.12); }
 .wm-tool-group:last-child { border-bottom: 0; }
 .wm-tool-end { margin-top: auto; align-items: center; }
-.wm-tools button {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 36px;
-  margin: 0 auto;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: none;
-  color: rgb(var(--gold-4-rgb) / 0.72);
-  cursor: pointer;
-}
-.wm-tools button svg { width: 19px; height: 19px; }
-.wm-tools button:hover { background: rgb(var(--gold-3-rgb) / 0.08); color: var(--gold-4); }
-.wm-tools button.is-on {
-  border-color: rgb(var(--gold-3-rgb) / 0.55);
-  background: linear-gradient(180deg, rgb(var(--gold-3-rgb) / 0.22), rgb(var(--gold-3-rgb) / 0.08));
-  color: var(--gold-4);
-  box-shadow: inset 0 1px 0 rgb(255 240 200 / 0.12);
-}
+.wm-tools .ui-icon-btn { margin: 0 auto; }
 .wm-zoom { color: rgb(var(--gold-4-rgb) / 0.5); font-size: 0.72rem; font-variant-numeric: tabular-nums; }
 
 .wm-stage {
@@ -196,8 +120,8 @@
 .wm-wiz-foot { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.18); }
 
 .wm-wiz-ways { display: grid; gap: 8px; }
-.wm-wiz-ways button,
-.wm-wiz-styles button {
+.wm-way-card,
+.wm-style-card {
   display: grid;
   grid-template-columns: 26px 1fr;
   column-gap: 10px;
@@ -213,8 +137,8 @@
 .wm-wiz-ways svg { grid-row: span 2; width: 22px; height: 22px; color: var(--gold-3); }
 .wm-wiz-ways small,
 .wm-wiz-styles small { color: rgb(var(--parchment-rgb) / 0.6); font-size: 0.8rem; }
-.wm-wiz-ways button:hover,
-.wm-wiz-styles button:hover { border-color: rgb(var(--gold-3-rgb) / 0.55); }
+.wm-way-card:hover,
+.wm-style-card:hover { border-color: rgb(var(--gold-3-rgb) / 0.55); }
 .wm-wiz-upload { margin-top: 14px; }
 .wm-wiz-upload p { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: rgb(var(--parchment-rgb) / 0.75); font-size: 0.85rem; }
 .wm-wiz-upload p svg { width: 15px; height: 15px; }
@@ -240,61 +164,36 @@
 .wm-roll-parts li { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 8px; }
 .wm-roll-parts b { color: var(--parchment); font-size: 0.85rem; font-weight: 600; }
 .wm-roll-parts small { grid-column: 2; color: rgb(var(--parchment-rgb) / 0.65); font-size: 0.78rem; }
-.wm-roll-lock {
-  grid-row: span 2;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.2);
-  border-radius: var(--radius-sm);
-  background: rgb(var(--bg-1-rgb) / 0.7);
-  color: rgb(var(--parchment-rgb) / 0.55);
-  cursor: pointer;
-}
-.wm-roll-lock svg { width: 15px; height: 15px; }
-.wm-roll-lock[aria-pressed='true'] { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.14); color: var(--gold-4); }
+.wm-roll-parts .ui-icon-btn { grid-row: span 2; }
 /* меню «Случайный мир»: бросок с замками */
-.wm-menu-list.wm-roll-menu { min-width: 300px; gap: 6px; padding: 8px; }
-.wm-menu-list.wm-roll-menu .wm-roll-nav button.cs-btn { padding: 6px 12px; text-align: center; }
-.wm-menu-list.wm-roll-menu .wm-roll-lock { padding: 0; border: 1px solid rgb(var(--gold-2-rgb) / 0.2); background: rgb(var(--bg-1-rgb) / 0.7); }
-.wm-menu-list.wm-roll-menu .wm-roll-lock[aria-pressed='true'] { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.14); color: var(--gold-4); }
+.wm-menu-list.wm-roll-menu { left: 0; right: auto; min-width: 300px; gap: 6px; padding: 8px; }
 .wm-roll-menu-sub { margin-top: 4px; padding: 6px 10px 0; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.18); color: rgb(var(--parchment-rgb) / 0.55); font-size: 0.75rem; }
 .wm-wiz-own summary { margin-bottom: 8px; color: var(--gold-3); font-size: 0.85rem; cursor: pointer; }
 
 .wm-wiz-styles { display: grid; gap: 8px; }
-.wm-wiz-styles button { grid-template-columns: 1fr; }
-.wm-wiz-styles button.is-on { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.14); }
-.wm-wiz-range { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; color: rgb(var(--parchment-rgb) / 0.8); font-size: 0.88rem; }
+.wm-style-card { grid-template-columns: 1fr; }
+.wm-style-card.is-on { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.14); }
+.wm-wiz-range { margin-top: 16px; }
 
 .wm-wiz-empty { display: flex; align-items: center; gap: 8px; color: rgb(var(--parchment-rgb) / 0.5); font-size: 0.88rem; }
 .wm-wiz-empty svg { width: 16px; height: 16px; }
 .wm-wiz-places { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .wm-wiz-places li { display: flex; align-items: center; gap: 6px; }
-.wm-wiz-places select { flex: none; width: 112px; }
+.wm-wiz-places .ui-dd { flex: none; width: 112px; }
 .wm-wiz-places input { flex: 1; min-width: 0; }
 
 .wm-intro-note { padding: 8px 10px; border-radius: var(--radius-ms); background: rgb(var(--gold-3-rgb) / 0.08); color: rgb(var(--parchment-rgb) / 0.85); }
 .wm-intro-keys { margin: 14px 0 0; font-size: 0.78rem; color: rgb(var(--parchment-rgb) / 0.6); }
 
 .wm-menu { position: relative; }
+/* выпадающие панели верхней строки: рамка и фон — меню кита (ui-menu), здесь место и размер */
 .wm-menu-list {
-  position: absolute;
-  top: calc(100% + 6px);
+  left: auto;
   right: 0;
   z-index: 5;
-  display: flex;
-  flex-direction: column;
   min-width: 190px;
   padding: 5px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
-  border-radius: var(--radius-ms);
-  background: #16140f;
-  box-shadow: 0 14px 34px rgb(0 0 0 / 0.6);
 }
-.wm-menu-list button { padding: 7px 10px; border: 0; border-radius: 5px; background: none; color: var(--parchment); font: inherit; text-align: left; cursor: pointer; }
-.wm-menu-list button:hover { background: rgb(var(--gold-3-rgb) / 0.12); color: var(--gold-4); }
 kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-radius: var(--radius-xs); background: rgb(255 255 255 / 0.04); font: inherit; font-size: 0.74rem; }
 
 /* ---------- нижний док ---------- */
@@ -315,52 +214,21 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wm-sep { width: 1px; height: 26px; background: rgb(var(--gold-2-rgb) / 0.2); }
 .wm-hint { flex: 1 1 240px; color: rgb(var(--parchment-rgb) / 0.55); font-size: 0.8rem; }
 
-.wm-slider,
 .wm-field { display: inline-flex; align-items: center; gap: 8px; color: rgb(var(--parchment-rgb) / 0.75); }
-.wm-slider > span,
 .wm-field > span { font-size: 0.78rem; white-space: nowrap; }
-.wm-slider input[type='range'] { width: 120px; accent-color: var(--gold-3); }
-.wm-slider output { min-width: 38px; color: var(--gold-4); font-variant-numeric: tabular-nums; font-size: 0.8rem; }
-.wm-field input,
-.wm-field select,
-.wm-wiz-places input,
-.wm-wiz-places select {
-  min-width: 0;
-  padding: 5px 8px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
-  border-radius: var(--radius-sm);
-  background: #0e0d0b;
-  color: var(--parchment);
-  font: inherit;
-}
-.wm-field input { width: 200px; }
-.wm-field.wm-grow input { width: 260px; }
-.wm-field input:focus,
-.wm-field select:focus,
-.wm-wiz-places input:focus,
-.wm-wiz-places select:focus { outline: none; border-color: var(--gold-3); }
-.wm-wiz-range input[type='range'] { accent-color: var(--gold-3); }
+.wm-dock .wm-slider .ui-range { width: 120px; }
+.wm-field .ui-field { width: 200px; }
+.wm-field.wm-grow .ui-field { width: 260px; }
+.wm-field .ui-dd { min-width: 160px; }
 
-.wm-icons { display: inline-flex; flex-wrap: wrap; gap: 3px; }
-.wm-icons button {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.2);
-  border-radius: 50%;
-  background: #1a1610;
-  cursor: pointer;
-}
-.wm-icons button svg { width: 16px; height: 16px; fill: none; stroke: #e8dcbc; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.wm-icons button:hover { border-color: rgb(var(--gold-3-rgb) / 0.6); }
-.wm-icons button.is-on { border-color: var(--gold-3); background: rgb(var(--gold-3-rgb) / 0.25); }
+/* значки меток: контур без заливки */
+.wm-icons { flex-wrap: wrap; }
+.wm-icons svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (max-width: 760px) {
   .wm-title, .wm-style { display: none; }
   .wm-top { flex-wrap: wrap; }
-  .wm-btn { padding: 5px 8px; }
-  .wm-slider input[type='range'] { width: 90px; }
+  .wm-dock .wm-slider .ui-range { width: 90px; }
   /* на телефоне мастер — шторка снизу: карта над ним видна */
   .wm-wiz { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 58%; }
 }
@@ -368,58 +236,22 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 /* рельеф: масштаб, снег, горизонтали */
 .wm-relief { left: 0; right: auto; width: 330px; gap: 8px; padding: 10px 12px 12px; }
 .wm-relief h3 { margin: 4px 0 0; color: var(--gold-4); font-size: 0.82rem; font-weight: 600; letter-spacing: 0.02em; }
-.wm-relief .wm-slider input[type='range'] { flex: 1; width: auto; }
-.wm-relief-steps { display: flex; flex-wrap: wrap; gap: 4px; }
-.wm-menu-list .wm-relief-steps button { padding: 4px 9px; border: 1px solid rgb(var(--gold-2-rgb) / 0.25); border-radius: var(--radius-sm); font-size: 0.8rem; }
-.wm-menu-list .wm-relief-steps button.is-on { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.18); color: var(--gold-4); }
+.wm-relief .ui-slider { flex-wrap: wrap; gap: 4px 8px; }
+.wm-relief .ui-range { flex: 1; min-width: 120px; }
 .wm-scale { display: flex; flex-direction: column; gap: 8px; }
-.wm-scale-presets { display: grid; gap: 6px; }
-.wm-scale-presets button {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 8px 12px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.2);
-  border-radius: var(--radius-md);
-  background: rgb(var(--bg-1-rgb) / 0.7);
-  color: var(--parchment);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.wm-menu-list .wm-scale-presets button { padding: 7px 10px; border: 1px solid rgb(var(--gold-2-rgb) / 0.2); }
-.wm-scale-presets button:hover { border-color: rgb(var(--gold-3-rgb) / 0.55); }
-.wm-scale-presets button.is-on,
-.wm-menu-list .wm-scale-presets button.is-on { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.14); }
+.wm-scale-presets { flex-direction: column; }
+.wm-scale-presets .ui-tab { flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; }
 .wm-scale-presets small { color: rgb(var(--parchment-rgb) / 0.6); font-size: 0.78rem; }
-.wm-scale-own input { width: 110px; }
+.wm-scale-own .ui-field-box { width: 140px; }
 .wm-scale-note { margin: 0; color: rgb(var(--parchment-rgb) / 0.6); font-size: 0.78rem; }
-.wm-scale-note .wm-link,
-.wm-menu-list .wm-scale-note .wm-link { padding: 0; border: 0; background: none; color: var(--gold-3); font: inherit; text-decoration: underline; cursor: pointer; }
+
 
 /* климат и фоновые расчёты генератора */
 .wm-climate { display: flex; flex-direction: column; gap: 8px; }
-.wm-climate-lat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.wm-climate-lat button,
-.wm-menu-list .wm-climate-lat button {
-  padding: 6px 10px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.2);
-  border-radius: var(--radius-sm);
-  background: rgb(var(--bg-1-rgb) / 0.7);
-  color: var(--parchment);
-  font: inherit;
-  font-size: 0.82rem;
-  text-align: center;
-  cursor: pointer;
-}
-.wm-climate-lat button.is-on,
-.wm-menu-list .wm-climate-lat button.is-on { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.14); color: var(--gold-4); }
-.wm-climate .wm-slider { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; }
-.wm-climate .wm-slider input[type='range'] { width: auto; }
-.wm-climate .wm-slider output { grid-column: 1 / -1; min-width: 0; }
+.wm-climate-lat { display: grid; grid-template-columns: repeat(4, 1fr); }
+.wm-climate-lat .ui-tab { justify-content: center; padding: 6px 4px; }
 .wm-climate-span { margin: 0; color: rgb(var(--parchment-rgb) / 0.7); font-size: 0.8rem; }
 .wm-relief-acts { display: flex; flex-wrap: wrap; gap: 6px; }
-.wm-menu-list .wm-relief-acts .wm-btn { border: 1px solid rgb(var(--gold-2-rgb) / 0.3); font-size: 0.8rem; }
 .wm-busy {
   position: absolute;
   left: 50%;
@@ -443,32 +275,11 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 /* подложка: картинка под векторами, только в редакторе */
 .wm-world .wm-underlay { position: absolute; max-width: none; transform-origin: 0 0; pointer-events: none; user-select: none; }
 .wm-align { border-color: var(--gold-3); }
-.wm-underlay-show { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
 /* режимы кисти рельефа, цвета карандаша */
-.wm-modes { display: flex; flex-wrap: wrap; gap: 4px; }
-.wm-modes button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.25);
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--parchment);
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-.wm-modes button:hover { border-color: rgb(var(--gold-3-rgb) / 0.55); }
-.wm-modes button.is-on { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.18); color: var(--gold-4); }
+.wm-modes { flex-wrap: wrap; }
 .wm-ink { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
 .wm-measure { font-size: 0.88rem; }
 .wm-measure b { color: var(--gold-4); }
-/* меню «Заселить» */
-.wm-settle-row { display: flex; align-items: flex-start; gap: 8px; font-size: 0.88rem; cursor: pointer; }
-.wm-settle-row input { margin-top: 3px; }
-.wm-settle-row span { display: flex; flex-direction: column; gap: 2px; }
-.wm-settle-row small { color: rgb(var(--parchment-rgb) / 0.6); font-size: 0.76rem; }
 /* панель «Путешествие» */
 .wm-travel {
   position: absolute;
@@ -502,11 +313,10 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wm-travel-nights b { color: var(--gold-4); font-weight: 600; }
 .wm-travel-head { display: flex; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.2); }
 .wm-travel-head h4 { flex: 1; margin: 0; color: var(--gold-4); font-size: 0.85rem; }
-.wm-travel-head .wm-btn { padding: 2px 8px; font-size: 0.75rem; }
 .wm-travel-days { display: flex; flex-direction: column; gap: 6px; max-height: 38vh; margin: 0; padding: 0 2px 0 0; overflow-y: auto; list-style: none; font-size: 0.78rem; }
 .wm-travel-days li { padding: 4px 6px; border-left: 2px solid rgb(var(--gold-2-rgb) / 0.25); }
 .wm-travel-days li.is-on { border-left-color: #6fa2d6; background: rgb(var(--gold-2-rgb) / 0.08); }
-.wm-travel-days button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wm-travel-row { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .wm-travel-days b { color: var(--gold-4); font-weight: 600; }
 .wm-travel-weather { color: #a9c7e2; }
 .wm-travel-weather small { color: rgb(var(--parchment-rgb) / 0.6); }
@@ -517,7 +327,7 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wm-travel-night { color: rgb(var(--parchment-rgb) / 0.7); }
 .wm-travel-save { display: flex; gap: 6px; }
 .wm-travel-save input { flex: 1; min-width: 0; }
-.wm-travel select { max-width: 100%; }
+.wm-travel .ui-dd { max-width: 100%; }
 
 /* Рамка трансформации подписи (LabelGizmo): внутри .wm-world, ручки держат размер через --z */
 .wm-gizmo { position: absolute; pointer-events: none; --gz: calc(1px / var(--z, 1)); }
@@ -579,18 +389,12 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
   z-index: 6;
   width: 290px;
   padding: 8px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.45);
-  border-radius: var(--radius-ms);
-  background: #16140f;
-  box-shadow: 0 14px 34px rgb(0 0 0 / 0.6);
   cursor: default;
 }
 .wm-kind-head { margin: 0 0 6px 4px; color: var(--gold-4); font-size: 0.8rem; font-weight: 600; }
 .wm-kind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.wm-kind-grid button { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border: 1px solid rgb(var(--gold-2-rgb) / 0.2); border-radius: 5px; background: none; color: var(--parchment); font: inherit; font-size: 0.84rem; text-align: left; cursor: pointer; }
-.wm-kind-grid button:hover:not(:disabled) { border-color: var(--gold-3); background: rgb(var(--gold-3-rgb) / 0.12); color: var(--gold-4); }
-.wm-kind-grid button:disabled { opacity: 0.45; cursor: not-allowed; }
-.wm-kind-grid svg { flex: none; width: 15px; height: 15px; color: var(--gold-3); }
+.wm-kind-grid .ui-menu-item { gap: 7px; padding: 6px 8px; font-size: 0.84rem; }
+.wm-kind-grid svg { flex: none; width: 15px; height: 15px; }
 .wm-kind-grid span { flex: 1; }
 .wm-kind-grid kbd { padding: 0 4px; border: 1px solid rgb(var(--parchment-rgb) / 0.2); border-radius: 3px; color: rgb(var(--parchment-rgb) / 0.55); font: 0.7rem system-ui, sans-serif; }
 
@@ -606,21 +410,15 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wm-layer-name { display: flex; flex: 1; flex-direction: column; color: var(--parchment); font-size: 0.85rem; }
 .wm-layer-name small { color: rgb(var(--parchment-rgb) / 0.5); font-size: 0.72rem; }
 .wm-layer-n { color: rgb(var(--parchment-rgb) / 0.55); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-.wm-menu-list .wm-layers button.wm-icon,
-.wm-layers .wm-icon { padding: 4px; }
 
 /* Заселение: виды мест, густота, область */
 .wm-settle { width: 360px; }
 .wm-menu-list .wm-settle-kinds { margin: -2px 0 4px 26px; }
-.wm-menu-list .wm-settle-kinds button { padding: 3px 8px; font-size: 0.78rem; }
 .wm-settle-field { display: flex; justify-content: space-between; }
-.wm-settle-field input[type='range'] { flex: 1; width: auto; }
-.wm-settle-field select { max-width: 210px; }
-.wm-settle-field b { color: var(--gold-4); font-weight: 600; }
+.wm-settle-field .ui-dd { max-width: 210px; }
 .wm-settle-area { display: flex; flex-direction: column; gap: 6px; padding: 8px 0 2px; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.18); }
-.wm-settle-area > .wm-btn { align-self: flex-start; border: 1px solid rgb(var(--gold-2-rgb) / 0.3); font-size: 0.8rem; }
+.wm-settle-area > .ui-btn { align-self: flex-start; }
 .wm-notice { top: auto; bottom: 18px; }
-.wm-layers .wm-lock.is-on { border-radius: 5px; background: rgb(var(--gold-2-rgb) / 0.22); color: var(--gold-4); }
 
 /* ---------- карта города (/homebrew/:id/city/:cityId, src/homebrew/world/city/CityPage.tsx) ---------- */
 .wc-body { display: flex; flex: 1; min-height: 0; }
