@@ -102,9 +102,28 @@ export interface SliderProps {
   format?: ((v: number) => ReactNode) | null
   disabled?: boolean
   className?: string
+  /** нажатие на дорожку (начало перетаскивания) */
+  onPointerDown?: () => void
+  /** отпустили: мышь или клавиша — значение пишут на сервер один раз, а не на каждый шаг */
+  onRelease?: () => void
+  onBlur?: () => void
 }
 
-export function Slider({ value, onChange, min = 0, max = 100, step = 1, label, showLabel, format = (v) => v, disabled, className }: SliderProps) {
+export function Slider({
+  value,
+  onChange,
+  min = 0,
+  max = 100,
+  step = 1,
+  label,
+  showLabel,
+  format = (v) => v,
+  disabled,
+  className,
+  onPointerDown,
+  onRelease,
+  onBlur,
+}: SliderProps) {
   const id = useId()
   const pct = max > min ? ((value - min) / (max - min)) * 100 : 0
   return (
@@ -122,6 +141,10 @@ export function Slider({ value, onChange, min = 0, max = 100, step = 1, label, s
         aria-label={showLabel ? undefined : label}
         style={{ '--pct': `${pct}%` } as CSSProperties}
         onChange={(e) => onChange(Number(e.target.value))}
+        onPointerDown={onPointerDown}
+        onPointerUp={onRelease}
+        onKeyUp={onRelease}
+        onBlur={onBlur}
       />
       {format && <output htmlFor={id}>{format(value)}</output>}
     </div>

@@ -400,6 +400,7 @@ export function KitShowcase() {
               <div className="kit-col kit-col--narrow">
                 <Slider label="Громкость" showLabel value={vol} onChange={setVol} format={(v) => `${v}%`} />
                 <Slider label="Туман" value={30} onChange={() => {}} disabled />
+                <Slider label="Накал (пишется по отпусканию)" value={vol} onChange={setVol} onRelease={() => {}} format={null} />
               </div>
             </Row>
             <Row title="Счётчик" note="chip · hex · slot">
