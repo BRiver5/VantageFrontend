@@ -8,11 +8,10 @@
  * таблица печатей и разбор — в effectDefs.ts.
  */
 import { useState, type CSSProperties } from 'react'
-import { createPortal } from 'react-dom'
 import { Sparkle, X } from 'lucide-react'
 import type { StatKey } from '../../types/rooms'
 import { CONDITIONS, type EffectDraft, type ShownEffect } from './effectDefs'
-import { Button, IconButton, Segmented, Select, TextField, CloseButton } from '../../ui/kit'
+import { Button, IconButton, Modal, Segmented, Select, TextField } from '../../ui/kit'
 
 /**
  * Печати по ободу: стоят дугой над жетоном или фигурой и чуть покачиваются.
@@ -155,64 +154,79 @@ export function ConditionPicker({ title, inCombat, onApply, onClose }: { title: 
     }
   }
 
-  return createPortal(
-    <div className="tb-drawer-layer fx-layer" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="fx-picker" role="dialog" aria-label={`Состояние: ${title}`}>
-        <header>
-          <b>Состояние</b>
-          <i>{title}</i>
-          <CloseButton className="tb-card-x" onClick={onClose} />
-        </header>
-        <div className="fx-grid" role="radiogroup" aria-label="Состояния">
-          {CONDITIONS.filter((c) => c.key !== 'concentration').map((c) => {
-            const Icon = c.icon
-            return (
-              <button key={c.key} type="button" role="radio" aria-checked={pick === c.key} className={`fx-cell is-${c.key}${pick === c.key ? ' is-on' : ''}`} onClick={() => (setPick(c.key), setLabel(''))} title={c.hint}>
-                <span className="fx-seal">
-                  <Icon aria-hidden="true" />
-                </span>
-                <i>{c.label}</i>
-              </button>
-            )
-          })}
-        </div>
-        <TextField look="plain" size="sm" value={label} maxLength={120} placeholder="или своё: «Метка охотника», «Проклят»…" onChange={(e) => (setLabel(e.target.value), setPick(null))} />
-        <Segmented label="Сколько длится" className="fx-how" value={how} options={inCombat ? HOW : HOW.slice(0, 1)} onChange={setHow} />
-        {how === 'rounds' && (
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Состояние"
+      sub={title}
+      bodyClassName="fx-picker"
+      footer={
+        <Button variant="primary" disabled={!name || busy} onClick={() => void apply()}>
+          {busy ? 'накладываем…' : name ? `Наложить: ${name}` : 'Выберите состояние'}
+        </Button>
+      }
+    >
+      <div className="fx-grid" role="radiogroup" aria-label="Состояния">
+        {CONDITIONS.filter((c) => c.key !== 'concentration').map((c) => {
+          const Icon = c.icon
+          return (
+            <button
+              key={c.key}
+              type="button"
+              role="radio"
+              aria-checked={pick === c.key}
+              className={`fx-cell is-${c.key}${pick === c.key ? ' is-on' : ''}`}
+              onClick={() => (setPick(c.key), setLabel(''))}
+              title={c.hint}
+            >
+              <span className="fx-seal">
+                <Icon aria-hidden="true" />
+              </span>
+              <i>{c.label}</i>
+            </button>
+          )
+        })}
+      </div>
+      <TextField
+        look="plain"
+        size="sm"
+        value={label}
+        maxLength={120}
+        placeholder="или своё: «Метка охотника», «Проклят»…"
+        onChange={(e) => (setLabel(e.target.value), setPick(null))}
+      />
+      <Segmented label="Сколько длится" className="fx-how" value={how} options={inCombat ? HOW : HOW.slice(0, 1)} onChange={setHow} />
+      {how === 'rounds' && (
+        <TextField
+          look="plain"
+          size="sm"
+          className="fx-num"
+          label="раундов"
+          type="number"
+          min={1}
+          max={100}
+          value={rounds}
+          onChange={(e) => setRounds(Math.max(1, Number(e.target.value) || 1))}
+        />
+      )}
+      {how === 'save_ends' && (
+        <div className="fx-save">
+          <Select size="sm" label="Спасбросок" value={ability} options={SAVE_RU} onChange={setAbility} />
           <TextField
             look="plain"
             size="sm"
             className="fx-num"
-            label="раундов"
+            label="Сл"
             type="number"
             min={1}
-            max={100}
-            value={rounds}
-            onChange={(e) => setRounds(Math.max(1, Number(e.target.value) || 1))}
+            max={40}
+            value={dc}
+            onChange={(e) => setDc(Math.max(1, Number(e.target.value) || 1))}
           />
-        )}
-        {how === 'save_ends' && (
-          <div className="fx-save">
-            <Select size="sm" label="Спасбросок" value={ability} options={SAVE_RU} onChange={setAbility} />
-            <TextField
-              look="plain"
-              size="sm"
-              className="fx-num"
-              label="Сл"
-              type="number"
-              min={1}
-              max={40}
-              value={dc}
-              onChange={(e) => setDc(Math.max(1, Number(e.target.value) || 1))}
-            />
-          </div>
-        )}
-        {error && <p className="tb-err">{error}</p>}
-        <Button variant="primary" disabled={!name || busy} onClick={() => void apply()}>
-          {busy ? 'накладываем…' : name ? `Наложить: ${name}` : 'Выберите состояние'}
-        </Button>
-      </div>
-    </div>,
-    document.body,
+        </div>
+      )}
+      {error && <p className="tb-err">{error}</p>}
+    </Modal>
   )
 }
