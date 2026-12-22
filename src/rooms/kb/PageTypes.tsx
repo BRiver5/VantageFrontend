@@ -11,6 +11,7 @@ import { CatalogPicker } from './CatalogPicker'
 import { EmbedCard } from './EmbedCard'
 import { ShopPanel } from './ShopPanel'
 import { ATTITUDE, NPC_DEFAULT, QUEST_DEFAULT, QUEST_STATUS, SHOP_DEFAULT, newObjectiveId, pageTypeOf } from './pageKinds'
+import { Button, Checkbox, IconButton, Select, TextArea, TextField } from '../../ui/kit'
 
 type AnyNote = ScreenNote | SharedNote
 export interface PageRef {
@@ -37,18 +38,33 @@ function PageLink({ id, pages, onOpenPage, empty }: { id: string | null; pages: 
   )
 }
 
-function PageSelect({ value, pages, onChange, empty }: { value: string | null; pages: PageRef[]; onChange: (id: string | null) => void; empty: string }) {
+function PageSelect({
+  value,
+  pages,
+  onChange,
+  empty,
+  label,
+}: {
+  value: string | null
+  pages: PageRef[]
+  onChange: (id: string | null) => void
+  empty: string
+  label: string
+}) {
   return (
-    <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
-      <option value="">{empty}</option>
-      {pages.map((p) => (
-        <option key={p.id} value={p.id}>
-          {p.title}
-        </option>
-      ))}
-    </select>
+    <Select
+      size="sm"
+      label={label}
+      value={value ?? ''}
+      placeholder={empty}
+      options={[{ value: '', label: empty }, ...pages.map((p) => ({ value: p.id, label: p.title }))]}
+      onChange={(v) => onChange(v || null)}
+    />
   )
 }
+
+const STATUS_OPTIONS = (Object.keys(QUEST_STATUS) as QuestStatus[]).map((s) => ({ value: s, label: QUEST_STATUS[s] }))
+const ATTITUDE_OPTIONS = (Object.keys(ATTITUDE) as NpcAttitude[]).map((a) => ({ value: a, label: ATTITUDE[a] }))
 
 /* ---------- квест ---------- */
 
@@ -73,13 +89,7 @@ function QuestPanel({
       <header className="kb-typed-head">
         <ScrollText aria-hidden="true" />
         {onPatch ? (
-          <select value={q.status} onChange={(e) => set({ status: e.target.value as QuestStatus })} aria-label="Состояние квеста">
-            {(Object.keys(QUEST_STATUS) as QuestStatus[]).map((s) => (
-              <option key={s} value={s}>
-                {QUEST_STATUS[s]}
-              </option>
-            ))}
-          </select>
+          <Select size="sm" label="Состояние квеста" value={q.status} options={STATUS_OPTIONS} onChange={(status) => set({ status })} />
         ) : (
           <b className="kb-quest-status">{QUEST_STATUS[q.status]}</b>
         )}
@@ -91,7 +101,7 @@ function QuestPanel({
         <span className="kb-typed-giver">
           дал:{' '}
           {onPatch ? (
-            <PageSelect value={q.giver_page_id} pages={npcs} onChange={(id) => set({ giver_page_id: id })} empty="никто" />
+            <PageSelect label="Кто дал квест" value={q.giver_page_id} pages={npcs} onChange={(id) => set({ giver_page_id: id })} empty="никто" />
           ) : (
             <PageLink id={q.giver_page_id} pages={pages} onOpenPage={onOpenPage} empty="неизвестно" />
           )}
@@ -103,29 +113,25 @@ function QuestPanel({
           <li key={o.id} className={`${o.done ? 'is-done' : ''}${o.visible === false ? ' is-hidden' : ''}`}>
             {onPatch ? (
               <>
-                <input
-                  type="checkbox"
-                  checked={o.done}
-                  onChange={() => setObj(o.id, { done: !o.done })}
-                  aria-label={o.done ? 'Снять отметку' : 'Отметить выполненной'}
+                <Checkbox checked={o.done} onChange={() => setObj(o.id, { done: !o.done })} aria-label={o.done ? 'Снять отметку' : 'Отметить выполненной'} />
+                <TextField
+                  look="plain"
+                  size="sm"
+                  className="kb-objective-text"
+                  value={o.text}
+                  placeholder="Цель"
+                  onChange={(e) => setObj(o.id, { text: e.target.value })}
                 />
-                <input className="kb-objective-text" value={o.text} placeholder="Цель" onChange={(e) => setObj(o.id, { text: e.target.value })} />
-                <button
-                  type="button"
-                  className="kb-chip is-quiet"
+                <IconButton
+                  label={o.visible === false ? 'Цель видит только мастер' : 'Цель видят игроки'}
+                  aria-label={undefined}
                   onClick={() => setObj(o.id, { visible: o.visible === false })}
-                  title={o.visible === false ? 'Цель видит только мастер' : 'Цель видят игроки'}
                 >
                   {o.visible === false ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-                </button>
-                <button
-                  type="button"
-                  className="kb-chip is-quiet is-danger"
-                  onClick={() => set({ objectives: q.objectives.filter((x) => x.id !== o.id) })}
-                  aria-label="Удалить цель"
-                >
+                </IconButton>
+                <IconButton danger label="Удалить цель" title={undefined} onClick={() => set({ objectives: q.objectives.filter((x) => x.id !== o.id) })}>
                   <Trash2 aria-hidden="true" />
-                </button>
+                </IconButton>
               </>
             ) : (
               <>
@@ -139,20 +145,20 @@ function QuestPanel({
         ))}
         {onPatch && (
           <li>
-            <button
-              type="button"
-              className="kb-chip"
+            <Button
+              variant="quiet"
+              icon={<Plus aria-hidden="true" />}
               onClick={() => set({ objectives: [...q.objectives, { id: newObjectiveId(), text: '', done: false, visible: true }] })}
             >
-              <Plus aria-hidden="true" /> цель
-            </button>
+              цель
+            </Button>
           </li>
         )}
       </ul>
       {onPatch ? (
-        <label className="kb-typed-field">
+        <label className="ui-field ui-field--plain kb-typed-field">
           <span>Награда</span>
-          <textarea
+          <TextArea
             rows={2}
             value={q.rewards}
             maxLength={2000}
@@ -192,13 +198,13 @@ function NpcPanel({
         {n.portrait ? <Img src={n.portrait} alt="" /> : <span aria-hidden="true">🧙</span>}
         {onPatch && (
           <span className="kb-npc-portrait-tools">
-            <button type="button" onClick={() => file.current?.click()} aria-label="Загрузить портрет">
+            <IconButton label="Загрузить портрет" title={undefined} onClick={() => file.current?.click()}>
               <ImagePlus aria-hidden="true" />
-            </button>
+            </IconButton>
             {n.portrait && (
-              <button type="button" onClick={() => set({ portrait: null })} aria-label="Убрать портрет">
+              <IconButton danger label="Убрать портрет" title={undefined} onClick={() => set({ portrait: null })}>
                 <X aria-hidden="true" />
-              </button>
+              </IconButton>
             )}
             <input
               ref={file}
@@ -218,13 +224,7 @@ function NpcPanel({
         <dt>Отношение</dt>
         <dd>
           {onPatch ? (
-            <select value={n.attitude} onChange={(e) => set({ attitude: e.target.value as NpcAttitude })}>
-              {(Object.keys(ATTITUDE) as NpcAttitude[]).map((a) => (
-                <option key={a} value={a}>
-                  {ATTITUDE[a]}
-                </option>
-              ))}
-            </select>
+            <Select size="sm" label="Отношение" value={n.attitude} options={ATTITUDE_OPTIONS} onChange={(attitude) => set({ attitude })} />
           ) : (
             <b className="kb-npc-attitude">{ATTITUDE[n.attitude]}</b>
           )}
@@ -232,7 +232,15 @@ function NpcPanel({
         <dt>Роль</dt>
         <dd>
           {onPatch ? (
-            <input value={n.role} maxLength={200} placeholder="трактирщик, глава гильдии…" onChange={(e) => set({ role: e.target.value })} />
+            <TextField
+              look="plain"
+              size="sm"
+              aria-label="Роль"
+              value={n.role}
+              maxLength={200}
+              placeholder="трактирщик, глава гильдии…"
+              onChange={(e) => set({ role: e.target.value })}
+            />
           ) : (
             n.role || '—'
           )}
@@ -242,12 +250,21 @@ function NpcPanel({
           {onPatch ? (
             <>
               <PageSelect
+                label="Где найти: страница"
                 value={n.location_page_id}
                 pages={pages.filter((p) => p.page_type !== 'npc')}
                 onChange={(id) => set({ location_page_id: id })}
                 empty="страница места…"
               />
-              <input value={n.location} maxLength={200} placeholder="или словами" onChange={(e) => set({ location: e.target.value })} />
+              <TextField
+                look="plain"
+                size="sm"
+                aria-label="Где найти: словами"
+                value={n.location}
+                maxLength={200}
+                placeholder="или словами"
+                onChange={(e) => set({ location: e.target.value })}
+              />
             </>
           ) : (
             <>
@@ -263,9 +280,9 @@ function NpcPanel({
           {n.creature_id ? (
             <span className="kb-npc-creature-card">
               <EmbedCard key={n.creature_id} kind="creature" id={n.creature_id} />
-              <button type="button" className="kb-chip is-quiet" onClick={() => set({ creature_id: null })} aria-label="Отвязать существо">
+              <IconButton danger label="Отвязать существо" title={undefined} onClick={() => set({ creature_id: null })}>
                 <X aria-hidden="true" />
-              </button>
+              </IconButton>
             </span>
           ) : (
             <CatalogPicker entities={['creatures']} placeholder="Существо из бестиария…" onPick={(h) => set({ creature_id: h.id })} />
@@ -298,36 +315,39 @@ function ShopFieldsPanel({
       <header className="kb-typed-head">
         {onPatch ? (
           <>
-            <label className="kb-typed-toggle">
-              <input type="checkbox" checked={s.open} onChange={() => set({ open: !s.open })} /> открыта
-            </label>
-            <label>
-              цены ×
-              <input
-                type="number"
-                step={0.1}
-                min={0}
-                max={100}
-                defaultValue={s.buy_multiplier}
-                onBlur={(e) => set({ buy_multiplier: mult(e.target.value) })}
-                aria-label="Множитель цены покупки"
-              />
-            </label>
-            <label>
-              скупает ×
-              <input
-                type="number"
-                step={0.1}
-                min={0}
-                max={100}
-                defaultValue={s.sell_multiplier}
-                onBlur={(e) => set({ sell_multiplier: mult(e.target.value) })}
-                aria-label="Множитель цены продажи"
-              />
-            </label>
+            <Checkbox checked={s.open} onChange={() => set({ open: !s.open })}>
+              открыта
+            </Checkbox>
+            <TextField
+              look="plain"
+              size="sm"
+              className="kb-typed-mult"
+              label="цены ×"
+              type="number"
+              step={0.1}
+              min={0}
+              max={100}
+              defaultValue={s.buy_multiplier}
+              onBlur={(e) => set({ buy_multiplier: mult(e.target.value) })}
+              aria-label="Множитель цены покупки"
+            />
+            <TextField
+              look="plain"
+              size="sm"
+              className="kb-typed-mult"
+              label="скупает ×"
+              type="number"
+              step={0.1}
+              min={0}
+              max={100}
+              defaultValue={s.sell_multiplier}
+              onBlur={(e) => set({ sell_multiplier: mult(e.target.value) })}
+              aria-label="Множитель цены продажи"
+            />
             <span className="kb-typed-giver">
               торгует:{' '}
               <PageSelect
+                label="Кто торгует"
                 value={s.merchant_page_id}
                 pages={pages.filter((p) => p.page_type === 'npc')}
                 onChange={(id) => set({ merchant_page_id: id })}

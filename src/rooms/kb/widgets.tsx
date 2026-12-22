@@ -18,6 +18,7 @@ import { Img } from '../../media'
 import { useRoom } from '../RoomProvider'
 import { rollInRoom, sendChat } from '../roomsApi'
 import { errText } from '../table/parts'
+import { Button, IconButton, Slider, TextField } from '../../ui/kit'
 
 /* ---------- доска ---------- */
 
@@ -133,6 +134,7 @@ export function BoardWidget({
             {it.type === 'note' &&
               (edit === it.id ? (
                 <textarea
+                  className="kb-pin-text"
                   autoFocus
                   defaultValue={it.text}
                   onBlur={(e) => {
@@ -153,6 +155,7 @@ export function BoardWidget({
                 {it.type === 'note' && (
                   <button
                     type="button"
+                    className="kb-pin-swatch"
                     onClick={() =>
                       commit({
                         ...data,
@@ -165,14 +168,9 @@ export function BoardWidget({
                     <i className="kb-dot" />
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => commit({ ...data, items: data.items.filter((x) => x.id !== it.id) })}
-                  aria-label="Открепить"
-                  title="Открепить"
-                >
+                <IconButton danger label="Открепить" onClick={() => commit({ ...data, items: data.items.filter((x) => x.id !== it.id) })}>
                   <Trash2 aria-hidden="true" />
-                </button>
+                </IconButton>
               </span>
             )}
           </div>
@@ -180,38 +178,38 @@ export function BoardWidget({
       </div>
       {editable && (
         <div className="kb-board-bar">
-          <button type="button" onClick={() => file.current?.click()}>
-            <ImagePlus aria-hidden="true" /> фото
-          </button>
-          <button type="button" onClick={() => add({ type: 'note', text: '', color: 'yellow' })}>
-            <StickyNote aria-hidden="true" /> записка
-          </button>
+          <Button variant="quiet" icon={<ImagePlus aria-hidden="true" />} onClick={() => file.current?.click()}>
+            фото
+          </Button>
+          <Button variant="quiet" icon={<StickyNote aria-hidden="true" />} onClick={() => add({ type: 'note', text: '', color: 'yellow' })}>
+            записка
+          </Button>
           <span className="kb-board-link">
-            <button type="button" onClick={() => setLinking((v) => !v)} aria-expanded={linking}>
-              <Link2 aria-hidden="true" /> страница
-            </button>
+            <Button variant="quiet" icon={<Link2 aria-hidden="true" />} aria-expanded={linking} onClick={() => setLinking((v) => !v)}>
+              страница
+            </Button>
             {linking && (
               <span className="kb-board-pages">
                 {pages.map((p) => (
-                  <button key={p} type="button" onClick={() => (add({ type: 'page', page: p }), setLinking(false))}>
+                  <button key={p} type="button" className="kb-board-page-item" onClick={() => (add({ type: 'page', page: p }), setLinking(false))}>
                     {p}
                   </button>
                 ))}
               </span>
             )}
           </span>
-          <label className="kb-board-h">
-            высота
-            <input
-              type="range"
-              min={240}
-              max={1400}
-              step={20}
-              value={data.h}
-              onChange={(e) => setData({ ...data, h: Number(e.target.value) })}
-              onPointerUp={() => onChange(JSON.stringify(data))}
-            />
-          </label>
+          <Slider
+            className="kb-board-h"
+            showLabel
+            label="высота"
+            min={240}
+            max={1400}
+            step={20}
+            value={data.h}
+            format={null}
+            onChange={(h) => setData({ ...data, h })}
+            onRelease={() => onChange(JSON.stringify(data))}
+          />
           {error && <span className="tb-err">{error}</span>}
           <input
             ref={file}
@@ -287,7 +285,9 @@ export function RandomWidget({ raw, canRoll = true, onChange }: { raw: string; c
     <div className="kb-random">
       <header>
         {onChange ? (
-          <input
+          <TextField
+            look="plain"
+            size="sm"
             className="kb-random-title"
             value={title}
             placeholder="Таблица случайностей"
@@ -299,9 +299,16 @@ export function RandomWidget({ raw, canRoll = true, onChange }: { raw: string; c
         )}
         <i>к{rows.length}</i>
         {canRoll && (
-          <button type="button" className="kb-roll" disabled={busy || rows.length < 2} onClick={() => void roll()} title="Бросок видите только вы">
-            <Dices aria-hidden="true" /> {busy ? 'бросаем…' : 'бросить'}
-          </button>
+          <Button
+            variant="frame"
+            size="sm"
+            icon={<Dices aria-hidden="true" />}
+            disabled={busy || rows.length < 2}
+            onClick={() => void roll()}
+            title="Бросок видите только вы"
+          >
+            {busy ? 'бросаем…' : 'бросить'}
+          </Button>
         )}
       </header>
       <ol>
@@ -309,7 +316,10 @@ export function RandomWidget({ raw, canRoll = true, onChange }: { raw: string; c
           <li key={i} className={`${hit === i ? 'is-hit' : ''}${spin === i ? ' is-spin' : ''}`}>
             <span>{i + 1}</span>
             {onChange ? (
-              <input
+              <TextField
+                look="plain"
+                size="sm"
+                className="kb-random-row"
                 value={row}
                 aria-label={`Исход ${i + 1}`}
                 onChange={(e) =>
@@ -342,9 +352,9 @@ export function RandomWidget({ raw, canRoll = true, onChange }: { raw: string; c
               <p>{row}</p>
             )}
             {hit === i && (
-              <button
-                type="button"
-                className="kb-say"
+              <Button
+                variant="quiet"
+                icon={<MessageCircle aria-hidden="true" />}
                 disabled={said}
                 onClick={() =>
                   void sendChat(roomId, { text: `${title}: ${row}`, channel: 'ic' }).then(
@@ -353,16 +363,16 @@ export function RandomWidget({ raw, canRoll = true, onChange }: { raw: string; c
                   )
                 }
               >
-                <MessageCircle aria-hidden="true" /> {said ? 'сказано' : 'сказать партии'}
-              </button>
+                {said ? 'сказано' : 'сказать партии'}
+              </Button>
             )}
           </li>
         ))}
       </ol>
       {onChange ? (
-        <button type="button" className="kb-random-add" onClick={() => onChange(randomRaw(title, [...rows, '']))} aria-label="Ещё исход">
+        <IconButton className="kb-random-add" label="Ещё исход" title={undefined} onClick={() => onChange(randomRaw(title, [...rows, '']))}>
           <Plus aria-hidden="true" />
-        </button>
+        </IconButton>
       ) : (
         rows.length < 2 && <p className="kb-hint">Добавьте строки «- исход» — хотя бы две</p>
       )}

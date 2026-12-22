@@ -13,6 +13,7 @@ import { addShopStock, buyFromShop, getShop, patchShopStock, removeShopStock, se
 import { errText, itemName } from '../table/parts'
 import { CatalogPicker } from './CatalogPicker'
 import { formatCoins, formatCopper } from './money'
+import { Button, IconButton, Select, TextField } from '../../ui/kit'
 
 const instanceName = (it: InventoryItemInstance) => it.equipment?.equipment_name ?? it.magic_item?.item_name ?? 'Предмет'
 const instanceCost = (it: InventoryItemInstance) => it.equipment?.cost_copper ?? it.magic_item?.cost_copper ?? 0
@@ -99,7 +100,9 @@ export function ShopPanel({ pageId }: { pageId: string }) {
               </span>
               {isDm ? (
                 <span className="kb-shop-acts">
-                  <input
+                  <TextField
+                    look="plain"
+                    size="sm"
                     type="number"
                     min={1}
                     max={9999}
@@ -110,7 +113,9 @@ export function ShopPanel({ pageId }: { pageId: string }) {
                       if (n !== it.quantity) void run(() => patchShopStock(roomId, pageId, it.id, { quantity: n }).then(() => undefined))
                     }}
                   />
-                  <input
+                  <TextField
+                    look="plain"
+                    size="sm"
                     type="number"
                     min={0}
                     defaultValue={it.price_cp ?? ''}
@@ -123,20 +128,22 @@ export function ShopPanel({ pageId }: { pageId: string }) {
                       if (price !== it.price_cp) void run(() => patchShopStock(roomId, pageId, it.id, { price_cp: price }).then(() => undefined))
                     }}
                   />
-                  <button
-                    type="button"
-                    className="kb-chip is-danger"
+                  <IconButton
+                    danger
+                    label="Убрать на ширму"
+                    aria-label={undefined}
                     disabled={busy}
                     onClick={() => void run(() => removeShopStock(roomId, pageId, it.id).then(() => `${itemName(it)}: обратно за ширму`))}
-                    title="Убрать на ширму"
                   >
                     <Trash2 aria-hidden="true" />
-                  </button>
+                  </IconButton>
                 </span>
               ) : (
                 <span className="kb-shop-acts">
                   {it.quantity > 1 && (
-                    <input
+                    <TextField
+                      look="plain"
+                      size="sm"
                       type="number"
                       min={1}
                       max={it.quantity}
@@ -145,9 +152,9 @@ export function ShopPanel({ pageId }: { pageId: string }) {
                       onChange={(e) => setQty((q) => ({ ...q, [it.id]: Math.min(it.quantity, Math.max(1, Number(e.target.value) || 1)) }))}
                     />
                   )}
-                  <button
-                    type="button"
-                    className="kb-chip is-on"
+                  <Button
+                    variant="primary"
+                    size="sm"
                     disabled={busy || !shop.open || !heroId}
                     onClick={() =>
                       void run(async () => {
@@ -157,7 +164,7 @@ export function ShopPanel({ pageId }: { pageId: string }) {
                     }
                   >
                     купить
-                  </button>
+                  </Button>
                 </span>
               )}
             </li>
@@ -167,25 +174,18 @@ export function ShopPanel({ pageId }: { pageId: string }) {
       {isDm && (
         <div className="kb-shop-add">
           {screen.length > 0 && (
-            <label>
+            <span className="kb-shop-from">
               <span>С ширмы:</span>
-              <select
+              <Select
+                size="sm"
+                label="С ширмы"
                 value=""
+                placeholder="выберите предмет…"
                 disabled={busy}
-                onChange={(e) => {
-                  const id = e.target.value
-                  if (id) void run(() => addShopStock(roomId, pageId, { room_item_id: id }).then(() => undefined))
-                }}
-              >
-                <option value="">выберите предмет…</option>
-                {screen.map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {itemName(i)}
-                    {i.quantity > 1 ? ` ×${i.quantity}` : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={screen.map((i) => ({ value: i.id, label: `${itemName(i)}${i.quantity > 1 ? ` ×${i.quantity}` : ''}` }))}
+                onChange={(id) => id && void run(() => addShopStock(roomId, pageId, { room_item_id: id }).then(() => undefined))}
+              />
+            </span>
           )}
           <CatalogPicker
             entities={['equipment', 'items']}
@@ -211,9 +211,8 @@ export function ShopPanel({ pageId }: { pageId: string }) {
                   {it.quantity > 1 && <em> ×{it.quantity}</em>}
                 </span>
                 <span className="kb-shop-price">{formatCopper(Math.floor(instanceCost(it) * shop.sell_multiplier))}</span>
-                <button
-                  type="button"
-                  className="kb-chip"
+                <Button
+                  variant="quiet"
                   disabled={busy || Math.floor(instanceCost(it) * shop.sell_multiplier) <= 0}
                   onClick={() =>
                     void run(async () => {
@@ -223,7 +222,7 @@ export function ShopPanel({ pageId }: { pageId: string }) {
                   }
                 >
                   продать 1
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

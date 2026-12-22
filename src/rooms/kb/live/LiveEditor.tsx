@@ -40,6 +40,7 @@ import { ITEMS, leaveBox, readMenu, type Menu, type Picker } from './liveMenu'
 import { Pop } from './LivePop'
 import { LinkPop, linkTarget, type LinkTarget } from './LinkPop'
 import { LiveToolbar, contextEntries, type ToolActions } from './LiveTools'
+import { IconButton, TextField } from '../../../ui/kit'
 
 /** Слово под курсором (правая кнопка выделяет слово, как в мессенджерах); не слово — просто курсор */
 function wordAt(editor: Editor, pos: number): { from: number; to: number } {
@@ -355,36 +356,18 @@ export function LiveEditor({
         shouldShow={({ state }) => !state.selection.empty && state.selection instanceof TextSelection && state.selection.$from.parent.type.name !== 'codeBlock'}
       >
         <>
-            <button
-              type="button"
-              className={editor.isActive('bold') ? 'is-on' : ''}
-              onClick={() => editor.chain().focus().toggleBold().run()}
-              aria-label="Жирный"
-              title="Жирный"
-            >
+            <IconButton className={editor.isActive('bold') ? 'is-on' : undefined} label="Жирный" onClick={() => editor.chain().focus().toggleBold().run()}>
               <Bold aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={editor.isActive('italic') ? 'is-on' : ''}
-              onClick={() => editor.chain().focus().toggleItalic().run()}
-              aria-label="Курсив"
-              title="Курсив"
-            >
+            </IconButton>
+            <IconButton className={editor.isActive('italic') ? 'is-on' : undefined} label="Курсив" onClick={() => editor.chain().focus().toggleItalic().run()}>
               <Italic aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={editor.isActive('strike') ? 'is-on' : ''}
-              onClick={() => editor.chain().focus().toggleStrike().run()}
-              aria-label="Зачеркнуть"
-              title="Зачеркнуть"
-            >
+            </IconButton>
+            <IconButton className={editor.isActive('strike') ? 'is-on' : undefined} label="Зачеркнуть" onClick={() => editor.chain().focus().toggleStrike().run()}>
               <Strikethrough aria-hidden="true" />
-            </button>
-            <button type="button" className={editor.isActive('link') ? 'is-on' : ''} onClick={actions.onLink} aria-label="Ссылка или статья" title="Ссылка или статья">
+            </IconButton>
+            <IconButton className={editor.isActive('link') ? 'is-on' : undefined} label="Ссылка или статья" onClick={actions.onLink}>
               <Link2 aria-hidden="true" />
-            </button>
+            </IconButton>
           </>
       </BubbleMenu>
 
@@ -398,7 +381,7 @@ export function LiveEditor({
                       type="button"
                       role="option"
                       aria-selected={i === active}
-                      className={i === active ? 'is-on' : ''}
+                      className={`kb-live-item${i === active ? ' is-on' : ''}`}
                       onMouseEnter={() => setActive(i)}
                       onClick={() => choose(i)}
                     >
@@ -415,7 +398,7 @@ export function LiveEditor({
                         type="button"
                         role="option"
                         aria-selected={i === active}
-                        className={i === active ? 'is-on' : ''}
+                        className={`kb-live-item${i === active ? ' is-on' : ''}`}
                         onMouseEnter={() => setActive(i)}
                         onClick={() => choose(i)}
                       >
@@ -433,21 +416,21 @@ export function LiveEditor({
         <Pop x={picker.x} y={picker.y} wide>
           {picker.pick === 'page' ? (
             <div className="kb-picker">
-              <label className="kb-search">
-                <FileText aria-hidden="true" />
-                <input
-                  type="search"
-                  value={pageQ}
-                  placeholder="Страница"
-                  autoFocus
-                  onChange={(e) => setPageQ(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Escape' && setPicker(null)}
-                />
-              </label>
+              <TextField
+                size="sm"
+                className="kb-search"
+                icon={<FileText aria-hidden="true" />}
+                type="search"
+                value={pageQ}
+                placeholder="Страница"
+                autoFocus
+                onChange={(e) => setPageQ(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && setPicker(null)}
+              />
               <ul className="kb-picker-list">
                 {shownPages.map((p) => (
                   <li key={p.id}>
-                    <button type="button" onClick={() => insertEmbed('page', p.id)}>
+                    <button type="button" className="kb-picker-item" onClick={() => insertEmbed('page', p.id)}>
                       <b>{p.title}</b>
                     </button>
                   </li>

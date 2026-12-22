@@ -6,11 +6,12 @@ import { createContext, useContext, useState } from 'react'
 import { Extension, InputRule, Node, mergeAttributes } from '@tiptap/core'
 import { Plugin } from '@tiptap/pm/state'
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react'
-import { BookOpen, Eye, EyeOff, Lock, Pencil, X } from 'lucide-react'
+import { BookOpen, Eye, EyeOff, Lock, Pencil } from 'lucide-react'
 import { CALLOUT_KINDS, EmbedView, MarkdownBody, calloutDef, type PageLookup } from '../Markdown'
 import type { EmbedKind } from '../mdparse'
 import { newSecretId } from '../mdparse'
 import { BoardWidget, RandomWidget } from '../widgets'
+import { Button, CloseButton, IconButton, TextArea } from '../../../ui/kit'
 
 /* ---------- что нужно блокам от страницы ---------- */
 
@@ -129,9 +130,7 @@ export const InlineEmbed = Node.create({
 
 /** Кнопка «убрать блок»: видна при наведении */
 const Drop = ({ onClick }: { onClick: () => void }) => (
-  <button type="button" className="kb-live-x" contentEditable={false} onClick={onClick} aria-label="Убрать блок" title="Убрать">
-    <X aria-hidden="true" />
-  </button>
+  <CloseButton size="sm" className="kb-live-x" contentEditable={false} onClick={onClick} label="Убрать блок" title="Убрать" />
 )
 
 function EmbedBlockView({ node, deleteNode, selected }: NodeViewProps) {
@@ -195,7 +194,7 @@ function TableView({ node, updateAttributes, deleteNode, selected }: NodeViewPro
     <NodeViewWrapper className={`kb-live-block kb-live-table${selected ? ' is-selected' : ''}`}>
       <div contentEditable={false}>
         {edit ? (
-          <textarea
+          <TextArea
             className="kb-live-raw"
             value={md}
             rows={Math.max(3, md.split('\n').length)}
@@ -210,9 +209,9 @@ function TableView({ node, updateAttributes, deleteNode, selected }: NodeViewPro
           </div>
         )}
         {!edit && (
-          <button type="button" className="kb-live-x is-edit" onClick={() => setEdit(true)} aria-label="Править таблицу" title="Править">
+          <IconButton className="kb-live-edit" label="Править таблицу" title="Править" onClick={() => setEdit(true)}>
             <Pencil aria-hidden="true" />
-          </button>
+          </IconButton>
         )}
       </div>
       <Drop onClick={deleteNode} />
@@ -253,9 +252,9 @@ function SecretView({ node, updateAttributes }: NodeViewProps) {
           aria-label="Название тайны"
         />
         <span className="kb-secret-state">{shown ? 'видят игроки' : 'только мастер'}</span>
-        <button type="button" className="kb-chip" onClick={toggle}>
-          {shown ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />} {shown ? 'скрыть' : 'раскрыть игрокам'}
-        </button>
+        <Button variant="quiet" tone="arcane" icon={shown ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />} onClick={toggle}>
+          {shown ? 'скрыть' : 'раскрыть игрокам'}
+        </Button>
       </header>
       <NodeViewContent className="kb-secret-body" />
     </NodeViewWrapper>
@@ -283,9 +282,9 @@ function CalloutView({ node, updateAttributes }: NodeViewProps) {
   return (
     <NodeViewWrapper as="aside" className={`kb-callout is-${kind}`}>
       <div className="kb-callout-head" contentEditable={false}>
-        <button type="button" className="kb-live-kind" onClick={() => updateAttributes({ kind: next })} title={def.label} aria-label={`Вид: ${def.label}`}>
+        <IconButton className="kb-live-kind" label={`Вид: ${def.label}`} title={def.label} onClick={() => updateAttributes({ kind: next })}>
           <Icon aria-hidden="true" />
-        </button>
+        </IconButton>
         <input
           className="kb-live-title"
           value={String(node.attrs.title ?? '')}

@@ -16,6 +16,7 @@ import { BoardWidget, RandomWidget } from './widgets'
 import { EmbedCard } from './EmbedCard'
 import { TableEmbed } from './TableEmbed'
 import { RollBanner, RollButton, plainMd, rolledRow, useTableRoll } from '../../rollTable/RollTable'
+import { Button, Checkbox } from '../../ui/kit'
 
 export interface PageLookup {
   /** есть ли страница с таким названием (без регистра) */
@@ -215,9 +216,14 @@ function SecretBlock({ b, ctx, k }: { b: Extract<Block, { t: 'secret' }>; ctx: C
         <b>{b.title ? inline(parseInline(b.title), ctx, `${k}t`) : ctl ? 'Тайна' : 'Раскрытая тайна'}</b>
         {ctl && <span className="kb-secret-state">{shown ? 'видят игроки' : 'только мастер'}</span>}
         {ctl?.onToggle && (
-          <button type="button" className="kb-chip" onClick={() => ctl.onToggle?.({ id: b.id, from: b.from })}>
-            {shown ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />} {shown ? 'Скрыть от игроков' : 'Раскрыть игрокам'}
-          </button>
+          <Button
+            variant="quiet"
+            tone="arcane"
+            icon={shown ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+            onClick={() => ctl.onToggle?.({ id: b.id, from: b.from })}
+          >
+            {shown ? 'Скрыть от игроков' : 'Раскрыть игрокам'}
+          </Button>
         )}
       </header>
       <div className="kb-secret-body">{blocks(b.blocks, ctx, `${k}s`)}</div>
@@ -339,8 +345,7 @@ function blocks(list: Block[], ctx: Ctx, key = ''): ReactNode[] {
             {b.items.map((it, j) => (
               <li key={j} style={{ marginLeft: `${it.depth * 1.4}em` }} className={it.checked ? 'is-done' : ''}>
                 {it.checked != null && (
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={it.checked}
                     disabled={!ctx.onChange}
                     onChange={() => ctx.onChange?.(toggleTask(ctx.src, it.line))}

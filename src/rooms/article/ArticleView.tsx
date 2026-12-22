@@ -11,7 +11,7 @@ import { parsePage } from '../kb/mdparse'
 import { PopOutButton, PopOutWindow } from '../../popout/PopOutWindow'
 import { emitRoomCommand, useRoomCommand } from '../commands'
 import { usePopouts } from '../../popout/store'
-import { CloseButton } from '../../ui/kit'
+import { CloseButton, IconButton } from '../../ui/kit'
 
 export interface ArticleNote {
   id: string
@@ -31,12 +31,12 @@ export function ArticleView({ noteId, notes, actions }: { noteId: string; notes:
   if (!note) return <p className="ar-missing">Страница недоступна: её убрали или закрыли от партии.</p>
   const { meta } = parsePage(note.body)
   return (
-    <article className="ar-view kb-stage">
+    <article className="ar-view kb-stage" data-skin="parchment">
       <header className="ar-head">
         {trail.length > 1 && (
-          <button type="button" className="po-btn" onClick={() => setTrail((t) => t.slice(0, -1))} aria-label="Назад">
+          <IconButton label="Назад" title={undefined} onClick={() => setTrail((t) => t.slice(0, -1))}>
             <ChevronLeft aria-hidden="true" />
-          </button>
+          </IconButton>
         )}
         <h2>{note.title || 'Без названия'}</h2>
         {note.folder && <i>{note.folder}</i>}
@@ -108,6 +108,7 @@ export function ArticleReader() {
                   kind="article"
                   id={open}
                   title={note.title || 'Статья'}
+                  className="ui-icon-btn"
                   compact
                   onOpened={() => setOpen(null)}
                   onReturn={() => emitRoomCommand({ type: 'article.open', id: open })}
