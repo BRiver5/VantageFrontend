@@ -6,6 +6,7 @@ import { newPartId } from '../model'
 import { exampleEras } from './timelineModel'
 import { GenInput } from '../../tools/generators/genField'
 import { ERA_NAMEGEN } from './worldModel'
+import { Button, IconButton, TextField } from '../../ui/kit'
 
 const toYear = (v: string) => Math.max(-1e6, Math.min(1e6, Math.trunc(Number(v) || 0)))
 
@@ -22,9 +23,9 @@ export function EraRows({ d, set }: { d: HomebrewSettingData; set: Setter<Homebr
   return (
     <div className="wt-eras-edit">
       {!eras.length && (
-        <button type="button" className="cs-btn cs-btn--ghost" onClick={() => set({ eras: exampleEras(d.current_year ?? 0, newPartId) })}>
-          <Sparkles aria-hidden="true" /> Подставить пример: три эпохи
-        </button>
+        <Button icon={<Sparkles aria-hidden="true" />} onClick={() => set({ eras: exampleEras(d.current_year ?? 0, newPartId) })}>
+          Подставить пример: три эпохи
+        </Button>
       )}
       {!!eras.length && (
         <ul className="wt-era-rows">
@@ -40,7 +41,9 @@ export function EraRows({ d, set }: { d: HomebrewSettingData; set: Setter<Homebr
                 aria-label="Название эпохи"
                 onValue={(name) => patch(e.id, { name })}
               />
-              <input
+              <TextField
+                look="plain"
+                size="sm"
                 type="number"
                 value={e.start}
                 aria-label="Год начала"
@@ -48,7 +51,9 @@ export function EraRows({ d, set }: { d: HomebrewSettingData; set: Setter<Homebr
                 onChange={(ev) => patch(e.id, { start: toYear(ev.target.value) })}
               />
               <span aria-hidden="true">—</span>
-              <input
+              <TextField
+                look="plain"
+                size="sm"
                 type="number"
                 value={e.end ?? ''}
                 placeholder="до сих пор"
@@ -56,22 +61,16 @@ export function EraRows({ d, set }: { d: HomebrewSettingData; set: Setter<Homebr
                 title="Год конца; пусто — эпоха длится до сих пор"
                 onChange={(ev) => patch(e.id, { end: ev.target.value === '' ? null : toYear(ev.target.value) })}
               />
-              <button
-                type="button"
-                className="wd-del"
-                onClick={() => set({ eras: eras.filter((x) => x.id !== e.id) })}
-                title="Удалить эпоху"
-                aria-label="Удалить эпоху"
-              >
+              <IconButton danger onClick={() => set({ eras: eras.filter((x) => x.id !== e.id) })} label="Удалить эпоху">
                 <Trash2 aria-hidden="true" />
-              </button>
+              </IconButton>
             </li>
           ))}
         </ul>
       )}
-      <button type="button" className="cs-btn cs-btn--ghost" onClick={add}>
-        <Plus aria-hidden="true" /> Эпоха
-      </button>
+      <Button icon={<Plus aria-hidden="true" />} onClick={add}>
+        Эпоха
+      </Button>
       {eras.some((e) => e.end != null && e.end < e.start) && <p className="hb-edit-need">У эпохи конец раньше начала — так её не сохранить.</p>}
     </div>
   )

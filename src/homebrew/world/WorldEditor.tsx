@@ -12,7 +12,7 @@ import type { HomebrewSettingData, HomebrewTimelineEvent, HomebrewWikiPage, Worl
 import { Img } from '../../media'
 import { plural } from '../../lib/plural'
 import { LiveEditor } from '../../rooms/kb/live/LiveEditor'
-import { Dropdown } from '../../ui/Dropdown'
+import { Button, IconButton, Select, TextArea, TextField, buttonClass } from '../../ui/kit'
 import { DirMenu } from '../../ui/directory/ContextMenu'
 import { lookupOf, same } from '../lookup'
 import { ImagePicker, type Setter } from '../fields'
@@ -103,15 +103,9 @@ export function WorldEditor({
             onValue={(name) => set({ name })}
           />
           {onWizard && (
-            <button
-              type="button"
-              className={`ww-icon-btn wd-wizard${wizardOpen ? ' is-open' : ''}`}
-              onClick={onWizard}
-              title={wizardOpen ? 'Продолжить настройку мира' : 'Мастер настройки'}
-              aria-label={wizardOpen ? 'Продолжить настройку мира' : 'Мастер настройки'}
-            >
+            <IconButton className={`wd-wizard${wizardOpen ? ' is-on' : ''}`} onClick={onWizard} label={wizardOpen ? 'Продолжить настройку мира' : 'Мастер настройки'}>
               <Sparkles aria-hidden="true" />
-            </button>
+            </IconButton>
           )}
         </div>
         {needsName && <small className="hb-edit-need">Нужно название</small>}
@@ -130,15 +124,23 @@ export function WorldEditor({
           </button>
         </nav>
 
-        <label className="wd-search">
-          <Search aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Найти статью…" aria-label="Найти статью" />
-          {q && (
-            <button type="button" onClick={() => setQ('')} aria-label="Очистить">
-              <X aria-hidden="true" />
-            </button>
-          )}
-        </label>
+        <TextField
+          look="plain"
+          size="sm"
+          className="wd-search"
+          icon={<Search aria-hidden="true" />}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Найти статью…"
+          aria-label="Найти статью"
+          end={
+            q && (
+              <IconButton label="Очистить" onClick={() => setQ('')}>
+                <X aria-hidden="true" />
+              </IconButton>
+            )
+          }
+        />
 
         {found ? (
           <ul className="wd-tree">
@@ -161,9 +163,9 @@ export function WorldEditor({
                   <c.icon aria-hidden="true" />
                   <span>{c.many}</span>
                   {!!tree.length && <i>{tree.length}</i>}
-                  <button type="button" onClick={() => addPage(c.id)} title={`${c.one}: новая статья`} aria-label={`Добавить: ${c.one}`}>
+                  <IconButton onClick={() => addPage(c.id)} label={`Добавить: ${c.one}`} title={`${c.one}: новая статья`}>
                     <Plus aria-hidden="true" />
-                  </button>
+                  </IconButton>
                 </header>
                 {!!tree.length && (
                   <ul className="wd-tree">
@@ -213,8 +215,16 @@ function Overview({ d, set, onAdd, onView }: { d: HomebrewSettingData; set: Sett
       <div className="wd-overview-top">
         <ImagePicker value={d.image} onChange={(image) => set({ image })} query={d.name} shape="banner" label="Баннер мира" />
         <div className="wd-overview-text">
-          <textarea className="wd-plain" rows={6} value={d.description ?? ''} maxLength={20000} onChange={(e) => set({ description: e.target.value })} placeholder="О мире…" aria-label="О мире" />
-          <input className="wd-plain wd-era" value={d.era ?? ''} maxLength={40} onChange={(e) => set({ era: e.target.value })} placeholder="Летоисчисление" aria-label="Летоисчисление" />
+          <TextArea rows={6} value={d.description ?? ''} maxLength={20000} onChange={(e) => set({ description: e.target.value })} placeholder="О мире…" aria-label="О мире" />
+          <TextField
+            look="plain"
+            className="wd-era"
+            value={d.era ?? ''}
+            maxLength={40}
+            onChange={(e) => set({ era: e.target.value })}
+            placeholder="Летоисчисление"
+            aria-label="Летоисчисление"
+          />
         </div>
       </div>
       <WorldStarts d={d} onPick={(p) => (p === 'map' || p === 'timeline' ? onView({ at: p }) : onAdd(p))} />
@@ -234,7 +244,7 @@ function MapPanel({ d, set, worldId }: { d: HomebrewSettingData; set: Setter<Hom
       <header className="wd-map-head">
         <h2>Карта</h2>
         {map?.image && editorUrl && (
-          <Link to={editorUrl} className="cs-btn">
+          <Link to={editorUrl} className={buttonClass({ variant: 'primary' })}>
             <Paintbrush aria-hidden="true" /> {painted ? 'Редактор карты' : 'Нарисовать свою'}
           </Link>
         )}
@@ -261,17 +271,14 @@ function MapPanel({ d, set, worldId }: { d: HomebrewSettingData; set: Setter<Hom
         </div>
       )}
       {!painted && (
-        <button type="button" className="wd-map-alt" onClick={() => setUpload((v) => !v)}>
-          {upload ? (
-            <>
-              <Paintbrush aria-hidden="true" /> Лучше нарисовать
-            </>
-          ) : (
-            <>
-              <ImageUp aria-hidden="true" /> {map?.image ? 'Заменить картинку' : 'Или загрузить готовую'}
-            </>
-          )}
-        </button>
+        <Button
+          variant="quiet"
+          className="wd-map-alt"
+          icon={upload ? <Paintbrush aria-hidden="true" /> : <ImageUp aria-hidden="true" />}
+          onClick={() => setUpload((v) => !v)}
+        >
+          {upload ? 'Лучше нарисовать' : map?.image ? 'Заменить картинку' : 'Или загрузить готовую'}
+        </Button>
       )}
     </div>
   )
@@ -307,7 +314,9 @@ function Timeline({ d, set, onOpen }: { d: HomebrewSettingData; set: Setter<Home
         {events.map((e) => (
           <li key={e.id} className={`wd-line-item${now != null && e.year > now ? ' is-future' : ''}`}>
             <div className="wd-line-year">
-              <input
+              <TextField
+                look="plain"
+                size="sm"
                 type="number"
                 value={Number.isFinite(e.year) ? e.year : 0}
                 onChange={(ev) => patch(e.id, { year: Math.trunc(Number(ev.target.value) || 0) })}
@@ -318,18 +327,34 @@ function Timeline({ d, set, onOpen }: { d: HomebrewSettingData; set: Setter<Home
             </div>
             <span className="wd-line-dot" aria-hidden="true" />
             <div className="wd-line-card">
-              <input className="wd-event-title" value={e.title} maxLength={200} placeholder="Что произошло" onChange={(ev) => patch(e.id, { title: ev.target.value })} aria-label="Событие" />
-              <textarea rows={1} value={e.body} placeholder="Подробности" onChange={(ev) => patch(e.id, { body: ev.target.value })} aria-label="Подробности" />
+              <TextField
+                look="plain"
+                size="sm"
+                value={e.title}
+                maxLength={200}
+                placeholder="Что произошло"
+                onChange={(ev) => patch(e.id, { title: ev.target.value })}
+                aria-label="Событие"
+              />
+              <TextArea rows={1} value={e.body} placeholder="Подробности" onChange={(ev) => patch(e.id, { body: ev.target.value })} aria-label="Подробности" />
               <div className="wd-line-foot">
-                <Dropdown value={e.page_id ?? ''} options={pageOptions} onChange={(v) => patch(e.id, { page_id: v || null })} label="Статья" placeholder="Статья" icon={<FileText aria-hidden="true" />} />
+                <Select
+                  look="bare"
+                  value={e.page_id ?? ''}
+                  options={pageOptions}
+                  onChange={(v) => patch(e.id, { page_id: v || null })}
+                  label="Статья"
+                  placeholder="Статья"
+                  icon={<FileText aria-hidden="true" />}
+                />
                 {e.page_id && pages.some((p) => p.id === e.page_id) && (
-                  <button type="button" className="ww-icon-btn wd-mini" onClick={() => onOpen(e.page_id!)} title="Открыть статью" aria-label="Открыть статью">
+                  <IconButton onClick={() => onOpen(e.page_id!)} label="Открыть статью">
                     <ExternalLink aria-hidden="true" />
-                  </button>
+                  </IconButton>
                 )}
-                <button type="button" className="ww-icon-btn wd-mini is-danger" onClick={() => set({ timeline: events.filter((x) => x.id !== e.id) })} title="Удалить событие" aria-label="Удалить событие">
+                <IconButton danger onClick={() => set({ timeline: events.filter((x) => x.id !== e.id) })} label="Удалить событие">
                   <Trash2 aria-hidden="true" />
-                </button>
+                </IconButton>
               </div>
             </div>
           </li>
@@ -337,9 +362,9 @@ function Timeline({ d, set, onOpen }: { d: HomebrewSettingData; set: Setter<Home
         <li className="wd-line-item is-add">
           <span className="wd-line-year" />
           <span className="wd-line-dot" aria-hidden="true" />
-          <button type="button" className="wd-line-add" onClick={add}>
-            <Plus aria-hidden="true" /> Событие
-          </button>
+          <Button variant="quiet" className="wd-line-add" icon={<Plus aria-hidden="true" />} onClick={add}>
+            Событие
+          </Button>
         </li>
       </ol>
     </div>
@@ -414,11 +439,9 @@ function Article({
               aria-label="Название статьи"
               onValue={(title) => onPatch({ title })}
             />
-            <button
-              type="button"
-              className="ww-icon-btn wd-more"
-              title="Действия со статьёй"
-              aria-label="Действия со статьёй"
+            <IconButton
+              className="wd-more"
+              label="Действия со статьёй"
               aria-haspopup="menu"
               onClick={(e) => {
                 const r = e.currentTarget.getBoundingClientRect()
@@ -426,7 +449,7 @@ function Article({
               }}
             >
               <MoreHorizontal aria-hidden="true" />
-            </button>
+            </IconButton>
             {menu && (
               <DirMenu
                 x={menu.x}
@@ -442,13 +465,15 @@ function Article({
           </div>
 
           <div className="wd-props">
-            <Dropdown
+            <Select
+              look="bare"
               value={categoryOf(page)}
               options={CATEGORIES.map((c) => ({ value: c.id, label: c.one, icon: <c.icon aria-hidden="true" /> }))}
               onChange={(v) => onPatch({ category: v })}
               label="Раздел"
             />
-            <Dropdown
+            <Select
+              look="bare"
               value={page.parent_id ?? ''}
               options={[{ value: '', label: 'Ни во что' }, ...parents.map((p) => ({ value: p.id, label: p.title || 'Без названия' }))]}
               onChange={(v) => onPatch({ parent_id: v || null })}

@@ -14,6 +14,7 @@ import { anchorsFor, eraOf } from '../timelineModel'
 import { GenInput } from '../../../tools/generators/genField'
 import { CATEGORY, CATEGORY_NAMEGEN, categoryOf, yearLabel } from '../worldModel'
 import { PAGE_PROMPTS, promptBody } from './wizardModel'
+import { Button, IconButton, Select, TextField } from '../../../ui/kit'
 
 type Props = { d: HomebrewSettingData; set: Setter<HomebrewSettingData> }
 
@@ -81,9 +82,9 @@ function EventsStep({ d, set }: Props) {
         {anchorsFor(d.genre).map((a) => {
           const on = events.some((e) => e.title === a.title)
           return (
-            <button key={a.id} type="button" className={`ww-chip${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => toggle(a.title, a.ago)}>
-              {on && <Check aria-hidden="true" />} {a.title}
-            </button>
+            <Button key={a.id} variant="quiet" on={on} icon={on ? <Check aria-hidden="true" /> : undefined} onClick={() => toggle(a.title, a.ago)}>
+              {a.title}
+            </Button>
           )
         })}
       </div>
@@ -92,14 +93,18 @@ function EventsStep({ d, set }: Props) {
           const linked = e.page_id && pages.some((p) => p.id === e.page_id)
           return (
             <li key={e.id}>
-              <input
+              <TextField
+                look="plain"
+                size="sm"
                 type="number"
                 value={e.year}
                 aria-label="Год"
                 onChange={(ev) => patch(e.id, { year: Math.max(-1e6, Math.min(1e6, Math.trunc(Number(ev.target.value) || 0))) })}
                 onBlur={() => set({ timeline: sorted(events) })}
               />
-              <input
+              <TextField
+                look="plain"
+                size="sm"
                 value={e.title}
                 maxLength={200}
                 placeholder="Что произошло"
@@ -111,30 +116,28 @@ function EventsStep({ d, set }: Props) {
                   <BookText aria-hidden="true" /> статья
                 </span>
               ) : (
-                <button type="button" className="ww-chip" onClick={() => article(e)} title="Создать статью раздела «История и лор» и связать с событием">
-                  <Plus aria-hidden="true" /> статья
-                </button>
+                <Button
+                  variant="quiet"
+                  icon={<Plus aria-hidden="true" />}
+                  onClick={() => article(e)}
+                  title="Создать статью раздела «История и лор» и связать с событием"
+                >
+                  статья
+                </Button>
               )}
-              <button
-                type="button"
-                className="wd-del"
-                onClick={() => set({ timeline: events.filter((x) => x.id !== e.id) })}
-                title="Удалить событие"
-                aria-label="Удалить событие"
-              >
+              <IconButton danger onClick={() => set({ timeline: events.filter((x) => x.id !== e.id) })} label="Удалить событие">
                 <Trash2 aria-hidden="true" />
-              </button>
+              </IconButton>
             </li>
           )
         })}
       </ul>
-      <button
-        type="button"
-        className="cs-btn cs-btn--ghost"
+      <Button
+        icon={<Plus aria-hidden="true" />}
         onClick={() => set({ timeline: sorted([...events, { id: newPartId(), year: now, title: '', body: '', page_id: null }]) })}
       >
-        <Plus aria-hidden="true" /> Своё событие
-      </button>
+        Своё событие
+      </Button>
       <TimelineScale eras={d.eras} events={d.timeline} current={d.current_year} era={d.era} />
     </div>
   )
@@ -190,18 +193,17 @@ export function PagesSub({ d, set, category }: Props & { category: WorldCategory
           onKeyDown={(e) => e.key === 'Enter' && add()}
         />
         {category === 'place' && parents.length > 0 && (
-          <select value={parent} onChange={(e) => setParent(e.target.value)} aria-label="Входит в">
-            <option value="">— ни во что —</option>
-            {parents.map((p) => (
-              <option key={p.id} value={p.id}>
-                входит в: {p.title || 'Без названия'}
-              </option>
-            ))}
-          </select>
+          <Select
+            label="Входит в"
+            value={parent}
+            placeholder="— ни во что —"
+            options={[{ value: '', label: '— ни во что —' }, ...parents.map((p) => ({ value: p.id, label: `входит в: ${p.title || 'Без названия'}` }))]}
+            onChange={setParent}
+          />
         )}
-        <button type="button" className="cs-btn" onClick={add} disabled={!title.trim()}>
-          <Plus aria-hidden="true" /> Добавить
-        </button>
+        <Button variant="primary" icon={<Plus aria-hidden="true" />} onClick={add} disabled={!title.trim()}>
+          Добавить
+        </Button>
       </div>
       {!mine.length && <p className="hb-note ww-quick-empty">Пока ни одной статьи в разделе «{cat.many}».</p>}
       <ul className="ww-cards">
@@ -212,7 +214,9 @@ export function PagesSub({ d, set, category }: Props & { category: WorldCategory
             <li key={p.id}>
               <header>
                 <cat.icon aria-hidden="true" />
-                <input
+                <TextField
+                  look="plain"
+                  size="sm"
                   className="ww-card-title"
                   value={p.title}
                   maxLength={200}
@@ -220,26 +224,29 @@ export function PagesSub({ d, set, category }: Props & { category: WorldCategory
                   onChange={(e) => set({ pages: pages.map((x) => (x.id === p.id ? { ...x, title: e.target.value } : x)) })}
                 />
                 {parentTitle && <small>в: {parentTitle}</small>}
-                <button
-                  type="button"
-                  className="wd-del"
+                <IconButton
+                  danger
                   onClick={() => {
                     if (p.body.trim() && !window.confirm(`Удалить статью «${p.title || 'без названия'}»?`)) return
                     set({ pages: pages.filter((x) => x.id !== p.id).map((x) => (x.parent_id === p.id ? { ...x, parent_id: p.parent_id ?? null } : x)) })
                   }}
-                  title="Удалить статью"
-                  aria-label="Удалить статью"
+                  label="Удалить статью"
                 >
                   <Trash2 aria-hidden="true" />
-                </button>
+                </IconButton>
               </header>
               {editable ? (
                 <div className="ww-prompts">
                   {prompts.map((q, i) => (
-                    <label key={q}>
-                      <span>{q}</span>
-                      <input value={answers[p.id]?.[i] ?? ''} maxLength={2000} onChange={(e) => answer(p, i, e.target.value)} />
-                    </label>
+                    <TextField
+                      key={q}
+                      look="plain"
+                      size="sm"
+                      label={q}
+                      value={answers[p.id]?.[i] ?? ''}
+                      maxLength={2000}
+                      onChange={(e) => answer(p, i, e.target.value)}
+                    />
                   ))}
                 </div>
               ) : (
