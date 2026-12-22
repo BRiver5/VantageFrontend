@@ -119,7 +119,7 @@ type ImgProps = ImgHTMLAttributes<HTMLImageElement> & {
  * `object-fit: contain` и атрибутом `data-whole`. Пропорции загруженной картинки
  * кладёт в `--ar`: по ним CSS подгоняет рамку под картинку, а не наоборот.
  */
-export function Img({ src: raw, sizeHint, full = false, onError, onLoad, ref, style, ...rest }: ImgProps) {
+export function Img({ src: raw, sizeHint, full = false, onError, onLoad, ref, style, alt, ...rest }: ImgProps) {
   const { src, frame } = splitFrame(raw)
   const framed: CSSProperties | undefined = frame
     ? { ...style, objectPosition: `${frame.x}% ${frame.y}%`, ...(frame.whole ? { objectFit: 'contain' } : null) }
@@ -188,6 +188,11 @@ export function Img({ src: raw, sizeHint, full = false, onError, onLoad, ref, st
   return (
     <img
       {...rest}
+      // Пока копия не выбрана (src нет), alt не ставим: картинка без CSS-размеров (портрет карточки
+      // каталога) иначе рисуется рамкой alt-текста, её 100 px выбирали превью, превью в свои 200 px
+      // снова выбирало себя — и портрет навсегда оставался маленьким (быстрый вход в запись и назад).
+      // Без alt такая картинка нулевая, и pick берёт среднюю копию.
+      alt={shown === undefined ? '' : alt}
       ref={setRef}
       src={shown}
       style={framed}
