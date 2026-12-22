@@ -417,7 +417,7 @@ body:has(.cw-foot) .cw-rolllog { bottom: 92px; }
   border-radius: var(--menu-radius);
   background: var(--menu-bg);
   box-shadow: var(--menu-shadow);
-  animation: cw-gsel-in 0.14s ease;
+  animation: cw-sum-pop-in 0.14s ease;
   scrollbar-width: thin;
 }
 .cw-hint-pop b { font-family: var(--font-display); font-size: 1.05rem; }
@@ -428,4 +428,4 @@ body:has(.cw-foot) .cw-rolllog { bottom: 92px; }
 button.cw-inv-cell { font: inherit; cursor: pointer; transition: box-shadow 0.15s ease, transform 0.15s ease; }
 button.cw-inv-cell:hover:not(:disabled) { transform: translateY(-1px); box-shadow: inset 0 0 0 1.5px var(--gold-3); }
 button.cw-inv-cell:disabled { cursor: default; }
-
+@keyframes cw-sum-pop-in { from { opacity: 0; transform: translateY(-6px); } }

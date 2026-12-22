@@ -525,3 +525,5 @@
 .ui-dd.ui-dd--rich > .ui-dd-text { flex: 1; color: var(--ctl-ink); }
 .ui-dd.ui-dd--rich.is-empty > .ui-dd-text > span:first-child { color: var(--ctl-accent); }
 .ui-dd-pop [role='option'] > .ui-dd-end { flex: none; display: inline-flex; align-items: center; gap: 4px; overflow: visible; color: var(--ctl-ink-dim); font-size: 0.8rem; }
+/* вторая строка в списке переносится: урон, дальность, длительность целиком */
+.ui-dd-pop .ui-dd-text > small { white-space: normal; }

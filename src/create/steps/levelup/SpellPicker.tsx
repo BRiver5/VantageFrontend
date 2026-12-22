@@ -7,22 +7,14 @@ import { normSpellName } from '../../../spellIndex'
 import { searchBothEditions, useOtherEdition } from '../../../search/otherEdition'
 import { OtherEditionTag } from '../../../search/OtherEditionTag'
 import type { Edition } from '../../../editions/edition'
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import {
-  BookOpen,
-  ChevronDown,
-  Search,
-  Check,
-  Sparkles,
-} from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { BookOpen, Sparkles } from 'lucide-react'
 import type { Spell } from '../../../api'
 import { SpellDetails } from '../SpellsStep'
 import { spellSchoolIcon } from '../../../spellSchools'
 import { Img } from '../../../media'
 import { spellMeta } from './spellMeta'
-import { useDismiss } from '../../../input/useDismiss'
-import { CloseButton, IconButton, TextField } from '../../../ui/kit'
+import { CloseButton, IconButton, Select } from '../../../ui/kit'
 
 /** Значок школы магии, без него — искра */
 function SchoolFace({ school }: { school: string | null }) {
@@ -31,9 +23,8 @@ function SchoolFace({ school }: { school: string | null }) {
 }
 
 /**
- * Одно место под заклинание — выпадающее меню, как выбор оружия в снаряжении:
- * внутри поиск и полный список доступного. Меню рисуется в body и держится
- * под кнопкой (над ней, если внизу не хватает места).
+ * Одно место под заклинание — Select кита, как выбор оружия в снаряжении:
+ * внутри поиск по обеим редакциям и полный список доступного.
  */
 function SpellSelect({
   value,
@@ -60,15 +51,11 @@ function SpellSelect({
   onClear: () => void
   onDetails: (s: Spell) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [pos, setPos] = useState<{ top: number; left: number; width: number; up: boolean } | null>(null)
-  const btnRef = useRef<HTMLButtonElement>(null)
-  const popRef = useRef<HTMLDivElement>(null)
 
   // умный поиск, как на главной: опечатки, неверная раскладка, английские названия
   const ranks = useSmartRanks('spells', query)
-  const others = useOtherEdition<Spell>('spells', acceptOther ? edition : null, open && !!query.trim())
+  const others = useOtherEdition<Spell>('spells', acceptOther ? edition : null, !!query.trim())
   const reasonOf = useCallback((s: Spell) => (s.id === value?.id ? null : (ownedReason?.(s) ?? null)), [value, ownedReason])
   const visible = useMemo(() => {
     if (query.trim())
@@ -81,39 +68,49 @@ function SpellSelect({
         a.spell_name.localeCompare(b.spell_name, 'ru'),
     )
   }, [options, query, ranks, others, acceptOther, reasonOf])
-
-  useLayoutEffect(() => {
-    if (!open || !btnRef.current) return
-    const r = btnRef.current.getBoundingClientRect()
-    const up = window.innerHeight - r.bottom < 380 && r.top > window.innerHeight - r.bottom
-    setPos({ top: up ? r.top - 6 : r.bottom + 6, left: r.left, width: Math.max(r.width, 340), up })
-  }, [open])
-
-  // закрытие: клик мимо, Escape, прокрутка страницы (меню привязано к кнопке)
-  useDismiss([popRef, btnRef], () => setOpen(false), { enabled: open, on: 'mousedown', scroll: 'outside' })
+  const items = useMemo(
+    () =>
+      visible.map((s) => {
+        const reason = reasonOf(s)
+        return {
+          value: s.id,
+          label: s.spell_name,
+          hint: spellMeta(s),
+          image: <SchoolFace school={s.school} />,
+          disabled: !!reason,
+          title: reason ?? undefined,
+          end: (
+            <>
+              <OtherEditionTag item={s} />
+              {reason && <span className="owned-tag">{reason}</span>}
+              {s.concentration && <em className="cw-spsel-tag" title="Концентрация">К</em>}
+              {s.ritual && <em className="cw-spsel-tag" title="Ритуал">Р</em>}
+            </>
+          ),
+        }
+      }),
+    [visible, reasonOf],
+  )
+  // выбранное: из отобранного (там и другая редакция) или текущее
+  const byId = useMemo(() => new Map(visible.map((s) => [s.id, s])), [visible])
 
   return (
     <span className="cw-spsel">
-      <button
-        ref={btnRef}
-        type="button"
-        className={`cw-gsel${value ? '' : ' is-empty'}${open ? ' is-open' : ''}`}
-        onClick={() => {
-          setQuery('')
-          setOpen((v) => !v)
+      <Select
+        label={placeholder}
+        placeholder={placeholder}
+        placeholderHint={loading ? 'загружаем список…' : `доступно: ${options.length}`}
+        value={value?.id ?? ''}
+        options={value && !byId.has(value.id) ? [...items, { value: value.id, label: value.spell_name, hint: spellMeta(value), image: <SchoolFace school={value.school} /> }] : items}
+        onChange={(id) => {
+          const s = byId.get(id)
+          if (s) onChange(s)
         }}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-      >
-        <span className="cw-gsel-face cw-spsel-face">{value ? <SchoolFace school={value.school} /> : <b>?</b>}</span>
-        <span className="cw-gsel-text">
-          <b>
-            {value?.spell_name ?? placeholder} {value && <OtherEditionTag item={value} />}
-          </b>
-          <i>{value ? spellMeta(value) : loading ? 'загружаем список…' : `доступно: ${options.length}`}</i>
-        </span>
-        <ChevronDown className="cw-gsel-chevron" aria-hidden="true" />
-      </button>
+        searchable
+        searchPlaceholder="Найти заклинание"
+        onSearch={setQuery}
+        empty={loading ? 'Загружаем список заклинаний…' : query ? 'Ничего не нашлось' : 'Доступных заклинаний нет'}
+      />
       {value && (
         <span className="cw-spsel-tools">
           <IconButton label="Подробнее" onClick={() => onDetails(value)}>
@@ -122,74 +119,6 @@ function SpellSelect({
           <CloseButton size="sm" label="Очистить" onClick={onClear} />
         </span>
       )}
-
-      {open &&
-        pos &&
-        createPortal(
-          <div
-            ref={popRef}
-            className={`cw-gsel-pop cw-spsel-pop${pos.up ? ' is-up' : ''}`}
-            style={{
-              left: Math.min(pos.left, window.innerWidth - pos.width - 12),
-              width: pos.width,
-              ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }),
-            }}
-          >
-            <TextField
-              look="plain"
-              size="sm"
-              className="cw-gsel-search"
-              icon={<Search aria-hidden="true" />}
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Найти заклинание…"
-              aria-label="Найти заклинание"
-            />
-            <div className="cw-gsel-list" role="listbox" aria-label={placeholder}>
-              {visible.map((s) => {
-                const on = s.id === value?.id
-                const reason = reasonOf(s)
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    role="option"
-                    aria-selected={on}
-                    aria-disabled={!!reason}
-                    disabled={!!reason}
-                    title={reason ?? undefined}
-                    className={`cw-gsel-opt${on ? ' is-on' : ''}${reason ? ' is-owned' : ''}`}
-                    onClick={() => {
-                      onChange(s)
-                      setOpen(false)
-                    }}
-                  >
-                    <span className="cw-gsel-face cw-spsel-face">
-                      <SchoolFace school={s.school} />
-                    </span>
-                    <span className="cw-gsel-text">
-                      <b>
-                        {s.spell_name} <OtherEditionTag item={s} />
-                        {reason && <span className="owned-tag">{reason}</span>}
-                      </b>
-                      <i>{spellMeta(s)}</i>
-                    </span>
-                    <span className="cw-spsel-tags">
-                      {s.concentration && <em title="Концентрация">К</em>}
-                      {s.ritual && <em title="Ритуал">Р</em>}
-                    </span>
-                    {on && <Check className="cw-gsel-check" aria-hidden="true" />}
-                  </button>
-                )
-              })}
-              {visible.length === 0 && (
-                <p className="cw-gsel-empty">{loading ? 'Загружаем список заклинаний…' : query ? 'Ничего не нашлось' : 'Доступных заклинаний нет'}</p>
-              )}
-            </div>
-          </div>,
-          document.body,
-        )}
     </span>
   )
 }

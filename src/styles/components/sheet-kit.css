@@ -33,3 +33,11 @@
 .hud-split-tabs .ui-tab { flex: none; justify-content: space-between; text-align: left; }
 .cw-book-tabs.ui-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
 .cw-book-tabs .ui-tab { flex-direction: column; justify-content: center; gap: 0; min-height: calc(var(--u) * 40); padding: 2px 0; }
+
+/* выбор предмета «на ваш выбор» и заклинания при прокачке — Select с картинкой */
+.cw-gear-select.ui-dd { min-width: 260px; max-width: 100%; }
+.cw-spsel { position: relative; display: flex; min-width: 0; }
+.cw-spsel > .ui-dd { flex: 1; min-width: 0; }
+/* «подробнее» и «очистить» — поверх правого края выбранного */
+.cw-spsel-tools { position: absolute; top: 50%; right: 34px; display: flex; gap: 2px; translate: 0 -50%; }
+.cw-spsel:has(.cw-spsel-tools) .ui-dd-text { margin-right: 58px; }

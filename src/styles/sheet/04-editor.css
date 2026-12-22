@@ -398,21 +398,8 @@
 
 /* ---------- прокачка: заговоры и заклинания выпадающими меню, как оружие в снаряжении ---------- */
 .cw-spsel-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; margin-top: 8px; }
-.cw-spsel { position: relative; display: flex; min-width: 0; }
-.cw-spsel .cw-gsel { flex: 1; min-width: 0; }
-.cw-spsel .cw-gsel-text { min-width: 0; }
-.cw-spsel .cw-gsel-text b,
-.cw-spsel .cw-gsel-text i { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cw-spsel-face { background: radial-gradient(circle at 50% 40%, rgb(var(--arcane-rgb) / 0.35), rgba(30, 22, 60, 0.9) 75%); }
-.cw-spsel-face img { width: 72%; height: 72%; object-fit: contain; }
-.cw-spsel-face svg { width: 20px; height: 20px; color: var(--arcane-4); }
-.cw-spsel-face b { color: var(--arcane-4); }
-/* «подробнее» и «очистить» — поверх правого края выбранного меню */
-.cw-spsel-tools { position: absolute; top: 50%; right: 34px; display: flex; gap: 2px; translate: 0 -50%; }
-.cw-spsel:has(.cw-spsel-tools) .cw-gsel-text { margin-right: 58px; }
-.cw-spsel-tags { display: flex; gap: 3px; margin-left: auto; }
-.cw-spsel-tags em { padding: 0 6px; border-radius: var(--radius-pill); background: rgb(var(--arcane-rgb) / 0.16); color: var(--arcane-4); font-style: normal; font-size: 0.66rem; }
-.cw-spsel-pop .cw-gsel-list { max-height: 360px; }
+/* метки «концентрация» и «ритуал» в строке списка */
+.cw-spsel-tag { padding: 0 5px; border: 1px solid rgb(var(--arcane-rgb) / 0.35); color: var(--arcane-4); font-style: normal; font-size: 0.66rem; }
 
 /* ---------- навыки, умения, все значения ---------- */
 .ed-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 2px 18px; }
