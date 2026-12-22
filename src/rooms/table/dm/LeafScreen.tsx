@@ -18,6 +18,12 @@ import { Panel } from '../Panel'
 import { COVER, DAMAGE_TIERS, DCS, OBJECT_AC, OBJECT_HP, SEVERITY, actionsOf, miscOf, tierOf, travelOf, type Row } from './screenRules'
 import { readString, writeString } from '../../../lib/storage'
 import { Names } from './ScreenNames'
+import { Button, Segmented } from '../../../ui/kit'
+
+const EDITIONS = [
+  { value: '2014', label: '2014' },
+  { value: '2024', label: '2024' },
+] as const
 
 const EDITION_KEY = 'vantage-screen-edition'
 
@@ -95,9 +101,9 @@ function Party({ edition }: { edition: Edition }) {
       <div className="tp-secret">
         <span>Тайно за всех</span>
         {CHECKS.map((c) => (
-          <button key={c.key} type="button" className={secret?.check === c.label ? 'is-on' : ''} onClick={() => void rollAll(c)}>
+          <Button key={c.key} variant="quiet" className={secret?.check === c.label ? 'is-on' : ''} onClick={() => void rollAll(c)}>
             {c.label}
-          </button>
+          </Button>
         ))}
       </div>
     </>
@@ -345,15 +351,7 @@ export function ScreenPanel({ onClose }: { onClose: () => void }) {
       title="Ширма"
       onClose={onClose}
       className="is-screen"
-      tools={
-        <nav className="tp-tabs tp-edition" aria-label="Редакция правил">
-          {(['2014', '2024'] as const).map((e) => (
-            <button key={e} type="button" className={edition === e ? 'is-on' : ''} aria-pressed={edition === e} onClick={() => pick(e)}>
-              {e}
-            </button>
-          ))}
-        </nav>
-      }
+      tools={<Segmented label="Редакция правил" className="tp-edition" value={edition} options={EDITIONS} onChange={pick} />}
     >
       <div className="tp-screen">
         <div className="tp-leaf">

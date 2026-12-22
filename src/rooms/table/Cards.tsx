@@ -16,6 +16,7 @@ import { ConditionPicker, EffectList } from './effects'
 import { useEffectControl, useTargetEffects, type EffectTargetRef } from './useEffects'
 import { Img } from '../../media'
 import { PermissionsButton } from '../perms/PermissionsDialog'
+import { Button, IconButton, Segmented, TextField } from '../../ui/kit'
 
 const sizeRu = (s: string | null | undefined) => (s ? (SIZE_RU[s] ?? s) : null)
 export const stripTags = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -145,10 +146,13 @@ export function HpControls({ c }: { c: RoomCreature }) {
   }
   return (
     <div className="tb-hpctl">
-      <button type="button" className="is-dmg" disabled={busy || !amount} onClick={() => void act('damage')} aria-label="Урон" title="Урон">
+      <IconButton danger disabled={busy || !amount} onClick={() => void act('damage')} label="Урон">
         <Minus aria-hidden="true" />
-      </button>
-      <input
+      </IconButton>
+      <TextField
+        look="plain"
+        size="sm"
+        className="tb-hpctl-n"
         type="number"
         min={0}
         inputMode="numeric"
@@ -160,12 +164,12 @@ export function HpControls({ c }: { c: RoomCreature }) {
           if (e.key === 'Enter') void act('damage')
         }}
       />
-      <button type="button" className="is-heal" disabled={busy || !amount} onClick={() => void act('heal')} aria-label="Лечение" title="Лечение">
+      <IconButton disabled={busy || !amount} onClick={() => void act('heal')} label="Лечение">
         <Plus aria-hidden="true" />
-      </button>
-      <button type="button" className="is-temp" disabled={busy || !amount} onClick={() => void act('temp')} aria-label="Временные хиты" title="Временные хиты">
+      </IconButton>
+      <IconButton disabled={busy || !amount} onClick={() => void act('temp')} label="Временные хиты">
         <Shield aria-hidden="true" />
-      </button>
+      </IconButton>
       {error && <span className="tb-err">{error}</span>}
     </div>
   )
@@ -232,9 +236,8 @@ export function CreatureFace({ c, onFlip }: { c: AnyCreature; onFlip?: () => voi
       {full && isDm && (
         <footer className="tb-face-foot">
           {c.on_screen_only ? (
-            <button
-              type="button"
-              className="tb-goldbtn"
+            <Button
+              variant="primary"
               disabled={busy}
               onClick={async () => {
                 setBusy(true)
@@ -249,16 +252,16 @@ export function CreatureFace({ c, onFlip }: { c: AnyCreature; onFlip?: () => voi
               }}
             >
               <Eye aria-hidden="true" /> Выставить на стол
-            </button>
+            </Button>
           ) : (
             <span className="tb-face-state">
               <Eye aria-hidden="true" /> на столе
             </span>
           )}
           {onFlip && (
-            <button type="button" className="tb-linkbtn" onClick={onFlip}>
+            <Button variant="quiet" onClick={onFlip}>
               <RotateCw aria-hidden="true" /> что видят игроки
-            </button>
+            </Button>
           )}
           {error && <span className="tb-err">{error}</span>}
         </footer>
@@ -295,36 +298,40 @@ export function CreatureBack({ c, onFlip, onRemoved }: { c: RoomCreature; onFlip
       <ul className="tb-eyes">
         {FLAGS.map(({ key, label }) => (
           <li key={key}>
-            <button type="button" className={v[key] ? 'is-on' : ''} aria-pressed={v[key]} disabled={busy} onClick={() => void patch({ visibility: { ...v, [key]: !v[key] } })}>
+            <Button variant="quiet" on={v[key]} disabled={busy} onClick={() => void patch({ visibility: { ...v, [key]: !v[key] } })}>
               {v[key] ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />} {label}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
       <div className="tb-back-row">
         <span>Хиты</span>
-        <div className="tb-tri" role="radiogroup" aria-label="Как видны хиты">
-          {HP_OPTIONS.map((o) => (
-            <button key={o.key} type="button" role="radio" aria-checked={v.hp === o.key} className={v.hp === o.key ? 'is-on' : ''} disabled={busy} onClick={() => void patch({ visibility: { ...v, hp: o.key } })}>
-              {o.label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Как видны хиты"
+          value={v.hp}
+          options={HP_OPTIONS.map((o) => ({ value: o.key, label: o.label, disabled: busy }))}
+          onChange={(hp) => void patch({ visibility: { ...v, hp } })}
+        />
       </div>
       {!v.name && (
-        <label className="tb-back-row">
-          <span>Имя для игроков</span>
-          <input value={publicName} maxLength={120} onChange={(e) => setPublicName(e.target.value)} onBlur={() => publicName.trim() !== c.public_name && void patch({ public_name: publicName.trim() || 'Существо' })} />
-        </label>
+        <TextField
+          look="plain"
+          size="sm"
+          label="Имя для игроков"
+          value={publicName}
+          maxLength={120}
+          onChange={(e) => setPublicName(e.target.value)}
+          onBlur={() => publicName.trim() !== c.public_name && void patch({ public_name: publicName.trim() || 'Существо' })}
+        />
       )}
       <div className="tb-back-foot">
-        <button type="button" className={`tb-linkbtn${c.quick_access ? ' is-on' : ''}`} aria-pressed={c.quick_access} disabled={busy} onClick={() => void patch({ quick_access: !c.quick_access })}>
+        <Button variant="quiet" on={c.quick_access} disabled={busy} onClick={() => void patch({ quick_access: !c.quick_access })}>
           <Star aria-hidden="true" /> быстрый доступ
-        </button>
+        </Button>
         <PermissionsButton kind="creatures" docId={c.id} title={c.display_name} />
-        <button
-          type="button"
-          className="tb-linkbtn is-danger"
+        <Button
+          variant="quiet"
+          danger
           disabled={inCombat || busy}
           title={inCombat ? 'Нельзя убрать, пока идёт бой' : undefined}
           onClick={async () => {
@@ -342,11 +349,11 @@ export function CreatureBack({ c, onFlip, onRemoved }: { c: RoomCreature; onFlip
           }}
         >
           <Trash2 aria-hidden="true" /> убрать
-        </button>
+        </Button>
         {onFlip && (
-          <button type="button" className="tb-linkbtn" onClick={onFlip}>
+          <Button variant="quiet" onClick={onFlip}>
             <RotateCw aria-hidden="true" /> перевернуть
-          </button>
+          </Button>
         )}
       </div>
       {error && <span className="tb-err">{error}</span>}
@@ -394,9 +401,8 @@ function LootBody({ item, canClaim, onClaim }: { item: RoomItem; canClaim: boole
       {text && <p className="tb-lootcard-text">{text}</p>}
       <div className="tb-lootcard-acts">
         {canClaim && (
-          <button
-            type="button"
-            className="tb-goldbtn"
+          <Button
+            variant="primary"
             disabled={closed}
             onClick={() => {
               onClaim()
@@ -404,12 +410,11 @@ function LootBody({ item, canClaim, onClaim }: { item: RoomItem; canClaim: boole
             }}
           >
             <Check aria-hidden="true" /> В мешок
-          </button>
+          </Button>
         )}
         {isDm && (
-          <button
-            type="button"
-            className="tb-goldbtn is-quiet"
+          <Button
+            variant="secondary"
             disabled={busy}
             onClick={async () => {
               setBusy(true)
@@ -424,7 +429,7 @@ function LootBody({ item, canClaim, onClaim }: { item: RoomItem; canClaim: boole
             }}
           >
             <Undo2 aria-hidden="true" /> За ширму
-          </button>
+          </Button>
         )}
         <PermissionsButton kind="items" docId={item.id} title={itemName(item)} />
       </div>

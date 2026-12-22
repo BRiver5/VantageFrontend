@@ -212,28 +212,8 @@
 /* команды */
 .bt-cmds { position: absolute; top: 50%; right: calc(var(--t) * 12); z-index: 24; display: flex; flex-direction: column; gap: calc(var(--t) * 8); translate: 0 -46%; transition: right 0.42s cubic-bezier(0.2, 1, 0.35, 1); }
 .bt-scene.has-tray .bt-cmds { right: calc(var(--tray) + var(--t) * 8); }
-.bt-scene .bt-cmd {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  width: max(52px, calc(var(--t) * 72));
-  aspect-ratio: 100 / 112;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: linear-gradient(180deg, #4b3019, #1e120a);
-  color: var(--gold-3);
-  transition: transform 0.22s var(--spring), filter 0.2s ease;
-  animation: bt-cmd-in 0.5s var(--spring) backwards;
-}
-.bt-cmd svg { width: 38%; height: 30%; flex: none; }
-.bt-cmd span { max-width: 92%; font-size: max(8.5px, calc(var(--t) * 10.5)); font-weight: 600; line-height: 1.05; text-align: center; }
-.bt-scene .bt-cmd:hover:not(:disabled) { transform: translateX(calc(var(--t) * -5)) scale(1.08); filter: brightness(1.25); }
-.bt-scene .bt-cmd:active:not(:disabled) { transform: scale(0.94); }
-.bt-scene .bt-cmd:disabled { filter: grayscale(0.8) brightness(0.55); cursor: default; }
-.bt-scene .bt-cmd.is-main { background: linear-gradient(180deg, var(--gold-3), var(--gold-1)); color: var(--on-gold); }
-.bt-scene .bt-cmd.is-on { background: linear-gradient(180deg, var(--seal), #6d2017); color: #fff; }
+/* кнопки команд — кит (Button); здесь только появление по очереди */
+.bt-cmds .bt-cmd { animation: bt-cmd-in 0.5s var(--spring) backwards; }
 @keyframes bt-cmd-in { from { opacity: 0; transform: translateX(calc(var(--t) * 50)); } }
 .bt-cmd:nth-child(2) { animation-delay: 0.06s; }
 .bt-cmd:nth-child(3) { animation-delay: 0.12s; }
@@ -263,20 +243,15 @@
 .bt-tray > header i { color: var(--text-dim); font-size: max(11px, calc(var(--t) * 12.5)); font-style: normal; }
 .bt-tray-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--t) * 8); padding: 0 calc(var(--t) * 16) calc(var(--t) * 10); overflow-y: auto; scrollbar-width: thin; }
 .bt-tray > footer { flex: none; display: flex; flex-direction: column; gap: calc(var(--t) * 6); padding: calc(var(--t) * 8) calc(var(--t) * 16) calc(var(--t) * 12); border-top: 1px dashed rgb(var(--gold-2-rgb) / 0.4); }
-.bt-tray .tb-goldbtn { width: 100%; }
+.bt-tray > footer .ui-btn { width: 100%; }
 .bt-targets { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--alert-soft); font-size: max(11px, calc(var(--t) * 13)); }
 .bt-targets.is-set { color: var(--gold-4); }
-.bt-in { width: 100%; padding: calc(var(--t) * 6) calc(var(--t) * 2); border: none; border-bottom: 1px solid var(--gold-1); border-radius: 0; background: transparent; color: var(--parchment); font: inherit; font-size: max(12px, calc(var(--t) * 14)); user-select: text; }
-.bt-in:focus { outline: none; border-bottom-color: var(--gold-3); }
-select.bt-in { background: #1d120d; }
-textarea.bt-in { resize: vertical; }
+.bt-labeled { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--ctl-ink-dim); font-size: 0.88rem; }
 .bt-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--t) * 10); }
-.bt-pair label, .bt-moreform label:not(.bt-check) { display: flex; flex-direction: column; gap: 1px; }
-.bt-pair span, .bt-moreform label > span { color: var(--text-dim); font-size: max(10px, calc(var(--t) * 11.5)); }
 .bt-presets { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .bt-presets li { position: relative; }
-.bt-scene .bt-presets li > button:first-child { display: flex; align-items: center; gap: calc(var(--t) * 9); width: 100%; padding: calc(var(--t) * 5) calc(var(--t) * 4); border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.18); text-align: left; transition: background 0.15s ease, padding 0.15s ease; }
-.bt-scene .bt-presets li:has(.bt-preset-x) > button:first-child { padding-right: calc(var(--t) * 30); }
+.bt-preset-item { display: flex; align-items: center; gap: calc(var(--t) * 9); width: 100%; padding: calc(var(--t) * 5) calc(var(--t) * 4); border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.18); text-align: left; transition: background 0.15s ease, padding 0.15s ease; }
+.bt-presets li:has(.bt-preset-x) > .bt-preset-item { padding-right: calc(var(--t) * 30); }
 .bt-preset-art { flex: none; display: grid; place-items: center; width: max(30px, calc(var(--t) * 38)); height: max(30px, calc(var(--t) * 38)); border-radius: calc(var(--t) * 6); background: radial-gradient(circle at 50% 40%, rgb(var(--gold-2-rgb) / 0.22), rgba(0, 0, 0, 0.35)); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.3); color: var(--gold-3); overflow: hidden; }
 .bt-preset-art img { width: 88%; height: 88%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }
 .bt-preset-art svg { width: 56%; height: 56%; }
@@ -289,23 +264,13 @@ textarea.bt-in { resize: vertical; }
 .bt-empty { margin: 0; color: var(--text-dim); font-size: max(11px, calc(var(--t) * 12.5)); font-style: italic; }
 /* название + «в приёмы» */
 .bt-name { display: flex; align-items: flex-end; gap: calc(var(--t) * 8); }
-.bt-name .bt-in { flex: 1; min-width: 0; }
-.bt-scene .bt-save { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: calc(var(--t) * 5) calc(var(--t) * 8); border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.45); color: var(--gold-3); font-size: max(10.5px, calc(var(--t) * 11.5)); font-weight: 600; transition: background 0.15s ease, opacity 0.15s ease; }
-.bt-scene .bt-save:hover:not(:disabled) { background: rgb(var(--gold-2-rgb) / 0.16); }
-.bt-scene .bt-save:disabled { opacity: 0.35; cursor: default; }
-.bt-save svg { width: 1.2em; height: 1.2em; }
+.bt-name .ui-field { flex: 1; }
 .bt-spellnote { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; color: var(--arcane-3); font-size: max(10.5px, calc(var(--t) * 12)); }
 /* быстрый выбор цели */
 .bt-aim { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--t) * 5); }
-.bt-scene .bt-aim button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: calc(var(--t) * 5) 2px; border-radius: calc(var(--t) * 6); background: rgba(0, 0, 0, 0.28); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.3); color: var(--parchment); font-size: max(10.5px, calc(var(--t) * 12)); transition: background 0.15s ease, box-shadow 0.15s ease; }
-.bt-scene .bt-aim button:hover:not(:disabled) { background: rgb(var(--gold-2-rgb) / 0.14); }
-.bt-scene .bt-aim button.is-on { background: rgb(var(--gold-2-rgb) / 0.3); box-shadow: inset 0 0 0 1px var(--gold-3); color: var(--gold-4); }
-.bt-scene .bt-aim button:disabled { opacity: 0.35; cursor: default; }
-.bt-aim svg { width: 1.15em; height: 1.15em; flex: none; }
 .bt-slotline { display: flex; align-items: center; gap: 6px; color: var(--text-dim); font-size: max(11px, calc(var(--t) * 12.5)); }
 .bt-slotline.is-set { color: var(--arcane-3); }
 .bt-slotline svg { width: 1.1em; height: 1.1em; }
-.bt-slotline .tb-linkbtn { margin-left: auto; }
 
 /* ячейки — созвездия в правом нижнем углу */
 .bt-sky { position: absolute; right: calc(var(--t) * 10); bottom: calc(var(--t) * 10); z-index: 25; display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--t) * 3); padding: calc(var(--t) * 6) calc(var(--t) * 6) calc(var(--t) * 4); border-radius: calc(var(--t) * 12); background: radial-gradient(120% 120% at 100% 100%, rgba(26, 20, 54, 0.88), rgba(10, 10, 22, 0.6) 75%, rgba(10, 10, 22, 0)); transition: right 0.42s cubic-bezier(0.2, 1, 0.35, 1), box-shadow 0.3s ease; pointer-events: none; }
@@ -329,14 +294,12 @@ textarea.bt-in { resize: vertical; }
 .bt-scene .bt-sky-cell:disabled { cursor: default; }
 /* значок школы магии в кружке заготовки */
 .bt-preset-art .spell-school-mark { position: static; inset: auto; width: 74%; height: 74%; margin: 0; opacity: 1; transform: none; object-fit: contain; object-position: center; max-width: none; max-height: none; }
-.bt-scene .bt-presets li > button:first-child:hover { padding-left: calc(var(--t) * 10); background: rgb(var(--gold-2-rgb) / 0.12); }
-.bt-scene .bt-presets li > button.is-on { background: rgb(var(--gold-2-rgb) / 0.24); }
+.bt-preset-item:hover { padding-left: calc(var(--t) * 10); background: rgb(var(--gold-2-rgb) / 0.12); }
+.bt-preset-item.is-on { background: rgb(var(--gold-2-rgb) / 0.24); }
 .bt-presets b { overflow: hidden; color: var(--parchment); font-size: max(12px, calc(var(--t) * 13.5)); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .bt-presets i { flex: none; color: var(--gold-3); font-size: max(10.5px, calc(var(--t) * 12)); font-style: normal; }
-.bt-scene .bt-more { align-self: flex-start; color: var(--gold-3); }
+.bt-tray .bt-more { align-self: flex-start; }
 .bt-moreform { display: flex; flex-direction: column; gap: calc(var(--t) * 8); animation: tb-fade 0.3s ease; }
-.bt-check { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: max(11px, calc(var(--t) * 12.5)); cursor: pointer; }
-.bt-check input { width: 16px; height: 16px; accent-color: var(--gold-2); }
 
 .bt-addunits { position: absolute; top: calc(var(--t) * 66); left: calc(var(--t) * 70); z-index: 28; width: clamp(280px, calc(var(--t) * 400), 70vw); padding: calc(var(--t) * 12) calc(var(--t) * 14); border-radius: calc(var(--t) * 10); background: var(--leather); box-shadow: inset 0 0 0 1px var(--gold-1), 0 14px 40px rgba(0, 0, 0, 0.7); animation: tb-em-object 0.4s var(--spring); --ox: calc(var(--t) * -60); --oy: 0px; }
 .bt-addunits header { position: relative; margin-bottom: calc(var(--t) * 10); }

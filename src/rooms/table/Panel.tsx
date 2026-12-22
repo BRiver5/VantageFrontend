@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { useKeybinding } from '../../input/useKeybinding'
+import { Tabs } from '../../ui/kit'
 
 export interface PanelTab<T extends string> {
   id: T
@@ -41,14 +42,23 @@ export function Panel<T extends string>({ side, title, onClose, tabs, tab, onTab
     >
       <header className="tp-head">
         {tabs ? (
-          <nav className="tp-tabs" role="tablist">
-            {tabs.map((t) => (
-              <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} className={t.id === tab ? 'is-on' : ''} onClick={() => onTab?.(t.id)}>
-                {t.label}
-                {!!t.badge && <em>{t.badge}</em>}
-              </button>
-            ))}
-          </nav>
+          <Tabs
+            className="tp-tabs"
+            label={title ?? 'Разделы'}
+            value={tab ?? tabs[0].id}
+            options={tabs.map((t) => ({
+              value: t.id,
+              label: t.badge ? (
+                <>
+                  {t.label}
+                  <em>{t.badge}</em>
+                </>
+              ) : (
+                t.label
+              ),
+            }))}
+            onChange={(t) => onTab?.(t)}
+          />
         ) : (
           <h2>{title}</h2>
         )}

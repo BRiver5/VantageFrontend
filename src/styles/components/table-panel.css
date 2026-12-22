@@ -32,32 +32,10 @@
   background: var(--leather);
   box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.3), 0 10px 30px rgba(0, 0, 0, 0.6);
 }
-.tp-rail-btn {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: var(--tap);
-  height: var(--tap);
-  padding: 0;
-  border: none;
-  border-radius: calc(var(--t) * 10);
-  background: none;
-  cursor: pointer;
-  color: var(--gold-2);
-  transition: color 0.15s ease, background 0.15s ease;
-}
-.tp-rail-btn svg { width: 46%; height: 46%; }
-.tp-rail-btn:hover { color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.1); }
-.tp-rail-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.tp-rail-btn.is-on { color: var(--on-gold); background: linear-gradient(180deg, var(--gold-3), var(--gold-1)); }
-/* пока играет музыка — значок светится */
-.tp-rail-btn.is-live:not(.is-on) { color: var(--gold-4); }
-.tp-rail-btn.is-live:not(.is-on) svg { filter: drop-shadow(0 0 6px rgb(var(--gold-3-rgb) / 0.85)); animation: tp-live 2.4s ease-in-out infinite; }
-@keyframes tp-live { 50% { filter: drop-shadow(0 0 2px rgb(var(--gold-3-rgb) / 0.4)); } }
+/* кнопки колонки — шестигранник кита; пока играет музыка — значок светится */
+.tp-rail .is-live:not(.is-on) svg { filter: drop-shadow(0 0 6px rgb(var(--ctl-accent-hi-rgb) / 0.85)); animation: tp-live 2.4s ease-in-out infinite; }
+@keyframes tp-live { 50% { filter: drop-shadow(0 0 2px rgb(var(--ctl-accent-hi-rgb) / 0.4)); } }
 .tp-rail-gap { height: 1px; margin: calc(var(--t) * 4) calc(var(--t) * 8); background: rgb(var(--gold-2-rgb) / 0.25); }
-.tp-rail-btn.is-fight { color: #eda69c; }
-.tp-rail-btn.is-fight:hover { color: #ffd0c6; background: rgba(178, 60, 46, 0.25); }
-.tp-rail-btn.is-fight.is-on { color: #fff1ea; background: linear-gradient(180deg, #b23c2e, #5e1a12); }
 
 /* ---------- панель ---------- */
 
@@ -88,11 +66,7 @@
 
 .tp-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 10px 0 16px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.22); }
 .tp-head h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; color: var(--gold-3); font-family: var(--font-display); font-size: 18px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.tp-tabs { flex: 1; display: flex; align-self: stretch; gap: 20px; min-width: 0; }
-.tp-tabs button { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 0; border: none; background: none; cursor: pointer; color: var(--text-dim); font-size: 15px; font-weight: 600; transition: color 0.15s ease; }
-.tp-tabs button:hover { color: var(--parchment); }
-.tp-tabs button.is-on { color: var(--gold-4); }
-.tp-tabs button.is-on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--gold-3); }
+.tp-tabs { flex: 1; align-self: stretch; min-width: 0; }
 .tp-tabs em { color: var(--gold-3); font-size: 12px; font-style: normal; font-variant-numeric: tabular-nums; }
 .tp-x { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: none; border-radius: 50%; background: none; cursor: pointer; color: var(--text-dim); transition: color 0.15s ease, background 0.15s ease; }
 .tp-x svg { width: 18px; height: 18px; }
@@ -211,8 +185,7 @@ button.tp-iconbtn.is-danger:hover { color: var(--alert-soft); background: rgba(2
 .tp-panel.is-screen { top: calc(var(--tap) + var(--t) * 20); right: calc(var(--t) * 10); width: auto; }
 body:has(.tp-panel.is-right) .tp-panel.is-screen { right: calc(var(--panel-w) + var(--t) * 20); }
 .tp-panel.is-screen .tp-body { padding: 0; overflow: hidden; }
-.tp-edition { flex: none; gap: 14px; margin-right: 8px; }
-.tp-edition button { font-size: 13px; font-variant-numeric: tabular-nums; }
+.tp-edition { flex: none; margin-right: 8px; }
 
 .tp-screen { display: grid; grid-template-columns: minmax(400px, 1.25fr) repeat(3, minmax(280px, 1fr)); height: 100%; overflow-x: auto; }
 .tp-leaf { min-width: 0; padding: 14px 16px 28px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gold-1) transparent; }
@@ -258,8 +231,6 @@ body:has(.tp-panel.is-right) .tp-panel.is-screen { right: calc(var(--panel-w) + 
 /* тайная проверка за всех */
 .tp-secret { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 10px; font-size: 13px; }
 .tp-secret > span { color: var(--text-dim); }
-.tp-secret button { padding: 2px 0; border: none; border-bottom: 1px dashed rgb(var(--gold-2-rgb) / 0.45); background: none; cursor: pointer; color: var(--parchment); }
-.tp-secret button:hover, .tp-secret button.is-on { border-bottom-style: solid; color: var(--gold-4); }
 .tp-party th.is-secret { color: var(--gold-3); }
 .tp-party td.tp-roll { color: var(--gold-4); font-weight: 700; }
 .tp-party td.tp-roll.is-crit { color: var(--success-pale); }
@@ -284,10 +255,10 @@ body:has(.tp-panel.is-right) .tp-panel.is-screen { right: calc(var(--panel-w) + 
 
 .tp-names-list { display: flex; flex-direction: column; margin: 0 -6px; padding: 0; list-style: none; transition: opacity 0.15s ease; }
 .tp-names-list.is-busy { opacity: 0.5; }
-.tp-names-list button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 3px 6px; border: none; border-radius: var(--radius-sm); background: none; cursor: pointer; color: var(--parchment); text-align: left; }
-.tp-names-list button:hover { background: rgb(var(--parchment-rgb) / 0.06); }
-.tp-names-list button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tp-names-list button svg { flex: none; width: 15px; height: 15px; color: var(--success-pale); }
+.tp-names-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 3px 6px; border: none; border-radius: var(--radius-sm); background: none; cursor: pointer; color: var(--parchment); text-align: left; }
+.tp-names-item:hover { background: rgb(var(--parchment-rgb) / 0.06); }
+.tp-names-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-names-item svg { flex: none; width: 15px; height: 15px; color: var(--success-pale); }
 
 /* форма новых часов лежит в ширме, а не всплывает */
 .ck-pop.is-inline { position: static; width: auto; min-width: 0; padding: 0; background: none; box-shadow: none; animation: none; font-size: 13px; }
@@ -307,7 +278,7 @@ body:has(.tp-panel.is-right) .tp-panel.is-screen { right: calc(var(--panel-w) + 
 /* последние сообщения игрока: правый нижний угол, гаснут сами */
 .tp-toasts { position: fixed; right: calc(var(--t) * 14); bottom: calc(var(--t) * 14); z-index: 80; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: min(340px, 60vw); margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .tp-toasts li { max-width: 100%; pointer-events: auto; animation: tp-toast 6s ease forwards; }
-.tp-toasts button { display: block; max-width: 100%; padding: 7px 12px; overflow: hidden; border: none; border-radius: var(--radius-md); background: rgba(14, 9, 6, 0.88); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.25), 0 6px 18px rgba(0, 0, 0, 0.5); cursor: pointer; color: var(--text); font: inherit; font-size: 13px; line-height: 1.35; text-align: left; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.tp-toast-item { display: block; max-width: 100%; padding: 7px 12px; overflow: hidden; border: none; border-radius: var(--radius-md); background: rgba(14, 9, 6, 0.88); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.25), 0 6px 18px rgba(0, 0, 0, 0.5); cursor: pointer; color: var(--text); font: inherit; font-size: 13px; line-height: 1.35; text-align: left; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .tp-toasts b { color: var(--gold-3); font-weight: 600; }
 @keyframes tp-toast {
   0% { opacity: 0; transform: translateY(8px); }
@@ -352,6 +323,17 @@ body:has(.tp-panel.is-feed) .tp-toasts { display: none; }
 .kb-nav .dir-btn { border-radius: var(--radius-ms); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tp-panel, .tp-toasts li, .tp-rail-btn.is-live svg { animation: none !important; }
+  .tp-panel, .tp-toasts li, .tp-rail .is-live svg { animation: none !important; }
   .tp-toasts li { opacity: 1; }
 }
+
+/* ---------- раскладка контролов кита на столе ----------
+   Слой components идёт после kit.css: здесь — то, что спорит со свойствами кита (position, размеры).
+   Цвета и формы — только в ките. */
+.bt-scene .bt-delay { position: absolute; top: 50%; right: calc(100% + var(--t) * 4); translate: 0 -50%; }
+
+.tp-names-head .tp-find { flex: 1; }
+.tp-rowmark { flex: none; display: grid; place-items: center; width: 32px; height: 32px; color: var(--text-dim); opacity: 0.45; }
+.tp-rowmark svg { width: 15px; height: 15px; }
+.tp-row .tp-row-del { opacity: 0; }
+.tp-row:hover .tp-row-del, .tp-row .tp-row-del:focus-visible { opacity: 1; }

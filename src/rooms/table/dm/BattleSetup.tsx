@@ -9,6 +9,7 @@ import { EncounterMeter } from '../../gm/EncounterMeter'
 import { useRoom } from '../../RoomProvider'
 import { addCombatants, startCombat } from '../../roomsApi'
 import { creatureArt, creatureName, errText, Hex } from '../parts'
+import { Button } from '../../../ui/kit'
 
 /* ---------- начало боя ---------- */
 
@@ -48,9 +49,8 @@ export function BattleSetup({ onClose, inPanel = false }: { onClose: () => void;
       <EncounterMeter creatures={creatures.filter((c) => picked.includes(c.id))} />
       <footer>
         {error && <span className="tb-err">{error}</span>}
-        <button
-          type="button"
-          className="tb-goldbtn"
+        <Button
+          variant="primary"
           disabled={busy || data.room.status === 'closed'}
           onClick={async () => {
             setBusy(true)
@@ -76,7 +76,7 @@ export function BattleSetup({ onClose, inPanel = false }: { onClose: () => void;
           }}
         >
           <Swords aria-hidden="true" /> К бою!
-        </button>
+        </Button>
       </footer>
     </div>
   )

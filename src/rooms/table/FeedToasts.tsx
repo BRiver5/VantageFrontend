@@ -57,7 +57,7 @@ export function FeedToasts() {
     <ol className="tp-toasts" aria-live="polite">
       {list.map((t) => (
         <li key={t.key}>
-          <button type="button" onClick={() => emitRoomCommand({ type: 'panel.open', tab: 'feed' })}>
+          <button type="button" className="tp-toast-item" onClick={() => emitRoomCommand({ type: 'panel.open', tab: 'feed' })}>
             {t.who && <b>{t.who}</b>} {t.text}
           </button>
         </li>

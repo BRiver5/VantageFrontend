@@ -10,7 +10,7 @@ export function Pips({ n, left, kind, onSpend, disabled }: { n: number; left: nu
       {Array.from({ length: n }, (_, i) => {
         const on = i < left
         return onSpend ? (
-          <button key={i} type="button" className={on ? 'is-on' : ''} disabled={disabled} onClick={() => onSpend(on ? 1 : -1)} aria-label={on ? 'Потратить' : 'Вернуть'} />
+          <button key={i} type="button" className={`bt-pip${on ? ' is-on' : ''}`} disabled={disabled} onClick={() => onSpend(on ? 1 : -1)} aria-label={on ? 'Потратить' : 'Вернуть'} />
         ) : (
           <b key={i} className={on ? 'is-on' : ''} />
         )

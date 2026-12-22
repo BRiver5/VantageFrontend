@@ -28,6 +28,7 @@ import { MapField } from '../../maps/MapField'
 import { targetCombatants, targetStore } from '../../maps/hud/targets'
 import type { AimInfo, AimRequest } from '../../maps/types'
 import { CreatureCard, HeroCard } from './Cards'
+import { Button, IconButton } from '../../ui/kit'
 import { originOf, type Origin } from './parts'
 import { TopBar } from './TopBar'
 import { errText, nameOf } from './battle/combatMath'
@@ -213,87 +214,83 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
         {setup ? (
           <>
             {myUnit && myUnit.initiative == null && (
-              <button
-                type="button"
-                className="bt-cmd is-main"
+              <Button
+                variant="primary"
+                className="bt-cmd"
                 disabled={busy || closed}
                 onClick={() => void run(() => rollInitiative(roomId, combat.id, { combatant_ids: [myUnit.id] }))}
               >
                 <Dices aria-hidden="true" /> <span>Инициатива</span>
-              </button>
+              </Button>
             )}
             {isDm && (
               <>
-                <button
-                  type="button"
-                  className={`bt-group${groupInit ? ' is-on' : ''}`}
+                <Button
+                  variant="quiet"
+                  className="bt-group"
+                  on={groupInit}
                   onClick={() => setGroupInit((v) => !v)}
-                  aria-pressed={groupInit}
                   title="Одинаковые существа бросают инициативу один раз"
                 >
                   группами
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
                   className="bt-cmd"
                   disabled={busy || closed}
                   onClick={() => void run(() => rollInitiative(roomId, combat.id, groupInit ? { group: true } : {}))}
                 >
                   <Dices aria-hidden="true" /> <span>Бросить за всех</span>
-                </button>
-                <button type="button" className="bt-cmd is-main" disabled={busy || closed} onClick={() => void run(() => beginCombat(roomId, combat.id))}>
+                </Button>
+                <Button variant="primary" className="bt-cmd" disabled={busy || closed} onClick={() => void run(() => beginCombat(roomId, combat.id))}>
                   <Swords aria-hidden="true" /> <span>Начать бой</span>
-                </button>
+                </Button>
               </>
             )}
           </>
         ) : (
           actor && (
             <>
-              <button
-                type="button"
+              <Button
                 className={`bt-cmd${cmd === 'attack' ? ' is-on' : ''}`}
                 disabled={closed}
                 onClick={() => (cmd === 'attack' ? closeTray() : openCmd('attack'))}
               >
                 <Swords aria-hidden="true" /> <span>{isDm || myTurn ? 'Атака' : 'Реакция'}</span>
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 className={`bt-cmd${cmd === 'spell' ? ' is-on' : ''}`}
                 disabled={closed}
                 onClick={() => (cmd === 'spell' ? closeTray() : openCmd('spell'))}
               >
                 <Wand2 aria-hidden="true" /> <span>Магия</span>
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
                 className={`bt-cmd${cmd === 'other' ? ' is-on' : ''}`}
                 disabled={closed}
                 onClick={() => (cmd === 'other' ? closeTray() : openCmd('other'))}
               >
                 <Zap aria-hidden="true" /> <span>Другое</span>
-              </button>
+              </Button>
               {(isDm || myTurn) && (
                 <span className="bt-endturn">
-                  <button
-                    type="button"
-                    className="bt-cmd is-main"
+                  <Button
+                    variant="primary"
+                    className="bt-cmd"
                     disabled={busy || closed}
                     onClick={() => void run(() => nextTurn(roomId, combat.id).then(closeTray))}
                   >
                     <ChevronRight aria-hidden="true" /> <span>{myTurn ? 'Конец хода' : 'Следующий'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="tb-round bt-delay"
+                  </Button>
+                  <IconButton
+                    shape="hex"
+                    className="bt-delay"
                     disabled={busy || closed || !current}
                     onClick={() => void run(() => delayTurn(roomId, combat.id).then(closeTray))}
+                    label="Отложить ход"
                     title="Отложить ход: в конец очереди"
-                    aria-label="Отложить ход"
                   >
                     <Hourglass aria-hidden="true" />
-                  </button>
+                  </IconButton>
                 </span>
               )}
             </>
@@ -304,50 +301,38 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
       {/* служебное мастера */}
       {isDm && (
         <div className="bt-dmtools">
-          <button
-            type="button"
-            className="tb-round"
-            onClick={() => setAdding((v) => !v)}
-            aria-label="Добавить участников"
-            title="Добавить участников"
-            aria-expanded={adding}
-          >
+          <IconButton shape="hex" onClick={() => setAdding((v) => !v)} label="Добавить участников" aria-expanded={adding}>
             <Plus aria-hidden="true" />
-          </button>
+          </IconButton>
           {!setup && (
-            <button
-              type="button"
-              className="tb-round"
+            <IconButton
+              shape="hex"
               disabled={busy || closed}
               onClick={() => void run(() => stepBack(roomId, combat.id).then(closeTray))}
-              aria-label="Вернуть ход назад"
-              title="Вернуть ход назад"
+              label="Вернуть ход назад"
             >
               <ChevronLeft aria-hidden="true" />
-            </button>
+            </IconButton>
           )}
           {lastAction && !setup && (
-            <button
-              type="button"
-              className="tb-round"
+            <IconButton
+              shape="hex"
               disabled={busy || closed}
               onClick={() => void run(() => revertCombatAction(roomId, combat.id, lastAction).then(() => setLastAction(null)))}
-              aria-label="Отменить последнее действие"
-              title="Отменить последнее действие"
+              label="Отменить последнее действие"
             >
               <Undo2 aria-hidden="true" />
-            </button>
+            </IconButton>
           )}
-          <button
-            type="button"
-            className="tb-round is-danger"
+          <IconButton
+            shape="hex"
+            danger
             disabled={busy || closed}
             onClick={() => confirm('Закончить бой?') && void run(() => endCombat(roomId, combat.id))}
-            aria-label="Закончить бой"
-            title="Закончить бой"
+            label="Закончить бой"
           >
             <Flag aria-hidden="true" />
-          </button>
+          </IconButton>
         </div>
       )}
 
@@ -360,14 +345,9 @@ export function BattleScene({ onSheet }: { onSheet?: () => void }) {
                 <span>
                   <b>{unit ? nameOf(unit) : 'Герой'}</b> получил {x.damage} урона: спасбросок концентрации, Сл {x.dc}
                 </span>
-                <button
-                  type="button"
-                  className="tb-goldbtn"
-                  disabled={busy}
-                  onClick={() => void run(() => concentrationSave(roomId, combat.id, x.combatant_id))}
-                >
+                <Button variant="primary" disabled={busy} onClick={() => void run(() => concentrationSave(roomId, combat.id, x.combatant_id))}>
                   <Dices aria-hidden="true" /> Бросить
-                </button>
+                </Button>
                 <button
                   type="button"
                   className="tb-card-x"
