@@ -46,7 +46,7 @@ export default function AtlasLore() {
               <button
                 key={s.id}
                 type="button"
-                className={s.id === sectionId ? 'is-active' : ''}
+                className={`atlas-lore-row${s.id === sectionId ? ' is-active' : ''}`}
                 onClick={() => {
                   set({ section: s.id })
                   document.querySelector('.atlas-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })

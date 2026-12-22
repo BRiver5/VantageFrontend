@@ -14,6 +14,7 @@ import { readString, writeString } from '../lib/storage'
 import { systemPrefersReducedMotion } from '../settings/motion'
 import { DAMP, GRAVITY, LINK_LEN, REPULSE, SPRING, VMAX, frame, hash, relayout, type Body, type Edge } from './netPhysics'
 import { drawNet } from './netDraw'
+import { Button } from '../ui/kit'
 
 interface Props {
   graph: AtlasGraph
@@ -406,20 +407,20 @@ export default function AtlasNetwork({ graph, selected, colorOf, label, onPick }
     <div className="atlas-net" data-tour="graph-net">
       <canvas ref={canvasRef} className="atlas-net-canvas" aria-label="Сеть связей между статьями" />
       <div className="atlas-net-tools">
-        <button
-          type="button"
-          className={`atlas-btn is-ghost${hideMinor ? ' is-on' : ''}`}
+        <Button
+          variant="quiet"
+          className={hideMinor ? 'is-on' : undefined}
           onClick={() => setHideMinor((v) => !v)}
           title="Скрыть статьи с малым числом связей (связанные с выбранной остаются видны)"
         >
           {hideMinor ? 'Показать мелкие' : 'Скрыть мелкие'}
-        </button>
-        <button type="button" className="atlas-btn is-ghost" onClick={fit} title="Показать всю сеть">
+        </Button>
+        <Button variant="quiet" onClick={fit} title="Показать всю сеть">
           Вся сеть
-        </button>
-        <button type="button" className="atlas-btn is-ghost" onClick={shake} title="Встряхнуть — пересобрать раскладку">
+        </Button>
+        <Button variant="quiet" onClick={shake} title="Встряхнуть — пересобрать раскладку">
           Встряхнуть
-        </button>
+        </Button>
       </div>
       <p className="atlas-net-hint">колесо — зум · тянуть фон — двигать · тянуть точку — переставить · клик — открыть связи</p>
     </div>

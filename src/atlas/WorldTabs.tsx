@@ -8,6 +8,7 @@ import { getAtlasWorlds } from '../api/atlas'
 import type { AtlasWorld } from '../api/atlas'
 import { AtlasProvider, useAtlas, useWorldParams, type WorldTab } from './AtlasContext'
 import { useAsync } from '../hooks/useAsync'
+import { Segmented, Tabs } from '../ui/kit'
 
 const AtlasMap = lazy(() => import('./AtlasMap'))
 const AtlasTimeline = lazy(() => import('./AtlasTimeline'))
@@ -64,25 +65,28 @@ export function WorldTabs({
   const has = (id: WorldTab) => id === 'overview' || id === 'library' || Boolean(world?.has[(id === 'graph' ? 'lore' : id) as keyof AtlasWorld['has']])
 
   const bar = (
-    <div className="atlas-tabs" role="tablist" aria-label="Разделы мира" data-tour="world-tabs">
-      {TABS.map(({ id, label, icon: Icon }) => (
-        <button
-          key={id}
-          type="button"
-          role="tab"
-          aria-selected={tab === id}
-          data-tour={`world-tab-${id}`}
-          className={`atlas-tab${tab === id ? ' is-active' : ''}${has(id) ? '' : ' is-empty'}`}
-          onClick={() => set({ tab: id, place: null, section: null, year: null, era: null, q: null, cat: null, link: null, page: null, article: null, node: null })}
-          title={has(id) ? label : `${label}: для этого мира пока нет данных`}
-        >
-          <Icon aria-hidden="true" />
-          {label}
-          {world && id === 'map' && <small>{world.counts.markers}</small>}
-          {world && id === 'timeline' && <small>{world.counts.events}</small>}
-        </button>
-      ))}
-    </div>
+    <Tabs
+      variant="box"
+      className="atlas-tabs"
+      label="Разделы мира"
+      data-tour="world-tabs"
+      value={tab}
+      onChange={(id) => set({ tab: id, place: null, section: null, year: null, era: null, q: null, cat: null, link: null, page: null, article: null, node: null })}
+      options={TABS.map(({ id, label, icon: Icon }) => ({
+        value: id,
+        icon: <Icon aria-hidden="true" />,
+        label: (
+          <>
+            {label}
+            {world && id === 'map' && <small>{world.counts.markers}</small>}
+            {world && id === 'timeline' && <small>{world.counts.events}</small>}
+          </>
+        ),
+        title: has(id) ? undefined : `${label}: для этого мира пока нет данных`,
+        className: has(id) ? undefined : 'is-empty',
+        'data-tour': `world-tab-${id}`,
+      }))}
+    />
   )
 
   if (tab === 'overview') {
@@ -133,14 +137,17 @@ export function WorldTabs({
 function LangToggle() {
   const { lang, setLang, world } = useAtlas()
   return (
-    <div className="atlas-lang" role="group" aria-label="Язык текстов" data-tour="atlas-lang">
-      <button type="button" className={lang === 'ru' ? 'is-on' : ''} onClick={() => setLang('ru')} title="Перевод на русский">
-        RU
-      </button>
-      <button type="button" className={lang === 'en' ? 'is-on' : ''} onClick={() => setLang('en')} title={`Английский оригинал (${world.wiki?.name ?? 'Forgotten Realms Wiki'})`}>
-        EN
-      </button>
-    </div>
+    <Segmented
+      className="atlas-lang"
+      label="Язык текстов"
+      data-tour="atlas-lang"
+      value={lang}
+      onChange={setLang}
+      options={[
+        { value: 'ru', label: 'RU', title: 'Перевод на русский' },
+        { value: 'en', label: 'EN', title: `Английский оригинал (${world.wiki?.name ?? 'Forgotten Realms Wiki'})` },
+      ]}
+    />
   )
 }
 

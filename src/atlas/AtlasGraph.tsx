@@ -10,6 +10,7 @@ import { getGraph } from '../api/atlas'
 import type { AtlasGraph, GraphEdge, GraphNode } from '../api/atlas'
 import { useAtlas, useWorldParams } from './AtlasContext'
 import { useAsync } from '../hooks/useAsync'
+import { Button, Segmented, TextField } from '../ui/kit'
 
 const AtlasNetwork = lazy(() => import('./AtlasNetwork'))
 
@@ -180,14 +181,17 @@ export default function AtlasGraph() {
   const quoteOf = (l?: Link) => (l?.in ? pick(l.in.quote_ru, l.in.quote ?? '') : l?.out ? pick(l.out.quote_ru, l.out.quote ?? '') : '')
 
   const viewSwitch = (
-    <div className="atlas-graph-views" role="group" aria-label="Вид связей" data-tour="graph-views">
-      <button type="button" className={view === 'web' ? 'is-on' : ''} data-tour="graph-view-web" onClick={() => set({ view: null })}>
-        <Share2 aria-hidden="true" /> Сеть
-      </button>
-      <button type="button" className={view === 'flower' ? 'is-on' : ''} data-tour="graph-view-flower" onClick={() => set({ view: 'flower' })}>
-        <Flower2 aria-hidden="true" /> Одуванчик
-      </button>
-    </div>
+    <Segmented
+      className="atlas-graph-views"
+      label="Вид связей"
+      data-tour="graph-views"
+      value={view}
+      onChange={(v) => set({ view: v === 'web' ? null : v })}
+      options={[
+        { value: 'web', label: 'Сеть', icon: <Share2 aria-hidden="true" />, 'data-tour': 'graph-view-web' },
+        { value: 'flower', label: 'Одуванчик', icon: <Flower2 aria-hidden="true" />, 'data-tour': 'graph-view-flower' },
+      ]}
+    />
   )
 
   return (
@@ -355,14 +359,20 @@ export default function AtlasGraph() {
       )}
 
       <aside className="atlas-graph-side" data-tour="graph-side">
-        <label className="atlas-graph-search">
-          <Search aria-hidden="true" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Найти статью…" />
+        <div className="atlas-graph-search">
+          <TextField
+            size="sm"
+            icon={<Search aria-hidden="true" />}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Найти статью…"
+            aria-label="Найти статью"
+          />
           {found.length > 0 && (
             <ul>
               {found.map((n) => (
                 <li key={n.id}>
-                  <button type="button" onClick={() => focus(n.id)}>
+                  <button type="button" className="ui-menu-item" onClick={() => focus(n.id)}>
                     <i style={{ background: colorOf(n) }} />
                     {label(n)}
                     <small>{n.degree}</small>
@@ -371,7 +381,7 @@ export default function AtlasGraph() {
               ))}
             </ul>
           )}
-        </label>
+        </div>
 
         <article className="atlas-graph-card">
           {center.image && <img src={center.image} alt="" loading="lazy" />}
@@ -383,27 +393,23 @@ export default function AtlasGraph() {
           {(center.summary || center.summary_ru) && <p>{pick(center.summary_ru, center.summary ?? '')}</p>}
           <div className="atlas-graph-actions">
             {(center.lore || center.place) && (
-              <button
-                type="button"
-                className="atlas-btn"
+              <Button
+                variant="frame"
+                size="sm"
                 onClick={() => (center.lore ? set({ tab: 'lore', section: center.lore, node: null }) : set({ article: center.place! }))}
               >
                 <BookOpen aria-hidden="true" /> Читать
-              </button>
+              </Button>
             )}
             {center.place && (
-              <button type="button" className="atlas-btn is-ghost" onClick={() => set({ tab: 'map', place: center.place!, node: null })}>
+              <Button size="sm" onClick={() => set({ tab: 'map', place: center.place!, node: null })}>
                 <MapPin aria-hidden="true" /> На карте
-              </button>
+              </Button>
             )}
             {center.events > 0 && (
-              <button
-                type="button"
-                className="atlas-btn is-ghost"
-                onClick={() => set({ tab: 'timeline', link: center.title, year: null, era: null, q: null, node: null })}
-              >
+              <Button size="sm" onClick={() => set({ tab: 'timeline', link: center.title, year: null, era: null, q: null, node: null })}>
                 <Hourglass aria-hidden="true" /> {center.events} в хронологии
-              </button>
+              </Button>
             )}
           </div>
         </article>
@@ -446,7 +452,7 @@ function MentionList({
           const quote = pick(e.quote_ru, e.quote ?? '')
           return (
             <li key={l.node.id}>
-              <button type="button" onClick={() => onPick(l.node.id)}>
+              <button type="button" className="atlas-graph-row" onClick={() => onPick(l.node.id)}>
                 <span className="atlas-graph-list-name">
                   <i style={{ background: colorOf(l.node) }} />
                   {label(l.node)}
@@ -459,9 +465,9 @@ function MentionList({
         })}
       </ul>
       {items.length > 8 && (
-        <button type="button" className="atlas-graph-more" onClick={() => setAll((v) => !v)}>
+        <Button variant="link" className="atlas-graph-more" onClick={() => setAll((v) => !v)}>
           {all ? 'Свернуть' : `Показать все ${items.length}`}
-        </button>
+        </Button>
       )}
     </section>
   )

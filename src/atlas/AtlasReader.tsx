@@ -11,6 +11,7 @@ import { getAtlasArticle, getAtlasPage, getEvents } from '../api/atlas'
 import type { AtlasArticle, AtlasEvent, AtlasMarker } from '../api/atlas'
 import { useAtlas, useWorldParams } from './AtlasContext'
 import { AtlasText, InfoboxCard, WikiSource } from './AtlasText'
+import { Button, buttonClass } from '../ui/kit'
 
 const EVENTS_LIMIT = 60
 
@@ -92,20 +93,20 @@ export default function AtlasReader({ page, article }: { page: string | null; ar
   return (
     <div className="atlas-reader">
       <nav className="atlas-reader-bar">
-        <button type="button" className="atlas-btn is-ghost" onClick={back}>
+        <Button variant="link" onClick={back}>
           <ArrowLeft aria-hidden="true" /> Назад
-        </button>
-        <button type="button" className="atlas-reader-crumb" onClick={() => set({ page: null, article: null })}>
+        </Button>
+        <Button variant="quiet" className="atlas-reader-crumb" onClick={() => set({ page: null, article: null })}>
           {world.title_ru} · {from}
-        </button>
+        </Button>
         <span className="atlas-reader-spacer" />
         {marker && (
-          <button type="button" className="atlas-btn is-ghost" onClick={() => go({ kind: 'place', id: marker.id })}>
+          <Button size="sm" onClick={() => go({ kind: 'place', id: marker.id })}>
             <Crosshair aria-hidden="true" /> На карте
-          </button>
+          </Button>
         )}
         {doc?.url && (
-          <a className="atlas-btn is-ghost" href={doc.url} target="_blank" rel="noreferrer noopener" title="Оригинал статьи">
+          <a className={buttonClass({ size: 'sm' })} href={doc.url} target="_blank" rel="noreferrer noopener" title="Оригинал статьи">
             <ExternalLink aria-hidden="true" /> Оригинал
           </a>
         )}
@@ -147,21 +148,17 @@ export default function AtlasReader({ page, article }: { page: string | null; ar
                   <ol>
                     {events.items.map((ev) => (
                       <li key={ev.id}>
-                        <button type="button" className="atlas-year-link" onClick={() => go({ kind: 'year', year: ev.year })}>
+                        <Button variant="link" className="atlas-year-link" onClick={() => go({ kind: 'year', year: ev.year })}>
                           {fmtYear(ev.year)}
-                        </button>
+                        </Button>
                         <AtlasText src={pick(ev.text_ru, ev.text)} />
                       </li>
                     ))}
                   </ol>
                   {events.total > events.items.length && (
-                    <button
-                      type="button"
-                      className="atlas-btn is-ghost"
-                      onClick={() => set({ tab: 'timeline', link: events.link, year: null, era: null, page: null, article: null })}
-                    >
+                    <Button size="sm" onClick={() => set({ tab: 'timeline', link: events.link, year: null, era: null, page: null, article: null })}>
                       Все {events.total} — в хронологии
-                    </button>
+                    </Button>
                   )}
                 </section>
               )}

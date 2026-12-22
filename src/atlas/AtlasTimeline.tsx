@@ -4,7 +4,7 @@
  * ссылка на статью). Год из адреса (?year=1358) открывает его эпоху с этого года.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BookOpen, Check, ChevronDown, Hourglass, MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, Hourglass, MapPin, Search, SlidersHorizontal } from 'lucide-react'
 import { DALE_RECKONING, FR_WIKI, getEra, getEvents } from '../api/atlas'
 import type { AtlasEra, AtlasEvent, AtlasTimeline as TimelineData, AtlasYear } from '../api/atlas'
 import { useAtlas, useWorldParams } from './AtlasContext'
@@ -12,6 +12,7 @@ import { AtlasText, WikiSource } from './AtlasText'
 import { countLabel } from '../lib/plural'
 import { useDismiss } from '../input/useDismiss'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { Button, CloseButton, TextField } from '../ui/kit'
 
 const PAGE = 250
 
@@ -179,40 +180,47 @@ function TimelineView({ data }: { data: TimelineData }) {
       {!searching && current && <EraIntro era={current} position={`${era + 1} из ${data.eras.length}`} />}
 
       <div className="tl-bar" data-tour="tl-bar">
-        <label className="tl-field tl-search">
-          <Search aria-hidden="true" />
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Поиск по всей истории — ${hints.search}…`} />
-          {draft && (
-            <button type="button" className="tl-clear" onClick={() => { setDraft(''); set({ q: null }) }} aria-label="Очистить">
-              <X aria-hidden="true" />
-            </button>
-          )}
-        </label>
-        <form className="tl-field tl-jump" onSubmit={(e) => { e.preventDefault(); doJump() }}>
-          <Hourglass aria-hidden="true" />
-          <input value={jump} onChange={(e) => setJump(e.target.value)} placeholder={`К году: ${hints.year}`} inputMode="numeric" aria-label="Перейти к году" />
+        <TextField
+          className="tl-search"
+          icon={<Search aria-hidden="true" />}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder={`Поиск по всей истории — ${hints.search}…`}
+          aria-label="Поиск по всей истории"
+          end={draft && <CloseButton size="sm" label="Очистить" onClick={() => { setDraft(''); set({ q: null }) }} />}
+        />
+        <form className="tl-jump" onSubmit={(e) => { e.preventDefault(); doJump() }}>
+          <TextField
+            look="plain"
+            icon={<Hourglass aria-hidden="true" />}
+            value={jump}
+            onChange={(e) => setJump(e.target.value)}
+            placeholder={`К году: ${hints.year}`}
+            inputMode="numeric"
+            aria-label="Перейти к году"
+          />
         </form>
         <div className="tl-cats" ref={catsRef}>
-          <button type="button" className={`tl-field tl-cats-btn${catsOpen ? ' is-open' : ''}`} onClick={() => setCatsOpen((v) => !v)} aria-expanded={catsOpen}>
+          <Button variant="frame" className="tl-cats-btn" onClick={() => setCatsOpen((v) => !v)} aria-expanded={catsOpen}>
             <SlidersHorizontal aria-hidden="true" />
             Рубрики
             {cats.length > 0 && <span className="tl-badge">{cats.length}</span>}
             <ChevronDown className="tl-caret" aria-hidden="true" />
-          </button>
+          </Button>
           {catsOpen && (
-            <div className="tl-cats-pop" role="menu">
+            <div className="tl-cats-pop ui-menu ui-menu--end" role="menu">
               {catOrder.map((key) => {
                 const on = cats.includes(key)
                 return (
-                  <button key={key} type="button" role="menuitemcheckbox" aria-checked={on} className={`tl-cat-opt${on ? ' is-on' : ''}`} style={{ ['--cat' as string]: CAT_COLORS[key] }} onClick={() => toggleCat(key)}>
+                  <button key={key} type="button" role="menuitemcheckbox" aria-checked={on} className={`ui-menu-item tl-cat-opt${on ? ' is-on' : ''}`} style={{ ['--cat' as string]: CAT_COLORS[key] }} onClick={() => toggleCat(key)}>
                     <span className="tl-check" aria-hidden="true">{on && <Check />}</span>
                     {data.categories[key]}
                   </button>
                 )
               })}
               <div className="tl-cats-foot">
-                <button type="button" onClick={() => set({ cat: null }, true)} disabled={cats.length === 0}>Сбросить</button>
-                <button type="button" onClick={() => setCatsOpen(false)}>Готово</button>
+                <Button variant="quiet" onClick={() => set({ cat: null }, true)} disabled={cats.length === 0}>Сбросить</Button>
+                <Button variant="quiet" onClick={() => setCatsOpen(false)}>Готово</Button>
               </div>
             </div>
           )}
@@ -224,18 +232,18 @@ function TimelineView({ data }: { data: TimelineData }) {
           {link && (
             <span className="tl-chip">
               <MapPin aria-hidden="true" /> {linkLabel}
-              <button type="button" onClick={() => set({ link: null })} aria-label="Снять фильтр"><X aria-hidden="true" /></button>
+              <CloseButton size="sm" label="Снять фильтр" onClick={() => set({ link: null })} />
             </span>
           )}
           {cats.map((key) => (
             <span key={key} className="tl-chip" style={{ ['--cat' as string]: CAT_COLORS[key] }}>
               <span className="tl-chip-dot" aria-hidden="true" /> {data.categories[key]}
-              <button type="button" onClick={() => toggleCat(key)} aria-label="Убрать рубрику"><X aria-hidden="true" /></button>
+              <CloseButton size="sm" label="Убрать рубрику" onClick={() => toggleCat(key)} />
             </span>
           ))}
-          <button type="button" className="tl-reset" onClick={() => { setDraft(''); set({ cat: null, link: null, q: null }) }}>
-            сбросить всё
-          </button>
+          <Button variant="quiet" onClick={() => { setDraft(''); set({ cat: null, link: null, q: null }) }}>
+            Сбросить всё
+          </Button>
         </div>
       )}
 
@@ -250,9 +258,9 @@ function TimelineView({ data }: { data: TimelineData }) {
               {!searching && year != null && ` · с ${fmtYear(year)}`}
             </span>
             {year != null && !searching && (
-              <button type="button" className="tl-link" onClick={() => set({ year: null, era })}>
+              <Button variant="link" onClick={() => set({ year: null, era })}>
                 с начала эпохи
-              </button>
+              </Button>
             )}
           </>
         )}
@@ -307,18 +315,18 @@ function TimelineView({ data }: { data: TimelineData }) {
         <div ref={sentinel} />
         {loading && <p className="status-line">Листаем летописи…</p>}
         {!loading && items.length < total && (
-          <button type="button" className="tl-more" onClick={more}>
+          <Button className="tl-more" onClick={more}>
             Показать ещё {Math.min(PAGE, total - items.length)} · осталось {total - items.length}
-          </button>
+          </Button>
         )}
       </div>
       <p className="tl-credits">
         Летопись — годовые статьи {wiki.name}
         {wiki.license ? ` (${wiki.license})` : ''}. Золотые ссылки ведут на карту, в лор и к другим годам.{' '}
         {wiki.years && (
-          <button type="button" className="tl-link" onClick={() => go({ kind: 'wiki', url: wiki.years as string })}>
+          <Button variant="link" onClick={() => go({ kind: 'wiki', url: wiki.years as string })}>
             Источник
-          </button>
+          </Button>
         )}
       </p>
     </div>
@@ -349,10 +357,10 @@ function EraIntro({ era, position }: { era: AtlasEra; position: string }) {
           <span>{countLabel(era.events, ['событие', 'события', 'событий'])}</span>
         </p>
         {era.summary && <p className="tl-era-summary">{pick(era.summary_ru, era.summary)}</p>}
-        <button type="button" className="tl-link tl-era-more" onClick={toggle} aria-expanded={open}>
+        <Button variant="link" className="tl-era-more" onClick={toggle} aria-expanded={open}>
           <BookOpen aria-hidden="true" /> {open ? 'Свернуть' : 'Об эпохе подробнее'}
           <ChevronDown className={open ? 'is-up' : ''} aria-hidden="true" />
-        </button>
+        </Button>
       </div>
       {era.image && (
         <div className="tl-era-art" aria-hidden="true">
