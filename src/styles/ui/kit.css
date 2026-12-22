@@ -108,16 +108,47 @@
 .ui-btn--link:hover:not(:disabled) { color: var(--ctl-accent-top); }
 .ui-btn--link:disabled { opacity: 0.45; }
 
+/* плоская нейтральная: квадратная серая, без золота (просьба пользователя; была у генераторов и доски заданий) */
+.ui-btn--flat {
+  border: 1px solid rgb(var(--ctl-line-lo-rgb) / 0.75);
+  background: rgb(var(--ctl-fill-hi-rgb) / 0.55);
+  color: var(--ctl-ink-dim);
+  font-weight: 500;
+}
+.ui-btn--flat:hover:not(:disabled) { border-color: rgb(var(--ctl-line-rgb) / 0.45); background: rgb(var(--ctl-fill-hi-rgb) / 0.95); color: var(--ctl-ink); }
+.ui-btn--flat.is-on { border-color: rgb(var(--ctl-accent-rgb) / 0.6); background: rgb(var(--ctl-accent-rgb) / 0.14); color: var(--ctl-accent-top); }
+.ui-btn--flat:disabled { opacity: 0.45; }
+
 /* опасное действие — тон, а не отдельный вид */
 /* рамкой, тихая и ed-btn — красная рамка, при наведении красноватая заливка */
-:is(.ui-btn--frame, .ui-btn--quiet, .ui-btn--link, .cw-mini-btn--danger, .ed-btn).is-danger,
+:is(.ui-btn--frame, .ui-btn--quiet, .ui-btn--flat, .ui-btn--link, .cw-mini-btn--danger, .ed-btn).is-danger,
 .cw-mini-btn--danger { color: var(--danger-soft); border-color: rgb(var(--danger-rgb) / 0.45); }
-:is(.ui-btn--frame, .ui-btn--quiet, .cw-mini-btn--danger, .ed-btn).is-danger:hover:not(:disabled),
+:is(.ui-btn--frame, .ui-btn--quiet, .ui-btn--flat, .cw-mini-btn--danger, .ed-btn).is-danger:hover:not(:disabled),
 .cw-mini-btn--danger:hover:not(:disabled) { color: var(--danger-pale); background: rgb(var(--danger-rgb) / 0.12); }
 .ui-btn--link.is-danger:hover:not(:disabled) { color: var(--danger-pale); }
 /* шестигранная второстепенная — красный текст, при наведении красный контур (заливка за шестигранником была бы видна прямоугольником) */
 :is(.ui-btn--secondary, .cs-btn--ghost, .it-btn).is-danger { color: var(--danger-soft); }
 :is(.ui-btn--secondary, .cs-btn--ghost, .it-btn).is-danger:hover:not(:disabled) { --edge: rgb(var(--danger-rgb) / 0.75); color: var(--danger-pale); }
+/* включённая опасная (помеха в лотке кубиков) — красная заливка вместо золотой */
+:is(.ui-btn--frame, .ui-btn--quiet, .ui-btn--flat, .ui-icon-btn).is-danger.is-on { border-color: rgb(var(--danger-rgb) / 0.7); background: rgb(var(--danger-rgb) / 0.22); color: var(--danger-pale); }
+:is(.ui-btn--secondary).is-danger.is-on { --edge: rgb(var(--danger-rgb) / 0.8); --fill: linear-gradient(180deg, rgb(var(--danger-rgb) / 0.22), rgb(var(--danger-rgb) / 0.08)), linear-gradient(180deg, var(--ctl-fill-hi), var(--ctl-fill)); color: var(--danger-pale); }
+
+/* тона смысла: успех (преимущество) и тайное (скрытый бросок). Тон подменяет золото кнопки своим цветом,
+   поэтому работает у любого вида — рамка, заливка «включено», наведение. Цвета тонов — в шкурке (--tone-*) */
+:is(.ui-btn, .ui-icon-btn).is-success {
+  --ctl-accent: var(--tone-success);
+  --ctl-accent-rgb: var(--tone-success-rgb);
+  --ctl-accent-hi: var(--tone-success-hi);
+  --ctl-accent-hi-rgb: var(--tone-success-hi-rgb);
+  --ctl-accent-top: var(--tone-success-top);
+}
+:is(.ui-btn, .ui-icon-btn).is-arcane {
+  --ctl-accent: var(--tone-arcane);
+  --ctl-accent-rgb: var(--tone-arcane-rgb);
+  --ctl-accent-hi: var(--tone-arcane-hi);
+  --ctl-accent-hi-rgb: var(--tone-arcane-hi-rgb);
+  --ctl-accent-top: var(--tone-arcane-top);
+}
 
 /* ---------- кнопка-значок ---------- */
 .ui-icon-btn,
