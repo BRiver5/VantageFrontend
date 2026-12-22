@@ -7,6 +7,7 @@ import { PATTERN_IDS, type Layer, type PatternId, type PatternLayer } from '../d
 import { newPattern } from './panelUtils'
 import { Row, Slider, Mini, PaintPicker } from './controls'
 import { LayerCommon, ShapeGrid, FillStroke } from './layerOptions'
+import { Button, Select } from '../../ui/kit'
 
 /* ---------- свойства выбранного слоя ---------- */
 
@@ -71,13 +72,16 @@ function PatternProps({ layer, onChange }: { layer: PatternLayer; onChange: (l: 
   return (
     <>
       <Row label="Узор">
-        <select value={layer.pattern} onChange={(e) => set({ pattern: e.target.value as PatternId })}>
-          {PATTERN_IDS.filter((id) => id === layer.pattern || !SPECIAL_PATTERNS.has(id)).map((id) => (
-            <option key={id} value={id}>
-              {PATTERN_INFO[id].group} · {PATTERN_INFO[id].title}
-            </option>
-          ))}
-        </select>
+        <Select
+          look="bare"
+          label="Узор"
+          value={layer.pattern}
+          options={PATTERN_IDS.filter((id) => id === layer.pattern || !SPECIAL_PATTERNS.has(id)).map((id) => ({
+            value: id,
+            label: `${PATTERN_INFO[id].group} · ${PATTERN_INFO[id].title}`,
+          }))}
+          onChange={(pattern) => set({ pattern })}
+        />
       </Row>
       <Row label="Краска" wide>
         <PaintPicker value={layer.paint} onChange={(paint) => set({ paint })} />
@@ -95,9 +99,9 @@ function PatternProps({ layer, onChange }: { layer: PatternLayer; onChange: (l: 
         <Slider value={layer.rot} min={-180} max={180} step={1} onChange={(rot) => set({ rot })} format={(v) => `${v}°`} />
       </Row>
       <Row label="Вариант">
-        <button type="button" className="dw-link" onClick={() => set({ seed: Math.floor(Math.random() * 1e9) })}>
+        <Button variant="link" onClick={() => set({ seed: Math.floor(Math.random() * 1e9) })}>
           Перемешать
-        </button>
+        </Button>
       </Row>
       <LayerCommon mode={layer.mode} blend={layer.blend} opacity={layer.opacity} material={layer.material ?? 'paint'} onChange={(p) => set(p)} />
     </>
@@ -123,7 +127,7 @@ export function PatternsPanel({ onAdd, only }: { onAdd: (layer: PatternLayer) =>
             {ids
               .filter((id) => PATTERN_INFO[id].group === group)
               .map((id) => (
-                <button key={id} type="button" onClick={() => onAdd(newPattern(id))} title={PATTERN_INFO[id].title}>
+                <button key={id} type="button" className="dw-pattern-tile" onClick={() => onAdd(newPattern(id))} title={PATTERN_INFO[id].title}>
                   <Mini
                     size={64}
                     deps={[id]}

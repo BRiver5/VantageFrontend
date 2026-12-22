@@ -7,10 +7,7 @@
 
 /* ---------- скрытые броски ---------- */
 
-.dq-vis { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 34px; min-width: 34px; padding: 0 9px; border: none; border-radius: var(--radius-pill); cursor: pointer; background: rgb(var(--plate-bottom-rgb) / 0.92); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.45), 0 6px 14px rgba(0, 0, 0, 0.45); color: var(--gold-3); font-size: 0.74rem; font-weight: 700; transition: color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease; }
 .dq-vis svg { width: 16px; height: 16px; flex: none; }
-.dq-vis:hover { color: var(--gold-4); }
-.dq-vis.is-on { background: rgba(38, 24, 70, 0.95); box-shadow: inset 0 0 0 1px rgba(190, 165, 255, 0.75), 0 0 16px rgba(140, 110, 255, 0.5); color: var(--arcane-4); }
 .dice-action-bar.is-secret .dice-fab { filter: drop-shadow(0 0 10px rgba(150, 120, 255, 0.75)); }
 
 .rm-log-row.is-secret .rm-log-text { font-style: italic; }

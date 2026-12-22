@@ -8,6 +8,7 @@ import type { Tool, ToolOpts } from './FaceCanvas'
 import { BodyPanel, BrushOptions, LayerPlaceRow, LayerProps, LayersPanel, NumbersPanel, PatternsPanel, ShapeOptions } from './panels'
 import type { Panel } from './setup'
 import { findLayer, moveLayer, relocateLayer, removeLayer, updateLayer, type LayerRef, type Place } from './state'
+import { Button } from '../../ui/kit'
 
 interface SettingsProps {
   design: DiceDesign
@@ -65,9 +66,8 @@ export function SettingsPanel(props: SettingsProps) {
           <h3>{tool === 'brush' ? 'Кисть' : tool === 'eraser' ? 'Ластик' : `Свой знак для «${face.labels[0]?.text}»`}</h3>
           <BrushOptions opts={opts} set={setOptsPart} kind={tool} ground={paintColor(bodyOf(design, die))} />
           {tool === 'glyph' && (
-            <button
-              type="button"
-              className="dw-link"
+            <Button
+              variant="link"
               onClick={() => {
                 const own = design.dice[die].numbers
                 const style = own ?? design.numbers
@@ -78,7 +78,7 @@ export function SettingsPanel(props: SettingsProps) {
               }}
             >
               Стереть знак
-            </button>
+            </Button>
           )}
         </section>
       )}

@@ -2,5 +2,5 @@
   "_": "Классы кнопок, которые являются содержимым (карточки, строки, грани), а не контролами. patterns — регулярки по имени класса, classes — точные имена. Читает uiaudit.mjs.",
   "_rooms": "Стол комнаты (6.3b): фишки и места героев, лист героя на столе, пергаментный уголок заметок, предметы на столе, фигуры боя и их отметки (инициатива, «врасплох», легендарные), печати состояний на фишках, кубик урона в ширме, картинка своего существа, строка существа в панели, плитки пресетов и звуков (со скрепкой «под рукой») — содержимое стола, а не контролы.",
   "patterns": ["card", "tile", "(^|-)row$", "(^|-)item$", "(^|-)cell$", "(^|-)face$", "(^|-)token$", "(^|-)thumb$", "avatar", "portrait", "swatch", "(^|-)hex$"],
-  "classes": ["it-result", "gen-name", "gen-sample", "qb-note-btn", "qb-foe", "tb-seat", "tb-mysheet", "tb-mapcorner", "tb-loot", "bt-fig-hit", "bt-fig-surprise", "bt-fig-init", "bt-pip", "fx-sigil", "tp-die", "sc-hb-pic", "tp-beast-main", "sd-preset", "sd-pin"]
+  "classes": ["it-result", "gen-name", "gen-sample", "qb-note-btn", "qb-foe", "tb-seat", "tb-mysheet", "tb-mapcorner", "tb-loot", "bt-fig-hit", "bt-fig-surprise", "bt-fig-init", "bt-pip", "fx-sigil", "tp-die", "sc-hb-pic", "tp-beast-main", "sd-preset", "sd-pin", "dq-die", "dw-layer-name", "pds"]
 }

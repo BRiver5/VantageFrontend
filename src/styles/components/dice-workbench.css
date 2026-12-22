@@ -75,17 +75,6 @@
   border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.22);
   background: linear-gradient(180deg, rgb(var(--leather-0-rgb) / 0.85), rgb(var(--leather-0-rgb) / 0.55));
 }
-.dw-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--gold-3);
-  text-decoration: none;
-  padding: 4px 6px;
-}
-.dw-back:hover {
-  color: var(--gold-4);
-}
 .dw-name {
   flex: 0 1 320px;
   min-width: 120px;
@@ -108,67 +97,12 @@
   gap: 6px;
   margin-left: auto;
 }
-.dw-top-actions > button:not(.dw-icon):not(.dw-link),
-.dw-right button.dw-btn {
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.35);
-  background: rgb(0 0 0 / 0.25);
-  color: var(--parchment);
-  padding: 5px 12px;
-  border-radius: var(--radius-xs);
-  cursor: pointer;
-}
-.dw-top-actions > button:hover:not(:disabled) {
-  border-color: var(--gold-3);
-  color: var(--gold-4);
-}
-.dw-top-actions > button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.dw-top-actions > .dw-primary {
-  background: linear-gradient(180deg, #b48a3a, #7d5c22) !important;
-  border-color: #d9b061 !important;
-  color: var(--on-gold) !important;
-  font-weight: 600;
-}
 .dw-status {
   color: var(--gold-3);
   font-style: italic;
   white-space: nowrap;
 }
 
-.dw-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-.dw-icon:hover:not(:disabled) {
-  background: rgb(var(--gold-2-rgb) / 0.15);
-  color: var(--gold-4);
-}
-.dw-icon:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.dw-link {
-  border: 0;
-  background: none;
-  padding: 0 2px;
-  color: var(--gold-3);
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-  cursor: pointer;
-  font: inherit;
-}
-.dw-link:hover {
-  color: var(--gold-4);
-}
 
 /* ---------- раскладка ---------- */
 .dw-main {
@@ -245,21 +179,6 @@
   gap: 6px;
   justify-content: center;
 }
-.dw-try button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.4);
-  background: rgb(0 0 0 / 0.25);
-  color: var(--parchment);
-  padding: 5px 12px;
-  border-radius: var(--radius-xs);
-  cursor: pointer;
-}
-.dw-try button:hover {
-  border-color: var(--gold-3);
-  color: var(--gold-4);
-}
 .dw-copy {
   width: 100%;
   max-width: 420px;
@@ -282,7 +201,7 @@
   color: rgb(var(--parchment-rgb) / 0.75);
 }
 /* кубик со своим оформлением: точка у вкладки и у галочки переноса */
-.dw-dice button.has-own span::after,
+.dw-dice .dw-die-tile.has-own span::after,
 .dw-copy-dice .has-own::after {
   content: '';
   display: inline-block;
@@ -307,18 +226,6 @@
   flex-wrap: wrap;
   gap: 4px 12px;
 }
-.dw-copy-box .dw-primary {
-  background: linear-gradient(180deg, #b48a3a, #7d5c22);
-  border: 1px solid #d9b061;
-  color: #fff8e6;
-  padding: 4px 12px;
-  border-radius: var(--radius-xs);
-  cursor: pointer;
-}
-.dw-copy-box .dw-primary:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
 
 .dw-dice {
   display: flex;
@@ -326,7 +233,7 @@
   justify-content: center;
   gap: 4px;
 }
-.dw-dice button {
+.dw-dice .dw-die-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -339,10 +246,10 @@
   cursor: pointer;
   font-size: 0.75rem;
 }
-.dw-dice button:hover {
+.dw-dice .dw-die-tile:hover {
   color: var(--gold-4);
 }
-.dw-dice button.is-on {
+.dw-dice .dw-die-tile.is-on {
   border-color: rgb(var(--gold-2-rgb) / 0.55);
   background: rgb(var(--gold-2-rgb) / 0.12);
   color: var(--gold-4);
@@ -356,28 +263,6 @@
 }
 
 /* переключатель под кубиком (форма) — плашкой, как было */
-.dw-choice {
-  display: inline-flex;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
-  border-radius: var(--radius-2xs);
-  overflow: hidden;
-}
-.dw-choice button {
-  border: 0;
-  background: transparent;
-  color: rgb(var(--parchment-rgb) / 0.75);
-  padding: 4px 12px;
-  cursor: pointer;
-  font-size: 0.82rem;
-  white-space: nowrap;
-}
-.dw-choice button + button {
-  border-left: 1px solid rgb(var(--gold-2-rgb) / 0.22);
-}
-.dw-choice button.is-on {
-  background: rgb(var(--gold-2-rgb) / 0.3);
-  color: var(--gold-4);
-}
 
 .dw-mine {
   width: 100%;
@@ -407,7 +292,7 @@
   justify-content: space-between;
   gap: 8px;
 }
-.dw-mine-row > button:first-child {
+.dw-mine-row > .dw-mine-item {
   display: flex;
   flex: 1;
   align-items: center;
@@ -420,7 +305,7 @@
   padding: 2px 0;
   text-align: left;
 }
-.dw-mine li.is-on .dw-mine-row > button:first-child {
+.dw-mine li.is-on .dw-mine-row > .dw-mine-item {
   color: var(--gold-4);
 }
 .dw-mine em {
@@ -432,13 +317,6 @@
 .dw-mine .dice-props {
   margin: 4px 0 6px 24px;
   font-size: 0.8rem;
-}
-.dice-props button.is-act {
-  color: var(--gold-3);
-  cursor: pointer;
-}
-.dice-props button.is-act:hover {
-  color: var(--gold-4);
 }
 .dw-set-swatch {
   width: 16px;
@@ -465,25 +343,6 @@
     0 6px 18px rgb(0 0 0 / 0.5);
   align-self: flex-start;
 }
-.dw-rail button {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: rgb(var(--parchment-rgb) / 0.75);
-  cursor: pointer;
-}
-.dw-rail button:hover {
-  color: var(--gold-4);
-  background: rgb(var(--gold-2-rgb) / 0.12);
-}
-.dw-rail button.is-on {
-  color: var(--on-gold);
-  background: linear-gradient(180deg, #d9b061, #9c7330);
-}
 
 .dw-board-area {
   flex: 1;
@@ -498,9 +357,6 @@
   gap: 6px;
   padding: 0 4px 6px;
   flex-wrap: wrap;
-}
-.dw-face-head .dw-icon {
-  color: rgb(var(--parchment-rgb) / 0.6);
 }
 .dw-face-title {
   font-family: var(--font-display);
@@ -517,27 +373,7 @@
   text-shadow: none;
 }
 .dw-scope {
-  display: inline-flex;
-  gap: 16px;
   margin-left: auto;
-  padding-right: 6px;
-}
-.dw-scope button {
-  border: 0;
-  background: none;
-  padding: 4px 0 3px;
-  color: rgb(var(--parchment-rgb) / 0.5);
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.86rem;
-  border-bottom: 1px solid transparent;
-}
-.dw-scope button:hover {
-  color: var(--parchment);
-}
-.dw-scope button.is-on {
-  color: var(--gold-4);
-  border-bottom-color: rgb(var(--gold-3-rgb) / 0.7);
 }
 
 /* круглая доска в бронзовом ободе */
@@ -759,36 +595,6 @@
 }
 
 /* слова-переключатели вместо плашек */
-.dw-right .dw-choice {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  border: 0;
-  border-radius: 0;
-  overflow: visible;
-}
-.dw-right .dw-choice button {
-  padding: 2px 0;
-  border: 0;
-  border-bottom: 1px solid transparent;
-  background: none;
-  color: rgb(var(--parchment-rgb) / 0.5);
-  font: inherit;
-  font-size: 0.82rem;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.dw-right .dw-choice button + button {
-  border-left: 0;
-}
-.dw-right .dw-choice button:hover {
-  color: var(--parchment);
-}
-.dw-right .dw-choice button.is-on {
-  background: none;
-  color: var(--gold-4);
-  border-bottom-color: rgb(var(--gold-3-rgb) / 0.7);
-}
 
 /* ползунок: нить и латунная шляпка */
 .dw-slider {
@@ -798,139 +604,11 @@
   flex: 1;
   min-width: 110px;
 }
-.dw-slider input {
-  flex: 1;
-  min-width: 60px;
-  height: 18px;
-  margin: 0;
-  background: none;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-}
-.dw-slider input::-webkit-slider-runnable-track {
-  height: 2px;
-  border-radius: 1px;
-  background: linear-gradient(90deg, rgb(var(--gold-3-rgb) / 0.75) var(--v), rgb(var(--parchment-rgb) / 0.14) var(--v));
-}
-.dw-slider input::-moz-range-track {
-  height: 2px;
-  background: rgb(var(--parchment-rgb) / 0.14);
-}
-.dw-slider input::-moz-range-progress {
-  height: 2px;
-  background: rgb(var(--gold-3-rgb) / 0.75);
-}
-.dw-slider input::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 12px;
-  height: 12px;
-  margin-top: -5px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f3d58c, #a77b2f 70%);
-  box-shadow:
-    0 0 0 1px #2a1a0c,
-    0 1px 3px rgb(0 0 0 / 0.6);
-}
-.dw-slider input::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f3d58c, #a77b2f 70%);
-  box-shadow:
-    0 0 0 1px #2a1a0c,
-    0 1px 3px rgb(0 0 0 / 0.6);
-}
-.dw-slider input:focus-visible {
-  outline: none;
-}
-.dw-slider input:focus-visible::-webkit-slider-thumb {
-  box-shadow:
-    0 0 0 1px #2a1a0c,
-    0 0 0 4px rgb(var(--gold-3-rgb) / 0.3);
-}
-.dw-slider output {
-  min-width: 34px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: rgb(var(--parchment-rgb) / 0.45);
-  font-size: 0.75rem;
-}
 
 /* выпадающий список: просто слово с чертой */
-.dw-right select,
-.dw-left-rows select {
-  max-width: 100%;
-  padding: 2px 18px 2px 0;
-  border: 0;
-  border-bottom: 1px solid rgb(var(--parchment-rgb) / 0.18);
-  border-radius: 0;
-  background: transparent
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23bfa874' stroke-width='1.3'/%3E%3C/svg%3E")
-    no-repeat right 2px center;
-  color: var(--parchment);
-  font: inherit;
-  font-size: 0.84rem;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-}
-.dw-right select:focus-visible,
-.dw-left-rows select:focus-visible,
-.dw-right input[type='text']:focus-visible {
-  outline: none;
-  border-bottom-color: var(--gold-3);
-}
 /* своё слово на грани: строка с чертой, как выпадающий список */
-.dw-right input[type='text'] {
-  width: 100%;
-  padding: 2px 0;
-  border: 0;
-  border-bottom: 1px solid rgb(var(--parchment-rgb) / 0.18);
-  background: transparent;
-  color: var(--parchment);
-  font: inherit;
-  font-size: 0.84rem;
-}
-.dw-right input[type='text']::placeholder {
-  color: rgb(var(--parchment-rgb) / 0.35);
-}
-.dw-right option,
-.dw-left-rows option {
-  background: #1b130d;
-}
 
 /* флажок: маленькая латунная клетка */
-.dw-right input[type='checkbox'],
-.dw-left input[type='checkbox'] {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  margin: 0;
-  border: 1px solid rgb(var(--gold-3-rgb) / 0.55);
-  border-radius: var(--radius-3xs);
-  background: transparent;
-  cursor: pointer;
-  display: inline-grid;
-  place-items: center;
-}
-.dw-right input[type='checkbox']:checked,
-.dw-left input[type='checkbox']:checked {
-  background: #c9a14f;
-  border-color: #c9a14f;
-}
-.dw-right input[type='checkbox']:checked::after,
-.dw-left input[type='checkbox']:checked::after {
-  content: '';
-  width: 7px;
-  height: 4px;
-  margin-top: -2px;
-  border: solid var(--on-gold);
-  border-width: 0 0 1.5px 1.5px;
-  transform: rotate(-45deg);
-}
 
 /* краски: капли */
 .dw-right input[type='color'],
@@ -983,7 +661,7 @@
   flex-wrap: wrap;
   gap: 5px;
 }
-.dw-pigments button {
+.dw-pigments .dw-pigment-swatch {
   width: 14px;
   height: 14px;
   padding: 0;
@@ -995,10 +673,10 @@
     inset 0 -2px 3px rgb(0 0 0 / 0.25);
   transition: transform 0.1s;
 }
-.dw-pigments button:hover {
+.dw-pigments .dw-pigment-swatch:hover {
   transform: scale(1.2);
 }
-.dw-pigments button.is-on {
+.dw-pigments .dw-pigment-swatch.is-on {
   box-shadow:
     0 0 0 1px #1b130d,
     0 0 0 2px rgb(var(--gold-3-rgb) / 0.9);
@@ -1022,7 +700,7 @@
   gap: 2px;
   padding: 2px 0 10px;
 }
-.dw-grid button {
+.dw-grid .dw-shape-tile {
   display: grid;
   place-items: center;
   padding: 4px;
@@ -1031,10 +709,10 @@
   background: none;
   cursor: pointer;
 }
-.dw-grid button:hover {
+.dw-grid .dw-shape-tile:hover {
   background: rgb(var(--parchment-rgb) / 0.05);
 }
-.dw-grid button.is-on {
+.dw-grid .dw-shape-tile.is-on {
   background: rgb(var(--gold-2-rgb) / 0.1);
 }
 
@@ -1047,7 +725,7 @@
   grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: 4px 6px;
 }
-.dw-pattern-list button {
+.dw-pattern-list .dw-pattern-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1062,7 +740,7 @@
   text-align: center;
   cursor: pointer;
 }
-.dw-pattern-list button:hover {
+.dw-pattern-list .dw-pattern-tile:hover {
   color: var(--parchment);
   background: rgb(var(--parchment-rgb) / 0.04);
 }
@@ -1077,7 +755,7 @@
   scrollbar-width: thin;
   scrollbar-color: rgb(var(--gold-2-rgb) / 0.25) transparent;
 }
-.dw-fonts button {
+.dw-fonts .dw-font-tile {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -1090,10 +768,10 @@
   text-align: left;
   cursor: pointer;
 }
-.dw-fonts button:hover {
+.dw-fonts .dw-font-tile:hover {
   color: var(--parchment);
 }
-.dw-fonts button.is-on {
+.dw-fonts .dw-font-tile.is-on {
   color: var(--gold-4);
 }
 .dw-font-sample {
@@ -1106,7 +784,7 @@
   font-size: 0.7rem;
   color: rgb(var(--parchment-rgb) / 0.38);
 }
-.dw-fonts button.is-on .dw-font-name {
+.dw-fonts .dw-font-tile.is-on .dw-font-name {
   color: rgb(var(--gold-3-rgb) / 0.8);
 }
 
@@ -1174,19 +852,15 @@
   border-radius: 50%;
   box-shadow: 0 0 0 1px rgb(var(--parchment-rgb) / 0.25);
 }
-.dw-layers .dw-icon {
+.dw-layers .ui-icon-btn {
   width: 24px;
   height: 24px;
-  color: rgb(var(--parchment-rgb) / 0.5);
   opacity: 0;
 }
-.dw-layers li:hover .dw-icon,
-.dw-layers li.is-on .dw-icon,
-.dw-layers .dw-icon:focus-visible {
+.dw-layers li:hover .ui-icon-btn,
+.dw-layers li.is-on .ui-icon-btn,
+.dw-layers .ui-icon-btn:focus-visible {
   opacity: 1;
-}
-.dw-right .dw-link {
-  font-size: 0.8rem;
 }
 
 /* ---------- узкие экраны: друг под другом ---------- */
@@ -1214,6 +888,12 @@
   gap: 4px;
   padding-top: 6px;
 }
+/* сегменты не влезают в колонку значения: подпись сверху, как у широкой строки */
+.dw-row:has(> .dw-row-value > .dw-choice) {
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding-top: 6px;
+}
 .dw-row.is-wide .dw-paint .dw-choice {
   margin-bottom: 2px;
 }
@@ -1222,11 +902,6 @@
   flex: none;
   width: 26px;
   height: 26px;
-  color: rgb(var(--parchment-rgb) / 0.35);
-}
-.dw-mine-icon:hover {
-  background: rgb(200 60 50 / 0.18);
-  color: var(--danger-soft);
 }
 
 /* ============================================================
@@ -1243,14 +918,10 @@
   gap: 2px;
   padding: max(6px, env(safe-area-inset-top)) 6px 6px;
 }
-.is-phone .dw-top .dw-icon {
+.is-phone .dw-top .ui-icon-btn {
   width: 38px;
   height: 38px;
   flex: none;
-}
-.is-phone .dw-back {
-  padding: 0;
-  display: inline-grid;
 }
 .is-phone .dw-name {
   flex: 1;
@@ -1276,54 +947,11 @@
 }
 
 /* меню «ещё»: файлы, сохранить, бросать */
-.dw-menu {
-  position: absolute;
-  top: calc(100% - 2px);
-  right: 8px;
-  z-index: 31;
-  display: flex;
-  flex-direction: column;
-  min-width: 230px;
-  padding: 6px;
-  border-radius: var(--radius-ms);
-  background: linear-gradient(180deg, var(--leather-2), #18100a);
-  box-shadow:
-    0 0 0 1px rgb(var(--gold-2-rgb) / 0.35),
-    0 14px 34px rgb(0 0 0 / 0.7);
-}
-.dw-menu button {
-  padding: 11px 12px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: none;
-  color: var(--parchment);
-  font: inherit;
-  font-size: 0.95rem;
-  text-align: left;
-  text-decoration: none;
-}
-.dw-menu button:active {
-  background: rgb(var(--gold-2-rgb) / 0.15);
-}
-.dw-menu button:disabled {
-  opacity: 0.45;
-}
-.dw-menu .dw-primary {
-  order: -1;
-  margin-bottom: 4px;
-  background: linear-gradient(180deg, #b48a3a, #7d5c22);
-  color: var(--on-gold);
-  font-weight: 600;
-}
 .dw-backdrop {
   position: fixed;
   inset: 0;
   z-index: 40;
   background: rgb(0 0 0 / 0.55);
-}
-.dw-backdrop.is-clear {
-  z-index: 30;
-  background: transparent;
 }
 
 /* сцена: шапка с окошком кубика, доска */
@@ -1376,14 +1004,6 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f3d58c, #a77b2f 70%);
-  color: var(--on-gold);
-  box-shadow:
-    0 0 0 2px var(--leather-2),
-    0 3px 6px rgb(0 0 0 / 0.6);
 }
 .dw-mini.is-big .dw-mini-toggle {
   right: 6%;
@@ -1402,21 +1022,21 @@
   min-width: 0;
   font-size: 1.1rem;
 }
-.is-phone .dw-face-head .dw-icon {
+.is-phone .dw-face-head .ui-icon-btn {
   width: 40px;
   height: 40px;
 }
 .is-phone .dw-scope {
+  display: flex;
+  flex-wrap: nowrap;
   width: 100%;
   margin: 0;
-  padding: 0;
-  justify-content: center;
-  gap: 14px;
 }
-.is-phone .dw-scope button {
+.is-phone .dw-scope .ui-tab {
+  flex: 1;
+  justify-content: center;
+  padding-inline: 6px;
   white-space: nowrap;
-  padding: 6px 0 4px;
-  font-size: 0.84rem;
 }
 .is-phone .dw-board-slot {
   flex: 1;
@@ -1470,13 +1090,12 @@
   border-radius: var(--radius-3xs);
   background: rgb(var(--gold-3-rgb) / 0.45);
 }
-.dw-sheet-head .dw-icon {
+.dw-sheet-head .ui-icon-btn {
   position: absolute;
   right: 14px;
   top: 6px;
   width: 34px;
   height: 34px;
-  color: rgb(var(--parchment-rgb) / 0.6);
 }
 .dw-sheet .dw-right-scroll {
   margin: 0 8px 0 12px;
@@ -1496,25 +1115,10 @@
 .is-phone .dw-row {
   min-height: 38px;
 }
-.is-phone .dw-slider input {
-  height: 30px;
-}
-.is-phone .dw-slider input::-webkit-slider-thumb {
-  width: 20px;
-  height: 20px;
-  margin-top: -9px;
-}
-.is-phone .dw-slider input::-moz-range-thumb {
-  width: 20px;
-  height: 20px;
-}
-.is-phone .dw-right .dw-choice button {
-  padding: 6px 0;
-}
 .is-phone .dw-pigments {
   gap: 8px;
 }
-.is-phone .dw-pigments button {
+.is-phone .dw-pigments .dw-pigment-swatch {
   width: 22px;
   height: 22px;
 }
@@ -1522,7 +1126,7 @@
   width: 30px;
   height: 30px;
 }
-.is-phone .dw-layers .dw-icon {
+.is-phone .dw-layers .ui-icon-btn {
   opacity: 1;
   width: 34px;
   height: 34px;
@@ -1545,37 +1149,21 @@
     0 -6px 18px rgb(0 0 0 / 0.45);
   scrollbar-width: none;
 }
-.dw-tools button {
+.dw-tools .ui-icon-btn {
   position: relative;
   flex: 1 1 0;
-  display: grid;
-  place-items: center;
   min-width: 34px;
   max-width: 50px;
+  width: auto;
   height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: rgb(var(--parchment-rgb) / 0.75);
 }
-.dw-tools button.is-on {
-  color: var(--on-gold);
-  background: linear-gradient(180deg, #d9b061, #9c7330);
-}
-/* кубик и наборы — не инструмент: отделён чертой, открытый — золотом без заливки */
+/* кубик и наборы — не инструмент: отделён чертой */
 .dw-tools .dw-tools-dice {
   margin-right: 4px;
   box-shadow: 6px 0 0 -5px rgb(var(--gold-2-rgb) / 0.35);
 }
-.dw-tools .dw-tools-dice.is-open {
-  color: var(--gold-4);
-}
-.dw-tools .dw-tools-dice.is-open::after {
-  background: var(--gold-3);
-}
 /* настройки инструмента открыты: черта под кнопкой */
-.dw-tools button.is-open::after {
+.dw-tools .ui-icon-btn.is-open::after {
   content: '';
   position: absolute;
   left: 30%;
@@ -1583,7 +1171,7 @@
   bottom: 3px;
   height: 2px;
   border-radius: 1px;
-  background: var(--on-gold);
+  background: currentColor;
 }
 
 /* телефон боком: полка слева, настройки справа */
@@ -1610,7 +1198,7 @@
       inset -1px 0 0 rgb(var(--gold-2-rgb) / 0.3),
       6px 0 18px rgb(0 0 0 / 0.45);
   }
-  .is-phone .dw-tools button {
+  .is-phone .dw-tools .ui-icon-btn {
     flex: none;
     width: 42px;
     height: 40px;
@@ -1648,9 +1236,6 @@
   }
   .is-phone .dw-face-title small {
     display: none;
-  }
-  .is-phone .dw-scope {
-    gap: 12px;
   }
   .dw-sheet {
     grid-column: 3;

@@ -21,6 +21,7 @@ import {
   type ShapeLayer,
 } from '../design/types'
 import { Row, Slider, Choice, PaintPicker } from './controls'
+import { Button, Checkbox } from '../../ui/kit'
 import { ShapeGrid } from './layerOptions'
 import { PatternsPanel } from './layerProps'
 
@@ -160,9 +161,9 @@ function CorePanel({ design, onChange, onEdit }: { design: DiceDesign; onChange:
     <div className="dw-core">
       <h4>Картинка внутри</h4>
       <Row label="Рисунок">
-        <button type="button" className="dw-link" onClick={onEdit}>
+        <Button variant="link" onClick={onEdit}>
           {core.layers.length ? `Рисовать на ней · слоёв: ${core.layers.length}` : 'Нарисовать'}
-        </button>
+        </Button>
       </Row>
       <Row label="Добавить">
         <Choice
@@ -191,7 +192,7 @@ function CorePanel({ design, onChange, onEdit }: { design: DiceDesign; onChange:
       </Row>
       <Row label="Свечение">
         <span className="dw-inline">
-          <input type="checkbox" checked={!!core.glow} onChange={(e) => set({ glow: e.target.checked ? '#ff9a3c' : null })} aria-label="Свечение" />
+          <Checkbox checked={!!core.glow} onChange={(on) => set({ glow: on ? '#ff9a3c' : null })} aria-label="Свечение" />
           {core.glow && <input type="color" value={core.glow} onChange={(e) => set({ glow: e.target.value })} aria-label="Цвет свечения" />}
         </span>
       </Row>

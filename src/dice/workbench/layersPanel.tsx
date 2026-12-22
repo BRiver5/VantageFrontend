@@ -7,6 +7,7 @@ import { solid, type DiceDesign, type Layer } from '../design/types'
 import { SCOPE_TITLES, layersAt, type LayerRef, type Place, type Scope } from './state'
 import { Row, Choice } from './controls'
 import { SHAPE_TITLES } from './panelUtils'
+import { IconButton } from '../../ui/kit'
 
 /* ---------- слои ---------- */
 
@@ -78,18 +79,18 @@ export function LayersPanel({
                       {layerTitle(l)}
                       {l.mode === 'engrave' && <em> · гравировка</em>}
                     </button>
-                    <button type="button" className="dw-icon" onClick={() => onToggle(ref)} aria-label={l.hidden ? 'Показать' : 'Скрыть'}>
+                    <IconButton onClick={() => onToggle(ref)} label={l.hidden ? 'Показать' : 'Скрыть'}>
                       {l.hidden ? <EyeOff size={15} /> : <Eye size={15} />}
-                    </button>
-                    <button type="button" className="dw-icon" onClick={() => onMove(ref, 1)} aria-label="Выше">
+                    </IconButton>
+                    <IconButton onClick={() => onMove(ref, 1)} label="Выше">
                       <ChevronUp size={15} />
-                    </button>
-                    <button type="button" className="dw-icon" onClick={() => onMove(ref, -1)} aria-label="Ниже">
+                    </IconButton>
+                    <IconButton onClick={() => onMove(ref, -1)} label="Ниже">
                       <ChevronDown size={15} />
-                    </button>
-                    <button type="button" className="dw-icon" onClick={() => onDelete(ref)} aria-label="Удалить">
+                    </IconButton>
+                    <IconButton danger onClick={() => onDelete(ref)} label="Удалить">
                       <Trash2 size={15} />
-                    </button>
+                    </IconButton>
                   </li>
                 )
               })}

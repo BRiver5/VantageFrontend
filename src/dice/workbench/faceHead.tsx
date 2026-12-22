@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { FaceLayout } from '../design/render'
 import type { DieKind } from '../design/types'
 import { SCOPE_TITLES, type Scope } from './state'
+import { IconButton, Segmented } from '../../ui/kit'
 
 interface FaceHeadProps {
   face: FaceLayout
@@ -27,9 +28,9 @@ export function FaceHead({ face, pos, total, stepFace, die, scope, glass, onScop
   return (
     <div className="dw-face-head">
       {!inCore && (
-        <button type="button" className="dw-icon" onClick={() => stepFace(-1)} aria-label="Предыдущая грань">
+        <IconButton onClick={() => stepFace(-1)} label="Предыдущая грань">
           <ChevronLeft size={18} />
-        </button>
+        </IconButton>
       )}
       <span className="dw-face-title">
         {inCore ? (
@@ -45,27 +46,30 @@ export function FaceHead({ face, pos, total, stepFace, die, scope, glass, onScop
         )}
       </span>
       {!inCore && (
-        <button type="button" className="dw-icon" onClick={() => stepFace(1)} aria-label="Следующая грань">
+        <IconButton onClick={() => stepFace(1)} label="Следующая грань">
           <ChevronRight size={18} />
-        </button>
+        </IconButton>
       )}
-      <span className="dw-scope" role="radiogroup" aria-label="Рисовать на">
-        {(glass ? ['face', 'die', 'set', 'core'] : ['face', 'die', 'set']).map((s) => (
-          <button key={s} type="button" role="radio" aria-checked={scope === s} className={scope === s ? 'is-on' : ''} onClick={() => onScope(s as Scope)}>
-            {phone
-              ? s === 'face'
-                ? 'Грань'
-                : s === 'die'
-                  ? `Все ${die}`
-                  : s === 'set'
-                    ? 'Набор'
-                    : 'Внутри'
+      <Segmented
+        className="dw-scope"
+        label="Рисовать на"
+        value={scope}
+        options={(glass ? (['face', 'die', 'set', 'core'] as const) : (['face', 'die', 'set'] as const)).map((s) => ({
+          value: s,
+          label: phone
+            ? s === 'face'
+              ? 'Грань'
               : s === 'die'
-                ? `${SCOPE_TITLES.die} ${die}`
-                : SCOPE_TITLES[s as Scope]}
-          </button>
-        ))}
-      </span>
+                ? `Все ${die}`
+                : s === 'set'
+                  ? 'Набор'
+                  : 'Внутри'
+            : s === 'die'
+              ? `${SCOPE_TITLES.die} ${die}`
+              : SCOPE_TITLES[s],
+        }))}
+        onChange={onScope}
+      />
     </div>
   )
 }

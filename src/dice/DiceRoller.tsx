@@ -35,6 +35,7 @@ import { useKeybinding } from '../input/useKeybinding'
 import { useDismiss } from '../input/useDismiss'
 import { buildClashFormula, buildRollFormula, clashOutcome, mapRollResults, type DicePool, type Mode, type RollHistoryEntry } from './rollMath'
 import { DieRow, StashableFab } from './DockParts'
+import { Button, IconButton } from '../ui/kit'
 
 type Phase = 'idle' | 'rolling' | 'reveal'
 
@@ -540,8 +541,8 @@ export default function DiceRoller() {
             <DieImage type={20} size={30} className="die-fab-icon" />
           </StashableFab>
           {hiddenModes.length > 0 && (
-            <button
-              type="button"
+            <Button
+              size="sm"
               className={`dq-vis${visNow !== 'public' ? ' is-on' : ''}`}
               onClick={nextVis}
               onPointerEnter={(e) => e.stopPropagation()}
@@ -550,14 +551,14 @@ export default function DiceRoller() {
             >
               {visNow === 'public' ? <Eye aria-hidden="true" /> : visNow === 'blind' ? <Ghost aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
               {visNow !== 'public' && <span>{VIS_SHORT[visNow]}</span>}
-            </button>
+            </Button>
           )}
           {history.length > 0 && (
             <div className="dq-journal">
-              <button type="button" className={`dq-journal-btn${journal ? ' is-on' : ''}`} onClick={() => setJournal((v) => !v)} aria-expanded={journal} aria-label="Журнал бросков" title="Журнал бросков">
+              <IconButton className="dq-journal-btn" on={journal} label="Журнал бросков" aria-expanded={journal} onClick={() => setJournal((v) => !v)}>
                 <ScrollText aria-hidden="true" />
                 <em>{history.length}</em>
-              </button>
+              </IconButton>
               {journal && (
                 <ol className="dq-history" aria-label="Журнал бросков">
                   {recent.map((entry) => {

@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Corners } from '../ornaments'
+import { Button } from '../ui/kit'
 import { critClass, type DieResult } from './DiceShapeIcons'
 import { playAddResult, playComparing } from './diceSounds'
 import { useReducedMotion } from '../settings/motion'
@@ -319,16 +320,16 @@ export default function DiceResultOverlay({ dice, clash, onClose }: DiceResultOv
       </div>
 
       {!animationDone && (
-        <button
-          type="button"
-          className="dice-reveal-skip"
+        <Button
+          variant="frame"
+          className="dice-skip"
           onClick={(e) => {
             e.stopPropagation()
             skip()
           }}
         >
           Пропустить
-        </button>
+        </Button>
       )}
     </div>
   )

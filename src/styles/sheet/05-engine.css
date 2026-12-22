@@ -281,24 +281,11 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 .rt-card.is-spent .rt-card-num { visibility: hidden; }
 
 .rt-reactions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 6px; animation: rt-card-in 0.3s ease both; }
-.rt-react {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 16px;
-  border: 1px solid rgb(var(--gold-3-rgb) / 0.6);
-  background: radial-gradient(120% 160% at 50% 0%, rgb(var(--gold-3-rgb) / 0.22), rgb(var(--bg-0-rgb) / 0.9));
-  color: var(--parchment);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: var(--glow-gold);
-}
-.rt-react svg { width: 18px; height: 18px; color: var(--gold-4); }
+.rt-react { text-align: left; }
+.rt-react svg { width: 18px; height: 18px; }
 .rt-react span { display: flex; flex-direction: column; }
 .rt-react b { font-weight: 600; }
 .rt-react i { font-style: normal; font-size: 0.72rem; color: var(--text-dim); }
-.rt-react:hover:not(:disabled) { filter: brightness(1.15); }
 
 /* ---------- сцена героя: меню хитов, облик ---------- */
 

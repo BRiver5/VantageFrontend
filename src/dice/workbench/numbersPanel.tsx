@@ -7,6 +7,7 @@ import { SYSTEM_TITLES, glyphText } from '../design/numbers'
 import { LABEL_MAX, NUMBER_SYSTEMS, defaultNumbers, numbersOf, type DiceDesign, type DieKind, type NumberStyle } from '../design/types'
 import { useAsync } from '../../hooks/useAsync'
 import { Row, Slider, Choice, PaintPicker } from './controls'
+import { Checkbox, Select, TextField } from '../../ui/kit'
 import { MaterialRow } from './layerOptions'
 
 /* ---------- числа ---------- */
@@ -58,20 +59,16 @@ export function NumbersPanel({
         />
       </Row>
       <Row label="Знаки">
-        <select
+        <Select
+          look="bare"
+          label="Знаки"
           value={style.system}
-          onChange={(e) => {
-            const system = e.target.value as NumberStyle['system']
+          options={NUMBER_SYSTEMS.map((s) => ({ value: s, label: SYSTEM_TITLES[s] }))}
+          onChange={(system) => {
             const font = system === 'script' ? 'script-dethek' : diceFont(style.font).script ? defaultNumbers().font : style.font
             set({ system, font })
           }}
-        >
-          {NUMBER_SYSTEMS.map((s) => (
-            <option key={s} value={s}>
-              {SYSTEM_TITLES[s]}
-            </option>
-          ))}
-        </select>
+        />
       </Row>
       {usesFont && (
         <div className="dw-fonts" role="listbox" aria-label="Шрифт">
@@ -81,7 +78,7 @@ export function NumbersPanel({
               type="button"
               role="option"
               aria-selected={f.id === style.font}
-              className={f.id === style.font ? 'is-on' : ''}
+              className={`dw-font-tile${f.id === style.font ? ' is-on' : ''}`}
               onClick={() => set({ font: f.id })}
             >
               <span className="dw-font-sample" style={{ font: fontCss(f, 22 * (f.scale ?? 1)) }}>
@@ -98,12 +95,7 @@ export function NumbersPanel({
       <MaterialRow value={style.material ?? 'paint'} onChange={(material) => set({ material })} />
       <Row label="Обводка">
         <span className="dw-inline">
-          <input
-            type="checkbox"
-            checked={!!style.outline}
-            onChange={(e) => set({ outline: e.target.checked ? { color: '#1a1410', width: 0.06 } : null })}
-            aria-label="Обводка"
-          />
+          <Checkbox checked={!!style.outline} onChange={(on) => set({ outline: on ? { color: '#1a1410', width: 0.06 } : null })} aria-label="Обводка" />
           {style.outline && (
             <>
               <input
@@ -121,19 +113,18 @@ export function NumbersPanel({
         <Slider value={style.size} min={0.4} max={1.8} onChange={(size) => set({ size })} />
       </Row>
       <Row label="Гравировка">
-        <input type="checkbox" checked={style.engrave} onChange={(e) => set({ engrave: e.target.checked })} aria-label="Числа выгравированы" />
+        <Checkbox checked={style.engrave} onChange={(on) => set({ engrave: on })} aria-label="Числа выгравированы" />
       </Row>
       {(style.system === 'arabic' || style.system === 'script') && (
         <Row label="Черта 6 и 9">
-          <input type="checkbox" checked={style.mark69} onChange={(e) => set({ mark69: e.target.checked })} aria-label="Черта под 6 и 9" />
+          <Checkbox checked={style.mark69} onChange={(on) => set({ mark69: on })} aria-label="Черта под 6 и 9" />
         </Row>
       )}
       {face !== undefined && face >= 0 && <FaceWord design={design} die={die} value={face} onChange={onChange} />}
       <Row label="Крит без числа">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={!!style.blankTop}
-          onChange={(e) => set({ blankTop: e.target.checked })}
+          onChange={(on) => set({ blankTop: on })}
           aria-label="Старшая грань без числа (кроме d4)"
           title="Старшая грань без числа (кроме d4)"
         />
@@ -159,8 +150,9 @@ function FaceWord({ design, die, value, onChange }: { design: DiceDesign; die: D
   }
   return (
     <Row label={`Текст на грани ${shown}`}>
-      <input
-        type="text"
+      <TextField
+        look="plain"
+        size="sm"
         value={labels[key] ?? ''}
         maxLength={LABEL_MAX}
         placeholder={shown}

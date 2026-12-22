@@ -147,23 +147,10 @@ a.user-link:hover, a.user-link:focus-visible { color: var(--gold-4); text-decora
 
 /* доступ к набору — переключатели-сегменты: выбранное залито, остальные — кнопки */
 .pf-dw-now .dice-props { align-items: center; gap: 8px 12px; margin-top: 8px; }
-.pf-dw-now .dice-props dd {
-  gap: 0;
-  padding: 2px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.25);
-  border-radius: 7px;
-  background: rgb(var(--bg-0-rgb) / 0.45);
-}
-.pf-dw-now .dice-props button { padding: 4px 11px; border-radius: 5px; color: var(--text-dim); }
 .pf-dw-now .dice-props dd > span { padding: 4px 11px; color: var(--text-dim); }
-.pf-dw-now .dice-props button:hover { background: rgb(var(--silver-2-rgb) / 0.12); color: var(--text); }
-.pf-dw-now .dice-props button[aria-checked='true'] { background: rgb(var(--gold-2-rgb) / 0.2); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.55); color: var(--gold-4); }
 .dice-props { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 4px 18px; margin: 6px 0 0; font-size: 0.84rem; }
 .dice-props dt { color: var(--text-dim); }
 .dice-props dd { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
-.dice-props button { padding: 0; border: 0; background: none; color: var(--text-dim); font: inherit; cursor: pointer; transition: color 0.15s; }
-.dice-props button:hover { color: var(--text); }
-.dice-props button[aria-checked='true'] { color: var(--gold-3); cursor: default; }
 .dice-props span { color: var(--text); }
 .dk-note { margin: 0; color: var(--text-dim); font-size: 0.84rem; }
 .dk-case, .dk-all { display: flex; flex-direction: column; gap: 12px; }
