@@ -10,6 +10,7 @@ import {
   Copy,
   Dices,
   Eye,
+  EyeOff,
   Heart,
   LayoutGrid,
   List,
@@ -48,6 +49,7 @@ const STAGES = [
   { value: 'dice', label: 'Кубики' },
   { value: 'scene', label: 'Редактор сцены' },
   { value: 'atlas', label: 'Карта мира' },
+  { value: 'parchment', label: 'Пергамент' },
 ] as const
 type StageId = (typeof STAGES)[number]['value']
 
@@ -81,6 +83,7 @@ export function KitShowcase() {
   const [view, setView] = useState('grid')
   const [pick, setPick] = useState('item')
   const [on, setOn] = useState(true)
+  const [tone, setTone] = useState<'' | 'adv' | 'dis' | 'dm'>('adv')
   const [chk, setChk] = useState({ a: true, b: false, c: true })
   const [text, setText] = useState('')
   const [area, setArea] = useState('')
@@ -160,6 +163,44 @@ export function KitShowcase() {
               <Button variant="quiet" disabled>
                 Недоступно
               </Button>
+            </Row>
+            <Row title="Плоская" note="flat · новая">
+              <Button variant="flat">Ещё</Button>
+              <Button variant="flat" icon={<Copy aria-hidden="true" />}>
+                Копировать все
+              </Button>
+              <Button variant="flat" size="sm">
+                Печать
+              </Button>
+              <Button variant="flat" on={on} onClick={() => setOn((v) => !v)}>
+                {on ? 'Выбрано' : 'Не выбрано'}
+              </Button>
+              <Button variant="flat" danger icon={<Trash2 aria-hidden="true" />}>
+                Удалить
+              </Button>
+              <Button variant="flat" disabled>
+                Недоступно
+              </Button>
+            </Row>
+            <Row title="Тона" note="tone · danger">
+              <Button variant="quiet" tone="success" on={tone === 'adv'} onClick={() => setTone((t) => (t === 'adv' ? '' : 'adv'))}>
+                Преимущество
+              </Button>
+              <Button variant="quiet" danger on={tone === 'dis'} onClick={() => setTone((t) => (t === 'dis' ? '' : 'dis'))}>
+                Помеха
+              </Button>
+              <Button variant="quiet" tone="arcane" on={tone === 'dm'} icon={<EyeOff aria-hidden="true" />} onClick={() => setTone((t) => (t === 'dm' ? '' : 'dm'))}>
+                Скрытый бросок
+              </Button>
+              <Button variant="frame" tone="success">
+                Успех
+              </Button>
+              <Button variant="frame" tone="arcane" on>
+                Тайное
+              </Button>
+              <IconButton label="Только мастеру" tone="arcane" on>
+                <EyeOff aria-hidden="true" />
+              </IconButton>
             </Row>
             <Row title="Ссылка" note="link">
               <Button variant="link" icon={<ArrowLeft aria-hidden="true" />}>

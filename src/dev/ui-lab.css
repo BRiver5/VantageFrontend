@@ -44,6 +44,7 @@
 .kit-stage--dice { background: linear-gradient(180deg, #3a2515, #2a1a0f 55%, #20140b); }
 .kit-stage--scene { background: linear-gradient(180deg, #2a231b, #1b1610); }
 .kit-stage--atlas { background: linear-gradient(180deg, #1c1a16, #131210); }
+.kit-stage--parchment { background: linear-gradient(180deg, #f4e8cc, #ead8b0); }
 .kit-stage .kit-table th { color: var(--ctl-ink); }
 .kit-stage .kit-table th small { color: var(--ctl-ink-muted); }
 .kit-stage .kit-table td { border-top-color: rgb(var(--ctl-line-rgb) / 0.12); }
