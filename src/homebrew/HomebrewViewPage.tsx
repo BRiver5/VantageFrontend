@@ -41,7 +41,7 @@ import { AccessSwitch, LikeButton } from './publish'
 import { HexAva, SaveButton } from './rows'
 import { HomebrewBody } from './views'
 import { DATE_LONG, formatServer } from '../lib/time'
-import { Button, Menu, MenuItem as KitMenuItem } from '../ui/kit'
+import { Button, Menu, MenuItem as KitMenuItem, buttonClass } from '../ui/kit'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
 import { copyText } from '../lib/clipboard'
 
@@ -306,7 +306,7 @@ function RecordAside({ h, onChange }: { h: Homebrew; onChange: (h: Homebrew) => 
 
       {h.is_mine && (
         <div className="hv-own-acts">
-          <Link to={`/homebrew/${h.id}/edit`} className="ui-btn ui-btn--primary">
+          <Link to={`/homebrew/${h.id}/edit`} className={buttonClass({ variant: 'primary' })}>
             <Pencil aria-hidden="true" /> Править
           </Link>
           <AccessSwitch h={h} onChange={onChange} onNotice={setNotice} menu />
@@ -334,7 +334,7 @@ function RecordAside({ h, onChange }: { h: Homebrew; onChange: (h: Homebrew) => 
         )}
         {!h.is_mine && !user && (
           <li>
-            <Link to="/login" className="ui-btn ui-btn--quiet">
+            <Link to="/login" className={buttonClass({ variant: 'quiet' })}>
               <Copy aria-hidden="true" /> Войти, чтобы забрать себе
             </Link>
           </li>

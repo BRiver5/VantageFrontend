@@ -18,7 +18,7 @@ import { PickMenu, SearchToggle, SectionSwitch } from './workshop/WorkshopHeader
 import { MyLibrary } from './workshop/MyLibrary'
 import { CommunityView, PostsFeed } from './workshop/CommunityView'
 import { Aside } from './workshop/Aside'
-import { Button, Segmented, type TabOption } from '../ui/kit'
+import { Button, Segmented, buttonClass, type TabOption } from '../ui/kit'
 
 export type { CardActions } from './browse'
 
@@ -139,7 +139,7 @@ function HomebrewPage({ scope }: { scope: Scope }) {
             {mine && (
               <>
                 <CreateMenu />
-                <Link to="/feed" className="ui-btn ui-btn--frame">
+                <Link to="/feed" className={buttonClass({ variant: 'frame' })}>
                   Лента
                 </Link>
               </>

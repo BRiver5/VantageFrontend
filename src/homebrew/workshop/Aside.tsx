@@ -9,6 +9,7 @@ import { imageVariant } from '../../api/media'
 import { Img } from '../../media'
 import { UserLink } from '../../users/UserLink'
 import { CreateMenu } from '../CreateMenu'
+import { buttonClass } from '../../ui/kit'
 import { worldStats } from '../browseText'
 import { SaveButton } from '../rows'
 import { useAsync } from '../../hooks/useAsync'
@@ -53,12 +54,12 @@ export function Aside() {
         {user ? (
           <>
             <CreateMenu />
-            <Link to="/homebrew" className="ui-btn ui-btn--frame">
+            <Link to="/homebrew" className={buttonClass({ variant: 'frame' })}>
               Мастерская
             </Link>
           </>
         ) : (
-          <Link to="/login" className="ui-btn ui-btn--frame">
+          <Link to="/login" className={buttonClass({ variant: 'frame' })}>
             <LogIn aria-hidden="true" /> Войти
           </Link>
         )}
