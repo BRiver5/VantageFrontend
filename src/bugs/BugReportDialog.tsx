@@ -5,12 +5,10 @@
  * или выбрать файлом. Гость может оставить контакт, вошедший подписан своим профилем.
  */
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent } from 'react'
-import { createPortal } from 'react-dom'
 import { Bug, CheckCircle2, ImagePlus, Send, X } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
-import { useFocusTrap } from '../ui/focusTrap'
 import { MAX_SHOTS, sendBugReport } from './api'
-import { useKeybinding } from '../input/useKeybinding'
+import { Button, Modal } from '../ui/kit'
 
 const OPEN_EVENT = 'vantage-bug-report-open'
 const MAX_MB = 10
@@ -27,14 +25,12 @@ export function BugReportHost() {
     window.addEventListener(OPEN_EVENT, on)
     return () => window.removeEventListener(OPEN_EVENT, on)
   }, [])
-  return open ? createPortal(<BugReportDialog onClose={() => setOpen(false)} />, document.body) : null
+  return open ? <BugReportDialog onClose={() => setOpen(false)} /> : null
 }
 
 function BugReportDialog({ onClose }: { onClose: () => void }) {
   const { user } = useAuth()
-  const box = useRef<HTMLFormElement>(null)
   const picker = useRef<HTMLInputElement>(null)
-  useFocusTrap(box)
   const [title, setTitle] = useState('')
   const [text, setText] = useState('')
   const [contact, setContact] = useState('')
@@ -47,8 +43,6 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
 
   const previews = useMemo(() => shots.map((f) => URL.createObjectURL(f)), [shots])
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews])
-
-  useKeybinding('dialog.close', () => !busy && onClose())
 
   const addFiles = (files: Iterable<File>) => {
     const images = [...files].filter((f) => f.type.startsWith('image/'))
@@ -67,7 +61,10 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
   }
 
   const onPaste = (e: ClipboardEvent) => {
-    const files = [...e.clipboardData.items].filter((i) => i.kind === 'file').map((i) => i.getAsFile()).filter((f): f is File => !!f)
+    const files = [...e.clipboardData.items]
+      .filter((i) => i.kind === 'file')
+      .map((i) => i.getAsFile())
+      .filter((f): f is File => !!f)
     if (files.some((f) => f.type.startsWith('image/'))) {
       e.preventDefault()
       addFiles(files.map((f, i) => (f.name && f.name !== 'image.png' ? f : new File([f], `screenshot-${Date.now()}-${i}.png`, { type: f.type }))))
@@ -97,107 +94,104 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
   const ok = title.trim().length >= 3 && text.trim().length >= 5
 
   return (
-    <>
-      <button type="button" className="bug-scrim" aria-label="Закрыть" onClick={() => !busy && onClose()} />
-      <form
-        ref={box}
-        className={`bug-dialog${dragOver ? ' is-drag' : ''}`}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="bug-title"
-        onSubmit={submit}
-        onPaste={onPaste}
-        onDragOver={(e) => {
-          if ([...e.dataTransfer.types].includes('Files')) {
-            e.preventDefault()
-            setDragOver(true)
-          }
-        }}
-        onDragLeave={(e) => e.currentTarget === e.target && setDragOver(false)}
-        onDrop={onDrop}
-      >
-        <header className="bug-head">
-          <Bug aria-hidden="true" />
-          <h2 id="bug-title">Сообщить о баге</h2>
-          <button type="button" className="win-close" onClick={onClose} aria-label="Закрыть" disabled={busy}>
-            <X aria-hidden="true" />
-          </button>
-        </header>
-
-        {done != null ? (
-          <div className="bug-done">
-            <CheckCircle2 aria-hidden="true" />
-            <p>
-              Спасибо! Сообщение <b>#{done}</b> отправлено разработчикам.
-            </p>
-            <button type="button" className="bug-btn is-primary" onClick={onClose} data-autofocus>
-              Готово
-            </button>
-          </div>
+    <Modal
+      open
+      onClose={onClose}
+      as="form"
+      className={dragOver ? 'bug-dialog is-drag' : 'bug-dialog'}
+      bodyClassName="bug-body"
+      icon={<Bug aria-hidden="true" />}
+      title="Сообщить о баге"
+      busy={busy}
+      onSubmit={submit}
+      onPaste={onPaste}
+      onDragOver={(e) => {
+        if ([...e.dataTransfer.types].includes('Files')) {
+          e.preventDefault()
+          setDragOver(true)
+        }
+      }}
+      onDragLeave={(e) => e.currentTarget === e.target && setDragOver(false)}
+      onDrop={onDrop}
+      footer={
+        done != null ? (
+          <Button variant="primary" onClick={onClose} data-autofocus>
+            Готово
+          </Button>
         ) : (
           <>
-            <label className="bug-field">
-              <span>Заголовок</span>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder="Коротко о проблеме" required data-autofocus />
-            </label>
-            <label className="bug-field">
-              <span>Описание</span>
-              <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={5000} rows={8} placeholder="Подробности" required />
-            </label>
-
-            <div className="bug-field">
-              <span>Скриншоты</span>
-              <div className="bug-shots">
-                {previews.map((src, i) => (
-                  <figure key={src} className="bug-shot">
-                    <img src={src} alt={`Скриншот ${i + 1}`} />
-                    <button type="button" onClick={() => setShots((cur) => cur.filter((_, j) => j !== i))} aria-label="Убрать скриншот">
-                      <X aria-hidden="true" />
-                    </button>
-                  </figure>
-                ))}
-                {shots.length < MAX_SHOTS && (
-                  <button type="button" className="bug-shot-add" onClick={() => picker.current?.click()}>
-                    <ImagePlus aria-hidden="true" />
-                    <span>
-                      Вставьте <kbd>Ctrl</kbd>+<kbd>V</kbd>, перетащите
-                      <br />
-                      или выберите файл
-                    </span>
-                  </button>
-                )}
-              </div>
-              <input
-                ref={picker}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                multiple
-                hidden
-                onChange={(e) => {
-                  addFiles(e.target.files ?? [])
-                  e.target.value = ''
-                }}
-              />
-            </div>
-
-            {!user && (
-              <label className="bug-field">
-                <span>Контакт для ответа</span>
-                <input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} placeholder="Необязательно" />
-              </label>
-            )}
-            {error && <p className="status-line is-error">{error}</p>}
-            <footer className="bug-actions">
-              <button type="button" className="bug-btn" onClick={onClose} disabled={busy}>
-                Отмена
-              </button>
-              <button type="submit" className="bug-btn is-primary" disabled={!ok || busy}>
-                <Send aria-hidden="true" /> {busy ? 'Отправляем…' : 'Отправить'}
-              </button>
-            </footer>
+            <Button onClick={onClose} disabled={busy}>
+              Отмена
+            </Button>
+            <Button variant="primary" type="submit" disabled={!ok || busy} icon={<Send aria-hidden="true" />}>
+              {busy ? 'Отправляем…' : 'Отправить'}
+            </Button>
           </>
-        )}
-      </form>
-    </>
+        )
+      }
+    >
+      {done != null ? (
+        <div className="bug-done">
+          <CheckCircle2 aria-hidden="true" />
+          <p>
+            Спасибо! Сообщение <b>#{done}</b> отправлено разработчикам.
+          </p>
+        </div>
+      ) : (
+        <>
+          <label className="bug-field">
+            <span>Заголовок</span>
+            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder="Коротко о проблеме" required data-autofocus />
+          </label>
+          <label className="bug-field">
+            <span>Описание</span>
+            <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={5000} rows={8} placeholder="Подробности" required />
+          </label>
+
+          <div className="bug-field">
+            <span>Скриншоты</span>
+            <div className="bug-shots">
+              {previews.map((src, i) => (
+                <figure key={src} className="bug-shot">
+                  <img src={src} alt={`Скриншот ${i + 1}`} />
+                  <button type="button" onClick={() => setShots((cur) => cur.filter((_, j) => j !== i))} aria-label="Убрать скриншот">
+                    <X aria-hidden="true" />
+                  </button>
+                </figure>
+              ))}
+              {shots.length < MAX_SHOTS && (
+                <button type="button" className="bug-shot-add" onClick={() => picker.current?.click()}>
+                  <ImagePlus aria-hidden="true" />
+                  <span>
+                    Вставьте <kbd>Ctrl</kbd>+<kbd>V</kbd>, перетащите
+                    <br />
+                    или выберите файл
+                  </span>
+                </button>
+              )}
+            </div>
+            <input
+              ref={picker}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              multiple
+              hidden
+              onChange={(e) => {
+                addFiles(e.target.files ?? [])
+                e.target.value = ''
+              }}
+            />
+          </div>
+
+          {!user && (
+            <label className="bug-field">
+              <span>Контакт для ответа</span>
+              <input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} placeholder="Необязательно" />
+            </label>
+          )}
+          {error && <p className="status-line is-error">{error}</p>}
+        </>
+      )}
+    </Modal>
   )
 }
