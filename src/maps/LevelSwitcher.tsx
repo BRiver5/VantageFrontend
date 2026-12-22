@@ -5,8 +5,19 @@
 import { Layers } from 'lucide-react'
 import { sortedLevels } from './levels'
 import type { MapLevel } from './types'
+import { Segmented } from '../ui/kit'
 
-export function LevelSwitcher({ levels, level, onLevel, className = '' }: { levels: MapLevel[]; level: string | null; onLevel?: (id: string | null) => void; className?: string }) {
+export function LevelSwitcher({
+  levels,
+  level,
+  onLevel,
+  className = '',
+}: {
+  levels: MapLevel[]
+  level: string | null
+  onLevel?: (id: string | null) => void
+  className?: string
+}) {
   // сверху вниз, как этажи дома
   const list = sortedLevels(levels).reverse()
   const current = list.find((l) => l.id === level)
@@ -18,16 +29,17 @@ export function LevelSwitcher({ levels, level, onLevel, className = '' }: { leve
     ) : null
   }
   return (
-    <div className={`mp-levels ${className}`} role="radiogroup" aria-label="Этаж">
+    <div className={`mp-levels ${className}`}>
       <Layers aria-hidden="true" />
-      <button type="button" role="radio" aria-checked={level == null} className={level == null ? 'is-on' : ''} onClick={() => onLevel(null)}>
-        Все
-      </button>
-      {list.map((l) => (
-        <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={level === l.id ? 'is-on' : ''} title={`${l.bottom_ft}–${l.top_ft} фт`} onClick={() => onLevel(l.id)}>
-          {l.name || 'Этаж'}
-        </button>
-      ))}
+      <Segmented
+        label="Этаж"
+        value={level ?? ''}
+        onChange={(v) => onLevel(v || null)}
+        options={[
+          { value: '', label: 'Все' },
+          ...list.map((l) => ({ value: l.id, label: <span title={`${l.bottom_ft}–${l.top_ft} фт`}>{l.name || 'Этаж'}</span> })),
+        ]}
+      />
     </div>
   )
 }

@@ -21,12 +21,26 @@ import { targetStore } from './targets'
 import type { HudAnchor } from './useMapHud'
 import { useDismiss } from '../../input/useDismiss'
 import { errText } from '../errText'
-import { CloseButton } from '../../ui/kit'
+import { Button, CloseButton, IconButton, TextField } from '../../ui/kit'
 
 const QUICK = CONDITIONS.filter((c) => c.key !== 'concentration')
 const STEP_FT = 5
 
-export function TokenHud({ map, token, anchor, targeted, onClose, onOpenCard }: { map: BattleMap; token: MapToken; anchor: HudAnchor; targeted: boolean; onClose: () => void; onOpenCard?: (t: MapToken) => void }) {
+export function TokenHud({
+  map,
+  token,
+  anchor,
+  targeted,
+  onClose,
+  onOpenCard,
+}: {
+  map: BattleMap
+  token: MapToken
+  anchor: HudAnchor
+  targeted: boolean
+  onClose: () => void
+  onOpenCard?: (t: MapToken) => void
+}) {
   const { data, roomId, isDm } = useRoom()
   const panel = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ left: anchor.x + 14, top: anchor.y - 20 })
@@ -39,7 +53,12 @@ export function TokenHud({ map, token, anchor, targeted, onClose, onOpenCard }: 
   const card = token.character_id ? (data?.characters.find((c) => c.id === token.character_id) ?? null) : null
   const creature = token.creature_id ? (data?.creatures.find((c) => c.id === token.creature_id) ?? null) : null
   const combat = data?.combat && data.combat.status !== 'ended' ? data.combat : null
-  const combatant = combat?.combatants.find((c) => (token.combatant_id && c.id === token.combatant_id) || (card ? c.kind === 'character' && c.ref_id === card.id : creature ? c.kind === 'creature' && c.ref_id === creature.id : false)) ?? null
+  const combatant =
+    combat?.combatants.find(
+      (c) =>
+        (token.combatant_id && c.id === token.combatant_id) ||
+        (card ? c.kind === 'character' && c.ref_id === card.id : creature ? c.kind === 'creature' && c.ref_id === creature.id : false),
+    ) ?? null
   const owners = useMemo(() => Object.fromEntries((data?.characters ?? []).map((c) => [c.id, c.user_id])), [data?.characters])
   const subject = subjectOf(token, owners)
   const can = hudPermissions(token, subject, { live: !!combat, combatantId: combatant?.id ?? null }, { isDm, userId: data?.me.user_id })
@@ -111,12 +130,25 @@ export function TokenHud({ map, token, anchor, targeted, onClose, onOpenCard }: 
   }
 
   const hp = card ? { current: card.hp.current, max: card.hp.max, temp: card.hp.temp } : creature ? creatureHp(creature) : null
-  const hpLine = !hp ? null : hp.current != null ? `${hp.current} / ${hp.max}${hp.temp ? ` (+${hp.temp})` : ''}` : 'band' in hp && hp.band ? BAND_RU[hp.band] : null
+  const hpLine = !hp
+    ? null
+    : hp.current != null
+      ? `${hp.current} / ${hp.max}${hp.temp ? ` (+${hp.temp})` : ''}`
+      : 'band' in hp && hp.band
+        ? BAND_RU[hp.band]
+        : null
   const elevation = token.elevation_ft ?? 0
   const label = token.label || card?.name || 'Жетон'
 
   return (
-    <div ref={panel} className="mp-hud" role="dialog" aria-label={`Жетон: ${label}`} style={{ left: pos.left, top: pos.top }} onContextMenu={(e) => e.preventDefault()}>
+    <div
+      ref={panel}
+      className="mp-hud"
+      role="dialog"
+      aria-label={`Жетон: ${label}`}
+      style={{ left: pos.left, top: pos.top }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
       <header className="mp-hud-head">
         <b>{label}</b>
         {hpLine && <span className="mp-hud-hp">{hpLine}</span>}
@@ -131,7 +163,9 @@ export function TokenHud({ map, token, anchor, targeted, onClose, onOpenCard }: 
             applyHp()
           }}
         >
-          <input
+          <TextField
+            look="plain"
+            size="sm"
             className="mp-hud-in"
             value={hpText}
             onChange={(e) => setHpText(e.target.value)}
@@ -142,9 +176,9 @@ export function TokenHud({ map, token, anchor, targeted, onClose, onOpenCard }: 
             aria-describedby={hpHint}
             disabled={busy}
           />
-          <button type="submit" className="mp-hud-btn" disabled={busy || !hpText.trim()}>
+          <Button type="submit" variant="frame" size="sm" disabled={busy || !hpText.trim()}>
             ОК
-          </button>
+          </Button>
           <span id={hpHint} className="mp-hud-sr">
             Минус — урон, плюс — лечение, равно или число — установить, «в» — временные хиты
           </span>
@@ -153,58 +187,89 @@ export function TokenHud({ map, token, anchor, targeted, onClose, onOpenCard }: 
 
       <div className="mp-hud-row" role="group" aria-label="Действия с жетоном">
         {can.target && (
-          <button type="button" className={`mp-hud-btn${targeted ? ' is-on' : ''}`} aria-pressed={targeted} onClick={() => targetStore.toggle(token.id)} title="Цель (T)">
-            <Crosshair aria-hidden="true" /> <span>Цель</span>
-          </button>
+          <Button variant="quiet" on={targeted} icon={<Crosshair aria-hidden="true" />} onClick={() => targetStore.toggle(token.id)} title="Цель (T)">
+            Цель
+          </Button>
         )}
         {can.combat &&
           (combatant ? (
-            <button type="button" className="mp-hud-btn is-on" aria-pressed="true" disabled={busy} onClick={() => void run(() => removeCombatant(roomId, combat!.id, combatant.id), 'Убран из боя')}>
-              <Swords aria-hidden="true" /> <span>Из боя</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="mp-hud-btn"
-              aria-pressed="false"
+            <Button
+              variant="quiet"
+              on
+              icon={<Swords aria-hidden="true" />}
               disabled={busy}
-              onClick={() => void run(() => addCombatants(roomId, combat!.id, subject.kind === 'character' ? { character_ids: [subject.refId!] } : { creature_ids: [subject.refId!], hidden: token.hidden }), 'Добавлен в бой')}
+              onClick={() => void run(() => removeCombatant(roomId, combat!.id, combatant.id), 'Убран из боя')}
             >
-              <Swords aria-hidden="true" /> <span>В бой</span>
-            </button>
+              Из боя
+            </Button>
+          ) : (
+            <Button
+              variant="quiet"
+              on={false}
+              icon={<Swords aria-hidden="true" />}
+              disabled={busy}
+              onClick={() =>
+                void run(
+                  () =>
+                    addCombatants(
+                      roomId,
+                      combat!.id,
+                      subject.kind === 'character' ? { character_ids: [subject.refId!] } : { creature_ids: [subject.refId!], hidden: token.hidden },
+                    ),
+                  'Добавлен в бой',
+                )
+              }
+            >
+              В бой
+            </Button>
           ))}
         {can.hide && (
-          <button type="button" className={`mp-hud-btn${token.hidden ? ' is-on' : ''}`} aria-pressed={token.hidden} disabled={busy} onClick={() => void run(() => patchToken(roomId, map.id, token.id, { hidden: !token.hidden }))} title={token.hidden ? 'Игроки не видят жетон' : 'Спрятать от игроков'}>
-            {token.hidden ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />} <span>{token.hidden ? 'Скрыт' : 'Виден'}</span>
-          </button>
+          <Button
+            variant="quiet"
+            on={token.hidden}
+            icon={token.hidden ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+            disabled={busy}
+            onClick={() => void run(() => patchToken(roomId, map.id, token.id, { hidden: !token.hidden }))}
+            title={token.hidden ? 'Игроки не видят жетон' : 'Спрятать от игроков'}
+          >
+            {token.hidden ? 'Скрыт' : 'Виден'}
+          </Button>
         )}
         {onOpenCard && (
-          <button
-            type="button"
-            className="mp-hud-btn"
+          <Button
+            variant="quiet"
+            icon={<SquareUser aria-hidden="true" />}
             onClick={() => {
               onClose()
               onOpenCard(token)
             }}
             title="Карточка (двойной правый клик)"
           >
-            <SquareUser aria-hidden="true" /> <span>Карточка</span>
-          </button>
+            Карточка
+          </Button>
         )}
       </div>
 
       {can.elevation && (
         <div className="mp-hud-elev" role="group" aria-label="Высота">
-          <button type="button" className="mp-hud-btn" disabled={busy} onClick={() => void run(() => patchToken(roomId, map.id, token.id, { elevation_ft: elevation - STEP_FT }))} aria-label={`Ниже на ${STEP_FT} футов`}>
+          <IconButton
+            label={`Ниже на ${STEP_FT} футов`}
+            disabled={busy}
+            onClick={() => void run(() => patchToken(roomId, map.id, token.id, { elevation_ft: elevation - STEP_FT }))}
+          >
             <ChevronDown aria-hidden="true" />
-          </button>
+          </IconButton>
           <output aria-live="polite" aria-label="Высота в футах">
             {elevation > 0 ? '▲' : elevation < 0 ? '▼' : ''}
             {Math.abs(elevation)} фт.
           </output>
-          <button type="button" className="mp-hud-btn" disabled={busy} onClick={() => void run(() => patchToken(roomId, map.id, token.id, { elevation_ft: elevation + STEP_FT }))} aria-label={`Выше на ${STEP_FT} футов`}>
+          <IconButton
+            label={`Выше на ${STEP_FT} футов`}
+            disabled={busy}
+            onClick={() => void run(() => patchToken(roomId, map.id, token.id, { elevation_ft: elevation + STEP_FT }))}
+          >
             <ChevronUp aria-hidden="true" />
-          </button>
+          </IconButton>
         </div>
       )}
 
@@ -214,12 +279,10 @@ export function TokenHud({ map, token, anchor, targeted, onClose, onOpenCard }: 
             const on = effects.filter((e) => e.code === c.key)
             const Icon = c.icon
             return (
-              <button
+              <IconButton
                 key={c.key}
-                type="button"
-                className={`mp-hud-fxbtn is-${c.key}${on.length ? ' is-on' : ''}`}
-                aria-pressed={on.length > 0}
-                aria-label={c.label}
+                label={c.label}
+                on={on.length > 0}
                 title={`${c.label}: ${c.hint}`}
                 disabled={busy}
                 onClick={() =>
@@ -230,12 +293,12 @@ export function TokenHud({ map, token, anchor, targeted, onClose, onOpenCard }: 
                 }
               >
                 <Icon aria-hidden="true" />
-              </button>
+              </IconButton>
             )
           })}
-          <button type="button" className="mp-hud-fxbtn is-more" onClick={() => setPicker(true)} aria-label="Другое состояние или длительность" title="Своё состояние, раунды, спасбросок">
+          <IconButton label="Другое состояние или длительность" title="Своё состояние, раунды, спасбросок" onClick={() => setPicker(true)}>
             <Sparkle aria-hidden="true" />
-          </button>
+          </IconButton>
         </div>
       )}
 

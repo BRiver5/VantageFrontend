@@ -21,10 +21,8 @@
 }
 .mp-levels svg { width: 14px; height: 14px; margin: 0 2px; }
 .mp-levels.is-readonly { padding: 5px 12px; }
-.mp-levels button { padding: 3px 10px; border: 0; border-radius: var(--radius-pill, var(--radius-pill)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.mp-levels button:hover { background: rgb(var(--gold-2-rgb) / 0.14); }
-.mp-levels button.is-on { background: rgb(var(--gold-2-rgb) / 0.28); color: var(--parchment); }
-.mp-levels button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.mp-levels .ui-tabs { padding: 2px; border: 0; background: none; }
+.mp-levels .ui-tab { padding: 3px 10px; font-size: 12.5px; }
 
 .me-levels { display: grid; gap: 6px; }
 .me-levels-row { display: grid; grid-template-columns: 1fr 64px 64px auto; align-items: center; gap: 4px; }

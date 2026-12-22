@@ -12,6 +12,7 @@ import { defaultBiome, listBiomes, loadBiome, type BiomeInfo } from './biome'
 import { demoSceneMap } from './demo'
 import { rebuildWalls } from './sceneWalls'
 import { useAsync } from '../hooks/useAsync'
+import { Button, Checkbox, Select, Slider } from '../ui/kit'
 
 function build(set: Awaited<ReturnType<typeof loadBiome>>): BattleMap {
   const part = demoSceneMap(set, blankMap('Демо: поляна у форта'))
@@ -71,43 +72,64 @@ export default function DemoScenePage() {
     if (kind === 'up') drag.current = null
     return true
   }
-  const onDoor = (id: string) => setMap((m) => ({ ...m, walls: m.walls.map((w) => (w.id === id && w.door ? { ...w, door: { ...w.door, open: !w.door.open } } : w)) }))
+  const onDoor = (id: string) =>
+    setMap((m) => ({ ...m, walls: m.walls.map((w) => (w.id === id && w.door ? { ...w, door: { ...w.door, open: !w.door.open } } : w)) }))
 
   const dark = map.ambient.darkness ?? 0
   return (
     <div style={{ position: 'relative', height: 'calc(100dvh - 2rem)', minHeight: 480 }}>
       <MapCanvas map={map} viewer={viewer} artOf={() => null} onPointer={onPointer} onDoor={onDoor} className="scene-demo-canvas" />
       <aside
-        style={{ position: 'absolute', top: 12, left: 12, display: 'grid', gap: 8, padding: '10px 12px', borderRadius: 10, background: 'rgb(20 18 16 / 0.82)', color: '#eee', font: '13px/1.35 system-ui, sans-serif', maxWidth: 300 }}
+        style={{
+          position: 'absolute',
+          top: 12,
+          left: 12,
+          display: 'grid',
+          gap: 8,
+          padding: '10px 12px',
+          borderRadius: 10,
+          background: 'rgb(20 18 16 / 0.82)',
+          color: '#eee',
+          font: '13px/1.35 system-ui, sans-serif',
+          maxWidth: 300,
+        }}
         aria-label="Демо сцены"
       >
         <b>Демо сцены</b>
         {biomes.length > 0 ? (
-          <label style={{ display: 'grid', gap: 2 }}>
-            Биом{loading ? ' (загрузка…)' : ''}
-            <select value={biomeId ?? ''} onChange={(e) => setBiomeId(e.target.value)}>
-              {biomes.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.label} · {b.family === 'biomes2' ? 'New' : b.family === 'test' ? 'Test' : 'v1'}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div style={{ display: 'grid', gap: 2 }}>
+            <span>Биом{loading ? ' (загрузка…)' : ''}</span>
+            <Select
+              size="sm"
+              label="Биом"
+              value={biomeId ?? ''}
+              onChange={setBiomeId}
+              options={biomes.map((b) => ({ value: b.id, label: `${b.label} · ${b.family === 'biomes2' ? 'New' : b.family === 'test' ? 'Test' : 'v1'}` }))}
+            />
+          </div>
         ) : (
           <span>Биом: {biome}</span>
         )}
-        <label style={{ display: 'grid', gap: 2 }}>
-          Темнота: {Math.round(dark * 100)} %
-          <input type="range" min={0} max={1} step={0.01} value={dark} onChange={(e) => setMap((m) => ({ ...m, ambient: { ...m.ambient, darkness: Number(e.target.value), darkness_started_at: null } }))} />
-        </label>
-        <label>
-          <input type="checkbox" checked={asPlayer} onChange={(e) => setAsPlayer(e.target.checked)} /> Глазами игрока (туман)
-        </label>
+        <Slider
+          label="Темнота"
+          showLabel
+          min={0}
+          max={1}
+          step={0.01}
+          value={dark}
+          format={(v) => `${Math.round(v * 100)} %`}
+          onChange={(v) => setMap((m) => ({ ...m, ambient: { ...m.ambient, darkness: v, darkness_started_at: null } }))}
+        />
+        <Checkbox checked={asPlayer} onChange={setAsPlayer}>
+          Глазами игрока (туман)
+        </Checkbox>
         <small style={{ opacity: 0.75 }}>
-          Тяните жетоны, клик по двери дома — открыть. Лучник стоит на высоте 15 футов и видит поверх забора, эльфийка — нет. Валун закрывает обзор и свет, ящик низкий.
+          Тяните жетоны, клик по двери дома — открыть. Лучник стоит на высоте 15 футов и видит поверх забора, эльфийка — нет. Валун закрывает обзор и свет, ящик
+          низкий.
         </small>
-        <button
-          type="button"
+        <Button
+          variant="frame"
+          size="sm"
           onClick={() => {
             // без биома демо раньше сбрасывалось в «цветом»; теперь пересобирается из текущего набора
             if (!biomeId) return setMap((m) => ({ ...build(null), ambient: m.ambient }))
@@ -115,7 +137,7 @@ export default function DemoScenePage() {
           }}
         >
           Сбросить расстановку
-        </button>
+        </Button>
       </aside>
     </div>
   )

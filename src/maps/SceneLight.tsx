@@ -5,6 +5,7 @@ import { resetFog, setDarkness } from './api'
 import { ambientLevel, darknessAt, darknessMoving, serverNow } from './render/lighting'
 import type { BattleMap } from './types'
 import { errText } from './errText'
+import { Button, Select, Slider } from '../ui/kit'
 
 const DURATIONS = [5, 10, 30, 60]
 const LEVEL_NAME = { bright: 'день', dim: 'сумерки', dark: 'ночь' } as const
@@ -22,9 +23,12 @@ export function SceneLight({ map, roomId, onError, onDone }: { map: BattleMap; r
     const id = setInterval(() => tick((n) => n + 1), 250)
     return () => clearInterval(id)
   }, [open, moving])
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current)
-  }, [])
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+    },
+    [],
+  )
   const now = darknessAt(map.ambient, serverNow())
   const value = draft ?? now
   const go = (to: number, seconds: number, ok?: string) =>
@@ -45,43 +49,59 @@ export function SceneLight({ map, roomId, onError, onDone }: { map: BattleMap; r
   }
   return (
     <div className={`mp-scenelight${open ? ' is-open' : ''}`}>
-      <button type="button" className="mp-scenelight-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        {value >= 0.5 ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />} Свет
-      </button>
+      <Button
+        variant="quiet"
+        className="mp-scenelight-btn"
+        icon={value >= 0.5 ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+      >
+        Свет
+      </Button>
       {open && (
         <div className="mp-scenelight-pop">
-          <label className="mp-scenelight-range">
-            <span>
-              Темнота сцены <output>{Math.round(value * 100)} % · {LEVEL_NAME[ambientLevel(map.ambient, value)]}</output>
-            </span>
-            <input type="range" min={0} max={1} step={0.05} value={value} onChange={(e) => slide(Number(e.target.value))} aria-valuetext={`${Math.round(value * 100)} %`} />
-          </label>
+          <Slider
+            className="mp-scenelight-range"
+            label="Темнота сцены"
+            showLabel
+            min={0}
+            max={1}
+            step={0.05}
+            value={value}
+            onChange={slide}
+            format={(v) => `${Math.round(v * 100)} % · ${LEVEL_NAME[ambientLevel(map.ambient, v)]}`}
+          />
           <div className="mp-scenelight-row">
-            <button type="button" onClick={() => void go(0, duration, 'Светает')} disabled={!moving && now <= 0}>
-              <Sun aria-hidden="true" /> К рассвету
-            </button>
-            <button type="button" onClick={() => void go(1, duration, 'Наступает ночь')} disabled={!moving && now >= 1}>
-              <Moon aria-hidden="true" /> К ночи
-            </button>
-            <select value={duration} onChange={(e) => setDuration(Number(e.target.value))} aria-label="Длительность перехода">
-              {DURATIONS.map((s) => (
-                <option key={s} value={s}>
-                  {s} с
-                </option>
-              ))}
-            </select>
+            <Button variant="quiet" icon={<Sun aria-hidden="true" />} onClick={() => void go(0, duration, 'Светает')} disabled={!moving && now <= 0}>
+              К рассвету
+            </Button>
+            <Button variant="quiet" icon={<Moon aria-hidden="true" />} onClick={() => void go(1, duration, 'Наступает ночь')} disabled={!moving && now >= 1}>
+              К ночи
+            </Button>
+            <Select
+              size="sm"
+              label="Длительность перехода"
+              value={String(duration)}
+              onChange={(v) => setDuration(Number(v))}
+              options={DURATIONS.map((s) => ({ value: String(s), label: `${s} с` }))}
+            />
           </div>
           {map.fog?.mode === 'dynamic' && (
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              danger
               className="mp-scenelight-reset"
+              icon={<Undo2 aria-hidden="true" />}
               onClick={() => {
                 if (!confirm('Сбросить туман? Все игроки забудут, что уже видели на этой карте.')) return
-                void resetFog(roomId, map.id).then(() => onDone('Туман сброшен'), (e) => onError(errText(e)))
+                void resetFog(roomId, map.id).then(
+                  () => onDone('Туман сброшен'),
+                  (e) => onError(errText(e)),
+                )
               }}
             >
-              <Undo2 aria-hidden="true" /> Сбросить туман
-            </button>
+              Сбросить туман
+            </Button>
           )}
         </div>
       )}

@@ -38,6 +38,7 @@ import { DmRadial } from './radial/DmRadial'
 import { useDayWeather } from './radial/useDayWeather'
 import { aimOverlayOf, aimShape, type AimShape, type AimSpec } from './aimShape'
 import { errText } from './errText'
+import { Button } from '../ui/kit'
 import { Credits, DmMapTools, Joystick, ObjectMenu } from './FieldParts'
 import { useMapFeed } from './useMapFeed'
 import { useMyUnits } from './useMyUnits'
@@ -142,10 +143,16 @@ export function MapField({
   // время суток комнаты: солнце и тени у всех; мастер тянет время в круговом меню (ПКМ)
   const day = useDayWeather(map, creatures, isDm)
   const [radial, setRadial] = useState<{ x: number; y: number; p: Pt } | null>(null)
-  const health = useMemo(() => (map ? tokenHealth(map, { characters: characters ?? [], creatures: creatures ?? [], combat: combat ?? null }, isDm) : {}), [map, characters, creatures, combat, isDm])
+  const health = useMemo(
+    () => (map ? tokenHealth(map, { characters: characters ?? [], creatures: creatures ?? [], combat: combat ?? null }, isDm) : {}),
+    [map, characters, creatures, combat, isDm],
+  )
   const turnToken = map ? turnTokenId(map, combat ?? null) : null
   // состояния на жетонах (невидим, горит, отравлен…) и анимация атак без map.vfx
-  const looks = useMemo(() => (map ? tokenLooks(map, { characters: characters ?? [], creatures: creatures ?? [], combat: combat ?? null }) : {}), [map, characters, creatures, combat])
+  const looks = useMemo(
+    () => (map ? tokenLooks(map, { characters: characters ?? [], creatures: creatures ?? [], combat: combat ?? null }) : {}),
+    [map, characters, creatures, combat],
+  )
   const looksLive = useMemo(() => Object.values(looks).some(isAnimated), [looks])
   useAttackFx(canvas, map)
 
@@ -178,7 +185,7 @@ export function MapField({
   // события карты: шаги, чужое перетаскивание, пинги, эффекты, чужое наведение
   const { ghosts, messages, fired } = useMapFeed({ map, canvas, meUser, setDrags, setUnitsTick, flash })
 
-  const caster = aim && map ? map.tokens.find((t) => t.combatant_id === aim.casterCombatantId) ?? null : null
+  const caster = aim && map ? (map.tokens.find((t) => t.combatant_id === aim.casterCombatantId) ?? null) : null
 
   /** из положения мыши — запрос наведения и своя фигура до ответа сервера */
   const aimFrom = useCallback((p: Pt): AimShape | null => (aim && map && caster ? aimShape(aim, map, caster, p) : null), [aim, map, caster])
@@ -192,7 +199,17 @@ export function MapField({
       if (now - lastAim.current > 70) {
         lastAim.current = now
         onAim?.(a.req)
-        sendEphemeral({ type: 'map.aim', map_id: map.id, token_id: caster.id, spell_name: aim.spell, shape: aim.targeting.shape ?? 'line', origin: [a.origin.x, a.origin.y], angle_deg: a.req.angle_deg ?? angleTo(caster, a.origin), size_ft: aim.targeting.size_ft ?? 5, width_ft: aim.targeting.width_ft ?? 5 })
+        sendEphemeral({
+          type: 'map.aim',
+          map_id: map.id,
+          token_id: caster.id,
+          spell_name: aim.spell,
+          shape: aim.targeting.shape ?? 'line',
+          origin: [a.origin.x, a.origin.y],
+          angle_deg: a.req.angle_deg ?? angleTo(caster, a.origin),
+          size_ft: aim.targeting.size_ft ?? 5,
+          width_ft: aim.targeting.width_ft ?? 5,
+        })
       }
     },
     [aimFrom, map, caster, aim, onAim, sendEphemeral],
@@ -249,7 +266,8 @@ export function MapField({
     canvas.current?.ping(p, pingColor(kind, userColor(meUser)), kind)
   }
 
-  const tokenAt = (p: Pt) => map.tokens.filter((t) => (isDm || !t.hidden) && Math.hypot(t.x - p.x, t.y - p.y) <= (t.size * map.grid.cell_px) / 2).sort((a, b) => a.size - b.size)[0]
+  const tokenAt = (p: Pt) =>
+    map.tokens.filter((t) => (isDm || !t.hidden) && Math.hypot(t.x - p.x, t.y - p.y) <= (t.size * map.grid.cell_px) / 2).sort((a, b) => a.size - b.size)[0]
   const onPointer = (kind: 'down' | 'move' | 'up', p: Pt, e: RPointerEvent): boolean | void => {
     if (aim) {
       if (kind === 'down') return true
@@ -301,7 +319,15 @@ export function MapField({
         if (now - lastDrag.current > 66) {
           lastDrag.current = now
           const t = map.tokens.find((x) => x.id === dg.id)
-          sendEphemeral({ type: 'map.drag', map_id: map.id, token_id: dg.id, x: Math.round(p.x), y: Math.round(p.y), elevation_ft: ruler.dragElevation ?? t?.elevation_ft ?? 0, ...(t?.hidden ? { hidden: true } : {}) })
+          sendEphemeral({
+            type: 'map.drag',
+            map_id: map.id,
+            token_id: dg.id,
+            x: Math.round(p.x),
+            y: Math.round(p.y),
+            elevation_ft: ruler.dragElevation ?? t?.elevation_ft ?? 0,
+            ...(t?.hidden ? { hidden: true } : {}),
+          })
         }
         return
       }
@@ -341,7 +367,10 @@ export function MapField({
     if (item) {
       const who = units.find((u) => u.token_id === selected && u.reach_items.includes(item.id)) ?? units.find((u) => u.reach_items.includes(item.id))
       if (who) {
-        void pickUp(roomId, map.id, item.id, who.token_id).then(() => setUnitsTick((n) => n + 1), (e) => flash(errText(e)))
+        void pickUp(roomId, map.id, item.id, who.token_id).then(
+          () => setUnitsTick((n) => n + 1),
+          (e) => flash(errText(e)),
+        )
         return
       }
       if (units.length) {
@@ -362,7 +391,8 @@ export function MapField({
 
   const sel = selected ? map.tokens.find((t) => t.id === selected) : null
   const hoverCell = hover && reach ? cellOf(map.grid, hover) : null
-  const pathLine = sel && hoverCell && reach?.has(`${hoverCell[0]},${hoverCell[1]}`) ? [{ x: sel.x, y: sel.y }, cellCenter(map.grid, hoverCell[0], hoverCell[1])] : null
+  const pathLine =
+    sel && hoverCell && reach?.has(`${hoverCell[0]},${hoverCell[1]}`) ? [{ x: sel.x, y: sel.y }, cellCenter(map.grid, hoverCell[0], hoverCell[1])] : null
   const hoverCost = hoverCell ? reach?.get(`${hoverCell[0]},${hoverCell[1]}`) : undefined
 
   // наведение: фигура от сервера, а до ответа — своя
@@ -370,12 +400,23 @@ export function MapField({
   const aimOverlay = aim ? aimOverlayOf(aim, aimInfo, local, map.grid) : null
   const relations = Object.fromEntries((aimInfo?.tokens ?? []).map((t) => [t.token_id, t.relation]))
   const byCombatant = (cid: string) => map.tokens.find((t) => t.combatant_id === cid)?.id
-  const tokenChances = Object.fromEntries(Object.entries(chances ?? {}).map(([cid, ch]) => [byCombatant(cid), ch]).filter(([k]) => !!k))
+  const tokenChances = Object.fromEntries(
+    Object.entries(chances ?? {})
+      .map(([cid, ch]) => [byCombatant(cid), ch])
+      .filter(([k]) => !!k),
+  )
   const pickedTokens = (picked ?? []).map(byCombatant).filter((x): x is string => !!x)
   const hudToken = hud.hud ? map.tokens.find((t) => t.id === hud.hud!.tokenId && (isDm || !t.hidden)) : undefined
 
   return (
-    <div ref={fieldRef} data-tour="map-field" className={`mp-field${aim ? ' is-aiming' : ''}${locked ? ' is-locked' : ''}${ruler.active ? ' is-measuring' : ''}`} onPointerLeave={hud.leave} onDragOver={lay.dragOver} onDrop={lay.drop}>
+    <div
+      ref={fieldRef}
+      data-tour="map-field"
+      className={`mp-field${aim ? ' is-aiming' : ''}${locked ? ' is-locked' : ''}${ruler.active ? ' is-measuring' : ''}`}
+      onPointerLeave={hud.leave}
+      onDragOver={lay.dragOver}
+      onDrop={lay.drop}
+    >
       {radial && isDm && <DmRadial at={radial} day={day} map={map} roomId={roomId} onPing={sendPing} onNote={setNote} onClose={() => setRadial(null)} />}
       <MapCanvas
         ref={canvas}
@@ -417,8 +458,30 @@ export function MapField({
         }}
       />
       {hoverCost != null && sel && <span className="mp-cost">{hoverCost} фт.</span>}
-      {!aim && <RulerHud active={ruler.active} started={ruler.started} total={ruler.total} offset={ruler.offset} route={ruler.route} pending={ruler.pending} onToggle={ruler.toggle} onConfirm={ruler.confirm} onDismiss={ruler.dismiss} />}
-      {hud.hud && hudToken && <TokenHud key={hudToken.id} map={map} token={hudToken} anchor={hud.hud} targeted={hud.targets.includes(hudToken.id)} onClose={hud.closeHud} onOpenCard={onOpen} />}
+      {!aim && (
+        <RulerHud
+          active={ruler.active}
+          started={ruler.started}
+          total={ruler.total}
+          offset={ruler.offset}
+          route={ruler.route}
+          pending={ruler.pending}
+          onToggle={ruler.toggle}
+          onConfirm={ruler.confirm}
+          onDismiss={ruler.dismiss}
+        />
+      )}
+      {hud.hud && hudToken && (
+        <TokenHud
+          key={hudToken.id}
+          map={map}
+          token={hudToken}
+          anchor={hud.hud}
+          targeted={hud.targets.includes(hudToken.id)}
+          onClose={hud.closeHud}
+          onOpenCard={onOpen}
+        />
+      )}
       {aim && (
         <div className="mp-aimbar">
           <b>{aim.spell}</b>
@@ -428,13 +491,17 @@ export function MapField({
           ))}
         </div>
       )}
-      {aim && caster && <Joystick onAim={(angle, mag) => {
-        const range = (aim.targeting.range_ft ?? 60) * pxPerFt(map.grid)
-        const reachPx = aim.targeting.mode === 'area_at_point' || aim.targeting.mode === 'point' ? mag * range : range
-        const a = (angle * Math.PI) / 180
-        setLocked(true)
-        pushAim({ x: caster.x + Math.cos(a) * Math.max(1, reachPx), y: caster.y + Math.sin(a) * Math.max(1, reachPx) })
-      }} />}
+      {aim && caster && (
+        <Joystick
+          onAim={(angle, mag) => {
+            const range = (aim.targeting.range_ft ?? 60) * pxPerFt(map.grid)
+            const reachPx = aim.targeting.mode === 'area_at_point' || aim.targeting.mode === 'point' ? mag * range : range
+            const a = (angle * Math.PI) / 180
+            setLocked(true)
+            pushAim({ x: caster.x + Math.cos(a) * Math.max(1, reachPx), y: caster.y + Math.sin(a) * Math.max(1, reachPx) })
+          }}
+        />
+      )}
       {note && (
         <p className="mp-note" role="alert">
           {note}
@@ -466,7 +533,10 @@ export function MapField({
             const t = selected ? map.tokens.find((x) => x.id === selected) : null
             if (t) {
               setReach(null)
-              void movePreview(roomId, map.id, t.id, mode).then((pv) => setReach(new Map(pv.cells.map((c) => [`${c.cell[0]},${c.cell[1]}`, c.cost]))), (e) => flash(errText(e)))
+              void movePreview(roomId, map.id, t.id, mode).then(
+                (pv) => setReach(new Map(pv.cells.map((c) => [`${c.cell[0]},${c.cell[1]}`, c.cost]))),
+                (e) => flash(errText(e)),
+              )
             }
           }}
         />
@@ -486,9 +556,9 @@ export function MapField({
       {lay.placing && (
         <p className="mp-note is-soft ly-placing">
           Нажмите на карту, чтобы поставить метку «{lay.placing.title}»{' '}
-          <button type="button" className="ly-btn" onClick={lay.cancelPlacing}>
+          <Button variant="quiet" onClick={lay.cancelPlacing}>
             отмена
-          </button>
+          </Button>
         </p>
       )}
       {objMenu && <ObjectMenu obj={objMenu} roomId={roomId} map={map} units={units} selected={selected} flash={flash} onClose={() => setObjMenu(null)} />}

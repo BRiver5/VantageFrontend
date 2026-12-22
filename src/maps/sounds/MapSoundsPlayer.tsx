@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { AudioLines, Ear, Volume2 } from 'lucide-react'
+import { Button, IconButton, Slider } from '../../ui/kit'
 import { pxPerFt } from '../geometry'
 import type { BattleMap, Pt } from '../types'
 import type { MapSound } from '../layers/types'
@@ -13,7 +14,21 @@ import { AmbientMixer } from './mixer'
 import { ambienceVolume, onVolumeChange, setAmbienceVolume } from './prefs'
 import { emitterVolume, mapDarkness } from './volume'
 
-export function MapSoundsPlayer({ map, sounds, listener, isDm, listening, onListening }: { map: BattleMap; sounds: readonly MapSound[]; listener: () => Pt | null; isDm: boolean; listening?: boolean; onListening?: (v: boolean) => void }) {
+export function MapSoundsPlayer({
+  map,
+  sounds,
+  listener,
+  isDm,
+  listening,
+  onListening,
+}: {
+  map: BattleMap
+  sounds: readonly MapSound[]
+  listener: () => Pt | null
+  isDm: boolean
+  listening?: boolean
+  onListening?: (v: boolean) => void
+}) {
   const mixer = useRef<AmbientMixer | null>(null)
   const [blocked, setBlocked] = useState(false)
   const [audible, setAudible] = useState(false)
@@ -70,35 +85,47 @@ export function MapSoundsPlayer({ map, sounds, listener, isDm, listening, onList
   return (
     <div className={`ly-sound${open ? ' is-open' : ''}`}>
       {blocked ? (
-        <button type="button" className="ly-sound-btn is-blocked" onClick={() => mixer.current?.resume()}>
-          <Volume2 aria-hidden="true" /> Включить звуки карты
-        </button>
+        <Button variant="primary" size="sm" icon={<Volume2 aria-hidden="true" />} onClick={() => mixer.current?.resume()}>
+          Включить звуки карты
+        </Button>
       ) : (
-        <button type="button" className={`ly-sound-btn${audible ? ' is-on' : ''}`} onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label="Звуки местности: громкость" title="Звуки местности">
+        <IconButton
+          label="Звуки местности: громкость"
+          title="Звуки местности"
+          on={audible}
+          aria-pressed={undefined}
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+        >
           <AudioLines aria-hidden="true" />
-        </button>
+        </IconButton>
       )}
       {open && (
         <span className="ly-sound-pop">
-          <label className="ly-range">
-            Фон карты
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={amb}
-              aria-label="Громкость звуков местности у меня"
-              onChange={(e) => {
-                setAmb(Number(e.target.value))
-                setAmbienceVolume(Number(e.target.value))
-              }}
-            />
-          </label>
+          <Slider
+            className="ly-range"
+            label="Фон карты"
+            showLabel
+            format={null}
+            min={0}
+            max={1}
+            step={0.05}
+            value={amb}
+            onChange={(v) => {
+              setAmb(v)
+              setAmbienceVolume(v)
+            }}
+          />
           {isDm && onListening && (
-            <button type="button" className={`ly-btn${listening ? ' is-on' : ''}`} aria-pressed={!!listening} onClick={() => onListening(!listening)} title="Нажмите на карту — звук будет слышен из этой точки; иначе — из центра экрана">
-              <Ear aria-hidden="true" /> {listening ? 'слушаю отсюда' : 'слушать отсюда'}
-            </button>
+            <Button
+              variant="quiet"
+              on={!!listening}
+              icon={<Ear aria-hidden="true" />}
+              onClick={() => onListening(!listening)}
+              title="Нажмите на карту — звук будет слышен из этой точки; иначе — из центра экрана"
+            >
+              {listening ? 'слушаю отсюда' : 'слушать отсюда'}
+            </Button>
           )}
         </span>
       )}
