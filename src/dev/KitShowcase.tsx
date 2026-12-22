@@ -289,10 +289,18 @@ export function KitShowcase() {
                 inline
                 value={tab2}
                 onChange={setTab2}
+                data-tour="kit-tabs"
                 options={[
-                  { value: 'map', label: 'Карта' },
+                  {
+                    value: 'map',
+                    label: (
+                      <>
+                        Карта <small>297</small>
+                      </>
+                    ),
+                  },
                   { value: 'time', label: 'Хронология' },
-                  { value: 'lore', label: 'Лор' },
+                  { value: 'lore', label: 'Лор', 'data-tour': 'kit-tab-lore' },
                 ]}
               />
             </Row>

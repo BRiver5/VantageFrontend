@@ -312,6 +312,8 @@
 :is(.ui-tabs--box .ui-tab, .it-seg button):hover:not(:disabled) { background: rgb(var(--ctl-fill-hi-rgb) / 0.6); }
 :is(.ui-tabs--box .ui-tab, .it-seg button).is-on { border-color: var(--tab-edge); background: var(--tab-fill); color: var(--tab-on); }
 .ui-tabs--inline { display: inline-flex; }
+/* число у вкладки (сколько записей в разделе): мельче и тусклее подписи */
+.ui-tab small { color: var(--ctl-ink-muted); font-size: 0.78em; font-variant-numeric: tabular-nums; }
 
 /* ---------- чекбокс: крупный, квадратный (из rm-check) ---------- */
 .ui-check { display: inline-flex; align-items: flex-start; gap: 10px; color: var(--ctl-ink); font-size: 0.92rem; line-height: 1.4; cursor: pointer; }

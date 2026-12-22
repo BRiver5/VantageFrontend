@@ -14,6 +14,9 @@ export interface TabOption<T extends string> {
   disabled?: boolean
   /** подсказка; у вкладки-значка без текста — и её имя для чтения с экрана */
   title?: string
+  /** метка для тура по сайту */
+  'data-tour'?: string
+  className?: string
 }
 
 export interface TabsProps<T extends string> {
@@ -26,9 +29,11 @@ export interface TabsProps<T extends string> {
   /** не растягивать на всю ширину */
   inline?: boolean
   className?: string
+  /** метка для тура по сайту */
+  'data-tour'?: string
 }
 
-export function Tabs<T extends string>({ value, options, onChange, label, variant = 'line', as = 'tabs', inline, className }: TabsProps<T>) {
+export function Tabs<T extends string>({ value, options, onChange, label, variant = 'line', as = 'tabs', inline, className, 'data-tour': tour }: TabsProps<T>) {
   const radio = as === 'radio'
   const move = (dir: number) => {
     const live = options.filter((o) => !o.disabled)
@@ -41,6 +46,7 @@ export function Tabs<T extends string>({ value, options, onChange, label, varian
       className={cx('ui-tabs', `ui-tabs--${variant}`, inline && 'ui-tabs--inline', className)}
       role={radio ? 'radiogroup' : 'tablist'}
       aria-label={label}
+      data-tour={tour}
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
           e.preventDefault()
@@ -62,7 +68,8 @@ export function Tabs<T extends string>({ value, options, onChange, label, varian
             disabled={o.disabled}
             title={o.title}
             aria-label={o.title}
-            className={cx('ui-tab', on && 'is-on')}
+            data-tour={o['data-tour']}
+            className={cx('ui-tab', on && 'is-on', o.className)}
             onClick={() => onChange(o.value)}
           >
             {o.icon}
