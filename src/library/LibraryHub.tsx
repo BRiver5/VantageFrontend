@@ -17,6 +17,7 @@ import { loadNovelPosition } from './novelProgress'
 import { writeJson, readJson } from '../lib/storage'
 import { useAsync } from '../hooks/useAsync'
 import { AuthorHive } from './AuthorHive'
+import { Button, CloseButton, IconButton, Segmented, TextField } from '../ui/kit'
 
 export const novelPath = (world: string, book: Pick<Novel, 'id'>) => `/library/${world}/${book.id}`
 
@@ -118,11 +119,9 @@ export function Cover({ item, progress, kicker, onRemove }: { item: Item; progre
       <span className="lh-cover-img">
         {item.cover ? <Img src={item.cover} alt="" sizeHint={160} loading="lazy" draggable={false} /> : <span className="lh-cover-blank">{item.title}</span>}
         {onRemove && (
-          <button
-            type="button"
+          <IconButton
             className="lh-cover-remove"
-            title="Убрать из «Продолжить чтение»"
-            aria-label="Убрать из «Продолжить чтение»"
+            label="Убрать из «Продолжить чтение»"
             onClick={(e) => {
               e.preventDefault()
               e.stopPropagation()
@@ -130,7 +129,7 @@ export function Cover({ item, progress, kicker, onRemove }: { item: Item; progre
             }}
           >
             <X />
-          </button>
+          </IconButton>
         )}
         {progress != null && (
           <span className="lh-progress" aria-label={`Прочитано ${Math.round(progress * 100)}%`}>
@@ -320,35 +319,38 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
         )}
 
         <div className="lh-tools">
-          <label className="lh-search">
-            <Search aria-hidden="true" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Книга, оригинал или автор" aria-label="Поиск по библиотеке" />
-            {q && (
-              <button type="button" onClick={() => setQ('')} aria-label="Очистить">
-                <X />
-              </button>
-            )}
-          </label>
-          <nav className="lh-kinds" aria-label="Что показывать">
-            {KINDS.map((k) => (
-              <button key={k.id} type="button" className={kind === k.id ? 'is-on' : ''} onClick={() => setKind(k.id)}>
-                {k.label}
-              </button>
-            ))}
-          </nav>
+          <TextField
+            className="lh-search"
+            look="gold"
+            icon={<Search aria-hidden="true" />}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Книга, оригинал или автор"
+            aria-label="Поиск по библиотеке"
+            end={q ? <CloseButton size="sm" label="Очистить" onClick={() => setQ('')} /> : undefined}
+          />
+          <Segmented className="lh-kinds" label="Что показывать" value={kind} onChange={setKind} options={KINDS.map((k) => ({ value: k.id, label: k.label }))} />
         </div>
 
         {!settingEn && view.worlds.length > 1 && (
-          <nav className="lh-worlds" aria-label="Миры">
-            <button type="button" className={pick === '' ? 'is-on' : ''} onClick={() => setPick('')}>
-              Все миры
-            </button>
-            {view.worlds.map((w) => (
-              <button key={w.key} type="button" className={pick === w.key ? 'is-on' : ''} onClick={() => setPick(pick === w.key ? '' : w.key)}>
-                {w.name} <small>{w.lib.books.length}</small>
-              </button>
-            ))}
-          </nav>
+          <Segmented
+            className="lh-worlds"
+            inline={false}
+            label="Миры"
+            value={pick}
+            onChange={(v) => setPick(v === pick ? '' : v)}
+            options={[
+              { value: '', label: 'Все миры' },
+              ...view.worlds.map((w) => ({
+                value: w.key,
+                label: (
+                  <>
+                    {w.name} <small>{w.lib.books.length}</small>
+                  </>
+                ),
+              })),
+            ]}
+          />
         )}
 
         {searching ? (
@@ -414,8 +416,8 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
                                 <SagaRow s={rest[0]} kind={kind} />
                               </div>
                             )}
-                            <button
-                              type="button"
+                            <Button
+                              variant="quiet"
                               className={`lh-more${open ? ' is-open' : ''}`}
                               onClick={() => setOpened((o) => {
                                 const n = new Set(o)
@@ -426,7 +428,7 @@ export default function LibraryHub({ settingEn }: { settingEn?: string }) {
                             >
                               {open ? 'Свернуть' : `Ещё ${countLabel(rest.length, ['сага', 'саги', 'саг'])}`}
                               <ChevronDown aria-hidden="true" />
-                            </button>
+                            </Button>
                           </>
                         )}
                       </section>
