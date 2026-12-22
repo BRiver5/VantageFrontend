@@ -27,6 +27,8 @@ export interface Preset {
   level?: number
   heal?: string
   save?: { ability: StatKey; half: boolean } | null
+  /** Сл спасброска приёма существа (у заклинаний героя — Сл героя из hints) */
+  dc?: number
   /** «на себя»: цель — сам заклинатель */
   self?: boolean
   school?: string | null
@@ -103,10 +105,11 @@ export function attackPresets(attacks: AttackEntry[], inventory: CharacterInvent
 
 /** Из текста действия существа: «+4 к попаданию… 4 (1к4+2) дробящего урона» */
 export function presetFromText(name: string, text: string, dict: EngineDictionaries | null): Preset | null {
-  const bonus = /([+-]\s*\d+)\s*к\s*попаданию/i.exec(text)
-  const dmg = /\((\d+\s*[кd]\s*\d+(?:\s*[+-]\s*\d+)?)\)\s*([а-яё]+)?/i.exec(text)
+  // 2014: «+5 к попаданию»; 2024: «Бросок рукопашной атаки: +8»
+  const bonus = /([+-]\s*\d+)\s*к\s*попаданию/i.exec(text) ?? /атаки\s*:\s*([+-]\s*\d+)/i.exec(text)
+  const dmg = /\((\d+\s*[кd]\s*\d+(?:\s*[+-]\s*\d+)?)\)\s*((?:урона\s+)?[а-яё]+)?/i.exec(text)
   if (!bonus && !dmg) return null
-  const type = dmg?.[2] && dict ? typeFromText(dmg[2].toLowerCase(), dict) : ''
+  const type = dmg?.[2] && dict ? typeFromText(dmg[2].toLowerCase().replace(/^урона\s+/, ''), dict) : ''
   return { key: `act-${name}`, name, bonus: bonus ? Number(bonus[1].replace(/\s/g, '')) : null, dice: dmg ? normDice(dmg[1]) : '', type, look: 'beast' }
 }
 

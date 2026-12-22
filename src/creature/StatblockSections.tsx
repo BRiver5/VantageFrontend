@@ -11,6 +11,8 @@ import { DetailSection, Rich } from '../pages/details/shared'
 import { RollToast } from './BoardParts'
 import { EntryRolls, HitButton, RechargeButton, SaveMark, rechargeMin, type StatblockRoller, useStatblockRoller } from './statblockRolls'
 import { SpellGroups, useSpellsByName, withoutSpellLists } from './SpellGroups'
+import { attackFromText, hasMechanics, hitDamageFromText, savesFromText, splitOptions, withServerMechanics } from './entryOptions'
+import { EntryOptionsView } from './EntryOptionsView'
 
 type Mechanics = {
   attacks: Map<string, CreatureAttack>
@@ -46,6 +48,7 @@ interface Ctx {
   mech: Mechanics
   roller: StatblockRoller
   spells: Map<string, Spell>
+  creature: Creature
 }
 
 function Entry({ t, i, ctx }: { t: CreatureTrait; i: number; ctx: Ctx }) {
@@ -64,12 +67,38 @@ function Entry({ t, i, ctx }: { t: CreatureTrait; i: number; ctx: Ctx }) {
   const sc = ctx.mech.spells.get(k)
   const recharge = rechargeMin(name, ctx.mech.uses.get(k))
   const lines = linesOf(t, name)
+  // варианты внутри записи: лучи из глаз, виды дыхания… (у заклинателя строки — списки заклинаний)
+  const split = sc ? null : splitOptions(lines)
+  const opts = split && withServerMechanics(split, t.slug, ctx.creature.save_effects, ctx.creature.attacks)
+  // у 2014 сервер склеил все варианты в один спасбросок: у имени он врал бы, механика — в таблице
+  const tableOwnsMechanics = !!opts && hasMechanics(opts)
+  const joined = lines.join(' ')
+  // сервер не разобрал атаку («+4 к попаданию» после точки, «(только в облике…)») — читаем из текста
+  const headAttack = attack
+    ? attack.damage?.length
+      ? attack
+      : { ...attack, damage: hitDamageFromText(joined) }
+    : tableOwnsMechanics || save || sc
+      ? undefined
+      : (() => {
+          const a = attackFromText(joined)
+          return a ? { name, ...a } : undefined
+        })()
+  // разные спасброски в одной записи («Вихрь»: Силы и Ловкости) — меткой каждый, а не первый
+  const textSaves = tableOwnsMechanics || sc ? [] : savesFromText(joined)
+  // сервер спасбросок не нашёл («Цель должная совершить спасбросок…») — один из текста
+  const headSave = tableOwnsMechanics
+    ? undefined
+    : save && textSaves.length > 1
+      ? { ...save, dc: null }
+      : (save ?? (!headAttack && textSaves.length === 1 ? { name, ...textSaves[0] } : undefined))
   return (
     <div className="trait trait--entry">
       <div className="trait-head">
         <b className="trait-name">{recharge != null ? name.replace(/\s*\(перезарядка\s+\d(?:\s*[–-]\s*6)?\)\s*$/i, '') : name}</b>
         {recharge != null && <RechargeButton name={name} min={recharge} roller={ctx.roller} />}
-        <EntryRolls name={name} attack={attack} save={save} roller={ctx.roller} />
+        <EntryRolls name={name} attack={headAttack && textSaves.length > 1 ? { ...headAttack, save_dc: null } : headAttack} save={headSave} roller={ctx.roller} />
+        {textSaves.length > 1 && textSaves.map((x, si) => <SaveMark key={si} ability={x.ability} dc={x.dc} />)}
         {sc && (
           <>
             {sc.attack_bonus != null && <HitButton name={`${name}: атака заклинанием`} bonus={sc.attack_bonus} roller={ctx.roller} />}
@@ -77,7 +106,15 @@ function Entry({ t, i, ctx }: { t: CreatureTrait; i: number; ctx: Ctx }) {
           </>
         )}
       </div>
-      <div className="trait-text">{text(sc ? withoutSpellLists(lines, sc) : lines)}</div>
+      {opts ? (
+        <>
+          <div className="trait-text">{text(opts.intro)}</div>
+          <EntryOptionsView entry={name} opts={opts} roller={ctx.roller} termKey={`${key}o-`} />
+          {opts.outro.length > 0 && <div className="trait-text">{text(opts.outro)}</div>}
+        </>
+      ) : (
+        <div className="trait-text">{text(sc ? withoutSpellLists(lines, sc) : lines)}</div>
+      )}
       {sc && <SpellGroups sc={sc} spells={ctx.spells} />}
     </div>
   )
@@ -120,7 +157,7 @@ export function StatblockSections({ c }: { c: Creature }) {
   const edition = (c.editions?.[0] as Edition | undefined) ?? undefined
   const spells = useSpellsByName(!!c.spellcasting?.length, edition)
   const mech = mechanicsOf(c)
-  const ctx = (section: string): Ctx => ({ section, mech, roller, spells })
+  const ctx = (section: string): Ctx => ({ section, mech, roller, spells, creature: c })
   const hasLair = !!(c.lair_description || c.lair_actions?.length || c.regional_effects?.length)
 
   return (

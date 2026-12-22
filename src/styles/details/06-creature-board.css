@@ -516,6 +516,31 @@ a.chip--link:hover { color: var(--gold-4); --hex-edge: rgb(var(--gold-3-rgb) / 0
 .trait-spell-eye svg { width: 17px; height: 17px; }
 .beast-toast-part i { font-style: normal; color: var(--text-dim); }
 
+/* варианты внутри записи (src/creature/EntryOptionsView.tsx): лучи из глаз, виды дыхания — таблицей */
+.trait-opt-table { margin-top: 8px; }
+.trait-opt-table .tbl { font-size: 0.92rem; }
+.trait-opt-table .tbl th { padding-top: 7px; padding-bottom: 7px; vertical-align: middle; }
+.trait-opt-table .tbl td { padding: 7px 12px; white-space: normal; vertical-align: top; line-height: 1.45; }
+.trait-opt-table .tbl td.tbl-num { width: 1%; text-align: center; color: var(--gold-2); font-variant-numeric: tabular-nums; }
+.trait-opt-table .tbl td.tbl-name { min-width: 150px; white-space: nowrap; font-family: var(--font-display); font-weight: 600; color: var(--gold-3); }
+.trait-opt-table .trait-opt-save { white-space: nowrap; }
+.trait-opt-table .trait-opt-rolls { white-space: nowrap; }
+.trait-opt-table .trait-opt-rolls .trait-roll + .trait-roll { margin-left: 6px; }
+.trait-opt-table .trait-opt-effect { min-width: 260px; color: var(--text-dim); }
+.trait-opt-label { font-family: inherit; letter-spacing: 0; color: var(--text); }
+.trait-opt-table .tbl tbody tr.is-picked { background: rgb(var(--gold-2-rgb) / 0.14); box-shadow: inset 3px 0 0 var(--gold-2); }
+.trait-opt-die { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid rgb(var(--gold-2-rgb) / 0.45); border-radius: 999px; color: var(--gold-3); font: inherit; font-size: 0.82rem; background: rgb(var(--gold-2-rgb) / 0.06); cursor: pointer; }
+.trait-opt-die:hover:not(:disabled), .trait-opt-die:focus-visible { background: rgb(var(--gold-2-rgb) / 0.16); }
+.trait-opt-die:disabled { opacity: 0.6; cursor: default; }
+.trait-opt-die .die-chip-icon { width: 15px; height: 15px; }
+.trait-opt-listbox { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 6px; }
+.trait-opt-list { display: grid; gap: 6px; margin: 0; }
+.trait-opt-list > div.is-picked { border-left-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.12); }
+.trait-opt-list > div { padding-left: 12px; border-left: 2px solid rgb(var(--gold-2-rgb) / 0.35); }
+.trait-opt-list dt { display: inline; font-family: var(--font-display); font-weight: 600; color: var(--gold-3); }
+.trait-opt-list dt::after { content: '. '; }
+.trait-opt-list dd { display: inline; margin: 0; }
+
 
 /* снаряжение (src/creature/GearCard.tsx): ряд предметов — арт на свечении редкости, подпись */
 .beast-gear { display: flex; align-items: flex-start; gap: 6px; overflow-x: auto; padding: 6px 24px 4px 2px; scrollbar-width: thin; mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }

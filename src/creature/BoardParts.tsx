@@ -19,6 +19,8 @@ export type BoardRoll =
   | { id: number; label: string; bonus: number; die: number }
   | { id: number; label: string; parts: DamagePart[]; total: number }
   | { id: number; label: string; recharge: { die: number; min: number } }
+  /** случайный вариант записи: к10 лучей бехолдера → имя выпавшего луча */
+  | { id: number; label: string; pick: { die: number; sides: number; name: string } }
 
 export function RollToast({ roll, onDone }: { roll: BoardRoll | null; onDone: () => void }) {
   useDelayedEffect(3200, [roll, onDone], () => {
@@ -35,6 +37,18 @@ export function RollToast({ roll, onDone }: { roll: BoardRoll | null; onDone: ()
           к6 <b>{roll.recharge.die}</b> · нужно {roll.recharge.min}+
         </span>
         <strong>{ok ? 'готово' : 'нет'}</strong>
+      </div>
+    )
+  }
+  if ('pick' in roll) {
+    return (
+      <div key={roll.id} className="beast-toast" role="status">
+        <Dices aria-hidden="true" />
+        <span className="beast-toast-label">{roll.label}</span>
+        <span className="beast-toast-math">
+          к{roll.pick.sides} <b>{roll.pick.die}</b>
+        </span>
+        <strong>{roll.pick.name}</strong>
       </div>
     )
   }

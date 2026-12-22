@@ -123,7 +123,16 @@ export function ActionTray({
     setBonus(p.bonus != null ? String(p.bonus) : '')
     setDice(p.dice)
     setType(p.type)
-    if (p.look !== 'spell') return
+    if (p.look !== 'spell') {
+      // приём существа: спасбросок со своей Сл (лучи из глаз, дыхание); без него — обычная атака
+      setSaveOn(!!p.save)
+      if (p.save) {
+        setSaveAbility(p.save.ability)
+        setHalf(p.save.half)
+        setSaveDc(String(p.dc ?? 10))
+      }
+      return
+    }
     setHeal(p.heal ?? '')
     setSaveOn(!!p.save)
     if (p.save) {
@@ -290,7 +299,7 @@ export function ActionTray({
             <b>{p.name}</b>
             <i>
               {p.look === 'spell' && <em className="bt-circle">{p.level ? ROMAN[p.level] : 'заг.'}</em>}
-              {p.mech ? '' : `${p.bonus != null ? `${p.bonus >= 0 ? '+' : ''}${p.bonus} ` : ''}${p.dice || (p.heal ? `♥ ${p.heal}` : '')}`}
+              {p.mech ? '' : `${p.save && p.dc != null ? `Сл ${p.dc} ` : ''}${p.bonus != null ? `${p.bonus >= 0 ? '+' : ''}${p.bonus} ` : ''}${p.dice || (p.heal ? `♥ ${p.heal}` : '')}`}
             </i>
           </button>
         </li>
@@ -344,6 +353,7 @@ export function ActionTray({
                   <b>{p.name}</b>
                   <i>
                     {p.look === 'spell' && <em className="bt-circle">{p.level ? ROMAN[p.level] : 'заг.'}</em>}
+                    {p.save && p.dc != null ? `Сл ${p.dc} ` : ''}
                     {p.bonus != null ? `${p.bonus >= 0 ? '+' : ''}${p.bonus} ` : ''}
                     {p.dice || (p.heal ? `♥ ${p.heal}` : '')}
                   </i>
@@ -434,7 +444,7 @@ export function ActionTray({
         </div>
         {manual && <ManualRolls attackFor={manualAttack} saveFor={[]} faces={manualFaces} value={fixed} onChange={setFixed} />}
 
-        {cmd === 'spell' && (heal || saveOn) && !more && (
+        {(cmd === 'spell' || !hero) && (heal || saveOn) && !more && (
           <p className="bt-spellnote">
             {heal && <span>лечение {heal}</span>}
             {saveOn && (

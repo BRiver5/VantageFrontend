@@ -2,7 +2,8 @@
 import type { EngineDictionaries, Spell } from '../../../api'
 import type { CombatantView } from '../../../types/rooms'
 import { isFullCreature } from '../../../types/rooms'
-import { attackPresets, castable, presetFromText, spellLookup, spellPreset, type Preset } from '../actionPresets'
+import { attackPresets, castable, spellLookup, spellPreset, type Preset } from '../actionPresets'
+import { beastPresets } from '../beastPresets'
 import { CUSTOM_TAG, type Cmd, type HeroKit } from './heroKit'
 
 export function trayPresets({
@@ -35,10 +36,8 @@ export function trayPresets({
       return attackPresets(atk, doc?.inventory, dict, new Set(atk.filter((a) => a.properties?.includes(CUSTOM_TAG)).map((a) => a.name)))
     }
     // у призванного игроку статблок открыт: действия есть и в его виде
-    const acts = c ? (isFullCreature(c) ? c.snapshot.actions : c.actions) : null
-    const own = (acts ?? [])
-      .map((a) => presetFromText(String(a.name ?? a.title ?? 'Действие'), String(a.description ?? a.text ?? ''), dict))
-      .filter((p): p is Preset => !!p)
+    // мастеру — весь статблок (бонусные и легендарные действия, разобранные атаки и спасброски)
+    const own = c ? beastPresets(isFullCreature(c) ? c.snapshot : { actions: c.actions ?? null }, dict) : []
     return [...own, ...beastOwn]
   }
   if (cmd === 'spell' && hero && doc) {

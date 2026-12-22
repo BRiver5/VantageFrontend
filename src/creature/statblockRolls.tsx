@@ -78,7 +78,15 @@ export function useStatblockRoller() {
     if (values) setRoll((prev) => ({ id: (prev?.id ?? 0) + 1, label, recharge: { die: values[0], min } }))
   }
 
-  return { roll, clearRoll, hit, damage, recharge, rolling: dice.rolling }
+  /** случайный вариант записи: номер выпавшей грани (1…sides) или null, если бросок не состоялся */
+  const pick = async (label: string, sides: number, nameOf: (n: number) => string): Promise<number | null> => {
+    const values = await dice.roll(1, sides)
+    if (!values) return null
+    setRoll((prev) => ({ id: (prev?.id ?? 0) + 1, label, pick: { die: values[0], sides, name: nameOf(values[0]) } }))
+    return values[0]
+  }
+
+  return { roll, clearRoll, hit, damage, recharge, pick, rolling: dice.rolling }
 }
 
 export function HitButton({ name, bonus, roller }: { name: string; bonus: number; roller: StatblockRoller }) {

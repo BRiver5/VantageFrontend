@@ -245,6 +245,10 @@ export interface CreatureDamage {
 export interface CreatureAttack {
   name: string
   section?: string
+  /** slug записи (2024) */
+  slug?: string | null
+  /** вариант внутри записи: slug записи-родителя («eye-rays») */
+  parent?: string | null
   kind?: 'melee' | 'ranged' | 'melee_or_ranged'
   attack_bonus?: number | null
   reach_ft?: number | null
@@ -259,6 +263,11 @@ export interface CreatureAttack {
 export interface CreatureSaveEffect {
   name: string
   section?: string
+  slug?: string | null
+  /** вариант внутри записи: slug записи-родителя («eye-rays» у лучей бехолдера) */
+  parent?: string | null
+  /** коды состояний при провале */
+  conditions?: string[] | null
   ability?: string | null
   dc?: number | null
   damage?: CreatureDamage[] | null
