@@ -36,11 +36,6 @@
 .kb-search input { flex: 1; min-width: 0; border: none; background: none; color: var(--parchment); font: inherit; font-size: 13.5px; }
 .kb-search input:focus { outline: none; }
 .kb-new-wrap { position: relative; flex: 1; display: flex; }
-.kb-new-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; display: flex; flex-direction: column; min-width: 230px; padding: 5px; border-radius: var(--radius-md); background: var(--leather-2); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.35), 0 14px 30px rgba(0, 0, 0, 0.55); animation: ck-pop 0.2s ease; }
-.kb-new-menu button { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border: none; border-radius: 7px; cursor: pointer; background: none; color: var(--parchment); font: inherit; font-size: 13.5px; text-align: left; }
-.kb-new-menu button:hover { background: rgb(var(--gold-2-rgb) / 0.14); }
-.kb-new-menu span { display: grid; place-items: center; width: 22px; font-size: 16px; }
-.kb-new-menu svg { width: 15px; height: 15px; color: var(--text-dim); }
 
 .kb-tree { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px 30px; scrollbar-width: thin; }
 .kb-tree ul { margin: 0; padding: 0; list-style: none; }
@@ -289,8 +284,8 @@ h4.kb-h { font-size: 1.1em; font-variant: small-caps; letter-spacing: 0.03em; }
 .kb-save.is-conflict { color: #8a4a10; }
 
 .kb-welcome-tpl { display: flex; flex-direction: column; margin: 4px -4px; }
-.kb-welcome-tpl button { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 4px 8px; border: none; border-radius: var(--radius-ms); background: none; cursor: pointer; color: var(--text); font: inherit; text-align: left; }
-.kb-welcome-tpl button:hover { background: rgb(var(--parchment-rgb) / 0.06); color: var(--parchment); }
-.kb-welcome-tpl button span { display: grid; place-items: center; width: 22px; font-size: 16px; }
-.kb-welcome-tpl button svg { flex: none; width: 16px; height: 16px; color: var(--gold-2); }
+.kb-welcome-item { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 4px 8px; border: none; border-radius: var(--radius-ms); background: none; cursor: pointer; color: var(--text); font: inherit; text-align: left; }
+.kb-welcome-item:hover { background: rgb(var(--parchment-rgb) / 0.06); color: var(--parchment); }
+.kb-welcome-item span { display: grid; place-items: center; width: 22px; font-size: 16px; }
+.kb-welcome-item svg { flex: none; width: 16px; height: 16px; color: var(--gold-2); }
 .kb-dock .kb-page-in { padding-top: 54px; }
