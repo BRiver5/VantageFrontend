@@ -55,36 +55,8 @@
 }
 .cw-names-group { display: flex; flex-direction: column; gap: 6px; }
 .cw-names-list { display: flex; flex-wrap: wrap; gap: 5px; }
-.cw-name-chip {
-  padding: 3px 10px;
-  border-radius: var(--radius-2xs);
-  background: rgb(var(--bg-3-rgb) / 0.8);
-  box-shadow: inset 0 0 0 1px rgb(var(--silver-2-rgb) / 0.2);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.86rem;
-  cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-.cw-name-chip:hover { background: rgb(var(--gold-2-rgb) / 0.2); color: var(--gold-4); }
 
 /* кнопка мировоззрения: гекс с сокращением + название */
-.cw-align-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 16px 4px 4px;
-  border-radius: var(--radius-xs);
-  border: 1px dashed rgb(var(--gold-2-rgb) / 0.5);
-  background: rgb(var(--bg-0-rgb) / 0.45);
-  color: var(--gold-3);
-  font: inherit;
-  font-size: 0.92rem;
-  cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease;
-}
-.cw-align-btn:hover { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.1); }
-.cw-align-btn.is-set { border-style: solid; color: var(--parchment); }
 .cw-align-btn-hex {
   display: grid;
   place-items: center;
@@ -164,22 +136,7 @@
   border-color: var(--gold-3);
   background: rgb(var(--gold-2-rgb) / 0.18);
 }
-.cw-hero-clear {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgb(var(--bg-0-rgb) / 0.8);
-  color: var(--silver-2);
-  cursor: pointer;
-}
-.cw-hero-clear svg { width: 16px; height: 16px; }
-.cw-hero-clear:hover { color: var(--danger); }
+.cw-hero-clear { position: absolute; top: 12px; left: 12px; z-index: 2; }
 .cw-hero-plate {
   position: relative;
   z-index: 3;

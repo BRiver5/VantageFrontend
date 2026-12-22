@@ -282,9 +282,9 @@ export default function LevelUpWizard() {
               {step.id === 'class' && mcProblems.length > 0 && 'Мультикласс недоступен по характеристикам'}
             </span>
             {isLast ? (
-              <button type="button" className="auth-submit cw-create" onClick={() => void submit()} disabled={busy || !canAdvance}>
+              <Button variant="primary" className="cw-create" onClick={() => void submit()} disabled={busy || !canAdvance}>
                 {busy ? 'Повышаем…' : 'Повысить уровень'}
-              </button>
+              </Button>
             ) : (
               <Button variant="primary" className="cw-next" onClick={() => go(stepIdx + 1)} disabled={!canAdvance || busy}>
                 Далее <ChevronRight aria-hidden="true" />

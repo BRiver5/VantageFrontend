@@ -21,7 +21,7 @@ import { AppearanceSection } from './AppearanceSection'
 import { ChoicePortrait, StepHeader, StepPanel } from './ui'
 import { Img } from '../../media'
 import { NamePickerButton } from '../../tools/generators/NamePicker'
-import { Button } from '../../ui/kit'
+import { Button, IconButton } from '../../ui/kit'
 
 const VISIBILITY: { id: CharacterVisibility; label: string; hint: string; icon: LucideIcon }[] = [
   { id: 'private', label: 'Только я', hint: 'Лист видите только вы', icon: Lock },
@@ -153,15 +153,14 @@ function HeroPreview({ draft, update }: StepProps) {
           <span>{dragging ? 'Отпустите, чтобы поставить портрет' : 'Перетащите картинку или нажмите'}</span>
         </button>
         {ownArt && (
-          <button
-            type="button"
+          <IconButton
+            danger
             className="cw-hero-clear"
+            label="Убрать свой портрет"
             onClick={() => update({ avatarUrl: '' })}
-            title="Убрать свой портрет"
-            aria-label="Убрать свой портрет"
           >
             <Trash2 aria-hidden="true" />
-          </button>
+          </IconButton>
         )}
         <input
           ref={fileRef}
@@ -278,9 +277,9 @@ export default function IdentityStep({ draft, update }: StepProps) {
                     </span>
                     <div className="cw-names-list">
                       {g.names.map((n) => (
-                        <button key={n} type="button" className="cw-name-chip" onClick={() => applyName(n, g.appendable)}>
+                        <Button variant="flat" key={n} onClick={() => applyName(n, g.appendable)}>
                           {n}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </div>
@@ -310,14 +309,10 @@ export default function IdentityStep({ draft, update }: StepProps) {
 
               <div className="cw-id-sub">
                 <span className="cw-id-label">Мировоззрение</span>
-                <button
-                  type="button"
-                  className={`cw-align-btn${draft.alignment ? ' is-set' : ''}`}
-                  onClick={() => setAlignOpen(true)}
-                >
+                <Button variant="frame" className={`cw-align-btn${draft.alignment ? ' is-set' : ''}`} onClick={() => setAlignOpen(true)}>
                   <span className="cw-align-btn-hex">{abbr ?? '?'}</span>
                   {draft.alignment || 'Выбрать по схеме'}
-                </button>
+                </Button>
               </div>
             </div>
           </StepPanel>

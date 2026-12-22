@@ -8,7 +8,7 @@ import { itemPreset } from '../../characters/itemPresets'
 import { OtherEditionTag } from '../../search/OtherEditionTag'
 import { useEdition } from '../../editions/useEdition'
 import { useMemo, useState, type DragEvent } from 'react'
-import { Button, Modal, buttonClass } from '../../ui/kit'
+import { Button, IconButton, Modal, buttonClass } from '../../ui/kit'
 import { BookOpen, Gem, Minus, Pencil, Plus, Shield, Sparkles, Trash2 } from 'lucide-react'
 import { realImage } from '../../api'
 import type { Equipment, Item } from '../../api'
@@ -420,9 +420,9 @@ export function InventoryManager({
                     <i>{e.subcategory ?? e.category}</i>
                   </span>
                   <PriceMark cost={e.cost} costCopper={e.cost_copper} className="cw-gsel-price" />
-                  <button type="button" className="cw-inv-add" onClick={() => addEq(e)} title="Добавить в инвентарь">
+                  <IconButton className="cw-inv-add" label="Добавить в инвентарь" onClick={() => addEq(e)}>
                     <Plus aria-hidden="true" />
-                  </button>
+                  </IconButton>
                 </div>
               ))}
             {tab === 'magic' &&
@@ -438,9 +438,9 @@ export function InventoryManager({
                     <i>{[it.rarity, it.item_type, it.attunement_required ? 'настройка' : null].filter(Boolean).join(' · ')}</i>
                   </span>
                   <PriceMark costCopper={it.cost_copper} className="cw-gsel-price" />
-                  <button type="button" className="cw-inv-add" onClick={() => addMagic(it)} title="Добавить в инвентарь">
+                  <IconButton className="cw-inv-add" label="Добавить в инвентарь" onClick={() => addMagic(it)}>
                     <Plus aria-hidden="true" />
-                  </button>
+                  </IconButton>
                 </div>
               ))}
             {tab === 'magic' && magicLoading && <p className="cw-field-note">Загружаем каталог магических предметов…</p>}
@@ -459,8 +459,8 @@ export function InventoryManager({
               <p className="cw-field-note">Ничего не нашлось — ослабьте фильтры или уточните название.</p>
             )}
             {tab !== 'custom' && (tab === 'gear' ? picker.query : magicPicker.query).trim() && (
-              <button
-                type="button"
+              <Button
+                variant="quiet"
                 className="cw-inv-make-custom"
                 onClick={() => {
                   setCustomName((tab === 'gear' ? picker.query : magicPicker.query).trim())
@@ -468,7 +468,7 @@ export function InventoryManager({
                 }}
               >
                 <Plus aria-hidden="true" /> Нет нужного? Создать «{(tab === 'gear' ? picker.query : magicPicker.query).trim()}» как свой предмет
-              </button>
+              </Button>
             )}
           </div>
         </div>

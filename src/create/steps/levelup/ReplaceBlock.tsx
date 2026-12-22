@@ -9,6 +9,7 @@ import type { Edition } from '../../../editions/edition'
 import { normSpellName } from '../../../spellIndex'
 import type { LevelChoice } from '../../draft'
 import { SpellPicker } from './SpellPicker'
+import { Button } from '../../../ui/kit'
 
 export type OwnSpell = { name: string; level: number }
 
@@ -53,17 +54,17 @@ export function ReplaceBlock({
         {sorted.map((sp) => {
           const on = forget === sp.name
           return (
-            <button
+            <Button
               key={sp.name}
-              type="button"
+              variant="flat"
               role="radio"
               aria-checked={on}
-              className={`lvl-replace-chip${on ? ' is-on' : ''}`}
+              className={on ? 'is-on' : undefined}
               onClick={() => patchLevel(on ? { forget: null, replacement: [] } : { forget: sp.name })}
             >
               <i>{sp.level}</i>
               {sp.name}
-            </button>
+            </Button>
           )
         })}
       </div>

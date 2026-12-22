@@ -113,9 +113,9 @@ function FeatCard({
   return (
     <div className="cw-feat-slot">
       {card}
-      <button type="button" className="cw-feat-more" onClick={onDetails} title="Подробнее о черте">
+      <Button variant="quiet" className="cw-feat-more" onClick={onDetails} title="Подробнее о черте">
         <BookOpen aria-hidden="true" /> Подробнее
-      </button>
+      </Button>
     </div>
   )
 }
@@ -208,9 +208,9 @@ function FeatCatalog({
         <>
           <div className="cw-modal-scroll">
             {!initialDetail && (
-              <button type="button" className="back-link back-link--btn" onClick={() => setDetail(null)}>
+              <Button variant="link" onClick={() => setDetail(null)}>
                 <ArrowLeft aria-hidden="true" /> к списку черт
-              </button>
+              </Button>
             )}
             <div className="bg-detail-page cw-sheet-bg">
               <FeatDetailBody f={detail} embedded />
