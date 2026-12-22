@@ -7,24 +7,12 @@
 .bug-dialog.is-drag { outline: 3px solid rgb(var(--gold-2-rgb) / 0.35); }
 .bug-field { display: grid; gap: 8px; }
 .bug-field > span { color: var(--text-dim); font-size: 13.5px; font-weight: 600; letter-spacing: 0.02em; }
-.bug-field input, .bug-field textarea {
-  width: 100%; padding: 9px 11px; border: 1px solid var(--field-line); border-radius: var(--field-radius);
-  background: var(--field-bg); color: var(--text); font: inherit; resize: vertical;
-}
-.bug-body .bug-field input, .bug-body .bug-field textarea { padding: 12px 14px; font-size: 15.5px; line-height: 1.55; }
-.bug-body .bug-field textarea { min-height: 170px; }
-.bug-field input::placeholder, .bug-field textarea::placeholder { color: var(--text-dim); font-size: 13px; opacity: 0.75; }
+.bug-body .bug-field .ui-area { min-height: 170px; padding: 12px 14px; font-size: 15.5px; line-height: 1.55; }
 
 /* скриншоты: превью + плитка «добавить» (Ctrl+V, перетаскивание, файл) */
 .bug-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .bug-shot { position: relative; margin: 0; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid rgb(var(--silver-0-rgb)); border-radius: var(--radius-md); background: rgb(var(--bg-0-rgb)); }
 .bug-shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.bug-shot button {
-  position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
-  border: none; border-radius: 50%; background: rgb(var(--sunken-rgb) / 0.75); color: #fff; cursor: pointer;
-}
-.bug-shot button:hover { background: #b6503f; }
-.bug-shot button svg { width: 15px; height: 15px; }
 .bug-shot-add {
   display: grid; place-items: center; align-content: center; gap: 6px; aspect-ratio: 16 / 10; padding: 8px;
   border: 1px dashed rgb(var(--silver-1-rgb) / 0.6); border-radius: var(--radius-md); background: rgb(var(--bg-0-rgb) / 0.45);
@@ -34,7 +22,6 @@
 .bug-shot-add:hover, .bug-dialog.is-drag .bug-shot-add { border-color: var(--gold-3); color: var(--gold-4); }
 .bug-shot-add svg { width: 24px; height: 24px; }
 .bug-shot-add kbd { padding: 0 4px; border: 1px solid rgb(var(--silver-0-rgb)); border-radius: var(--radius-xs); font: inherit; font-size: 11px; }
-.bug-field input:focus, .bug-field textarea:focus { outline: none; border-color: rgb(var(--gold-2-rgb) / 0.7); }
 .bug-done { display: grid; justify-items: center; gap: 10px; padding: 14px 0 4px; text-align: center; }
 .bug-done > svg { width: 44px; height: 44px; color: var(--success-deep); }
 .bug-done p { margin: 0; line-height: 1.5; }

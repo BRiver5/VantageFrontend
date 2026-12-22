@@ -5,10 +5,10 @@
  * или выбрать файлом. Гость может оставить контакт, вошедший подписан своим профилем.
  */
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent } from 'react'
-import { Bug, CheckCircle2, ImagePlus, Send, X } from 'lucide-react'
+import { Bug, CheckCircle2, ImagePlus, Send } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { MAX_SHOTS, sendBugReport } from './api'
-import { Button, Modal } from '../ui/kit'
+import { Button, CloseButton, Modal, TextArea, TextField } from '../ui/kit'
 
 const OPEN_EVENT = 'vantage-bug-report-open'
 const MAX_MB = 10
@@ -139,13 +139,20 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
         </div>
       ) : (
         <>
-          <label className="bug-field">
-            <span>Заголовок</span>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} placeholder="Коротко о проблеме" required data-autofocus />
-          </label>
+          <TextField
+            look="plain"
+            className="bug-field"
+            label="Заголовок"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={140}
+            placeholder="Коротко о проблеме"
+            required
+            data-autofocus
+          />
           <label className="bug-field">
             <span>Описание</span>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={5000} rows={8} placeholder="Подробности" required />
+            <TextArea value={text} onChange={(e) => setText(e.target.value)} maxLength={5000} rows={8} placeholder="Подробности" required />
           </label>
 
           <div className="bug-field">
@@ -154,9 +161,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
               {previews.map((src, i) => (
                 <figure key={src} className="bug-shot">
                   <img src={src} alt={`Скриншот ${i + 1}`} />
-                  <button type="button" onClick={() => setShots((cur) => cur.filter((_, j) => j !== i))} aria-label="Убрать скриншот">
-                    <X aria-hidden="true" />
-                  </button>
+                  <CloseButton size="sm" label="Убрать скриншот" onClick={() => setShots((cur) => cur.filter((_, j) => j !== i))} />
                 </figure>
               ))}
               {shots.length < MAX_SHOTS && (
@@ -184,10 +189,15 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
           </div>
 
           {!user && (
-            <label className="bug-field">
-              <span>Контакт для ответа</span>
-              <input value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} placeholder="Необязательно" />
-            </label>
+            <TextField
+              look="plain"
+              className="bug-field"
+              label="Контакт для ответа"
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
+              maxLength={120}
+              placeholder="Необязательно"
+            />
           )}
           {error && <p className="status-line is-error">{error}</p>}
         </>

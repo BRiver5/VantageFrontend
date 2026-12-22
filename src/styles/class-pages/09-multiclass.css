@@ -81,7 +81,6 @@
   transform: translateY(-50%);
 }
 .class-detail-seal .mc-seal { position: relative; top: auto; right: auto; width: 78px; }
-.class-detail-seal .mc-subpop { right: auto; left: -6px; }
 .class-detail-mc-add {
   position: absolute;
   z-index: 5;
@@ -236,107 +235,11 @@
 }
 
 /* убрать класс */
-.mc-fig-remove {
-  position: absolute;
-  z-index: 5;
-  top: 4%;
-  left: -2%;
-  width: 30px;
-  aspect-ratio: 0.87;
-  padding: 0;
-  border: none;
-  clip-path: var(--hex-point);
-  background: rgb(var(--silver-2-rgb) / 0.5);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  /* видно всегда (раньше — только при наведении, и класс было не убрать, не зная о кнопке) */
-  opacity: 0.6;
-  transition: opacity 0.18s ease, transform 0.18s ease, background 0.18s ease;
-}
-.mc-fig-remove::before {
-  content: '';
-  position: absolute;
-  inset: 1.5px;
-  clip-path: var(--hex-point);
-  background: linear-gradient(180deg, var(--bg-3), var(--bg-0));
-}
-.mc-fig-remove svg { position: relative; width: 14px; height: 14px; color: var(--text-dim); }
+.mc-fig-remove { z-index: 5; opacity: 0.6; transition: opacity 0.18s ease; }
 .mc-fig:hover .mc-fig-remove,
 .mc-fig-remove:focus-visible { opacity: 1; }
-.mc-fig-remove:hover { background: #b0524a; transform: scale(1.1); }
-.mc-fig-remove:hover svg { color: var(--danger-pale); }
 @media (hover: none) {
   .mc-fig-remove { opacity: 1; }
-}
-
-/* ---------- Счётчик уровня ---------- */
-.mc-counter {
-  height: 62px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.mc-counter-btn {
-  position: relative;
-  width: 30px;
-  aspect-ratio: 0.87;
-  padding: 0;
-  border: none;
-  clip-path: var(--hex-point);
-  background: var(--gold-grad);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: transform 0.16s ease, filter 0.16s ease, opacity 0.16s ease;
-}
-.mc-counter-btn::before {
-  content: '';
-  position: absolute;
-  inset: 1.5px;
-  clip-path: var(--hex-point);
-  background: linear-gradient(180deg, rgba(28, 24, 15, 0.97), rgba(11, 10, 8, 0.98));
-}
-.mc-counter-btn svg { position: relative; width: 14px; height: 14px; stroke-width: 2.6; color: var(--gold-3); }
-.mc-counter-btn:hover:not(:disabled) { transform: scale(1.1); filter: drop-shadow(0 0 8px rgb(var(--gold-3-rgb) / 0.5)); }
-.mc-counter-btn:active:not(:disabled) { transform: scale(0.94); }
-.mc-counter-btn:disabled { opacity: 0.3; cursor: default; }
-
-.mc-counter-val {
-  position: relative;
-  width: 54px;
-  height: 62px;
-  clip-path: var(--hex-point);
-  background: linear-gradient(160deg, color-mix(in srgb, var(--mc-accent) 85%, #fff), var(--gold-1) 55%, color-mix(in srgb, var(--mc-accent) 70%, #000));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  isolation: isolate;
-  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--mc-accent) 35%, transparent));
-}
-.mc-counter-val::before {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  z-index: -1;
-  clip-path: var(--hex-point);
-  background: radial-gradient(circle at 50% 30%, rgba(48, 42, 28, 0.98), rgba(12, 11, 9, 0.99));
-}
-.mc-counter-val b {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.45rem;
-  line-height: 1;
-  color: var(--parchment);
-  font-variant-numeric: tabular-nums;
-}
-.mc-counter-val small {
-  font-family: var(--font-display);
-  font-size: 0.62rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--mc-accent) 80%, var(--text-dim));
 }
 
 /* ---------- Печать подкласса ---------- */
@@ -407,22 +310,8 @@
   color: rgb(var(--gold-3-rgb) / 0.7);
 }
 
-/* список подклассов */
-.mc-subpop {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 6px);
-  right: -6px;
-  width: min(300px, 80vw);
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--menu-line);
-  border-radius: var(--menu-radius);
-  background: var(--menu-bg);
-  box-shadow: var(--menu-shadow);
-  animation: mc-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-  transform-origin: top right;
-}
+/* список подклассов: оболочка — ui-menu, раскладка — в site-kit.css */
+.mc-subpop { animation: mc-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1); transform-origin: top right; }
 @keyframes mc-pop { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
 .mc-subpop-title {
   margin: 0;
@@ -481,21 +370,7 @@
 .mc-subpop-item.is-on .mc-subpop-name { color: var(--gold-4); }
 .mc-subpop-lvl { font-size: 0.7rem; color: var(--text-dim); white-space: nowrap; }
 .mc-subpop-check { width: 16px; height: 16px; color: var(--gold-3); }
-.mc-subpop-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin: 0 6px 6px;
-  padding: 7px;
-  border: 1px dashed rgb(var(--silver-2-rgb) / 0.3);
-  background: none;
-  color: var(--text-dim);
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-.mc-subpop-clear:hover { color: #e0a090; border-color: rgb(var(--danger-rgb) / 0.5); }
-.mc-subpop-clear svg { width: 14px; height: 14px; }
+.mc-subpop-clear { margin: 0 6px 6px; }
 
 /* ---------- «+» между классами и кометы ---------- */
 .mc-join {
@@ -1027,36 +902,6 @@ html[data-mc-morph] ::view-transition-old(mc-picker):only-child {
 .mc-table-head .detail-subtitle { margin-bottom: 0; }
 .mc-seg { display: inline-flex; align-items: center; gap: 6px; }
 .mc-seg-label { font-size: 0.78rem; color: var(--text-dim); margin-right: 2px; }
-.mc-seg-btn {
-  --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-  --hex-edge: rgb(var(--silver-2-rgb) / 0.3);
-  position: relative;
-  isolation: isolate;
-  padding: 6px 16px;
-  border: none;
-  background: none;
-  color: var(--silver-2);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.8rem;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-}
-.mc-seg-btn::before,
-.mc-seg-btn::after {
-  content: '';
-  position: absolute;
-  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%);
-  pointer-events: none;
-}
-.mc-seg-btn::before { inset: 0; z-index: -2; background: var(--hex-edge); }
-.mc-seg-btn::after { inset: 1px; z-index: -1; background: var(--hex-in), var(--bg-1); }
-.mc-seg-btn:hover { color: var(--gold-3); }
-.mc-seg-btn.is-on {
-  color: var(--gold-4);
-  --hex-edge: var(--gold-2);
-  --hex-in: linear-gradient(180deg, rgb(var(--gold-2-rgb) / 0.22), rgb(var(--gold-2-rgb) / 0.06));
-}
 
 .mc-table-wrap { margin-top: 12px; }
 .mc-table { min-width: 720px; }
@@ -1203,10 +1048,5 @@ button.mc-feat-chip:hover {
   .mc-stage { --fig-foot: 102px; }
   .mc-seal { width: 46px; right: -18%; gap: 3px; }
   .mc-seal-cap { font-size: 0.56rem !important; max-width: 72px; }
-  .mc-counter { height: 52px; gap: 3px; }
-  .mc-counter-val { width: 44px; height: 52px; }
-  .mc-counter-val b { font-size: 1.2rem; }
-  .mc-counter-btn { width: 26px; }
-  .mc-fig-remove { width: 26px; }
   .mc-tile-stat.is-wide { grid-column: auto; }
 }
