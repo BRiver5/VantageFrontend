@@ -8,7 +8,7 @@ import { itemPreset } from '../../characters/itemPresets'
 import { OtherEditionTag } from '../../search/OtherEditionTag'
 import { useEdition } from '../../editions/useEdition'
 import { useMemo, useState, type DragEvent } from 'react'
-import { Button, IconButton, Modal, buttonClass } from '../../ui/kit'
+import { Button, IconButton, Modal, Tabs, buttonClass } from '../../ui/kit'
 import { BookOpen, Gem, Minus, Pencil, Plus, Shield, Sparkles, Trash2 } from 'lucide-react'
 import { realImage } from '../../api'
 import type { Equipment, Item } from '../../api'
@@ -366,35 +366,18 @@ export function InventoryManager({
         {/* ---------- добавление из каталога ---------- */}
         <div className="cw-inv-right">
           <h4 className="cw-id-title">Добавить предмет</h4>
-          <div className="cw-seg" role="tablist" aria-label="Каталог">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'gear'}
-              className={`cw-seg-btn${tab === 'gear' ? ' is-on' : ''}`}
-              onClick={() => setTab('gear')}
-            >
-              Снаряжение
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'magic'}
-              className={`cw-seg-btn${tab === 'magic' ? ' is-on' : ''}`}
-              onClick={() => setTab('magic')}
-            >
-              Магия
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'custom'}
-              className={`cw-seg-btn${tab === 'custom' ? ' is-on' : ''}`}
-              onClick={() => setTab('custom')}
-            >
-              Своё
-            </button>
-          </div>
+          <Tabs
+            className="cw-seg"
+            variant="box"
+            label="Каталог"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'gear', label: 'Снаряжение' },
+              { value: 'magic', label: 'Магия' },
+              { value: 'custom', label: 'Своё' },
+            ]}
+          />
           {tab === 'custom' ? (
             <CustomItemEditor
               key={customName}

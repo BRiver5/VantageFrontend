@@ -21,7 +21,7 @@ import { AppearanceSection } from './AppearanceSection'
 import { ChoicePortrait, StepHeader, StepPanel } from './ui'
 import { Img } from '../../media'
 import { NamePickerButton } from '../../tools/generators/NamePicker'
-import { Button, IconButton } from '../../ui/kit'
+import { Button, IconButton, Segmented } from '../../ui/kit'
 
 const VISIBILITY: { id: CharacterVisibility; label: string; hint: string; icon: LucideIcon }[] = [
   { id: 'private', label: 'Только я', hint: 'Лист видите только вы', icon: Lock },
@@ -290,21 +290,13 @@ export default function IdentityStep({ draft, update }: StepProps) {
             <div className="cw-id-row">
               <div className="cw-id-sub">
                 <span className="cw-id-label">Кто видит лист</span>
-                <div className="cw-seg" role="radiogroup" aria-label="Видимость листа">
-                  {VISIBILITY.map(({ id, label, hint, icon: Icon }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      role="radio"
-                      aria-checked={draft.visibility === id}
-                      className={`cw-seg-btn${draft.visibility === id ? ' is-on' : ''}`}
-                      onClick={() => update({ visibility: id })}
-                      title={hint}
-                    >
-                      <Icon aria-hidden="true" /> {label}
-                    </button>
-                  ))}
-                </div>
+                <Segmented
+                  className="cw-seg"
+                  label="Видимость листа"
+                  value={draft.visibility}
+                  onChange={(id) => update({ visibility: id })}
+                  options={VISIBILITY.map(({ id, label, hint, icon: Icon }) => ({ value: id, label: <span title={hint}>{label}</span>, icon: <Icon aria-hidden="true" /> }))}
+                />
               </div>
 
               <div className="cw-id-sub">

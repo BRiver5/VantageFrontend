@@ -3,15 +3,16 @@
  * графике рядом с рыцарем (как в бестиарии) и вес ползунком под ним. Глаза,
  * волосы и кожа — в раскрывающемся «Дополнительно».
  */
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { ChevronDown, UserRound } from 'lucide-react'
 import { originImage } from '../../api'
 import { HeightChart } from '../../creature/HeightChart'
 import { fmtM, raceAverageHeight, sizeHeightRange } from '../../creature/height'
 import type { StepProps } from '../draft'
-import { Button } from '../../ui/kit'
+import { Button, Segmented, Slider as KitSlider, TextField } from '../../ui/kit'
 
 const GENDERS = ['Мужской', 'Женский']
+const CUSTOM_GENDER = '__custom'
 
 /** Число из свободного текста: «1,82 м», «182 см», «89 кг» */
 function parseNumber(text: string): number | null {
@@ -57,14 +58,15 @@ function Slider({
   onChange: (v: number | null) => void
 }) {
   const shown = Math.min(max, Math.max(min, value ?? fallback))
-  const pct = ((shown - min) / (max - min)) * 100
   return (
     <div className={`cw-slider${value == null ? ' is-default' : ''}`}>
       <div className="cw-slider-head">
         <span className="cw-id-label">{label}</span>
         <span className="cw-slider-value">
           {note && <i>{note}</i>}
-          <input
+          <TextField
+            look="plain"
+            size="sm"
             type="number"
             className="cw-slider-num"
             value={value ?? ''}
@@ -73,21 +75,11 @@ function Slider({
             step={step}
             onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
             aria-label={`${label}, ${unit}`}
+            end={<span className="cw-slider-unit">{unit}</span>}
           />
-          <span className="cw-slider-unit">{unit}</span>
         </span>
       </div>
-      <input
-        type="range"
-        className="cw-range"
-        min={min}
-        max={max}
-        step={step}
-        value={shown}
-        onChange={(e) => onChange(Number(e.target.value))}
-        style={{ '--pct': `${pct}%` } as CSSProperties}
-        aria-label={label}
-      />
+      <KitSlider label={label} format={null} min={min} max={max} step={step} value={shown} onChange={onChange} />
       {hint && <small className="cw-field-note">{hint}</small>}
     </div>
   )
@@ -179,37 +171,24 @@ export function AppearanceSection({ draft, update }: StepProps) {
       <div className="cw-look-side">
         <div className="cw-id-sub">
           <span className="cw-id-label">Пол</span>
-          <div className="cw-seg" role="radiogroup" aria-label="Пол">
-            {GENDERS.map((g) => (
-              <button
-                key={g}
-                type="button"
-                role="radio"
-                aria-checked={!customGender && draft.gender === g}
-                className={`cw-seg-btn${!customGender && draft.gender === g ? ' is-on' : ''}`}
-                onClick={() => {
-                  setCustomGender(false)
-                  update({ gender: draft.gender === g ? '' : g })
-                }}
-              >
-                {g}
-              </button>
-            ))}
-            <button
-              type="button"
-              role="radio"
-              aria-checked={customGender}
-              className={`cw-seg-btn${customGender ? ' is-on' : ''}`}
-              onClick={() => {
+          <Segmented
+            className="cw-seg"
+            label="Пол"
+            value={customGender ? CUSTOM_GENDER : draft.gender}
+            onChange={(g) => {
+              if (g === CUSTOM_GENDER) {
                 setCustomGender(true)
                 if (GENDERS.includes(draft.gender)) update({ gender: '' })
-              }}
-            >
-              Свой
-            </button>
-          </div>
+                return
+              }
+              setCustomGender(false)
+              update({ gender: draft.gender === g ? '' : g })
+            }}
+            options={[...GENDERS.map((g) => ({ value: g, label: g })), { value: CUSTOM_GENDER, label: 'Свой' }]}
+          />
           {customGender && (
-            <input
+            <TextField
+              look="plain"
               className="cw-plain-input"
               value={draft.gender}
               onChange={(e) => update({ gender: e.target.value })}

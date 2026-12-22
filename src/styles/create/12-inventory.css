@@ -13,7 +13,6 @@
   grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
-.cw-inv-right .cw-seg-btn { justify-content: center; }
 .cw-inv-grid--edit { gap: 4px; }
 .cw-inv-slot {
   aspect-ratio: 1;
