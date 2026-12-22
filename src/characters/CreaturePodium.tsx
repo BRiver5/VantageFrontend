@@ -11,7 +11,7 @@ import { getCachedEntity, getOne, realImage, type Creature } from '../api'
 import type { PromptInput, PromptOption } from '../types/character'
 import { Img } from '../media'
 import { useAsync } from '../hooks/useAsync'
-import { TextField } from '../ui/kit'
+import { IconButton, TextField } from '../ui/kit'
 
 /** Видно по столько карточек с каждой стороны от центральной */
 const SIDE = 2
@@ -205,12 +205,12 @@ export function CreaturePodium({
             {visible.map(({ off, opt }) => (
               <Slot key={`${String(opt.value)}-${off}`} opt={opt} offset={off} onPick={() => go(off)} />
             ))}
-            <button type="button" className="cpod-nav is-prev" onClick={() => go(-1)} aria-label="Предыдущий">
+            <IconButton className="cpod-nav is-prev" onClick={() => go(-1)} label="Предыдущий">
               <ChevronLeft aria-hidden="true" />
-            </button>
-            <button type="button" className="cpod-nav is-next" onClick={() => go(1)} aria-label="Следующий">
+            </IconButton>
+            <IconButton className="cpod-nav is-next" onClick={() => go(1)} label="Следующий">
               <ChevronRight aria-hidden="true" />
-            </button>
+            </IconButton>
           </div>
           <Facts opt={options[index]} />
           <span className="cpod-count">

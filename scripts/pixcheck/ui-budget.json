@@ -1,5 +1,5 @@
 {
-  "button": 204,
+  "button": 160,
   "icon": 2,
   "close": 1,
   "tab": 4,
@@ -11,5 +11,5 @@
   "textarea": 12,
   "check": 4,
   "range": 2,
-  "stepper": 5
+  "stepper": 4
 }

@@ -274,20 +274,7 @@
 .ghud-states svg { width: calc(var(--u) * 12); height: calc(var(--u) * 12); }
 .ghud-states .is-bad { box-shadow: inset 0 0 0 1px #e0574b; color: var(--danger-pale); }
 .ghud-states .is-effect { box-shadow: inset 0 0 0 1px rgb(var(--arcane-rgb) / 0.7), 0 0 12px rgb(var(--arcane-rgb) / 0.3); color: var(--arcane-5); }
-.ghud-state-end {
-  display: grid;
-  place-items: center;
-  margin-right: calc(var(--u) * -5);
-  padding: calc(var(--u) * 1);
-  border: none;
-  border-radius: 50%;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-  opacity: 0.7;
-}
-.ghud-state-end:hover { opacity: 1; background: rgb(var(--danger-rgb) / 0.35); }
-.ghud-states .ghud-state-end svg { width: calc(var(--u) * 10); height: calc(var(--u) * 10); }
+.ghud-state-end { margin-right: calc(var(--u) * -5); }
 
 /* ресурсы — дугой справа от героя */
 .ghud-arc {
@@ -488,16 +475,5 @@
   text-transform: none;
   white-space: nowrap;
 }
-.ghud-more {
-  align-self: flex-end;
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-  min-height: calc(var(--u) * 28);
-  padding: 0 calc(var(--u) * 4);
-  background: none;
-  color: var(--gold-3);
-  font-size: calc(var(--u) * 12);
-}
-.ghud-more svg { width: calc(var(--u) * 14); height: calc(var(--u) * 14); }
+.ghud-more { align-self: flex-end; }
 

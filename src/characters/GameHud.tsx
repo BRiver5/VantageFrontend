@@ -10,6 +10,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Bell, ChevronRight, Dices, ListChecks, Moon, ScrollText } from 'lucide-react'
+import { Button } from '../ui/kit'
 import type { SheetEffect, SheetResource, SheetView } from '../types/character'
 import { type StageEngine } from './HeroStage'
 import { type FaceCrop } from './portrait'
@@ -166,9 +167,9 @@ export function GameHud({
         <section className="ghud-right" aria-label="Атаки">
           <div className="ghud-hotbar">{hotbar}</div>
           {hotbarMore > 0 && (
-            <button type="button" className="ghud-more" onClick={() => onTab('actions')}>
+            <Button variant="quiet" size="sm" className="ghud-more" onClick={() => onTab('actions')}>
               ещё {hotbarMore} <ChevronRight aria-hidden="true" />
-            </button>
+            </Button>
           )}
         </section>
       </div>
