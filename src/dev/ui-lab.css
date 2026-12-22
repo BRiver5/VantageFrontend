@@ -1,0 +1,35 @@
+/* /dev/ui — лаборатория контролов (только dev). Префикс lab-. */
+.lab-page { max-width: 1440px; padding: 0 32px 120px; color: var(--text); }
+.lab-head { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0 -32px; padding: 14px 32px; background: rgb(var(--bg-0-rgb) / 0.96); border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.14); }
+.lab-head h1 { margin: 0; font: 600 1.15rem var(--font-body); }
+.lab-count { color: var(--text-dim); }
+.lab-nav { display: flex; flex-wrap: wrap; gap: 4px 14px; flex: 1 1 100%; order: 3; font-size: 0.85rem; }
+.lab-nav a { color: var(--text-dim); text-decoration: none; }
+.lab-nav a:hover { color: var(--text); }
+.lab-nav a.is-done { color: var(--gold-3); }
+.lab-role { margin-top: 36px; scroll-margin-top: 110px; }
+.lab-role h2 { margin: 0 0 10px; font: 600 1.05rem var(--font-body); }
+.lab-table { width: 100%; border-collapse: collapse; }
+.lab-table td { padding: 10px 12px 10px 0; vertical-align: middle; border-top: 1px solid rgb(var(--silver-2-rgb) / 0.1); }
+.lab-table tr.is-canon td:first-child { box-shadow: inset 3px 0 0 var(--gold-3); }
+.lab-table tr.is-keep td:first-child { box-shadow: inset 3px 0 0 rgb(var(--silver-2-rgb) / 0.5); }
+.lab-pick { width: 110px; padding-left: 14px !important; font-size: 0.85rem; color: var(--text-dim); }
+.lab-pick label { display: flex; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
+.lab-where { width: 300px; font-size: 0.8rem; color: var(--text-dim); }
+.lab-note { width: 100%; margin-top: 8px; padding: 7px 10px; border: 1px solid var(--field-line); border-radius: var(--field-radius); background: var(--field-bg); color: var(--text); font: inherit; font-size: 0.85rem; resize: vertical; }
+
+/* сцена кандидата: фон и переменные его экрана */
+.lab-stage { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 18px; min-height: 64px; padding: 16px 18px; border-radius: 8px; background: var(--bg-1); }
+.lab-stage--room { --t: 1.2px; --tap: 46px; --ink: var(--ink-text); --ink-soft: #5d4426; background: linear-gradient(180deg, #33201a, #1d120d); }
+.lab-stage--hud { --u: 1.1px; background: radial-gradient(ellipse at 50% 0%, #22262f, #0c0e13 70%); }
+.lab-stage--scene { background: #14100c; }
+.lab-state { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0; }
+.lab-state figcaption { font-size: 0.7rem; color: var(--text-muted); }
+.lab-static { position: relative !important; inset: auto !important; top: auto !important; left: auto !important; right: auto !important; transform: none !important; translate: none !important; max-height: none !important; }
+.lab-inline { display: contents; }
+.lab-rel { position: relative; display: inline-block; }
+.lab-open { padding: 6px 12px; border: 1px dashed rgb(var(--silver-2-rgb) / 0.35); border-radius: 6px; background: none; color: var(--text-dim); font: inherit; cursor: pointer; }
+.lab-open:hover { color: var(--text); border-color: rgb(var(--silver-2-rgb) / 0.6); }
+.lab-plain { display: flex; align-items: center; gap: 8px; }
+.lab-stage.se-shell { position: relative; inset: auto; z-index: auto; display: flex; overflow: visible; }
+.lab-bare { min-height: 0 !important; margin: 0 !important; padding: 0 !important; max-width: none !important; background: none !important; }
