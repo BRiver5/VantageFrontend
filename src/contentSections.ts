@@ -2,30 +2,30 @@
  * Разделы содержимого книги (заклинания, предметы, существа…): маршруты деталей, поля нововведений книги
  * и сбор записей раздела по книге.
  */
+import { Shield } from 'lucide-react'
 import {
-  Gem,
-  Landmark,
-  Shield,
-  Skull,
-  Sparkles,
-  Star,
-  Swords,
-  Users,
-  VenetianMask,
-} from 'lucide-react'
+  BackgroundsIcon,
+  BestiaryIcon,
+  ClassesIcon,
+  FeatsIcon,
+  ItemsIcon,
+  RacesIcon,
+  SpellsIcon,
+  SubracesIcon,
+} from './ui/SectionIcons'
 import type { Book, BookContents, ContentTotals } from './api'
 
 /** Разделы содержимого книги; base — маршрут детальной страницы */
 export const CONTENT_SECTIONS = [
-  { key: 'classes', totalsKey: 'classes' as const, label: 'Классы', chipLabel: 'классов', icon: Swords, base: '/classes' },
+  { key: 'classes', totalsKey: 'classes' as const, label: 'Классы', chipLabel: 'классов', icon: ClassesIcon, base: '/classes' },
   { key: 'subclasses', totalsKey: 'subclasses' as const, label: 'Подклассы', chipLabel: 'подклассов', icon: Shield, base: '/subclasses' },
-  { key: 'races', totalsKey: 'races' as const, label: 'Расы', chipLabel: 'рас', icon: VenetianMask, base: '/races' },
-  { key: 'subraces', totalsKey: 'subraces' as const, label: 'Подрасы', chipLabel: 'подрас', icon: Users, base: '/subraces' },
-  { key: 'feats', totalsKey: 'feats' as const, label: 'Черты', chipLabel: 'черт', icon: Star, base: '/feats' },
-  { key: 'backgrounds', totalsKey: 'backgrounds' as const, label: 'Предыстории', chipLabel: 'предысторий', icon: Landmark, base: '/backgrounds' },
-  { key: 'spells', totalsKey: 'spells' as const, label: 'Заклинания', chipLabel: 'заклинаний', icon: Sparkles, base: '/spells' },
-  { key: 'items', totalsKey: 'items' as const, label: 'Предметы', chipLabel: 'предметов', icon: Gem, base: '/items' },
-  { key: 'creatures', totalsKey: 'creatures' as const, label: 'Существа', chipLabel: 'существ', icon: Skull, base: '/bestiary' },
+  { key: 'races', totalsKey: 'races' as const, label: 'Расы', chipLabel: 'рас', icon: RacesIcon, base: '/races' },
+  { key: 'subraces', totalsKey: 'subraces' as const, label: 'Подрасы', chipLabel: 'подрас', icon: SubracesIcon, base: '/subraces' },
+  { key: 'feats', totalsKey: 'feats' as const, label: 'Черты', chipLabel: 'черт', icon: FeatsIcon, base: '/feats' },
+  { key: 'backgrounds', totalsKey: 'backgrounds' as const, label: 'Предыстории', chipLabel: 'предысторий', icon: BackgroundsIcon, base: '/backgrounds' },
+  { key: 'spells', totalsKey: 'spells' as const, label: 'Заклинания', chipLabel: 'заклинаний', icon: SpellsIcon, base: '/spells' },
+  { key: 'items', totalsKey: 'items' as const, label: 'Предметы', chipLabel: 'предметов', icon: ItemsIcon, base: '/items' },
+  { key: 'creatures', totalsKey: 'creatures' as const, label: 'Существа', chipLabel: 'существ', icon: BestiaryIcon, base: '/bestiary' },
 ] as const
 
 export type ContentSectionKey = (typeof CONTENT_SECTIONS)[number]['key']

@@ -9,30 +9,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
-import {
-  Award,
-  Backpack,
-  BookOpen,
-  CornerDownLeft,
-  Gem,
-  Globe2,
-  Landmark,
-  Languages,
-  Loader2,
-  ScrollText,
-  Search,
-  Shield,
-  Skull,
-  Sparkles,
-  Swords,
-  VenetianMask,
-  X,
-  Zap,
-  BookMarked,
-  Feather,
-  LibraryBig,
-  History,
-} from 'lucide-react'
+import { BookOpen, CornerDownLeft, Globe2, Loader2, ScrollText, Search, Shield, X, Zap, Feather, LibraryBig, History } from 'lucide-react'
+import { BackgroundsIcon, BestiaryIcon, ClassesIcon, EquipmentIcon, FeatsIcon, ItemsIcon, LanguagesIcon, RacesIcon, SpellsIcon, SubracesIcon, TermsIcon } from '../ui/SectionIcons'
 import type { LucideIcon } from 'lucide-react'
 import { searchCatalog, searchEdition, type SearchHit, type SearchResult } from '../api'
 import { OtherEditionNote } from '../editions/EditionControls'
@@ -46,19 +24,19 @@ import { recentMeta } from '../recent/meta'
 
 /** Раздел → страница и значок. Без страницы (способности классов) результат раскрывается на месте */
 const ENTITY: Record<string, { path: string | null; icon: LucideIcon; label: string; to?: (id: string) => string }> = {
-  classes: { path: '/classes', icon: Swords, label: 'Классы' },
+  classes: { path: '/classes', icon: ClassesIcon, label: 'Классы' },
   subclasses: { path: '/subclasses', icon: Shield, label: 'Подклассы' },
-  races: { path: '/races', icon: VenetianMask, label: 'Расы' },
-  subraces: { path: '/subraces', icon: VenetianMask, label: 'Подрасы' },
-  backgrounds: { path: '/backgrounds', icon: Landmark, label: 'Предыстории' },
-  feats: { path: '/feats', icon: Award, label: 'Черты' },
-  spells: { path: '/spells', icon: Sparkles, label: 'Заклинания' },
-  equipment: { path: '/equipment', icon: Backpack, label: 'Снаряжение' },
-  items: { path: '/items', icon: Gem, label: 'Предметы' },
-  creatures: { path: '/bestiary', icon: Skull, label: 'Бестиарий' },
+  races: { path: '/races', icon: RacesIcon, label: 'Расы' },
+  subraces: { path: '/subraces', icon: SubracesIcon, label: 'Подрасы' },
+  backgrounds: { path: '/backgrounds', icon: BackgroundsIcon, label: 'Предыстории' },
+  feats: { path: '/feats', icon: FeatsIcon, label: 'Черты' },
+  spells: { path: '/spells', icon: SpellsIcon, label: 'Заклинания' },
+  equipment: { path: '/equipment', icon: EquipmentIcon, label: 'Снаряжение' },
+  items: { path: '/items', icon: ItemsIcon, label: 'Предметы' },
+  creatures: { path: '/bestiary', icon: BestiaryIcon, label: 'Бестиарий' },
   abilities: { path: null, icon: Zap, label: 'Способности' },
-  terms: { path: '/terms', icon: BookMarked, label: 'Термины D&D' },
-  languages: { path: '/languages', icon: Languages, label: 'Языки' },
+  terms: { path: '/terms', icon: TermsIcon, label: 'Термины D&D' },
+  languages: { path: '/languages', icon: LanguagesIcon, label: 'Языки' },
   termins: { path: '/termins', icon: ScrollText, label: 'Термины' },
   books: { path: '/books', icon: BookOpen, label: 'Книги' },
   settings: { path: '/settings', icon: Globe2, label: 'Миры' },

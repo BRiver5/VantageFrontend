@@ -3,7 +3,8 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Award, Backpack, BookMarked, DoorOpen, Gem, Landmark, ScrollText, Skull, Sparkles, Swords, VenetianMask } from 'lucide-react'
+import { DoorOpen, ScrollText } from 'lucide-react'
+import { BackgroundsIcon, BestiaryIcon, ClassesIcon, EquipmentIcon, FeatsIcon, ItemsIcon, RacesIcon, SpellsIcon, TermsIcon } from '../../ui/SectionIcons'
 import type { LucideIcon } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { getBooks, getSettings } from '../../api'
@@ -20,15 +21,15 @@ import { BASIC_ID, CORE_RULES_ART, type Realm, SettingsCarousel } from './Settin
 
 /** Справочник под поиском на главной */
 const HOME_SECTIONS: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: '/classes', label: 'Классы', icon: Swords },
-  { to: '/races', label: 'Расы', icon: VenetianMask },
-  { to: '/backgrounds', label: 'Предыстории', icon: Landmark },
-  { to: '/feats', label: 'Черты', icon: Award },
-  { to: '/spells', label: 'Заклинания', icon: Sparkles },
-  { to: '/equipment', label: 'Снаряжение', icon: Backpack },
-  { to: '/items', label: 'Предметы', icon: Gem },
-  { to: '/bestiary', label: 'Бестиарий', icon: Skull },
-  { to: '/terms', label: 'Термины', icon: BookMarked },
+  { to: '/classes', label: 'Классы', icon: ClassesIcon },
+  { to: '/races', label: 'Расы', icon: RacesIcon },
+  { to: '/backgrounds', label: 'Предыстории', icon: BackgroundsIcon },
+  { to: '/feats', label: 'Черты', icon: FeatsIcon },
+  { to: '/spells', label: 'Заклинания', icon: SpellsIcon },
+  { to: '/equipment', label: 'Снаряжение', icon: EquipmentIcon },
+  { to: '/items', label: 'Предметы', icon: ItemsIcon },
+  { to: '/bestiary', label: 'Бестиарий', icon: BestiaryIcon },
+  { to: '/terms', label: 'Термины', icon: TermsIcon },
 ]
 
 /* ---------- Главная ---------- */
