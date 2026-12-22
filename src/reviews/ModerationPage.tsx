@@ -8,6 +8,7 @@ import { ArrowLeft, Eye, EyeOff, ExternalLink, Flag, Trash2 } from 'lucide-react
 import { useAuth } from '../auth/AuthContext'
 import { deleteComment, entityHref, getReports, hideComment, type ReportsPage } from './api'
 import { UserLink } from '../users/UserLink'
+import { Button, buttonClass, Segmented } from '../ui/kit'
 
 const SECTION: Record<string, string> = {
   items: 'Магический предмет',
@@ -53,20 +54,21 @@ export default function ModerationPage() {
 
   return (
     <section className="book-page mod-page">
-      <Link to="/me" className="back-link">
+      <Link to="/me" className={buttonClass({ variant: 'link' })}>
         <ArrowLeft aria-hidden="true" /> в профиль
       </Link>
       <header className="tm-head">
         <span className="setting-kicker">Модерация</span>
         <h1 className="book-title gold-text">Жалобы на комментарии</h1>
-        <span className="rv-sort" role="radiogroup" aria-label="Какие жалобы">
-          <button type="button" role="radio" aria-checked={!resolved} className={!resolved ? 'is-on' : ''} onClick={() => setResolved(false)}>
-            Открытые
-          </button>
-          <button type="button" role="radio" aria-checked={resolved} className={resolved ? 'is-on' : ''} onClick={() => setResolved(true)}>
-            Закрытые
-          </button>
-        </span>
+        <Segmented
+          label="Какие жалобы"
+          value={resolved ? 'closed' : 'open'}
+          onChange={(v) => setResolved(v === 'closed')}
+          options={[
+            { value: 'open', label: 'Открытые' },
+            { value: 'closed', label: 'Закрытые' },
+          ]}
+        />
       </header>
       {error && <p className="status-line is-error">{error}</p>}
       {!page && !error && <p className="status-line">Загружаем…</p>}
@@ -101,13 +103,13 @@ export default function ModerationPage() {
               ))}
             </ul>
             <div className="mod-acts">
-              <button type="button" className="rv-send" disabled={busy === c.id} onClick={() => void act(c.id, () => hideComment(c.id, !c.hidden))}>
+              <Button variant="primary" size="sm" disabled={busy === c.id} onClick={() => void act(c.id, () => hideComment(c.id, !c.hidden))}>
                 {c.hidden ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />} {c.hidden ? 'Вернуть' : 'Скрыть'}
-              </button>
+              </Button>
               {!c.deleted && (
-                <button type="button" className="rv-ghost is-danger" disabled={busy === c.id} onClick={() => confirm('Удалить комментарий насовсем?') && void act(c.id, () => deleteComment(c.id))}>
+                <Button size="sm" danger disabled={busy === c.id} onClick={() => confirm('Удалить комментарий насовсем?') && void act(c.id, () => deleteComment(c.id))}>
                   <Trash2 aria-hidden="true" /> Удалить
-                </button>
+                </Button>
               )}
             </div>
           </li>

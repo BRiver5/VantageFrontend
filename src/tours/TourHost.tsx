@@ -19,7 +19,7 @@ import { clearTourNotice, dismissOffer, getTourUi, offerTour, progressStore, set
 import { countLabel } from '../lib/plural'
 import { serverMs } from '../lib/time'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
-import { CloseButton } from '../ui/kit'
+import { Button, CloseButton } from '../ui/kit'
 
 /** «Первый вход» предлагаем только недавно зарегистрированным (и гостям) */
 const NEW_USER_DAYS = 30
@@ -119,12 +119,12 @@ function TourOffer({ id }: { id: string }) {
           Тур «{tour.title}» — {countLabel(tour.steps.length, ['короткий шаг', 'коротких шага', 'коротких шагов'])}
         </span>
         <div className="tour-toast-acts">
-          <button type="button" className="tour-btn" onClick={() => startTour(id)}>
+          <Button variant="primary" size="sm" onClick={() => startTour(id)}>
             Показать
-          </button>
-          <button type="button" className="tour-btn is-ghost" onClick={dismissOffer}>
+          </Button>
+          <Button size="sm" onClick={dismissOffer}>
             Не сейчас
-          </button>
+          </Button>
         </div>
       </div>
       <CloseButton size="sm" className="tour-x" onClick={dismissOffer} label="Скрыть предложение" />

@@ -118,29 +118,6 @@
   gap: 8px;
 }
 
-.tour-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  padding: 4px 14px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--gold-grad);
-  color: var(--bg-0);
-  font: 600 13px/1 var(--font-body);
-  cursor: pointer;
-}
-.tour-btn svg { width: 15px; height: 15px; }
-.tour-btn.is-ghost {
-  background: transparent;
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-}
-.tour-btn:hover:not(:disabled) { filter: brightness(1.08); }
-.tour-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.tour-btn:disabled { opacity: 0.45; cursor: default; }
-
 /* ---------- список туров ---------- */
 
 /* оболочка — Modal кита (level over), тело — tour-panel */
@@ -151,45 +128,7 @@
   gap: 8px;
   margin-bottom: 10px;
 }
-.tour-search {
-  display: flex;
-  flex: 1 1 200px;
-  align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  border-radius: var(--radius-pill);
-  background: rgb(var(--black-rgb) / 0.35);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-.tour-search svg { width: 15px; height: 15px; color: var(--text-dim); }
-.tour-search input {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: 14px var(--font-body);
-}
-.tour-search input:focus { outline: none; }
-.tour-search:focus-within { box-shadow: var(--focus-ring); }
-.tour-filter {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-.tour-filter button {
-  padding: 4px 12px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--text-dim);
-  font: 13px var(--font-body);
-  cursor: pointer;
-}
-.tour-filter button.is-on { background: rgb(var(--gold-2-rgb) / 0.22); color: var(--parchment); }
-.tour-filter button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.tour-search { flex: 1 1 200px; }
 
 .tour-list {
   display: grid;
@@ -231,7 +170,6 @@
   font-weight: 500;
 }
 .tour-item-acts { display: flex; gap: 6px; }
-.tour-item-acts .tour-btn.is-ghost { padding: 4px 8px; }
 .tour-empty { padding: 16px; color: var(--text-dim); text-align: center; }
 
 /* ---------- предложение и сообщение ---------- */

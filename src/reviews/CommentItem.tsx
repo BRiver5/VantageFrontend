@@ -7,6 +7,7 @@ import { UserLink } from '../users/UserLink'
 import { serverDate, ago, DATE_SHORT } from '../lib/time'
 import { Stars } from './Stars'
 import { Avatar, CommentText, Composer } from './CommentParts'
+import { Button, IconButton, TextField } from '../ui/kit'
 
 export function CommentItem({
   c,
@@ -89,45 +90,45 @@ export function CommentItem({
 
         {!c.deleted && mode !== 'edit' && (
           <div className="rv-actions">
-            <button
-              type="button"
-              className={`rv-like${likes.mine ? ' is-on' : ''}`}
+            <Button
+              variant="quiet"
+              on={likes.mine}
+              className="rv-like"
               disabled={c.is_mine || !!c.hidden}
               title={c.is_mine ? 'Свой комментарий оценить нельзя' : likes.mine ? 'Убрать «нравится»' : 'Нравится'}
-              aria-pressed={likes.mine}
               onClick={() => {
                 if (!canAct) return void (window.location.href = loginHref)
                 void run(() => likeComment(c.id)).then((r) => r && setLikes({ n: r.likes, mine: r.liked_by_me }))
               }}
             >
               <Heart aria-hidden="true" /> {likes.n > 0 ? likes.n : ''}
-            </button>
+            </Button>
             {canAct && (
-              <button type="button" onClick={() => setMode(mode === 'reply' ? 'view' : 'reply')}>
+              <Button variant="quiet" onClick={() => setMode(mode === 'reply' ? 'view' : 'reply')}>
                 <Reply aria-hidden="true" /> Ответить
-              </button>
+              </Button>
             )}
             {c.is_mine && (
-              <button type="button" onClick={() => setMode('edit')}>
+              <Button variant="quiet" onClick={() => setMode('edit')}>
                 <Pencil aria-hidden="true" /> Изменить
-              </button>
+              </Button>
             )}
             {(c.is_mine || isAdmin) && (
-              <button
-                type="button"
-                className="is-danger"
+              <Button
+                variant="quiet"
+                danger
                 onClick={() => {
                   if (!confirm('Удалить комментарий?')) return
                   void run(() => deleteComment(c.id)).then((r) => r !== null && onChanged(isReply ? rootId : null))
                 }}
               >
                 <Trash2 aria-hidden="true" /> Удалить
-              </button>
+              </Button>
             )}
             {canAct && !c.is_mine && !c.hidden && (
-              <button type="button" className="rv-report-btn" onClick={() => setMode(mode === 'report' ? 'view' : 'report')} title="Пожаловаться">
+              <IconButton className="rv-report-btn" onClick={() => setMode(mode === 'report' ? 'view' : 'report')} label="Пожаловаться">
                 <Flag aria-hidden="true" />
-              </button>
+              </IconButton>
             )}
           </div>
         )}
@@ -148,7 +149,9 @@ export function CommentItem({
               })
             }}
           >
-            <input
+            <TextField
+              className="rv-report-field"
+              size="sm"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Что не так: спам, оскорбление, спойлер…"
@@ -156,12 +159,12 @@ export function CommentItem({
               autoFocus
               aria-label="Причина жалобы"
             />
-            <button type="submit" className="rv-send" disabled={!reason.trim()}>
+            <Button type="submit" variant="primary" size="sm" disabled={!reason.trim()}>
               Отправить
-            </button>
-            <button type="button" className="rv-ghost" onClick={() => setMode('view')}>
+            </Button>
+            <Button size="sm" onClick={() => setMode('view')}>
               Отмена
-            </button>
+            </Button>
           </form>
         )}
 
@@ -202,9 +205,9 @@ export function CommentItem({
           </ul>
         )}
         {!isReply && hiddenReplies > 0 && onOpenThread && (
-          <button type="button" className="rv-thread" onClick={onOpenThread}>
+          <Button variant="link" className="rv-thread" onClick={onOpenThread}>
             Показать ещё {countLabel(hiddenReplies, ['ответ', 'ответа', 'ответов'])}
-          </button>
+          </Button>
         )}
       </div>
     </li>
