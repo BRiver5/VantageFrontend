@@ -95,7 +95,7 @@ export function GameHud({
   }, [noticeKey])
 
   useKeybinding('dialog.close', () => {
-    if (document.querySelector('.ui-modal-layer, .jr-layer')) return
+    if (document.querySelector('.ui-modal-layer')) return
     setMenuOpen(false)
     setHpOpen(false)
     setInspOpen(false)

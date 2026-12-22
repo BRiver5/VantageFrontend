@@ -29,8 +29,7 @@
   font-size: calc(var(--u) * 12.5);
 }
 
-[data-hud='sheet'] .jr-drawer { width: min(calc(var(--u) * 420), 70vw); font-size: calc(var(--u) * 13); }
-[data-hud='sheet'] .jr-head { padding: calc(var(--u) * 7) calc(var(--u) * 12); }
+[data-hud='sheet'] .jr-body { font-size: calc(var(--u) * 13); }
 [data-hud='sheet'] .jr-body { padding: calc(var(--u) * 8) calc(var(--u) * 10) calc(var(--u) * 14); }
 [data-hud='sheet'] .eng-journal > li { padding: calc(var(--u) * 5) calc(var(--u) * 8); }
 [data-hud='sheet'] .eng-journal header { gap: calc(var(--u) * 5); }

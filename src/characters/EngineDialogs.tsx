@@ -5,14 +5,13 @@
  * (create/LevelUpWizard).
  */
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
+import { Modal } from '../ui/kit'
 import { BellRing, Check, ChevronDown, Coffee, Loader2, RotateCcw, ScrollText, Undo2, X } from 'lucide-react'
 import { listEvents } from '../api'
 import type { Character, CharacterEvent, PendingDecision, Sheet } from '../types/character'
 import { Stepper } from './editorFields'
 import { SheetModal } from './SheetModal'
 import { classSlugs, valuesOf, type Names } from './sheetView'
-import { useKeybinding } from '../input/useKeybinding'
 import { serverDate, DAY_MON, TIME } from '../lib/time'
 import { readString, writeString } from '../lib/storage'
 import { useAsync } from '../hooks/useAsync'
@@ -214,23 +213,10 @@ export function JournalModal(props: JournalProps) {
 /** Журнал действий — панель справа: всё, что делал герой, с отменой последнего */
 export function JournalDrawer(props: JournalProps) {
   const { onClose } = props
-  useKeybinding('dialog.close', () => onClose())
-  return createPortal(
-    <div className="jr-layer" onClick={onClose}>
-      <aside className="jr-drawer" role="dialog" aria-label="Журнал действий" onClick={(e) => e.stopPropagation()}>
-        <header className="jr-head">
-          <ScrollText aria-hidden="true" />
-          <b>Журнал действий</b>
-          <button type="button" className="cw-mini-btn" onClick={onClose} aria-label="Закрыть">
-            <X aria-hidden="true" />
-          </button>
-        </header>
-        <div className="jr-body">
-          <JournalList {...props} />
-        </div>
-      </aside>
-    </div>,
-    document.body,
+  return (
+    <Modal open onClose={onClose} size="drawer" level="sheet" icon={<ScrollText aria-hidden="true" />} title="Журнал действий" bodyClassName="jr-body">
+      <JournalList {...props} />
+    </Modal>
   )
 }
 

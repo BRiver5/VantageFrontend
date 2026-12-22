@@ -5,14 +5,17 @@
  * ссылке на термин, из термина — на соседний, и вернуться стрелкой: это одна панель, а не стопка
  * панелей друг на друге. Виды и их содержимое описывает `kinds` (src/sidePanel/kinds.tsx).
  *
+ * Оболочка своя (стек записей, выезд и уход с анимацией, клавиши прокрутки), но на токенах окна кита
+ * (--window-*), крестик и «Назад» — CloseButton и IconButton. Вариант Modal size="drawer" — для простых панелей.
+ *
  * Прокрутка страницы на время панели блокируется без изменения вёрстки (scrollLock.ts):
  * страница не двигается, поэтому и при закрытии ничего не дёргается.
  */
 import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
-import { ArrowLeft, X } from 'lucide-react'
-import { Corners } from '../ornaments'
+import { ArrowLeft } from 'lucide-react'
+import { CloseButton, IconButton } from '../ui/kit'
 import { lockScroll } from './scrollLock'
 
 export interface PanelKind {
@@ -148,16 +151,13 @@ export function SidePanelProvider({ kinds, children }: { kinds: Record<string, P
               tabIndex={-1}
               data-scroll-lock-allow
             >
-              <Corners size={28} />
               <div className="eq-drawer-bar">
                 {stack.length > 1 && (
-                  <button type="button" className="eq-drawer-icon-btn" onClick={back} aria-label="Назад">
+                  <IconButton label="Назад" onClick={back}>
                     <ArrowLeft aria-hidden="true" />
-                  </button>
+                  </IconButton>
                 )}
-                <button type="button" className="eq-drawer-icon-btn eq-drawer-icon-btn--close" onClick={close} aria-label="Закрыть">
-                  <X aria-hidden="true" />
-                </button>
+                <CloseButton className="eq-drawer-close" onClick={close} />
               </div>
               {/* новая запись в стеке — новое содержимое с прокруткой сверху */}
               {current && kind && <Fragment key={`${current.kind}:${current.key}:${stack.length}`}>{kind.render(current.key, close)}</Fragment>}

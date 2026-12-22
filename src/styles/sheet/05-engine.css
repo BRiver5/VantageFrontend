@@ -413,24 +413,7 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 
 /* ---------- журнал действий — панель справа ---------- */
 
-.jr-layer { position: fixed; inset: 0; z-index: 120; background: rgba(0, 0, 0, 0.45); animation: dice-reveal-backdrop 0.2s ease; }
-.jr-drawer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  width: min(420px, 100vw);
-  border-left: 1px solid rgb(var(--gold-2-rgb) / 0.4);
-  background: linear-gradient(180deg, var(--bg-2), var(--bg-0));
-  box-shadow: var(--shadow-deep);
-  animation: jr-in 0.25s cubic-bezier(0.2, 1, 0.3, 1);
-}
-@keyframes jr-in { from { transform: translateX(40px); opacity: 0; } }
-.jr-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.25); }
-.jr-head > svg { width: 18px; height: 18px; color: var(--gold-3); }
-.jr-head b { flex: 1; font-family: var(--font-display); letter-spacing: 0.08em; color: var(--gold-3); }
+/* оболочка — Modal кита (drawer, уровень sheet), тело — jr-body */
 .jr-body { flex: 1; overflow-y: auto; padding: 12px 14px 24px; }
 .eng-journal-kind {
   padding: 0 7px;
@@ -985,7 +968,7 @@ button.is-owned:disabled { cursor: default; }
 .cw-cond-name svg { width: 14px; height: 14px; }
 .cw-cond-rounds { display: inline-flex; align-items: center; gap: 2px; }
 .cw-cond-rounds b { min-width: 22px; color: var(--parchment); font-size: 0.8rem; text-align: center; white-space: nowrap; }
-.cw-cond-rounds button, .cw-cond-x, .cw-cond-timer {
+.cw-cond-rounds button, .cw-cond-timer {
   display: inline-grid;
   place-items: center;
   width: 20px;
@@ -997,9 +980,9 @@ button.is-owned:disabled { cursor: default; }
   cursor: pointer;
 }
 .cw-cond-timer { width: auto; padding: 0 6px; display: inline-flex; gap: 3px; font: inherit; font-size: 0.74rem; color: var(--text-dim); }
-.cw-cond-rounds button:hover:not(:disabled), .cw-cond-x:hover:not(:disabled), .cw-cond-timer:hover:not(:disabled) { background: rgb(var(--gold-2-rgb) / 0.3); color: var(--parchment); }
-.cw-cond-rounds button:disabled, .cw-cond-x:disabled, .cw-cond-timer:disabled { opacity: 0.4; cursor: default; }
-.cw-cond-rounds svg, .cw-cond-x svg, .cw-cond-timer svg { width: 12px; height: 12px; }
+.cw-cond-rounds button:hover:not(:disabled), .cw-cond-timer:hover:not(:disabled) { background: rgb(var(--gold-2-rgb) / 0.3); color: var(--parchment); }
+.cw-cond-rounds button:disabled, .cw-cond-timer:disabled { opacity: 0.4; cursor: default; }
+.cw-cond-rounds svg, .cw-cond-timer svg { width: 12px; height: 12px; }
 .cw-cond-x { margin-left: 2px; }
 
 /* череп-созвездие истощения */
@@ -1063,50 +1046,7 @@ button.is-owned:disabled { cursor: default; }
 .cw-orb--conds:hover .cw-orb-text b { color: var(--parchment); }
 
 /* боковая панель */
-.cw-cdrawer-layer { position: fixed; inset: 0; z-index: 900; background: rgb(0 0 0 / 0.35); animation: cw-cdrawer-fade 0.18s ease; }
-.cw-cdrawer {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  width: min(400px, 100vw);
-  background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
-  border-left: 1px solid rgb(var(--gold-2-rgb) / 0.45);
-  box-shadow: -18px 0 40px rgb(0 0 0 / 0.5);
-  animation: cw-cdrawer-in 0.22s ease;
-}
-.cw-cdrawer::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 6px;
-  width: 1px;
-  background: linear-gradient(180deg, transparent, rgb(var(--gold-2-rgb) / 0.35), transparent);
-  pointer-events: none;
-}
-@keyframes cw-cdrawer-in { from { transform: translateX(40px); opacity: 0; } }
-@keyframes cw-cdrawer-fade { from { opacity: 0; } }
-.cw-cdrawer-head { display: flex; align-items: center; gap: 10px; padding: 18px 20px 14px 24px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.25); }
-.cw-cdrawer-head > svg { width: 18px; height: 18px; color: var(--gold-3); }
-.cw-cdrawer-head b { font-family: var(--font-display); font-size: 1.05rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-3); }
-.cw-cdrawer-x {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  clip-path: var(--hex-point);
-  background: var(--bg-3);
-  color: var(--text);
-  cursor: pointer;
-}
-.cw-cdrawer-x:hover { color: var(--parchment); background: rgb(var(--gold-2-rgb) / 0.3); }
-.cw-cdrawer-x svg { width: 15px; height: 15px; }
+/* панель состояний: оболочка — Modal кита (drawer), тело — cw-cdrawer-body */
 .cw-cdrawer-body { flex: 1; overflow-y: auto; padding: 16px 18px 24px 24px; display: flex; flex-direction: column; gap: 14px; }
 
 .cw-cdrawer-exh {
