@@ -113,21 +113,11 @@
 
 /* звук */
 .ra-player { position: fixed; left: calc(var(--t, 1px) * 150); bottom: calc(var(--t, 1px) * 26); z-index: 70; display: flex; align-items: center; gap: 6px; }
-.ra-unlock, .ra-note { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: var(--radius-pill); background: rgb(var(--leather-panel-rgb) / 0.85); color: var(--gold-bright); font: inherit; font-size: 13px; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.35); }
 .ra-unlock { animation: mp-rise 0.3s ease, ra-pulse 1.6s ease-in-out infinite; }
-.ra-note { width: 34px; padding: 0; justify-content: center; }
-.ra-note svg, .ra-unlock svg { width: 16px; height: 16px; }
-@keyframes ra-pulse { 50% { box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.35), 0 0 16px rgb(var(--gold-bright-rgb) / 0.45); } }
+@keyframes ra-pulse { 50% { filter: drop-shadow(0 0 8px rgb(var(--gold-bright-rgb) / 0.45)); } }
 .ra-pop { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: var(--radius-pill); background: rgb(var(--leather-panel-rgb) / 0.85); color: var(--parchment, var(--cream)); font-size: 12px; }
 .ra-pop i { max-width: 160px; overflow: hidden; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
-.ra-pop input { width: 90px; accent-color: var(--gold-bright); }
 .ra-board { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; overflow-y: auto; font-size: 13px; }
-.ra-tracks button, .ra-find nav > button { padding: 3px 10px; border: 0; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
-.ra-tracks button.is-on, .ra-find nav > button.is-on { background: rgb(var(--gold-bright-rgb) / 0.18); color: var(--gold-bright); }
-.ra-find nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.ra-find nav label { display: flex; flex: 1; min-width: 120px; align-items: center; gap: 5px; padding: 3px 9px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.06); }
-.ra-find nav label svg { width: 13px; height: 13px; opacity: 0.6; }
-.ra-find nav input { flex: 1; min-width: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; outline: none; }
 .ra-find ul { margin: 6px 0; padding: 0; list-style: none; }
 .ra-find li { display: flex; align-items: center; gap: 4px; padding: 2px 0; }
 .ra-find li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -167,25 +157,21 @@
 /* атмосфера: слои фона и сохранённые наборы */
 .ra-h { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(var(--gold-2-rgb) / 0.85); }
 .ra-h > svg { width: 14px; height: 14px; }
-.ra-h input[type='range'] { width: 80px; margin-left: auto; accent-color: var(--gold-bright); }
-.ra-h .tb-linkbtn { text-transform: none; letter-spacing: 0; font-weight: 400; }
 .ra-mixes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .ra-mix { display: inline-flex; }
-.ra-mix > button:first-child { padding: 4px 11px; border: 0; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-size: 12.5px; cursor: pointer; }
-.ra-mix > button:first-child.is-on { background: rgb(var(--gold-bright-rgb) / 0.2); color: var(--gold-bright); box-shadow: inset 0 0 0 1px rgb(var(--gold-bright-rgb) / 0.4); }
 .ra-layers { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .ra-layer { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: var(--radius-ms); background: rgba(255, 255, 255, 0.03); }
 .ra-layer.is-muted { opacity: 0.5; }
 .ra-layer-kind { display: inline-flex; color: var(--gold-bright); }
 .ra-layer-kind svg { width: 14px; height: 14px; }
 .ra-layer-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ra-layer input[type='range'] { width: 84px; accent-color: var(--gold-bright); }
 .ra-every { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; opacity: 0.8; }
-.ra-every input { width: 38px; padding: 1px 3px; border: 0; border-radius: 5px; background: rgba(255, 255, 255, 0.07); color: inherit; font: inherit; font-size: 11px; text-align: right; }
 .ra-credits ul { margin: 4px 0 0; padding: 0 0 0 14px; font-size: 11px; line-height: 1.45; opacity: 0.85; }
 .ra-credits a { color: var(--gold-bright); }
 .ra-pop .ra-credits { max-width: 260px; }
 /* личные громкости у игрока: по шинам */
 .ra-pop--buses { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px 12px; border-radius: var(--radius-ml); }
 .ra-bus { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ra-bus input { width: 100px; accent-color: var(--gold-bright); }
+.ra-bus .ui-slider { width: 110px; }
+.ra-h .ra-bus-volume { width: 90px; margin-left: auto; }
+.ra-layer .ra-layer-volume { width: 90px; }

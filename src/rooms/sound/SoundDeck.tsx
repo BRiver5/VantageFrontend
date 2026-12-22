@@ -9,6 +9,7 @@ import type { Pillar } from '../../types/music'
 import { presetMixes, presetOf } from './presets'
 import { shortCategory, soundIcon } from './soundIcons'
 import { useSoundDeck, type SoundDeck, type SoundGroup } from './useSoundDeck'
+import { IconButton, Segmented, Slider, TextField } from '../../ui/kit'
 
 const PILLARS: [Pillar, string][] = [
   ['explore', 'Исследование'],
@@ -24,81 +25,48 @@ function NowPlaying({ deck }: { deck: SoundDeck }) {
   return (
     <section className="sd-now" aria-label="Сейчас звучит">
       <div className="sd-now-head">
-        <button type="button" className="sd-play" aria-label={deck.paused ? 'Играть' : 'Пауза'} onClick={deck.togglePlay}>
+        <IconButton shape="hex" className="sd-play" label={deck.paused ? 'Играть' : 'Пауза'} title={undefined} onClick={deck.togglePlay}>
           {deck.paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
-        </button>
+        </IconButton>
         <b>{title}</b>
         {deck.hasVocals && (
-          <button
-            type="button"
-            className={`sd-icon${deck.vocals ? ' is-on' : ''}`}
-            aria-pressed={deck.vocals}
-            aria-label="Вокал"
-            title="Вокал"
-            onClick={() => deck.setVocals(!deck.vocals)}
-          >
+          <IconButton on={deck.vocals} label="Вокал" onClick={() => deck.setVocals(!deck.vocals)}>
             {deck.vocals ? <Mic aria-hidden="true" /> : <MicOff aria-hidden="true" />}
-          </button>
+          </IconButton>
         )}
         {deck.mapName && (
-          <button
-            type="button"
-            className={`sd-icon${deck.bound ? ' is-on' : ''}`}
-            aria-pressed={deck.bound}
-            aria-label={`Включать на карте «${deck.mapName}»`}
-            title={`Включать на карте «${deck.mapName}»`}
-            onClick={deck.bind}
-          >
+          <IconButton on={deck.bound} label={`Включать на карте «${deck.mapName}»`} onClick={deck.bind}>
             <Link2 aria-hidden="true" />
-          </button>
+          </IconButton>
         )}
       </div>
-      <div className="sd-pillars" role="group" aria-label="Режим">
-        {PILLARS.map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            className={deck.pillar === k ? 'is-on' : ''}
-            aria-pressed={deck.pillar === k}
-            disabled={!deck.canPillar(k)}
-            onClick={() => deck.setPillar(k)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Режим"
+        value={deck.pillar}
+        options={PILLARS.map(([k, label]) => ({ value: k, label, disabled: !deck.canPillar(k) }))}
+        onChange={deck.setPillar}
+      />
       <span className="sd-intensity" style={{ ['--v' as string]: `${pct}%` }}>
         {deck.zones.map((z) => (
           <i key={z} style={{ left: `${z}%` }} aria-hidden="true" />
         ))}
-        <input
-          type="range"
+        <Slider
+          label="Накал"
           min={0}
           max={100}
           step={1}
           value={deck.intensity}
-          aria-label="Накал"
+          format={null}
           onPointerDown={deck.intensityDown}
-          onChange={(e) => deck.intensityMove(Number(e.target.value))}
-          onPointerUp={deck.intensityUp}
-          onKeyUp={deck.intensityUp}
+          onChange={deck.intensityMove}
+          onRelease={deck.intensityUp}
           onBlur={deck.intensityUp}
         />
       </span>
-      <label className="sd-volume" style={{ ['--v' as string]: `${Math.round(deck.volume * 100)}%` }}>
+      <span className="sd-volume">
         <Volume2 aria-hidden="true" />
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={deck.volume}
-          aria-label="Громкость для всех"
-          onChange={(e) => deck.volumeMove(Number(e.target.value))}
-          onPointerUp={deck.volumeUp}
-          onKeyUp={deck.volumeUp}
-        />
-      </label>
+        <Slider label="Громкость для всех" min={0} max={1} step={0.05} value={deck.volume} format={null} onChange={deck.volumeMove} onRelease={deck.volumeUp} />
+      </span>
     </section>
   )
 }
@@ -112,23 +80,22 @@ function LayerRow({ deck, l }: { deck: SoundDeck; l: SoundDeck['layers'][number]
     <li>
       <Icon aria-hidden="true" />
       <span>{l.name}</span>
-      <input
-        type="range"
+      <Slider
+        label={`Громкость: ${l.name}`}
         min={0}
         max={1}
         step={0.05}
         value={v ?? l.volume}
-        aria-label={`Громкость: ${l.name}`}
-        onChange={(e) => {
-          setV(Number(e.target.value))
-          deck.layerVolume(l, Number(e.target.value), false)
+        format={null}
+        onChange={(n) => {
+          setV(n)
+          deck.layerVolume(l, n, false)
         }}
-        onPointerUp={() => v !== null && (deck.layerVolume(l, v, true), setV(null))}
-        onKeyUp={() => v !== null && (deck.layerVolume(l, v, true), setV(null))}
+        onRelease={() => v !== null && (deck.layerVolume(l, v, true), setV(null))}
       />
-      <button type="button" onClick={() => deck.removeLayer(l)} aria-label={`Убрать: ${l.name}`}>
+      <IconButton danger onClick={() => deck.removeLayer(l)} label={`Убрать: ${l.name}`} title={undefined}>
         <X aria-hidden="true" />
-      </button>
+      </IconButton>
     </li>
   )
 }
@@ -187,7 +154,7 @@ export function SoundPanel() {
               const Icon = soundIcon(p.icon)
               return (
                 <span key={p.id} className="sd-sound">
-                  <button type="button" onClick={() => deck.playPad(p.id)}>
+                  <button type="button" className="sd-sound-tile" onClick={() => deck.playPad(p.id)}>
                     <Icon aria-hidden="true" />
                     <span>{p.label}</span>
                   </button>
@@ -198,22 +165,28 @@ export function SoundPanel() {
         </section>
       )}
 
-      <label className="sd-search">
-        <Search aria-hidden="true" />
-        <input value={q} placeholder="Найти звук" onChange={(e) => setQ(e.target.value)} aria-label="Поиск звука" />
-        {q && (
-          <button type="button" onClick={() => setQ('')} aria-label="Очистить">
-            <X aria-hidden="true" />
-          </button>
-        )}
-      </label>
+      <TextField
+        size="sm"
+        icon={<Search aria-hidden="true" />}
+        value={q}
+        placeholder="Найти звук"
+        onChange={(e) => setQ(e.target.value)}
+        aria-label="Поиск звука"
+        end={
+          q && (
+            <IconButton label="Очистить" title={undefined} onClick={() => setQ('')}>
+              <X aria-hidden="true" />
+            </IconButton>
+          )
+        }
+      />
       {extraMixes.length > 0 && (
         <section className="sd-sounds">
           <h5>Наборы</h5>
           <div>
             {extraMixes.map((m) => (
               <span key={m.id} className="sd-sound">
-                <button type="button" onClick={() => deck.addMix(m)}>
+                <button type="button" className="sd-sound-tile" onClick={() => deck.addMix(m)}>
                   <AudioWaveform aria-hidden="true" />
                   <span>{m.title}</span>
                 </button>
@@ -232,7 +205,7 @@ export function SoundPanel() {
               const pinned = deck.pinned(g)
               return (
                 <span key={g.key} className={`sd-sound${on ? ' is-on' : ''}${g.kind === 'ambience' ? ' is-loop' : ''}`}>
-                  <button type="button" aria-pressed={g.kind === 'ambience' ? on : undefined} onClick={() => deck.toggle(g)}>
+                  <button type="button" className="sd-sound-tile" aria-pressed={g.kind === 'ambience' ? on : undefined} onClick={() => deck.toggle(g)}>
                     <Icon aria-hidden="true" />
                     <span>{g.title}</span>
                   </button>
