@@ -137,6 +137,7 @@
 @import './styles/components/edition-toggle.css' layer(components);
 @import './styles/components/catalog-toolbar.css' layer(components);
 @import './styles/components/controls.css' layer(components);
+@import './styles/ui/kit.css' layer(components);
 @import './styles/components/initiative.css' layer(components);
 @import './styles/components/tools.css' layer(components);
 @import './styles/components/homebrew.css' layer(components);

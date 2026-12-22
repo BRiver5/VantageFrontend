@@ -1,0 +1,179 @@
+/**
+ * Ввод: поле, многострочное, выпадающий список, чекбокс, ползунок, счётчик «− N +».
+ * Системный <select> не используем: список — Dropdown с кнопкой в виде поля.
+ */
+import { forwardRef, useId, type CSSProperties, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { Minus, Plus } from 'lucide-react'
+import { Dropdown, type DropdownOption } from '../Dropdown'
+import { cx } from './cx'
+
+/* ---------- поле ---------- */
+export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
+  /** подпись над полем; без неё обязателен aria-label */
+  label?: ReactNode
+  icon?: ReactNode
+  /** gold — рамка с золотым отливом (поиск, главное поле); plain — ровная рамка (формы) */
+  look?: 'gold' | 'plain'
+  size?: 'md' | 'sm'
+  /** что-то справа внутри рамки: кнопка очистки, единицы */
+  end?: ReactNode
+  boxClassName?: string
+}
+
+export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
+  { label, icon, look = 'gold', size = 'md', end, className, boxClassName, ...rest },
+  ref,
+) {
+  const box = (
+    <span className={cx('ui-field-box', boxClassName)}>
+      {icon}
+      <input ref={ref} {...rest} />
+      {end}
+    </span>
+  )
+  return (
+    <label className={cx('ui-field', look === 'plain' && 'ui-field--plain', size === 'sm' && 'ui-field--sm', className)}>
+      {label && <span>{label}</span>}
+      {box}
+    </label>
+  )
+})
+
+/* ---------- многострочное ---------- */
+export const TextArea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function TextArea({ className, ...rest }, ref) {
+  return <textarea ref={ref} className={cx('ui-area', className)} {...rest} />
+})
+
+/* ---------- выпадающий список ---------- */
+export function Select<T extends string>(props: {
+  value: T
+  options: readonly DropdownOption<T>[]
+  onChange: (v: T) => void
+  label: string
+  placeholder?: string
+  icon?: ReactNode
+  /** field — как поле ввода (формы); bare — текстом без рамки (панели инструментов) */
+  look?: 'field' | 'bare'
+  className?: string
+}) {
+  const { look = 'field', className, ...rest } = props
+  return <Dropdown {...rest} className={cx(look === 'field' && 'ui-dd--field', className)} />
+}
+
+/* ---------- чекбокс ---------- */
+export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange'> {
+  checked: boolean
+  onChange: (v: boolean) => void
+  children?: ReactNode
+  /** строкой настроек: подпись слева, флажок справа, черта снизу */
+  row?: boolean
+  /** пояснение мелким под подписью (только row) */
+  hint?: ReactNode
+}
+
+export function Checkbox({ checked, onChange, children, row, hint, className, ...rest }: CheckboxProps) {
+  return (
+    <label className={cx('ui-check', row && 'ui-check--row', className)}>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} {...rest} />
+      {(children || hint) && (
+        <span>
+          {children}
+          {hint && <small>{hint}</small>}
+        </span>
+      )}
+    </label>
+  )
+}
+
+/* ---------- ползунок ---------- */
+export interface SliderProps {
+  value: number
+  onChange: (v: number) => void
+  min?: number
+  max?: number
+  step?: number
+  label: string
+  /** подпись слева; без неё label только для чтения с экрана */
+  showLabel?: boolean
+  /** как показать число справа; null — не показывать */
+  format?: ((v: number) => ReactNode) | null
+  disabled?: boolean
+  className?: string
+}
+
+export function Slider({ value, onChange, min = 0, max = 100, step = 1, label, showLabel, format = (v) => v, disabled, className }: SliderProps) {
+  const id = useId()
+  const pct = max > min ? ((value - min) / (max - min)) * 100 : 0
+  return (
+    <div className={cx('ui-slider', className)}>
+      {showLabel && <label htmlFor={id}>{label}</label>}
+      <input
+        id={id}
+        className="ui-range"
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        aria-label={showLabel ? undefined : label}
+        style={{ '--pct': `${pct}%` } as CSSProperties}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+      {format && <output htmlFor={id}>{format(value)}</output>}
+    </div>
+  )
+}
+
+/* ---------- счётчик «− N +» ---------- */
+export interface NumberStepperProps {
+  value: number
+  onChange: (v: number) => void
+  min?: number
+  max?: number
+  step?: number
+  label: string
+  /** chip — плашка-шестигранник (общий); hex — кнопки-соты (бестиарий, бой); slot — крупное число (характеристики) */
+  look?: 'chip' | 'hex' | 'slot'
+  format?: (v: number) => ReactNode
+  className?: string
+}
+
+export function NumberStepper({
+  value,
+  onChange,
+  min = -Infinity,
+  max = Infinity,
+  step = 1,
+  label,
+  look = 'chip',
+  format = (v) => v,
+  className,
+}: NumberStepperProps) {
+  const set = (v: number) => onChange(Math.min(max, Math.max(min, v)))
+  return (
+    <span
+      className={cx('ui-stepper', `ui-stepper--${look}`, className)}
+      role="spinbutton"
+      aria-label={label}
+      aria-valuenow={value}
+      aria-valuemin={Number.isFinite(min) ? min : undefined}
+      aria-valuemax={Number.isFinite(max) ? max : undefined}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowUp' || e.key === 'ArrowRight') set(value + step)
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') set(value - step)
+        else return
+        e.preventDefault()
+      }}
+    >
+      <button type="button" tabIndex={-1} aria-label="Меньше" disabled={value <= min} onClick={() => set(value - step)}>
+        <Minus aria-hidden="true" />
+      </button>
+      <b>{format(value)}</b>
+      <button type="button" tabIndex={-1} aria-label="Больше" disabled={value >= max} onClick={() => set(value + step)}>
+        <Plus aria-hidden="true" />
+      </button>
+    </span>
+  )
+}

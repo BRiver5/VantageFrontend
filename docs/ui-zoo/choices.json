@@ -1,0 +1,17 @@
+{
+  "primary": { "canon": "cs-btn", "keep": ["it-btn is-main", "atlas-btn"], "note": "не хватает именно со строгими без скругления рамками кнопки" },
+  "secondary": { "canon": "cs-btn--ghost", "keep": ["it-btn"], "note": "" },
+  "quiet": { "canon": "cw-mini-btn", "keep": ["back-link"], "note": "" },
+  "icon": { "canon": "ed-btn--icon", "keep": ["sidebar-rail-btn"], "note": "" },
+  "close": { "canon": "win-close", "keep": [], "note": "сделать бы рамку не круглой а квадратной" },
+  "window": { "canon": "cw-modal", "keep": [], "note": "в идеале скругление рамок убрать" },
+  "menu": { "canon": "ws-menu-list", "keep": [], "note": "убрать округление рамки" },
+  "tabs": { "canon": "st-tabs", "keep": ["atlas-tabs"], "note": "у варианта скругление убрать и шрифт нормальный сделать" },
+  "seg": { "canon": "it-seg", "keep": ["edition"], "note": "по сути для канона здесь можешь использовать вариант вкладок. то же говно" },
+  "switch": { "canon": "rm-check", "keep": ["st-toggle"], "note": "в каноне чекбокс больше сделай и квадратным без скругления" },
+  "field": { "canon": "ct-search", "keep": ["auth-field"], "note": "убрать скругление у варианта" },
+  "select": { "canon": "ui-dd", "keep": [], "note": "все говно. список не должен быть встроенным стилем. убери скругление у рамок выпадающего списка" },
+  "textarea": { "canon": "hb-area", "keep": [], "note": "убери скругление рамок" },
+  "range": { "canon": "cw-range", "keep": [], "note": "" },
+  "stepper": { "canon": "it-stepper", "keep": ["beast-stepper", "cw-ability-stepper"], "note": "" }
+}

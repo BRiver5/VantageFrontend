@@ -30,7 +30,8 @@ const isKit = (c) => /^ui-/.test(c)
 const walk = (d, ext) =>
   fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
     const p = `${d}/${e.name}`
-    if (e.isDirectory()) return p.endsWith('/print') ? [] : walk(p, ext)
+    // print — печатные листы; dev — лаборатория; ui/kit и styles/ui — сам кит, это канон, а не лишний вид
+    if (e.isDirectory()) return /\/(print|dev|ui\/kit|styles\/ui)$/.test(p) ? [] : walk(p, ext)
     return p.endsWith(ext) && !/\.test\./.test(p) ? [p] : []
   })
 

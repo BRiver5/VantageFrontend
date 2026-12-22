@@ -266,7 +266,7 @@ a.cw-mini-btn { text-decoration: none; }
 .cw-modal-foot .cw-next { margin-left: 0; }
 
 /* ---------- выпадающий список (src/ui/Dropdown.tsx) ---------- */
-.ui-dd { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 5px 8px 5px 9px; border: 1px solid transparent; border-radius: var(--radius-ms); background: none; color: var(--text-dim); font: inherit; font-size: 0.92rem; cursor: pointer; transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast); }
+.ui-dd { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 5px 8px 5px 9px; border: 1px solid transparent; border-radius: var(--ctl-radius); background: none; color: var(--text-dim); font: inherit; font-size: 0.92rem; cursor: pointer; transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast); }
 .ui-dd > svg:first-child { flex: none; width: 15px; height: 15px; color: var(--text-muted); }
 .ui-dd > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-dd.is-empty > span { color: var(--text-muted); }
@@ -277,13 +277,13 @@ a.cw-mini-btn { text-decoration: none; }
 .ui-dd:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .ui-dd-pop { position: fixed; z-index: var(--z-tip); max-width: 320px; max-height: min(360px, 60vh); padding: 4px; overflow-y: auto; border: 1px solid var(--menu-line); border-radius: var(--menu-radius); background: var(--menu-bg); box-shadow: var(--menu-shadow); color: var(--text); font-family: var(--font-body); font-size: 0.9rem; animation: ck-pop 0.12s ease; scrollbar-width: thin; }
 .ui-dd-pop ul { margin: 0; padding: 0; list-style: none; }
-.ui-dd-pop [role='option'] { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 10px; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ui-dd-pop [role='option'] { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 10px; border: 0; border-radius: var(--ctl-radius); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ui-dd-pop [role='option'] > svg:first-child { flex: none; width: 15px; height: 15px; color: var(--gold-3); }
 .ui-dd-pop [role='option'] > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-dd-pop [role='option'].is-active { background: rgb(var(--gold-2-rgb) / 0.14); color: var(--gold-4); }
 .ui-dd-pop [role='option'][aria-selected='true'] { color: var(--gold-4); }
 .ui-dd-check { flex: none; width: 14px; height: 14px; color: var(--gold-3); }
-.ui-dd-search { display: flex; align-items: center; gap: 8px; margin: 2px 2px 4px; padding: 6px 8px; border-radius: var(--radius-sm); background: rgb(var(--bg-0-rgb) / 0.6); color: var(--text-muted); }
+.ui-dd-search { display: flex; align-items: center; gap: 8px; margin: 2px 2px 4px; padding: 6px 8px; border-radius: var(--ctl-radius); background: rgb(var(--bg-0-rgb) / 0.6); color: var(--text-muted); }
 .ui-dd-search svg { width: 14px; height: 14px; flex: none; }
 .ui-dd-search input { flex: 1; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--text); font: inherit; outline: none; }
 .ui-dd-none { padding: 8px 10px; color: var(--text-muted); }

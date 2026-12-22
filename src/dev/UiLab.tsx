@@ -10,6 +10,8 @@ import { Check, ChevronRight, ChevronsDownUp, Dices, Eye, Menu as MenuIcon, Minu
 import { Dropdown } from '../ui/Dropdown'
 import { EditionToggle } from '../ui/EditionToggle'
 import type { Edition } from '../editions/edition'
+import { KitShowcase } from './KitShowcase'
+import { Segmented } from '../ui/kit'
 import './ui-lab.css'
 
 type Stage = 'site' | 'room' | 'hud' | 'scene'
@@ -961,6 +963,33 @@ function SwitchDemo() {
 /* ---------- страница ---------- */
 
 export default function UiLab() {
+  const [mode, setMode] = useState<'kit' | 'pick'>(() => (localStorage.getItem(KEY + '-mode') === 'pick' ? 'pick' : 'kit'))
+  useEffect(() => localStorage.setItem(KEY + '-mode', mode), [mode])
+  const modes = (
+    <Segmented
+      label="Раздел лаборатории"
+      value={mode}
+      onChange={setMode}
+      options={[
+        { value: 'kit', label: 'Кит' },
+        { value: 'pick', label: 'Выбор канона' },
+      ]}
+    />
+  )
+  if (mode === 'kit')
+    return (
+      <main className="lab-page">
+        <header className="lab-head">
+          <h1>UI-кит</h1>
+          {modes}
+        </header>
+        <KitShowcase />
+      </main>
+    )
+  return <CanonPicker modes={modes} />
+}
+
+function CanonPicker({ modes }: { modes: ReactNode }) {
   const [picks, setPicks] = useState<Picks>(load)
   const [copied, setCopied] = useState(false)
   useEffect(() => localStorage.setItem(KEY, JSON.stringify(picks)), [picks])
@@ -975,6 +1004,7 @@ export default function UiLab() {
     <main className="lab-page">
       <header className="lab-head">
         <h1>Контролы: выбор канона</h1>
+        {modes}
         <span className="lab-count">
           выбрано {done} из {ROLES.length}
         </span>

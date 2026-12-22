@@ -1,0 +1,76 @@
+/**
+ * Вкладки и сегменты — один компонент.
+ *  line — чертой снизу: разделы страницы или окна;
+ *  box  — плашками в рамке: им же рисуются сегменты (выбор одного из нескольких: «2014 / 2024», «Сетка / Список»).
+ * Сегмент отличается только семантикой: as="radio" — группа переключателей, а не вкладки.
+ */
+import type { ReactNode } from 'react'
+import { cx } from './cx'
+
+export interface TabOption<T extends string> {
+  value: T
+  label: ReactNode
+  icon?: ReactNode
+  disabled?: boolean
+}
+
+export interface TabsProps<T extends string> {
+  value: T
+  options: readonly TabOption<T>[]
+  onChange: (v: T) => void
+  label: string
+  variant?: 'line' | 'box'
+  as?: 'tabs' | 'radio'
+  /** не растягивать на всю ширину */
+  inline?: boolean
+  className?: string
+}
+
+export function Tabs<T extends string>({ value, options, onChange, label, variant = 'line', as = 'tabs', inline, className }: TabsProps<T>) {
+  const radio = as === 'radio'
+  const move = (dir: number) => {
+    const live = options.filter((o) => !o.disabled)
+    const i = live.findIndex((o) => o.value === value)
+    const next = live[(i + dir + live.length) % live.length]
+    if (next) onChange(next.value)
+  }
+  return (
+    <div
+      className={cx('ui-tabs', `ui-tabs--${variant}`, inline && 'ui-tabs--inline', className)}
+      role={radio ? 'radiogroup' : 'tablist'}
+      aria-label={label}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault()
+          move(e.key === 'ArrowRight' ? 1 : -1)
+          requestAnimationFrame(() => (e.currentTarget.querySelector('.is-on') as HTMLElement | null)?.focus())
+        }
+      }}
+    >
+      {options.map((o) => {
+        const on = o.value === value
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role={radio ? 'radio' : 'tab'}
+            aria-selected={radio ? undefined : on}
+            aria-checked={radio ? on : undefined}
+            tabIndex={on ? 0 : -1}
+            disabled={o.disabled}
+            className={cx('ui-tab', on && 'is-on')}
+            onClick={() => onChange(o.value)}
+          >
+            {o.icon}
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Сегменты: те же вкладки рамкой, но группа переключателей */
+export function Segmented<T extends string>(props: Omit<TabsProps<T>, 'variant' | 'as'>) {
+  return <Tabs {...props} variant="box" as="radio" inline={props.inline ?? true} />
+}

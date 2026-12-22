@@ -1,0 +1,342 @@
+/**
+ * Витрина UI-кита (6.2): все компоненты src/ui/kit во всех вариантах и состояниях, живые.
+ * Эталон для перевода экранов: контролы раздела должны выглядеть как здесь.
+ */
+import { useState, type ReactNode } from 'react'
+import { ArrowLeft, Copy, Dices, Eye, MoreHorizontal, Pencil, Plus, Search, Settings, Share2, Swords, Trash2 } from 'lucide-react'
+import {
+  Button,
+  Checkbox,
+  CloseButton,
+  IconButton,
+  Menu,
+  MenuItem,
+  Modal,
+  NumberStepper,
+  Segmented,
+  Select,
+  Slider,
+  Tabs,
+  TextArea,
+  TextField,
+} from '../ui/kit'
+
+const STAGES = [
+  { value: 'site', label: 'Сайт' },
+  { value: 'room', label: 'Стол комнаты' },
+  { value: 'scene', label: 'Редактор сцены' },
+] as const
+type StageId = (typeof STAGES)[number]['value']
+
+function Row({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <tr>
+      <th>
+        {title}
+        {note && <small>{note}</small>}
+      </th>
+      <td>
+        <div className="kit-row">{children}</div>
+      </td>
+    </tr>
+  )
+}
+
+const SCHOOLS = [
+  { value: 'evo', label: 'Воплощение' },
+  { value: 'abj', label: 'Ограждение' },
+  { value: 'ill', label: 'Иллюзия' },
+  { value: 'nec', label: 'Некромантия' },
+] as const
+type School = (typeof SCHOOLS)[number]['value'] | ''
+
+export function KitShowcase() {
+  const [stage, setStage] = useState<StageId>('site')
+  const [tab, setTab] = useState('stats')
+  const [tab2, setTab2] = useState('map')
+  const [ed, setEd] = useState('2024')
+  const [view, setView] = useState('grid')
+  const [on, setOn] = useState(true)
+  const [chk, setChk] = useState({ a: true, b: false, c: true })
+  const [text, setText] = useState('')
+  const [area, setArea] = useState('')
+  const [school, setSchool] = useState<School>('evo')
+  const [school2, setSchool2] = useState<School>('')
+  const [vol, setVol] = useState(60)
+  const [n, setN] = useState({ chip: 3, hex: 12, slot: 15 })
+  const [modal, setModal] = useState<'' | 'md' | 'wide'>('')
+
+  return (
+    <div className="kit">
+      <div className="kit-bar">
+        <span>Фон:</span>
+        <Segmented label="Фон витрины" value={stage} options={STAGES} onChange={setStage} />
+        <span className="kit-hint">Все контролы ниже — компоненты src/ui/kit, классы ui-*. Углы прямые везде, кроме шестигранников и «тихой».</span>
+      </div>
+      <div className={`kit-stage lab-stage--${stage}${stage === 'scene' ? ' se-shell' : ''}`}>
+        <table className="kit-table">
+          <tbody>
+            <Row title="Главная" note="primary · канон">
+              <Button variant="primary">Создать персонажа</Button>
+              <Button variant="primary" icon={<Dices aria-hidden="true" />}>
+                Бросить
+              </Button>
+              <Button variant="primary" size="sm">
+                Сохранить
+              </Button>
+              <Button variant="primary" disabled>
+                Недоступно
+              </Button>
+            </Row>
+            <Row title="Главная, рамкой" note="frame · новая">
+              <Button variant="frame">Открыть атлас</Button>
+              <Button variant="frame" icon={<Plus aria-hidden="true" />}>
+                Добавить
+              </Button>
+              <Button variant="frame" size="sm">
+                Применить
+              </Button>
+              <Button variant="frame" on={on} onClick={() => setOn((v) => !v)}>
+                {on ? 'Выбрано' : 'Не выбрано'}
+              </Button>
+              <Button variant="frame" disabled>
+                Недоступно
+              </Button>
+            </Row>
+            <Row title="Второстепенная" note="secondary · канон">
+              <Button variant="secondary">Отмена</Button>
+              <Button variant="secondary" icon={<Share2 aria-hidden="true" />}>
+                Поделиться
+              </Button>
+              <Button variant="secondary" size="sm">
+                Сбросить
+              </Button>
+              <Button variant="secondary" on>
+                Выбрано
+              </Button>
+              <Button variant="secondary" danger icon={<Trash2 aria-hidden="true" />}>
+                Удалить
+              </Button>
+              <Button variant="secondary" disabled>
+                Недоступно
+              </Button>
+            </Row>
+            <Row title="Тихая" note="quiet">
+              <Button variant="quiet" icon={<Pencil aria-hidden="true" />}>
+                Изменить
+              </Button>
+              <Button variant="quiet" icon={<Copy aria-hidden="true" />}>
+                Копия
+              </Button>
+              <Button variant="quiet" on>
+                Включено
+              </Button>
+              <Button variant="quiet" disabled>
+                Недоступно
+              </Button>
+            </Row>
+            <Row title="Ссылка" note="link">
+              <Button variant="link" icon={<ArrowLeft aria-hidden="true" />}>
+                Назад
+              </Button>
+              <Button variant="link">Все заклинания</Button>
+            </Row>
+            <Row title="Значок" note="square · hex">
+              <IconButton label="Настройки">
+                <Settings aria-hidden="true" />
+              </IconButton>
+              <IconButton label="Видно игрокам" on={on} onClick={() => setOn((v) => !v)}>
+                <Eye aria-hidden="true" />
+              </IconButton>
+              <IconButton label="Удалить" danger>
+                <Trash2 aria-hidden="true" />
+              </IconButton>
+              <IconButton label="Недоступно" disabled>
+                <Pencil aria-hidden="true" />
+              </IconButton>
+              <IconButton label="Бой" shape="hex">
+                <Swords aria-hidden="true" />
+              </IconButton>
+              <IconButton label="Кубики" shape="hex" on>
+                <Dices aria-hidden="true" />
+              </IconButton>
+            </Row>
+            <Row title="Крестик" note="один на сайт">
+              <CloseButton />
+              <CloseButton disabled />
+            </Row>
+            <Row title="Окно" note="md · wide">
+              <Button variant="secondary" onClick={() => setModal('md')}>
+                Открыть окно
+              </Button>
+              <Button variant="secondary" onClick={() => setModal('wide')}>
+                Открыть широкое
+              </Button>
+            </Row>
+            <Row title="Меню" note="у кнопки">
+              <Menu
+                label="Действия"
+                trigger={({ open, toggle }) => (
+                  <IconButton label="Ещё" on={open} onClick={toggle} aria-haspopup="menu" aria-expanded={open}>
+                    <MoreHorizontal aria-hidden="true" />
+                  </IconButton>
+                )}
+              >
+                <MenuItem icon={<Pencil aria-hidden="true" />}>Переименовать</MenuItem>
+                <MenuItem icon={<Copy aria-hidden="true" />}>Сделать копию</MenuItem>
+                <MenuItem icon={<Share2 aria-hidden="true" />}>Поделиться</MenuItem>
+                <MenuItem icon={<Trash2 aria-hidden="true" />} danger>
+                  Удалить
+                </MenuItem>
+              </Menu>
+              <Menu
+                label="Добавить"
+                trigger={({ open, toggle }) => (
+                  <Button variant="frame" size="sm" icon={<Plus aria-hidden="true" />} on={open} onClick={toggle} aria-haspopup="menu" aria-expanded={open}>
+                    Добавить
+                  </Button>
+                )}
+              >
+                <MenuItem>Существо</MenuItem>
+                <MenuItem>Предмет</MenuItem>
+                <MenuItem>Заклинание</MenuItem>
+                <MenuItem disabled>Мир (скоро)</MenuItem>
+              </Menu>
+            </Row>
+            <Row title="Вкладки" note="line · канон">
+              <Tabs
+                label="Разделы листа"
+                value={tab}
+                onChange={setTab}
+                options={[
+                  { value: 'stats', label: 'Характеристики' },
+                  { value: 'spells', label: 'Заклинания' },
+                  { value: 'gear', label: 'Снаряжение' },
+                  { value: 'notes', label: 'Заметки' },
+                  { value: 'soon', label: 'Скоро', disabled: true },
+                ]}
+              />
+            </Row>
+            <Row title="Вкладки рамкой" note="box · вариант">
+              <Tabs
+                label="Слои атласа"
+                variant="box"
+                inline
+                value={tab2}
+                onChange={setTab2}
+                options={[
+                  { value: 'map', label: 'Карта' },
+                  { value: 'time', label: 'Хронология' },
+                  { value: 'lore', label: 'Лор' },
+                ]}
+              />
+            </Row>
+            <Row title="Сегменты" note="те же вкладки рамкой">
+              <Segmented
+                label="Редакция"
+                value={ed}
+                onChange={setEd}
+                options={[
+                  { value: '2014', label: '2014' },
+                  { value: '2024', label: '2024' },
+                ]}
+              />
+              <Segmented
+                label="Вид"
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: 'grid', label: 'Сетка' },
+                  { value: 'list', label: 'Список' },
+                  { value: 'table', label: 'Таблица' },
+                ]}
+              />
+            </Row>
+            <Row title="Чекбокс" note="крупный, квадратный">
+              <Checkbox checked={chk.a} onChange={(a) => setChk((c) => ({ ...c, a }))}>
+                Показывать игрокам
+              </Checkbox>
+              <Checkbox checked={chk.b} onChange={(b) => setChk((c) => ({ ...c, b }))}>
+                Скрытый бросок
+              </Checkbox>
+              <Checkbox checked disabled onChange={() => {}}>
+                Недоступно
+              </Checkbox>
+            </Row>
+            <Row title="Чекбокс строкой" note="row · настройки">
+              <div className="kit-col">
+                <Checkbox row checked={chk.c} onChange={(c) => setChk((x) => ({ ...x, c }))} hint="Кубики катятся по столу, а не просто показывают число">
+                  Анимация бросков
+                </Checkbox>
+                <Checkbox row checked={chk.b} onChange={(b) => setChk((c) => ({ ...c, b }))}>
+                  Звук броска
+                </Checkbox>
+              </div>
+            </Row>
+            <Row title="Поле" note="gold · канон">
+              <TextField
+                aria-label="Поиск"
+                placeholder="Найти заклинание"
+                icon={<Search aria-hidden="true" />}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                type="search"
+              />
+              <TextField label="Имя героя" placeholder="Арвен" />
+            </Row>
+            <Row title="Поле, ровная рамка" note="plain · формы">
+              <TextField look="plain" label="Почта" placeholder="name@mail.ru" type="email" />
+              <TextField look="plain" size="sm" aria-label="Число" placeholder="Кол-во" inputMode="numeric" />
+              <TextField look="plain" label="Недоступно" disabled value="Только чтение" readOnly />
+            </Row>
+            <Row title="Список" note="без системного select">
+              <Select label="Школа" value={school} onChange={setSchool} options={SCHOOLS} />
+              <Select label="Школа" placeholder="Любая школа" value={school2} onChange={setSchool2} options={SCHOOLS} />
+              <Select label="Школа" look="bare" value={school} onChange={setSchool} options={SCHOOLS} />
+            </Row>
+            <Row title="Многострочное">
+              <TextArea aria-label="Заметка" placeholder="Заметка мастера…" rows={3} value={area} onChange={(e) => setArea(e.target.value)} />
+            </Row>
+            <Row title="Ползунок">
+              <div className="kit-col kit-col--narrow">
+                <Slider label="Громкость" showLabel value={vol} onChange={setVol} format={(v) => `${v}%`} />
+                <Slider label="Туман" value={30} onChange={() => {}} disabled />
+              </div>
+            </Row>
+            <Row title="Счётчик" note="chip · hex · slot">
+              <NumberStepper label="Количество" value={n.chip} min={0} max={20} onChange={(chip) => setN((x) => ({ ...x, chip }))} />
+              <NumberStepper label="Хиты" look="hex" value={n.hex} min={0} onChange={(hex) => setN((x) => ({ ...x, hex }))} />
+              <NumberStepper label="Сила" look="slot" value={n.slot} min={1} max={30} onChange={(slot) => setN((x) => ({ ...x, slot }))} />
+            </Row>
+          </tbody>
+        </table>
+      </div>
+
+      <Modal
+        open={modal !== ''}
+        onClose={() => setModal('')}
+        size={modal === 'wide' ? 'wide' : 'md'}
+        title={modal === 'wide' ? 'Лист персонажа' : 'Новая встреча'}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setModal('')}>
+              Отмена
+            </Button>
+            <Button variant="primary" onClick={() => setModal('')}>
+              Создать
+            </Button>
+          </>
+        }
+      >
+        <div className="kit-form">
+          <TextField look="plain" label="Название" placeholder="Засада на тракте" data-autofocus />
+          <Select label="Сложность" value={school} onChange={setSchool} options={SCHOOLS} />
+          <Checkbox checked={chk.a} onChange={(a) => setChk((c) => ({ ...c, a }))}>
+            Показывать игрокам
+          </Checkbox>
+          <TextArea aria-label="Описание" placeholder="Что видят герои" rows={4} />
+        </div>
+      </Modal>
+    </div>
+  )
+}

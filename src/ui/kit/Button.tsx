@@ -1,0 +1,80 @@
+/**
+ * Кнопки кита. Вид задаёт variant, а не свой класс у каждого экрана:
+ *  primary   — главное действие, золотой шестигранник;
+ *  frame     — главное действие строгой прямой рамкой;
+ *  secondary — второстепенное, тёмный шестигранник;
+ *  quiet     — маленькая тихая (в строках, на панелях);
+ *  link      — ссылка-кнопка прописными («Назад», «Все»).
+ * Опасное действие — флаг danger, выбранное (нажатый переключатель) — on.
+ */
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { X } from 'lucide-react'
+import { cx } from './cx'
+
+export type ButtonVariant = 'primary' | 'frame' | 'secondary' | 'quiet' | 'link'
+
+type Native = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & { type?: 'button' | 'submit' | 'reset' }
+
+export interface ButtonProps extends Native {
+  variant?: ButtonVariant
+  /** sm — плотнее и прописными; только для primary, frame и secondary */
+  size?: 'md' | 'sm'
+  icon?: ReactNode
+  danger?: boolean
+  on?: boolean
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { variant = 'secondary', size = 'md', icon, danger, on, className, type = 'button', children, ...rest },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      className={cx('ui-btn', `ui-btn--${variant}`, size === 'sm' && 'ui-btn--sm', danger && 'is-danger', on && 'is-on', className)}
+      aria-pressed={on === undefined ? undefined : on}
+      {...rest}
+    >
+      {icon}
+      {children}
+    </button>
+  )
+})
+
+export interface IconButtonProps extends Native {
+  /** подпись обязательна: у кнопки нет текста */
+  label: string
+  children: ReactNode
+  shape?: 'square' | 'hex'
+  danger?: boolean
+  on?: boolean
+}
+
+export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
+  { label, shape = 'square', danger, on, className, type = 'button', children, ...rest },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      className={cx('ui-icon-btn', shape === 'hex' && 'ui-icon-btn--hex', danger && 'is-danger', on && 'is-on', className)}
+      aria-label={label}
+      title={label}
+      aria-pressed={on === undefined ? undefined : on}
+      {...rest}
+    >
+      {children}
+    </button>
+  )
+})
+
+/** Крестик «Закрыть» — один на весь сайт */
+export function CloseButton({ label = 'Закрыть', className, ...rest }: Native & { label?: string }) {
+  return (
+    <button type="button" className={cx('ui-close', className)} aria-label={label} title={label} {...rest}>
+      <X aria-hidden="true" />
+    </button>
+  )
+}
