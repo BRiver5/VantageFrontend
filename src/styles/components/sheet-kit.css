@@ -1,0 +1,35 @@
+/* ============================================================
+   Раскладка контролов кита на листе героя, в HUD и в создании героя (6.3d): только место, размер и перенос.
+   Вид задаёт кит; правила разделов в legacy ему проигрывают, поэтому раскладка — здесь.
+   ============================================================ */
+
+/* создание: «Подробнее» в углу карточки черты, «создать свой предмет» во всю ширину */
+.cw-feat-more.ui-btn { position: absolute; top: 10px; right: 10px; }
+.cw-inv-make-custom.ui-btn { width: 100%; margin-top: 8px; justify-content: flex-start; text-align: left; white-space: normal; }
+.cw-bgasi-pick.ui-btn { padding-inline: 14px; font-variant-numeric: tabular-nums; }
+
+/* способ характеристик: крупные вкладки сеткой, подпись под названием */
+.cw-methods.ui-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.cw-methods .ui-tab { flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; text-align: left; white-space: normal; }
+
+/* каталог предметов: три вкладки поровну */
+.cw-inv-right .cw-seg.ui-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cw-inv-right .cw-seg .ui-tab { justify-content: center; }
+
+/* итог создания: разделы вкладками только на телефоне */
+.cw-rtabs.ui-tabs { display: none; }
+@media (max-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .cw-rtabs.ui-tabs { position: sticky; z-index: 20; top: 0; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin-top: 8px; }
+  .cw-rtabs .ui-tab { flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 46px; padding: 2px 0; font-size: 0.64rem; }
+  .cw-rtabs .ui-tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* HUD: окно хитов — клавиатура сеткой, крупные кнопки действий */
+.hud-hp-keys > :is(.ui-btn, .ui-icon-btn) { width: auto; height: calc(var(--u) * 44); }
+.hud-hp-act.ui-btn { min-height: calc(var(--u) * 44); }
+
+/* HUD: разделы окна столбцом, круги книги заклинаний сеткой по два */
+.hud-split-tabs.ui-tabs { flex-direction: column; flex-wrap: nowrap; min-height: 0; overflow-y: auto; }
+.hud-split-tabs .ui-tab { flex: none; justify-content: space-between; text-align: left; }
+.cw-book-tabs.ui-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+.cw-book-tabs .ui-tab { flex-direction: column; justify-content: center; gap: 0; min-height: calc(var(--u) * 40); padding: 2px 0; }

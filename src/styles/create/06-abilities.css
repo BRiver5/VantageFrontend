@@ -1,12 +1,4 @@
 /* ---------- Характеристики ---------- */
-
-.cw-methods {
-  display: grid;
-  align-items: stretch;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 10px;
-}
-.cw-methods > .ui-tab { flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; text-align: left; white-space: normal; }
 .cw-method-label {
   font-family: var(--font-display);
   font-weight: 700;
@@ -425,7 +417,6 @@ button.cw-rollslot:focus-visible { outline: none; filter: brightness(1.25); }
 .cw-bgasi-rows { display: flex; flex-wrap: wrap; gap: 10px 24px; }
 .cw-bgasi-row { display: inline-flex; align-items: center; gap: 6px; }
 .cw-bgasi-name { min-width: 7.5em; }
-.cw-bgasi-pick { padding-inline: 14px; font-variant-numeric: tabular-nums; }
 .cw-bgasi-fixed { color: var(--gold-3); font-variant-numeric: tabular-nums; }
 .cw-bgasi-status { margin: 12px 0 0; color: var(--text-dim); font-size: 0.86rem; }
 .cw-bgasi-note {

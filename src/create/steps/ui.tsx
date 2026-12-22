@@ -3,7 +3,7 @@ import { useSmartRanks } from '../../search/sectionSearch'
 import { searchBothEditions, useOtherEdition } from '../../search/otherEdition'
 import type { Edition } from '../../editions/edition'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Button, Modal, TextField } from '../../ui/kit'
+import { Button, Checkbox, Modal, TextField } from '../../ui/kit'
 import { Check, Image as ImageIcon, Search, SlidersHorizontal } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Corners } from '../../ornaments'
@@ -300,17 +300,9 @@ function PickFilterMenu<T>({ picker, groups }: { picker: Picker<T>; groups: Pick
                 {g.options.map((o) => {
                   const on = picker.selected[g.key]?.includes(o.key) ?? false
                   return (
-                    <label key={o.key} className={`cw-check${on ? ' is-on' : ''}`} title={o.hint}>
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        onChange={() => picker.toggle(g.key, o.key)}
-                      />
-                      <span className="cw-check-box" aria-hidden="true">
-                        {on && <Check />}
-                      </span>
-                      <span className="cw-check-label">{o.label}</span>
-                    </label>
+                    <Checkbox key={o.key} className="cw-check" checked={on} onChange={() => picker.toggle(g.key, o.key)}>
+                      <span title={o.hint}>{o.label}</span>
+                    </Checkbox>
                   )
                 })}
               </div>

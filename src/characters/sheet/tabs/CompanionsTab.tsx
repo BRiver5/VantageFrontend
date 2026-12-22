@@ -23,7 +23,7 @@ import {
   editCompanion,
   kindLabel,
 } from '../../companions'
-import { Button, CloseButton, Select, TextArea, TextField, buttonClass } from '../../../ui/kit'
+import { Button, CloseButton, Segmented, Select, TextArea, TextField, buttonClass } from '../../../ui/kit'
 
 export function CompanionsTab({ list, onChange }: { list: Companion[]; onChange?: (list: Companion[]) => void }) {
   const [adding, setAdding] = useState(false)
@@ -78,13 +78,13 @@ export function CompanionsTab({ list, onChange }: { list: Companion[]; onChange?
           ) : (
             <div className="cmp-add-box">
               <div className="cmp-add-head">
-                <div className="cmp-kinds" role="group" aria-label="Кто это">
-                  {COMPANION_KINDS.map((k) => (
-                    <button key={k.key} type="button" className={kind === k.key ? 'is-on' : ''} aria-pressed={kind === k.key} onClick={() => setKind(k.key)}>
-                      {k.label}
-                    </button>
-                  ))}
-                </div>
+                <Segmented
+                  className="cmp-kinds"
+                  label="Кто это"
+                  value={kind}
+                  onChange={setKind}
+                  options={COMPANION_KINDS.map((k) => ({ value: k.key, label: k.label }))}
+                />
                 {busy && <Loader2 className="it-spin" aria-label="Добавляем…" />}
                 <CloseButton onClick={() => setAdding(false)} />
               </div>
@@ -142,7 +142,11 @@ function CompanionCard({ c, onChange, onRemove }: { c: Companion; onChange?: (fn
         </div>
         <span className="cmp-ac" title="Класс доспеха">
           <Shield aria-hidden="true" />
-          {editing ? <input type="number" min={0} max={60} value={c.ac} aria-label="КД" onChange={(e) => set({ ac: Number(e.target.value) })} /> : c.ac}
+          {editing ? (
+            <TextField look="plain" size="sm" type="number" min={0} max={60} value={c.ac} aria-label="КД" onChange={(e) => set({ ac: Number(e.target.value) })} />
+          ) : (
+            c.ac
+          )}
         </span>
       </header>
 
@@ -152,7 +156,7 @@ function CompanionCard({ c, onChange, onRemove }: { c: Companion; onChange?: (fn
           <strong>{c.hp}</strong>
           <span>/</span>
           {editing ? (
-            <input type="number" min={1} max={5000} value={c.hp_max} aria-label="Максимум хитов" onChange={(e) => set({ hp_max: Number(e.target.value) })} />
+            <TextField look="plain" size="sm" type="number" min={1} max={5000} value={c.hp_max} aria-label="Максимум хитов" onChange={(e) => set({ hp_max: Number(e.target.value) })} />
           ) : (
             <span>{c.hp_max}</span>
           )}

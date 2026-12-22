@@ -7,6 +7,7 @@ import { Target } from 'lucide-react'
 import { ABILITY_KEYS, ABILITY_LABELS, ABILITY_SHORT, DEFAULT_SKILLS } from '../../../types/character'
 import type { SheetView } from '../../../types/character'
 import { EdSection } from '../../editorFields'
+import { Segmented } from '../../../ui/kit'
 
 type Props = {
   view: SheetView
@@ -39,21 +40,13 @@ export function SkillsSection({ view, overrides, manual, setManual }: Props) {
           {label}
           <i>{cur === null ? `авто: ${auto}` : 'вручную'}</i>
         </span>
-        <span className="ed-seg ed-seg--sm" role="radiogroup" aria-label={label}>
-          {states.map((s) => (
-            <button
-              key={String(s.value)}
-              type="button"
-              role="radio"
-              aria-checked={cur === s.value}
-              className={cur === s.value ? 'is-on' : undefined}
-              title={s.title}
-              onClick={() => setManual(path, s.value)}
-            >
-              {s.label}
-            </button>
-          ))}
-        </span>
+        <Segmented
+          className="ed-seg"
+          label={label}
+          value={cur === null ? 'auto' : String(cur)}
+          onChange={(v) => setManual(path, v === 'auto' ? null : Number(v))}
+          options={states.map((s) => ({ value: s.value === null ? 'auto' : String(s.value), label: s.label, title: s.title }))}
+        />
       </div>
     )
   }

@@ -1,6 +1,6 @@
 /** Центр экрана героя: фигура на знаке, состояния и эффекты, дуга ресурсов класса, ячейки заклинаний. */
 import { Sparkles, TriangleAlert, Zap } from 'lucide-react'
-import { CloseButton } from '../../ui/kit'
+import { Button, CloseButton } from '../../ui/kit'
 import type { SheetEffect, SheetResource, SheetView } from '../../types/character'
 import { effectTerm } from '../EnginePanel'
 import type { FaceCrop } from '../portrait'
@@ -59,9 +59,9 @@ export function HudCenter({
             </span>
           ))}
           {activeLabels.map((l) => (
-            <button key={l} type="button" onClick={() => onTab('actions')}>
+            <Button key={l} variant="quiet" size="sm" onClick={() => onTab('actions')}>
               <Zap aria-hidden="true" /> {l}
-            </button>
+            </Button>
           ))}
           {effects.map((e) => (
             <span key={e.id} className="is-effect" title={`${e.label} — ${effectTerm(e)}`}>

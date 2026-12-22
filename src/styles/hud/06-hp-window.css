@@ -61,7 +61,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: calc(var(--u) * 4);
 }
-.hud-hp-keys > :is(.ui-btn, .ui-icon-btn) { width: auto; height: calc(var(--u) * 44); }
 .hud-hp-acts {
   display: flex;
   flex-direction: column;
@@ -69,7 +68,6 @@
   gap: calc(var(--u) * 6);
   padding-top: calc(var(--u) * 16);
 }
-.hud-hp-act { min-height: calc(var(--u) * 44); }
 .hud-hp-death {
   grid-column: 2 / -1;
   display: flex;

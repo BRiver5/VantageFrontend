@@ -6,7 +6,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, CircleHelp, FileUp, Loader2 } from 'lucide-react'
-import { Button, Modal, Select, buttonClass } from '../ui/kit'
+import { Button, Checkbox, Modal, Select, buttonClass } from '../ui/kit'
 import { DEFAULT_SKILLS } from '../types/character'
 import { importHero, matchHero, type Candidate, type ImportReport, type LssHero, type Matched } from './lssImport'
 
@@ -86,15 +86,14 @@ export function LssImportDialog({ heroes, onClose, onDone }: { heroes: LssHero[]
         {rows.map((r, i) => (
           <article key={r.hero.key} className={`lss-hero is-${r.state}${r.on ? '' : ' is-off'}`}>
             <header>
-              <label className="lss-pick">
-                <input
-                  type="checkbox"
-                  checked={r.on}
-                  disabled={running || r.state === 'done'}
-                  onChange={(e) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))}
-                />
+              <Checkbox
+                className="lss-pick"
+                checked={r.on}
+                disabled={running || r.state === 'done'}
+                onChange={(on) => setRows((rs) => rs.map((x, j) => (j === i ? { ...x, on } : x)))}
+              >
                 <b>{r.hero.name}</b>
-              </label>
+              </Checkbox>
               <span className="lss-meta">
                 {r.hero.classes.map((c) => `${c.name} ${c.level}`).join(' / ')} · {r.hero.race?.name || 'раса?'} · редакция {r.hero.edition}
               </span>
@@ -191,33 +190,33 @@ export function LssImportDialog({ heroes, onClose, onDone }: { heroes: LssHero[]
                     {r.m.gear.map((g, gi) => {
                       const c = g.cands.find((x) => x.id === g.pick)
                       return (
-                        <label
+                        <Checkbox
                           key={gi}
                           className={`lss-chip${g.pick ? ' is-on' : ''}`}
-                          title={
-                            g.pick
-                              ? `→ ${c?.title}`
-                              : g.cands[0]
-                                ? `похоже на «${g.cands[0].title}» — отметьте, чтобы взять`
-                                : 'нет в каталоге — уйдёт в заметки'
+                          checked={!!g.pick}
+                          disabled={running || g.cands.length === 0}
+                          onChange={(on) =>
+                            patch(i, (m) => ({
+                              ...m,
+                              gear: m.gear.map((x, k) =>
+                                k === gi ? { ...x, pick: on ? ((x.cands.find((y) => y.sure) ?? x.cands[0])?.id ?? null) : null } : x,
+                              ),
+                            }))
                           }
                         >
-                          <input
-                            type="checkbox"
-                            checked={!!g.pick}
-                            disabled={running || g.cands.length === 0}
-                            onChange={(e) =>
-                              patch(i, (m) => ({
-                                ...m,
-                                gear: m.gear.map((x, k) =>
-                                  k === gi ? { ...x, pick: e.target.checked ? ((x.cands.find((y) => y.sure) ?? x.cands[0])?.id ?? null) : null } : x,
-                                ),
-                              }))
+                          <span
+                            title={
+                              g.pick
+                                ? `→ ${c?.title}`
+                                : g.cands[0]
+                                  ? `похоже на «${g.cands[0].title}» — отметьте, чтобы взять`
+                                  : 'нет в каталоге — уйдёт в заметки'
                             }
-                          />
-                          {g.lss.qty > 1 ? `${g.lss.qty}× ` : ''}
-                          {g.pick ? c?.title : g.lss.name}
-                        </label>
+                          >
+                            {g.lss.qty > 1 ? `${g.lss.qty}× ` : ''}
+                            {g.pick ? c?.title : g.lss.name}
+                          </span>
+                        </Checkbox>
                       )
                     })}
                   </div>
