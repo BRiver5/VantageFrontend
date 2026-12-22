@@ -4,12 +4,13 @@
  */
 import type { Dispatch, SetStateAction } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, BookOpen, ChevronDown, ChevronUp, Download, File, PanelLeft, Rows3, Search, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChevronDown, ChevronUp, Download, File, PanelLeft, Rows3, Search, ZoomIn, ZoomOut } from 'lucide-react'
 import { resolvePdfUrl } from '../api'
 import type { BookPdfLinks } from '../api'
 import { READER_MODES, type ReaderMode } from './readerPrefs'
 import { ZOOM_PRESETS } from './pdfKit'
 import type { Found } from './useBookLoader'
+import { Button, CloseButton, IconButton, MenuItem, Segmented, TextField } from '../ui/kit'
 
 const ICONS: Record<ReaderMode, typeof Rows3> = { scroll: Rows3, page: File, spread: BookOpen }
 
@@ -63,17 +64,18 @@ export function ReaderBar({
   return (
     <header className="reader-bar">
       <div className="reader-side">
-        <Link to={`/books/${id}`} className="reader-btn" title="Закрыть книгу">
+        <Link to={`/books/${id}`} className="ui-icon-btn reader-btn" title="Закрыть книгу" aria-label="Закрыть книгу">
           <ArrowLeft aria-hidden="true" />
         </Link>
-        <button
-          type="button"
-          className={`reader-btn${panel ? ' is-on' : ''}`}
+        <IconButton
+          className="reader-btn"
+          on={!!panel}
+          aria-pressed={undefined}
           onClick={() => setPanel((p) => (p ? null : 'pages'))}
-          title="Страницы и оглавление"
+          label="Страницы и оглавление"
         >
           <PanelLeft aria-hidden="true" />
-        </button>
+        </IconButton>
         <div className="reader-heading">
           <span className="reader-title">{title || 'Книга'}</span>
           <span className="reader-sub">{pages ? `${pages} стр.` : 'загрузка…'}</span>
@@ -81,46 +83,42 @@ export function ReaderBar({
       </div>
 
       <div className="reader-center">
-        <div className="reader-seg" role="radiogroup" aria-label="Режим чтения">
-          {READER_MODES.map(({ id: m, label }) => {
+        <Segmented
+          className="reader-seg"
+          label="Режим чтения"
+          value={effectiveMode}
+          onChange={setMode}
+          options={READER_MODES.map(({ id: m, label }) => {
             const Icon = ICONS[m]
             const disabled = m === 'spread' && narrow
-            return (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={effectiveMode === m}
-                className={effectiveMode === m ? 'is-on' : ''}
-                onClick={() => setMode(m)}
-                disabled={disabled}
-                title={disabled ? 'Разворот не помещается на узком экране' : label}
-              >
-                <Icon aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            )
+            return {
+              value: m,
+              icon: <Icon aria-hidden="true" />,
+              label: <span>{label}</span>,
+              disabled,
+              title: disabled ? 'Разворот не помещается на узком экране' : label,
+            }
           })}
-        </div>
+        />
         <div className="reader-zoom">
-          <button type="button" className="reader-btn" onClick={() => zoomBy(1 / 1.15)} title="Мельче (Ctrl −)">
+          <IconButton className="reader-btn" onClick={() => zoomBy(1 / 1.15)} label="Мельче (Ctrl −)">
             <ZoomOut aria-hidden="true" />
-          </button>
-          <button type="button" className="reader-zoom-value" onClick={() => setZoomMenu((o) => !o)} aria-expanded={zoomMenu}>
+          </IconButton>
+          <Button size="sm" className="reader-zoom-value" onClick={() => setZoomMenu((o) => !o)} aria-expanded={zoomMenu}>
             {scaleLabel}
             <ChevronDown aria-hidden="true" />
-          </button>
-          <button type="button" className="reader-btn" onClick={() => zoomBy(1.15)} title="Крупнее (Ctrl +)">
+          </Button>
+          <IconButton className="reader-btn" onClick={() => zoomBy(1.15)} label="Крупнее (Ctrl +)">
             <ZoomIn aria-hidden="true" />
-          </button>
+          </IconButton>
           {zoomMenu && (
             <>
               <div className="reader-menu-scrim" onClick={() => setZoomMenu(false)} />
-              <div className="reader-menu" role="menu">
+              <div className="ui-menu reader-menu" role="menu">
                 {ZOOM_PRESETS.map((p) => (
-                  <button key={p.value} type="button" role="menuitem" onClick={() => setPreset(p.value)}>
+                  <MenuItem key={p.value} onClick={() => setPreset(p.value)}>
                     {p.label}
-                  </button>
+                  </MenuItem>
                 ))}
                 <div className="reader-menu-hint">Щипок трекпада или Ctrl + колесо — зум к курсору</div>
               </div>
@@ -131,14 +129,16 @@ export function ReaderBar({
 
       <div className="reader-side reader-side--end">
         <form
-          className="reader-search"
+          className="reader-search-form"
           onSubmit={(e) => {
             e.preventDefault()
             runFind(found !== null)
           }}
         >
-          <Search aria-hidden="true" />
-          <input
+          <TextField
+            className="reader-search"
+            size="sm"
+            icon={<Search aria-hidden="true" />}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
@@ -157,32 +157,33 @@ export function ReaderBar({
             }}
             placeholder="Поиск по книге"
             aria-label="Поиск по книге"
+            end={
+              found ? (
+                <>
+                  <span className="reader-found">
+                    {found.total ? `${found.current} из ${found.total}${found.done ? '' : '…'}` : found.done ? 'нет' : 'ищу…'}
+                  </span>
+                  <IconButton className="reader-mini" onClick={() => runFind(true, true)} label="Предыдущее" disabled={!found.total}>
+                    <ChevronUp aria-hidden="true" />
+                  </IconButton>
+                  <IconButton className="reader-mini" onClick={() => runFind(true)} label="Следующее" disabled={!found.total}>
+                    <ChevronDown aria-hidden="true" />
+                  </IconButton>
+                  <CloseButton
+                    size="sm"
+                    label="Очистить"
+                    onClick={() => {
+                      setQuery('')
+                      clearFind()
+                    }}
+                  />
+                </>
+              ) : undefined
+            }
           />
-          {found && (
-            <>
-              <span className="reader-found">{found.total ? `${found.current} из ${found.total}${found.done ? '' : '…'}` : found.done ? 'нет' : 'ищу…'}</span>
-              <button type="button" className="reader-mini" onClick={() => runFind(true, true)} title="Предыдущее" disabled={!found.total}>
-                <ChevronUp aria-hidden="true" />
-              </button>
-              <button type="button" className="reader-mini" onClick={() => runFind(true)} title="Следующее" disabled={!found.total}>
-                <ChevronDown aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="reader-mini"
-                onClick={() => {
-                  setQuery('')
-                  clearFind()
-                }}
-                title="Очистить"
-              >
-                <X aria-hidden="true" />
-              </button>
-            </>
-          )}
         </form>
         {links && (
-          <a className="reader-btn" href={resolvePdfUrl(links.download_url)} title="Скачать PDF" download={links.filename}>
+          <a className="ui-icon-btn reader-btn" href={resolvePdfUrl(links.download_url)} title="Скачать PDF" aria-label="Скачать PDF" download={links.filename}>
             <Download aria-hidden="true" />
           </a>
         )}
