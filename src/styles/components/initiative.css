@@ -1,7 +1,7 @@
 /* ============================================================
    Трекер инициативы (/tools/initiative) и общие детали инструментов мастера:
-   кнопки-шестигранники, рамки панелей, поля. Их же берут сложность боя,
-   генераторы, свой контент и спутники героя.
+   рамки панелей, строки результатов поиска. Их же берут сложность боя,
+   генераторы, свой контент и спутники героя. Контролы — UI-кит (src/ui/kit).
    Компоненты: src/initiative/InitiativePage.tsx
    ============================================================ */
 
@@ -44,25 +44,11 @@
 }
 .vt-panel > .corner { opacity: 0.85; }
 
-/* ---------- кнопки: шестигранник, как вкладки листа ---------- */
+/* ---------- правка прямо в строке участника (имя, инициатива, КД, максимум хитов): текст, рамка при наведении ---------- */
 
-/* ---------- поля: прямые, со срезанным углом ---------- */
-
-.it-page input,
-.it-page select,
-.it-page textarea {
-  min-width: 0;
-  padding: 6px 9px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.28);
-  border-radius: 0;
-  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
-  background: linear-gradient(180deg, rgb(var(--bg-0-rgb) / 0.85), rgb(var(--bg-1-rgb) / 0.85));
-  color: var(--text);
-  font: inherit;
-}
-.it-page input:focus,
-.it-page select:focus,
-.it-page textarea:focus { outline: none; border-color: rgb(var(--gold-3-rgb) / 0.75); background: rgb(var(--bg-0-rgb) / 0.95); }
+.it-cell { min-width: 0; padding: 1px 3px; border: 1px solid transparent; border-radius: 0; background: transparent; color: var(--text); font: inherit; }
+.it-cell:hover { border-color: rgb(var(--silver-2-rgb) / 0.22); }
+.it-cell:focus { outline: none; border-color: rgb(var(--gold-3-rgb) / 0.75); background: rgb(var(--bg-0-rgb) / 0.95); }
 
 .it-spin { animation: it-spin 0.9s linear infinite; }
 @keyframes it-spin { to { transform: rotate(360deg); } }
@@ -78,8 +64,7 @@
   padding-top: var(--space-3);
 }
 
-.it-tabs { padding: 0 var(--space-3) var(--space-2); flex-wrap: nowrap; }
-.it-tabs .cw-tab { padding: 8px 18px 8px 16px; font-size: 0.74rem; }
+.it-tabs { padding: 0 var(--space-3); flex-wrap: nowrap; }
 
 .it-pane {
   display: flex;
@@ -97,11 +82,6 @@
   text-transform: uppercase;
 }
 
-.it-search { position: relative; display: flex; align-items: center; }
-.it-search > svg { position: absolute; left: 11px; z-index: 1; width: 16px; height: 16px; color: var(--gold-2); pointer-events: none; }
-.it-search > svg.it-spin { left: auto; right: 11px; }
-.it-page .it-search input,
-.it-search input { width: 100%; padding: 10px 34px; font-size: 0.95rem; }
 
 .it-opts { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .it-opts-label { color: var(--text-muted); font: 600 0.7rem var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; }
@@ -167,29 +147,14 @@
 .it-avatar.is-hero { --edge: linear-gradient(180deg, var(--gold-3), var(--gold-1)); color: var(--gold-3); }
 
 .it-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); align-items: end; }
-.it-form .it-seg { grid-column: 1 / -1; justify-self: start; }
-.it-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.it-field span { font-size: 0.74rem; color: var(--text-muted); letter-spacing: 0.02em; }
+.it-form-side { grid-column: 1 / -1; justify-self: start; }
 .it-field.is-wide { grid-column: 1 / -1; }
-.it-page .it-field input { width: 100%; }
+.it-form .ui-field > span { font-size: 0.78rem; white-space: nowrap; }
 .it-form-submit { grid-column: 1 / -1; justify-self: center; margin-top: var(--space-1); }
 
-.it-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 0.86rem;
-  cursor: pointer;
-}
-.it-more svg { width: 15px; height: 15px; transition: transform var(--dur-fast); }
-.it-more.is-open svg { transform: rotate(180deg); }
-.it-more:hover, .it-more:focus-visible { outline: none; color: var(--gold-4); }
+.it-more { align-self: flex-start; }
+.it-more svg { transition: transform var(--dur-fast); }
+.it-more[aria-expanded='true'] svg { transform: rotate(180deg); }
 
 /* ---------- панель боя ---------- */
 
@@ -269,17 +234,15 @@
 .it-init-hex::before { content: ''; position: absolute; inset: 0; z-index: -2; clip-path: var(--init-shape); background: var(--edge); }
 .it-init-hex::after { content: ''; position: absolute; inset: 1.5px; z-index: -1; clip-path: var(--init-shape); background: radial-gradient(circle at 50% 30%, #2c2820, var(--plate-bottom)); }
 .it-row.is-active .it-init-hex { --edge: linear-gradient(180deg, var(--gold-4), var(--gold-1)); }
-.it-page .it-init-input {
+.it-cell.it-init-input {
   width: 40px;
   padding: 0;
   border: 0;
-  clip-path: none;
-  background: transparent;
   color: var(--gold-3);
   font: 700 1.25rem var(--font-display);
   text-align: center;
 }
-.it-page .it-init-input:focus { background: transparent; color: var(--gold-4); }
+.it-cell.it-init-input:focus { background: transparent; color: var(--gold-4); }
 
 .it-roll {
   display: grid;
@@ -300,53 +263,23 @@
 
 .it-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .it-name-line { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.it-page .it-name {
+.it-cell.it-name {
   flex: 1;
   width: 100%;
   padding: 2px 4px;
   margin-left: -5px;
-  border-color: transparent;
-  clip-path: none;
-  background: transparent;
   font-size: 1rem;
   font-weight: 600;
   text-overflow: ellipsis;
 }
-.it-page .it-name:hover { border-color: rgb(var(--silver-2-rgb) / 0.22); }
 
 .it-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; color: var(--text-muted); font-size: 0.8rem; }
 .it-ac, .it-mod { display: inline-flex; align-items: center; gap: 2px; }
 .it-ac svg { width: 13px; height: 13px; color: var(--silver-2); }
-.it-page .it-meta input {
-  width: 32px;
-  padding: 1px 2px;
-  border-color: transparent;
-  clip-path: none;
-  background: transparent;
-  color: var(--text);
-  text-align: center;
-  font-size: 0.85rem;
-}
-.it-page .it-meta input:hover { border-color: rgb(var(--silver-2-rgb) / 0.22); }
+.it-meta .it-cell { width: 32px; padding: 1px 2px; text-align: center; font-size: 0.85rem; }
 
-/* концентрация: галочка в шестиугольнике; включена — золотом */
-.it-conc { display: inline-flex; align-items: center; gap: 5px; padding: 1px 2px; border: 0; background: none; color: var(--text-muted); font: inherit; cursor: pointer; }
-.it-conc:hover { color: var(--text); }
-.it-conc-box {
-  display: inline-grid;
-  place-items: center;
-  width: 16px;
-  height: 18px;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: rgb(var(--silver-2-rgb) / 0.35);
-  position: relative;
-}
-.it-conc-box::before { content: ''; position: absolute; inset: 1.5px; clip-path: inherit; background: var(--bg-1); }
-.it-conc-box svg { position: relative; width: 11px; height: 11px; stroke-width: 3.5; color: var(--bg-0); }
-.it-conc.is-on { color: var(--gold-3); font-weight: 600; }
-.it-conc.is-on .it-conc-box { background: linear-gradient(180deg, var(--gold-4), var(--gold-2)); }
-.it-conc.is-on .it-conc-box::before { display: none; }
-.it-conc:focus-visible { outline: 1px solid var(--gold-3); outline-offset: 2px; }
+/* концентрация — чекбокс кита */
+.it-conc { align-items: center; font-size: inherit; }
 
 /* напоминание о спасброске концентрации после урона */
 .it-conc-check {
@@ -362,9 +295,6 @@
   font-size: 0.8rem;
 }
 .it-conc-check b { color: var(--gold-3); }
-.it-conc-check button { padding: 1px 8px; border: 1px solid rgb(var(--gold-2-rgb) / 0.45); background: rgb(var(--bg-0-rgb) / 0.5); color: var(--gold-3); font: 600 0.75rem var(--font-body); cursor: pointer; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
-.it-conc-check button:hover { background: rgb(var(--gold-2-rgb) / 0.2); }
-.it-conc-check button.is-lost { border-color: rgb(var(--danger-rgb) / 0.5); color: var(--danger); }
 .it-link { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; color: var(--text-muted); }
 .it-link:hover, .it-link:focus-visible { outline: none; color: var(--gold-4); }
 .it-link svg { width: 13px; height: 13px; }
@@ -395,16 +325,7 @@
 .it-hp-nums { display: flex; align-items: baseline; gap: 3px; color: var(--text-muted); }
 .it-hp-nums b { color: var(--hp); font: 700 1.3rem var(--font-display); font-variant-numeric: tabular-nums; }
 .it-hp-skull { width: 15px; height: 15px; align-self: center; color: var(--silver-2); }
-.it-page .it-hp-max {
-  width: 46px;
-  padding: 1px 3px;
-  border-color: transparent;
-  clip-path: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-.it-page .it-hp-max:hover { border-color: rgb(var(--silver-2-rgb) / 0.22); }
+.it-cell.it-hp-max { width: 46px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .it-temp {
   padding: 0 7px;
   border: 1px solid #5a8cdc;
@@ -431,10 +352,8 @@
 }
 
 .it-hp-ctl { display: flex; align-items: center; gap: 2px; }
-.it-page .it-hp-input { width: 58px; margin-right: 4px; text-align: center; }
-
-.it-remove { --hex-edge: transparent; }
-.it-remove:hover { --hex-edge: rgb(var(--danger-rgb) / 0.6); color: var(--danger-soft); }
+.it-hp-input { width: 58px; margin-right: 4px; }
+.it-hp-input input { text-align: center; }
 
 /* кнопка «Следующий ход» всегда под рукой при длинной очереди */
 .it-bar { position: sticky; top: var(--space-2); z-index: var(--z-hud); }
@@ -462,7 +381,5 @@
   .it-hp-ctl { grid-area: ctl; justify-self: end; }
   .it-remove { grid-area: remove; }
   .it-bar { padding: 8px 10px; }
-  .it-bar .it-btn { padding: 6px 16px; }
   .it-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .it-tabs .cw-tab { padding: 7px 12px; }
 }

@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { BookmarkCheck, BookmarkPlus, History, Pin, Sparkles, X } from 'lucide-react'
 import { generateNames, type GenderChoice, type Generated, type LengthChoice } from '../../api/namegen'
 import { readJson, readString, removeKey, writeJson, writeString } from '../../lib/storage'
+import { Checkbox, IconButton, Segmented, TextField } from '../../ui/kit'
 
 /** Сколько вариантов за бросок: десять — помещаются на экран без прокрутки */
 export const BATCH_SIZE = 10
@@ -49,13 +50,7 @@ export function CopiedNote({ text }: { text: string | null }) {
 
 export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { key: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <span className="it-seg" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button key={o.key} type="button" role="radio" aria-checked={value === o.key} className={value === o.key ? 'is-on' : ''} onClick={() => onChange(o.key)}>
-          {o.label}
-        </button>
-      ))}
-    </span>
+    <Segmented label={label} value={value} options={options.map((o) => ({ value: o.key, label: o.label }))} onChange={onChange} />
   )
 }
 
@@ -277,9 +272,9 @@ export function NameRows({
       {like && (
         <p className="gen-like">
           <Sparkles aria-hidden="true" /> Похожие на <b>«{like}»</b>
-          <button type="button" className="gen-like-off" onClick={() => roll.change({ like: '' })} title="Снова любые" aria-label="Убрать «похожие»">
+          <IconButton label="Убрать «похожие»" title="Снова любые" className="gen-like-off" onClick={() => roll.change({ like: '' })}>
             <X aria-hidden="true" />
-          </button>
+          </IconButton>
         </p>
       )}
       <ul ref={steady.ref} style={steady.style} className={`gen-names${roll.busy ? ' is-busy' : ''}`} aria-busy={roll.busy}>
@@ -297,29 +292,25 @@ export function NameRows({
                 )}
               </button>
               <span className="gen-name-acts">
-                <button
-                  type="button"
-                  className={`gen-act${pin ? ' is-on' : ''}`}
-                  aria-pressed={pin}
+                <IconButton
+                  on={pin}
                   onClick={() => roll.togglePin(n.text)}
                   title={pin ? 'Открепить' : 'Закрепить: останется при «Ещё»'}
-                  aria-label={pin ? `Открепить «${n.text}»` : `Закрепить «${n.text}»`}
+                  label={pin ? `Открепить «${n.text}»` : `Закрепить «${n.text}»`}
                 >
                   <Pin aria-hidden="true" />
-                </button>
-                <button type="button" className="gen-act" onClick={() => roll.change({ like: n.text })} title="Ещё похожих на это" aria-label={`Ещё похожих на «${n.text}»`}>
+                </IconButton>
+                <IconButton onClick={() => roll.change({ like: n.text })} title="Ещё похожих на это" label={`Ещё похожих на «${n.text}»`}>
                   <Sparkles aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={`gen-act${kept ? ' is-on' : ''}`}
-                  aria-pressed={kept}
+                </IconButton>
+                <IconButton
+                  on={kept}
                   onClick={() => toggleSaved(n.text, source.id, source.title)}
                   title={kept ? 'Убрать из моего списка' : 'В мой список имён'}
-                  aria-label={kept ? `Убрать «${n.text}» из моего списка` : `«${n.text}» в мой список`}
+                  label={kept ? `Убрать «${n.text}» из моего списка` : `«${n.text}» в мой список`}
                 >
                   {kept ? <BookmarkCheck aria-hidden="true" /> : <BookmarkPlus aria-hidden="true" />}
-                </button>
+                </IconButton>
               </span>
             </li>
           )
@@ -357,25 +348,29 @@ export function NameFilters({ roll }: { roll: NameRoll }) {
   return (
     <>
       <Seg value={roll.opts.length} options={LENGTHS} label="Длина" onChange={(length) => roll.change({ length })} />
-      <label className="gen-letter" title="Первая буква — пусто, чтобы любая">
-        <span>На букву</span>
-        <input
-          value={letter}
-          maxLength={1}
-          placeholder="—"
-          aria-label="Первая буква"
-          onChange={(e) => {
-            const v = e.target.value.replace(/[^А-Яа-яЁёA-Za-z]/g, '').slice(0, 1).toUpperCase()
-            setLetter(v)
-            if (v !== roll.opts.starts) roll.change({ starts: v })
-          }}
-        />
-        {letter && (
-          <button type="button" className="gen-letter-off" onClick={() => (setLetter(''), roll.change({ starts: '' }))} aria-label="Любая буква">
-            <X aria-hidden="true" />
-          </button>
-        )}
-      </label>
+      <TextField
+        look="plain"
+        size="sm"
+        className="gen-letter"
+        label="На букву"
+        title="Первая буква — пусто, чтобы любая"
+        value={letter}
+        maxLength={1}
+        placeholder="—"
+        aria-label="Первая буква"
+        onChange={(e) => {
+          const v = e.target.value.replace(/[^А-Яа-яЁёA-Za-z]/g, '').slice(0, 1).toUpperCase()
+          setLetter(v)
+          if (v !== roll.opts.starts) roll.change({ starts: v })
+        }}
+        end={
+          letter && (
+            <IconButton label="Любая буква" className="gen-letter-off" onClick={() => (setLetter(''), roll.change({ starts: '' }))}>
+              <X aria-hidden="true" />
+            </IconButton>
+          )
+        }
+      />
     </>
   )
 }
@@ -383,17 +378,17 @@ export function NameFilters({ roll }: { roll: NameRoll }) {
 /** Галочка «Латиницей» — у генераторов, которые выдумывают имена */
 export function LatinCheck({ roll }: { roll: NameRoll }) {
   return (
-    <label className="gen-check" title="Выдуманные имена латиницей: Skiatrax вместо Скиатракс. Титулы и прозвища остаются русскими">
-      <input
-        type="checkbox"
-        checked={roll.opts.latin}
-        onChange={(e) => {
-          writeLatin(e.target.checked)
-          roll.change({ latin: e.target.checked })
-        }}
-      />
+    <Checkbox
+      className="gen-check"
+      title="Выдуманные имена латиницей: Skiatrax вместо Скиатракс. Титулы и прозвища остаются русскими"
+      checked={roll.opts.latin}
+      onChange={(on) => {
+        writeLatin(on)
+        roll.change({ latin: on })
+      }}
+    >
       Латиницей
-    </label>
+    </Checkbox>
   )
 }
 

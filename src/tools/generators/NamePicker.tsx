@@ -9,6 +9,7 @@ import { Modal } from '../../ui/kit'
 import { getNamegenCatalog, searchGenerators, type GeneratorMeta, type NamegenCatalog } from '../../api/namegen'
 import { BATCH_SIZE, CopiedNote, GENDERS, HotkeysNote, LatinCheck, NameFilters, NameRows, Seg, ShortNote, useNameRoll, useRollHotkeys } from './kit'
 import { useKeybinding } from '../../input/useKeybinding'
+import { Button, Checkbox, Segmented, TextField, buttonClass } from '../../ui/kit'
 
 /** Категории, где генераторы дают имена людей и народов */
 const NAME_CATEGORIES = ['races', 'real', 'characters']
@@ -125,18 +126,22 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
         ) : (
           <>
             <div className="gen-picker-gens">
-              <div className="gen-chips" role="radiogroup" aria-label="Генератор">
-                {[...chips, ...extra].map((g) => (
-                  <button key={g.id} type="button" role="radio" aria-checked={g.id === genId} className={`gen-chip${g.id === genId ? ' is-on' : ''}`} onClick={() => choose(g.id)} title={g.description}>
-                    {g.title}
-                  </button>
-                ))}
-              </div>
+              <Segmented
+                label="Генератор"
+                value={genId ?? ''}
+                options={[...chips, ...extra].map((g) => ({ value: g.id, label: <span title={g.description}>{g.title}</span> }))}
+                onChange={choose}
+              />
               <div className="gen-picker-find">
-                <label className="gen-search">
-                  <Search aria-hidden="true" />
-                  <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Другой генератор: дворф, японские, пираты…" aria-label="Найти другой генератор" type="search" />
-                </label>
+                <TextField
+                  className="gen-search"
+                  icon={<Search aria-hidden="true" />}
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Другой генератор: дворф, японские, пираты…"
+                  aria-label="Найти другой генератор"
+                  type="search"
+                />
                 {query.trim() && (
                   <ul className="gen-picker-found" role="listbox" aria-label="Найденные генераторы">
                     {found === null ? (
@@ -163,10 +168,9 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
                 {def.gendered && <Seg value={roll.opts.gender} options={GENDERS} label="Пол" onChange={(gender) => roll.change({ gender })} />}
                 <NameFilters roll={roll} />
                 {def.family_label && (
-                  <label className="gen-check">
-                    <input type="checkbox" checked={roll.opts.family} onChange={(e) => roll.change({ family: e.target.checked })} />
+                  <Checkbox className="gen-check" checked={roll.opts.family} onChange={(family) => roll.change({ family })}>
                     {def.family_label}
-                  </label>
+                  </Checkbox>
                 )}
                 {def.latin && <LatinCheck roll={roll} />}
               </div>
@@ -183,12 +187,12 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
             )}
 
             <div className="gen-actions">
-              <button type="button" className="it-btn is-main" onClick={() => roll.run()} disabled={roll.busy || !genId || roll.pinned.length >= BATCH_SIZE} data-autofocus>
+              <Button variant="frame" onClick={() => roll.run()} disabled={roll.busy || !genId || roll.pinned.length >= BATCH_SIZE} data-autofocus>
                 {roll.busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Ещё
                 {roll.pinned.length > 0 && <small className="gen-pinned-count">закреплено {roll.pinned.length}</small>}
-              </button>
+              </Button>
               {def && (
-                <a className="it-btn" href={`/tools/generators/${def.id}`} target="_blank" rel="noreferrer" title="Открыть этот генератор на отдельной вкладке">
+                <a className={buttonClass({ variant: 'quiet' })} href={`/tools/generators/${def.id}`} target="_blank" rel="noreferrer" title="Открыть этот генератор на отдельной вкладке">
                   <ExternalLink aria-hidden="true" /> Все генераторы
                 </a>
               )}
@@ -204,13 +208,13 @@ export function NamePicker({ hints = [], title = 'Генератор имён', 
 }
 
 /** Кнопка «генератор» рядом с полем имени: открывает окно и подставляет выбранное */
-export function NamePickerButton({ hints, onPick, className = 'cw-mini-btn', label = 'генератор', title }: { hints?: string[]; onPick: (name: string) => void; className?: string; label?: string; title?: string }) {
+export function NamePickerButton({ hints, onPick, className, label = 'генератор', title }: { hints?: string[]; onPick: (name: string) => void; className?: string; label?: string; title?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} title="Подобрать имя в генераторе" aria-haspopup="dialog">
+      <Button variant="quiet" className={className} onClick={() => setOpen(true)} title="Подобрать имя в генераторе" aria-haspopup="dialog">
         <Sparkles aria-hidden="true" /> {label}
-      </button>
+      </Button>
       {open && <NamePicker hints={hints} title={title} onPick={onPick} onClose={() => setOpen(false)} />}
     </>
   )

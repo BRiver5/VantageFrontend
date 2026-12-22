@@ -15,6 +15,7 @@ import { addToTracker } from '../trackerBridge'
 import { Img } from '../../media'
 import { ItemArt } from '../../pages/details/ItemDetail'
 import { QuestStatblock } from './Statblock'
+import { Button } from '../../ui/kit'
 
 const RATING_RU: Record<string, string> = { ...DIFFICULTY_RU, ...DIFFICULTY_2024_RU }
 export const ratingOf = (r: string) => RATING_RU[r as Difficulty | Difficulty2024] ?? r
@@ -244,9 +245,9 @@ export function FightCard({ f, place, edition }: { f: QuestFight; place: string;
           Опыт {f.xp}
           {edition === '2014' && f.adjusted !== f.xp ? ` · с множителем ${f.adjusted}` : ''} · бюджет {f.target}
         </span>
-        <button type="button" className="it-btn" onClick={() => void toTracker()}>
+        <Button variant="quiet" onClick={() => void toTracker()}>
           <Swords aria-hidden="true" /> В трекер
-        </button>
+        </Button>
       </footer>
       {note && (
         <p className="it-added" role="status">

@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Loader2, Skull, Swords, Trash2 } from 'lucide-react'
 import { Corners } from '../ornaments'
+import { Button, IconButton } from '../ui/kit'
 import { DiceShapeIcon } from '../dice/DiceShapeIcons'
 import { rollDice } from '../dice/diceControl'
 import {
@@ -107,33 +108,33 @@ export default function InitiativePage() {
                   <small>раунд</small>
                   <b>{enc.round}</b>
                 </span>
-                <button type="button" className="it-btn" onClick={() => update(prevTurn)} title="Предыдущий ход (←)">
+                <Button size="sm" onClick={() => update(prevTurn)} title="Предыдущий ход (←)">
                   <ChevronLeft aria-hidden="true" /> Назад
-                </button>
-                <button type="button" className="it-btn is-main" onClick={() => update(nextTurn)} title="Следующий ход (N или →)">
+                </Button>
+                <Button variant="primary" size="sm" onClick={() => update(nextTurn)} title="Следующий ход (N или →)">
                   Следующий ход <ChevronRight aria-hidden="true" />
-                </button>
-                <button type="button" className="it-btn" onClick={() => update(endCombat)} title="Сбросить броски и раунды, хиты останутся">
+                </Button>
+                <Button size="sm" onClick={() => update(endCombat)} title="Сбросить броски и раунды, хиты останутся">
                   Закончить бой
-                </button>
+                </Button>
               </>
             ) : (
-              <button type="button" className="it-btn is-main" onClick={start} disabled={!enc.list.length || rolling} title="Кто ещё без инициативы — бросит кости">
+              <Button variant="primary" size="sm" onClick={start} disabled={!enc.list.length || rolling} title="Кто ещё без инициативы — бросит кости">
                 {rolling ? <Loader2 className="it-spin" aria-hidden="true" /> : <Swords aria-hidden="true" />} Начать бой
-              </button>
+              </Button>
             )}
             <span className="it-bar-gap" />
-            <button type="button" className="it-btn" onClick={() => void roll(monsters)} disabled={!monsters.length || rolling} title="Перебросить инициативу всем монстрам">
+            <Button size="sm" onClick={() => void roll(monsters)} disabled={!monsters.length || rolling} title="Перебросить инициативу всем монстрам">
               <DiceShapeIcon type={20} size={18} /> Монстрам
-            </button>
+            </Button>
             {fallen && (
-              <button type="button" className="it-btn" onClick={() => update(removeDefeated)} title="Убрать монстров с 0 хитов">
+              <Button size="sm" onClick={() => update(removeDefeated)} title="Убрать монстров с 0 хитов">
                 <Skull aria-hidden="true" /> Павших
-              </button>
+              </Button>
             )}
-            <button type="button" className="it-btn is-danger" onClick={clearAll} disabled={!enc.list.length} title="Убрать всех">
+            <IconButton label="Убрать всех" danger onClick={clearAll} disabled={!enc.list.length}>
               <Trash2 aria-hidden="true" />
-            </button>
+            </IconButton>
           </div>
 
           {enc.list.length ? (

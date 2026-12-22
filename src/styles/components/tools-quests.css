@@ -2,7 +2,7 @@
    Доска заданий (/tools/quests)
    Компоненты: src/tools/quests/. Доска — «предметный» экран: доски, пергамент, булавки (CSS, без фото).
    Досье квеста — без декора: разделы словами, свойства строками «подпись — значение».
-   Кнопки it-btn / it-seg / it-icon-btn — из controls.css, плоский вид общий с генераторами.
+   Контролы — UI-кит (src/ui/kit): главная — рамкой (frame), остальные — тихие (quiet), как у генераторов.
    ============================================================ */
 
 /* цвета этого файла */
@@ -13,21 +13,13 @@
 
 .qb-page { --qb-rule: rgb(var(--silver-2-rgb) / 0.12); --qb-rule-strong: rgb(var(--silver-2-rgb) / 0.24); --qb-ink: #2b2116; --qb-ink-soft: #6b4a2a; max-width: 1280px; margin-inline: auto; }
 
-/* ---------- кнопки: плоский вид — в controls.css, здесь отличия страницы ---------- */
-
-.qb-page .it-icon-btn:hover:not(:disabled) { color: var(--gold-3); }
-.qb-page .it-icon-btn:disabled { opacity: 0.35; }
-
 /* ---------- верхняя строка: партия, тема, редакция ---------- */
 
 .qb-head { text-align: center; margin: 8px 0 14px; }
 .qb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 10px 0 14px; margin-bottom: 22px; border-bottom: 1px solid var(--qb-rule); }
 .qb-bar-gap { flex: 1; }
 .qb-field { display: inline-flex; align-items: center; gap: 8px; font: 600 0.84rem var(--font-body); color: var(--text-muted); }
-.qb-field select { padding: 6px 10px; border: 1px solid var(--field-line); border-radius: var(--field-radius); background: var(--field-bg); color: var(--text); font: 500 0.88rem var(--font-body); }
-.qb-stepper { gap: 2px; }
-.qb-stepper > span { margin-right: 6px; }
-.qb-stepper b { min-width: 2.2ch; text-align: center; color: var(--text); font-size: 1.05rem; }
+.qb-field .ui-dd--field { min-width: 160px; }
 
 /* ---------- доска ---------- */
 
@@ -291,7 +283,7 @@
   .qb-section-tl,
   .qb-nav,
   .qb-node-detail,
-  .qb-page .it-btn,
+  .qb-page .ui-btn,
   .qb-sb-toggle { display: none !important; }
   .qb-card { break-inside: avoid; }
   .qb-note { transform: none; box-shadow: none; border: 1px solid #999; break-inside: avoid; }
@@ -450,8 +442,8 @@
 .pz-kinds button.is-on b { color: var(--gold-3); }
 .pz-kinds button:focus-visible { outline: 2px solid var(--gold-3); outline-offset: -2px; }
 .pz-message { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -8px 0 18px; }
-.pz-message label { color: var(--text-muted); font-size: 0.86rem; }
-.pz-message input { flex: 1 1 320px; padding: 7px 10px; border: 1px solid var(--field-line); border-radius: var(--field-radius); background: var(--field-bg); color: var(--text); font: 500 0.92rem var(--font-body); }
+.pz-message > label { color: var(--text-muted); font-size: 0.86rem; }
+.pz-message .ui-field { flex: 1 1 320px; }
 .pz-busy { opacity: 0.55; transition: opacity 0.2s; }
 .pz-page .pz-card { padding: 20px 22px; }
 .pz-page .pz-paper { padding: 24px 28px; }

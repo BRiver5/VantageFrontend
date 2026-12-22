@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Dices } from 'lucide-react'
 
 import { Corners } from '../../ornaments'
+import { Segmented } from '../../ui/kit'
 import type { SimResult, Spend } from '../combatSim'
 import { chance, one, percent, riskLabel, type ForecastData } from './forecastData'
 
@@ -15,28 +16,16 @@ export function Forecast({ f, spend, setSpend }: { f: ForecastData; spend: Spend
         <h2 className="en-side-title">
           <Dices aria-hidden="true" /> Прогноз боя
         </h2>
-        <span className="it-seg" role="radiogroup" aria-label="Ресурсы героев">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={spend === 'half'}
-            className={spend === 'half' ? 'is-on' : ''}
-            onClick={() => setSpend('half')}
-            title="Половина ячеек, кары и ци — бой не последний за день"
-          >
-            Экономно
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={spend === 'all'}
-            className={spend === 'all' ? 'is-on' : ''}
-            onClick={() => setSpend('all')}
-            title="Все ячейки, кара и ци — на этот бой"
-          >
-            Всё на бой
-          </button>
-        </span>
+        <Segmented
+          className="en-fc-spend"
+          label="Ресурсы героев"
+          value={spend}
+          options={[
+            { value: 'half', label: <span title="Половина ячеек, кары и ци — бой не последний за день">Экономно</span> },
+            { value: 'all', label: <span title="Все ячейки, кара и ци — на этот бой">Всё на бой</span> },
+          ]}
+          onChange={setSpend}
+        />
         <span className="en-verdict-label" aria-live="polite">
           {f.verdict.label}
         </span>

@@ -1,38 +1,9 @@
 /* ============================================================
-   Кнопки и переключатели инструментов (it-btn, it-icon-btn, it-stepper, it-seg) — алиасы UI-кита
-   Ими пользуются трекер инициативы, генераторы, доска заданий, мастерская, избранное и спутники.
+   Поле с генератором (tools/generators/genField): пример в placeholder, 🎲 и ссылка на генератор.
+   Кнопки it-btn, it-icon-btn, it-stepper, it-seg — алиасы UI-кита (styles/ui/kit.css); генераторы,
+   доска заданий и трекер инициативы переведены на компоненты кита (6.3f).
    ============================================================ */
 
-/* it-btn, it-icon-btn, it-stepper, it-seg стали алиасами канона UI-кита: вид — в styles/ui/kit.css
-   (it-btn — второстепенная малая, it-btn.is-main — главная малая, it-icon-btn — значок,
-   it-stepper — счётчик chip, it-seg — вкладки рамкой). Ниже — только отличия страниц. */
-
-/* ---------- плоский вид: генераторы и доска заданий ---------- */
-
-/* прямые тонкие рамки вместо шестигранников; отличия страниц — в их файлах */
-:is(.gen-page, .qb-page) :is(.it-btn, .it-icon-btn)::before,
-:is(.gen-page, .qb-page) :is(.it-btn, .it-icon-btn)::after,
-:is(.gen-page, .qb-page) .it-seg button::before,
-:is(.gen-page, .qb-page) .it-seg button::after { display: none; }
-:is(.gen-page, .qb-page) .it-btn { padding: 8px 18px; border: 1px solid rgb(var(--silver-2-rgb) / 0.24); color: var(--text-muted); font: 600 0.86rem var(--font-body); letter-spacing: 0; text-transform: none; transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast); }
-:is(.gen-page, .qb-page) .it-btn svg { color: currentColor; }
-:is(.gen-page, .qb-page) .it-btn:hover:not(:disabled) { border-color: rgb(var(--gold-2-rgb) / 0.6); background: rgb(var(--gold-2-rgb) / 0.06); color: var(--gold-4); }
-:is(.gen-page, .qb-page) .it-btn.is-main { border-color: var(--gold-2); color: var(--gold-3); }
-:is(.gen-page, .qb-page) .it-btn.is-main:hover:not(:disabled) { background: rgb(var(--gold-2-rgb) / 0.12); color: var(--gold-4); filter: none; }
-:is(.gen-page, .qb-page) .it-btn:focus-visible { filter: none; box-shadow: var(--focus-ring); }
-:is(.gen-page, .qb-page) .it-seg { gap: 0; border: 1px solid rgb(var(--silver-2-rgb) / 0.24); }
-:is(.gen-page, .qb-page) .it-seg button { padding: 5px 14px; font-size: 0.85rem; }
-:is(.gen-page, .qb-page) .it-seg button + button { border-left: 1px solid rgb(var(--silver-2-rgb) / 0.24); }
-:is(.gen-page, .qb-page) .it-seg button:hover { color: var(--text); background: rgb(var(--gold-2-rgb) / 0.06); }
-:is(.gen-page, .qb-page) .it-seg button.is-on { background: var(--gold-2); color: var(--bg-0); }
-:is(.gen-page, .qb-page) .it-icon-btn { width: 30px; height: 30px; color: var(--text-dim); }
-
-/* Поле с генератором (tools/generators/genField): пример в placeholder, 🎲 и ссылка на генератор */
 .gen-input { display: flex; align-items: center; gap: 2px; min-width: 0; width: 100%; }
 .gen-input > input { flex: 1 1 auto; min-width: 0; }
 .gen-tools { display: inline-flex; flex: none; align-items: center; gap: 2px; }
-.gen-btn { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-ms); background: none; color: var(--text-muted); cursor: pointer; text-decoration: none; }
-.gen-btn svg { width: 16px; height: 16px; }
-.gen-btn:hover:not(:disabled) { color: var(--gold-3); background: color-mix(in srgb, var(--gold-3) 12%, transparent); }
-.gen-btn:disabled { cursor: progress; opacity: 0.6; }
-.gen-tools .gen-btn + .gen-btn svg { width: 14px; height: 14px; }

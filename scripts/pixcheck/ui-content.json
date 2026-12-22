@@ -1,5 +1,5 @@
 {
   "_": "Классы кнопок, которые являются содержимым (карточки, строки, грани), а не контролами. patterns — регулярки по имени класса, classes — точные имена. Читает uiaudit.mjs.",
   "patterns": ["card", "tile", "(^|-)row$", "(^|-)item$", "(^|-)cell$", "(^|-)face$", "(^|-)token$", "(^|-)thumb$", "avatar", "portrait", "swatch", "(^|-)hex$"],
-  "classes": []
+  "classes": ["it-result", "gen-name", "gen-sample", "qb-note-btn", "qb-foe"]
 }

@@ -1,7 +1,7 @@
 /** Сложность боя: колонка партии — группы героев, герои из листов, счётчики. */
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronDown, Loader2, Minus, Plus, RefreshCw, UserRound, UsersRound, X } from 'lucide-react'
+import { ChevronDown, Loader2, Plus, RefreshCw, UserRound, UsersRound, X } from 'lucide-react'
 
 import { getSheet, imageVariant, listMyCharacters, type Character } from '../../api'
 import type { EngineWeaponAttack } from '../../types/character'
@@ -11,6 +11,7 @@ import { mergeWeaponAttacks } from '../../characters/sheetView'
 import { Img } from '../../media'
 import { heroSnapshot } from '../combatSim'
 import { useAsync } from '../../hooks/useAsync'
+import { Button, IconButton, NumberStepper } from '../../ui/kit'
 import { heroesWord, memberKey, newId, type Member, type PartyRow } from './model'
 
 /* ---------- партия ---------- */
@@ -53,16 +54,9 @@ export function PartyColumn({ members, setMembers, total }: { members: Member[];
                     {!h.classes && <span className="en-stale">обновите из листа</span>}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  className="en-row-x"
-                  onClick={() => remove(key)}
-                  disabled={lockLast}
-                  title="Убрать из партии"
-                  aria-label={`Убрать ${h.name}`}
-                >
+                <IconButton label={`Убрать ${h.name}`} title="Убрать из партии" danger className="en-row-x" onClick={() => remove(key)} disabled={lockLast}>
                   <X aria-hidden="true" />
-                </button>
+                </IconButton>
               </li>
             )
           }
@@ -72,26 +66,26 @@ export function PartyColumn({ members, setMembers, total }: { members: Member[];
                 <UserRound />
               </span>
               <span className="en-row-who en-group">
-                <Stepper value={m.count} min={1} max={20} label="Число героев" onChange={(count) => patch(m.id, { count })} />
+                <NumberStepper value={m.count} min={1} max={20} label="Число героев" onChange={(count) => patch(m.id, { count })} />
                 <span>{heroesWord(m.count)}</span>
-                <Stepper value={m.level} min={1} max={20} label="Уровень" onChange={(level) => patch(m.id, { level })} />
+                <NumberStepper value={m.level} min={1} max={20} label="Уровень" onChange={(level) => patch(m.id, { level })} />
                 <span>уровня</span>
               </span>
-              <button type="button" className="en-row-x" onClick={() => remove(key)} disabled={lockLast} title="Убрать" aria-label="Убрать героев">
+              <IconButton label="Убрать героев" title="Убрать" danger className="en-row-x" onClick={() => remove(key)} disabled={lockLast}>
                 <X aria-hidden="true" />
-              </button>
+              </IconButton>
             </li>
           )
         })}
       </ul>
 
       <div className="en-col-add">
-        <button type="button" className="it-btn" onClick={() => setMembers((list) => [...list, { kind: 'group', id: newId(), count: 1, level: lastLevel() }])}>
+        <Button size="sm" onClick={() => setMembers((list) => [...list, { kind: 'group', id: newId(), count: 1, level: lastLevel() }])}>
           <Plus aria-hidden="true" /> Герой
-        </button>
-        <button type="button" className={`it-btn${picking ? ' is-main' : ''}`} onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
+        </Button>
+        <Button size="sm" className={picking ? 'is-on' : undefined} onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
           <UserRound aria-hidden="true" /> Мои герои <ChevronDown aria-hidden="true" className={picking ? 'is-flipped' : ''} />
-        </button>
+        </Button>
       </div>
       {picking && <SheetHeroPicker members={members} setMembers={setMembers} />}
     </section>
@@ -192,19 +186,5 @@ export function SheetHeroPicker({ members, setMembers }: { members: Member[]; se
         )
       })}
     </ul>
-  )
-}
-
-export function Stepper({ value, min, max, label, onChange }: { value: number; min: number; max: number; label: string; onChange: (n: number) => void }) {
-  return (
-    <span className="it-stepper" role="group" aria-label={label}>
-      <button type="button" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label="Меньше">
-        <Minus aria-hidden="true" />
-      </button>
-      <b aria-live="polite">{value}</b>
-      <button type="button" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label="Больше">
-        <Plus aria-hidden="true" />
-      </button>
-    </span>
   )
 }

@@ -1,7 +1,7 @@
 /** Сложность боя: строка противника. */
 import { Link } from 'react-router-dom'
-import { ExternalLink, Minus, Plus, Skull, X } from 'lucide-react'
-
+import { ExternalLink, Skull, X } from 'lucide-react'
+import { IconButton, NumberStepper } from '../../ui/kit'
 import { formatCR, imageVariant, realImage, splitTitle } from '../../api'
 import { Img } from '../../media'
 import { formatXp, xpForCr } from '../../rooms/gm/encounter'
@@ -32,19 +32,11 @@ export function MonsterRow({ entry, setCount }: { entry: MonsterEntry; setCount:
           </Link>
         </span>
       </div>
-      <span className="it-stepper" role="group" aria-label={`Количество: ${ru}`}>
-        <button type="button" onClick={() => setCount(entry.count - 1)} aria-label="Меньше">
-          <Minus aria-hidden="true" />
-        </button>
-        <b>×{entry.count}</b>
-        <button type="button" onClick={() => setCount(entry.count + 1)} disabled={entry.count >= MAX_COUNT} aria-label="Больше">
-          <Plus aria-hidden="true" />
-        </button>
-      </span>
+      <NumberStepper label={`Количество: ${ru}`} value={entry.count} min={0} max={MAX_COUNT} onChange={setCount} format={(n) => `×${n}`} />
       <span className="en-mon-xp">{formatXp(xp * entry.count)}</span>
-      <button type="button" className="en-row-x" onClick={() => setCount(0)} title="Убрать" aria-label={`Убрать ${ru}`}>
+      <IconButton label={`Убрать ${ru}`} title="Убрать" danger className="en-row-x" onClick={() => setCount(0)}>
         <X aria-hidden="true" />
-      </button>
+      </IconButton>
     </li>
   )
 }

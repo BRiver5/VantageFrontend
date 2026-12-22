@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Dices, Loader2, Minus, Plus } from 'lucide-react'
+import { Dices, Loader2 } from 'lucide-react'
 import { request } from '../../api/http'
 import { getQuest, getQuestBoard, type Quest, type QuestBoard, type QuestNotice } from '../../api/quests'
 import { EDITIONS, type Edition } from '../../editions/edition'
@@ -14,6 +14,7 @@ import { clampInt } from '../../lib/math'
 import { readString, writeString, readJson } from '../../lib/storage'
 import { Notice } from './Notice'
 import { Dossier } from './Dossier'
+import { Button, NumberStepper, Segmented, Select } from '../../ui/kit'
 
 const HUB = '/tools/quests'
 const PARTY_KEY = 'vantage.quests.party'
@@ -124,29 +125,19 @@ function BoardView() {
       <div className="qb-bar" role="toolbar" aria-label="Партия и тема">
         <Stepper label="Уровень" value={level} min={1} max={20} onChange={(v) => change({ l: v })} />
         <Stepper label="Героев" value={size} min={1} max={8} onChange={(v) => change({ n: v })} />
-        <label className="qb-field">
+        <span className="qb-field">
           <span>Тема</span>
-          <select value={theme} onChange={(e) => change({ t: e.target.value })}>
-            <option value={RANDOM}>Случайная</option>
-            <option value={NONE}>Без темы</option>
-            {themes.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="it-seg" role="radiogroup" aria-label="Редакция правил">
-          {EDITIONS.map((e) => (
-            <button key={e} type="button" role="radio" aria-checked={edition === e} className={edition === e ? 'is-on' : ''} onClick={() => change({ ed: e })}>
-              {e}
-            </button>
-          ))}
+          <Select
+            label="Тема"
+            value={theme}
+            options={[{ value: RANDOM, label: 'Случайная' }, { value: NONE, label: 'Без темы' }, ...themes.map((t) => ({ value: t.id, label: t.label }))]}
+            onChange={(t) => change({ t })}
+          />
         </span>
+        <Segmented label="Редакция правил" value={edition} options={EDITIONS.map((e) => ({ value: e, label: e }))} onChange={(ed) => change({ ed })} />
         <span className="qb-bar-gap" />
-        <button
-          type="button"
-          className="it-btn is-main"
+        <Button
+          variant="frame"
           disabled={busy}
           onClick={() => {
             const p = Object.fromEntries(params)
@@ -155,7 +146,7 @@ function BoardView() {
           }}
         >
           {busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Новые объявления
-        </button>
+        </Button>
       </div>
 
       <div className={`qb-board${busy ? ' is-busy' : ''}`}>
@@ -184,15 +175,9 @@ function BoardView() {
 
 function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
   return (
-    <span className="qb-field qb-stepper">
+    <span className="qb-field">
       <span>{label}</span>
-      <button type="button" className="it-icon-btn" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`${label}: меньше`}>
-        <Minus aria-hidden="true" />
-      </button>
-      <b aria-live="polite">{value}</b>
-      <button type="button" className="it-icon-btn" onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={`${label}: больше`}>
-        <Plus aria-hidden="true" />
-      </button>
+      <NumberStepper label={label} value={value} min={min} max={max} onChange={onChange} />
     </span>
   )
 }
