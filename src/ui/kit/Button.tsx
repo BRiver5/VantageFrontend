@@ -4,14 +4,17 @@
  *  frame     — главное действие строгой прямой рамкой;
  *  secondary — второстепенное, тёмный шестигранник;
  *  quiet     — маленькая тихая (в строках, на панелях);
+ *  flat      — плоская нейтральная: квадратная серая, без золота (генераторы, фильтры, служебные);
  *  link      — ссылка-кнопка прописными («Назад», «Все»).
  * Опасное действие — флаг danger, выбранное (нажатый переключатель) — on.
+ * Тон смысла — tone: success (зелёный, преимущество) и arcane (лиловый, тайное); подменяет золото у любого вида.
  */
 import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { cx } from './cx'
 
-export type ButtonVariant = 'primary' | 'frame' | 'secondary' | 'quiet' | 'link'
+export type ButtonVariant = 'primary' | 'frame' | 'secondary' | 'quiet' | 'flat' | 'link'
+export type ButtonTone = 'success' | 'arcane'
 
 type Native = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & { type?: 'button' | 'submit' | 'reset' }
 
@@ -21,18 +24,19 @@ export interface ButtonProps extends Native {
   size?: 'md' | 'sm'
   icon?: ReactNode
   danger?: boolean
+  tone?: ButtonTone
   on?: boolean
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'secondary', size = 'md', icon, danger, on, className, type = 'button', children, ...rest },
+  { variant = 'secondary', size = 'md', icon, danger, tone, on, className, type = 'button', children, ...rest },
   ref,
 ) {
   return (
     <button
       ref={ref}
       type={type}
-      className={cx('ui-btn', `ui-btn--${variant}`, size === 'sm' && 'ui-btn--sm', danger && 'is-danger', on && 'is-on', className)}
+      className={cx('ui-btn', `ui-btn--${variant}`, size === 'sm' && 'ui-btn--sm', danger && 'is-danger', tone && `is-${tone}`, on && 'is-on', className)}
       aria-pressed={on === undefined ? undefined : on}
       {...rest}
     >
@@ -48,18 +52,19 @@ export interface IconButtonProps extends Native {
   children: ReactNode
   shape?: 'square' | 'hex'
   danger?: boolean
+  tone?: ButtonTone
   on?: boolean
 }
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { label, shape = 'square', danger, on, className, type = 'button', children, ...rest },
+  { label, shape = 'square', danger, tone, on, className, type = 'button', children, ...rest },
   ref,
 ) {
   return (
     <button
       ref={ref}
       type={type}
-      className={cx('ui-icon-btn', shape === 'hex' && 'ui-icon-btn--hex', danger && 'is-danger', on && 'is-on', className)}
+      className={cx('ui-icon-btn', shape === 'hex' && 'ui-icon-btn--hex', danger && 'is-danger', tone && `is-${tone}`, on && 'is-on', className)}
       aria-label={label}
       title={label}
       aria-pressed={on === undefined ? undefined : on}

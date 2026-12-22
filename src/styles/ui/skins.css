@@ -8,7 +8,8 @@
      table — стол комнаты: кожа, чернила, золото на коже;
      dice  — мастерская кубиков: тёмный орех, латунь;
      scene — редактор сцены: камень, бронза;
-     atlas — карта мира: тёплый тёмный тон, пергамент.
+     atlas — карта мира: тёплый тёмный тон, пергамент;
+     parchment — светлый лист заметок мастера и статьи: чернила по бумаге.
    Внутри экрана с шкуркой можно вернуть сайт: data-skin="site" (лист героя и его окна в комнате).
    ============================================================ */
 
@@ -39,6 +40,18 @@
   --ctl-ink-dim: var(--text-dim);
   --ctl-ink-muted: var(--text-muted);
   --ctl-ink-hi: var(--parchment);
+
+  /* тона кнопок: успех (зелёный) и тайное (лиловый) */
+  --tone-success: #62c47b;
+  --tone-success-rgb: 98 196 123;
+  --tone-success-hi: #8fdca2;
+  --tone-success-hi-rgb: 143 220 162;
+  --tone-success-top: #b6f0c4;
+  --tone-arcane: var(--arcane-2);
+  --tone-arcane-rgb: var(--arcane-2-rgb);
+  --tone-arcane-hi: var(--arcane-3);
+  --tone-arcane-hi-rgb: var(--arcane-3-rgb);
+  --tone-arcane-top: var(--arcane-4);
 
   /* окно, меню, поле, вкладка */
   --window-line: rgb(var(--gold-2-rgb) / 0.4);
@@ -174,4 +187,59 @@
   --menu-bg: linear-gradient(180deg, #22201b, #151410);
   --field-line: rgb(176 160 128 / 0.28);
   --field-bg: rgb(13 12 10 / 0.6);
+}
+
+/* ---------- пергамент: заметки мастера и статья — тёмные чернила по светлой бумаге ---------- */
+/* «светлее» здесь значит «темнее»: -hi и -top — более густые чернила, чтобы наведение и выбор читались на бумаге */
+[data-skin='parchment'] {
+  --ctl-accent: #6b4510;
+  --ctl-accent-rgb: 107 69 16;
+  --ctl-accent-hi: #553509;
+  --ctl-accent-hi-rgb: 85 53 9;
+  --ctl-accent-top: #2c1b0b;
+  --ctl-accent-lo: #a07a40;
+  --ctl-accent-deep: #c9a86a;
+  --ctl-on-accent: #f6ecd4;
+
+  --ctl-fill: #f3e7cb;
+  --ctl-fill-rgb: 243 231 203;
+  --ctl-fill-hi: #eadab4;
+  --ctl-fill-hi-rgb: 234 218 180;
+  --ctl-sunken-rgb: 255 250 235;
+
+  --ctl-line-rgb: 70 44 16;
+  --ctl-line-lo-rgb: 140 110 70;
+  --ctl-neutral: #5a4228;
+
+  --ctl-ink: #2c1b0b;
+  --ctl-ink-rgb: 44 27 11;
+  --ctl-ink-dim: #5e4527;
+  --ctl-ink-muted: #7a5a33;
+  --ctl-ink-hi: #1a0f05;
+
+  /* на бумаге тона темнее: светлые зелёный, лиловый и красный сайта не читаются */
+  --tone-success: #3f7a3a;
+  --tone-success-rgb: 63 122 58;
+  --tone-success-hi: #2f6330;
+  --tone-success-hi-rgb: 47 99 48;
+  --tone-success-top: #1f4a22;
+  --tone-arcane: #6a4aa8;
+  --tone-arcane-rgb: 106 74 168;
+  --tone-arcane-hi: #553a8e;
+  --tone-arcane-hi-rgb: 85 58 142;
+  --tone-arcane-top: #3e2a66;
+
+  --danger-soft: #8a2a1a;
+  --danger-pale: #6e1e10;
+
+  --window-line: rgb(70 44 16 / 0.45);
+  --window-bg: linear-gradient(180deg, #f8efd9, #efe1c0);
+  --menu-line: rgb(70 44 16 / 0.4);
+  --menu-bg: linear-gradient(180deg, #f8efd9, #f0e3c4);
+  --field-line: rgb(70 44 16 / 0.32);
+  --field-bg: rgb(255 250 235 / 0.65);
+  --tab-on: #4e300a;
+  --tab-line: #6b4510;
+  --tab-edge: rgb(107 69 16 / 0.5);
+  --tab-fill: rgb(160 110 30 / 0.18);
 }
