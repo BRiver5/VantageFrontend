@@ -18,7 +18,7 @@ import { Corners } from '../../ornaments'
 import { RichText, highlightTerms, useTermIndex } from '../../terms/terms'
 import { useAppShell } from '../../shell'
 import { Img } from '../../media'
-import { useListHref } from './hooks'
+import { useListHref, useOriginBack } from './hooks'
 import { FavoriteStar, type FavoriteTarget } from '../../favorites/FavoriteStar'
 import { useRecordRecent } from '../../recent/store'
 
@@ -51,9 +51,22 @@ export interface DetailFrame {
 }
 
 /** «Назад» в раздел — с теми же фильтрами и сортировкой */
-export function ListBackLink({ base, children }: { base: string; children: ReactNode }) {
+/**
+ * «Назад»: в каталог `base` (с его фильтрами) или, если пришли щелчком с другой страницы сайта, — к ней.
+ * `to` — свой адрес по умолчанию вместо каталога (подраса → её раса).
+ */
+export function ListBackLink({ base, to, className = 'back-link', children }: { base: string; to?: string; className?: string; children: ReactNode }) {
+  const listHref = useListHref(base)
+  const origin = useOriginBack(to ?? base)
+  if (origin) {
+    return (
+      <Link to={origin.backTo} className={className} onClick={origin.onClick}>
+        <ArrowLeft aria-hidden="true" /> {origin.backLabel}
+      </Link>
+    )
+  }
   return (
-    <Link to={useListHref(base)} className="back-link">
+    <Link to={to ?? listHref} className={className}>
       {children}
     </Link>
   )
@@ -126,14 +139,17 @@ export function DetailShell({
   children: ReactNode
 }) {
   const [broken, setBroken] = useState(false)
+  // пришли щелчком с другой страницы сайта — «назад» к ней, а не в каталог (useOriginBack)
+  const origin = useOriginBack(backTo)
+  const back = origin && backTo.split('?')[0] !== origin.backTo.split('?')[0] ? origin : null
   return (
     <section className="book-page">
       {frame ? (
         frame.back
       ) : (
         <DetailTopline edition={edition} favorite={favorite}>
-          <Link to={backTo} className="back-link" onClick={onBackClick}>
-            <ArrowLeft aria-hidden="true" /> {backLabel}
+          <Link to={back?.backTo ?? backTo} className="back-link" onClick={back?.onClick ?? onBackClick}>
+            <ArrowLeft aria-hidden="true" /> {back?.backLabel ?? backLabel}
           </Link>
         </DetailTopline>
       )}

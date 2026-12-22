@@ -2,6 +2,7 @@
  * Оболочка приложения: боковое меню, подсказки терминов, синхронизация избранного и все маршруты.
  * Тяжёлые разделы грузятся своими чанками (lazyRoute), страница показывается через RouteReadyGate.
  */
+import { useNavOriginTracker } from './lib/navOrigin'
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAuth } from './auth/AuthContext'
@@ -88,6 +89,7 @@ function RouteFallback() {
 
 export default function App() {
   const { app } = useAppShell()
+  useNavOriginTracker()
   useEffect(() => prefetchLazyRoutes(), [])
   return (
     <SearchProvider>
