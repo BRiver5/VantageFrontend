@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Витрина контролов Vantage</title>
+<style>
+  :root { color-scheme: dark; --bg: #0e1016; --bg2: #161922; --line: #2a2f3c; --text: #d9dbe2; --dim: #8b90a0; --gold: #e3c46e; --canon: #7fc28a; --variant: #6fa8dc; --drop: #d97a7a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px 16px; align-items: center; flex-wrap: wrap; padding: 12px 24px; background: rgba(14, 16, 22, 0.96); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  header .sum { color: var(--dim); }
+  header nav { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+  header nav a { color: var(--dim); text-decoration: none; }
+  header nav a:hover { color: var(--text); }
+  header nav a b { color: var(--text); font-weight: 500; }
+  header .acts { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  button.act { padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg2); color: var(--text); font: inherit; cursor: pointer; }
+  button.act:hover { border-color: var(--gold); }
+  label.flt { color: var(--dim); font-size: 13px; display: flex; gap: 6px; align-items: center; }
+  main { padding: 8px 24px 80px; max-width: 1500px; }
+  section { margin-top: 32px; }
+  section > h2 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+  section > .meta { color: var(--dim); margin-bottom: 10px; }
+  textarea.note { width: 100%; min-height: 38px; margin: 4px 0 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg2); color: var(--text); font: inherit; resize: vertical; }
+  .group { border-top: 1px solid var(--line); padding: 12px 0; }
+  .group > .gh { color: var(--dim); font-size: 12px; margin-bottom: 8px; }
+  .cards { display: flex; flex-wrap: wrap; gap: 14px; }
+  .card { width: 300px; padding: 10px; border: 1px solid transparent; border-radius: 8px; background: var(--bg2); }
+  .card.big { width: 470px; }
+  .card[data-c='canon'] { border-color: var(--canon); }
+  .card[data-c='variant'] { border-color: var(--variant); }
+  .card[data-c='drop'] { opacity: 0.45; }
+  .imgs { display: flex; gap: 6px; align-items: flex-start; min-height: 30px; background: repeating-conic-gradient(#12141b 0 25%, #0e1016 0 50%) 0 0 / 12px 12px; padding: 6px; border-radius: 4px; overflow: hidden; }
+  .imgs img { max-width: 100%; max-height: 150px; object-fit: contain; image-rendering: auto; }
+  .card.big .imgs img { max-height: 340px; }
+  .imgs img.h { outline: 1px dashed #444a5a; }
+  .name { margin-top: 8px; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--gold); word-break: break-all; }
+  .info { color: var(--dim); font-size: 12px; }
+  .info code { font-size: 11px; }
+  .pick { display: flex; gap: 12px; margin-top: 8px; font-size: 13px; }
+  .pick label { display: flex; gap: 4px; align-items: center; cursor: pointer; }
+  details.missing { margin-top: 10px; color: var(--dim); }
+  details.missing summary { cursor: pointer; }
+  details.missing table { border-collapse: collapse; margin-top: 6px; font-size: 12px; }
+  details.missing td { padding: 2px 14px 2px 0; }
+  .hide-done .card[data-c] { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Витрина контролов</h1>
+  <span class="sum" id="sum"></span>
+  <nav id="nav"></nav>
+  <div class="acts">
+    <label class="flt"><input type="checkbox" id="hideDone" /> скрыть отмеченные</label>
+    <button class="act" id="export">Скачать choices.json</button>
+  </div>
+</header>
+<main id="main"></main>
+<script>
+  const DATA = /*DATA*/null
+  const KEY = 'vantage-uizoo-choices'
+  const state = JSON.parse(localStorage.getItem(KEY) || '{}')
+  const save = () => localStorage.setItem(KEY, JSON.stringify(state))
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const main = document.getElementById('main')
+  const nav = document.getElementById('nav')
+  let shot = 0, looks = 0
+  for (const r of DATA) {
+    const st = (state[r.role] ??= { picks: {}, note: '' })
+    const n = r.groups.reduce((s, g) => s + g.length, 0)
+    shot += n
+    looks += r.groups.length
+    nav.insertAdjacentHTML('beforeend', `<a href="#${r.role}">${esc(r.title)} <b>${r.variants}</b></a>`)
+    const sec = document.createElement('section')
+    sec.id = r.role
+    const big = r.role === 'dialog' || r.role === 'menu'
+    sec.innerHTML = `<h2>${esc(r.title)}</h2>
+      <div class="meta">видов в коде ${r.variants} · снято ${n} · на глаз различных ${r.groups.length} · не снято ${r.missing.length}</div>
+      <textarea class="note" placeholder="Как должно быть (необязательно): например, «главная — золотой шестигранник, второстепенная — квадратная серая»">${esc(st.note)}</textarea>`
+    sec.querySelector('.note').addEventListener('input', (e) => { st.note = e.target.value; save() })
+    // группы одинаковых — по одной строке, одиночки — вместе в конце
+    const multi = r.groups.filter((g) => g.length > 1)
+    const single = r.groups.filter((g) => g.length === 1).flat()
+    const rows = multi.map((g) => [`выглядят одинаково (размер не в счёт): ${g.length}`, g])
+    if (single.length) rows.push([multi.length ? `остальные, у каждого свой вид: ${single.length}` : `у каждого свой вид: ${single.length}`, single])
+    for (const [head, g] of rows) {
+      const div = document.createElement('div')
+      div.className = 'group'
+      div.innerHTML = `<div class="gh">${head}</div><div class="cards"></div>`
+      for (const it of g) {
+        const card = document.createElement('div')
+        card.className = 'card' + (big ? ' big' : '')
+        const c = st.picks[it.cls]
+        if (c) card.dataset.c = c
+        const s = it.samples
+        card.innerHTML = `<div class="imgs">${s.map((x) => `<img src="${x.img}" title="${esc(x.route)}${x.phone ? ' (телефон)' : ''}${x.text ? ' — ' + esc(x.text) : ''}">${x.hover ? `<img class="h" src="${x.hover}" title="наведение">` : ''}`).join('')}</div>
+          <div class="name">${esc(it.cls)}</div>
+          <div class="info">${it.via === 'родитель' ? 'оформлен родителем' : it.via === 'база' ? 'базовый вид сайта' : `${it.n ?? '?'} раз в ${it.files ?? '?'} файл.`} · ${esc(s.map((x) => x.route + (x.phone ? ' 📱' : '')).join(', '))}<br><code>${esc(it.at ?? '')}</code></div>
+          <div class="pick">${[['canon', 'канон'], ['variant', 'вариант'], ['drop', 'убрать']].map(([v, l]) => `<label><input type="radio" name="${r.role}|${esc(it.cls)}" value="${v}" ${c === v ? 'checked' : ''}> ${l}</label>`).join('')}</div>`
+        card.querySelectorAll('input').forEach((inp) =>
+          inp.addEventListener('change', () => { st.picks[it.cls] = inp.value; card.dataset.c = inp.value; save() }),
+        )
+        div.querySelector('.cards').append(card)
+      }
+      sec.append(div)
+    }
+    if (r.missing.length)
+      sec.insertAdjacentHTML('beforeend', `<details class="missing"><summary>Не снято: ${r.missing.length} (на обойдённых страницах не показались — окна, меню, комната)</summary><table>${r.missing
+        .map((m) => `<tr><td>${esc(m.cls)}</td><td>${m.n ?? ''}</td><td><code>${esc(m.at)}</code></td></tr>`).join('')}</table></details>`)
+    main.append(sec)
+  }
+  document.getElementById('sum').textContent = `снято ${shot} видов, на глаз различных ${looks} · снято /*DATE*/`
+  document.getElementById('hideDone').addEventListener('change', (e) => main.classList.toggle('hide-done', e.target.checked))
+  document.getElementById('export').addEventListener('click', () => {
+    const out = {}
+    for (const [role, st] of Object.entries(state)) {
+      const by = { canon: [], variant: [], drop: [] }
+      for (const [cls, v] of Object.entries(st.picks)) by[v].push(cls)
+      out[role] = { ...by, note: st.note }
+    }
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }))
+    a.download = 'choices.json'
+    a.click()
+  })
+</script>
+</body>
+</html>
