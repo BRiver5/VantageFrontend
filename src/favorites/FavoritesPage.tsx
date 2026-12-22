@@ -16,6 +16,7 @@ import { favoriteKind } from './kinds'
 import { moveCollection, patchCollection, removeCollection, toggleInCollection, useFavorites, type Favorite, type FavoriteCollection } from './store'
 import { writeJson, readStringList } from '../lib/storage'
 import { copyText } from '../lib/clipboard'
+import { Button, Checkbox, IconButton, Select, TextField } from '../ui/kit'
 
 const OPEN_KEY = 'vantage.favorites.open'
 function readOpen(): string[] {
@@ -61,15 +62,14 @@ export default function FavoritesPage() {
     <>
       <CollectionPicker compact target={{ kind: f.kind, refId: f.ref_id, meta: { title: f.title, subtitle: f.subtitle, image: f.image } }} />
       {active && (
-        <button
-          type="button"
-          className="fav-star is-compact fav-uncollect"
-          aria-label="Убрать из подборки"
+        <IconButton
+          className="fav-uncollect"
+          label="Убрать из подборки"
           title="Убрать из подборки (звёздочка останется)"
           onClick={() => void toggleInCollection(active.id, f.kind, f.ref_id, f)}
         >
           <X aria-hidden="true" />
-        </button>
+        </IconButton>
       )}
       <FavoriteStar compact target={{ kind: f.kind, id: f.ref_id, title: f.title, subtitle: f.subtitle, image: f.image }} />
     </>
@@ -82,10 +82,15 @@ export default function FavoritesPage() {
         <h1>Избранное</h1>
         {items.length > 0 && <span className="fav-count">{countLabel(items.length)}</span>}
         {scope.length > 6 && (
-          <label className="fav-find">
-            <Search aria-hidden="true" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={active ? 'Найти в подборке' : 'Найти'} aria-label="Поиск в избранном" />
-          </label>
+          <TextField
+            className="fav-find"
+            size="sm"
+            icon={<Search aria-hidden="true" />}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={active ? 'Найти в подборке' : 'Найти'}
+            aria-label="Поиск в избранном"
+          />
         )}
       </header>
 
@@ -110,7 +115,7 @@ export default function FavoritesPage() {
                     <li key={g.kind}>
                       <button
                         type="button"
-                        className={kind === g.kind ? 'is-on' : undefined}
+                        className={`ui-menu-item${kind === g.kind ? ' is-on' : ''}`}
                         aria-pressed={kind === g.kind}
                         onClick={() => go(active?.id ?? null, kind === g.kind ? null : g.kind)}
                       >
@@ -186,55 +191,52 @@ function CollectionBar({ col, cols, onPick }: { col: FavoriteCollection; cols: F
             void rename()
           }}
         >
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-label="Название подборки" />
-          <button type="submit" className="fav-text-btn" disabled={!name.trim()}>
+          <TextField look="plain" size="sm" autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-label="Название подборки" />
+          <Button type="submit" variant="link" disabled={!name.trim()}>
             Сохранить
-          </button>
-          <button
-            type="button"
-            className="fav-text-btn"
+          </Button>
+          <Button
+            variant="link"
             onClick={() => {
               setName(col.name)
               setEditing(false)
             }}
           >
             Отмена
-          </button>
+          </Button>
         </form>
       ) : (
         <h2 className="fav-col-name">{col.name}</h2>
       )}
       <div className="fav-col-actions">
-        <label className="fav-col-share">
-          <input type="checkbox" checked={col.shared} onChange={(e) => void patchCollection(col.id, { shared: e.target.checked })} />
+        <Checkbox className="fav-col-share" checked={col.shared} onChange={(v) => void patchCollection(col.id, { shared: v })}>
           По ссылке
-        </label>
+        </Checkbox>
         {col.shared && (
-          <button type="button" className="fav-text-btn" onClick={() => void copyLink()} title="Кто откроет ссылку, сможет сохранить копию подборки к себе">
+          <Button variant="link" onClick={() => void copyLink()} title="Кто откроет ссылку, сможет сохранить копию подборки к себе">
             {copied ? 'Скопировано' : 'Скопировать ссылку'}
-          </button>
+          </Button>
         )}
-        <NewFolder parent={col.id} onCreated={onPick} label="Папка внутри" className="fav-text-btn" />
+        <NewFolder parent={col.id} onCreated={onPick} label="Папка внутри" link />
         {!editing && (
-          <button type="button" className="fav-text-btn" onClick={() => setEditing(true)}>
+          <Button variant="link" onClick={() => setEditing(true)}>
             Переименовать
-          </button>
+          </Button>
         )}
-        <label className="fav-move">
+        <span className="fav-move">
           <span>Переложить в</span>
-          <select value={col.parent_id ?? ''} onChange={(e) => void moveCollection(col.id, e.target.value || null, 'in')} aria-label="Переложить в папку">
-            <option value="">корень</option>
-            {targets.map((t) => (
-              <option key={t.col.id} value={t.col.id}>
-                {'\u2003'.repeat(t.depth)}
-                {t.col.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" className="fav-text-btn is-danger" onClick={remove}>
+          <Select
+            size="sm"
+            label="Переложить в папку"
+            placeholder="корень"
+            value={col.parent_id ?? ''}
+            onChange={(v) => void moveCollection(col.id, v || null, 'in')}
+            options={[{ value: '', label: 'корень' }, ...targets.map((t) => ({ value: t.col.id, label: '\u2003'.repeat(t.depth) + t.col.name }))]}
+          />
+        </span>
+        <Button variant="link" danger onClick={remove}>
           Удалить
-        </button>
+        </Button>
       </div>
     </div>
   )

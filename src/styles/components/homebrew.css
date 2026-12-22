@@ -248,9 +248,7 @@
 .fav-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 26px; padding-bottom: 16px; border-bottom: 1px solid rgb(var(--parchment-rgb) / 0.08); }
 .fav-head h1 { margin: 0; color: var(--parchment); font-family: var(--font-display); font-size: clamp(1.7rem, 3vw, 2.2rem); font-weight: 600; line-height: 1.1; }
 .fav-count { color: var(--text-dim); font-size: 0.9rem; }
-.fav-find { position: relative; display: flex; align-items: center; width: min(300px, 100%); margin-left: auto; align-self: center; }
-.fav-find svg { position: absolute; left: 10px; width: 15px; height: 15px; color: var(--text-dim); pointer-events: none; }
-.fav-page .fav-find input { width: 100%; padding: 7px 10px 7px 32px; font-size: 0.92rem; }
+.fav-find { width: min(300px, 100%); margin-left: auto; align-self: center; }
 .fav-guest { margin: -10px 0 22px; color: var(--text-dim); font-size: 0.9rem; }
 .fav-guest.is-error { color: var(--danger-soft); }
 .fav-desc { max-width: 70ch; margin: -10px 0 18px; color: var(--text); line-height: 1.55; white-space: pre-line; }
@@ -263,11 +261,9 @@
 .fav-rail { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 26px; }
 .fav-rail h3, .fav-group-title { margin: 0 0 6px; color: var(--text-dim); font-family: var(--font-body); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
 .fav-rail ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.fav-kinds li button { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-left: -10px; width: calc(100% + 10px); padding: 6px 10px; border: 0; background: none; color: var(--text); font: inherit; font-size: 0.95rem; text-align: left; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
-.fav-kinds li button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fav-kinds li button small, .fav-node small { flex: none; color: var(--text-dim); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-.fav-kinds li button:hover { background: rgb(var(--gold-2-rgb) / 0.06); color: var(--parchment); }
-.fav-kinds li button.is-on { background: rgb(var(--gold-2-rgb) / 0.09); color: var(--gold-4); }
+.fav-kinds li .ui-menu-item { justify-content: space-between; margin-left: -10px; width: calc(100% + 10px); }
+.fav-kinds li .ui-menu-item > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fav-kinds li .ui-menu-item small, .fav-node small { flex: none; color: var(--text-dim); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
 
 /* дерево папок */
 .fav-tree ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -288,9 +284,7 @@ button.fav-node { gap: 8px; padding-left: 10px; }
 .fav-node.is-on .fav-node-ico svg { color: var(--gold-3); }
 .fav-node-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fav-node-shared { flex: none; width: 13px; height: 13px; color: var(--text-dim); }
-.fav-add { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 0.88rem; cursor: pointer; }
-.fav-add svg { width: 14px; height: 14px; }
-.fav-add:hover { color: var(--gold-3); }
+.fav-tree .fav-add { margin: 6px 0 0 10px; }
 .fav-tree .fav-new { padding: 3px 0 3px 10px; }
 
 /* куда бросить: внутрь — подсветка, рядом — черта сверху или снизу */
@@ -302,31 +296,21 @@ button.fav-node { gap: 8px; padding-left: 10px; }
 
 /* путь к папке */
 .fav-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin: -6px 0 6px; }
-.fav-crumb { padding: 2px 4px; margin-left: -4px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 0.86rem; cursor: pointer; }
-.fav-crumb:hover { color: var(--gold-3); }
 .fav-crumb-sep { width: 13px; height: 13px; color: var(--text-dim); opacity: 0.6; }
 
 /* строки-папки в списке */
 button.fav-row { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 .fav-row-pic.is-folder svg { color: var(--gold-3); }
-.fav-move { display: inline-flex; align-items: baseline; gap: 6px; color: var(--text-muted); font-size: 0.88rem; }
-.fav-move select { max-width: 180px; padding: 2px 4px; border: 1px solid var(--field-line); border-radius: var(--field-radius); background: var(--field-bg); color: var(--text); font: inherit; font-size: 0.86rem; }
-.fav-col-actions .fav-new input { width: 200px; }
+.fav-move { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.88rem; }
+.fav-move .ui-dd { max-width: 200px; }
+.fav-col-actions .fav-new { width: 200px; }
 .fav-new { padding: 3px 0; }
-.fav-page .fav-new input { width: 100%; padding: 5px 8px; font-size: 0.92rem; }
 
 /* подборка: имя и действия словами */
 .fav-col-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 22px; }
 .fav-col-name { margin: 0 6px 0 0; color: var(--parchment); font-family: var(--font-display); font-size: 1.45rem; font-weight: 600; }
-.fav-col-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
-.fav-col-share { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: 0.88rem; cursor: pointer; }
-.fav-text-btn { padding: 0; border: 0; background: none; color: var(--gold-3); font: inherit; font-size: 0.88rem; cursor: pointer; }
-.fav-text-btn:hover:not(:disabled) { color: var(--gold-4); }
-.fav-text-btn:disabled { opacity: 0.45; cursor: default; }
-.fav-text-btn.is-danger { color: #e3a197; }
-.fav-text-btn svg { width: 14px; height: 14px; vertical-align: -2px; }
-button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
-.fav-inline-form { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; }
+.fav-col-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.fav-inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .fav-col-cta { margin: -8px 0 22px; color: var(--text-dim); font-size: 0.92rem; }
 
 /* записи: строки, как таблица */
@@ -345,6 +329,7 @@ button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
 .fav-row-pic svg { width: 17px; height: 17px; color: var(--gold-2); stroke-width: 1.6; }
 .fav-row-actions { display: inline-flex; flex: none; align-items: center; gap: 2px; padding-right: 4px; }
 .fav-row-actions .fav-star.is-compact { margin-left: 0; }
+.fav-row-actions .ui-icon-btn { border-color: transparent; }
 .fav-row-actions .fav-pick-btn, .fav-row-actions .fav-uncollect { opacity: 0; transition: opacity 0.15s ease; }
 .fav-rows li:hover .fav-row-actions > *, .fav-row-actions .fav-pick-btn:focus-visible, .fav-row-actions .fav-uncollect:focus-visible, .fav-row-actions .fav-pick-btn[aria-expanded='true'] { opacity: 1; }
 .fav-empty { margin: 4px 0; color: var(--text-muted); font-size: 0.95rem; }
@@ -362,66 +347,24 @@ button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
   .fav-row-actions .fav-pick-btn, .fav-row-actions .fav-uncollect { opacity: 1; }
 }
 
-/* ---------- звёздочка «в избранное» ---------- */
+/* ---------- звёздочка «в избранное»: Button quiet / IconButton кита ---------- */
 
-.fav-star {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px 5px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: rgb(var(--bg-2-rgb) / 0.8);
-  color: var(--text-muted);
-  font: inherit;
-  font-size: 0.85rem;
-  line-height: 1.2;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast);
-}
-.fav-star svg { width: 16px; height: 16px; flex: none; transition: transform var(--dur-base) var(--ease-out), fill var(--dur-fast), color var(--dur-fast); }
-.fav-star:hover { border-color: rgb(var(--gold-2-rgb) / 0.6); color: var(--gold-4); }
+.fav-star svg { transition: transform var(--dur-base) var(--ease-out), fill var(--dur-fast); }
 .fav-star:hover svg { transform: scale(1.12); }
 .fav-star:active svg { transform: scale(0.9); }
-.fav-star:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.fav-star.is-on { border-color: rgb(var(--gold-2-rgb) / 0.6); background: rgb(var(--gold-2-rgb) / 0.16); color: var(--gold-4); }
-.fav-star.is-on svg { color: var(--gold-3); fill: var(--gold-3); filter: drop-shadow(0 0 4px rgb(var(--gold-3-rgb) / 0.55)); }
-
-.fav-star.is-compact {
-  flex: none;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  margin-left: auto;
-  border-color: transparent;
-  border-radius: 50%;
-  background: transparent;
-}
-.fav-star.is-compact svg { width: 18px; height: 18px; }
-.fav-star.is-compact:hover,
-.fav-star.is-compact:focus-visible { background: rgb(var(--bg-3-rgb) / 0.85); border-color: rgb(var(--gold-2-rgb) / 0.45); }
-.fav-star.is-compact.is-on { background: transparent; border-color: transparent; }
-.fav-star.is-compact.is-on:hover { background: rgb(var(--gold-2-rgb) / 0.16); border-color: rgb(var(--gold-2-rgb) / 0.45); }
+.fav-star.is-on svg { color: var(--gold-3); fill: var(--gold-3); }
+.fav-star.is-compact { margin-left: auto; border-color: transparent; }
 
 /* ---------- подборки избранного ---------- */
 
 .fav-star-group { display: inline-flex; align-items: center; gap: 6px; }
-.fav-pick-btn:not(.is-compact) { padding: 5px 9px; }
 
 .fav-pick { position: relative; display: inline-flex; }
 .fav-pick-menu {
-  position: absolute;
-  top: calc(100% + 6px);
   right: 0;
+  left: auto;
   z-index: 40;
   width: 260px;
-  padding: 8px;
-  border: 1px solid var(--menu-line);
-  border-radius: var(--menu-radius);
-  background: var(--menu-bg);
-  box-shadow: var(--menu-shadow);
   color: var(--text);
   text-align: left;
   cursor: default;
@@ -429,60 +372,15 @@ button.fav-text-btn { display: inline-flex; align-items: center; gap: 4px; }
 .fav-pick-head { margin: 2px 6px 6px; color: var(--gold-2); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .fav-pick-empty { margin: 4px 6px 8px; color: var(--text-muted); font-size: 0.85rem; }
 .fav-pick-list { max-height: 240px; margin: 0 0 6px; padding: 0; overflow-y: auto; list-style: none; }
-.fav-pick-list button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 6px;
-  border: 0;
-  border-radius: var(--radius-sm, var(--radius-sm));
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.88rem;
-  text-align: left;
-  cursor: pointer;
-}
-.fav-pick-list button:hover,
-.fav-pick-list button:focus-visible { outline: none; background: rgb(var(--gold-2-rgb) / 0.14); }
+.fav-pick-list .ui-menu-item { width: 100%; }
 .fav-pick-check { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border: 1px solid var(--border); border-radius: var(--radius-xs); }
-.fav-pick-list button.is-on .fav-pick-check { border-color: var(--gold-2); background: rgb(var(--gold-2-rgb) / 0.25); color: var(--gold-4); }
+.fav-pick-list .is-on .fav-pick-check { border-color: var(--gold-2); background: rgb(var(--gold-2-rgb) / 0.25); color: var(--gold-4); }
 .fav-pick-check svg { width: 12px; height: 12px; }
 .fav-pick-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fav-pick-list small { color: var(--text-dim); font-size: 0.76rem; }
-.fav-pick-new { display: flex; gap: 4px; }
-.fav-pick-new input,
-.fav-inline-form input,
-.fav-col-share input { accent-color: var(--gold-3); }
-.fav-pick-new input,
-.fav-inline-form input {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 10px;
-  border: 1px solid var(--field-line);
-  border-radius: var(--field-radius);
-  background: var(--field-bg);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.88rem;
-}
-.fav-pick-new input:focus,
-.fav-inline-form input:focus { outline: none; border-color: rgb(var(--gold-2-rgb) / 0.7); box-shadow: var(--focus-ring); }
-.fav-pick-new button {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.5);
-  border-radius: var(--radius-sm, var(--radius-sm));
-  background: rgb(var(--gold-2-rgb) / 0.16);
-  color: var(--gold-4);
-  cursor: pointer;
-}
-.fav-pick-new button:disabled { opacity: 0.45; cursor: default; }
-.fav-pick-new button svg { width: 16px; height: 16px; }
-.fav-pick-all { display: block; margin: 8px 6px 2px; color: var(--gold-3); font-size: 0.82rem; text-decoration: underline; text-underline-offset: 2px; }
-.fav-pick-all:hover { color: var(--gold-4); }
+.fav-pick-new { display: flex; align-items: center; gap: 4px; }
+.fav-pick-new .ui-field { flex: 1; }
+.fav-pick-menu > .ui-btn--link { align-self: flex-start; margin: 8px 6px 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   .fav-star svg { transition: none; }
