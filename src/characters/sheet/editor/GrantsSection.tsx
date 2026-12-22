@@ -166,12 +166,12 @@ function AbilitySearch({ onPick, have }: { onPick: (slug: string) => void; have:
         />
       </span>
       {open && shown.length > 0 && (
-        <ul className="ed-search-list" id={listId} role="listbox">
+        <ul className="ui-menu ed-search-list" id={listId} role="listbox">
           {shown.map((h) => (
             <li key={h.id}>
               <button
                 type="button"
-                className={have.has(h.title.trim().toLocaleLowerCase('ru')) ? 'is-owned' : undefined}
+                className={`ui-menu-item${have.has(h.title.trim().toLocaleLowerCase('ru')) ? ' is-owned' : ''}`}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => void pick(h)}
               >
