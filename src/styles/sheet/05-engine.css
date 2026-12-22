@@ -748,7 +748,6 @@ button.is-owned:disabled { cursor: default; }
 .att-pop-text i { font-size: 0.72rem; font-style: normal; color: var(--text-dim); }
 .att-bonuses { display: flex; flex-direction: column; gap: 6px; }
 .att-bonus { display: grid; grid-template-columns: minmax(0, 1fr) 78px auto; gap: 6px; align-items: center; }
-.att-bonus .ed-input { height: 30px; padding: 2px 8px; font-size: 0.8rem; }
 .att-bonus-num { text-align: center; }
 
 /* ---------- бургер-меню шапки листа: редкие действия ---------- */
