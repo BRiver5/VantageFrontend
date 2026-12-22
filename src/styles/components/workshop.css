@@ -278,34 +278,9 @@
 
 /* ---------- галерея картинок ---------- */
 
-.ig-layer {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-modal);
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
-  background: var(--window-veil);
-  backdrop-filter: var(--window-veil-blur);
-  animation: ig-fade 0.16s ease;
-}
-@keyframes ig-fade {
-  from { opacity: 0; }
-}
-.ig-box {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: min(980px, 100%);
-  max-height: min(860px, calc(100dvh - 32px));
-  overflow: hidden;
-  border: 1px solid var(--window-line);
-  border-radius: var(--window-radius);
-  background: var(--window-bg);
-  box-shadow: var(--window-shadow);
-}
+/* оболочка — Modal кита (wide); тело — ig-body */
+.ig-body { position: relative; }
 .ig-box.is-drag { border-color: var(--gold-3); }
-.ig-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4); }
 .ig-search { position: relative; flex: 1; display: flex; align-items: center; }
 .ig-search svg { position: absolute; left: 12px; width: 17px; height: 17px; color: var(--text-muted); pointer-events: none; }
 .ig-search input,
@@ -408,12 +383,8 @@
 
 /* ---------- публикация ---------- */
 
-.hb-publish { width: min(560px, 100%); gap: var(--space-3); padding: var(--space-4); overflow-y: auto; }
-.hb-publish-head { display: flex; gap: var(--space-3); align-items: flex-start; }
-.hb-publish-head > svg { flex: none; width: 28px; height: 28px; margin-top: 4px; color: var(--gold-3); }
-.hb-publish-head > div { flex: 1; }
-.hb-publish-head h2 { margin: 0; color: var(--gold-3); font: var(--window-title); letter-spacing: 0.04em; }
-.hb-publish-head p { margin: 4px 0 0; color: var(--text-dim); font-size: 0.88rem; line-height: 1.4; }
+/* тело окна публикации (оболочка — Modal кита) */
+.hb-publish { display: flex; flex-direction: column; gap: var(--space-3); }
 .hb-publish textarea { border-radius: var(--radius-md); padding: 10px 12px; resize: vertical; }
 .hb-publish .it-field > span { font-size: 0.8rem; color: var(--text-muted); }
 .hb-count-hint { align-self: flex-end; color: var(--text-muted); font-size: 0.72rem; }
@@ -428,8 +399,6 @@
   background: var(--field-bg);
 }
 .hb-publish .hb-tags-input input { flex: 1; min-width: 140px; padding: 4px 6px; border: 0; background: none; box-shadow: none; }
-.hb-publish-foot { display: flex; justify-content: flex-end; gap: var(--space-2); }
-.hb-publish-foot .cs-btn { display: inline-flex; align-items: center; gap: 7px; }
 
 .hb-tag {
   display: inline-flex;
@@ -966,6 +935,5 @@
 .kb-card-act:hover { background: rgb(var(--kind-rgb) / 0.12); }
 
 @media (prefers-reduced-motion: reduce) {
-  .ig-layer,
   .ig-tile img { transition: none; animation: none; }
 }
