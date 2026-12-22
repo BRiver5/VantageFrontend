@@ -249,24 +249,48 @@ function RichTable({ rows, cell }: { rows: string[][]; cell: (text: string, key:
 
 /** Строка таблицы из текста: «Инструменты гончара | Кувшин, Лампа» */
 const TABLE_ROW = /^[^|]+(?: \| [^|]*)+$/
+/** Строка таблицы Markdown: «| Через посредников | +5 |», «|---|:---:|» */
+const MD_ROW = /^\|.*\|.*$/
+
+/** Ячейки строки таблицы или null, если строка — не строка таблицы */
+function rowCells(line: string): string[] | null {
+  const t = line.trim()
+  if (MD_ROW.test(t)) {
+    const cells = t.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
+    return cells.length >= 2 ? cells : null
+  }
+  return TABLE_ROW.test(t) ? t.split(' | ').map((c) => c.trim()) : null
+}
 
 export type RichBlock = { kind: 'p'; text: string } | { kind: 'table'; rows: string[][] }
 
-/** Абзацы и таблицы: две и больше строк «a | b» подряд с одинаковым числом ячеек — таблица */
+/** Абзацы и таблицы: две и больше строк «a | b» или «| a | b |» подряд с одинаковым числом ячеек — таблица */
 export function richBlocks(lines: string[]): RichBlock[] {
   const out: RichBlock[] = []
   let i = 0
   while (i < lines.length) {
-    const cols = TABLE_ROW.test(lines[i].trim()) ? lines[i].split(' | ').length : 0
+    const first = rowCells(lines[i])
+    const cols = first?.length ?? 0
     let j = i
-    while (cols && j < lines.length && TABLE_ROW.test(lines[j].trim()) && lines[j].split(' | ').length === cols) j++
+    while (cols && j < lines.length && rowCells(lines[j])?.length === cols) j++
     if (cols && j - i >= 2) {
-      // строка-разделитель Markdown «--- | :---:» — не строка таблицы
-      const rows = lines
-        .slice(i, j)
-        .map((l) => l.split(' | ').map((c) => c.trim()))
-        .filter((r) => !r.every((c) => /^:?-{2,}:?$/.test(c)))
-      out.push({ kind: 'table', rows })
+      // строка-разделитель Markdown «--- | :---:» — не строка таблицы; разделитель не под первой строкой
+      // начинает новую таблицу, и строка над ним — её заголовок
+      const isSep = (r: string[]) => r.every((c) => /^:?-{2,}:?$/.test(c))
+      const all = lines.slice(i, j).map((l) => rowCells(l)!)
+      let rows: string[][] = []
+      all.forEach((r, k) => {
+        if (!isSep(r)) {
+          rows.push(r)
+          return
+        }
+        if (k >= 2 && rows.length >= 2) {
+          const head = rows.pop()!
+          out.push({ kind: 'table', rows })
+          rows = [head]
+        }
+      })
+      if (rows.length) out.push({ kind: 'table', rows })
       i = j
       continue
     }
