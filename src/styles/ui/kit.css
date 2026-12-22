@@ -276,6 +276,8 @@
 .ui-menu-item.is-danger,
 .ui-menu-item.is-danger svg { color: var(--danger-soft); }
 .ui-menu-item:disabled { opacity: 0.45; cursor: default; }
+/* выбранный пункт-выбор (MenuItem checked) */
+.ui-menu-item.is-on { color: var(--ctl-accent-top); }
 
 /* ---------- вкладки: line — чертой (был st-tabs), box — рамкой (был atlas-tabs; им же — сегменты) ---------- */
 .ui-tabs { display: flex; flex-wrap: wrap; gap: 4px; }

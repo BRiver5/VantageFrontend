@@ -3,7 +3,26 @@
  * Эталон для перевода экранов: контролы раздела должны выглядеть как здесь.
  */
 import { useState, type ReactNode } from 'react'
-import { ArrowLeft, Bug, Copy, Dices, Eye, Heart, MoreHorizontal, Pencil, Plus, Search, Settings, Share2, ShieldPlus, Swords, Trash2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  Bug,
+  ChevronDown,
+  Copy,
+  Dices,
+  Eye,
+  Heart,
+  LayoutGrid,
+  List,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Search,
+  Settings,
+  Share2,
+  ShieldPlus,
+  Swords,
+  Trash2,
+} from 'lucide-react'
 import {
   Button,
   buttonClass,
@@ -59,6 +78,7 @@ export function KitShowcase() {
   const [tab2, setTab2] = useState('map')
   const [ed, setEd] = useState('2024')
   const [view, setView] = useState('grid')
+  const [pick, setPick] = useState('item')
   const [on, setOn] = useState(true)
   const [chk, setChk] = useState({ a: true, b: false, c: true })
   const [text, setText] = useState('')
@@ -228,6 +248,24 @@ export function KitShowcase() {
                 <MenuItem>Заклинание</MenuItem>
                 <MenuItem disabled>Мир (скоро)</MenuItem>
               </Menu>
+              <Menu
+                label="Раздел"
+                trigger={({ open, toggle }) => (
+                  <Button variant="quiet" onClick={toggle} aria-haspopup="menu" aria-expanded={open}>
+                    Выбор <ChevronDown aria-hidden="true" />
+                  </Button>
+                )}
+              >
+                {[
+                  ['creature', 'Существа'],
+                  ['item', 'Предметы'],
+                  ['spell', 'Заклинания'],
+                ].map(([v, l]) => (
+                  <MenuItem key={v} checked={pick === v} onClick={() => setPick(v)}>
+                    {l}
+                  </MenuItem>
+                ))}
+              </Menu>
             </Row>
             <Row title="Вкладки" note="line · канон">
               <Tabs
@@ -275,6 +313,15 @@ export function KitShowcase() {
                   { value: 'grid', label: 'Сетка' },
                   { value: 'list', label: 'Список' },
                   { value: 'table', label: 'Таблица' },
+                ]}
+              />
+              <Segmented
+                label="Вид значками"
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: 'list', label: <List aria-hidden="true" />, title: 'Списком' },
+                  { value: 'grid', label: <LayoutGrid aria-hidden="true" />, title: 'Плиткой' },
                 ]}
               />
             </Row>

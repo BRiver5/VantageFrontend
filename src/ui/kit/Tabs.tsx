@@ -12,6 +12,8 @@ export interface TabOption<T extends string> {
   label: ReactNode
   icon?: ReactNode
   disabled?: boolean
+  /** подсказка; у вкладки-значка без текста — и её имя для чтения с экрана */
+  title?: string
 }
 
 export interface TabsProps<T extends string> {
@@ -58,6 +60,8 @@ export function Tabs<T extends string>({ value, options, onChange, label, varian
             aria-checked={radio ? on : undefined}
             tabIndex={on ? 0 : -1}
             disabled={o.disabled}
+            title={o.title}
+            aria-label={o.title}
             className={cx('ui-tab', on && 'is-on')}
             onClick={() => onChange(o.value)}
           >

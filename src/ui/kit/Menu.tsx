@@ -28,7 +28,7 @@ export function Menu({ trigger, align = 'start', label, children }: MenuProps) {
           role="menu"
           aria-label={label}
           onClick={(e) => {
-            if ((e.target as Element).closest('[role="menuitem"]')) setOpen(false)
+            if ((e.target as Element).closest('[role^="menuitem"]')) setOpen(false)
           }}
         >
           {children}
@@ -38,9 +38,24 @@ export function Menu({ trigger, align = 'start', label, children }: MenuProps) {
   )
 }
 
-export function MenuItem({ icon, danger, className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { icon?: ReactNode; danger?: boolean }) {
+/** checked — пункт-выбор одного из списка (раздел, доступ): role="menuitemradio", выбранный подсвечен */
+export function MenuItem({
+  icon,
+  danger,
+  checked,
+  className,
+  children,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { icon?: ReactNode; danger?: boolean; checked?: boolean }) {
+  const radio = checked !== undefined
   return (
-    <button type="button" role="menuitem" className={cx('ui-menu-item', danger && 'is-danger', className)} {...rest}>
+    <button
+      type="button"
+      role={radio ? 'menuitemradio' : 'menuitem'}
+      aria-checked={radio ? checked : undefined}
+      className={cx('ui-menu-item', danger && 'is-danger', checked && 'is-on', className)}
+      {...rest}
+    >
       {icon}
       {children}
     </button>
