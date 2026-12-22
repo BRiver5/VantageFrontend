@@ -401,6 +401,11 @@
 }
 .ui-dd.ui-dd--field:hover,
 .ui-dd.ui-dd--field.is-open { border-color: rgb(var(--ctl-accent-rgb) / 0.6); background: var(--field-bg); }
+/* плотный: высотой с полем size="sm" */
+.ui-dd.ui-dd--field.ui-dd--sm { min-width: 0; height: 34px; padding: 0 10px; }
+.ui-dd:disabled { opacity: 0.45; cursor: default; }
+.ui-dd:disabled:hover { background: none; }
+.ui-dd.ui-dd--field:disabled:hover { border-color: var(--field-line); background: var(--field-bg); }
 
 /* ---------- ползунок (был cw-range) ---------- */
 .ui-range { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: var(--radius-2xs); background: linear-gradient(90deg, var(--ctl-accent) 0 var(--pct, 50%), rgb(var(--ctl-line-rgb) / 0.2) var(--pct, 50%) 100%); cursor: pointer; }

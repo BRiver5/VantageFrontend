@@ -382,6 +382,8 @@ export function KitShowcase() {
               <Select label="Школа" value={school} onChange={setSchool} options={SCHOOLS} />
               <Select label="Школа" placeholder="Любая школа" value={school2} onChange={setSchool2} options={SCHOOLS} />
               <Select label="Школа" look="bare" value={school} onChange={setSchool} options={SCHOOLS} />
+              <Select label="Школа" size="sm" value={school} onChange={setSchool} options={SCHOOLS} />
+              <Select label="Школа" disabled value={school} onChange={setSchool} options={SCHOOLS} />
             </Row>
             <Row title="Многострочное">
               <TextArea aria-label="Заметка" placeholder="Заметка мастера…" rows={3} value={area} onChange={(e) => setArea(e.target.value)} />

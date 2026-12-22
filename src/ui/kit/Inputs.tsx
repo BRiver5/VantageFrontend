@@ -54,10 +54,13 @@ export function Select<T extends string>(props: {
   icon?: ReactNode
   /** field — как поле ввода (формы); bare — текстом без рамки (панели инструментов) */
   look?: 'field' | 'bare'
+  /** sm — высотой с TextField size="sm" (плотные формы) */
+  size?: 'md' | 'sm'
+  disabled?: boolean
   className?: string
 }) {
-  const { look = 'field', className, ...rest } = props
-  return <Dropdown {...rest} className={cx(look === 'field' && 'ui-dd--field', className)} />
+  const { look = 'field', size = 'md', className, ...rest } = props
+  return <Dropdown {...rest} className={cx(look === 'field' && 'ui-dd--field', size === 'sm' && 'ui-dd--sm', className)} />
 }
 
 /* ---------- чекбокс ---------- */

@@ -24,6 +24,7 @@ export function Dropdown<T extends string>({
   placeholder = '—',
   icon,
   className,
+  disabled,
 }: {
   value: T
   options: readonly DropdownOption<T>[]
@@ -35,6 +36,8 @@ export function Dropdown<T extends string>({
   /** иконка слева от значения */
   icon?: ReactNode
   className?: string
+  /** недоступен: кнопка не открывает список */
+  disabled?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -90,6 +93,7 @@ export function Dropdown<T extends string>({
         aria-expanded={open}
         aria-label={label}
         title={label}
+        disabled={disabled}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={(e) => {
           if (!open && (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ')) {
