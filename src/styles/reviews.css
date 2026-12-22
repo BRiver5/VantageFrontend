@@ -6,17 +6,18 @@
 
 /* звёзды: заливка дробная, как у средней 4.3 */
 .rv-stars { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
-.rv-stars > button, .rv-stars > span { display: inline-grid; padding: 0; border: 0; background: none; line-height: 0; }
-.rv-stars.is-pick > button { cursor: pointer; transition: transform 0.12s ease; }
-.rv-stars.is-pick > button:hover { transform: scale(1.18); }
+.rv-star-btn, .rv-stars > span { display: inline-grid; padding: 0; border: 0; background: none; line-height: 0; }
+.rv-star-btn { cursor: pointer; transition: transform 0.12s ease; }
+.rv-star-btn:hover { transform: scale(1.18); }
+.rv-star-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .rv-star { position: relative; display: inline-grid; }
 .rv-star svg { grid-area: 1 / 1; width: var(--sz, 16px); height: var(--sz, 16px); stroke-width: 1.4; }
-.rv-star-bg { color: rgb(var(--silver-2-rgb) / 0.45); }
-.rv-star-fg { color: var(--gold-3); fill: var(--gold-3); clip-path: inset(0 calc(100% - var(--fill)) 0 0); }
+.rv-star-bg { color: rgb(var(--ctl-line-rgb) / 0.45); }
+.rv-star-fg { color: var(--ctl-accent-hi); fill: var(--ctl-accent-hi); clip-path: inset(0 calc(100% - var(--fill)) 0 0); }
 .rv-stars.is-sm { --sz: 12px; }
 .rv-stars.is-md { --sz: 17px; }
 .rv-stars.is-lg { --sz: 26px; gap: 4px; }
-.rv-stars.is-lg .rv-star-fg { filter: drop-shadow(0 0 6px rgb(var(--gold-3-rgb) / 0.45)); }
+.rv-stars.is-lg .rv-star-fg { filter: drop-shadow(0 0 6px rgb(var(--ctl-accent-hi-rgb) / 0.45)); }
 
 /* итог: средняя, раскладка, своя оценка */
 .rv-summary { display: grid; grid-template-columns: auto minmax(160px, 1fr) auto; align-items: center; gap: 18px 30px; padding: 16px 20px; border: 1px solid rgb(var(--silver-1-rgb) / 0.25); background: var(--panel); }
