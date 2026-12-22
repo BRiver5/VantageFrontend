@@ -66,6 +66,7 @@ export function HudPop({
             <div className="hud-rest">
               <button
                 type="button"
+                className="hud-rest-tile"
                 disabled={!stage?.onShortRest || busy}
                 onClick={() => {
                   setPop(null)
@@ -78,6 +79,7 @@ export function HudPop({
               </button>
               <button
                 type="button"
+                className="hud-rest-tile"
                 disabled={!controls?.onLongRest || busy}
                 onClick={() => {
                   setPop(null)

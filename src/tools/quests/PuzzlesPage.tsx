@@ -129,13 +129,13 @@ export default function PuzzlesPage() {
               </span>
             )}
             <span className="qb-bar-gap" />
-            <Button variant="frame" disabled={busy} onClick={() => change({ s: null })}>
+            <Button variant="flat" disabled={busy} onClick={() => change({ s: null })}>
               {busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Другая
             </Button>
-            <Button variant="quiet" onClick={() => copy(window.location.href, 'Ссылка на головоломку скопирована')}>
+            <Button variant="flat" onClick={() => copy(window.location.href, 'Ссылка на головоломку скопирована')}>
               {copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />} Ссылка
             </Button>
-            <Button variant="quiet" onClick={() => window.print()}>
+            <Button variant="flat" onClick={() => window.print()}>
               <Printer aria-hidden="true" /> Печать
             </Button>
           </div>
@@ -157,7 +157,7 @@ export default function PuzzlesPage() {
                 placeholder="Встреча в полночь у старого колодца"
                 onChange={(e) => setDraft(e.target.value)}
               />
-              <Button type="submit" variant="quiet">
+              <Button type="submit" variant="flat">
                 Зашифровать
               </Button>
             </form>

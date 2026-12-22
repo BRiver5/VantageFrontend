@@ -9,6 +9,7 @@ import { FontCard } from './Alphabet'
 import { FONTS } from './fonts'
 import { loadLanguages, type LanguageList, type LanguageSummary } from './api'
 import { ScriptText } from './ScriptText'
+import { TextField } from '../ui/kit'
 
 /* ---------- список ---------- */
 
@@ -44,10 +45,14 @@ export function LanguagesIndexPage() {
           Речь народов, планов и тайных кругов: как звучит, как устроена, чем пишется. На странице языка — алфавит и
           письмо, которое можно скачать в PDF.
         </p>
-        <label className="tm-search">
-          <Search aria-hidden="true" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Эльфийский, руны, демоны…" aria-label="Поиск языка" />
-        </label>
+        <TextField
+          className="tm-search"
+          icon={<Search aria-hidden="true" />}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Эльфийский, руны, демоны…"
+          aria-label="Поиск языка"
+        />
       </header>
       {!data && !failed && <p className="status-line">Собираем словари…</p>}
       {failed && <p className="status-line is-error">Не удалось загрузить языки.</p>}

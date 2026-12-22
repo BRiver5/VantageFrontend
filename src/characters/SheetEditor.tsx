@@ -268,7 +268,7 @@ export function SheetEditor({
         {/* ---------- оглавление ---------- */}
         <nav className="ed-nav" aria-label="Разделы">
           {SECTIONS.map(({ id, title, icon: Icon }) => (
-            <button key={id} type="button" className={active === id ? 'is-on' : ''} onClick={() => jump(id)}>
+            <button key={id} type="button" className={`ed-nav-row${active === id ? ' is-on' : ''}`} onClick={() => jump(id)}>
               <Icon aria-hidden="true" />
               <span>{title}</span>
               {count[id] ? <em>{count[id]}</em> : null}

@@ -11,7 +11,7 @@ import { imageFileToDataUrl } from '../../create/flavor'
 import { EdField } from '../editorFields'
 import { XP_TABLE, fmtXp } from './editorData'
 import { useDismiss } from '../../input/useDismiss'
-import { Button, IconButton } from '../../ui/kit'
+import { Button, IconButton, TextField } from '../../ui/kit'
 
 /** Картинка ссылкой или файлом с устройства (файл ужимается и встраивается в лист) */
 export function ImageSource({
@@ -40,8 +40,9 @@ export function ImageSource({
   return (
     <EdField label={label} wide hint={embedded ? 'загружено с устройства' : undefined}>
       <span className="ed-img-src">
-        <input
-          className="ed-input"
+        <TextField
+          look="plain"
+          size="sm"
           value={embedded ? '' : (value ?? '')}
           placeholder={embedded ? 'вставьте ссылку, чтобы заменить' : 'https://…'}
           onChange={(e) => onChange(e.target.value.trim() || null)}
@@ -87,8 +88,9 @@ export function XpField({ value, onChange }: { value: number; onChange: (v: numb
   return (
     <EdField label="Опыт" hint={`по опыту — ${byXp} ур.`} className="ed-xp-field">
       <span className="ed-img-src">
-        <input
-          className="ed-input"
+        <TextField
+          look="plain"
+          size="sm"
           inputMode="numeric"
           value={value}
           onChange={(e) => onChange(Math.max(0, parseInt(e.target.value.replace(/\D/g, ''), 10) || 0))}

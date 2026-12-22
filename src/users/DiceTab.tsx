@@ -23,6 +23,7 @@ import SetPortrait from '../dice/design/SetPortrait'
 import AccessRows from '../dice/design/AccessRows'
 import { hasDie, type ProfileDiceState } from './ProfileDice'
 import { copyText } from '../lib/clipboard'
+import { Button, buttonClass } from '../ui/kit'
 
 export const SHOWCASE_MAX = 5
 
@@ -148,43 +149,43 @@ export function DiceTab({ dice, isMe, nickname, name }: Props) {
             {cur && (
               <span className="dk-acts dk-acts--btns">
                 {isMe && !isActive && (
-                  <button type="button" className="is-primary" onClick={() => void updateMe({ preferences: { dice: { design_id: cur.id } } })}>
+                  <Button variant="primary" size="sm" onClick={() => void updateMe({ preferences: { dice: { design_id: cur.id } } })}>
                     <Dices aria-hidden="true" /> Бросать этим
-                  </button>
+                  </Button>
                 )}
                 {isMe && !cur.origin && (
-                  <Link to={`/dice?design=${cur.id}`} className={isActive ? 'is-primary' : undefined}>
+                  <Link to={`/dice?design=${cur.id}`} className={buttonClass({ variant: isActive ? 'primary' : 'secondary', size: 'sm' })}>
                     <Pencil aria-hidden="true" /> Править
                   </Link>
                 )}
                 {!isMe && cur.copyable && (
-                  <Link to={`/dice?design=${cur.id}`} className="is-primary">
+                  <Link to={`/dice?design=${cur.id}`} className={buttonClass({ variant: 'primary', size: 'sm' })}>
                     <Pencil aria-hidden="true" /> Открыть копию в редакторе
                   </Link>
                 )}
                 {/* набор с сайта по ссылке не открывается и файлом не уносится — его выдают на странице класса */}
                 {!cur.origin && (
-                  <button
-                    type="button"
-                    className={copiedId === cur.id ? 'is-done' : undefined}
+                  <Button
+                    size="sm"
+                    tone={copiedId === cur.id ? 'success' : undefined}
                     disabled={cur.visibility === 'private'}
                     title={cur.visibility === 'private' ? 'Набор видите только вы — откройте доступ «По ссылке» или «Все»' : undefined}
                     onClick={() => copyLink(cur.id)}
                   >
                     {copiedId === cur.id ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
                     {copiedId === cur.id ? 'Скопировано' : 'Скопировать ссылку'}
-                  </button>
+                  </Button>
                 )}
                 {(isMe ? !cur.origin : cur.copyable) && (
-                  <button type="button" onClick={() => void downloadDce(cur.data, author)}>
+                  <Button size="sm" onClick={() => void downloadDce(cur.data, author)}>
                     <Download aria-hidden="true" /> Скачать .dce
-                  </button>
+                  </Button>
                 )}
                 {isMe && cur.visibility === 'public' && (onShowcase || showcase.length < SHOWCASE_MAX) && (
-                  <button type="button" onClick={() => setShowcase(onShowcase ? showcase.filter((r) => r !== cur) : [...showcase, cur])}>
+                  <Button size="sm" onClick={() => setShowcase(onShowcase ? showcase.filter((r) => r !== cur) : [...showcase, cur])}>
                     {onShowcase ? <StarOff aria-hidden="true" /> : <Star aria-hidden="true" />}
                     {onShowcase ? 'Убрать с витрины' : 'На витрину'}
-                  </button>
+                  </Button>
                 )}
               </span>
             )}
@@ -199,7 +200,7 @@ export function DiceTab({ dice, isMe, nickname, name }: Props) {
           <ol>
             {showcase.map((r) => (
               <li key={r.id}>
-                <button type="button" className={r.id === cur?.id ? 'is-on' : undefined} onClick={() => pick(r)} aria-pressed={r.id === cur?.id}>
+                <button type="button" className={`dk-set-tile${r.id === cur?.id ? ' is-on' : ''}`} onClick={() => pick(r)} aria-pressed={r.id === cur?.id}>
                   <SetPortrait rec={r} size={132} />
                   <span>{r.name}</span>
                 </button>
@@ -217,7 +218,7 @@ export function DiceTab({ dice, isMe, nickname, name }: Props) {
           <ul>
             {sets.map((r) => (
               <li key={r.id}>
-                <button type="button" className={r.id === cur?.id ? 'is-on' : undefined} onClick={() => pick(r)} aria-pressed={r.id === cur?.id}>
+                <button type="button" className={`dk-set-tile${r.id === cur?.id ? ' is-on' : ''}`} onClick={() => pick(r)} aria-pressed={r.id === cur?.id}>
                   <SetPortrait rec={r} size={84} />
                   <span>
                     {isMe && r.visibility !== 'public' && <EyeOff aria-label="Не в профиле" />}
@@ -232,10 +233,12 @@ export function DiceTab({ dice, isMe, nickname, name }: Props) {
 
       {isMe && (
         <p className="dk-acts">
-          <Link to="/dice">Редактор кубиков</Link>
-          <button type="button" onClick={() => void importFile()}>
+          <Link to="/dice" className={buttonClass({ variant: 'link' })}>
+            Редактор кубиков
+          </Link>
+          <Button variant="link" onClick={() => void importFile()}>
             Открыть .dce
-          </button>
+          </Button>
         </p>
       )}
       {note && (

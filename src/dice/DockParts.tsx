@@ -151,14 +151,23 @@ export function DieRow({
       )}
       {/* inert: спрятанная панель не ловит фокус и не читается с экрана */}
       <div className="dq-side" inert={!active}>
-        {/* с преимуществом или помехой к20 всегда две: счётчик стоит на 2 */}
-        <NumberStepper className="dq-qty" label={`Сколько d${type}`} value={pair ? 2 : count} min={pair ? 2 : 1} max={pair ? 2 : MAX_QTY} onChange={onCount} />
+        {/* с преимуществом или помехой к20 всегда две: счётчик стоит на 2 и выключен */}
+        <NumberStepper
+          look="hex"
+          className="dq-qty"
+          label={`Сколько d${type}`}
+          value={pair ? 2 : count}
+          min={1}
+          max={MAX_QTY}
+          disabled={pair}
+          onChange={onCount}
+        />
         {type === 20 && (
           <div className="dq-mode" role="group" aria-label="Преимущество или помеха">
-            <Button variant="quiet" on={mode === 'adv'} onClick={() => onMode(mode === 'adv' ? null : 'adv')}>
+            <Button variant="quiet" tone="success" on={mode === 'adv'} onClick={() => onMode(mode === 'adv' ? null : 'adv')}>
               Преимущество
             </Button>
-            <Button variant="quiet" on={mode === 'dis'} onClick={() => onMode(mode === 'dis' ? null : 'dis')}>
+            <Button variant="quiet" danger on={mode === 'dis'} onClick={() => onMode(mode === 'dis' ? null : 'dis')}>
               Помеха
             </Button>
           </div>

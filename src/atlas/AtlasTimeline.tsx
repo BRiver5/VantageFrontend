@@ -208,7 +208,7 @@ function TimelineView({ data }: { data: TimelineData }) {
             <ChevronDown className="tl-caret" aria-hidden="true" />
           </Button>
           {catsOpen && (
-            <div className="tl-cats-pop ui-menu ui-menu--end" role="menu">
+            <div className="ui-menu ui-menu--end tl-cats-pop" role="menu">
               {catOrder.map((key) => {
                 const on = cats.includes(key)
                 return (

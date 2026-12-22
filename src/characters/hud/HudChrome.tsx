@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom'
 import {} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Corners } from '../../ornaments'
-import { CloseButton } from '../../ui/kit'
+import { CloseButton, Tabs } from '../../ui/kit'
 
 /* ---------- просьба повернуть экран ---------- */
 
@@ -120,14 +120,22 @@ export function HudSplit({
 }) {
   return (
     <div className="hud-split">
-      <nav className="hud-split-tabs" aria-label="Разделы">
-        {tabs.map((t) => (
-          <button key={t.key} type="button" className={active === t.key ? 'is-on' : ''} aria-pressed={active === t.key} onClick={() => onChange(t.key)}>
-            <span>{t.label}</span>
-            {t.count != null && <em>{t.count}</em>}
-          </button>
-        ))}
-      </nav>
+      <Tabs
+        className="hud-split-tabs"
+        variant="box"
+        label="Разделы"
+        value={active}
+        onChange={onChange}
+        options={tabs.map((t) => ({
+          value: t.key,
+          label: (
+            <>
+              <span>{t.label}</span>
+              {t.count != null && <small>{t.count}</small>}
+            </>
+          ),
+        }))}
+      />
       <div key={active} className="hud-split-pane">
         {children}
       </div>

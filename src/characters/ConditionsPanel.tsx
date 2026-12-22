@@ -2,10 +2,10 @@
  * Состояния героя на сцене листа: наложенные состояния с раундами и череп истощения.
  */
 import { useId, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { Minus, Plus, TriangleAlert } from 'lucide-react'
+import { Plus, TriangleAlert } from 'lucide-react'
 import { countLabel } from '../lib/plural'
 import { CONDITION_ORDER, conditionText, exhaustionText, type Edition } from '../rules/conditionInfo'
-import { CloseButton, Modal } from '../ui/kit'
+import { Button, Checkbox, CloseButton, Modal, NumberStepper, TextField } from '../ui/kit'
 
 /** Состояния героя на листе: что наложено, сколько раундов осталось, уровень истощения */
 export interface StageConditions {
@@ -245,9 +245,11 @@ function ConditionsDrawer({ model, busy, onClose }: { model: StageConditions; bu
         <p className="cw-cdrawer-exh-text">{exhaustionText(model.exhaustion, model.edition)}</p>
       </section>
 
-      <label className="cw-conds-remind">
+      <div className="cw-conds-remind">
         Длительность
-        <input
+        <TextField
+          look="plain"
+          size="sm"
           type="number"
           min={1}
           max={999}
@@ -259,25 +261,17 @@ function ConditionsDrawer({ model, busy, onClose }: { model: StageConditions; bu
         />
         р.
         <small>для новых галочек; пусто — без срока</small>
-      </label>
+      </div>
 
       <ul className="cw-cdrawer-list">
         {CONDITION_ORDER.map((code) => {
           const cur = on.get(code)
           return (
             <li key={code} className={`cw-cdrawer-row${cur ? ' is-on' : ''}`}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={!!cur}
-                  disabled={busy}
-                  onChange={(e) => (e.target.checked ? model.onAdd(code, remindRounds) : model.onRemove(code))}
-                />
-                <span>
-                  <b>{label(code)}</b>
-                  <i>{conditionText(code, model.edition)}</i>
-                </span>
-              </label>
+              <Checkbox checked={!!cur} disabled={busy} onChange={(v) => (v ? model.onAdd(code, remindRounds) : model.onRemove(code))}>
+                <b>{label(code)}</b>
+                <i>{conditionText(code, model.edition)}</i>
+              </Checkbox>
               {cur && <RoundsCtl rounds={cur.rounds} label={cur.label} busy={busy} onRounds={(d) => model.onRounds(code, d)} />}
             </li>
           )
@@ -308,33 +302,23 @@ export function ConditionChips({ model, busy }: { model: StageConditions; busy: 
 function RoundsCtl({ rounds: left, label, busy, onRounds }: { rounds: number | null; label: string; busy: boolean; onRounds: (delta: number) => void }) {
   if (left == null)
     return (
-      <button type="button" className="cw-cond-timer" disabled={busy} onClick={() => onRounds(1)} title="Напомнить: поставить счётчик раундов">
+      <Button variant="quiet" size="sm" className="cw-cond-timer" disabled={busy} onClick={() => onRounds(1)} title="Напомнить: поставить счётчик раундов">
         <Plus aria-hidden="true" /> раунды
-      </button>
+      </Button>
     )
   return (
-    <span className="cw-cond-rounds">
-      <button type="button" disabled={busy} onClick={() => onRounds(-1)} aria-label={`${label}: на раунд меньше`}>
-        <Minus aria-hidden="true" />
-      </button>
-      <b>{rounds(left)}</b>
-      <button type="button" disabled={busy} onClick={() => onRounds(1)} aria-label={`${label}: на раунд больше`}>
-        <Plus aria-hidden="true" />
-      </button>
-    </span>
+    <NumberStepper
+      className="cw-cond-rounds"
+      value={left}
+      min={0}
+      format={rounds}
+      disabled={busy}
+      label={`${label}: раунды`}
+      onChange={(v) => onRounds(v - left)}
+    />
   )
 }
 
 function Stepper({ value, min, max, busy, label, onChange }: { value: number; min: number; max: number; busy: boolean; label: string; onChange: (v: number) => void }) {
-  return (
-    <span className="cw-cond-rounds">
-      <button type="button" disabled={busy || value <= min} onClick={() => onChange(value - 1)} aria-label={`Уменьшить ${label}`}>
-        <Minus aria-hidden="true" />
-      </button>
-      <b aria-label={label}>{value}</b>
-      <button type="button" disabled={busy || value >= max} onClick={() => onChange(value + 1)} aria-label={`Увеличить ${label}`}>
-        <Plus aria-hidden="true" />
-      </button>
-    </span>
-  )
+  return <NumberStepper className="cw-cond-rounds" value={value} min={min} max={max} disabled={busy} label={label} onChange={onChange} />
 }

@@ -190,14 +190,14 @@ export function SetGen({ meta, themes }: { meta: SetMeta; themes: ThemeMeta[] })
       )}
 
       <div className="gen-actions">
-        <Button variant="frame" onClick={() => p.roll(make())} disabled={!!p.busy}>
+        <Button variant="flat" onClick={() => p.roll(make())} disabled={!!p.busy}>
           {p.busy === 'all' ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Ещё
         </Button>
-        <Button variant="quiet" disabled={!set} onClick={() => set && copy(setToText(set))}>
+        <Button variant="flat" disabled={!set} onClick={() => set && copy(setToText(set))}>
           {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />} Копировать
         </Button>
         <Button
-          variant="quiet"
+          variant="flat"
           disabled={!set || set.seed == null}
           onClick={() => set && copy(setLink(meta, set, theme), 'Ссылка на этот набор скопирована')}
           title={set && set.seed == null ? 'После переброса строки набор не повторить ссылкой — нажмите «Ещё»' : 'Ссылка откроет этот же набор'}

@@ -8,7 +8,7 @@ import type { InventoryItemInstance, SheetView } from '../../types/character'
 import { InventoryBoard } from '../InventoryBoard'
 import type { SheetPatch } from '../sheetPlay'
 import { Card } from './parts'
-import { Button } from '../../ui/kit'
+import { Button, TextField } from '../../ui/kit'
 
 /** Карточка «Инвентарь»: доска предметов и кошелёк */
 export function InventoryCard({
@@ -43,7 +43,9 @@ export function InventoryCard({
             <span key={c}>
               <CoinImg currency={c} size={20} />
               {onPatch && !lockedPurse ? (
-                <input
+                <TextField
+                  look="plain"
+                  size="sm"
                   type="number"
                   min={0}
                   inputMode="numeric"

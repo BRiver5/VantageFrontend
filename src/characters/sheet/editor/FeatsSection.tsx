@@ -1,8 +1,9 @@
 /** Раздел «Черты»: черты из каталога */
-import { BookOpen, X } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import type { Feat } from '../../../api'
 import type { Character } from '../../../types/character'
 import { CatalogSearch, EdSection } from '../../editorFields'
+import { CloseButton } from '../../../ui/kit'
 
 type Props = {
   c: Character
@@ -23,9 +24,7 @@ export function FeatsSection({ c, set, featCatalog, featNames }: Props) {
         {c.feat_ids.map((fid) => (
           <span key={fid} className="ed-chip">
             {featCatalog.find((f) => f.id === fid)?.feat_name ?? 'Черта'}
-            <button type="button" onClick={() => set({ feat_ids: c.feat_ids.filter((x) => x !== fid) })} aria-label="Убрать черту">
-              <X aria-hidden="true" />
-            </button>
+            <CloseButton size="sm" label="Убрать черту" onClick={() => set({ feat_ids: c.feat_ids.filter((x) => x !== fid) })} />
           </span>
         ))}
         {c.feat_ids.length === 0 && <span className="ed-empty">черт нет</span>}

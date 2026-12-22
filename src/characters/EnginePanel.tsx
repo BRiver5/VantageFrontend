@@ -10,7 +10,7 @@ import { Sparkles, X, Zap } from 'lucide-react'
 import type { Sheet, SheetAction, SheetEffect } from '../types/character'
 import { Corners } from '../ornaments'
 import { readString, writeString } from '../lib/storage'
-import { Button } from '../ui/kit'
+import { Button, Tabs } from '../ui/kit'
 
 /** Что видит панель и что она умеет; без canPlay — лист только для просмотра */
 export interface EngineView {
@@ -166,8 +166,10 @@ export function EnginePanel({ engine, showAll = false }: { engine: EngineView; s
               <b>{e.label}</b>
               <i>{effectTerm(e)}</i>
               {engine.canPlay && engine.onEndEffect && (
-                <button
-                  type="button"
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  danger
                   className="eng-effect-end"
                   disabled={engine.busy}
                   title={`Снять «${e.label}»`}
@@ -175,7 +177,7 @@ export function EnginePanel({ engine, showAll = false }: { engine: EngineView; s
                   onClick={() => engine.onEndEffect?.(e)}
                 >
                   <X aria-hidden="true" /> снять
-                </button>
+                </Button>
               )}
             </li>
           ))}
@@ -184,23 +186,26 @@ export function EnginePanel({ engine, showAll = false }: { engine: EngineView; s
 
       {sheet.actions.length > 0 ? (
         <>
-          <div className="eng-legend" role="tablist" aria-label="Тип действия">
-            <button type="button" role="tab" aria-selected={filter === 'all'} className={filter === 'all' ? 'is-on' : ''} onClick={() => setFilter('all')}>
-              Все <em>{sheet.actions.length}</em>
-            </button>
-            {ECONOMY.filter((e) => count(e.key) > 0).map((e) => (
-              <button
-                key={e.key}
-                type="button"
-                role="tab"
-                aria-selected={filter === e.key}
-                className={`is-${e.key}${filter === e.key ? ' is-on' : ''}`}
-                onClick={() => setFilter(e.key)}
-              >
-                <i className="eng-dot" aria-hidden="true" /> {e.label} <em>{count(e.key)}</em>
-              </button>
-            ))}
-          </div>
+          <Tabs
+            className="eng-legend"
+            variant="box"
+            inline
+            label="Тип действия"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: <>Все <small>{sheet.actions.length}</small></> },
+              ...ECONOMY.filter((e) => count(e.key) > 0).map((e) => ({
+                value: e.key,
+                className: `is-${e.key}`,
+                label: (
+                  <>
+                    <i className="eng-dot" aria-hidden="true" /> {e.label} <small>{count(e.key)}</small>
+                  </>
+                ),
+              })),
+            ]}
+          />
           <div className="eng-grid">
             {shown.map((a) => (
               <ActionButton key={`${a.grant_id}:${a.key}`} a={a} engine={engine} />

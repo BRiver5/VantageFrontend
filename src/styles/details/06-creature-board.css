@@ -511,8 +511,7 @@ a.chip--link:hover { color: var(--gold-4); --hex-edge: rgb(var(--gold-3-rgb) / 0
 .trait-spell-table .tbl tbody tr.trait-spell-group-row:hover { background: rgb(var(--gold-2-rgb) / 0.04); }
 .trait-spell-note { font-family: var(--font-body, inherit); font-size: 0.82rem; font-weight: 400; color: var(--text-dim); }
 .trait-spell-eye { width: 1%; text-align: center; }
-.trait-spell-eye button { display: inline-grid; place-items: center; width: 30px; height: 28px; margin: 0 6px; color: var(--text-dim); transition: color 0.15s ease; }
-.trait-spell-eye button:hover, .trait-spell-eye button:focus-visible { color: var(--gold-3); }
+.trait-spell-eye .ui-icon-btn { margin: 0 6px; }
 .trait-spell-eye svg { width: 17px; height: 17px; }
 .beast-toast-part i { font-style: normal; color: var(--text-dim); }
 

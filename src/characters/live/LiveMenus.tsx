@@ -13,7 +13,7 @@ import { downloadCharacterBackup } from '../backup'
 import { EditionBadge } from '../EditionBadge'
 import { SheetMenu } from '../SheetMenu'
 import { VISIBILITY, VisibilityPicker } from '../VisibilityPicker'
-import { Button, MenuItem } from '../../ui/kit'
+import { Button, MenuItem, Segmented } from '../../ui/kit'
 
 /** Что можно сделать с листом из меню; флаги считает страница */
 export interface LiveMenuActions {
@@ -101,24 +101,17 @@ export function HudMenu({ a }: { a: LiveMenuActions }) {
       {printItems}
       {owner && !inRoom && (
         <>
-          <div className="hud-menu-vis" role="group" aria-label="Кто видит лист">
+          <div className="hud-menu-vis">
             <span>Кто видит лист</span>
-            <div>
-              {(Object.keys(VISIBILITY) as CharacterVisibility[]).map((v) => {
+            <Segmented
+              label="Кто видит лист"
+              value={character.visibility}
+              onChange={(v) => v !== character.visibility && a.onVisibility(v)}
+              options={(Object.keys(VISIBILITY) as CharacterVisibility[]).map((v) => {
                 const Icon = VISIBILITY[v].icon
-                return (
-                  <button
-                    key={v}
-                    type="button"
-                    className={character.visibility === v ? 'is-on' : ''}
-                    aria-pressed={character.visibility === v}
-                    onClick={() => a.onVisibility(v)}
-                  >
-                    <Icon aria-hidden="true" /> {VISIBILITY[v].label}
-                  </button>
-                )
+                return { value: v, icon: <Icon aria-hidden="true" />, label: VISIBILITY[v].label }
               })}
-            </div>
+            />
           </div>
         </>
       )}

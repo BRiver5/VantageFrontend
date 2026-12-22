@@ -5,8 +5,9 @@
  */
 import { applySmartSearch, useSmartRanks } from '../search/sectionSearch'
 import { useId, useMemo, useState, type ReactNode } from 'react'
-import { Minus, Plus, Search, Wand2, X } from 'lucide-react'
+import { Search, Wand2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { Button, Checkbox, CloseButton, NumberStepper, TextArea, TextField as KitTextField } from '../ui/kit'
 
 const signed = (n: number) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`)
 
@@ -78,6 +79,7 @@ export function Stepper({
   max = 999,
   disabled,
   sign,
+  label = 'Число',
 }: {
   value: number
   onChange: (v: number) => void
@@ -86,43 +88,21 @@ export function Stepper({
   disabled?: boolean
   /** показывать знак: +3 / −1 */
   sign?: boolean
+  /** имя для чтения с экрана */
+  label?: string
 }) {
-  const clamp = (v: number) => Math.min(max, Math.max(min, v))
-  const [draft, setDraft] = useState<string | null>(null)
   return (
-    <span className={`ed-step${disabled ? ' is-off' : ''}`}>
-      <button type="button" onClick={() => onChange(clamp(value - 1))} disabled={disabled || value <= min} aria-label="Меньше" tabIndex={-1}>
-        <Minus aria-hidden="true" />
-      </button>
-      <input
-        type="text"
-        inputMode="numeric"
-        value={draft ?? (sign ? signed(value) : String(value))}
-        disabled={disabled}
-        onFocus={(e) => {
-          setDraft(String(value))
-          requestAnimationFrame(() => e.target.select())
-        }}
-        onChange={(e) => {
-          setDraft(e.target.value)
-          const n = parseInt(e.target.value.replace('−', '-'), 10)
-          if (!Number.isNaN(n)) onChange(clamp(n))
-        }}
-        onBlur={() => setDraft(null)}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowUp') {
-            e.preventDefault()
-            onChange(clamp(value + 1))
-          } else if (e.key === 'ArrowDown') {
-            e.preventDefault()
-            onChange(clamp(value - 1))
-          }
-        }}
-      />
-      <button type="button" onClick={() => onChange(clamp(value + 1))} disabled={disabled || value >= max} aria-label="Больше" tabIndex={-1}>
-        <Plus aria-hidden="true" />
-      </button>
-    </span>
+    <NumberStepper
+      className="ed-step"
+      editable
+      label={label}
+      value={value}
+      onChange={onChange}
+      min={min}
+      max={max}
+      disabled={disabled}
+      format={sign ? signed : undefined}
+    />
   )
 }
 
@@ -145,7 +125,7 @@ export function NumField({
 }) {
   return (
     <EdField label={label} hint={hint}>
-      <Stepper value={value} onChange={onChange} min={min} max={max} sign={sign} />
+      <Stepper value={value} onChange={onChange} min={min} max={max} sign={sign} label={label} />
     </EdField>
   )
 }
@@ -184,17 +164,18 @@ export function AutoNum({
     <div className={`ed-field ed-auto${on ? ' is-auto' : ''}`}>
       <span className="ed-label">
         {label}
-        <button
-          type="button"
-          className={`ed-auto-tag${on ? ' is-on' : ''}`}
+        <Button
+          variant="quiet"
+          className={on ? 'ed-auto-tag is-on' : 'ed-auto-tag'}
+          icon={<Wand2 aria-hidden="true" />}
           onClick={() => onAuto(!on)}
           disabled={!canAuto}
           title={canAuto ? (on ? 'Считается по правилам — нажмите, чтобы вписать вручную' : `Вернуть расчёт по правилам (${sign ? signed(computed!) : computed})`) : 'Посчитать по правилам нельзя'}
         >
-          <Wand2 aria-hidden="true" /> {on ? 'авто' : 'вручную'}
-        </button>
+          {on ? 'авто' : 'вручную'}
+        </Button>
       </span>
-      <Stepper value={on ? computed! : value} onChange={onChange} min={min} max={max} sign={sign} disabled={on} />
+      <Stepper value={on ? computed! : value} onChange={onChange} min={min} max={max} sign={sign} disabled={on} label={label} />
       {note && <span className="ed-note">{note}</span>}
     </div>
   )
@@ -216,8 +197,8 @@ export function TextField({
   hint?: ReactNode
 }) {
   return (
-    <EdField label={label} wide={wide} hint={hint} as="label">
-      <input className="ed-input" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+    <EdField label={label} wide={wide} hint={hint}>
+      <KitTextField look="plain" size="sm" aria-label={label} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </EdField>
   )
 }
@@ -236,50 +217,17 @@ export function AreaField({
   rows?: number
 }) {
   return (
-    <EdField label={label} wide as="label">
-      <textarea className="ed-input ed-area" rows={rows} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+    <EdField label={label} wide>
+      <TextArea aria-label={label} rows={rows} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </EdField>
-  )
-}
-
-export function Segmented<T extends string | number>({
-  options,
-  value,
-  onChange,
-  size = 'md',
-}: {
-  options: { value: T; label: ReactNode; title?: string }[]
-  value: T
-  onChange: (v: T) => void
-  size?: 'sm' | 'md'
-}) {
-  return (
-    <span className={`ed-seg ed-seg--${size}`} role="radiogroup">
-      {options.map((o) => (
-        <button
-          key={String(o.value)}
-          type="button"
-          role="radio"
-          aria-checked={o.value === value}
-          className={o.value === value ? 'is-on' : ''}
-          onClick={() => onChange(o.value)}
-          title={o.title}
-        >
-          {o.label}
-        </button>
-      ))}
-    </span>
   )
 }
 
 export function Toggle({ on, onChange, label, title }: { on: boolean; onChange: (v: boolean) => void; label?: ReactNode; title?: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} className={`ed-switch${on ? ' is-on' : ''}`} onClick={() => onChange(!on)} title={title}>
-      <span className="ed-switch-track" aria-hidden="true">
-        <span />
-      </span>
-      {label && <span className="ed-switch-label">{label}</span>}
-    </button>
+    <Checkbox className="ed-switch" role="switch" checked={on} onChange={onChange} title={title}>
+      {label}
+    </Checkbox>
   )
 }
 
@@ -300,9 +248,7 @@ export function ChipList({ items, onChange, placeholder }: { items: string[]; on
       {items.map((it) => (
         <span key={it} className="ed-chip">
           {it}
-          <button type="button" onClick={() => onChange(items.filter((x) => x !== it))} aria-label={`Убрать «${it}»`}>
-            <X aria-hidden="true" />
-          </button>
+          <CloseButton size="sm" label={`Убрать «${it}»`} onClick={() => onChange(items.filter((x) => x !== it))} />
         </span>
       ))}
       <input
@@ -361,38 +307,38 @@ export function CatalogSearch<T>({
 
   return (
     <div className="ed-search">
-      <span className="ed-search-box">
-        <Search aria-hidden="true" />
-        <input
-          className="ed-input"
-          value={q}
-          placeholder={placeholder}
-          role="combobox"
-          aria-expanded={open && found.length > 0}
-          aria-controls={listId}
-          onChange={(e) => {
-            setQ(e.target.value)
-            setOpen(true)
-          }}
-          onFocus={() => setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
-          onKeyDown={(e) => {
-            const first = found.find((x) => !owned(x))
-            if (e.key === 'Enter' && first) {
-              e.preventDefault()
-              onPick(first)
-              setQ('')
-            }
-          }}
-        />
-      </span>
+      <KitTextField
+        look="plain"
+        size="sm"
+        icon={<Search aria-hidden="true" />}
+        aria-label={placeholder}
+        value={q}
+        placeholder={placeholder}
+        role="combobox"
+        aria-expanded={open && found.length > 0}
+        aria-controls={listId}
+        onChange={(e) => {
+          setQ(e.target.value)
+          setOpen(true)
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onKeyDown={(e) => {
+          const first = found.find((x) => !owned(x))
+          if (e.key === 'Enter' && first) {
+            e.preventDefault()
+            onPick(first)
+            setQ('')
+          }
+        }}
+      />
       {open && found.length > 0 && (
-        <ul className="ed-search-list" id={listId} role="listbox">
+        <ul className="ui-menu ed-search-list" id={listId} role="listbox">
           {found.map((x) => (
             <li key={idOf ? idOf(x) : label(x)}>
               <button
                 type="button"
-                className={owned(x) ? 'is-owned' : undefined}
+                className="ui-menu-item"
                 disabled={owned(x)}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {

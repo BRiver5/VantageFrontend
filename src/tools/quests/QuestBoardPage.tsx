@@ -137,7 +137,7 @@ function BoardView() {
         <Segmented label="Редакция правил" value={edition} options={EDITIONS.map((e) => ({ value: e, label: e }))} onChange={(ed) => change({ ed })} />
         <span className="qb-bar-gap" />
         <Button
-          variant="frame"
+          variant="flat"
           disabled={busy}
           onClick={() => {
             const p = Object.fromEntries(params)

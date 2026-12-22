@@ -37,6 +37,7 @@ import { FlyingDie, SideDie, hasDie, useProfileDice } from './ProfileDice'
 import { DiceTab } from './DiceTab'
 import { ACCENTS, COMMENTS, KIND_TABS, MAX_PINNED, ROLE_LABEL, joinedLabel, when, type Draft, type Loaded, type Tab } from './profileLook'
 import { PinToggle, Studio } from './ProfileStudio'
+import { Button, buttonClass, IconButton, Tabs } from '../ui/kit'
 
 export default function PublicProfilePage() {
   const { nickname = '' } = useParams<{ nickname: string }>()
@@ -95,7 +96,7 @@ export default function PublicProfilePage() {
           <UserRoundX aria-hidden="true" />
           <h1 className="section-title">Пользователь не найден</h1>
           <p>Ника «{nickname}» на сайте нет.</p>
-          <Link to="/" className="pf-text-btn">
+          <Link to="/" className={buttonClass({ variant: 'link' })}>
             <ArrowLeft aria-hidden="true" /> на главную
           </Link>
         </div>
@@ -260,40 +261,27 @@ export default function PublicProfilePage() {
           <SideDie dice={dice} away={shownTab === 'dice'} onOpen={() => setTab('dice')} />
           {isMe && !draft && (
             <div className="pv-own">
-              <button type="button" className="cmty-btn" onClick={() => setDraft({ ...saved, bio: user.bio, display_name: user.display_name ?? '' })}>
+              <Button size="sm" onClick={() => setDraft({ ...saved, bio: user.bio, display_name: user.display_name ?? '' })}>
                 Оформить профиль
-              </button>
-              <button type="button" className="cmty-btn is-quiet" onClick={() => openSettings()} title="Настройки" aria-label="Настройки">
+              </Button>
+              <IconButton onClick={() => openSettings()} label="Настройки">
                 <Settings aria-hidden="true" />
-              </button>
+              </IconButton>
               {me?.role === 'admin' && (
-                <Link to="/moderation" className="cmty-btn is-quiet" title="Модерация: жалобы на комментарии" aria-label="Модерация">
+                <Link to="/moderation" className="ui-icon-btn" title="Модерация: жалобы на комментарии" aria-label="Модерация">
                   <ShieldCheck aria-hidden="true" />
                 </Link>
               )}
-              <button type="button" className="cmty-btn is-quiet" onClick={logout} title="Выйти" aria-label="Выйти">
+              <IconButton onClick={logout} label="Выйти">
                 <LogOut aria-hidden="true" />
-              </button>
+              </IconButton>
             </div>
           )}
           {isMe && me?.email && <p className="pv-email">{me.email}</p>}
         </aside>
 
         <div className="pv-main">
-          <nav className="pv-tabs" role="tablist" aria-label="Разделы профиля">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={shownTab === t.id}
-                className={shownTab === t.id ? 'is-on' : undefined}
-                onClick={() => setTab(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
+          <Tabs className="pv-tabs" label="Разделы профиля" value={shownTab} onChange={setTab} options={tabs.map((t) => ({ value: t.id, label: t.label }))} />
           {draft && (
             <Studio
               draft={draft}

@@ -96,7 +96,7 @@
 }
 
 .hud-rest { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 8); }
-.hud-rest button {
+.hud-rest-tile {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -109,5 +109,5 @@
 .hud-rest svg { width: calc(var(--u) * 24); height: calc(var(--u) * 24); color: var(--gold-3); }
 .hud-rest b { color: var(--parchment); font-family: var(--font-display); font-size: calc(var(--u) * 13); line-height: 1.15; }
 .hud-rest i { color: var(--text-dim); font-size: calc(var(--u) * 10.5); font-style: normal; line-height: 1.2; }
-.hud-rest button:disabled { opacity: 0.5; }
+.hud-rest-tile:disabled { opacity: 0.5; }
 

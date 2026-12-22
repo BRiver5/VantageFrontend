@@ -5,7 +5,7 @@
  * (create/LevelUpWizard).
  */
 import { useState } from 'react'
-import { Modal } from '../ui/kit'
+import { Button, Modal } from '../ui/kit'
 import { BellRing, Check, ChevronDown, Coffee, Loader2, RotateCcw, ScrollText, Undo2, X } from 'lucide-react'
 import { listEvents } from '../api'
 import type { Character, CharacterEvent, PendingDecision, Sheet } from '../types/character'
@@ -15,7 +15,6 @@ import { classSlugs, valuesOf, type Names } from './sheetView'
 import { serverDate, DAY_MON, TIME } from '../lib/time'
 import { readString, writeString } from '../lib/storage'
 import { useAsync } from '../hooks/useAsync'
-import { Button } from '../ui/kit'
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : 'Ошибка сервера')
 
@@ -260,9 +259,9 @@ export function PendingBanner({
     })
   const restore =
     canPlay && onRestore && dismissedCount > 0 ? (
-      <button type="button" className="eng-pending-restore" disabled={busy} onClick={onRestore} title="Снова показать отклонённые решения">
+      <Button variant="quiet" size="sm" className="eng-pending-restore" disabled={busy} onClick={onRestore} title="Снова показать отклонённые решения">
         <RotateCcw aria-hidden="true" /> вернуть отклонённые · {dismissedCount}
-      </button>
+      </Button>
     ) : null
   if (decisions.length === 0) return restore ? <div className="eng-pending is-empty">{restore}</div> : null
   return (

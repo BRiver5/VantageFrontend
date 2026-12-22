@@ -13,6 +13,7 @@ import type { Edition } from '../editions/edition'
 import { useCatalogList } from '../create/useCatalog'
 import { SpellDetails } from '../create/steps/SpellsStep'
 import { normSpellName } from '../spellIndex'
+import { IconButton } from '../ui/kit'
 
 /** Каталог заклинаний редакции: название -> запись; грузится, только если у существа есть заклинания */
 export function useSpellsByName(enabled: boolean, edition: Edition | undefined) {
@@ -115,9 +116,9 @@ export function SpellGroups({ sc, spells }: { sc: CreatureSpellcasting; spells: 
                   </td>
                   <td className="trait-spell-eye">
                     {s && (
-                      <button type="button" onClick={() => setOpen(s)} title="Карточка заклинания" aria-label={`Карточка: ${name}`}>
+                      <IconButton onClick={() => setOpen(s)} label={`Карточка: ${name}`} title="Карточка заклинания">
                         <Eye aria-hidden="true" />
-                      </button>
+                      </IconButton>
                     )}
                   </td>
                 </tr>

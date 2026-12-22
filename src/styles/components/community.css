@@ -1383,44 +1383,10 @@
 }
 
 .pv-tabs {
-  display: flex;
-  gap: 30px;
   margin-bottom: 18px;
   overflow-x: auto;
-  border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.12);
+  flex-wrap: nowrap;
   scrollbar-width: none;
-}
-.pv-tabs button {
-  position: relative;
-  flex: none;
-  padding: 18px 0 14px;
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  font: 700 0.8rem/1 var(--font-body);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.pv-tabs button:hover {
-  color: var(--parchment);
-}
-.pv-tabs button.is-on {
-  color: var(--parchment);
-}
-.pv-tabs button:focus-visible {
-  outline: none;
-  color: var(--parchment);
-  box-shadow: inset 0 -2px 0 rgb(var(--pa-rgb) / 0.6);
-}
-.pv-tabs button.is-on::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--pa);
 }
 
 .pv-about {
@@ -1452,31 +1418,6 @@
   width: 220px;
   max-height: 260px;
   object-fit: contain;
-}
-
-.pv-pin {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 28px;
-  border: 1px solid rgb(var(--silver-2-rgb) / 0.25);
-  border-radius: var(--radius-2xs);
-  background: none;
-  color: var(--text-dim);
-  cursor: pointer;
-}
-.pv-pin svg {
-  width: 15px;
-  height: 15px;
-}
-.pv-pin:hover,
-.pv-pin.is-on {
-  border-color: var(--pa);
-  color: var(--pa);
-}
-.pv-pin:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
 }
 
 .pv-comments {
@@ -1547,22 +1488,12 @@
   color: var(--text-muted);
   font-size: 0.86rem;
 }
-.pv-field input:not([type]),
-.pv-field textarea {
-  width: 100%;
+.pv-field .ui-field-box,
+.pv-field .ui-area {
   max-width: 560px;
-  padding: 8px 10px;
-  border: 1px solid var(--field-line);
-  border-radius: var(--field-radius);
-  background: var(--field-bg);
-  color: var(--parchment);
-  font: inherit;
-  resize: vertical;
 }
-.pv-field input:not([type]):focus,
-.pv-field textarea:focus {
-  outline: none;
-  border-color: var(--pa);
+.pv-field .ui-area {
+  font-size: 0.95rem;
 }
 .pv-studio-row {
   display: flex;
@@ -1570,26 +1501,14 @@
   align-items: center;
   gap: 10px 16px;
 }
-.pv-studio-row input[type='range'] {
+.pv-cover-y {
   width: 180px;
-  accent-color: var(--pa);
 }
 .pv-pick {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-}
-.pv-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text);
-  font-size: 0.9rem;
-  cursor: pointer;
-}
-.pv-check input {
-  accent-color: var(--pa);
 }
 .pv-swatches {
   display: flex;

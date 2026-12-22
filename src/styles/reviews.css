@@ -41,8 +41,7 @@
 .rv-count { margin-right: auto; color: var(--text-dim); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .rv-count.is-over { color: #ff8a80; }
 .rv-error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-left: 2px solid var(--alert); background: rgb(var(--alert-rgb) / 0.08); color: #ffb4ae; font-size: 0.88rem; }
-.rv-error button { margin-left: auto; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-.rv-error svg { width: 14px; height: 14px; }
+.rv-error .ui-close { margin-left: auto; }
 
 /* список */
 .rv-bar-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.18); color: var(--text-dim); font-size: 0.85rem; }

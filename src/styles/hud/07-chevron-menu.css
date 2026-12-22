@@ -59,25 +59,7 @@
 .hud-menu-item:disabled { opacity: 0.45; }
 .hud-menu-vis { flex: none; padding: calc(var(--u) * 7) calc(var(--u) * 6); border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.1); }
 .hud-menu-vis > span { color: var(--text-dim); font-size: calc(var(--u) * 11.5); }
-.hud-menu-vis > div { display: flex; gap: calc(var(--u) * 3); margin-top: calc(var(--u) * 4); }
-.hud-menu-vis button {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  min-height: calc(var(--u) * 40);
-  padding: calc(var(--u) * 3);
-  background: rgb(var(--silver-2-rgb) / 0.06);
-  color: var(--text-dim) !important;
-  font-size: calc(var(--u) * 10.5) !important;
-}
-.hud-menu-vis svg { width: calc(var(--u) * 15); height: calc(var(--u) * 15); }
-.hud-menu-vis button.is-on {
-  background: rgb(var(--gold-2-rgb) / 0.18);
-  box-shadow: inset 0 0 0 1px var(--gold-2);
-  color: var(--gold-4) !important;
-}
+.hud-menu-vis > .ui-tabs { margin-top: calc(var(--u) * 4); }
 .hud-menu > footer {
   flex: none;
   padding: calc(var(--u) * 6) calc(var(--u) * 12);

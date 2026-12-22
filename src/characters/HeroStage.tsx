@@ -241,7 +241,7 @@ export function HeroStage({
                         <button
                           key={n}
                           type="button"
-                          className={combat.death_saves[kind] >= n ? 'is-on' : ''}
+                          className={`cw-death-pip${combat.death_saves[kind] >= n ? ' is-on' : ''}`}
                           onClick={() => setDeath(kind, combat.death_saves[kind] === n ? n - 1 : n)}
                           disabled={!vitals || busy}
                           aria-label={`${kind === 'successes' ? 'успехи' : 'провалы'}: ${n}`}

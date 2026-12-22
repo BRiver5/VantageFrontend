@@ -439,33 +439,20 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wc-side h3 { margin: 2px 0 0; color: var(--gold-4); font-family: var(--font-display); font-size: 1.05rem; }
 .wc-side .wm-field { display: flex; }
 .wc-side .wm-field > span { min-width: 72px; }
-.wc-side .wm-field input:not([type='checkbox']),
-.wc-side .wm-field select,
-.wc-side .wm-field textarea { flex: 1; }
+.wc-side .wm-field > .ui-field,
+.wc-side .wm-field > .ui-dd { flex: 1; width: auto; min-width: 0; }
 .wc-side .wm-hint { flex: none; }
-.wc-side .wc-check { justify-content: flex-start; }
-.wc-side .wc-check > span { min-width: 0; }
-.wc-side .wc-check input { flex: none; width: auto; min-width: 0; }
+.wc-side .wc-slider { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
 .wc-notes { flex-direction: column; align-items: stretch !important; }
-.wc-notes textarea {
-  padding: 6px 8px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.3);
-  border-radius: var(--radius-sm);
-  background: #0e0d0b;
-  color: var(--parchment);
-  font: inherit;
-  resize: vertical;
-}
 .wc-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.wc-kinds .wm-btn { min-width: 0; justify-content: flex-start; }
+.wc-kinds .ui-btn { min-width: 0; justify-content: flex-start; }
 .wc-places { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .wc-places button { width: 100%; padding: 4px 6px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--parchment); font: inherit; text-align: left; cursor: pointer; }
 .wc-places button:hover { background: rgb(var(--gold-3-rgb) / 0.1); }
 .wc-set { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .wc-set dt { display: flex; align-items: center; gap: 4px; color: rgb(var(--gold-4-rgb) / 0.75); font-size: 0.76rem; }
 .wc-set dd { margin: 0; color: var(--parchment); line-height: 1.35; }
-.wc-reroll { display: inline-flex; padding: 1px; border: 0; background: none; color: rgb(var(--gold-4-rgb) / 0.55); cursor: pointer; }
-.wc-reroll:hover { color: var(--gold-4); }
+.wc-reroll.ui-icon-btn { width: 22px; height: 22px; }
 .wc-reroll svg { width: 13px; height: 13px; }
 /* доска объявлений: задания из генератора квестов со ссылкой на полный квест */
 .wc-board { display: flex; flex-direction: column; gap: 6px; }
@@ -506,16 +493,4 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 
 /* профиль города: занятия и действия */
 .wc-trades { display: flex; flex-wrap: wrap; gap: 4px; }
-.wc-trades button {
-  padding: 4px 9px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.2);
-  border-radius: 999px;
-  background: rgb(var(--bg-1-rgb) / 0.7);
-  color: rgb(var(--parchment-rgb) / 0.7);
-  font: inherit;
-  font-size: 0.78rem;
-  cursor: pointer;
-}
-.wc-trades button.is-on { border-color: var(--gold-3); background: rgb(var(--gold-2-rgb) / 0.16); color: var(--gold-4); }
-.wc-trades button:disabled { cursor: default; }
 .wc-acts { display: flex; flex-wrap: wrap; gap: 6px; }
