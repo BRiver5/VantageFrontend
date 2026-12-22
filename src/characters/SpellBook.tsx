@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { BookPlus, Check, Dices, ListChecks } from 'lucide-react'
-import { Button } from '../ui/kit'
+import { Button, Tabs } from '../ui/kit'
 import type { Spell } from '../api'
 import { useCatalogList } from '../create/useCatalog'
 import { normSpellName } from '../spellIndex'
@@ -276,23 +276,25 @@ export function SpellBook({
         <aside className="cw-book-side">
           {sc.is_spellcaster && statsEl}
           {prepBar}
-          <nav className="cw-book-tabs" aria-label="Круги заклинаний">
-            {circles.map((circle) => {
+          <Tabs
+            className="cw-book-tabs"
+            variant="box"
+            label="Круги заклинаний"
+            value={String(active)}
+            onChange={(v) => setCircleTab(Number(v))}
+            options={circles.map((circle) => {
               const slot = slotCircles.find((x) => x.circle === circle)
-              return (
-                <button
-                  key={circle}
-                  type="button"
-                  className={active === circle ? 'is-on' : ''}
-                  aria-pressed={active === circle}
-                  onClick={() => setCircleTab(circle)}
-                >
-                  <span>{circle === 0 ? '◈' : ROMAN[circle]}</span>
-                  <i>{circle === 0 ? 'заговоры' : slot ? `${slot.max - slot.used}/${slot.max}` : (byCircle.get(circle)?.length ?? 0)}</i>
-                </button>
-              )
+              return {
+                value: String(circle),
+                label: (
+                  <>
+                    <span>{circle === 0 ? '◈' : ROMAN[circle]}</span>
+                    <i>{circle === 0 ? 'заговоры' : slot ? `${slot.max - slot.used}/${slot.max}` : (byCircle.get(circle)?.length ?? 0)}</i>
+                  </>
+                ),
+              }
             })}
-          </nav>
+          />
         </aside>
         <div key={active} className="cw-book-main">
           <header className="cw-book-main-head">

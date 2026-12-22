@@ -18,7 +18,7 @@ import { DamageTypePicker } from '../DamageTypePicker'
 import { type StageEngine } from '../HeroStage'
 import type { SheetRoller } from '../sheetPlay'
 import { countLabel } from '../../lib/plural'
-import { Button, CloseButton } from '../../ui/kit'
+import { Button, CloseButton, IconButton } from '../../ui/kit'
 
 /* ---------- хиты ---------- */
 
@@ -84,9 +84,9 @@ export function HpDialog({
             </span>
           )}
           {stage?.onHpJournal && (
-            <button type="button" className="hud-hp-log" onClick={stage.onHpJournal}>
+            <Button variant="quiet" size="sm" className="hud-hp-log" onClick={stage.onHpJournal}>
               <ScrollText aria-hidden="true" /> журнал хитов
-            </button>
+            </Button>
           )}
         </div>
 
@@ -101,7 +101,7 @@ export function HpDialog({
                   <button
                     key={v}
                     type="button"
-                    className={combat.death_saves[kind] >= v ? 'is-on' : ''}
+                    className={`hud-death-pip${combat.death_saves[kind] >= v ? ' is-on' : ''}`}
                     onClick={() => setDeath(kind, combat.death_saves[kind] === v ? v - 1 : v)}
                     disabled={!vitals || busy}
                     aria-label={`${kind === 'successes' ? 'успехи' : 'провалы'}: ${v}`}
@@ -123,34 +123,34 @@ export function HpDialog({
               </output>
               <div className="hud-hp-keys">
                 {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-                  <button key={d} type="button" onClick={() => press(d)}>
+                  <Button key={d} variant="flat" onClick={() => press(d)}>
                     {d}
-                  </button>
+                  </Button>
                 ))}
-                <button type="button" onClick={() => setAmount('')} aria-label="Очистить">
+                <IconButton label="Очистить" onClick={() => setAmount('')}>
                   <X aria-hidden="true" />
-                </button>
-                <button type="button" onClick={() => press('0')}>
+                </IconButton>
+                <Button variant="flat" onClick={() => press('0')}>
                   0
-                </button>
-                <button type="button" onClick={() => setAmount((a) => a.slice(0, -1))} aria-label="Стереть цифру">
+                </Button>
+                <IconButton label="Стереть цифру" onClick={() => setAmount((a) => a.slice(0, -1))}>
                   <Delete aria-hidden="true" />
-                </button>
+                </IconButton>
               </div>
             </div>
             <div className="hud-hp-acts">
-              <button type="button" className="hud-hp-act is-dmg" disabled={busy || !n} onClick={() => apply('damage')}>
+              <Button variant="frame" danger className="hud-hp-act" disabled={busy || !n} onClick={() => apply('damage')}>
                 <Swords aria-hidden="true" /> Урон
-              </button>
+              </Button>
               {stage?.damageTypes && stage.damageTypes.length > 0 && (
                 <DamageTypePicker types={stage.damageTypes} value={dmgType} onChange={setDmgType} />
               )}
-              <button type="button" className="hud-hp-act is-heal" disabled={busy || !n} onClick={() => apply('heal')}>
+              <Button variant="frame" tone="success" className="hud-hp-act" disabled={busy || !n} onClick={() => apply('heal')}>
                 <Heart aria-hidden="true" /> Лечение
-              </button>
-              <button type="button" className="hud-hp-act is-temp" disabled={busy || !n} onClick={() => apply('temp')}>
+              </Button>
+              <Button variant="frame" className="hud-hp-act" disabled={busy || !n} onClick={() => apply('temp')}>
                 <ShieldPlus aria-hidden="true" /> Временные
-              </button>
+              </Button>
             </div>
           </>
         ) : null}
