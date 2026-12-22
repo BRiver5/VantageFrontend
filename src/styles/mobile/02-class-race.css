@@ -1,25 +1,10 @@
 /* ---------- страница класса на телефоне ---------- */
 
 @media (max-width: 900px), (orientation: landscape) and (max-height: 520px) {
-  /* кнопки действий: призрачный вариант должен быть тёмным, а обводка — по форме кнопки */
+  /* кнопки действий: на всю ширину строки, главная — отдельной строкой */
   .class-cta-row { gap: 8px; }
-  .class-cta-row .spell-cta {
-    flex: 1 1 auto;
-    justify-content: center;
-    min-height: 42px;
-    padding: 8px 16px;
-    font-size: 0.8rem;
-    text-align: center;
-  }
-  .class-cta-row .spell-cta:not(.spell-cta--ghost) { flex-basis: 100%; }
-  .spell-cta--ghost,
-  .spell-cta--ghost:hover {
-    --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-    --hex-edge: var(--gold-1);
-    background: transparent;
-    box-shadow: none;
-    color: var(--gold-3);
-  }
+  .class-cta-row .ui-btn { flex: 1 1 auto; }
+  .class-cta-row .ui-btn--primary { flex-basis: 100%; }
 
   .stat-row {
     gap: 10px;

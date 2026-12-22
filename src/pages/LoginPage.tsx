@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api'
 import { useAuth } from '../auth/AuthContext'
+import { Button, TextField } from '../ui/kit'
 
 export default function LoginPage() {
   const { login, user, ready } = useAuth()
@@ -43,31 +44,29 @@ export default function LoginPage() {
         <h1 className="section-title gold-text">Вход</h1>
         <p className="auth-lead">Войдите, чтобы открыть свои листы персонажей.</p>
         <form className="auth-form" onSubmit={onSubmit}>
-          <label className="auth-field">
-            <span>Email</span>
-            <input
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </label>
-          <label className="auth-field">
-            <span>Пароль</span>
-            <input
-              type="password"
-              autoComplete="current-password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
+          <TextField
+            look="plain"
+            label="Email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <TextField
+            look="plain"
+            label="Пароль"
+            type="password"
+            autoComplete="current-password"
+            required
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
           {error && <p className="auth-error">{error}</p>}
-          <button type="submit" className="auth-submit" disabled={busy}>
+          <Button type="submit" variant="primary" className="auth-submit-btn" disabled={busy}>
             {busy ? 'Входим…' : 'Войти'}
-          </button>
+          </Button>
         </form>
         <p className="auth-switch">
           Нет аккаунта? <Link to={`/register?next=${encodeURIComponent(next)}`}>Регистрация</Link>

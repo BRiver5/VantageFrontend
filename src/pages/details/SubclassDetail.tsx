@@ -26,6 +26,7 @@ import { useBookRef, useOne } from './hooks'
 import { SUB_HERO, type VTDocument } from './SubclassHive'
 import { ElementEditionToggle } from '../../editions/EditionControls'
 import { useEditionLink } from '../../editions/useEdition'
+import { buttonClass } from '../../ui/kit'
 
 /** record и frame — запись сообщества в облике страницы подкласса: умения — в frame.after */
 export function SubclassDetailPage({ record, frame }: { record?: Subclass; frame?: DetailFrame }) {
@@ -99,7 +100,7 @@ export function SubclassDetailPage({ record, frame }: { record?: Subclass; frame
       {!frame && (
         <div className="subclass-actions">
           {/* выбрать подкласс → страница класса с умениями подкласса в таблице/списке */}
-          <Link to={editionLink(`/classes/${sc.parent_class_id}?subclass=${sc.id}`, sc)} className="spell-cta">
+          <Link to={editionLink(`/classes/${sc.parent_class_id}?subclass=${sc.id}`, sc)} className={buttonClass({ variant: 'primary' })}>
             <Check aria-hidden="true" />
             Выбрать подкласс
           </Link>
@@ -111,7 +112,7 @@ export function SubclassDetailPage({ record, frame }: { record?: Subclass; frame
                 (parent ? `class=${encodeURIComponent(parent.class_name.toLowerCase())}&` : '') +
                 `class=${encodeURIComponent('sub:' + sc.subclass_name.toLowerCase())}`,
             }}
-            className="spell-cta spell-cta--ghost"
+            className={buttonClass({})}
           >
             <Sparkles aria-hidden="true" />
             Заклинания подкласса

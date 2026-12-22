@@ -20,3 +20,10 @@
 
 /* застёжка свитка сидит на нижнем валике */
 .parchment-scroll-toggle.ui-btn { position: absolute; }
+
+/* стрелки карусели миров и гекс выбора подкласса — поверх картинки */
+.car-arrow.ui-icon-btn--hex,
+.hex-pick.ui-icon-btn--hex { position: absolute; }
+.hex-pick.ui-icon-btn--hex { width: 30%; height: auto; aspect-ratio: 0.87; }
+.hex-pick--hive.ui-icon-btn--hex { width: 28%; }
+.hex-pick.ui-icon-btn--hex svg { width: 46%; height: 46%; }

@@ -19,6 +19,7 @@ import { TomeSections } from './bookContentsUi'
 import { bgUrl } from '../media'
 import { BookGallery, BookReadActions, useBookReading } from '../books/ReadingRoom'
 import { Book3D } from '../books/Book3D'
+import { Button } from '../ui/kit'
 
 
 export default function BookPage() {
@@ -125,10 +126,10 @@ export default function BookPage() {
           {present.length > 0 && (
             <div className="loot-grid">
               {present.map(({ key, label, icon: Icon, count }) => (
-                <button key={key} type="button" className="loot-chip loot-chip--clickable" onClick={() => scrollToTomeSection(key)} title={`Показать: ${label}`}>
+                <Button key={key} className="loot-btn" onClick={() => scrollToTomeSection(key)} title={`Показать: ${label}`}>
                   <Icon aria-hidden="true" />
                   <span className="loot-num">{count}</span> {label}
-                </button>
+                </Button>
               ))}
             </div>
           )}

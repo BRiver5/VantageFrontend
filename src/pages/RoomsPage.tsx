@@ -15,10 +15,11 @@ import { useCatalogList } from '../create/useCatalog'
 import { SheetModal } from '../characters/SheetModal'
 import { useMyRoomsChannel, type RoomsChanged } from '../rooms/meSocket'
 import { createRoom, joinRoom, listRooms } from '../rooms/roomsApi'
-import { Field, ROLE_RU, StatusChip, RoomAvatar } from '../rooms/ui'
+import { ROLE_RU, StatusChip, RoomAvatar } from '../rooms/ui'
 import type { RoomListItem } from '../types/rooms'
 import { Img } from '../media'
 import { useAsync } from '../hooks/useAsync'
+import { Button, TextArea, TextField } from '../ui/kit'
 
 /** Как часто спрашиваем список, если личный канал не открыт и есть заявки без ответа */
 const POLL_MS = 6000
@@ -126,36 +127,34 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="cs-btn cs-btn--ghost" onClick={onClose}>
+          <Button onClick={onClose}>
             Отмена
-          </button>
-          <button type="button" className="cs-btn cw-next" disabled={busy || uploading} onClick={() => void submit()}>
+          </Button>
+          <Button variant="primary" className="cw-next" disabled={busy || uploading} onClick={() => void submit()}>
             Создать комнату
-          </button>
+          </Button>
         </>
       }
     >
       <div className="rm-form">
-        <Field label="Название">
-          <input value={name} maxLength={80} placeholder="Например, «Проклятие Страда»" onChange={(e) => setName(e.target.value)} autoFocus />
-        </Field>
-        <Field label="Описание" hint="Видят все участники">
-          <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
-        </Field>
-        <Field label="Игроков не больше">
-          <input type="number" min={1} max={20} value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value) || 1)} />
-        </Field>
-        <div className="rm-field">
+        <TextField look="plain" label="Название" value={name} maxLength={80} placeholder="Например, «Проклятие Страда»" onChange={(e) => setName(e.target.value)} autoFocus />
+        <label className="ui-field ui-field--plain">
+          <span>Описание</span>
+          <TextArea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+          <small>Видят все участники</small>
+        </label>
+        <TextField look="plain" label="Игроков не больше" type="number" min={1} max={20} value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value) || 1)} />
+        <div className="ui-field ui-field--plain">
           <span>Обложка</span>
           <div className="rm-cover-pick">
             <span className="rm-cover-prev">{cover ? <Img src={imageVariant(cover, 'medium')} alt="" /> : <ImagePlus aria-hidden="true" />}</span>
-            <button type="button" className="cw-mini-btn" disabled={uploading} onClick={() => fileRef.current?.click()}>
+            <Button variant="quiet" disabled={uploading} onClick={() => fileRef.current?.click()}>
               {uploading ? 'Загружаем…' : cover ? 'Заменить' : 'Выбрать картинку'}
-            </button>
+            </Button>
             {cover && (
-              <button type="button" className="cw-mini-btn" onClick={() => setCover(null)}>
+              <Button variant="quiet" onClick={() => setCover(null)}>
                 Убрать
-              </button>
+              </Button>
             )}
             <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={(e) => void upload(e.target.files?.[0])} />
           </div>
@@ -223,20 +222,25 @@ function JoinModal({
       onClose={onClose}
       actions={
         <>
-          <button type="button" className="cs-btn cs-btn--ghost" onClick={onClose}>
+          <Button onClick={onClose}>
             Отмена
-          </button>
-          <button type="button" className="cs-btn cw-next" disabled={busy || !characters} onClick={() => void submit()}>
+          </Button>
+          <Button variant="primary" className="cw-next" disabled={busy || !characters} onClick={() => void submit()}>
             Отправить заявку
-          </button>
+          </Button>
         </>
       }
     >
       <div className="rm-form">
-        <Field label="Код приглашения">
-          <input value={code} placeholder="Вставьте код или откройте ссылку мастера" onChange={(e) => setCode(e.target.value)} autoFocus={!initialCode} />
-        </Field>
-        <div className="rm-field">
+        <TextField
+          look="plain"
+          label="Код приглашения"
+          value={code}
+          placeholder="Вставьте код или откройте ссылку мастера"
+          onChange={(e) => setCode(e.target.value)}
+          autoFocus={!initialCode}
+        />
+        <div className="ui-field ui-field--plain">
           <span>Персонаж</span>
           <p className="rm-hint">В комнату уйдёт копия: правки в партии не затронут вашего героя.</p>
           {!characters && <p className="muted">Загружаем героев…</p>}
@@ -254,7 +258,7 @@ function JoinModal({
                   type="button"
                   role="radio"
                   aria-checked={pick === c.id}
-                  className={`rm-pick${pick === c.id ? ' is-on' : ''}`}
+                  className={`rm-pick-item${pick === c.id ? ' is-on' : ''}`}
                   onClick={() => setPick(c.id ?? null)}
                 >
                   <RoomAvatar src={src} name={c.character_name} size={40} />
@@ -346,21 +350,21 @@ export default function RoomsPage() {
           <p className="rm-sub">Совместная игра: мастер, партия и общий стол</p>
         </div>
         <div className="rm-head-actions">
-          <button type="button" className="cs-btn" onClick={() => setCreating(true)}>
+          <Button variant="primary" onClick={() => setCreating(true)}>
             <Plus aria-hidden="true" /> Создать комнату
-          </button>
-          <button type="button" className="cs-btn cs-btn--ghost" onClick={() => setJoining(true)}>
+          </Button>
+          <Button onClick={() => setJoining(true)}>
             <KeyRound aria-hidden="true" /> Войти по коду
-          </button>
+          </Button>
         </div>
       </header>
 
       {notice && (
         <p className="rm-notice" role="status">
           {notice}
-          <button type="button" className="cw-mini-btn" onClick={() => setNotice(null)}>
+          <Button variant="quiet" onClick={() => setNotice(null)}>
             Понятно
-          </button>
+          </Button>
         </p>
       )}
       {error && <p className="auth-error">{error}</p>}

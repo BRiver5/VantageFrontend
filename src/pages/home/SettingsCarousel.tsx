@@ -12,6 +12,7 @@ import { settingArt, splitTitle } from '../../api'
 import type { Book } from '../../api'
 import { bgUrl } from '../../media'
 import { countLabel } from '../../lib/plural'
+import { IconButton } from '../../ui/kit'
 
 /* ---------- Карусель сеттингов ---------- */
 
@@ -79,15 +80,9 @@ export function SettingsCarousel({
 
   return (
     <div className="carousel-shell" data-tour="home-worlds">
-      <button
-        type="button"
-        className={`car-arrow car-arrow--left${atStart ? ' is-disabled' : ''}`}
-        onClick={() => scroll(-1)}
-        aria-label="Назад"
-        disabled={atStart}
-      >
-        <span><ChevronLeft /></span>
-      </button>
+      <IconButton shape="hex" className="car-arrow car-arrow--left" onClick={() => scroll(-1)} label="Назад" disabled={atStart}>
+        <ChevronLeft aria-hidden="true" />
+      </IconButton>
       <div className="carousel" ref={track}>
         {realms.map((realm, i) => {
           const { ru, en } = splitTitle(realm.title)
@@ -138,15 +133,9 @@ export function SettingsCarousel({
           )
         })}
       </div>
-      <button
-        type="button"
-        className={`car-arrow car-arrow--right${atEnd ? ' is-disabled' : ''}`}
-        onClick={() => scroll(1)}
-        aria-label="Вперёд"
-        disabled={atEnd}
-      >
-        <span><ChevronRight /></span>
-      </button>
+      <IconButton shape="hex" className="car-arrow car-arrow--right" onClick={() => scroll(1)} label="Вперёд" disabled={atEnd}>
+        <ChevronRight aria-hidden="true" />
+      </IconButton>
     </div>
   )
 }

@@ -22,6 +22,7 @@ import { OpenLinksInNewTab } from '../../classArticle'
 import { Img } from '../../media'
 import { useEditionLink } from '../../editions/useEdition'
 import { HEX_DWELL_MS, layoutHive } from '../../ui/hive'
+import { IconButton } from '../../ui/kit'
 
 export type VTDocument = Document & {
   startViewTransition?: (cb: () => void | Promise<void>) => { finished: Promise<void> }
@@ -187,16 +188,9 @@ function SubclassHex({
         </div>
       </div>
       {onToggle && (
-        <button
-          type="button"
-          className={`hex-pick hex-pick--hive${selected ? ' is-on' : ''}`}
-          onClick={() => onToggle(sc.id)}
-          title={selected ? 'Убрать подкласс' : 'Выбрать подкласс'}
-          aria-label={selected ? 'Убрать подкласс' : 'Выбрать подкласс'}
-          aria-pressed={selected}
-        >
+        <IconButton shape="hex" on={selected} className="hex-pick hex-pick--hive" onClick={() => onToggle(sc.id)} label={selected ? 'Убрать подкласс' : 'Выбрать подкласс'}>
           {selected ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
-        </button>
+        </IconButton>
       )}
     </div>
   )
