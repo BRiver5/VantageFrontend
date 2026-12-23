@@ -33,6 +33,8 @@ import type { MapStyle } from './terrainGL'
 import { drawVectors, hitTest, isFord, labelFrame, LINE_LOOK, type Selection } from './vectors'
 import { createCity, deleteCity } from '../../../api/worldCities'
 import { SERVER_GEN } from '../city/serverPlan'
+import { freshKey } from '../city/cityTools'
+import { writeString } from '../../../lib/storage'
 import { useAsync } from '../../../hooks/useAsync'
 import {
   DEFAULT_BRUSH,
@@ -1371,6 +1373,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
         culture: realm?.culture ?? placeGenerator('capital', 0, world.data.genre, null),
         ...(pin.icon === 'castle' ? { citadel: true, walls: true } : {}),
       })
+      writeString(freshKey(made.id), '1')
       changeVec((v) => ({ ...v, pins: v.pins.map((x) => (x.id === pin.id ? { ...x, city_id: made.id } : x)) }))
       setCityGo({ id: made.id, phase: 'queued' })
     } catch (e) {

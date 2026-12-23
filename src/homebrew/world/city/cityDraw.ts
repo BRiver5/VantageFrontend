@@ -1,5 +1,7 @@
 /** Отрисовка плана города на холсте. Облик (цвет крыш, стен, полей) — по культуре города. */
 import type { CityPlace, CityPlaceKind } from '../../../api/worldCities'
+import type { HomebrewMapLabel } from '../../../api'
+import { drawLabel } from '../map/vectors'
 import { CITY_SIZE, inside, type CityPlan, type Pt, type Ward } from './cityGen'
 
 export interface CityLook {
@@ -59,6 +61,23 @@ export const PLACE_LOOK: Record<CityPlaceKind, { label: string; color: string; g
   other: { label: 'Место', color: '#555', glyph: '•' },
 }
 
+/** Цвет мазка кистью кварталов, пока план перестраивается */
+const WARD_TINT: Record<string, string> = {
+  market: 'rgba(230,190,90,.6)',
+  temple: 'rgba(150,120,200,.55)',
+  castle: 'rgba(90,85,95,.6)',
+  merchant: 'rgba(70,130,190,.5)',
+  craft: 'rgba(200,120,60,.55)',
+  residential: 'rgba(200,150,120,.55)',
+  slum: 'rgba(110,85,65,.6)',
+  park: 'rgba(90,160,80,.55)',
+  harbour: 'rgba(60,140,160,.55)',
+  fishing: 'rgba(110,180,190,.55)',
+  suburb: 'rgba(200,185,140,.6)',
+  farm: 'rgba(215,205,120,.6)',
+  wild: 'rgba(130,150,100,.6)',
+}
+
 function poly(ctx: CanvasRenderingContext2D, p: Pt[]) {
   ctx.beginPath()
   p.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
@@ -78,6 +97,14 @@ export interface CityDrawOpts {
   place?: string | null
   /** редактор: снесённые дома видны пунктиром */
   ghosts?: boolean
+  /** имена кварталов; по умолчанию видны */
+  names?: boolean
+  labels?: HomebrewMapLabel[]
+  label?: string | null
+  /** подпись правят прямо на плане: её рисует поле ввода */
+  hideLabel?: string | null
+  /** мазок, под который план ещё не построен: кварталы — вид или null («как было»), дома — под снос или возврат */
+  paint?: { wards?: ReadonlyMap<string, string | null>; houses?: ReadonlySet<string>; restore?: boolean }
   places?: CityPlace[]
   /** масштаб вида: подписи и значки не растут при приближении */
   zoom?: number
@@ -167,16 +194,7 @@ export function drawCity(ctx: CanvasRenderingContext2D, plan: CityPlan, o: CityD
   // дома
   for (const w of plan.wards) {
     for (const b of w.buildings) {
-      if (b.removed) {
-        if (!o.ghosts) continue
-        poly(ctx, b.poly)
-        ctx.setLineDash([2, 2])
-        ctx.strokeStyle = 'rgba(60,40,30,0.45)'
-        ctx.lineWidth = 0.7
-        ctx.stroke()
-        ctx.setLineDash([])
-        continue
-      }
+      if (b.removed) continue
       poly(ctx, b.poly)
       ctx.fillStyle = b.big ? L.roofBig : L.roof
       ctx.fill()
@@ -220,6 +238,34 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, plan: CityPlan, o: Om
   ctx.save()
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
+  if (o.ghosts || o.paint?.houses?.size)
+    for (const w of plan.wards)
+      for (const b of w.buildings) {
+        const hit = o.paint?.houses?.has(b.id)
+        if (!hit && !(b.removed && o.ghosts)) continue
+        poly(ctx, b.poly)
+        if (hit) {
+          ctx.fillStyle = o.paint!.restore ? 'rgba(120,190,110,.7)' : 'rgba(190,50,35,.7)'
+          ctx.fill()
+          continue
+        }
+        ctx.setLineDash([2, 2])
+        ctx.strokeStyle = 'rgba(60,40,30,.6)'
+        ctx.lineWidth = 0.7
+        ctx.stroke()
+        ctx.setLineDash([])
+      }
+  if (o.paint?.wards?.size)
+    for (const w of plan.wards) {
+      const k = o.paint.wards.get(w.id)
+      if (k === undefined) continue
+      poly(ctx, w.poly)
+      ctx.fillStyle = k === null ? 'rgba(245,238,220,.55)' : (WARD_TINT[k] ?? 'rgba(217,164,0,.5)')
+      ctx.fill()
+      ctx.strokeStyle = 'rgba(43,32,24,.75)'
+      ctx.lineWidth = 1.5 / z
+      ctx.stroke()
+    }
   // выделение
   const selWard = o.ward ? plan.wards.find((w) => w.id === o.ward) : null
   if (selWard && !o.building) {
@@ -247,7 +293,7 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, plan: CityPlan, o: Om
   // имена кварталов
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  for (const w of plan.wards) {
+  for (const w of o.names === false ? [] : plan.wards) {
     if (!w.name) continue
     ctx.font = `italic 600 ${13 / Math.sqrt(z)}px Georgia, serif`
     ctx.lineWidth = 3 / Math.sqrt(z)
@@ -256,6 +302,11 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, plan: CityPlan, o: Om
     ctx.fillStyle = '#2b2018'
     ctx.fillText(w.name, w.center[0], w.center[1])
   }
+
+  for (const lb of o.labels ?? []) if (lb.id !== o.hideLabel) drawLabel(ctx, lb, 'painted', plan.size, plan.size, lb.id === o.label)
+  ctx.letterSpacing = '0px'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
 
   // места; подписи, налезающие на уже нарисованные, пропускаем (кроме выбранного места)
   const taken: [number, number, number, number][] = []
@@ -293,16 +344,26 @@ export function drawOverlay(ctx: CanvasRenderingContext2D, plan: CityPlan, o: Om
   ctx.restore()
 }
 
+const homes = new WeakMap<CityPlan, Map<string, Pt>>()
+/** Середины домов плана по номеру */
+function homesOf(plan: CityPlan): Map<string, Pt> {
+  let m = homes.get(plan)
+  if (!m) {
+    m = new Map()
+    for (const w of plan.wards)
+      for (const b of w.buildings) {
+        const n = b.poly.length
+        m.set(b.id, [b.poly.reduce((s, q) => s + q[0], 0) / n, b.poly.reduce((s, q) => s + q[1], 0) / n])
+      }
+    homes.set(plan, m)
+  }
+  return m
+}
+
 /** Где место на плане: у дома — его центр, иначе свои координаты */
 export function placeAt(plan: CityPlan, p: CityPlace): Pt | null {
-  if (p.building)
-    for (const w of plan.wards)
-      for (const b of w.buildings)
-        if (b.id === p.building) {
-          const n = b.poly.length
-          return [b.poly.reduce((s, q) => s + q[0], 0) / n, b.poly.reduce((s, q) => s + q[1], 0) / n]
-        }
-  return p.x != null && p.y != null ? [p.x * plan.size, p.y * plan.size] : null
+  const home = p.building ? homesOf(plan).get(p.building) : undefined
+  return home ?? (p.x != null && p.y != null ? [p.x * plan.size, p.y * plan.size] : null)
 }
 
 /** Деревья: кружки по сетке внутри квартала, без случайности при перерисовке */

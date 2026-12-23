@@ -9,8 +9,8 @@ const NOW = '2026-01-01T00:00:00Z'
 const USER = { id: 'u-test', email: 'test@example.com', nickname: 'tester', display_name: 'Тестер', avatar_url: null, bio: '', role: 'user', is_active: true, created_at: NOW, updated_at: NOW, last_login_at: null, preferences: {} }
 const TYPES = { '.png': 'image/png', '.webp': 'image/webp' }
 
-/** map — карта мира или null; files — папка с её слоями; genre — жанр мира */
-export async function fakeSite(ctx, { map = null, files = null, genre = null, mapImage = null } = {}) {
+/** city — готовый город c-test или null; cityFails — () => true, когда его сохранение должно не удаться; map — карта мира или null; files — папка с её слоями; genre — жанр мира */
+export async function fakeSite(ctx, { map = null, files = null, genre = null, mapImage = null, city = null, cityFails = null } = {}) {
   let data = {
     name: 'Тестовый мир',
     genre,
@@ -19,7 +19,6 @@ export async function fakeSite(ctx, { map = null, files = null, genre = null, ma
     ...(mapImage ? { map_image: mapImage } : {}),
   }
   let saved = null
-  let city = null
   const uploads = []
   const blocked = []
   const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) })
@@ -64,6 +63,11 @@ export async function fakeSite(ctx, { map = null, files = null, genre = null, ma
         city = { id: 'c-test', setting_id: 'w-test', pin_id: b.pin_id, name: b.data.name, size: b.data.size, updated_at: NOW, data: { edits: [], places: [], labels: [], ...b.data } }
         return route.fulfill(json(city))
       }
+      if (req.method() === 'PUT' && city && u.pathname === '/api/homebrew/w-test/cities/c-test') {
+        if (cityFails?.()) return route.fulfill(json({ detail: 'нет' }, 500))
+        city = { ...city, data: JSON.parse(req.postData()).data }
+        return route.fulfill(json(city))
+      }
       blocked.push(req.method() + ' ' + u.pathname)
       return route.abort()
     }
@@ -82,5 +86,5 @@ export async function fakeSite(ctx, { map = null, files = null, genre = null, ma
     }
     return route.fulfill(cache.get(key))
   })
-  return { saved: () => saved, uploads, blocked }
+  return { saved: () => saved, city: () => city, uploads, blocked }
 }

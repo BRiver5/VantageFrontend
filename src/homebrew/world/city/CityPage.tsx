@@ -1,55 +1,59 @@
 /**
- * Карта города мира (/homebrew/:id/city/:cityId). План строит генератор по рецепту города: у городов версии 3 —
- * сервер (serverPlan.ts, рисуется текстурами боевых карт — cityRender.ts), у старых — клиент (cityGen.ts);
- * мастер меняет кварталы, сносит дома и ставит места — таверны, лавки, банды, жителей. Места собираются
- * генераторами наборов (/api/namegen/set) по своему зерну, поэтому в базе хранится только зерно и правки.
+ * Карта города мира (/homebrew/:id/city/:cityId): слева инструменты, посередине план, справа одна панель.
+ * План строит генератор по рецепту города: у городов версии 3 — сервер (рисуется текстурами боевых карт —
+ * cityRender.ts), у старых — клиент (cityGen.ts). В базе — рецепт, правки мастера, места и подписи; места
+ * собираются генераторами наборов (/api/namegen/set) по своему зерну.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, BookOpen, Dices, ExternalLink, Loader2, MapPin, RotateCcw, Save, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, Building2, Keyboard, Loader2, SlidersHorizontal, Type, Wand2, type LucideIcon } from 'lucide-react'
 
 import { useAuth } from '../../../auth/AuthContext'
-import { getHomebrew, updateHomebrew, type HomebrewOf, type HomebrewWikiPage } from '../../../api'
-import { generateSet, rerollSet, type GeneratedSet } from '../../../api/namegen'
-import {
-  getCity,
-  updateCity,
-  type CityData,
-  type CityEdit,
-  type CityPlace,
-  type CityPlaceKind,
-  type CityTrade,
-  type CityWealth,
-  type WorldCity,
-} from '../../../api/worldCities'
+import { getHomebrew, updateHomebrew, type HomebrewMapLabel, type HomebrewOf, type HomebrewWikiPage } from '../../../api'
+import { generateNames } from '../../../api/namegen'
+import { getCity, updateCity, type CityData, type CityPlace, type CityPlaceKind, type WorldCity } from '../../../api/worldCities'
 import { useAsync } from '../../../hooks/useAsync'
+import { keyOf } from '../../../input/keybindings'
+import { canvas2d, canvasBlob } from '../../../lib/canvas'
+import { downloadBlob } from '../../../lib/download'
+import { readString, removeKey } from '../../../lib/storage'
+import { startTour } from '../../../tours/store'
+import { Button, buttonClass } from '../../../ui/kit'
 import { newPartId } from '../../model'
-import { CULTURE_OPTIONS } from '../map/placeNames'
-import { WARD_CHOICES, WARD_LABEL, cityHit, generateCity, type CityPlan, type Pt } from './cityGen'
-import { SERVER_GEN, WARD_CHOICES_V3, asServerPlan, isServerGen, recipeOf, useServerPlan, waterOf, type ServerWard } from './serverPlan'
+import { LabelGizmo, LabelTextEdit } from '../map/LabelGizmo'
+import { LabelPanel } from '../map/SelectionPanel'
+import { MapSidePanel } from '../map/MapSidePanel'
+import { MaskSet } from '../map/masks'
+import { useMapView } from '../map/useMapView'
+import { buildArticle, inBatches } from './article'
+import { PLACE_LOOK, drawCity, drawOverlay, lookOf, placeAt } from './cityDraw'
+import { WARD_LABEL, cityHit, type Pt } from './cityGen'
+import { madeName, untouched } from './cityMade'
+import { withEdit, withHouses, withoutWard } from './cityOps'
 import { CityPainter } from './cityRender'
 import { loadCityTex, type CityTex } from './cityTex'
-import { getQuestBoard, type QuestBoard } from '../../../api/quests'
-import { useGlobalEdition } from '../../../editions/useEdition'
-import { readJson } from '../../../lib/storage'
-import { clampInt } from '../../../lib/math'
-import { MaskSet } from '../map/masks'
-import { cityContext, cityProfile, riverNear, sampleCoast, sampleLand, TRADE_LABEL, TRADES, WEALTH_LABEL, type CityLand, type CityProfile, type CoastSide } from './profile'
-import { populate, SET_OF } from './populate'
-import { buildArticle, inBatches, placeSet, templeName } from './article'
-import { PLACE_LOOK, drawCity, drawOverlay, lookOf, placeAt } from './cityDraw'
-import { Button, buttonClass, Checkbox, IconButton, NumberStepper, Select, Slider as KitSlider, TextArea, TextField } from '../../../ui/kit'
-
-const PLACE_KINDS = Object.keys(PLACE_LOOK) as CityPlaceKind[]
-const SIZE_LABEL = { village: 'Деревня', town: 'Городок', city: 'Город', capital: 'Столица' } as const
-const COAST_LABEL = { auto: 'По карте мира', none: 'Нет', n: 'Север', s: 'Юг', e: 'Восток', w: 'Запад' } as const
-const TRI_BY_SIZE = [
-  { value: 'auto', label: 'По размеру' },
-  { value: '1', label: 'Есть' },
-  { value: '0', label: 'Нет' },
-]
-/** пока сервер строит первый план — пустой план нужного размера */
-const EMPTY_PLAN = asServerPlan({})
+import {
+  CITY_LABELS,
+  CITY_TOOLS,
+  freshKey,
+  type CityLabelKind,
+  type CityPanelId,
+  type CitySel,
+  type CityShow,
+  type CityStep,
+  type CityTool,
+  type WardBrush,
+} from './cityTools'
+import { CityGenerateFoot, CityGeneratePanel } from './CityGeneratePanel'
+import { CityAboutPanel, CityKeysPanel, CityToolPanel, CityViewPanel, HousePanel, WardPanel } from './CityPanels'
+import { PlacePanel } from './CityPlacePanel'
+import { CityToolRail, CityTopBar } from './CityTopBar'
+import { populate } from './populate'
+import { sampleCoast, sampleLand } from './profile'
+import { SERVER_GEN, type ServerPlan, type ServerWard } from './serverPlan'
+import { useCityHistory } from './useCityHistory'
+import { profileOf, siteOf, useCityPlan, type CitySite, type PlanPatch } from './useCityPlan'
+import { CITY_MAX_Z, NO_DRAFT, useCityPointer, type CityDraft } from './useCityPointer'
 
 export default function CityPage() {
   const { id = '', cityId = '' } = useParams()
@@ -91,31 +95,20 @@ function CityMessage({ id, text }: { id: string; text: string }) {
   )
 }
 
-type Sel = { ward: string | null; building: string | null; place: string | null }
-const NONE: Sel = { ward: null, building: null, place: null }
-
-function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: WorldCity }) {
-  const navigate = useNavigate()
-  const editable = world.is_mine
-  const [data, setData] = useState<CityData>(city.data)
-  const [dirty, setDirty] = useState(false)
-  const [saving, setSaving] = useState<'idle' | 'saving' | 'error'>('idle')
-  const [sel, setSel] = useState<Sel>(NONE)
-  const change = useCallback((fn: (d: CityData) => CityData) => {
-    setData(fn)
-    setDirty(true)
-  }, [])
-
-  // земля вокруг метки — из масок карты мира (для профиля: горы, лес, пустыня…); без масок — null
-  // и берег: в какую сторону от метки море (порт ищет его дальше)
-  const [land, setLand] = useState<CityLand | null | 'loading'>('loading')
-  const [mapCoast, setMapCoast] = useState<CoastSide | null | 'loading'>('loading')
+/**
+ * Место города на карте мира: земля вокруг метки и берег — из масок карты. Карта без масок (загруженная картинка) —
+ * только реки и дороги. Маски не прочитались — город не строим: без моря план вышел бы другой, а правки привязаны к плану.
+ */
+function useCitySite(world: HomebrewOf<'setting'>, pinId: string | null) {
+  const [site, setSite] = useState<CitySite | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     const map = world.data.map
-    const pin = map?.pins.find((p) => p.id === city.pin_id)
+    const pin = map?.pins.find((p) => p.id === pinId)
+    setFailed(false)
     if (!map || !pin || (map.layers?.length ?? 0) < 2) {
-      setLand(null)
-      setMapCoast(null)
+      setSite(siteOf(map, pinId, null, null))
       return
     }
     let live = true
@@ -123,891 +116,785 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
     m.load(map.layers)
       .then(() => {
         if (!live) return
-        setLand(sampleLand(m.data[0], m.data[1], m.w, m.h, pin.x, pin.y))
-        setMapCoast(sampleCoast(m.data[0], m.w, m.h, pin.x, pin.y) ?? (pin.icon === 'port' ? sampleCoast(m.data[0], m.w, m.h, pin.x, pin.y, 0.07) : null))
+        const near = sampleCoast(m.data[0], m.w, m.h, pin.x, pin.y)
+        // порт ищет берег дальше
+        const coast = near ?? (pin.icon === 'port' ? sampleCoast(m.data[0], m.w, m.h, pin.x, pin.y, 0.07) : null)
+        setSite(siteOf(map, pinId, sampleLand(m.data[0], m.data[1], m.w, m.h, pin.x, pin.y), coast))
       })
-      .catch(() => {
-        if (!live) return
-        setLand(null)
-        setMapCoast(null)
-      })
+      .catch(() => live && setFailed(true))
     return () => {
       live = false
     }
-  }, [world.data.map, city.pin_id])
-  const realm = world.data.map?.realms?.find((r) => r.id === world.data.map?.pins.find((p) => p.id === city.pin_id)?.realm) ?? null
-  // вода «по карте мира» (новый генератор): берег — с масок, река — если русло карты идёт мимо метки, и в ту же сторону.
-  // Старые города — как были («auto» там без воды: их правки привязаны к плану)
-  const server = isServerGen(data.gen)
-  const mapRiver = useMemo(() => riverNear(world.data.map, city.pin_id), [world.data.map, city.pin_id])
-  const wet = useMemo(() => (server ? waterOf(data, mapCoast === 'loading' ? null : mapCoast, mapRiver) : data), [server, data, mapCoast, mapRiver])
-  // профиль не хранится: по карте и сиду; поправленное мастером — поверх
-  const profile = useMemo<CityProfile>(
-    () => cityProfile(cityContext(world.data.map, city.pin_id, wet, land === 'loading' ? null : land), data.seed, { trades: data.trades, wealth: data.wealth }),
-    [world.data.map, city.pin_id, wet, land, data.seed, data.trades, data.wealth],
-  )
+  }, [world.data.map, pinId, attempt])
+  return { site, failed, retry: () => setAttempt((n) => n + 1) }
+}
 
-  // рецепт → план. Версия 3 — план с сервера (берег по карте — когда маски прочитаны, без лишнего плана без моря),
-  // старые города — генератор на клиенте (их правки привязаны к его id)
-  const waiting = data.coast === 'auto' && mapCoast === 'loading'
-  const serverRecipe = useMemo(() => (server && !waiting ? recipeOf(wet, profile.trades, mapRiver) : null), [server, waiting, wet, profile.trades, mapRiver])
-  const remote = useServerPlan(serverRecipe)
-  const localPlan = useMemo(
-    () =>
-      server
-        ? null
-        : generateCity(
-        {
-          seed: data.seed,
-          size: data.size,
-          walls: data.walls,
-          citadel: data.citadel,
-          coast: data.coast,
-          river: data.river,
-          culture: data.culture,
-          gen: data.gen,
-          trades: profile.trades,
-        },
-        data.edits,
-      ),
-    [server, data.seed, data.size, data.walls, data.citadel, data.coast, data.river, data.culture, data.gen, profile.trades, data.edits],
-  )
-  const plan: CityPlan = (server ? remote.plan : localPlan) ?? EMPTY_PLAN
-  const look = useMemo(() => lookOf(data.culture), [data.culture])
+const SHOW_ALL: CityShow = { places: true, labels: true, names: true, ghosts: true }
+
+function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: WorldCity }) {
+  const navigate = useNavigate()
+  const editable = world.is_mine
+  const { data, live, dirty, canUndo, canRedo, change, quiet, markSaved, undo, redo } = useCityHistory(city.data)
+  const { site, failed, retry } = useCitySite(world, city.pin_id)
+  const { server, plan, base, ready: planReady, profile, draft: planDraft, busy, error: planError, lost, rebuild } = useCityPlan({ site, data, live, change })
+  const shownData = useMemo(() => ({ ...data, ...planDraft }), [data, planDraft])
+  const pin = world.data.map?.pins.find((p) => p.id === city.pin_id)
+  const realm = world.data.map?.realms?.find((r) => r.id === pin?.realm) ?? null
+
+  const [work, setWork] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+  useEffect(() => {
+    if (!note) return
+    const t = setTimeout(() => setNote(null), 5000)
+    return () => clearTimeout(t)
+  }, [note])
+  useEffect(() => {
+    if (lost) setNote(`Не перенеслось правок: ${lost}`)
+  }, [lost])
+  /** план на месте и к нему можно привязывать правки */
+  const ready = planReady && !planDraft && !work
+
+  const [tool, setTool] = useState<CityTool>('select')
+  const [panel, setPanel] = useState<CityPanelId | null>(null)
+  const [step, setStep] = useState<CityStep>('plan')
+  const [sel, setSel] = useState<CitySel>(null)
+  const [shut, setShut] = useState(false)
+  const [show, setShow] = useState<CityShow>(SHOW_ALL)
+  const [brush, setBrush] = useState<WardBrush>({ op: 'ward', kind: 'residential' })
+  const [restore, setRestore] = useState(false)
+  const [placeKind, setPlaceKind] = useState<CityPlaceKind>('tavern')
+  const [labelKind, setLabelKind] = useState<CityLabelKind>('street')
+  const [editing, setEditing] = useState<string | null>(null)
+  const [naming, setNaming] = useState(false)
+
+  const pickTool = (t: CityTool) => {
+    setTool(t)
+    setPanel(null)
+    setSel(null)
+    setShut(false)
+  }
+  const openPanel = (p: CityPanelId) => {
+    setSel(null)
+    setPanel((x) => (x === p && !sel ? null : p))
+    setShut(false)
+  }
+
+  // ---------- холст ----------
+  const stage = useRef<HTMLDivElement>(null)
+  const over = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const painter = useRef<CityPainter | null>(null)
+  const pointerDraft = useRef<CityDraft>(NO_DRAFT)
+  /** закрашенное кистью, пока под него строится план */
+  const pending = useRef(new Map<string, string | null>())
+  const paintNow = useRef<() => void>(() => {})
+  const frame = useRef(0)
+  const redraw = useCallback(() => {
+    cancelAnimationFrame(frame.current)
+    frame.current = requestAnimationFrame(() => paintNow.current())
+  }, [])
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+
+  const [zoom, setZoom] = useState(1)
+  // «весь город» — кварталы в стенах с запасом: вокруг ещё километр полей
+  const townBox = useMemo(() => {
+    const pts = (base?.wards ?? []).filter((w) => w.inner).flatMap((w) => w.poly)
+    if (!base || !pts.length) return null
+    const xs = pts.map((p) => p[0])
+    const ys = pts.map((p) => p[1])
+    const pad = base.size * 0.06
+    return [Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad] as const
+  }, [base])
+  const {
+    view,
+    userMoved,
+    applyView,
+    fit,
+    zoomAt,
+    toMap: toPlan,
+    focusOn,
+  } = useMapView({
+    W: plan.size,
+    H: plan.size,
+    stageRef: stage,
+    worldRef: over,
+    setZoom,
+    maxZoom: CITY_MAX_Z,
+    onView: redraw,
+    focus: townBox,
+  })
+  useEffect(() => {
+    if (!userMoved.current) fit()
+  }, [fit, userMoved])
+  useEffect(() => {
+    const el = stage.current
+    if (!el) return
+    const ro = new ResizeObserver(redraw)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [redraw])
 
   // текстуры боевых карт (паки видны вошедшим) и готовые картинки плана: рисуются раз, вид только масштабирует
   const [tex, setTex] = useState<CityTex | null>(null)
-  const landKnown = land === 'loading' ? null : land
+  const land = site?.land ?? null
   useEffect(() => {
-    if (!server) return
-    let live = true
-    loadCityTex(data.culture, landKnown)
-      .then((t) => live && setTex(t))
-      .catch(() => live && setTex(null))
+    if (!server || !site) return
+    let on = true
+    loadCityTex(data.culture, land)
+      .then((t) => on && setTex(t))
+      .catch(() => on && setTex(null))
     return () => {
-      live = false
+      on = false
     }
-  }, [server, data.culture, landKnown])
-  const painter = useRef<CityPainter | null>(null)
+  }, [server, site, data.culture, land])
+  const planRef = useRef(plan)
+  planRef.current = plan
   useEffect(() => {
-    if (!server || !remote.plan) return
-    const p = new CityPainter(remote.plan, tex, data.culture ?? null, () => setTick((t) => t + 1))
+    if (!server || !base) return
+    const p = new CityPainter(planRef.current as ServerPlan, tex, data.culture ?? null, redraw)
     painter.current = p
-    setTick((t) => t + 1)
+    redraw()
     return () => {
       p.dispose()
       if (painter.current === p) painter.current = null
     }
-  }, [server, remote.plan, tex, data.culture])
-
-  // ---------- вид: сдвиг и масштаб ----------
-  const stage = useRef<HTMLDivElement>(null)
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const view = useRef({ x: 0, y: 0, z: 1 })
-  const [tick, setTick] = useState(0)
-  const planSize = plan.size
-  const fit = useCallback(() => {
-    const el = stage.current
-    if (!el) return
-    const z = Math.min(el.clientWidth, el.clientHeight) / planSize
-    view.current = { z, x: (el.clientWidth - planSize * z) / 2, y: (el.clientHeight - planSize * z) / 2 }
-    setTick((t) => t + 1)
-  }, [planSize])
+  }, [server, base, tex, data.culture, redraw])
   useEffect(() => {
-    fit()
-    const ro = new ResizeObserver(fit)
-    if (stage.current) ro.observe(stage.current)
-    return () => ro.disconnect()
-  }, [fit])
+    if (server && base) painter.current?.update(plan as ServerPlan)
+  }, [server, base, plan])
 
-  useEffect(() => {
+  const look = useMemo(() => lookOf(data.culture), [data.culture])
+  const drawPlan = (ctx: CanvasRenderingContext2D, z: number, clean: boolean) => {
+    const d = pointerDraft.current
+    const value = d.wards && !d.wards.back && brush.op === 'ward' ? brush.kind : null
+    const wards = new Map(pending.current)
+    d.wards?.ids.forEach((id) => wards.set(id, d.wards!.back ? null : (value ?? 'paint')))
+    const o = {
+      look,
+      ward: !clean && sel?.kind === 'ward' ? sel.id : null,
+      building: !clean && sel?.kind === 'house' ? sel.id : null,
+      place: !clean && sel?.kind === 'place' ? sel.id : null,
+      label: null,
+      hideLabel: editing,
+      ghosts: !clean && editable && show.ghosts,
+      names: show.names,
+      places: show.places
+        ? data.places.map((p) => (d.place?.id === p.id ? { ...p, building: null, x: d.place.at[0] / plan.size, y: d.place.at[1] / plan.size } : p))
+        : [],
+      labels: show.labels ? (data.labels ?? []).map((l) => (d.label?.id === l.id ? { ...l, x: d.label.x, y: d.label.y } : l)) : [],
+      paint: clean ? undefined : { wards, houses: d.houses?.ids, restore: d.houses?.restore },
+      zoom: z,
+    }
+    if (server) {
+      painter.current?.draw(ctx)
+      drawOverlay(ctx, plan, o)
+    } else if (base) drawCity(ctx, plan, o)
+  }
+  paintNow.current = () => {
     const c = canvas.current
     const el = stage.current
     if (!c || !el) return
     const dpr = window.devicePixelRatio || 1
-    c.width = el.clientWidth * dpr
-    c.height = el.clientHeight * dpr
+    const w = Math.round(el.clientWidth * dpr)
+    const h = Math.round(el.clientHeight * dpr)
+    if (c.width !== w) c.width = w
+    if (c.height !== h) c.height = h
     const ctx = c.getContext('2d')!
     ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.fillStyle = '#1a1814'
-    ctx.fillRect(0, 0, c.width, c.height)
+    ctx.clearRect(0, 0, w, h)
     const v = view.current
     ctx.setTransform(v.z * dpr, 0, 0, v.z * dpr, v.x * dpr, v.y * dpr)
-    const o = { look, ward: sel.ward, building: sel.building, place: sel.place, ghosts: editable, places: data.places, zoom: v.z }
-    if (server) {
-      painter.current?.draw(ctx)
-      drawOverlay(ctx, plan, o)
-    } else drawCity(ctx, plan, o)
-  }, [server, plan, look, sel, data.places, tick, editable])
-
-  const toPlan = (e: { clientX: number; clientY: number }): Pt => {
-    const r = stage.current!.getBoundingClientRect()
-    const v = view.current
-    return [(e.clientX - r.left - v.x) / v.z, (e.clientY - r.top - v.y) / v.z]
+    drawPlan(ctx, v.z, false)
   }
-  const drag = useRef<{ sx: number; sy: number; vx: number; vy: number; moved: boolean } | null>(null)
-  const onDown = (e: ReactPointerEvent) => {
-    ;(e.target as Element).setPointerCapture(e.pointerId)
-    drag.current = { sx: e.clientX, sy: e.clientY, vx: view.current.x, vy: view.current.y, moved: false }
-  }
-  const onMove = (e: ReactPointerEvent) => {
-    const d = drag.current
-    if (!d) return
-    if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 4) return
-    d.moved = true
-    view.current = { ...view.current, x: d.vx + e.clientX - d.sx, y: d.vy + e.clientY - d.sy }
-    setTick((t) => t + 1)
-  }
-  const onUp = (e: ReactPointerEvent) => {
-    const d = drag.current
-    drag.current = null
-    if (!d || d.moved) return
-    const p = toPlan(e)
-    // сначала места, потом дом, потом квартал
-    const r = 12 / Math.sqrt(view.current.z)
-    const place = [...data.places].reverse().find((pl) => {
-      const at = placeAt(plan, pl)
-      return at && Math.hypot(at[0] - p[0], at[1] - p[1]) <= r
-    })
-    if (place) return setSel({ ...NONE, place: place.id })
-    const hit = cityHit(plan, p)
-    if (!hit) return setSel(NONE)
-    if (hit.building && sel.building !== hit.building.id) return setSel({ ...NONE, ward: hit.ward.id, building: hit.building.id })
-    setSel({ ...NONE, ward: hit.ward.id })
-  }
-  useEffect(() => {
-    const el = stage.current
-    if (!el) return
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault()
-      const r = el.getBoundingClientRect()
-      const v = view.current
-      const k = Math.exp(-e.deltaY * 0.0015)
-      const z = Math.min(12, Math.max(0.3, v.z * k))
-      const mx = e.clientX - r.left
-      const my = e.clientY - r.top
-      view.current = { z, x: mx - ((mx - v.x) * z) / v.z, y: my - ((my - v.y) * z) / v.z }
-      setTick((t) => t + 1)
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [])
+  useEffect(redraw)
 
   // ---------- правки ----------
-  const setEdit = (target: string, op: CityEdit['op'], value: string | null) =>
-    change((d) => ({
-      ...d,
-      edits: [...d.edits.filter((e) => !(e.target === target && e.op === op)), ...(value === null ? [] : [{ target, op, value }])],
-    }))
-  const editOf = (target: string, op: CityEdit['op']) => data.edits.find((e) => e.target === target && e.op === op)?.value
+  const patchPlace = (pid: string, p: Partial<CityPlace>, key?: string) =>
+    change((d) => ({ ...d, places: d.places.map((x) => (x.id === pid ? { ...x, ...p } : x)) }), key)
+  const patchLabel = (lid: string, p: Partial<HomebrewMapLabel>, key?: string) =>
+    change((d) => ({ ...d, labels: d.labels.map((x) => (x.id === lid ? { ...x, ...p } : x)) }), key)
 
-  const ward = sel.ward ? plan.wards.find((w) => w.id === sel.ward) : undefined
-  const building = sel.building && ward ? ward.buildings.find((b) => b.id === sel.building) : undefined
-  const place = sel.place ? data.places.find((p) => p.id === sel.place) : undefined
-  const patchPlace = (pid: string, p: Partial<CityPlace>) => change((d) => ({ ...d, places: d.places.map((x) => (x.id === pid ? { ...x, ...p } : x)) }))
+  const paintWards = async (ids: Iterable<string>, op: 'ward' | 'density' | 'trees', value: string | null) => {
+    await rebuild({}, (d) => ({ ...d, edits: [...ids].reduce((e, id) => withEdit(e, id, op, value), d.edits) }))
+  }
+  /** Квартал как у генератора: правки вида, застройки и деревьев снимаются, имя и снос остаются */
+  const plainWards = (ids: Iterable<string>) => {
+    const set = new Set(ids)
+    return rebuild({}, (d) => ({ ...d, edits: d.edits.filter((e) => !set.has(e.target) || e.op === 'name' || e.op === 'remove') }))
+  }
+  const strokes = useRef(0)
+  const onWards = async (ids: Set<string>, back: boolean) => {
+    const tint = back ? null : brush.op === 'ward' ? brush.kind : 'paint'
+    ids.forEach((id) => pending.current.set(id, tint))
+    pointerDraft.current = NO_DRAFT
+    redraw()
+    const n = ++strokes.current
+    await (back ? plainWards(ids) : paintWards(ids, brush.op, brush.op === 'ward' ? brush.kind : String(brush.value)))
+    // пока строилось, закрасили ещё: подсветку снимет последний мазок
+    if (n !== strokes.current) return
+    pending.current.clear()
+    redraw()
+  }
 
-  const addPlace = (kind: CityPlaceKind) => {
-    if (!building) return
-    const local = profile.local[0]
-    const pl: CityPlace = {
-      id: newPartId(),
-      building: building.id,
-      kind,
-      name: kind === 'board' ? 'Доска объявлений' : '',
-      seed: Math.floor(Math.random() * 2 ** 31),
-      theme: profile.theme ?? 'none',
-      ...(local && (kind === 'npc' || kind === 'hook') ? { options: { local } } : {}),
+  const local = profile?.local[0]
+  const newPlace = (kind: CityPlaceKind, where: Pick<CityPlace, 'building' | 'x' | 'y'>): CityPlace => ({
+    id: newPartId(),
+    ...where,
+    kind,
+    name: kind === 'board' ? 'Доска объявлений' : '',
+    seed: Math.floor(Math.random() * 2 ** 31),
+    theme: profile?.theme ?? 'none',
+    ...(local && (kind === 'npc' || kind === 'hook') ? { options: { local } } : {}),
+  })
+  const addPlace = (p: CityPlace) => {
+    change((d) => ({ ...d, places: [...d.places, p] }))
+    setSel({ kind: 'place', id: p.id })
+    setShut(false)
+  }
+  /** На стоящем доме без другого места — дом, иначе точка */
+  const spot = (at: Pt, self?: string): Pick<CityPlace, 'building' | 'x' | 'y'> => {
+    const b = cityHit(plan, at)?.building
+    if (b && !b.removed && !data.places.some((p) => p.building === b.id && p.id !== self)) return { building: b.id, x: null, y: null }
+    return { building: null, x: at[0] / plan.size, y: at[1] / plan.size }
+  }
+  const addLabel = async (at: Pt) => {
+    const k = CITY_LABELS.find((x) => x.id === labelKind)!
+    const lid = newPartId()
+    setNaming(true)
+    const got = k.gen
+      ? await generateNames(k.gen, { count: 1, gender: 'any', family: false, seed: Math.floor(Math.random() * 2 ** 31) }).catch(() => null)
+      : null
+    setNaming(false)
+    const label: HomebrewMapLabel = {
+      id: lid,
+      x: at[0] / plan.size,
+      y: at[1] / plan.size,
+      text: got?.items[0]?.text ?? k.label,
+      style: k.style,
+      size: Math.max(0.4, Math.round((k.size * plan.size) / 20) / 100),
+      angle: 0,
     }
-    change((d) => ({ ...d, places: [...d.places, pl] }))
-    setSel({ ...NONE, place: pl.id })
+    change((d) => ({ ...d, labels: [...(d.labels ?? []), label] }))
+    setSel({ kind: 'label', id: lid })
+    if (!k.gen) setEditing(lid)
+  }
+  const suggestLabel = async (lb: HomebrewMapLabel) => {
+    const gen = CITY_LABELS.find((x) => x.id === labelKind)?.gen ?? 'settlements-street'
+    setNaming(true)
+    const got = await generateNames(gen, { count: 1, gender: 'any', family: false, seed: Math.floor(Math.random() * 2 ** 31) }).catch(() => null)
+    setNaming(false)
+    const text = got?.items[0]?.text
+    if (text) patchLabel(lb.id, { text })
+  }
+  const remove = () => {
+    if (!sel) return
+    if (sel.kind === 'place') change((d) => ({ ...d, places: d.places.filter((x) => x.id !== sel.id) }))
+    else if (sel.kind === 'label') change((d) => ({ ...d, labels: d.labels.filter((x) => x.id !== sel.id) }))
+    else if (sel.kind === 'house') return demolish([sel.id], true)
+    else return
+    setSel(null)
+  }
+  /** Дом с местом не сносим: место осталось бы без дома */
+  const demolish = (ids: Iterable<string>, gone: boolean) => {
+    const busyHomes = new Set(data.places.map((p) => p.building))
+    const list = [...ids].filter((x) => !gone || !busyHomes.has(x))
+    if (list.length) change((d) => ({ ...d, edits: withHouses(d.edits, list, gone) }))
+    else if (gone) setNote('В этом доме есть место: сначала уберите его')
   }
 
   // ---------- сохранение ----------
-  const save = useCallback(async () => {
-    if (!editable) return
+  const [saving, setSaving] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const save = async (): Promise<boolean> => {
+    if (!editable || !ready || saving === 'saving') return false
+    const sent = live.current
     setSaving('saving')
     try {
-      await updateCity(world.id, city.id, city.pin_id, data)
-      setDirty(false)
-      setSaving('idle')
+      await updateCity(world.id, city.id, city.pin_id, sent)
+      markSaved(sent)
+      removeKey(freshKey(city.id))
+      setSaving('saved')
+      return true
     } catch {
       setSaving('error')
+      return false
     }
-  }, [editable, world.id, city.id, city.pin_id, data])
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'ы')) {
-        e.preventDefault()
-        void save()
-      } else if (e.key === 'Escape') setSel(NONE)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [save])
+  }
+  const saveState = saving === 'saving' || saving === 'error' ? saving : dirty ? 'dirty' : saving === 'saved' ? 'saved' : 'clean'
   useEffect(() => {
     if (!dirty) return
     const warn = (e: BeforeUnloadEvent) => e.preventDefault()
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
-  const back = async () => {
-    if (dirty && editable) await save()
-    navigate(`/homebrew/${world.id}/map`)
+  const leave = (to: string) => {
+    if (dirty && !window.confirm('Город не сохранён. Уйти без сохранения?')) return
+    navigate(to)
   }
 
-  const newPlan = () => {
-    // другой план — правки домов и кварталов к нему не подходят; места остаются на прежних точках
-    change((d) => ({
-      ...d,
-      seed: Math.floor(Math.random() * 2 ** 31),
-      // новый план — уже серверным генератором; места остаются точками на прежнем месте карты
-      gen: SERVER_GEN,
-      edits: [],
-      places: d.places.map((p) => {
-        const at = placeAt(plan, p)
-        return at ? { ...p, building: null, x: at[0] / plan.size, y: at[1] / plan.size } : p
-      }),
-    }))
-    setSel(NONE)
-  }
-
-  // ---------- населить и статья ----------
-  const [work, setWork] = useState<string | null>(null)
-  const [note, setNote] = useState<string | null>(null)
-  const populateCity = async () => {
-    const add = populate(plan, profile, data.size, data.seed, data.places, newPartId)
-    if (!add.length) {
-      setNote('Город уже населён: всем местам нашлись дома')
-      return
-    }
-    setWork(`Населяю город: ${add.length} мест…`)
-    // названия — сразу, чтобы список мест читался; остальное соберётся по сиду при открытии места
-    const names = await inBatches(add, 4, async (p) => {
-      if (p.name) return p.name
-      if (p.kind === 'temple' || p.kind === 'library') return templeName(p)
-      const set = await placeSet(p)
-      const v = set?.fields.find((f) => f.key === set.title_field)?.value
-      return typeof v === 'string' ? v : ''
-    })
-    change((d) => ({ ...d, places: [...d.places, ...add.map((p, i) => ({ ...p, name: names[i] ?? '' }))] }))
+  // ---------- создать само ----------
+  const populateCity = async (first: boolean) => {
+    if (!site) return
+    const d = live.current
+    const p = profileOf(site, d)
+    const add = populate(planRef.current, p, d.size, d.seed, d.places, newPartId)
+    if (!add.length) return setNote('Город уже населён')
+    setWork('Населяю город…')
+    // названия — сразу, чтобы список мест читался; остальное соберётся по зерну при открытии места
+    const names = await inBatches(add, 4, madeName)
+    const put = (x: CityData) => ({ ...x, places: [...x.places, ...add.map((pl, i) => ({ ...pl, name: names[i] ?? '' }))] })
+    if (first) quiet(put)
+    else change(put)
     setWork(null)
-    setNote(`Добавлено мест: ${add.length}. Сохраните город, чтобы они остались`)
   }
+  const unpopulate = async () => {
+    setWork('Убираю места…')
+    const made = await untouched(live.current.places, live.current.seed)
+    setWork(null)
+    if (!made.size) return setNote('Все места поставлены или изменены вами')
+    change((d) => ({ ...d, places: d.places.filter((p) => !made.has(p.id)) }))
+  }
+  /** Заселить, как только новый план встанет на место */
+  const [refill, setRefill] = useState(false)
+  const newPlan = async () => {
+    setWork('Строю план…')
+    const made = await untouched(live.current.places, live.current.seed)
+    const was = planRef.current
+    setSel(null)
+    const ok = await rebuild(
+      // новый план — уже серверным генератором
+      { seed: Math.floor(Math.random() * 2 ** 31), gen: SERVER_GEN },
+      (d) => ({
+        ...d,
+        edits: [],
+        places: d.places
+          .filter((p) => !made.has(p.id))
+          .map((p) => {
+            const at = placeAt(was, p)
+            return at ? { ...p, building: null, x: at[0] / was.size, y: at[1] / was.size } : p
+          }),
+      }),
+      true,
+    )
+    setWork(null)
+    if (ok && made.size) setRefill(true)
+  }
+  const setPlan = (p: PlanPatch) => void rebuild(p)
+
+  // новый город открывается населённым; это ещё не правка — на сервер уйдёт с «Сохранить»
+  const first = useRef(editable && readString(freshKey(city.id)) !== null && !city.data.places.length)
+  useEffect(() => {
+    if (!ready || !site) return
+    if (first.current) {
+      first.current = false
+      setPanel('generate')
+      void populateCity(true)
+    } else if (refill) {
+      setRefill(false)
+      void populateCity(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, site, refill])
+
+  const [articleId, setArticleId] = useState<string | null>(() => (pin?.page_id && world.data.pages.some((p) => p.id === pin.page_id) ? pin.page_id : null))
   const fillArticle = async () => {
-    setWork('Пишу статью о городе…')
+    if (!site) return
+    setWork('Пишу статью…')
     try {
+      const d = live.current
       const body = await buildArticle({
-        name: data.name || 'Город',
-        size: data.size,
-        seed: data.seed,
-        profile,
+        name: d.name || 'Город',
+        size: d.size,
+        seed: d.seed,
+        profile: profileOf(site, d),
         realm: realm?.name || null,
         people: realm?.kind ?? null,
-        places: data.places,
+        places: d.places,
       })
-      const fresh = await getHomebrew(world.id)
-      if (fresh.kind !== 'setting') throw new Error('Запись больше не мир')
-      const fd = (fresh as HomebrewOf<'setting'>).data
+      const now = await getHomebrew(world.id)
+      if (now.kind !== 'setting') throw new Error('Запись больше не мир')
+      const fd = (now as HomebrewOf<'setting'>).data
       const map = fd.map
-      const pin = map?.pins.find((p) => p.id === city.pin_id)
-      const old = pin?.page_id ? fd.pages.find((p) => p.id === pin.page_id) : undefined
+      const at = map?.pins.find((p) => p.id === city.pin_id)
+      const old = at?.page_id ? fd.pages.find((p) => p.id === at.page_id) : undefined
       if (old?.body.trim() && !window.confirm(`У города уже есть статья «${old.title}». Заменить её текст новым?`)) return
       const page: HomebrewWikiPage = old
         ? { ...old, body }
-        : { id: newPartId(), title: data.name || 'Город', body, tags: ['город'], category: 'place', parent_id: null }
+        : { id: newPartId(), title: d.name || 'Город', body, tags: ['город'], category: 'place', parent_id: null }
       const pages = old ? fd.pages.map((p) => (p.id === old.id ? page : p)) : [...fd.pages, page]
-      const nextMap = map && pin && !old ? { ...map, pins: map.pins.map((p) => (p.id === pin.id ? { ...p, page_id: page.id } : p)) } : map
+      const nextMap = map && at && !old ? { ...map, pins: map.pins.map((p) => (p.id === at.id ? { ...p, page_id: page.id } : p)) } : map
       await updateHomebrew(world.id, { data: { ...fd, pages, map: nextMap } })
-      setNote(`Статья «${page.title}» ${old ? 'обновлена' : 'создана'} — она в разделе «Места» мира`)
+      setArticleId(page.id)
+      setNote(`Статья «${page.title}» ${old ? 'обновлена' : 'создана'}`)
     } catch (e) {
       setNote(e instanceof Error ? e.message : 'Не удалось написать статью')
     } finally {
       setWork(null)
     }
   }
+  const openArticle = () => articleId && leave(`/homebrew/${world.id}?page=${articleId}`)
 
-  const houses = plan.wards.reduce((s, w) => s + w.buildings.filter((b) => !b.removed).length, 0)
-
-  return (
-    <div className="wm-page">
-      <div className="wm-top">
-        <Button variant="link" className="wm-back" onClick={() => void back()}>
-          <ArrowLeft aria-hidden="true" /> {world.name}
-        </Button>
-        <span className="wm-title">{data.name || 'Город'}</span>
-        <span className="wm-top-gap" />
-        {editable && (
-          <Button size="sm" onClick={() => void save()} disabled={!dirty || saving === 'saving'}>
-            {saving === 'saving' ? <Loader2 className="spin" aria-hidden="true" /> : <Save aria-hidden="true" />}
-            {saving === 'error' ? 'Не сохранилось — ещё раз' : dirty ? 'Сохранить' : 'Сохранено'}
-          </Button>
-        )}
-      </div>
-      <div className="wc-body">
-        <div ref={stage} className="wc-stage" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}>
-          <canvas ref={canvas} />
-        </div>
-        <aside className="wc-side">
-          {place ? (
-            <PlacePanel
-              key={place.id}
-              place={place}
-              editable={editable}
-              profile={profile}
-              patch={(p) => patchPlace(place.id, p)}
-              remove={() => {
-                change((d) => ({ ...d, places: d.places.filter((x) => x.id !== place.id) }))
-                setSel(NONE)
-              }}
-            />
-          ) : building && ward ? (
-            <>
-              <h3>Дом · {ward.name || WARD_LABEL[ward.kind]}</h3>
-              {editable && (
-                <>
-                  <Button size="sm" onClick={() => setEdit(building.id, 'remove', building.removed ? null : '1')}>
-                    {building.removed ? <RotateCcw aria-hidden="true" /> : <Trash2 aria-hidden="true" />}
-                    {building.removed ? 'Вернуть дом' : 'Снести дом'}
-                  </Button>
-                  {!building.removed && (
-                    <>
-                      <p className="wm-travel-note">Сделать местом — имя, хозяева и товары соберёт генератор:</p>
-                      <div className="wc-kinds">
-                        {PLACE_KINDS.map((k) => (
-                          <Button key={k} size="sm" onClick={() => addPlace(k)}>
-                            <span aria-hidden="true">{PLACE_LOOK[k].glyph}</span> {PLACE_LOOK[k].label}
-                          </Button>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </>
-              )}
-            </>
-          ) : ward ? (
-            <>
-              <h3>{ward.name || WARD_LABEL[ward.kind]}</h3>
-              <span className="wm-hint">
-                {ward.inner ? 'В стенах' : 'За стеной'} · домов: {ward.buildings.filter((b) => !b.removed).length}
-              </span>
-              {editable && ward.kind !== 'water' && (
-                <>
-                  <div className="wm-field">
-                    <span>Имя</span>
-                    <TextField
-                      look="plain"
-                      size="sm"
-                      aria-label="Имя"
-                      value={editOf(ward.id, 'name') ?? ''}
-                      maxLength={200}
-                      placeholder={WARD_LABEL[ward.kind]}
-                      onChange={(e) => setEdit(ward.id, 'name', e.target.value.trim() ? e.target.value : null)}
-                    />
-                  </div>
-                  <div className="wm-field">
-                    <span>Вид</span>
-                    <Select
-                      size="sm"
-                      label="Вид"
-                      value={ward.kind}
-                      onChange={(v) => setEdit(ward.id, 'ward', v)}
-                      options={(server ? WARD_CHOICES_V3 : WARD_CHOICES).map((k) => ({ value: k, label: WARD_LABEL[k] }))}
-                    />
-                  </div>
-                  {server && <WardSliders ward={ward as ServerWard} editOf={editOf} setEdit={setEdit} />}
-                  {data.edits.some((e) => e.target === ward.id || e.target.startsWith(`${ward.id}-`)) && (
-                    <Button size="sm"
-                      onClick={() => change((d) => ({ ...d, edits: d.edits.filter((e) => e.target !== ward.id && !e.target.startsWith(`${ward.id}-`)) }))}
-                    >
-                      <RotateCcw aria-hidden="true" /> Как было
-                    </Button>
-                  )}
-                </>
-              )}
-            </>
-          ) : (
-            <CityPanel
-              data={data}
-              editable={editable}
-              houses={houses}
-              change={change}
-              newPlan={newPlan}
-              server={server}
-              planState={server ? (remote.busy ? 'Строю план…' : remote.error ? `План не построился: ${remote.error}` : null) : null}
-              pick={(pid) => setSel({ ...NONE, place: pid })}
-              realmCulture={realm?.culture ?? null}
-              profile={profile}
-              landReady={land !== 'loading'}
-              mapWater={{ coast: mapCoast === 'loading' ? null : mapCoast, river: mapRiver != null }}
-              work={work}
-              note={note}
-              onPopulate={() => void populateCity()}
-              onArticle={() => void fillArticle()}
-            />
-          )}
-        </aside>
-      </div>
-    </div>
-  )
-}
-
-function CityPanel({
-  data,
-  editable,
-  houses,
-  change,
-  newPlan,
-  server,
-  planState,
-  pick,
-  realmCulture,
-  profile,
-  landReady,
-  mapWater,
-  work,
-  note,
-  onPopulate,
-  onArticle,
-}: {
-  data: CityData
-  editable: boolean
-  houses: number
-  change: (fn: (d: CityData) => CityData) => void
-  newPlan: () => void
-  server: boolean
-  planState: string | null
-  pick: (id: string) => void
-  realmCulture: string | null
-  profile: CityProfile
-  landReady: boolean
-  mapWater: { coast: CoastSide | null; river: boolean }
-  work: string | null
-  note: string | null
-  onPopulate: () => void
-  onArticle: () => void
-}) {
-  const toggleTrade = (t: CityTrade) => {
-    const now = profile.trades
-    const next = now.includes(t) ? now.filter((x) => x !== t) : [...now, t].slice(-4)
-    set({ trades: next.length ? next : null })
+  const download = async () => {
+    const px = 4096
+    const [c, ctx] = canvas2d(px)
+    const k = px / plan.size
+    ctx.setTransform(k, 0, 0, k, 0, 0)
+    drawPlan(ctx, k, true)
+    try {
+      downloadBlob(await canvasBlob(c), `${data.name || 'Город'}.png`)
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'Не удалось сохранить картинку')
+    }
   }
-  const set = (p: Partial<CityData>) => change((d) => ({ ...d, ...p }))
-  // «как решит генератор» — не пустая строка: у Select пустое значение — это подсказка без выбора
-  const tri = (v: boolean | null | undefined) => (v == null ? 'auto' : v ? '1' : '0')
-  const untri = (s: string) => (s === 'auto' ? null : s === '1')
-  return (
-    <>
-      <h3>Город</h3>
-      <div className="wm-field">
-        <span>Название</span>
-        <TextField look="plain" size="sm" aria-label="Название" value={data.name} maxLength={200} disabled={!editable} onChange={(e) => set({ name: e.target.value })} />
-      </div>
-      <div className="wm-field">
-        <span>Размер</span>
-        <Select
-          size="sm"
-          label="Размер"
-          value={data.size}
-          disabled={!editable}
-          onChange={(v) => set({ size: v as CityData['size'] })}
-          options={Object.entries(SIZE_LABEL).map(([k, v]) => ({ value: k, label: v }))}
-        />
-      </div>
-      <div className="wm-field">
-        <span>Стены</span>
-        <Select size="sm" label="Стены" value={tri(data.walls)} disabled={!editable} onChange={(v) => set({ walls: untri(v) })} options={TRI_BY_SIZE} />
-      </div>
-      <div className="wm-field">
-        <span>Цитадель</span>
-        <Select size="sm" label="Цитадель" value={tri(data.citadel)} disabled={!editable} onChange={(v) => set({ citadel: untri(v) })} options={TRI_BY_SIZE} />
-      </div>
-      <div className="wm-field">
-        <span>Берег</span>
-        <Select
-          size="sm"
-          label="Берег"
-          value={!server && data.coast === 'auto' ? 'none' : data.coast}
-          disabled={!editable}
-          onChange={(v) => set({ coast: v as CityData['coast'] })}
-          options={(server ? (['auto', 'none', 'n', 's', 'e', 'w'] as const) : (['none', 'n', 's', 'e', 'w'] as const)).map((k) => ({
-            value: k,
-            label: k === 'auto' ? `${COAST_LABEL.auto}: ${mapWater.coast ? COAST_LABEL[mapWater.coast].toLowerCase() : 'нет'}` : COAST_LABEL[k],
-          }))}
-        />
-      </div>
-      {server ? (
-        <div className="wm-field">
-          <span>Река через город</span>
-          <Select
-            size="sm"
-            label="Река через город"
-            value={tri(data.river)}
-            disabled={!editable}
-            onChange={(v) => set({ river: untri(v) })}
-            options={[
-              { value: 'auto', label: `По карте мира: ${mapWater.river ? 'есть' : 'нет'}` },
-              { value: '1', label: 'Есть' },
-              { value: '0', label: 'Нет' },
-            ]}
+
+  // ---------- мышь и клавиши ----------
+  const spaceDown = useRef(false)
+  const { onPointerDown, onPointerMove, onPointerUp, labelUnder } = useCityPointer({
+    stageRef: stage,
+    view,
+    userMoved,
+    applyView,
+    setZoom,
+    toPlan,
+    spaceDown,
+    plan,
+    places: data.places,
+    labels: data.labels ?? [],
+    show,
+    tool,
+    restore,
+    editable,
+    ready,
+    // мазки подряд складываются в одну перестройку: номера кварталов она не меняет
+    brushReady: !!base && !work && (!planDraft || !Object.keys(planDraft).length),
+    sel,
+    setSel: (s) => {
+      setSel(s)
+      setEditing(null)
+      if (s) setShut(false)
+    },
+    draft: pointerDraft,
+    redraw,
+    onWards: (ids, back) => void onWards(ids, back),
+    onHouses: (ids, back) => demolish(ids, !back),
+    onPlace: (at) => addPlace(newPlace(placeKind, spot(at))),
+    onLabel: (at) => void addLabel(at),
+    onMovePlace: (pid, at) => patchPlace(pid, spot(at, pid)),
+    onMoveLabel: (lid, [x, y]) => patchLabel(lid, { x, y }),
+  })
+  const onKey = useRef<(e: KeyboardEvent) => void>(() => {})
+  onKey.current = (e) => {
+    const mod = e.ctrlKey || e.metaKey
+    // и на русской раскладке: Ctrl+Я = Ctrl+Z
+    const k = keyOf(e)
+    if (mod && k === 's') {
+      e.preventDefault()
+      void save()
+      return
+    }
+    const t = e.target
+    if (t instanceof HTMLElement && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return
+    if (mod && (k === 'z' || k === 'y')) {
+      e.preventDefault()
+      if (!ready || !editable) return
+      if (k === 'y' || e.shiftKey) redo()
+      else undo()
+      return
+    }
+    if (mod || e.altKey) return
+    if (e.code === 'Space') {
+      spaceDown.current = true
+      stage.current?.classList.add('is-panning')
+      e.preventDefault()
+    } else if (e.key === 'Escape') setSel(null)
+    else if (e.key === '0') fit()
+    else if (e.key === '=' || e.key === '+' || e.key === '-') {
+      const r = stage.current!.getBoundingClientRect()
+      zoomAt(e.key === '-' ? 1 / 1.25 : 1.25, r.width / 2, r.height / 2)
+    } else if (!editable) return
+    else if (e.key === 'Delete' || e.key === 'Backspace') remove()
+    else if (e.key === 'Enter' && sel?.kind === 'label' && !(t instanceof HTMLButtonElement)) {
+      e.preventDefault()
+      setEditing(sel.id)
+    } else if (k === 'e' && tool === 'houses') setRestore((v) => !v)
+    else {
+      const next = CITY_TOOLS.find((x) => x.key.toLowerCase() === k)
+      if (next) pickTool(next.id)
+    }
+  }
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => onKey.current(e)
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return
+      spaceDown.current = false
+      stage.current?.classList.remove('is-panning')
+    }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+    }
+  }, [])
+
+  // ---------- правая панель ----------
+  const selPlace = sel?.kind === 'place' ? data.places.find((p) => p.id === sel.id) : undefined
+  const selLabel = sel?.kind === 'label' ? data.labels?.find((l) => l.id === sel.id) : undefined
+  const wardId = sel?.kind === 'ward' ? sel.id : sel?.kind === 'house' ? sel.ward : null
+  const selWard = wardId ? plan.wards.find((w) => w.id === wardId) : undefined
+  const selHouse = sel?.kind === 'house' ? selWard?.buildings.find((b) => b.id === sel.id) : undefined
+  const gizmoKey = useRef('')
+
+  type View = { icon: LucideIcon; title: string; body: ReactNode; footer?: ReactNode }
+  const selection = (): View | null => {
+    if (selPlace && profile)
+      return {
+        icon: CITY_TOOLS[3].icon,
+        title: PLACE_LOOK[selPlace.kind].label,
+        body: (
+          <PlacePanel
+            key={selPlace.id}
+            place={selPlace}
+            editable={editable}
+            profile={profile}
+            patch={(p, key) => patchPlace(selPlace.id, p, key)}
+            onNamed={(name) => quiet((d) => ({ ...d, places: d.places.map((x) => (x.id === selPlace.id && !x.name ? { ...x, name } : x)) }))}
+            remove={remove}
           />
-        </div>
-      ) : (
-        <Checkbox className="wc-check" checked={!!data.river} disabled={!editable} onChange={(v) => set({ river: v })}>
-          Река через город
-        </Checkbox>
-      )}
-      {server && (
-        <>
-          {(data.river ?? mapWater.river) && (
-            <Slider label="Ширина реки" value={data.river_width ?? 1} min={0.4} max={3} step={0.1} show={(v) => `≈${Math.round(21 * v)} м`} disabled={!editable} onChange={(v) => set({ river_width: v })} />
-          )}
-          <Slider label="Плотность застройки" value={data.density ?? 1} min={0.3} max={1.6} step={0.1} show={(v) => v.toFixed(1)} disabled={!editable} onChange={(v) => set({ density: v, edits: [] })} />
-          <Slider label="Леса и сады" value={data.greenery ?? 1} min={0} max={2} step={0.1} show={(v) => v.toFixed(1)} disabled={!editable} onChange={(v) => set({ greenery: v })} />
-        </>
-      )}
-      <div className="wm-field">
-        <span>Облик</span>
-        <Select
-          size="sm"
-          label="Облик"
-          value={data.culture || 'realm'}
-          disabled={!editable}
-          onChange={(v) => set({ culture: v === 'realm' ? realmCulture : v })}
-          options={CULTURE_OPTIONS.map((c) => ({ value: c.id || 'realm', label: c.id ? c.label : 'Как у королевства' }))}
-        />
-      </div>
-      {editable && (
-        <Button size="sm"
-          onClick={newPlan}
-          title={server ? 'Новое зерно: другие кварталы и улицы. Правки домов сбросятся' : 'Новый план новым генератором: река, порт, причалы, текстуры. Правки домов сбросятся'}
-        >
-          <Dices aria-hidden="true" /> {server ? 'Другой план' : 'Перестроить новым генератором'}
-        </Button>
-      )}
-      {planState && (
-        <span className="wm-hint">
-          {planState.startsWith('Строю') && <Loader2 className="spin" aria-hidden="true" />} {planState}
-        </span>
-      )}
-      <span className="wm-hint">Домов: {houses}. Щёлкните квартал или дом, чтобы изменить его; на доме можно открыть таверну, лавку, поселить жителя.</span>
-      <h3>Чем живёт</h3>
-      <div className="wc-trades" role="group" aria-label="Чем живёт город">
-        {TRADES.map((t) => (
-          <Button key={t} variant="quiet" size="sm" on={profile.trades.includes(t)} disabled={!editable} onClick={() => toggleTrade(t)}>
-            {TRADE_LABEL[t]}
-          </Button>
-        ))}
-      </div>
-      <div className="wm-field">
-        <span>Достаток</span>
-        <Select
-          size="sm"
-          label="Достаток"
-          value={data.wealth ?? 'auto'}
-          disabled={!editable}
-          onChange={(v) => set({ wealth: v === 'auto' ? null : (v as CityWealth) })}
-          options={[
-            { value: 'auto', label: `По месту — ${WEALTH_LABEL[profile.wealth]}` },
-            ...(Object.keys(WEALTH_LABEL) as CityWealth[]).map((w) => ({ value: w, label: WEALTH_LABEL[w] })),
-          ]}
-        />
-      </div>
-      <span className="wm-hint">
-        {data.trades?.length ? 'Поправлено вручную' : landReady ? 'По карте мира: горы, лес, берег, дороги вокруг' : 'Смотрю карту мира…'}
-        {data.gen < 2 ? ' · на план не влияет, пока не нажать «Другой план»' : ''}
-      </span>
-      {editable && data.trades?.length ? (
-        <Button size="sm" onClick={() => set({ trades: null })}>
-          <RotateCcw aria-hidden="true" /> По карте мира
-        </Button>
-      ) : null}
-      {editable && (
-        <div className="wc-acts">
-          <Button size="sm"
-            onClick={onPopulate}
-            disabled={!!work || !landReady}
-            title="Таверны, лавки, храмы, гильдии, жители — по размеру и занятиям"
-          >
-            <Users aria-hidden="true" /> Населить город
-          </Button>
-          <Button size="sm" onClick={onArticle} disabled={!!work} title="Статья вики: чем живёт, кто правит, беда, слухи, места">
-            <BookOpen aria-hidden="true" /> Заполнить статью
-          </Button>
-        </div>
-      )}
-      {work && (
-        <span className="wm-hint">
-          <Loader2 className="spin" aria-hidden="true" /> {work}
-        </span>
-      )}
-      {note && !work && <span className="wm-hint">{note}</span>}
-      {data.places.length > 0 && (
-        <>
-          <h3>Места</h3>
-          <ul className="wc-places">
-            {data.places.map((p) => (
-              <li key={p.id}>
-                <button type="button" className="wc-place-row" onClick={() => pick(p.id)}>
-                  <span aria-hidden="true">{PLACE_LOOK[p.kind].glyph}</span> {p.name || PLACE_LOOK[p.kind].label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <div className="wm-field wc-notes">
-        <span>Заметки</span>
-        <TextArea aria-label="Заметки" value={data.notes ?? ''} maxLength={20000} disabled={!editable} rows={4} onChange={(e) => set({ notes: e.target.value })} />
-      </div>
-    </>
-  )
-}
-
-/** Место: набор генератора по зерну места — пересобирается одинаково при каждом открытии */
-function PlacePanel({
-  place,
-  editable,
-  profile,
-  patch,
-  remove,
-}: {
-  place: CityPlace
-  editable: boolean
-  profile: CityProfile
-  patch: (p: Partial<CityPlace>) => void
-  remove: () => void
-}) {
-  const kind = SET_OF[place.kind]
-  const [set, setSet] = useState<GeneratedSet | null>(null)
-  const [busy, setBusy] = useState(false)
-  const nameRef = useRef(place.name)
-  nameRef.current = place.name
-  useEffect(() => {
-    if (!kind || place.seed == null) return
-    let live = true
-    setBusy(true)
-    generateSet(kind, { seed: place.seed, fixed: place.fixed ?? {}, ...(place.options ? { options: place.options } : {}), ...(place.theme ? { theme: place.theme } : {}) })
-      .then((s) => {
-        if (!live) return
-        setSet(s)
-        const title = s.fields.find((f) => f.key === s.title_field)?.value
-        if (!nameRef.current && typeof title === 'string') patch({ name: title })
-      })
-      .catch(() => live && setSet(null))
-      .finally(() => live && setBusy(false))
-    return () => {
-      live = false
-    }
-    // patch меняется каждый рендер — набор зависит только от зерна и закреплённого
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, place.seed, place.theme, JSON.stringify(place.fixed ?? {}), JSON.stringify(place.options ?? {})])
-  const reroll = async (field: string) => {
-    if (!set) return
-    const next = await rerollSet(set, field)
-    // переброшенное поле закрепляется: зерно то же, набор повторится
-    const v = next.fields.find((f) => f.key === field)?.value
-    if (typeof v === 'string') patch({ fixed: { ...(place.fixed ?? {}), [field]: v }, ...(field === next.title_field ? { name: v } : {}) })
+        ),
+      }
+    if (selLabel)
+      return {
+        icon: Type,
+        title: 'Подпись',
+        body: editable ? (
+          <LabelPanel
+            label={selLabel}
+            fixedStyle
+            naming={naming}
+            inputRef={() => {}}
+            onPatch={(p, key) => patchLabel(selLabel.id, p, key)}
+            onSuggest={() => void suggestLabel(selLabel)}
+            onEdit={() => setEditing(selLabel.id)}
+            onDelete={remove}
+          />
+        ) : (
+          selLabel.text
+        ),
+      }
+    if (selHouse && selWard)
+      return {
+        icon: CITY_TOOLS[2].icon,
+        title: 'Дом',
+        body: (
+          <HousePanel
+            house={selHouse}
+            editable={editable && ready}
+            onRemove={(gone) => demolish([selHouse.id], gone)}
+            onPlace={(k) => addPlace(newPlace(k, { building: selHouse.id, x: null, y: null }))}
+          />
+        ),
+      }
+    if (selWard)
+      return {
+        icon: CITY_TOOLS[1].icon,
+        title: selWard.name || WARD_LABEL[selWard.kind],
+        body: (
+          <WardPanel
+            key={selWard.id}
+            ward={selWard as ServerWard}
+            name={selWard.name ?? ''}
+            server={server}
+            editable={editable}
+            edited={withoutWard(data.edits, selWard.id).length !== data.edits.length}
+            onName={(v) => change((d) => ({ ...d, edits: withEdit(d.edits, selWard.id, 'name', v.trim() ? v : null) }), `ward-${selWard.id}`)}
+            onKind={(k) => void paintWards([selWard.id], 'ward', k)}
+            onDensity={(v) => void paintWards([selWard.id], 'density', String(v))}
+            onTrees={(v) => void paintWards([selWard.id], 'trees', String(v))}
+            onReset={() => void rebuild({}, (d) => ({ ...d, edits: withoutWard(d.edits, selWard.id) }))}
+          />
+        ),
+      }
+    return null
   }
+  const panels: Record<CityPanelId, () => View> = {
+    generate: () => ({
+      icon: Wand2,
+      title: 'Создать само',
+      body: profile && (
+        <CityGeneratePanel
+          step={step}
+          onStep={setStep}
+          data={shownData}
+          server={server}
+          busy={!ready}
+          profile={planDraft?.trades !== undefined && site ? profileOf(site, shownData) : profile}
+          mapWater={{ coast: site?.coast ?? null, river: site?.river != null }}
+          realmCulture={realm?.culture ?? null}
+          article={!!articleId}
+          onPlan={setPlan}
+          onWealth={(wealth) => change((d) => ({ ...d, wealth }))}
+          onNewPlan={() => void newPlan()}
+          onPopulate={() => void populateCity(false)}
+          onUnpopulate={() => void unpopulate()}
+          onArticle={() => void fillArticle()}
+          onOpenArticle={openArticle}
+        />
+      ),
+      footer: (
+        <CityGenerateFoot step={step} busy={!ready || saving === 'saving'} onStep={setStep} onFinish={() => void save().then((ok) => ok && setPanel(null))} />
+      ),
+    }),
+    view: () => ({ icon: SlidersHorizontal, title: 'Вид', body: <CityViewPanel show={show} onShow={setShow} /> }),
+    about: () => ({
+      icon: Building2,
+      title: 'Город',
+      body: (
+        <CityAboutPanel
+          data={data}
+          houses={plan.wards.reduce((s, w) => s + w.buildings.filter((b) => !b.removed).length, 0)}
+          editable={editable}
+          onName={(name) => change((d) => ({ ...d, name }), 'name')}
+          onNotes={(notes) => change((d) => ({ ...d, notes }), 'notes')}
+        />
+      ),
+    }),
+    keys: () => ({ icon: Keyboard, title: 'Клавиши', body: <CityKeysPanel /> }),
+  }
+  const toolInfo = CITY_TOOLS.find((t) => t.id === tool)!
+  const toolView = (): View => ({
+    icon: toolInfo.icon,
+    title: tool === 'select' ? 'Места города' : toolInfo.label,
+    body: (
+      <CityToolPanel
+        tool={tool}
+        server={server}
+        brush={brush}
+        setBrush={setBrush}
+        restore={restore}
+        setRestore={setRestore}
+        placeKind={placeKind}
+        setPlaceKind={setPlaceKind}
+        labelKind={labelKind}
+        setLabelKind={setLabelKind}
+        places={data.places}
+        onOpen={(p) => {
+          setSel({ kind: 'place', id: p.id })
+          const at = placeAt(plan, p)
+          if (at) focusOn(at[0], at[1], Math.max(view.current.z, 1.6))
+        }}
+      />
+    ),
+  })
+  const selected = selection()
+  const shown = selected ?? (panel ? panels[panel]() : toolView())
+  const editLabel = editing ? data.labels?.find((l) => l.id === editing) : undefined
+  const status = work ?? (naming ? 'Придумываю название…' : busy || (!base && !failed && !planError) ? 'Строю план…' : null)
+
   return (
-    <>
-      <h3>
-        <span aria-hidden="true">{PLACE_LOOK[place.kind].glyph}</span> {PLACE_LOOK[place.kind].label}
-      </h3>
-      <div className="wm-field">
-        <span>Имя</span>
-        <TextField look="plain" size="sm" aria-label="Имя" value={place.name} maxLength={200} disabled={!editable} onChange={(e) => patch({ name: e.target.value })} />
-      </div>
-      {kind && editable && (
-        <Button size="sm"
-          onClick={() => patch({ seed: Math.floor(Math.random() * 2 ** 31), fixed: {}, name: '' })}
-          title="Собрать заново: другое имя, хозяева, товары"
+    <div data-skin="atlas" className={`wm-page wc-page${editable ? '' : ' is-read'}`}>
+      <CityTopBar
+        world={world.data.name || world.name}
+        name={data.name || 'Город'}
+        editable={editable}
+        ready={ready}
+        save={saveState}
+        panel={selected ? null : panel}
+        canUndo={canUndo && ready}
+        canRedo={canRedo && ready}
+        article={!!articleId}
+        edited={data.edits.length > 0}
+        onBack={() => leave(`/homebrew/${world.id}/map`)}
+        onUndo={undo}
+        onRedo={redo}
+        onPanel={openPanel}
+        onDownload={() => void download()}
+        onArticle={openArticle}
+        onReset={() => void rebuild({}, (d) => ({ ...d, edits: [] }))}
+        onTour={() => startTour('world-city', true)}
+        onSave={() => void save()}
+      />
+      {saving === 'error' && (
+        <p className="wm-error" role="alert">
+          Город не сохранился. Проверьте связь и попробуйте ещё раз.
+        </p>
+      )}
+      <div className="wm-body">
+        {editable && <CityToolRail tool={tool} active={!panel && !selected} zoom={zoom} onPick={pickTool} onAgain={() => setShut((v) => !v)} onFit={fit} />}
+        <div
+          ref={stage}
+          className={`wm-stage wc-stage is-${tool === 'select' ? 'select' : 'place'}`}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onContextMenu={(e) => e.preventDefault()}
+          onDoubleClick={(e) => {
+            const hit = editable ? labelUnder(toPlan(e)) : undefined
+            if (!hit) return
+            setSel({ kind: 'label', id: hit.id })
+            setEditing(hit.id)
+          }}
         >
-          <Dices aria-hidden="true" /> Другой вариант
-        </Button>
-      )}
-      {place.kind === 'board' && <BoardQuests place={place} profile={profile} editable={editable} patch={patch} />}
-      {place.kind === 'board' && editable && (
-        <Button size="sm" onClick={() => patch({ seed: Math.floor(Math.random() * 2 ** 31) })} title="Другие объявления">
-          <Dices aria-hidden="true" /> Сменить объявления
-        </Button>
-      )}
-      {busy && <Loader2 className="spin" aria-hidden="true" />}
-      {set && (
-        <dl className="wc-set">
-          {set.fields.map((f) => (
-            <div key={f.key}>
-              <dt>
-                {f.label}
-                {editable && typeof f.value === 'string' && (
-                  <IconButton className="wc-reroll" label="Перебросить это поле" onClick={() => void reroll(f.key)}>
-                    <Dices aria-hidden="true" />
-                  </IconButton>
-                )}
-              </dt>
-              <dd>{Array.isArray(f.value) ? f.value.join(' · ') : f.value}</dd>
+          <canvas ref={canvas} />
+          <div ref={over} className="wm-world wc-over" style={{ width: plan.size, height: plan.size }}>
+            {selLabel && editable && !editing && show.labels && (
+              <LabelGizmo
+                label={selLabel}
+                W={plan.size}
+                H={plan.size}
+                toMap={toPlan}
+                onBegin={() => (gizmoKey.current = `gizmo-${selLabel.id}-${Date.now()}`)}
+                onChange={(p) => patchLabel(selLabel.id, p, gizmoKey.current)}
+                onEdit={() => setEditing(selLabel.id)}
+              />
+            )}
+            {editLabel && (
+              <LabelTextEdit
+                key={editLabel.id}
+                label={editLabel}
+                W={plan.size}
+                H={plan.size}
+                style="painted"
+                onCommit={(text) => {
+                  if (text !== editLabel.text) patchLabel(editLabel.id, { text })
+                  setEditing(null)
+                }}
+                onCancel={() => setEditing(null)}
+              />
+            )}
+          </div>
+          {failed || (planError && !base) ? (
+            <div className="wm-stage-msg" role="alert">
+              <p>{failed ? 'Карта мира не загрузилась, а план города зависит от неё.' : 'План не построился.'}</p>
+              <div className="wm-stage-acts">
+                <Button variant="frame" size="sm" onClick={() => (failed ? retry() : window.location.reload())}>
+                  Повторить
+                </Button>
+              </div>
             </div>
-          ))}
-        </dl>
-      )}
-      <div className="wm-field wc-notes">
-        <span>Заметка</span>
-        <TextArea aria-label="Заметка" value={place.note ?? ''} maxLength={20000} disabled={!editable} rows={3} onChange={(e) => patch({ note: e.target.value })} />
-      </div>
-      {editable && (
-        <Button size="sm" onClick={remove}>
-          <MapPin aria-hidden="true" /> Убрать место
-        </Button>
-      )}
-    </>
-  )
-}
-
-function Slider({
-  label,
-  value,
-  min,
-  max,
-  step,
-  show,
-  disabled,
-  onChange,
-}: {
-  label: string
-  value: number
-  min: number
-  max: number
-  step: number
-  show: (v: number) => string
-  disabled?: boolean
-  onChange: (v: number) => void
-}) {
-  // пока тянут — только подпись; план перестраивается, когда отпустили
-  const [v, setV] = useState(value)
-  const [held, setHeld] = useState(false)
-  const shown = held ? v : value
-  return (
-    <KitSlider
-      className="wm-field wc-slider"
-      label={label}
-      showLabel
-      format={show}
-      min={min}
-      max={max}
-      step={step}
-      value={shown}
-      disabled={disabled}
-      onPointerDown={() => (setV(value), setHeld(true))}
-      onChange={(x) => {
-        setV(x)
-        if (!held) onChange(x)
-      }}
-      onRelease={() => {
-        if (!held) return
-        setHeld(false)
-        onChange(v)
-      }}
-    />
-  )
-}
-
-/** Плотность и деревья квартала (генератор версии 3): своё значение — правка, «авто» — как решит генератор */
-function WardSliders({
-  ward,
-  editOf,
-  setEdit,
-}: {
-  ward: ServerWard
-  editOf: (target: string, op: CityEdit['op']) => string | undefined
-  setEdit: (target: string, op: CityEdit['op'], value: string | null) => void
-}) {
-  const ownDensity = editOf(ward.id, 'density')
-  const ownTrees = editOf(ward.id, 'trees')
-  return (
-    <>
-      {ward.density !== undefined && (
-        <>
-          <Slider label="Плотность застройки" value={ward.density} min={0.05} max={1.6} step={0.05} show={(v) => v.toFixed(2)} onChange={(v) => setEdit(ward.id, 'density', String(v))} />
-          {ownDensity && (
-            <Button size="sm" onClick={() => setEdit(ward.id, 'density', null)}>
-              <RotateCcw aria-hidden="true" /> Плотность — авто
-            </Button>
+          ) : status ? (
+            <p className="wm-busy" role="status">
+              <Loader2 className="spin" aria-hidden="true" /> {status}
+            </p>
+          ) : (
+            (note ?? planError) && (
+              <p className="wm-busy wm-notice" role="status">
+                {note ?? `План не построился: ${planError}`}
+              </p>
+            )
           )}
-        </>
-      )}
-      <Slider label="Деревья" value={ward.trees ?? 0} min={0} max={1} step={0.02} show={(v) => v.toFixed(2)} onChange={(v) => setEdit(ward.id, 'trees', String(v))} />
-      {ownTrees && (
-        <Button size="sm" onClick={() => setEdit(ward.id, 'trees', null)}>
-          <RotateCcw aria-hidden="true" /> Деревья — авто
-        </Button>
-      )}
-    </>
-  )
-}
-
-/**
- * Доска объявлений: задания из генератора квестов (/api/quests) — тема города (пустыня, побережье…) и тропы,
- * уместные месту (рыбаки — контрабанда, руины рядом — экспедиция). Объявление ведёт на полный квест.
- */
-function BoardQuests({ place, profile, editable, patch }: { place: CityPlace; profile: CityProfile; editable: boolean; patch: (p: Partial<CityPlace>) => void }) {
-  const [globalEdition] = useGlobalEdition()
-  const party = readJson('vantage.quests.party') as { level?: number; size?: number } | null
-  const level = clampInt(Number(place.fixed?.level ?? party?.level ?? 3), 1, 20)
-  const size = clampInt(Number(place.fixed?.size ?? party?.size ?? 4), 1, 8)
-  const theme = place.theme && place.theme !== 'none' ? place.theme : (profile.theme ?? 'none')
-  const seed = place.seed ?? 1
-  const prefer = profile.tropes
-  const [board, setBoard] = useState<QuestBoard | null>(null)
-  const [state, setState] = useState<'busy' | 'ok' | 'error'>('busy')
-  const preferKey = prefer.join()
-  useEffect(() => {
-    let live = true
-    setState('busy')
-    getQuestBoard({ level, size, theme, edition: globalEdition, seed, prefer: preferKey ? preferKey.split(',') : [] }).then(
-      (b) => live && (setBoard(b), setState('ok')),
-      () => live && setState('error'),
-    )
-    return () => {
-      live = false
-    }
-  }, [level, size, theme, globalEdition, seed, preferKey])
-  const link = (id: string) =>
-    `/tools/quests/${id}?${new URLSearchParams({ l: String(level), n: String(size), t: board?.theme ?? 'none', ed: board?.edition ?? globalEdition })}`
-  const setNum = (key: 'level' | 'size', v: number) => patch({ fixed: { ...(place.fixed ?? {}), [key]: String(v) } })
-  return (
-    <div className="wc-board">
-      <div className="wc-board-party">
-        <div className="wm-field">
-          <span>Уровень партии</span>
-          <NumberStepper label="Уровень партии" value={level} min={1} max={20} editable disabled={!editable} onChange={(v) => setNum('level', clampInt(v, 1, 20))} />
         </div>
-        <div className="wm-field">
-          <span>Героев</span>
-          <NumberStepper label="Героев" value={size} min={1} max={8} editable disabled={!editable} onChange={(v) => setNum('size', clampInt(v, 1, 8))} />
-        </div>
+        <MapSidePanel
+          icon={shown.icon}
+          title={shown.title}
+          shut={shut}
+          onShut={setShut}
+          onClose={selected ? () => setSel(null) : panel ? () => setPanel(null) : undefined}
+          footer={shown.footer}
+        >
+          {shown.body}
+        </MapSidePanel>
       </div>
-      {state === 'busy' && <Loader2 className="spin" aria-hidden="true" />}
-      {state === 'error' && <span className="wm-hint">Объявления не загрузились</span>}
-      {board && (
-        <>
-          {board.theme_label && <span className="wm-hint">Край: {board.theme_label}</span>}
-          <ul className="wc-notices">
-            {board.notices.map((n) => (
-              <li key={n.id}>
-                <b>{n.title}</b>
-                <span>{n.goal}</span>
-                <span className="wm-hint">
-                  {n.client ? `${n.client.name}, ${n.client.title} · ` : ''}
-                  {n.reward.text}
-                  {n.deadline ? ` · ${n.deadline}` : ''}
-                </span>
-                <Link to={link(n.id)} target="_blank" rel="noopener">
-                  <ExternalLink aria-hidden="true" /> Полный квест
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </div>
   )
 }

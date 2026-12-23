@@ -424,7 +424,7 @@ export function labelFrame(lb: HomebrewMapLabel, W: number, H: number): LabelBox
   return b
 }
 
-function drawLabel(ctx: CanvasRenderingContext2D, lb: HomebrewMapLabel, style: MapStyle, W: number, H: number, selected: boolean) {
+export function drawLabel(ctx: CanvasRenderingContext2D, lb: HomebrewMapLabel, style: MapStyle, W: number, H: number, selected: boolean) {
   if (!lb.text.trim() && !selected) return
   const look = LABEL_LOOK[lb.style] ?? LABEL_LOOK.region
   const px = look.px * lb.size

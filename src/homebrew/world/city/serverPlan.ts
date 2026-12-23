@@ -83,6 +83,22 @@ export function recipeOf(d: CityData, trades: CityTrade[], riverDir: number | nu
 
 const cache = new Map<string, ServerPlan>()
 
+/** План с сервера; одинаковые рецепты — из памяти (отмена и перенос правок спрашивают прежние планы) */
+export async function fetchPlan(recipe: CityPlanRecipe, signal?: AbortSignal): Promise<ServerPlan> {
+  const key = JSON.stringify(recipe)
+  const hit = cache.get(key)
+  if (hit) {
+    // свежее — в конец: выбрасывается самый давний
+    cache.delete(key)
+    cache.set(key, hit)
+    return hit
+  }
+  const plan = asServerPlan(await getCityPlan(recipe, signal))
+  cache.set(key, plan)
+  if (cache.size > 24) cache.delete(cache.keys().next().value!)
+  return plan
+}
+
 /**
  * План по рецепту; null — рецепта нет (старый город). Пока строится новый, отдаётся прежний план:
  * правка квартала не мигает пустым холстом.
@@ -106,13 +122,8 @@ export function useServerPlan(recipe: CityPlanRecipe | null): { plan: ServerPlan
     setState((s) => ({ ...s, busy: true, error: null }))
     // пауза на ввод: ползунок плотности не шлёт десяток запросов
     const t = setTimeout(() => {
-      getCityPlan(JSON.parse(key) as CityPlanRecipe, ac.signal)
-        .then((raw) => {
-          const plan = asServerPlan(raw)
-          cache.set(key, plan)
-          if (cache.size > 16) cache.delete(cache.keys().next().value!)
-          setState({ key, plan, busy: false, error: null })
-        })
+      fetchPlan(JSON.parse(key) as CityPlanRecipe, ac.signal)
+        .then((plan) => !ac.signal.aborted && setState({ key, plan, busy: false, error: null }))
         .catch((e: unknown) => {
           if (ac.signal.aborted) return
           setState((s) => ({ ...s, busy: false, error: e instanceof Error ? e.message : 'План не построился' }))

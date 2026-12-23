@@ -431,15 +431,8 @@ function render(c: CanvasRenderingContext2D, plan: ServerPlan, prep: Prepared, t
     for (const b of w.buildings) {
       if (!vis(prep.houseBB.get(b.id))) continue
       const p = b.poly
-      if (b.removed) {
-        poly(c, p)
-        c.setLineDash([2, 2])
-        c.strokeStyle = 'rgba(60,40,30,.6)'
-        c.lineWidth = 0.7
-        c.stroke()
-        c.setLineDash([])
-        continue
-      }
+      // место снесённого дома в редакторе обводит drawOverlay
+      if (b.removed) continue
       let li = 0
       let ll = 0
       for (let i = 0; i < p.length; i++) {
@@ -576,7 +569,11 @@ const QUICK_PX = 1024
  * готова (перерисовать холст). dispose — бросить недорисованное (план сменился).
  */
 export class CityPainter {
-  readonly plan: ServerPlan
+  private plan: ServerPlan
+  private prep: Prepared
+  private tex: CityTex | null
+  private culture: string | null
+  private onUpdate: () => void
   private quick: HTMLCanvasElement
   private tiles: { c: HTMLCanvasElement; x: number; y: number; s: number }[] = []
   private alive = true
@@ -584,8 +581,12 @@ export class CityPainter {
 
   constructor(plan: ServerPlan, tex: CityTex | null, culture: string | null, onUpdate: () => void) {
     this.plan = plan
+    this.tex = tex
+    this.culture = culture
+    this.onUpdate = onUpdate
     const S = plan.size
     const prep = prepare(plan)
+    this.prep = prep
     this.quick = document.createElement('canvas')
     this.quick.width = this.quick.height = QUICK_PX
     const k0 = QUICK_PX / S
@@ -608,12 +609,60 @@ export class CityPainter {
       t.width = t.height = TILE_PX + 2 * P
       const tc = t.getContext('2d')!
       tc.setTransform(k, 0, 0, k, -x0 * k, -y0 * k)
-      render(tc, plan, prep, tex, culture, [x0 - 20, y0 - 20, x0 + step + 20, y0 + step + 20])
+      render(tc, this.plan, prep, tex, culture, [x0 - 20, y0 - 20, x0 + step + 20, y0 + step + 20])
       this.tiles.push({ c: t, x: x0, y: y0, s: step + (2 * P) / k })
       onUpdate()
       this.timer = setTimeout(next, 0)
     }
     this.timer = setTimeout(next, 0)
+  }
+
+  /** Тот же план, снесены или возвращены дома: перерисовать только место вокруг них */
+  update(plan: ServerPlan) {
+    const was = this.plan
+    if (plan === was) return
+    this.plan = plan
+    const boxes: BB[] = []
+    plan.wards.forEach((w, i) => {
+      const old = was.wards[i]
+      if (old === w) return
+      this.prep.wardBB.set(w, bbox(w.poly))
+      if (old.buildings === w.buildings) return
+      w.buildings.forEach((b, j) => {
+        if (!!b.removed === !!old.buildings[j]?.removed) return
+        const h = this.prep.houseBB.get(b.id)!
+        // с запасом на тень и обводку
+        boxes.push([h[0] - 4, h[1] - 4, h[2] + 6, h[3] + 6])
+      })
+    })
+    if (!boxes.length) return
+    const all: BB = [
+      Math.min(...boxes.map((b) => b[0])),
+      Math.min(...boxes.map((b) => b[1])),
+      Math.max(...boxes.map((b) => b[2])),
+      Math.max(...boxes.map((b) => b[3])),
+    ]
+    const redraw = (el: HTMLCanvasElement, area: BB) => {
+      const vb: BB = [Math.max(all[0], area[0]), Math.max(all[1], area[1]), Math.min(all[2], area[2]), Math.min(all[3], area[3])]
+      if (vb[0] >= vb[2] || vb[1] >= vb[3]) return
+      const c = el.getContext('2d')!
+      c.save()
+      c.beginPath()
+      // границы — ровно по пикселям холста: иначе по краю остаётся светлый шов
+      const m = c.getTransform()
+      const px = (v: number, off: number, up: boolean) => ((up ? Math.ceil(v * m.a + off) : Math.floor(v * m.a + off)) - off) / m.a
+      for (const b of boxes) {
+        const x = px(b[0], m.e, false)
+        const y = px(b[1], m.f, false)
+        c.rect(x, y, px(b[2], m.e, true) - x, px(b[3], m.f, true) - y)
+      }
+      c.clip()
+      render(c, plan, this.prep, this.tex, this.culture, [vb[0] - 20, vb[1] - 20, vb[2] + 20, vb[3] + 20])
+      c.restore()
+    }
+    redraw(this.quick, [0, 0, plan.size, plan.size])
+    for (const t of this.tiles) redraw(t.c, [t.x, t.y, t.x + t.s, t.y + t.s])
+    this.onUpdate()
   }
 
   /** Нарисовать в координатах плана: преобразование вида задаёт вызывающий */

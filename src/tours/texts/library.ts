@@ -370,4 +370,53 @@ export const LIBRARY_TOURS: Tour[] = [
       },
     ],
   },
+  {
+    id: 'world-city',
+    title: 'Карта города',
+    summary: 'Построить город, населить его, перекрасить кварталы и сохранить.',
+    audience: 'gm',
+    context: 'site',
+    steps: [
+      {
+        selector: at('wc-dice'),
+        before: [
+          { click: at('wc-generate'), unless: at('wc-step-plan') },
+          { click: `${at('wc-step-plan')} > button`, unless: at('wc-dice') },
+        ],
+        placement: 'left',
+        title: 'Другой план',
+        text: 'Строит новые улицы и кварталы. Размер, стены и воду можно менять отдельно: ваши правки и места переедут на новый план.',
+      },
+      {
+        selector: at('wc-populate'),
+        before: [
+          { click: at('wc-generate'), unless: at('wc-step-places') },
+          { click: `${at('wc-step-places')} > button`, unless: at('wc-populate') },
+        ],
+        placement: 'left',
+        title: 'Населить',
+        text: 'Поставит таверны, лавки, храмы, гильдии и жителей под занятия города. Поставленное вами останется.',
+      },
+      {
+        selector: at('wc-tool-wards'),
+        before: [{ click: at('wc-tool-wards'), unless: `${at('wc-tool-wards')}[aria-pressed="true"]` }],
+        placement: 'right',
+        title: 'Кварталы',
+        text: 'Выберите вид и ведите по плану: порт, рынок, трущобы. Правая кнопка возвращает квартал как был.',
+      },
+      {
+        selector: at('wc-tool-places'),
+        before: [{ click: at('wc-tool-places'), unless: `${at('wc-tool-places')}[aria-pressed="true"]` }],
+        placement: 'right',
+        title: 'Места',
+        text: 'Щёлкните дом, чтобы открыть в нём таверну или лавку, или любую точку плана: мост, ворота, поле. Места можно перетаскивать.',
+      },
+      {
+        selector: at('wc-save'),
+        placement: 'bottom',
+        title: 'Сохранить',
+        text: 'До сохранения город живёт только на этом экране. Название, заметки и список клавиш — в «Ещё».',
+      },
+    ],
+  },
 ]

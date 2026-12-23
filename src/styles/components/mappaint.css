@@ -77,7 +77,8 @@
 .wm-side .ui-slider .ui-range { grid-row: 2; grid-column: 1 / -1; width: 100%; }
 .wm-side .wm-field { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
 .wm-side .wm-field > span { font-size: 0.88rem; }
-.wm-side .wm-field .ui-dd { width: 100%; }
+.wm-side .wm-field .ui-dd,
+.wm-side .wm-field .ui-field { width: 100%; }
 .wm-seg-even { display: flex; }
 .wm-seg-even .ui-tab { flex: 1; justify-content: center; min-width: 0; padding: 6px 2px; font-size: 0.86rem; white-space: nowrap; }
 .wm-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
@@ -180,7 +181,6 @@
 kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-radius: var(--radius-xs); background: rgb(255 255 255 / 0.04); font: inherit; font-size: 0.74rem; }
 
 .wm-sep { width: 1px; height: 26px; background: rgb(var(--gold-2-rgb) / 0.2); }
-.wm-hint { flex: 1 1 240px; color: rgb(var(--parchment-rgb) / 0.55); font-size: 0.8rem; }
 
 .wm-field { display: inline-flex; align-items: center; gap: 8px; color: rgb(var(--parchment-rgb) / 0.75); }
 .wm-field > span { font-size: 0.78rem; white-space: nowrap; }
@@ -201,7 +201,8 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
   .wm-page > header.wm-top .wm-save span { display: none; }
   .wm-page > header.wm-top :is(.ui-btn--flat, .ui-btn--frame, .wm-save) { min-width: 44px; padding: 0 13px; }
   .wm-back span { overflow: hidden; text-overflow: ellipsis; }
-  .wm-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; }
+  .wm-body,
+  .wc-page.is-read .wm-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; }
   .wm-stage { grid-row: 1; }
   .wm-globe-ball { width: 200px; }
   .wm-side { grid-row: 2; max-height: 42vh; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.25); border-left: 0; }
@@ -342,34 +343,12 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wm-notice { top: auto; bottom: 18px; }
 
 /* ---------- карта города (/homebrew/:id/city/:cityId, src/homebrew/world/city/CityPage.tsx) ---------- */
-.wc-body { display: flex; flex: 1; min-height: 0; }
-.wc-stage { position: relative; flex: 1; min-width: 0; overflow: hidden; cursor: grab; touch-action: none; }
-.wc-stage:active { cursor: grabbing; }
-.wc-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.wc-side {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 9px;
-  width: 320px;
-  padding: 12px 14px;
-  overflow-y: auto;
-  border-left: 1px solid rgb(var(--gold-2-rgb) / 0.22);
-  background: linear-gradient(180deg, #1c1a16, #131210);
-}
-.wc-side h3 { margin: 2px 0 0; color: var(--gold-4); font-family: var(--font-display); font-size: 1.05rem; }
-.wc-side .wm-field { display: flex; }
-.wc-side .wm-field > span { min-width: 72px; }
-.wc-side .wm-field > .ui-field,
-.wc-side .wm-field > .ui-dd { flex: 1; width: auto; min-width: 0; }
-.wc-side .wm-hint { flex: none; }
-.wc-side .wc-slider { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
-.wc-notes { flex-direction: column; align-items: stretch !important; }
-.wc-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.wc-kinds .ui-btn { min-width: 0; justify-content: flex-start; }
-.wc-places { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.wc-places button { width: 100%; padding: 4px 6px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--parchment); font: inherit; text-align: left; cursor: pointer; }
-.wc-places button:hover { background: rgb(var(--gold-3-rgb) / 0.1); }
+.wc-page.is-read .wm-body { grid-template-columns: minmax(0, 1fr) 320px; }
+.wc-stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wc-over { box-shadow: none; pointer-events: none; }
+.wc-over .wm-label-edit { pointer-events: auto; }
+.wc-glyph { flex: none; width: 20px; font-style: normal; text-align: center; }
+.wc-dim { color: rgb(var(--parchment-rgb) / 0.6); font-size: 0.8rem; }
 .wc-set { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .wc-set dt { display: flex; align-items: center; gap: 4px; color: rgb(var(--gold-4-rgb) / 0.75); font-size: 0.76rem; }
 .wc-set dd { margin: 0; color: var(--parchment); line-height: 1.35; }
@@ -411,7 +390,3 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 }
 .wl-note.is-corner { top: auto; bottom: 14px; transform: translateX(-50%); font-size: 0.8rem; }
 .wl-err { color: #f0a37a; font-size: 0.8rem; }
-
-/* профиль города: занятия и действия */
-.wc-trades { display: flex; flex-wrap: wrap; gap: 4px; }
-.wc-acts { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -11,13 +11,23 @@ export function useMapView({
   stageRef,
   worldRef,
   setZoom,
+  maxZoom = MAX_Z,
+  onView,
+  focus,
 }: {
   W: number
   H: number
   stageRef: RefObject<HTMLDivElement | null>
   worldRef: RefObject<HTMLDivElement | null>
   setZoom: Dispatch<SetStateAction<number>>
+  maxZoom?: number
+  /** вид сдвинулся: холсту, который рисуется под вид, пора перерисоваться */
+  onView?: () => void
+  /** что показать целиком вместо всей карты: x0, y0, x1, y1 */
+  focus?: readonly [number, number, number, number] | null
 }) {
+  const onViewRef = useRef(onView)
+  onViewRef.current = onView
   const view = useRef({ x: 0, y: 0, z: 1 })
   const applyView = useCallback(() => {
     const el = worldRef.current
@@ -25,17 +35,19 @@ export function useMapView({
     const { x, y, z } = view.current
     el.style.transform = `translate(${x}px, ${y}px) scale(${z})`
     el.style.setProperty('--z', String(z))
+    onViewRef.current?.()
   }, [worldRef])
 
   const fit = useCallback(() => {
     const st = stageRef.current
     if (!st) return
     const r = st.getBoundingClientRect()
-    const z = Math.min(r.width / W, r.height / H) * 0.94
-    view.current = { z, x: (r.width - W * z) / 2, y: (r.height - H * z) / 2 }
+    const [x0, y0, x1, y1] = focus ?? [0, 0, W, H]
+    const z = Math.min(r.width / (x1 - x0), r.height / (y1 - y0)) * 0.94
+    view.current = { z, x: r.width / 2 - ((x0 + x1) / 2) * z, y: r.height / 2 - ((y0 + y1) / 2) * z }
     applyView()
     setZoom(z)
-  }, [W, H, applyView, stageRef, setZoom])
+  }, [W, H, focus, applyView, stageRef, setZoom])
 
   // пока мастер сам не двигал карту — держим её целиком в окне
   const userMoved = useRef(false)
@@ -53,13 +65,13 @@ export function useMapView({
     (factor: number, sx: number, sy: number) => {
       const v = view.current
       userMoved.current = true
-      const z = Math.min(MAX_Z, Math.max(MIN_Z, v.z * factor))
+      const z = Math.min(maxZoom, Math.max(MIN_Z, v.z * factor))
       const k = z / v.z
       view.current = { z, x: sx - (sx - v.x) * k, y: sy - (sy - v.y) * k }
       applyView()
       setZoom(z)
     },
-    [applyView, setZoom],
+    [applyView, setZoom, maxZoom],
   )
 
   useEffect(() => {
@@ -83,7 +95,7 @@ export function useMapView({
       if (!st) return
       const r = st.getBoundingClientRect()
       const from = { ...view.current }
-      const z1 = Math.min(MAX_Z, Math.max(MIN_Z, z ?? from.z))
+      const z1 = Math.min(maxZoom, Math.max(MIN_Z, z ?? from.z))
       // ведём центр окна по карте и масштаб — без «качелей», когда меняются оба
       const c0: Pt = [(r.width / 2 - from.x) / from.z, (r.height / 2 - from.y) / from.z]
       userMoved.current = true
@@ -102,7 +114,7 @@ export function useMapView({
       }
       anim.current = requestAnimationFrame(step)
     },
-    [applyView, setZoom, stageRef],
+    [applyView, setZoom, stageRef, maxZoom],
   )
   useEffect(() => () => cancelAnimationFrame(anim.current), [])
 

@@ -33,6 +33,7 @@ const PAGE_TOURS: { path: RegExp; id: string; ready: string }[] = [
   { path: /^\/characters\/?$/, id: 'my-characters', ready: '.lobby-hero-link' },
   { path: /^\/homebrew\/?$/, id: 'homebrew', ready: at('hb-create') },
   { path: /^\/homebrew\/[^/]+\/map\/?$/, id: 'world-map', ready: `${at('wm-generate')}:not(:disabled)` },
+  { path: /^\/homebrew\/[^/]+\/city\/[^/]+\/?$/, id: 'world-city', ready: `${at('wc-generate')}:not(:disabled)` },
 ]
 
 const isNewcomer = (user: UserMe | null) => !user || Date.now() - serverMs(user.created_at) < NEW_USER_DAYS * 864e5

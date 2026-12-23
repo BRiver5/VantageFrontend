@@ -125,8 +125,11 @@ export function LabelPanel({
   onSuggest,
   onEdit,
   onDelete,
+  fixedStyle,
 }: {
   label: HomebrewMapLabel
+  /** без выбора вида: на карте города его задаёт инструмент */
+  fixedStyle?: boolean
   naming: boolean
   inputRef: (el: HTMLInputElement | null) => void
   onPatch: (p: Partial<HomebrewMapLabel>, key?: string) => unknown
@@ -150,7 +153,7 @@ export function LabelPanel({
           onChange={(e) => onPatch({ text: e.target.value }, `label-text-${id}`)}
         />
       </NameRow>
-      <StyleSelect value={label.style} onChange={(style) => onPatch({ style })} />
+      {!fixedStyle && <StyleSelect value={label.style} onChange={(style) => onPatch({ style })} />}
       <Slider
         label="Размер"
         min={0.4}
