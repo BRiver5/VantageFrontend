@@ -159,6 +159,7 @@
 @import './styles/components/table-panel.css' layer(components);
 @import './styles/components/kb-live.css' layer(components);
 @import './styles/components/site-kit.css' layer(components);
+@import './styles/components/pager.css' layer(components);
 @import './styles/components/sheet-kit.css' layer(components);
 @import './styles/print.css' layer(utilities);
 /* атлас — без слоя: стили Leaflet (leaflet.css из JS) тоже без слоя и иначе перебили бы любой слой */

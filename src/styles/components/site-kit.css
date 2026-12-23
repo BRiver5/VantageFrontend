@@ -34,7 +34,6 @@
 .lw-textarea.ui-area { min-height: 150px; font-size: 0.98rem; line-height: 1.55; }
 .lw-switch.ui-check small { display: block; color: var(--text-dim); font-size: 0.78rem; }
 .lp-tabs > .ui-tabs { flex: none; border-bottom: 0; }
-.lw-pager .ui-icon-btn { width: 34px; height: 34px; }
 .lw-seg.ui-tabs { flex-wrap: nowrap; }
 .lw-seg .ui-tab { flex: 1 1 0; justify-content: center; min-width: 0; padding-inline: 8px; white-space: nowrap; }
 @media (max-width: 720px) {

@@ -112,22 +112,3 @@
   color: var(--text-dim);
   margin-top: 2px;
 }
-
-/* листание страниц */
-.pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 22px;
-  margin: 34px 0 10px;
-}
-.pager-label {
-  font-family: var(--font-display);
-  font-size: 1.02rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-.pager-label b { font-size: 1.15rem; }
-

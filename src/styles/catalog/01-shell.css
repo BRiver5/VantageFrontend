@@ -90,6 +90,8 @@
   transition: opacity 0.2s ease;
 }
 .card-grid[data-loading] { opacity: 0.4; pointer-events: none; }
+/* пустая сетка раздела: по ней CatalogList узнаёт число колонок, места не занимает */
+.catalog .card-grid-probe { height: 0; margin: 0; overflow: hidden; visibility: hidden; }
 
 .card-slot { display: flex; }
 

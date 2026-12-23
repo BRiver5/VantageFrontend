@@ -1,0 +1,37 @@
+/* ---------- листалка страниц (ui/Pager) ---------- */
+.pager {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: 34px 0 10px;
+}
+.pager-row { display: flex; align-items: center; justify-content: center; gap: 16px; max-width: 100%; }
+.pager-nums { display: flex; align-items: center; gap: 6px; }
+.pager-num { min-width: 40px; min-height: 40px; padding: 0 8px; justify-content: center; font-variant-numeric: tabular-nums; }
+.pager-gap { min-width: 20px; text-align: center; color: var(--text-dim); }
+.pager-field { width: 64px; }
+.pager-field input { text-align: center; }
+.pager-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+@media (max-width: 560px) {
+  .pager-row { gap: 6px; }
+  .pager-nums { gap: 3px; }
+  .pager-num { min-width: 32px; padding: 0 2px; }
+  .pager:not(.lw-pager) .ui-icon-btn--hex { width: 40px; height: 45px; }
+  .pager-gap { min-width: 12px; }
+}
+
+/* письмо на разных языках: листалка под листом, плотнее */
+.lw-pager { margin: 0; }
+.lw-pager :is(.ui-icon-btn, .pager-num) { min-width: 34px; height: 34px; min-height: 34px; }
+.lw-pager .ui-icon-btn { width: 34px; }
