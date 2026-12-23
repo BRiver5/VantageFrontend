@@ -9,6 +9,7 @@ import {
   Home,
   Library,
   LogIn,
+  Music2,
   ScrollText,
   UserRound,
 } from 'lucide-react'
@@ -16,6 +17,8 @@ import { useAuth } from '../auth/AuthContext'
 import { CODEX } from './categories'
 import { GlobalEditionToggle } from '../editions/EditionControls'
 import { userPath } from '../users/paths'
+import { SiteMusicPanel } from '../music/SiteMusicPanel'
+import { Button } from '../ui/kit'
 
 /* ---------- Нижняя панель телефона ---------- */
 
@@ -23,6 +26,7 @@ export function AppTabBar() {
   const { user, ready } = useAuth()
   const { pathname } = useLocation()
   const [codexOpen, setCodexOpen] = useState(false)
+  const [musicOpen, setMusicOpen] = useState(false)
   const inCodex = CODEX.some((c) => pathname === c.path || pathname.startsWith(`${c.path}/`))
 
   useEffect(() => {
@@ -80,6 +84,7 @@ export function AppTabBar() {
           </Link>
         )}
       </nav>
+      {musicOpen && <SiteMusicPanel onClose={() => setMusicOpen(false)} />}
       {codexOpen && (
         <div className="app-codex-layer">
           <button type="button" className="app-codex-scrim" aria-label="Закрыть кодекс" onClick={() => setCodexOpen(false)} />
@@ -88,6 +93,15 @@ export function AppTabBar() {
             <div className="app-codex-edition">
               <span>Редакция правил</span>
               <GlobalEditionToggle />
+              <Button
+                variant="quiet"
+                onClick={() => {
+                  setCodexOpen(false)
+                  setMusicOpen(true)
+                }}
+              >
+                <Music2 aria-hidden="true" /> Музыка
+              </Button>
             </div>
             <nav className="app-codex-grid" aria-label="Разделы каталога">
               {CODEX.map(({ path, label, icon: Icon }) => (

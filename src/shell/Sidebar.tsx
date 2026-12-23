@@ -1,7 +1,7 @@
 /**
  * Боковая панель — всегда узкая, без разворачивания.
  *
- * Сверху вниз: логотип (на главную), кнопка «Все разделы», поиск; внизу — вертикальный
+ * Сверху вниз: логотип (на главную), кнопка «Все разделы», поиск, музыка; внизу — вертикальный
  * переключатель редакции (2024 сверху, 2014 снизу). «Все разделы» открывает большое меню:
  * слева крупно то, куда ходят играть, справа — справочник оглавлением; внизу профиль и служебное.
  */
@@ -21,6 +21,7 @@ import { EditionToggle } from '../ui/EditionToggle'
 import { BugReportHost, openBugReport } from '../bugs/BugReportDialog'
 import { userPath } from '../users/paths'
 import { useKeybinding } from '../input/useKeybinding'
+import { SiteMusicButton } from '../music/SiteMusicPanel'
 import { Button, IconButton } from '../ui/kit'
 
 type NavItem = { to: string; label: string; icon: LucideIcon }
@@ -63,6 +64,8 @@ export function Sidebar() {
         <IconButton shape="hex" className="sidebar-rail-btn" onClick={() => openSearch()} label="Поиск" title="Поиск по сайту (Ctrl+K)" data-tour="sidebar-search">
           <Search aria-hidden="true" />
         </IconButton>
+
+        <SiteMusicButton />
 
         <RailEdition />
 

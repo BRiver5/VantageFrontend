@@ -25,6 +25,7 @@ import { useMusic } from './audio/musicStore'
 import type { MusicView } from '../types/music'
 import { presetOf } from './sound/presets'
 import { clamp01 } from '../lib/math'
+import { holdSiteMusic } from '../music/siteMusic'
 import { Button, IconButton, Slider } from '../ui/kit'
 
 /** Плеер: невидим, пока всё играет; кнопка — если браузер не дал звук */
@@ -57,6 +58,9 @@ export function RoomAudioPlayer() {
       music.current = null
     }
   }, [store])
+
+  // за столом играет музыка мастера, а не та, что была на сайте
+  useEffect(() => holdSiteMusic(), [])
 
   // сверка часов: при входе
   useEffect(() => {
