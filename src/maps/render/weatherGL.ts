@@ -3,9 +3,11 @@
  * готовая картинка кладётся на 2D-кадр (над сценой, под темнотой). Ни частиц, ни массивов:
  * всё — из времени и координат пикселя на карте, поэтому нагрузка не зависит от силы погоды.
  *
- * Дождь — слои косых штрихов (ближние крупнее и быстрее), брызги-колечки на земле и тёмная
- * пелена неба. Снег, пепел, искры, листья — слои «частиц из сетки» с покачиванием. Туман —
- * плывущий шум. Всё привязано к карте (едет с камерой), ветер сносит и наклоняет.
+ * Дождь, снег и пепел падают от зрителя к земле: карту видно сверху, поэтому капля рождается у глаз
+ * (крупная, у края экрана) и уходит вглубь, к точке схода. Без ветра точка схода — центр экрана, ветер
+ * уносит её по своему направлению, и весь дождь ложится косо. Слои — это высоты: у каждого своя фаза падения.
+ * У дождя ещё брызги-колечки на земле и тёмная пелена неба. Искры и листья — слои «частиц из сетки» с
+ * покачиванием. Туман — плывущий шум. Всё привязано к карте (едет с камерой).
  * Под крышами и в зонах «без погоды» — маска-текстура (строится при смене крыш и зон).
  */
 import { gridSize } from '../hex'
@@ -45,23 +47,67 @@ float fbm(vec2 p) {
   return vnoise(p) * 0.5 + vnoise(p * 2.03 + 7.1) * 0.3 + vnoise(p * 4.07 - 3.3) * 0.2;
 }
 
-// Слой дождя: u — клетки карты. Штрих вдоль скорости капли (вниз + снос ветром).
-float rainLayer(vec2 u, float scale, float speed, float seed, float dens, float width) {
-  vec2 vel = normalize(vec2(uWind.x * 0.7, 1.0 + uWind.y * 0.3));
-  // поворот: ось y — вдоль падения
-  vec2 q = vec2(u.x * vel.y - u.y * vel.x, u.x * vel.x + u.y * vel.y) * scale;
-  q.y -= uTime * speed * scale;
-  const float PERIOD = 6.0;
-  vec2 cell = vec2(floor(q.x), floor(q.y / PERIOD));
-  float on = step(hash(cell + seed), dens);
-  float cx = 0.15 + 0.7 * hash(cell + seed + 3.1);
-  float len = 1.4 + 1.2 * hash(cell + seed + 5.3);
-  float y0 = hash(cell + seed + 7.7) * (PERIOD - len);
-  float fy = q.y - cell.y * PERIOD;
-  float along = step(y0, fy) * step(fy, y0 + len) * (0.25 + 0.75 * smoothstep(y0, y0 + len, fy));
-  float aa = fwidth(q.x);
-  float across = 1.0 - smoothstep(width, width + aa, abs(fract(q.x) - cx));
-  return on * along * across;
+// Падение вглубь. Меры — доли экрана: полудиагональ = SPAN, так что вид одинаков при любом масштабе карты.
+const float SPAN = 10.0;
+const float TOP = 0.8;    // высота рождения, доля высоты глаза
+const float DRIFT = 7.0;  // снос ураганом с высоты глаза до земли
+
+// Куда на земле упадёт то, что видно в точке e (от центра экрана) на высоте f
+vec2 landing(vec2 e, float f) { return e * (1.0 - f) + uWind * DRIFT * f; }
+
+// Дождь: в каждом слое капли на одной высоте; штрих — путь капли за миг, то есть отрезок к точке схода
+float rainFall(vec2 e, vec2 at, float dens) {
+  const int N = 7;
+  float sum = 0.0;
+  for (int i = 0; i < N; i++) {
+    float ph = uTime * 1.15 + float(i) / float(N) + hash(vec2(float(i), 3.0)) * 0.06;
+    float a = fract(ph);
+    float f = TOP * (1.0 - a);
+    float seed = floor(ph) * 7.13 + float(i) * 31.7;
+    float grid = 1.7;
+    vec2 g0 = (landing(e, f) + at) * grid;
+    vec2 g1 = (landing(e, f + 0.032) + at) * grid;
+    vec2 dir = g1 - g0;
+    float l2 = max(dot(dir, dir), 1e-6);
+    float w = 0.012 * grid;
+    float px = SPAN * grid * (1.0 - f) / (length(uRes) * 0.5);  // пиксель экрана в клетках слоя
+    float best = 0.0;
+    for (int k = 0; k < 3; k++) {
+      vec2 cell = floor(mix(g0, g1, float(k) * 0.5));
+      if (hash(cell + seed) > dens) continue;
+      vec2 c = cell + vec2(hash(cell + seed + 1.7), hash(cell + seed + 4.3)) * 0.8 + 0.1;
+      float t = clamp(dot(c - g0, dir) / l2, 0.0, 1.0);
+      float d = length(c - g0 - dir * t);
+      // хвост тает: ярче у самой капли
+      best = max(best, (1.0 - smoothstep(w * 0.4, w + px, d)) * (0.35 + 0.65 * (1.0 - t)));
+    }
+    sum += best * smoothstep(0.0, 0.15, a) * mix(0.55, 0.95, a);
+  }
+  return sum;
+}
+
+// Снег и пепел: хлопья медленно уходят вглубь и покачиваются; ближние крупные и размытые
+float snowFall(vec2 e, vec2 at, float dens) {
+  const int N = 10;
+  float sum = 0.0;
+  for (int i = 0; i < N; i++) {
+    float ph = uTime * 0.13 + float(i) / float(N) + hash(vec2(float(i), 9.0)) * 0.05;
+    float a = fract(ph);
+    float f = TOP * (1.0 - a);
+    float seed = floor(ph) * 5.71 + float(i) * 23.9;
+    float grid = 2.0;
+    vec2 g = (landing(e, f) + at) * grid;
+    g += vec2(sin(uTime * 0.9 + g.y * 1.3 + seed), cos(uTime * 0.7 + g.x * 1.1 + seed)) * 0.12;
+    vec2 cell = floor(g);
+    if (hash(cell + seed) > dens) continue;
+    vec2 c = vec2(hash(cell + seed + 1.3), hash(cell + seed + 2.9)) * 0.7 + 0.15;
+    float r = mix(0.024, 0.062, hash(cell + seed + 4.1)) * grid * 0.75;
+    float px = SPAN * grid * (1.0 - f) / (length(uRes) * 0.5);
+    float soft = mix(0.35, 0.95, f / TOP);
+    float d = length(fract(g) - c);
+    sum += (1.0 - smoothstep(r * (1.0 - soft), r + px, d)) * smoothstep(0.0, 0.1, a) * (1.0 - smoothstep(0.93, 1.0, a)) * mix(0.95, 0.7, f / TOP);
+  }
+  return sum;
 }
 
 // Брызги: колечко расходится и гаснет, в каждой ячейке — своё место и фаза.
@@ -107,6 +153,10 @@ void main() {
   if (uHasMask > 0.5) keep = 1.0 - texture(uMask, (p - uMaskRect.xy) / uMaskRect.zw).r;
   if (keep <= 0.0) { outColor = vec4(0.0); return; }
   vec2 u = p / uCell;
+  // от центра экрана и сам центр на карте — в долях экрана
+  float toSpan = SPAN / (length(uRes) * 0.5 / uScale);
+  vec2 e = (css - uRes * 0.5 / uScale) * toSpan;
+  vec2 at = (uRes * 0.5 / uScale - uView.xy) * toSpan;
   float k = uInt;
   vec3 col = vec3(0.0);
   float a = 0.0;
@@ -115,9 +165,7 @@ void main() {
     // пелена: под дождём темнее и холоднее
     float veil = 0.24 * k;
     float dens = 0.18 + 0.7 * k;
-    float r = rainLayer(u, 9.0, 11.0, 1.0, dens, 0.05) * 0.45
-            + rainLayer(u, 6.0, 13.0, 7.0, dens, 0.06) * 0.7
-            + rainLayer(u, 3.6, 16.0, 13.0, dens * 0.8, 0.07);
+    float r = rainFall(e, at, dens);
     float s = splashes(u, 0.12 + 0.45 * k) * 0.6;
     float drops = clamp(r * (0.55 + 0.45 * k) + s, 0.0, 1.0);
     // пелена под каплями, капли поверх (premultiplied)
@@ -128,10 +176,8 @@ void main() {
     a = drops + a * (1.0 - drops);
   } else if (uKind == 2 || uKind == 4) {
     bool ash = uKind == 4;
-    float dens = 0.15 + 0.55 * k;
-    float f = flakes(u, 6.0, 0.8, 0.25, 1.0, dens, 0.08, 0.14, 0.0, 0.5) * 0.6
-            + flakes(u, 3.8, 1.1, 0.3, 5.0, dens, 0.09, 0.16, 0.0, 0.5) * 0.85
-            + flakes(u, 2.2, 1.5, 0.35, 9.0, dens * 0.6, 0.1, 0.18, 0.0, 0.6);
+    float dens = 0.12 + 0.6 * k;
+    float f = snowFall(e, at, dens);
     f = clamp(f, 0.0, 1.0);
     vec3 fc = ash ? vec3(0.42, 0.4, 0.38) : vec3(1.0);
     float veil = (ash ? 0.18 : 0.1) * k;
