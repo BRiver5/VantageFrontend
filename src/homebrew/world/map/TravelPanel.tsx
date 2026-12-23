@@ -1,7 +1,7 @@
 /** Панель «Путешествие»: способ и темп, итог по правилам 5e, ночлеги по дням, сохранённые маршруты. */
 import type { HomebrewMapRoute, TravelMode, TravelPace } from '../../../api'
+import { NameInput } from './PanelParts'
 import { fmtKm } from './relief'
-import { GenInput } from '../../../tools/generators/genField'
 import { DIFFICULT, MODES, PACES, TERRAIN_LABEL, fmtDuration, plural, speedOf, type Plan, type Terrain } from './travel'
 import { SEASONS, terrainNote, type DayLog, type Season } from './journey'
 import { Button, Segmented, Select } from '../../../ui/kit'
@@ -59,11 +59,10 @@ export function TravelPanel({
   const miles = (km: number) => Math.round(km / 1.609344)
   const terr = plan ? (Object.entries(plan.byTerrain) as [Terrain, number][]).filter(([, km]) => km >= 0.5).sort((a, b) => b[1] - a[1]) : []
   return (
-    // щелчки по панели не должны ставить остановки на карте под ней
-    <aside className="wm-travel" aria-label="Путешествие" onPointerDown={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()}>
-      <h3>Путешествие</h3>
+    <>
       <Segmented
-        className="wm-modes"
+        className="wm-seg-even"
+        inline={false}
         label="Как едут"
         value={mode}
         onChange={onMode}
@@ -71,17 +70,15 @@ export function TravelPanel({
       />
       {mode !== 'ship' && (
         <Segmented
-          className="wm-modes"
+          className="wm-seg-even"
+          inline={false}
           label="Темп"
           value={pace}
           onChange={onPace}
           options={PACES.map((p) => ({ value: p.id, label: p.label, title: p.note }))}
         />
       )}
-      <p className="wm-travel-note">
-        {mode === 'ship' ? MODES[3].note : `${PACES.find((p) => p.id === pace)!.note}. ${MODES.find((m) => m.id === mode)!.note}`}
-      </p>
-      {!kmPerPx && <p className="wm-travel-warn">Задайте масштаб в меню «Рельеф» — без него не посчитать дни пути.</p>}
+      {!kmPerPx && <p className="wm-travel-warn">Задайте размер мира: «Создать само», шаг «Климат и размер». Без него не посчитать дни пути.</p>}
       {stops < 2 ? (
         <p className="wm-travel-note">
           Щёлкайте по карте: откуда, через какие места, куда. Щелчок рядом с меткой — остановка в этом месте. Правая кнопка убирает последнюю остановку.
@@ -142,7 +139,7 @@ export function TravelPanel({
               <div className="wm-travel-head">
                 <h4>Дорога по дням</h4>
                 <Select size="sm" label="Время года" value={season} onChange={onSeason} options={SEASONS.map((s) => ({ value: s.id, label: s.label }))} />
-                <Button variant="quiet" onClick={onReroll} title="Другая погода и встречи">
+                <Button variant="flat" size="sm" onClick={onReroll} title="Другая погода и встречи">
                   Перебросить
                 </Button>
               </div>
@@ -168,7 +165,7 @@ export function TravelPanel({
         </>
       ) : null}
       <div className="wm-travel-save">
-        <GenInput
+        <NameInput
           gen="geography-road"
           hint="Название маршрута"
           what="название маршрута"
@@ -177,11 +174,11 @@ export function TravelPanel({
           aria-label="Название маршрута"
           onValue={onName}
         />
-        <Button variant="quiet" onClick={onSave} disabled={stops < 2} title="Маршрут сохранится с картой; его видите только вы">
+        <Button variant="flat" size="sm" onClick={onSave} disabled={stops < 2} title="Маршрут сохранится с картой; его видите только вы">
           Сохранить
         </Button>
       </div>
-      <div className="wm-relief-acts">
+      <div className="wm-acts">
         {routes.length > 0 && (
           <Select
             size="sm"
@@ -192,15 +189,15 @@ export function TravelPanel({
             options={routes.map((r) => ({ value: r.id, label: r.name || 'Без названия' }))}
           />
         )}
-        <Button variant="quiet" onClick={onClear} disabled={!stops && !routeId}>
+        <Button variant="flat" size="sm" onClick={onClear} disabled={!stops && !routeId}>
           Новый маршрут
         </Button>
         {routeId && (
-          <Button variant="quiet" danger onClick={onDelete}>
+          <Button variant="flat" size="sm" danger onClick={onDelete}>
             Удалить
           </Button>
         )}
       </div>
-    </aside>
+    </>
   )
 }

@@ -206,6 +206,12 @@
 
 /* в комнате снизу хотбар и ширма — поднимаем предложение повыше */
 :root[data-room] .tour-toast { bottom: 96px; }
+/* в редакторе карты мира справа панель с кнопкой «Дальше» — предложение ложится на карту */
+:root:has(.wm-side) .tour-toast { right: auto; left: 132px; }
+@media (max-width: 760px) {
+  :root:has(.wm-side) .tour-toast { left: 16px; bottom: auto; top: 60px; }
+  .tour-toast:has(.tour-toast-acts) .tour-toast-body { flex-wrap: wrap; gap: 6px 14px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .tour-spot,

@@ -315,4 +315,59 @@ export const LIBRARY_TOURS: Tour[] = [
       },
     ],
   },
+  {
+    id: 'world-map',
+    title: 'Карта своего мира',
+    summary: 'Создать мир, заселить его, дорисовать кистью и сохранить.',
+    audience: 'gm',
+    context: 'site',
+    steps: [
+      {
+        selector: at('wm-dice'),
+        before: [
+          { click: at('wm-generate'), unless: at('wm-step-world') },
+          { click: `${at('wm-step-world')} > button`, unless: at('wm-dice') },
+        ],
+        placement: 'left',
+        title: 'Другой мир',
+        text: 'Бросает новую сушу, климат, королевства и названия. Понравившееся заприте замком: оно останется в следующем мире.',
+      },
+      {
+        selector: at('wm-settle'),
+        before: [
+          { click: at('wm-generate'), unless: at('wm-step-people') },
+          { click: `${at('wm-step-people')} > button`, unless: at('wm-settle') },
+        ],
+        placement: 'left',
+        title: 'Заселить',
+        text: 'Поставит города, дороги, границы и подписи земель. Можно по частям: выберите «Область» и закрасьте нужное место.',
+      },
+      {
+        selector: at('wm-group-land'),
+        before: [{ click: at('wm-group-land'), unless: `${at('wm-group-land')}[aria-pressed="true"]` }],
+        placement: 'right',
+        title: 'Кисть',
+        text: 'Рисуйте сушу, горы и высоты прямо по карте. Правая кнопка стирает, пробел двигает карту, колесо приближает.',
+      },
+      {
+        selector: at('wm-group-places'),
+        before: [{ click: at('wm-group-places'), unless: `${at('wm-group-places')}[aria-pressed="true"]` }],
+        placement: 'right',
+        title: 'Место',
+        text: 'Щёлкните по карте, чтобы поставить город или подземелье. Место можно связать со статьёй, а у города открыть свой план.',
+      },
+      {
+        selector: at('wm-view'),
+        placement: 'bottom',
+        title: 'Вид',
+        text: 'Цветная карта или пергамент, снег на вершинах, горизонтали. Там же слои: их можно скрыть или запереть от правок.',
+      },
+      {
+        selector: at('wm-save'),
+        placement: 'bottom',
+        title: 'Сохранить',
+        text: 'До сохранения карта живёт только на этом экране. Линейка, путешествие, подложка и список клавиш — в «Ещё».',
+      },
+    ],
+  },
 ]

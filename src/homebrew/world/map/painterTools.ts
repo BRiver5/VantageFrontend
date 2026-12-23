@@ -4,26 +4,29 @@ import type { SculptLimit, SculptMode } from './sculpt'
 import {
   Blend,
   Droplet,
-  Droplets,
+  Earth,
+  Fence,
   Footprints,
-  MountainSnow,
-  Pencil,
-  Ruler,
+  Lasso,
+  Leaf,
+  MapPin,
+  MapPinPlus,
   Mountain,
   MousePointer2,
+  PaintBucket,
   Paintbrush,
+  Pencil,
   Route,
+  Ruler,
+  Slice,
   Snowflake,
   Spline,
+  Sprout,
   Sun,
   Trees,
   Type,
-  Lasso,
+  UnfoldVertical,
   Waves,
-  Fence,
-  Zap,
-  MapPin,
-  PaintBucket,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -57,173 +60,54 @@ export interface ToolInfo {
   hint: string
 }
 
-export const TOOL_GROUPS: ToolInfo[][] = [
-  [
-    {
-      id: 'select',
-      label: 'Выбор',
-      icon: MousePointer2,
-      key: 'V',
-      hint: 'Щёлкните по метке, подписи или линии, чтобы изменить. Тяните пустое место — карта сдвинется.',
-    },
-  ],
-  [
-    {
-      id: 'land',
-      label: 'Суша',
-      icon: Paintbrush,
-      key: 'B',
-      hint: 'Рисуйте сушу — берег сам станет неровным. Правая кнопка — вода.',
-    },
-    {
-      id: 'sea',
-      label: 'Вода',
-      icon: Waves,
-      key: 'W',
-      hint: 'Стирает сушу: заливы, озёра, проливы.',
-    },
-    {
-      id: 'mountain',
-      label: 'Горы',
-      icon: Mountain,
-      key: 'M',
-      hint: 'Горы встают сами по мазку. Правая кнопка — стереть.',
-    },
-    {
-      id: 'forest',
-      label: 'Лес',
-      icon: Trees,
-      key: 'F',
-      hint: 'Лес. В снегу деревья станут елями. Правая кнопка — стереть.',
-    },
-    {
-      id: 'desert',
-      label: 'Пустыня',
-      icon: Sun,
-      key: 'D',
-      hint: 'Пески и дюны. Правая кнопка — стереть.',
-    },
-    {
-      id: 'snow',
-      label: 'Снег',
-      icon: Snowflake,
-      key: 'N',
-      hint: 'Снега и ледники; горы под снегом белеют. Правая кнопка — стереть.',
-    },
-    {
-      id: 'swamp',
-      label: 'Болото',
-      icon: Droplets,
-      key: 'J',
-      hint: 'Топи и кочки. Правая кнопка — стереть.',
-    },
-    {
-      id: 'smooth',
-      label: 'Сгладить',
-      icon: Blend,
-      key: 'S',
-      hint: 'Смягчает берега и края лесов, гор, пустынь — убирает кляксы.',
-    },
-    {
-      id: 'relief',
-      label: 'Рельеф',
-      icon: MountainSnow,
-      key: 'H',
-      hint: 'Лепите высоты: поднять, опустить, сгладить, выровнять, размыть дождём.',
-    },
-  ],
-  [
-    {
-      id: 'river',
-      label: 'Река',
-      icon: Spline,
-      key: 'R',
-      hint: 'Ведите от истока к устью — река расширяется к концу.',
-    },
-    {
-      id: 'spring',
-      label: 'Исток',
-      icon: Droplet,
-      key: 'I',
-      hint: 'Щёлкните, где бьёт родник, — река сама найдёт путь вниз, к морю или озеру.',
-    },
-    {
-      id: 'lake',
-      label: 'Залить низину',
-      icon: PaintBucket,
-      key: 'Q',
-      hint: 'Щёлкните в ложбине между холмами — вода заполнит её до краёв, не опуская рельеф, и озеро получит название.',
-    },
-    {
-      id: 'road',
-      label: 'Дорога',
-      icon: Route,
-      key: 'O',
-      hint: 'Ведите мышью от города к городу.',
-    },
-    {
-      id: 'border',
-      label: 'Граница',
-      icon: Fence,
-      key: 'G',
-      hint: 'Граница королевства — пунктир с каймой.',
-    },
-    {
-      id: 'canyon',
-      label: 'Ущелье',
-      icon: Zap,
-      key: 'C',
-      hint: 'Ведите мышью — разлом врезается в рельеф, со стенами в тени и на свету, к концам сужается. Реку можно пустить по дну.',
-    },
-  ],
-  [
-    {
-      id: 'label',
-      label: 'Подпись',
-      icon: Type,
-      key: 'T',
-      hint: 'Щёлкните по карте и выберите, что подписать. Ручки рамки: углы — размер, кружок — поворот, ромб — дуга; двойной щелчок или Enter — править текст.',
-    },
-    {
-      id: 'pin',
-      label: 'Метка',
-      icon: MapPin,
-      key: 'P',
-      hint: 'Город, храм, подземелье. Метку можно связать со статьёй — на странице мира она будет открывать её.',
-    },
-    {
-      id: 'area',
-      label: 'Область заселения',
-      icon: Lasso,
-      key: 'A',
-      hint: 'Закрасьте, где заселять, — «Заселить» поставит города и названия только там. Правая кнопка стирает.',
-    },
-  ],
-  [
-    {
-      id: 'measure',
-      label: 'Линейка',
-      icon: Ruler,
-      key: 'U',
-      hint: 'Щёлкайте по карте — длина пути в км. Щелчок по первой точке замыкает и считает площадь. Esc или правая кнопка — заново.',
-    },
-    {
-      id: 'sketch',
-      label: 'Набросок',
-      icon: Pencil,
-      key: 'K',
-      hint: 'Карандаш для заметок — его видите только вы, в редакторе. Правая кнопка стирает штрих.',
-    },
-    {
-      id: 'travel',
-      label: 'Путешествие',
-      icon: Footprints,
-      key: 'L',
-      hint: 'Маршрут по правилам 5e: щёлкайте остановки — путь пройдёт по местности, справа — дни, ночлеги и припасы.',
-    },
-  ],
+/** Все инструменты редактора: подпись, значок, клавиша, подсказка при наведении */
+export const TOOLS: ToolInfo[] = [
+  {
+    id: 'select',
+    label: 'Выбор',
+    icon: MousePointer2,
+    key: 'V',
+    hint: 'Щёлкните по месту, подписи или линии, чтобы изменить. Тяните пустое место — карта сдвинется',
+  },
+  { id: 'land', label: 'Суша', icon: Paintbrush, key: 'B', hint: 'Берег сам станет неровным. Правая кнопка — вода' },
+  // вода — та же кисть суши в режиме «Стереть»: своей кнопки у неё нет
+  { id: 'sea', label: 'Суша', icon: Paintbrush, key: 'W', hint: 'Стирает сушу: заливы, озёра, проливы' },
+  { id: 'mountain', label: 'Горы', icon: Mountain, key: 'M', hint: 'Горы встают сами по мазку' },
+  { id: 'relief', label: 'Высоты', icon: UnfoldVertical, key: 'H', hint: 'Поднять, опустить, выровнять, размыть дождём' },
+  { id: 'canyon', label: 'Ущелье', icon: Slice, key: 'C', hint: 'Ведите мышью — разлом врежется в рельеф' },
+  { id: 'smooth', label: 'Смягчить края', icon: Blend, key: 'S', hint: 'Сглаживает берега и края лесов, гор, пустынь' },
+  { id: 'forest', label: 'Лес', icon: Trees, key: 'F', hint: 'В снегу деревья станут елями' },
+  { id: 'desert', label: 'Пустыня', icon: Sun, key: 'D', hint: 'Пески и дюны' },
+  { id: 'snow', label: 'Снег', icon: Snowflake, key: 'N', hint: 'Снега и ледники; горы под снегом белеют' },
+  { id: 'swamp', label: 'Болото', icon: Sprout, key: 'J', hint: 'Топи и кочки' },
+  { id: 'spring', label: 'От истока', icon: Droplet, key: 'I', hint: 'Щёлкните, где бьёт родник, — река сама найдёт путь к морю' },
+  { id: 'river', label: 'Вручную', icon: Spline, key: 'R', hint: 'Ведите от истока к устью — река расширяется к концу' },
+  { id: 'lake', label: 'Озеро', icon: PaintBucket, key: 'Q', hint: 'Щёлкните в ложбине — вода заполнит её до краёв' },
+  { id: 'pin', label: 'Место', icon: MapPinPlus, key: 'P', hint: 'Город, храм, подземелье. Место можно связать со статьёй' },
+  { id: 'road', label: 'Дорога', icon: Route, key: 'O', hint: 'Ведите мышью от города к городу; мосты встанут сами' },
+  { id: 'border', label: 'Граница', icon: Fence, key: 'G', hint: 'Граница королевства — пунктир с каймой' },
+  { id: 'label', label: 'Подпись', icon: Type, key: 'T', hint: 'Щёлкните по карте и выберите, что подписать' },
+  { id: 'area', label: 'Область', icon: Lasso, key: 'A', hint: 'Закрасьте, где создавать' },
+  { id: 'measure', label: 'Линейка', icon: Ruler, key: 'U', hint: 'Щёлкайте по карте — длина пути. Щелчок по первой точке посчитает площадь' },
+  { id: 'sketch', label: 'Набросок', icon: Pencil, key: 'K', hint: 'Карандаш для заметок: его видите только вы' },
+  { id: 'travel', label: 'Путешествие', icon: Footprints, key: 'L', hint: 'Маршрут по правилам 5e: дни, ночлеги, припасы' },
 ]
-export const TOOLS = TOOL_GROUPS.flat()
+
+export type ToolGroupId = 'select' | 'land' | 'nature' | 'rivers' | 'places' | 'label'
+/** Левая колонка: группа → инструменты в правой панели. «Область» живёт в «Создать само», линейка, набросок и путешествие — в «Ещё» */
+export const TOOL_GROUPS: { id: ToolGroupId; label: string; icon: LucideIcon; tools: Tool[] }[] = [
+  { id: 'select', label: 'Выбор', icon: MousePointer2, tools: ['select'] },
+  { id: 'land', label: 'Земля', icon: Earth, tools: ['land', 'mountain', 'relief', 'canyon', 'smooth'] },
+  { id: 'nature', label: 'Природа', icon: Leaf, tools: ['forest', 'desert', 'snow', 'swamp'] },
+  { id: 'rivers', label: 'Реки', icon: Waves, tools: ['spring', 'river', 'lake'] },
+  { id: 'places', label: 'Места', icon: MapPin, tools: ['pin', 'road', 'border'] },
+  { id: 'label', label: 'Подпись', icon: Type, tools: ['label'] },
+]
+/** Группа инструмента; вода — та же «Суша» */
+export const groupOf = (t: Tool) => TOOL_GROUPS.find((g) => g.tools.includes(t === 'sea' ? 'land' : t))
+/** Кисти с режимом «Рисовать | Стереть» */
+export const canErase = (t: Tool) => t === 'area' || (isBrush(t) && t !== 'smooth' && t !== 'relief')
+
 export const TOOL = Object.fromEntries(TOOLS.map((t) => [t.id, t])) as Record<Tool, ToolInfo>
 export const isBrush = (t: Tool): t is BrushTool => ['land', 'sea', 'mountain', 'forest', 'desert', 'snow', 'swamp', 'smooth', 'relief'].includes(t)
 export const isLine = (t: Tool): t is LineTool => t === 'river' || t === 'road' || t === 'border' || t === 'canyon'
@@ -235,7 +119,7 @@ export interface BrushSet {
 }
 export const DEFAULT_BRUSH: Record<BrushTool, BrushSet> = {
   land: { size: 120, strength: 0.7, noise: 0.6 },
-  sea: { size: 90, strength: 0.7, noise: 0.6 },
+  sea: { size: 120, strength: 0.7, noise: 0.6 },
   mountain: { size: 60, strength: 0.6, noise: 0.5 },
   forest: { size: 70, strength: 0.6, noise: 0.6 },
   desert: { size: 110, strength: 0.5, noise: 0.5 },
@@ -244,6 +128,14 @@ export const DEFAULT_BRUSH: Record<BrushTool, BrushSet> = {
   smooth: { size: 90, strength: 0.7, noise: 0 },
   relief: { size: 80, strength: 0.5, noise: 0 },
 }
+
+/** Новый размер кисти; у «Суши» он один на «Рисовать» и «Стереть» */
+export const patchBrush = (all: Record<BrushTool, BrushSet>, t: BrushTool, p: Partial<BrushSet>): Record<BrushTool, BrushSet> => ({
+  ...all,
+  ...(t === 'land' || t === 'sea' ? { land: { ...all.land, ...p }, sea: { ...all.sea, ...p } } : { [t]: { ...all[t], ...p } }),
+})
+export const resizeBrush = (all: Record<BrushTool, BrushSet>, t: BrushTool, size: number) =>
+  patchBrush(all, t, { size: Math.round(Math.min(400, Math.max(8, size))) })
 
 export const LABEL_DEFAULT: Record<MapLabelStyle, string> = {
   realm: 'Королевство',

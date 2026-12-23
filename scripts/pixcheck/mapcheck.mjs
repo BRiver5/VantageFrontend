@@ -20,7 +20,7 @@ const launch = () =>
   chromium.launch({
     executablePath: process.env.CHROME,
     headless: true,
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+    args: process.env.SOFT ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--ignore-gpu-blocklist'],
   })
 const sha = (x) => createHash('sha256').update(x).digest('hex').slice(0, 12)
 
@@ -71,6 +71,8 @@ async function take(base, fixture, dir) {
   }
   await page.goto(base + '/homebrew/w-test/map', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('.wm-stage', { timeout: 60000 })
+  // холст одного размера в любой раскладке: иначе мазки попадут в карту с другим округлением
+  await page.addStyleTag({ content: '.wm-stage { position: fixed !important; inset: 0 auto auto 0; width: 1000px; height: 700px; z-index: 9999 }' })
   await page.waitForTimeout(4000)
   await snap('старт')
   const keys = ['b', 'w', 'm', 'f', 'd', 'n', 'j', 's', 'h', 'r', 'i', 'q', 'o', 'g', 'c', 'k', 'u']
@@ -95,7 +97,7 @@ async function take(base, fixture, dir) {
   for (let i = 0; i < 60 && !site.saved(); i++) await page.waitForTimeout(500)
   const saved = site.saved()
   out.save = saved ? { fields: Object.keys(saved.map).sort(), map: saved.map, pages: saved.pages } : null
-  out.masks = site.uploads.filter((u) => /mask|height/.test(u.name)).map((u) => u.name + ' ' + sha(u.body))
+  out.masks = site.uploads.filter((u) => /mask|height/.test(u.name)).map((u) => u.name + ' ' + sha(u.body)).sort()
   out.errors = errors
   fs.writeFileSync(path.join(dir, 'out.json'), JSON.stringify(out, null, 1))
   console.log('состояний', n, '| сохранено:', !!saved, '| ошибки:', errors.join('\n') || 'нет')
@@ -111,8 +113,8 @@ async function diff(a, b) {
     if (!A[k]?.file) continue
     if (A[k].vec !== B[k]?.vec) say('векторный слой:', k)
   }
-  // новые id случайны: сравниваем без них
-  const norm = (m) => JSON.stringify(m, (k, v) => (k === 'id' ? undefined : v))
+  // новые id случайны, порядок загрузки файлов — тоже: сравниваем без них
+  const norm = (m) => JSON.stringify(m, (k, v) => (k === 'id' ? undefined : typeof v === 'string' ? v.replace(/fx-\d+-/, '') : v))
   if (!A.save || !B.save) say('сохранение не дошло', !!A.save, !!B.save)
   else for (const f of new Set([...A.save.fields, ...B.save.fields])) if (norm(A.save.map[f]) !== norm(B.save.map[f])) say('поле карты', f, norm(A.save.map[f])?.slice(0, 120), '|', norm(B.save.map[f])?.slice(0, 120))
   if (String(A.masks) !== String(B.masks)) say('маски', A.masks, B.masks)

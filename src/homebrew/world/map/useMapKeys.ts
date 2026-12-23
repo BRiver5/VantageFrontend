@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, type Dispatch, type RefObject, type Set
 
 import { keyOf } from '../../../input/keybindings'
 import { toggleFord, type Selection } from './vectors'
-import { TOOLS, isBrush, type BrushSet, type BrushTool, type Tool, type Live, type Vec } from './painterTools'
+import { TOOLS, isBrush, resizeBrush, type BrushSet, type BrushTool, type Tool, type Live, type Vec } from './painterTools'
 
 /** Клавиатура: Ctrl+S/Z/Y, пробел — сдвиг, Esc и Delete для выбранного, [ ] — размер кисти, E, 0, + −, буквы инструментов. */
 export function useMapKeys({
@@ -15,10 +15,10 @@ export function useMapKeys({
   spaceDown,
   stageRef,
   setBrushes,
-  setErase,
+  toggleErase,
   fit,
   zoomAt,
-  setTool,
+  pickTool,
   onEscape,
   mapSize,
 }: {
@@ -30,10 +30,11 @@ export function useMapKeys({
   spaceDown: RefObject<boolean>
   stageRef: RefObject<HTMLDivElement | null>
   setBrushes: Dispatch<SetStateAction<Record<BrushTool, BrushSet>>>
-  setErase: Dispatch<SetStateAction<boolean>>
+  /** «Рисовать | Стереть» нынешней кисти */
+  toggleErase: () => void
   fit: () => void
   zoomAt: (factor: number, sx: number, sy: number) => void
-  setTool: Dispatch<SetStateAction<Tool>>
+  pickTool: (t: Tool) => void
   /** ширина и высота карты, px: для поиска брода у моста */
   mapSize: [number, number]
   /** Esc: кроме снятия выбора — сбросить линейку, совмещение подложки */
@@ -99,22 +100,16 @@ export function useMapKeys({
         const t = live.current.tool
         if (isBrush(t)) {
           const step = k === ']' ? 1.2 : 1 / 1.2
-          setBrushes((b) => ({
-            ...b,
-            [t]: {
-              ...b[t],
-              size: Math.round(Math.min(400, Math.max(8, b[t].size * step))),
-            },
-          }))
+          setBrushes((b) => resizeBrush(b, t, b[t].size * step))
         }
-      } else if (k === 'e') setErase((v) => !v)
+      } else if (k === 'e') toggleErase()
       else if (e.key === '0') fit()
       else if (e.key === '=' || e.key === '+' || e.key === '-') {
         const r = stageRef.current!.getBoundingClientRect()
         zoomAt(e.key === '-' ? 1 / 1.25 : 1.25, r.width / 2, r.height / 2)
       } else {
         const t = TOOLS.find((x) => x.key.toLowerCase() === k)
-        if (t) setTool(t.id)
+        if (t) pickTool(t.id)
       }
     }
     const onUp = (e: KeyboardEvent) => {
@@ -129,7 +124,7 @@ export function useMapKeys({
       window.removeEventListener('keydown', onDown)
       window.removeEventListener('keyup', onUp)
     }
-  }, [doUndo, doRedo, deleteSelected, fit, zoomAt, setErase, setTool, setBrushes, stageRef, live, spaceDown, setSel])
+  }, [doUndo, doRedo, deleteSelected, fit, zoomAt, toggleErase, pickTool, setBrushes, stageRef, live, spaceDown, setSel])
 
   return { deleteSelected, saveRef }
 }

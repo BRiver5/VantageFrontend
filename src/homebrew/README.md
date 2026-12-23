@@ -63,7 +63,7 @@
     `pinIcons.ts` — контуры меток для Canvas и SVG;
   - страница `MapPainterPage.tsx` и её хуки: `useMapEngine` (маски, рельеф, перерисовка), `useMapPointer`,
     `useMapKeys`, `useMapView`, `useUndoHistory`, `useMapSave` (загружает маски и готовую картинку и пишет
-    карту в данные мира через `updateHomebrew`); панели — `mapDock.tsx`, `DockParts.tsx`, инструменты —
+    карту в данные мира через `updateHomebrew`); верх — `MapTopBar.tsx`, группы слева — `MapToolRail.tsx`, правая панель — `MapSidePanel.tsx` (в ней `ToolPanel`, `SelectionPanel`, «Создать само» — `GeneratePanel`, `ViewPanel`), инструменты —
     `painterTools.ts`.
 
 ## Кто пользуется этой папкой снаружи
