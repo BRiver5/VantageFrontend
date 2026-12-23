@@ -27,7 +27,12 @@ export type Voice = {
   end: number // когда замолкает совсем
   gain: GainNode
   tracks: Map<string, TrackNode>
+  /** клипы, поставленные в очередь до конца */
   started: Set<string>
+  /** клипы, которые играют по частям, пока файл качается: позиция сегмента, с которой продолжить, и время AudioContext */
+  next: Map<string, { pos: number; when: number }>
+  /** музыка уже сменилась, но новая ещё не готова: доигрывает до этого момента (с), не дольше */
+  linger: { until: number; fade: number } | null
   sources: AudioBufferSourceNode[]
   dead: boolean
 }

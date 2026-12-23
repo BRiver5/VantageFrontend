@@ -11,14 +11,14 @@
  * - дорожки включаются и выключаются по интенсивности на ближайшей доле/такте (switch_sync) за switch_fade,
  *   дорожки с кривой — сразу и плавно; варианты-переключатели — так же; −1 — молчит;
  * - файлы грузятся для сегментов ближайших PRELOAD секунд и выбрасываются из памяти, когда больше не нужны
- *   (несжатый стерео-трек в 2,5 минуты — ~55 МБ);
- * - наготове (musicStandby.ts): начало сегментов, с которых заиграют другие режимы, качается в фоне заранее
- *   и лежит сжатым (ogg в разы меньше распакованного) — после переключения его остаётся только распаковать.
- *   Фоновая загрузка — по одному файлу и только пока не грузится то, что нужно таймлайну.
+ *   (несжатый стерео-трек в 2,5 минуты — ~55 МБ); играть начинаем с первых секунд файла (musicFiles.ts), клип
+ *   тогда звучит частями встык, и каждая следующая берётся из более длинного начала;
+ * - наготове (musicStandby.ts): начало файлов, с которых заиграют другие режимы, качается в фоне заранее;
+ * - прежняя музыка не обрывается: доигрывает, пока новая не зазвучит (не дольше LINGER секунд).
  */
 import type { FullMusicPack, MusicCue, MusicSegment, MusicTrack, MusicView } from '../../types/music'
 import { clipWindow, dbToGain, nextSync, parseServerTime, possibleVariants, trackGainDb, trackVariant, zoneOf } from './musicMath'
-import { standbyUrls } from './musicStandby'
+import { standbyFiles } from './musicStandby'
 import { MusicFiles } from './musicFiles'
 import { clipEnvelope, ramp, type Voice } from './musicVoice'
 
@@ -26,6 +26,11 @@ const LOOKAHEAD = 4 // с: столько вперёд ставим клипы �
 const PRELOAD = 25 // с: файлы сегментов, которые начнутся в это время, грузим заранее
 const TICK_MS = 500
 const KILL_FADE = 0.5
+const LINGER = 20 // с: столько прежняя музыка ждёт новую
+const SWAP_FADE = 1.5 // с: уход прежнего пакета, когда зазвучал новый
+const LATE = 0.3 // с: клип начинаем с середины — плавно, за JOIN_FADE
+const JOIN_FADE = 0.8
+const TAIL = 0.1 // с: самый конец незавершённого файла не играем
 const REFRESH_LEFT = 300 // с: осталось столько таймлайна — просим новый
 const DRIFT = 0.05 // с: часы AudioContext и сервера разошлись больше — пересчитать
 
@@ -139,7 +144,7 @@ export class MusicEngine {
   /** пакет комнаты (null — музыки нет) */
   setPack(pack: FullMusicPack | null) {
     if (pack?.id === this.pack?.id) return
-    for (const v of this.voices.values()) this.kill(v, KILL_FADE)
+    for (const v of this.voices.values()) this.leave(v, pack ? SWAP_FADE : KILL_FADE, !!pack)
     this.pack = pack
     this.segments = new Map((pack?.segments ?? []).map((s) => [s.id, s]))
     this.sync()
@@ -173,13 +178,33 @@ export class MusicEngine {
   private sync() {
     const cues = this.wanted()
     const keys = new Set(cues.map(cueKey))
-    for (const v of this.voices.values()) if (!keys.has(v.key)) this.kill(v, KILL_FADE)
+    // выбран другой пакет, но его описание ещё не пришло — прежний пока играет
+    const view = this.view
+    const other = !!view?.pack_id && view.playing && !view.paused_at && view.pack_id !== this.pack?.id
+    for (const v of this.voices.values()) {
+      if (!keys.has(v.key)) this.leave(v, other ? SWAP_FADE : KILL_FADE, other || cues.length > 0)
+      else v.linger = null
+    }
     for (const c of cues) {
       const v = this.voices.get(cueKey(c))
       if (v) this.restop(v, c)
     }
     if (cues.length && !this.timer && !this.disposed) this.timer = setInterval(() => this.tick(), TICK_MS)
     this.tick()
+  }
+
+  /** голос больше не нужен: замолкает сразу или, если на смену что-то идёт, — когда оно зазвучит */
+  private leave(v: Voice, fade: number, wait: boolean) {
+    if (v.dead) return
+    if (!wait || !v.sources.length) this.kill(v, fade)
+    else v.linger ??= { until: this.nowS() + LINGER, fade }
+  }
+
+  /** новая музыка зазвучала (или не дождались) — прежняя уходит */
+  private settle(now: number) {
+    const live = [...this.voices.values()]
+    const fresh = live.some((v) => !v.dead && !v.linger && v.sources.length > 0 && v.begin <= now + 0.1)
+    for (const v of live) if (v.linger && (fresh || now > v.linger.until)) this.kill(v, v.linger.fade)
   }
 
   private tick() {
@@ -206,6 +231,7 @@ export class MusicEngine {
       }
       this.schedule(v, now)
     }
+    this.settle(now)
     this.evict(cues, now)
     this.planStandby(now)
     // таймлайн кончается — пора за новым
@@ -221,7 +247,7 @@ export class MusicEngine {
     const v = this.view
     const list =
       this.pack && v && v.pack_id === this.pack.id && v.playing && !v.paused_at
-        ? standbyUrls({ pack: this.pack, timeline: v.timeline.filter((c) => this.segments.has(c.segment)), now, intensity: this.intensity })
+        ? standbyFiles({ pack: this.pack, timeline: v.timeline.filter((c) => this.segments.has(c.segment)), now, intensity: this.intensity })
         : []
     this.files.setStandby(list)
   }
@@ -242,7 +268,7 @@ export class MusicEngine {
   }
 
   private preload(seg: MusicSegment, c: MusicCue, now: number) {
-    for (const u of this.urls(seg, c, now)) if (!this.files.has(u)) void this.files.file(u)
+    for (const u of this.urls(seg, c, now)) this.files.need(u)
   }
 
   /** выбросить из памяти файлы, которые не нужны ни звучащим, ни ближайшим сегментам */
@@ -275,6 +301,8 @@ export class MusicEngine {
       gain,
       tracks: new Map(),
       started: new Set(),
+      next: new Map(),
+      linger: null,
       sources: [],
       dead: false,
     }
@@ -353,44 +381,76 @@ export class MusicEngine {
         if (v.started.has(id) || clip.at >= horizon) return
         const out = tn.variants.get(clip.variant)
         if (!out) return
-        const buf = this.files.ready(clip.url)
-        if (buf === undefined) {
-          void this.files.file(clip.url)
-          return
-        }
-        if (buf === null) {
+        const file = this.files.ready(clip.url)
+        if (file === undefined) return this.files.need(clip.url)
+        if (file === null) {
           v.started.add(id) // не загрузился — пропускаем
           return
         }
-        const w = clipWindow(clip, buf.duration, startPos, endPos)
+        const { buf, whole } = file
+        // продолжение уже звучащего клипа ставим незадолго до стыка: к тому времени обычно готов весь файл
+        const cont = v.next.get(id)
+        if (cont && cont.pos > horizon) return
+        const from = cont && cont.pos > pos ? cont.pos : startPos
+        const w = clipWindow(clip, buf.duration, from, endPos)
         if (!w) {
-          if ((clip.length ?? buf.duration - clip.start) + clip.at <= startPos) v.started.add(id)
+          if (whole && (clip.length ?? buf.duration - clip.start) + clip.at <= from) v.started.add(id)
+          return
+        }
+        // пока файл не скачан, играем до конца того, что есть; остальное — следующей частью
+        const have = whole ? Infinity : buf.duration - TAIL - w.offset
+        const rest = have < w.duration
+        const unsure = !whole && clip.length === null
+        let duration = rest ? have : w.duration
+        const joined = cont !== undefined && from === cont.pos
+        // части клипа стыкуются сэмпл в сэмпл
+        const q = (x: number) => (ctx.sampleRate ? Math.round(x * ctx.sampleRate) / ctx.sampleRate : x)
+        let when = joined ? cont.when : q(this.toCtx(v.at - v.seg.entry + w.segFrom))
+        let offset = w.offset
+        let start = w.segFrom
+        // если опоздали — сдвигаем и место в файле
+        const late = ctx.currentTime - when
+        if (late > 0) {
+          when = ctx.currentTime
+          offset += late
+          start += late
+          duration -= late
+        }
+        if (rest) duration = q(duration)
+        if (duration <= 0.01) {
+          if (!rest) v.started.add(id)
           return
         }
         const src = ctx.createBufferSource()
         src.buffer = buf
         let node: AudioNode = out
-        if (clip.fade_in > 0 || clip.fade_out > 0) {
+        const nodes: AudioNode[] = [src]
+        // длина неизвестна (null) — затухание в конце поставит последняя часть
+        const shape = unsure ? { ...clip, fade_out: 0 } : clip
+        if (shape.fade_in > 0 || shape.fade_out > 0) {
           const cg = ctx.createGain()
-          clipEnvelope(cg, clip, w.segFrom, w.clipEnd, (pos) => Math.max(ctx.currentTime, this.toCtx(v.at - v.seg.entry + pos)))
-          cg.connect(out)
+          clipEnvelope(cg, shape, w.segFrom, w.clipEnd, (p) => Math.max(ctx.currentTime, this.toCtx(v.at - v.seg.entry + p)))
+          cg.connect(node)
           node = cg
+          nodes.push(cg)
+        }
+        // вступаем не с начала клипа — без щелчка
+        if (!joined && w.segFrom - clip.at > LATE && w.segFrom - (v.begin - v.at + v.seg.entry) > LATE) {
+          const jg = ctx.createGain()
+          ramp(jg.gain, 0, 1, when, JOIN_FADE)
+          jg.connect(node)
+          node = jg
+          nodes.push(jg)
         }
         src.connect(node)
-        const when = Math.max(ctx.currentTime, this.toCtx(v.at - v.seg.entry + w.segFrom))
-        // если опоздали — сдвигаем и место в файле
-        const late = Math.max(0, ctx.currentTime - this.toCtx(v.at - v.seg.entry + w.segFrom))
-        if (w.duration - late <= 0.01) {
-          v.started.add(id)
-          return
-        }
-        src.start(when, w.offset + late, w.duration - late)
+        src.start(when, q(offset), duration)
         src.onended = () => {
           v.sources = v.sources.filter((s) => s !== src)
-          src.disconnect()
+          for (const n of nodes) n.disconnect()
         }
         v.sources.push(src)
-        v.started.add(id)
+        if (rest || unsure) v.next.set(id, { pos: start + duration, when: when + duration })
+        else v.started.add(id)
       })
     }
   }
@@ -402,7 +462,7 @@ export class MusicEngine {
     const now = this.nowS()
     const zone = zoneOf(this.pack?.zones ?? [], this.intensity)
     for (const v of this.voices.values()) {
-      if (v.dead) continue
+      if (v.dead || v.linger) continue
       const bpm = v.seg.bpm ?? this.pack?.bpm ?? 120
       const bpb = v.seg.beats_per_bar ?? this.pack?.beats_per_bar ?? 4
       for (const tn of v.tracks.values()) {

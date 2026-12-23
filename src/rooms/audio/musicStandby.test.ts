@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { FullMusicPack, MusicCue, MusicSegment, PlaylistNode, TransitionRule } from '../../types/music'
-import { findRule, firstLeaves, openings, standbyUrls } from './musicStandby'
+import { findRule, firstLeaves, openings, standbyFiles, type StandbyInput } from './musicStandby'
+
+const standbyUrls = (x: StandbyInput) => standbyFiles(x).map((f) => f.url)
 
 const seg = (
   id: string,

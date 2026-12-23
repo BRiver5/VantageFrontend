@@ -345,4 +345,115 @@ describe('MusicEngine', () => {
     expect(started.some((s) => s.url === 'fight.ogg')).toBe(true)
     e.dispose()
   })
+
+  /** поток файла: байты приходят, когда скажет тест; секунда звука — 20 КБ */
+  const SEC = 20 * 1024
+  function streams() {
+    const open = new Map<string, { push: (sec: number) => void; end: () => void; aborted: () => boolean; opened: number }>()
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      let ctl!: ReadableStreamDefaultController<Uint8Array>
+      const body = new ReadableStream<Uint8Array>({ start: (c) => void (ctl = c) })
+      const name = new TextEncoder().encode(url.padEnd(16))
+      let first = true
+      open.set(url, {
+        push: (sec) => {
+          const b = new Uint8Array(sec * SEC)
+          if (first) b.set(name)
+          first = false
+          ctl.enqueue(b)
+        },
+        end: () => ctl.close(),
+        aborted: () => !!init?.signal?.aborted,
+        opened: (open.get(url)?.opened ?? 0) + 1,
+      })
+      return Promise.resolve({ ok: true, body })
+    })
+    vi.spyOn(FakeCtx.prototype, 'decodeAudioData').mockImplementation((b: ArrayBuffer) =>
+      Promise.resolve({ duration: b.byteLength / SEC, url: new TextDecoder().decode(b.slice(0, 16)).trim() }),
+    )
+    return open
+  }
+  const settle = async () => {
+    for (let i = 0; i < 5; i++) await flush()
+  }
+  const step = async (sec: number) => {
+    for (let t = 0; t < sec; t += 0.5) {
+      now += 500
+      ctx.currentTime += 0.5
+      vi.advanceTimersByTime(500)
+      await settle()
+    }
+  }
+  const long = (id: string, url: string) => seg([track({ id: 't', clips: [clip(url)] })], { id, duration: 60 })
+  const longCue = (atMs: number, segment: string, extra: Partial<MusicCue> = {}) =>
+    cue(atMs, { segment, variants: {}, end: iso(atMs + 60_000), audible_end: iso(atMs + 60_000), ...extra })
+
+  it('plays the beginning of a file while the rest is loading, parts joined exactly', async () => {
+    const net = streams()
+    const e = new MusicEngine(() => now)
+    e.setPack({ ...PACK, segments: [long('a', 'long.ogg')] })
+    e.setView(view([longCue(T0, 'a')]))
+    await settle()
+    net.get('long.ogg')!.push(15)
+    await settle()
+    expect(started).toHaveLength(1)
+    expect(started[0].offset + started[0].duration).toBeCloseTo(14.9, 3)
+    net.get('long.ogg')!.push(45)
+    net.get('long.ogg')!.end()
+    await step(12)
+    expect(started).toHaveLength(2)
+    expect(started[1].when).toBeCloseTo(started[0].when + started[0].duration, 6)
+    expect(started[1].offset).toBeCloseTo(started[0].offset + started[0].duration, 6)
+    expect(started[1].offset + started[1].duration).toBeCloseTo(60, 3)
+    e.dispose()
+    vi.restoreAllMocks()
+  })
+
+  it('keeps only the head of other modes ready and cuts the download', async () => {
+    const net = streams()
+    const e = new MusicEngine(() => now)
+    e.setPack({
+      ...PACK,
+      segments: [long('a', 'long.ogg'), long('b', 'fight.ogg')],
+      explore: [{ segments: ['a'], mode: 'sequence' }],
+      combat: { segments: ['b'], mode: 'sequence' },
+    })
+    e.setView(view([longCue(T0, 'a')]))
+    await settle()
+    expect(net.has('fight.ogg')).toBe(false) // сначала то, что звучит
+    net.get('long.ogg')!.push(15)
+    await step(0.5)
+    net.get('fight.ogg')!.push(21)
+    await settle()
+    expect(net.get('fight.ogg')!.aborted()).toBe(true)
+    // бой: начало звучит сразу, не дожидаясь новой загрузки
+    e.setView(view([longCue(T0, 'a', { stop_at: iso(now + 500), fade_out: 0.5 }), longCue(now + 500, 'b', { playlist: 'combat' })], { revision: 2 }))
+    await settle()
+    expect(started.some((s) => s.url === 'fight.ogg')).toBe(true)
+    expect(net.get('fight.ogg')!.opened).toBe(2) // остальное докачивается
+    e.dispose()
+    vi.restoreAllMocks()
+  })
+
+  it('another pack: the old one plays until the new one sounds', async () => {
+    const net = streams()
+    const e = new MusicEngine(() => now)
+    e.setPack({ ...PACK, segments: [long('a', 'old.ogg')] })
+    e.setView(view([longCue(T0, 'a')]))
+    await settle()
+    net.get('old.ogg')!.push(15)
+    await step(1)
+    const old = ctx.gains[2].gain
+    const before = old.ramps.length
+    e.setView(view([longCue(now, 'n')], { pack_id: 'p2', revision: 1 }))
+    e.setPack({ ...PACK, id: 'p2', segments: [long('n', 'new.ogg')] })
+    await step(2)
+    expect(old.ramps).toHaveLength(before)
+    net.get('new.ogg')!.push(15)
+    await settle()
+    expect(started.some((s) => s.url === 'new.ogg')).toBe(true)
+    expect(old.ramps.at(-1)?.to).toBe(0)
+    e.dispose()
+    vi.restoreAllMocks()
+  })
 })

@@ -11,7 +11,8 @@
  * - правило перехода от текущего сегмента (find_rule): jump меняет цель, bridge звучит перед ней;
  * - двойник текущего сегмента (twins) — с той же позиции.
  *
- * Ничего не решает — только подсказывает, какие файлы держать наготове.
+ * Ничего не решает — только подсказывает, какие файлы держать наготове. Обычно хватает начала файла; whole —
+ * войдут с середины (двойник, same_time), тогда нужен весь.
  */
 import type { FullMusicPack, MusicCue, MusicPlaylist, MusicSegment, PlaylistNode, TransitionRule } from '../../types/music'
 import { parseServerTime, zoneOf } from './musicMath'
@@ -22,6 +23,10 @@ const FLAT_LIMIT = 4
 const HEAD = 30
 /** больше стольких файлов наготове не держим */
 const MAX_FILES = 24
+/** в начало файла (musicFiles.ts, HEAD) заведомо попадают первые столько секунд */
+const HEAD_SEC = 8
+
+export type StandbyFile = { url: string; whole: boolean }
 
 const DEFAULT_RULE: TransitionRule = {
   source: '*',
@@ -116,12 +121,12 @@ export function currentCue(cues: readonly MusicCue[], t: number): MusicCue | nul
 }
 
 /** файлы сегмента, клипы которых начнутся в окне [from, from + HEAD) от позиции from */
-function headUrls(seg: MusicSegment, from: number): string[] {
-  const out: string[] = []
+function headFiles(seg: MusicSegment, from: number): StandbyFile[] {
+  const out: StandbyFile[] = []
   for (const t of seg.tracks) {
     for (const clip of t.clips) {
       const end = clip.length === null ? Infinity : clip.at + clip.length
-      if (end > from && clip.at < from + HEAD) out.push(clip.url)
+      if (end > from && clip.at < from + HEAD) out.push({ url: clip.url, whole: clip.start + Math.max(0, from - clip.at) > HEAD_SEC })
     }
   }
   return out
@@ -139,7 +144,7 @@ export type StandbyInput = {
  * Файлы наготове, по порядку важности: победа (короткая), бой, исследование своей зоны (куда вернуться),
  * потом удержание ползунка. Уже стоящее в таймлайне не входит — его грузит обычная загрузка.
  */
-export function standbyUrls({ pack, timeline, now, intensity }: StandbyInput): string[] {
+export function standbyFiles({ pack, timeline, now, intensity }: StandbyInput): StandbyFile[] {
   const segments = new Map(pack.segments.map((s) => [s.id, s]))
   const cur = currentCue(timeline, now)
   const curSeg = cur ? segments.get(cur.segment) : undefined
@@ -149,9 +154,9 @@ export function standbyUrls({ pack, timeline, now, intensity }: StandbyInput): s
   const queued = new Set(timeline.map((c) => c.segment))
 
   const keys = ['victory', 'combat', zoneKey(pack, intensity), 'held']
-  const out: string[] = []
+  const out: StandbyFile[] = []
   const add = (seg: MusicSegment | undefined, from: number) => {
-    if (seg && !queued.has(seg.id)) out.push(...headUrls(seg, from))
+    if (seg && !queued.has(seg.id)) out.push(...headFiles(seg, from))
   }
   for (const key of keys) {
     if (!key || key === heading) continue
@@ -169,5 +174,7 @@ export function standbyUrls({ pack, timeline, now, intensity }: StandbyInput): s
       add(segments.get(target), rule.entry === 'same_time' && !rule.bridge ? Math.max(0, pos) : 0)
     }
   }
-  return [...new Set(out)].slice(0, MAX_FILES)
+  const files = new Map<string, StandbyFile>()
+  for (const f of out) if (!files.has(f.url) || f.whole) files.set(f.url, f)
+  return [...files.values()].slice(0, MAX_FILES)
 }
