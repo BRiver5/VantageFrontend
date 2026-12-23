@@ -337,7 +337,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
 
   const markDirty = useCallback(() => setSave((s) => (s === 'saving' ? s : 'dirty')), [])
 
-  const { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt, loadFailed, reload, picture } = useMapEngine({
+  const { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt, loadFailed, reload, picture, landAt } = useMapEngine({
     W,
     H,
     initial,
@@ -379,6 +379,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
       pinTitle: (p) => p.label || pageTitle(p.page_id),
       draft: draftRef.current,
       hideLabel: editing,
+      land: landAt,
     })
     if (kmPerPx) drawScaleBar(ctx, kmPerPx, c.width, c.height, l.style)
     if (showSketch || sketchDraft.current) drawSketch(ctx, showSketch ? l.vec.sketch : [], sketchDraft.current)
@@ -394,6 +395,21 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
       )
   }
   useEffect(() => paintRef.current())
+  // берег сдвинулся — ущелье у моря рисуется иначе
+  useEffect(() => {
+    let raf = 0
+    const off = picture.subscribe(() => {
+      if (raf || !live.current.vec.lines.some((l) => l.kind === 'canyon')) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        paintRef.current()
+      })
+    })
+    return () => {
+      off()
+      cancelAnimationFrame(raf)
+    }
+  }, [picture])
 
   const { view, userMoved, applyView, fit, zoomAt, toMap, focusOn } = useMapView({ W, H, stageRef, worldRef, setZoom })
   const heightBase = useMemo(() => ({ get: getBase, set: (b: HeightBase) => setBase(b.base, b.dbase) }), [getBase, setBase])
@@ -1117,6 +1133,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     terrain,
     glCanvas,
     glyphCanvas,
+    landAt,
     live,
     flush,
     relief: { snowLine, contour, kmPerPx, climate, underlay, routes, gen: genRecipe },

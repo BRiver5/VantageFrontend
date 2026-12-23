@@ -36,6 +36,7 @@ export function useMapSave({
   terrain,
   glCanvas,
   glyphCanvas,
+  landAt,
   live,
   flush,
   relief,
@@ -53,6 +54,8 @@ export function useMapSave({
   terrain: RefObject<TerrainGL | null>
   glCanvas: RefObject<HTMLCanvasElement | null>
   glyphCanvas: RefObject<HTMLCanvasElement | null>
+  /** доля суши в точке карты */
+  landAt: (x: number, y: number) => number
   live: RefObject<Live>
   flush: () => void
   /** снеговая линия, шаг горизонталей и масштаб — пишутся в карту */
@@ -79,11 +82,11 @@ export function useMapSave({
       ctx.drawImage(glCanvas.current!, 0, 0)
       ctx.drawImage(glyphCanvas.current!, 0, 0)
       if (bare) return canvasBlob(c, type, 0.85, 'Не удалось собрать картинку')
-      drawVectors(ctx, l.vec, { style: l.style })
+      drawVectors(ctx, l.vec, { style: l.style, land: landAt })
       if (relief.kmPerPx) drawScaleBar(ctx, relief.kmPerPx, W, H, l.style)
       return canvasBlob(c, type, 0.9, 'Не удалось собрать картинку')
     },
-    [W, H, terrain, glCanvas, glyphCanvas, live, relief.kmPerPx],
+    [W, H, terrain, glCanvas, glyphCanvas, landAt, live, relief.kmPerPx],
   )
 
   const doSave = useCallback(async () => {

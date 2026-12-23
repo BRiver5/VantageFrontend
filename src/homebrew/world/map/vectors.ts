@@ -7,7 +7,7 @@ import type { HomebrewMapLabel, HomebrewMapLine, HomebrewMapPin, HomebrewWorldMa
 import type { MapStyle } from './terrainGL'
 import { PIN_ICON } from './pinIcons'
 import { INK, type Pt } from './vectorBase'
-import { CANYON_HALF, drawCanyon } from './canyon'
+import { CANYON_HALF, drawCanyon, type LandAt } from './canyon'
 
 /** bridge — пересечение дороги и реки, id — «x:y» в долях карты */
 export type Selection = { kind: 'pin' | 'label' | 'line' | 'bridge'; id: string } | null
@@ -72,7 +72,7 @@ export const LINE_LOOK: Record<HomebrewMapLine['kind'], { label: string; width: 
   canyon: { label: 'Ущелье', width: 1 },
 }
 
-function drawLine(ctx: CanvasRenderingContext2D, line: HomebrewMapLine, style: MapStyle, W: number, H: number, selected: boolean) {
+function drawLine(ctx: CanvasRenderingContext2D, line: HomebrewMapLine, style: MapStyle, W: number, H: number, selected: boolean, land?: LandAt, draft = false) {
   const pts = smooth(toPx(line.points, W, H))
   if (pts.length < 2) return
   const parch = style === 'parchment'
@@ -88,11 +88,11 @@ function drawLine(ctx: CanvasRenderingContext2D, line: HomebrewMapLine, style: M
     path()
     ctx.setLineDash([])
     ctx.strokeStyle = 'rgba(255, 214, 120, .55)'
-    ctx.lineWidth = w * 4 + 8
+    ctx.lineWidth = line.kind === 'canyon' ? w * CANYON_HALF * 2.6 + 8 : w * 4 + 8
     ctx.stroke()
   }
   if (line.kind === 'canyon') {
-    drawCanyon(ctx, pts, line, parch)
+    drawCanyon(ctx, pts, line, parch, land, draft)
     return
   }
   if (line.kind === 'river') {
@@ -551,7 +551,9 @@ export interface DrawOpts {
   /** подпись, текст которой правят прямо на карте: её рисует поле ввода */
   hideLabel?: string | null
   /** линия, которую сейчас ведут мышью (в пикселях карты) */
-  draft?: { kind: HomebrewMapLine['kind']; width: number; points: Pt[] } | null
+  draft?: { id: string; kind: HomebrewMapLine['kind']; width: number; points: Pt[] } | null
+  /** где суша (пиксели карты): в море ущелье темнеет провалом дна */
+  land?: LandAt
 }
 
 type VecMap = Pick<HomebrewWorldMap, 'pins' | 'labels' | 'lines' | 'fords'>
@@ -563,13 +565,13 @@ export function drawVectors(ctx: CanvasRenderingContext2D, map: VecMap, o: DrawO
   // порядок: границы, дороги, реки — чтобы реки лежали поверх дорог
   const order = { canyon: -1, border: 0, road: 1, river: 2 }
   for (const line of [...map.lines].sort((a, b) => order[a.kind] - order[b.kind]))
-    drawLine(ctx, line, o.style, W, H, sel?.kind === 'line' && sel.id === line.id)
+    drawLine(ctx, line, o.style, W, H, sel?.kind === 'line' && sel.id === line.id, o.land)
   drawBridges(ctx, map.lines, map.fords, o.style, W, H, sel?.kind === 'bridge' ? sel.id : null)
   if (o.draft && o.draft.points.length > 1) {
     drawLine(
       ctx,
       {
-        id: '_',
+        id: o.draft.id,
         kind: o.draft.kind,
         width: o.draft.width,
         points: o.draft.points.map(([x, y]) => [x / W, y / H]),
@@ -578,6 +580,8 @@ export function drawVectors(ctx: CanvasRenderingContext2D, map: VecMap, o: DrawO
       W,
       H,
       false,
+      o.land,
+      true,
     )
   }
   for (const lb of map.labels) if (lb.id !== o.hideLabel) drawLabel(ctx, lb, o.style, W, H, sel?.kind === 'label' && sel.id === lb.id)

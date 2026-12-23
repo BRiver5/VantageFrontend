@@ -136,6 +136,7 @@ export function useMapPointer({
       }
   >(null)
   const draftRef = useRef<{
+    id: string
     kind: LineTool
     width: number
     points: Pt[]
@@ -356,7 +357,7 @@ export function useMapPointer({
     }
     if (isLine(tl) && e.button === 0) {
       drag.current = { t: 'line', kind: tl, pts: [p] }
-      draftRef.current = { kind: tl, width: l.lineWidth[tl], points: [p] }
+      draftRef.current = { id: newPartId(), kind: tl, width: l.lineWidth[tl], points: [p] }
       return
     }
     // выбор, подпись, метка: щелчок по существующему — выбрать и тащить
@@ -578,11 +579,13 @@ export function useMapPointer({
         setBlank(m.isBlank())
       }
     } else if (d.t === 'line') {
+      // номер тот же, что у черновика: от него зависит форма ущелья
+      const id = draftRef.current?.id ?? newPartId()
       draftRef.current = null
       const pts = simplify(d.pts, 1.2)
       if (pts.length >= 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) > 6) {
         const line: HomebrewMapLine = {
-          id: newPartId(),
+          id,
           kind: d.kind,
           width: live.current.lineWidth[d.kind],
           points: pts.map(([x, y]) => [round4(x / W), round4(y / H)]),

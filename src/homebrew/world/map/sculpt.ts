@@ -175,9 +175,13 @@ export function masksFromHeights(z: Float32Array, A: Uint8ClampedArray, w: numbe
   }
 }
 
+/** ниже этой высоты, м, маска суши уже неполная */
+const DRY = 45
+
 /**
  * Ущелье режет рельеф: вдоль линии (точки в клетках высот) дно опускается на depth м от местной высоты,
- * к концам мельче и уже. Суша остаётся сушей — дно не уходит ниже 2 м, если там была суша.
+ * к концам мельче и уже. Суша остаётся сушей: дно не опускается ниже DRY, иначе маска суши
+ * (masksFromHeights: −40…40 м) просядет и посреди ущелья появится море.
  */
 export function cutCanyon(z: Float32Array, w: number, h: number, pts: [number, number][], half: number, depth: number, dirty: Rect, touched?: Uint8Array) {
   if (pts.length < 2) return
@@ -215,7 +219,7 @@ export function cutCanyon(z: Float32Array, w: number, h: number, pts: [number, n
           // стены крутые, дно плоское
           const prof = 1 - smoothstep(0.45, 1, q)
           let t2 = local - depth * taper * prof
-          if (orig[i2] > 0) t2 = Math.max(2, t2)
+          if (orig[i2] > 0) t2 = Math.max(Math.min(orig[i2], DRY), t2)
           if (t2 < z[i2]) {
             z[i2] = t2
             if (touched) touched[i2] = 1

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { emptyRect } from './masks'
+import { canyonCuts, flanks } from './canyon'
 import { cutCanyon, masksFromHeights, sculptDab, type Dab } from './sculpt'
 import { measureText, pathLength, polygonArea } from './overlays'
 import { alignUnderlay } from './underlay'
@@ -123,6 +124,34 @@ describe('кисть рельефа', () => {
     )
     expect(Math.min(...low)).toBeGreaterThanOrEqual(2)
     expect(dirty.x1).toBeGreaterThan(dirty.x0)
+  })
+
+  it('дно ущелья на низкой земле не становится морем', () => {
+    const z = flat(60, 20, 300)
+    const A = new Uint8ClampedArray(60 * 20 * 4).fill(255)
+    const line: [number, number][] = [
+      [5, 10],
+      [55, 10],
+    ]
+    cutCanyon(z, 60, 20, line, 4, 700, emptyRect())
+    masksFromHeights(z, A, 60, { x0: 0, y0: 0, x1: 60, y1: 20 })
+    for (let i = 0; i < 60 * 20; i++) expect(A[i * 4]).toBe(255)
+  })
+
+  it('у ущелья есть овраги, к концам оно сходит на нет, и форма не меняется от перерисовки', () => {
+    const path: [number, number][] = [
+      [0, 0],
+      [300, 40],
+    ]
+    const cuts = canyonCuts(path, 13, 7)
+    expect(cuts.length).toBeGreaterThan(4)
+    expect(cuts[0][0].r).toBeLessThan(1)
+    expect(cuts[0][cuts[0].length - 1].r).toBeLessThan(1)
+    expect(canyonCuts(path, 13, 7)).toEqual(cuts)
+    // лужа на дне — не море; море сбоку — море
+    const mid = Math.floor(cuts[0].length / 2)
+    expect(flanks(cuts[0], 13, (_x, y) => (Math.abs(y - 20) < 12 ? 0 : 1))[mid]).toEqual([0, 0])
+    expect(flanks(cuts[0], 13, () => 0)[mid]).toEqual([1, 1])
   })
 
   it('порог: «только выше» не трогает низины', () => {

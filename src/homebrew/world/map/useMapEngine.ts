@@ -246,6 +246,9 @@ export function useMapEngine({
     [],
   )
 
+  /** Доля суши в точке карты — такой, какой её нарисовал шейдер (до первого кадра — везде) */
+  const landAt = useCallback((x: number, y: number) => biomes.current?.at('land', x, y) ?? 1, [])
+
   const schedule = useCallback(
     (what: { upload?: Rect; terrain?: boolean; glyphs?: Rect | 'all' }) => {
       const f = frame.current
@@ -333,5 +336,5 @@ export function useMapEngine({
     if (ready) schedule({ terrain: true, glyphs: 'all' })
   }, [style, seed, roughness, ready, schedule])
 
-  return { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt, loadFailed: load.failed, reload, picture }
+  return { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt, loadFailed: load.failed, reload, picture, landAt }
 }
