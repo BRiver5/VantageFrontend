@@ -2,11 +2,11 @@
  * Пространства в стенах для редактора сцены: найти под точкой, создать или поправить запись
  * scene.interiors (пол, крыша, свет), забыть; обставить помещение пресетом («принять / убрать / ещё раз»).
  */
-import type { Pt } from '../maps/types'
+import type { BattleMap, Pt } from '../maps/types'
 import { gridSize } from '../maps/hex'
 import { flatten } from '../scene/spline'
 import type { SceneInterior } from '../scene/types'
-import { blockersOf, enclosedArea, interiorAt, INTERIOR_LIGHT, pointInPolygon } from '../scene/interiors'
+import { blockersOf, enclosedArea, innerPoint, interiorAt, INTERIOR_LIGHT, pointInPolygon } from '../scene/interiors'
 import { uid } from './batch'
 import type { EditorCtx } from './editorCtx'
 import type { SpaceTarget } from './editorModel'
@@ -115,7 +115,8 @@ export async function runFill(E: EditorCtx, poly: Pt[], seed: number, replace: s
     return
   }
   const ids = res.objects.map((o) => o.id)
-  change((m) => ({ ...m, objects: [...m.objects.filter((o) => !drop.has(o.id)), ...res.objects] }))
+  // обставили таверной — помещение теперь «Таверна»: по названию карта включает её звуки и музыку
+  change((m) => nameRoom({ ...m, objects: [...m.objects.filter((o) => !drop.has(o.id)), ...res.objects] }, poly, preset.label, level))
   setFill({ ids, poly, seed, preset: preset.id, busy: false })
   if (res.missing.length) {
     const RU: Record<string, string> = { bar: 'барной стойки', table: 'столов', chair: 'стульев', fireplace: 'камина' }
@@ -123,11 +124,44 @@ export async function runFill(E: EditorCtx, poly: Pt[], seed: number, replace: s
   }
 }
 
+/** Подписать помещение; своё название мастера не трогаем. Записи ещё нет — заводим (без крыши: она остаётся как была) */
+export function nameRoom(m: BattleMap, poly: Pt[], name: string, level: string | null): BattleMap {
+  const p = innerPoint(poly)
+  if (!m.scene || !p) return m
+  return withScene(m, (sc) => {
+    const list = sc.interiors ?? []
+    const have = interiorAt(sc, p, level)
+    if (have) return have.name ? sc : { ...sc, interiors: list.map((r) => (r === have ? { ...r, name } : r)) }
+    // пол стены-«помещения» переезжает в запись, как в updateSpace
+    const wall = roomAt(sc, p, level)
+    const room: SceneInterior = { id: uid('room'), points: poly, light: INTERIOR_LIGHT, roof: false, level_id: level, name }
+    if (wall?.floor) Object.assign(room, { floor: wall.floor, floor_tile_px: wall.floor_tile_px })
+    return {
+      ...sc,
+      interiors: [...list, room],
+      walls_art: wall?.floor ? sc.walls_art.map((x) => (x.id === wall.id ? { ...x, floor: null } : x)) : sc.walls_art,
+    }
+  })
+}
+
+/** Обстановку убрали — название от неё тоже; запись, в которой больше ничего нет, не нужна */
+export function unnameRoom(m: BattleMap, poly: Pt[], name: string | undefined, level: string | null): BattleMap {
+  const p = innerPoint(poly)
+  if (!m.scene || !p) return m
+  return withScene(m, (sc) => {
+    const have = interiorAt(sc, p, level)
+    if (!have || have.name !== name) return sc
+    const empty = !have.floor && have.roof === false
+    return { ...sc, interiors: (sc.interiors ?? []).flatMap((r) => (r !== have ? [r] : empty ? [] : [{ ...r, name: null }])) }
+  })
+}
+
 export function rejectFill(E: EditorCtx) {
   const { fill } = E
   if (!fill) return
   const drop = new Set(fill.ids)
-  E.change((m) => ({ ...m, objects: m.objects.filter((o) => !drop.has(o.id)) }))
+  const label = ROOM_PRESETS.find((x) => x.id === fill.preset)?.label
+  E.change((m) => unnameRoom({ ...m, objects: m.objects.filter((o) => !drop.has(o.id)) }, fill.poly, label, E.level))
   E.setFill(null)
 }
 

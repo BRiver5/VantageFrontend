@@ -551,7 +551,7 @@ export function MapField({
       <Credits map={fullMap ?? map} />
       {(fullMap?.levels?.length ?? 0) > 0 && <LevelSwitcher levels={fullMap?.levels ?? []} level={level} onLevel={isDm ? setDmLevel : undefined} />}
       {!aim && <DrawBar draw={lay.draw} playersCanDraw={lay.playersCanDraw} onPlayersCanDraw={isOwner ? lay.togglePlayersDraw : undefined} />}
-      <MapSoundsPlayer map={map} sounds={lay.sounds} listener={lay.listener} isDm={isDm} listening={lay.listening} onListening={lay.setListening} />
+      <MapSoundsPlayer map={map} sounds={lay.sounds} listener={lay.listener} view={isDm && !lay.listening ? () => canvas.current?.seen() ?? null : undefined} isDm={isDm} listening={lay.listening} onListening={lay.setListening} />
       {lay.popup && <NotePopup key={lay.popup.id} note={lay.popup} onClose={lay.closePopup} />}
       {lay.placing && (
         <p className="mp-note is-soft ly-placing">

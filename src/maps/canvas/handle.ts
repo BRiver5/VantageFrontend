@@ -47,6 +47,10 @@ export function makeMapHandle(s: CanvasState): MapCanvasHandle {
       const v = cam.current
       return c ? { x: (c.clientWidth / 2 - v.x) / v.k, y: (c.clientHeight / 2 - v.y) / v.k } : { x: 0, y: 0 }
     },
+    seen: () => {
+      const c = canvas.current
+      return c ? Math.min(c.clientWidth, c.clientHeight) / 2 / cam.current.k : 0
+    },
     walk: (tokenId, path) => {
       if (path.length > 1) anim.current.set(tokenId, { path, t0: performance.now() })
       dirty.current = true

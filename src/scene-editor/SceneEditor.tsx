@@ -26,6 +26,7 @@ import { dist, snapToCorner } from '../maps/geometry'
 import { LevelSwitcher } from '../maps/LevelSwitcher'
 import { mapOnLevel, stampLevel } from '../maps/levels'
 import { MapCanvas, type MapCanvasHandle } from '../maps/MapCanvas'
+import { MapSoundsPlayer } from '../maps/sounds/MapSoundsPlayer'
 import { useLayerEditor } from '../maps/layers/useLayerEditor'
 import type { BattleMap, Pt } from '../maps/types'
 import { defaultBiome, listBiomes } from '../scene/biome'
@@ -415,6 +416,7 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
             tool === 'select' || tool === 'world' ? (resizeHot || drag.current?.kind === 'resize' ? 'is-resize' : ringHot ? 'is-ring' : '') : 'is-drawing'
           }
         />
+        <MapSoundsPlayer map={view} sounds={lay.overlays.sounds ?? []} listener={() => canvas.current?.center() ?? null} view={() => canvas.current?.seen() ?? null} isDm />
         {(error || note) && (
           <p className="se-note" role="alert">
             {error ?? note}

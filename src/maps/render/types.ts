@@ -116,6 +116,8 @@ export interface MapCanvasHandle {
   zoom: () => number
   /** точка карты в центре экрана */
   center: () => Pt
+  /** радиус видимого вокруг центра, px карты */
+  seen: () => number
   vfx: (v: MapVfx, at: (combatantId: string) => Pt | null) => void
   /** разовый пресет в точке (зона легла, предмет упал) */
   effect: (presetId: string, p: Pt, size?: number) => void
