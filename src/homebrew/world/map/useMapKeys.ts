@@ -113,7 +113,7 @@ export function useMapKeys({
         const r = stageRef.current!.getBoundingClientRect()
         zoomAt(e.key === '-' ? 1 / 1.25 : 1.25, r.width / 2, r.height / 2)
       } else {
-        const t = TOOLS.find((x) => x.key.toLowerCase() === e.key.toLowerCase())
+        const t = TOOLS.find((x) => x.key.toLowerCase() === k)
         if (t) setTool(t.id)
       }
     }
