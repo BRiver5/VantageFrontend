@@ -11,6 +11,7 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
+import { buttonClass } from '../ui/kit'
 import { getOne, originImage, realImage, type Creature } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { ActionDialog } from '../characters/ActionDialog'
@@ -213,11 +214,11 @@ export const LiveCharacter = memo(function LiveCharacter({ characterRef, tab, on
       <section className="cw cw-live">
         <p className="auth-error">{/not found/i.test(eng.loadError) ? 'Лист не найден или закрыт владельцем' : eng.loadError}</p>
         {!room && ready && !user ? (
-          <Link to={`/login?next=${encodeURIComponent(`/characters/${characterRef}`)}`} className="cs-btn">
+          <Link to={`/login?next=${encodeURIComponent(`/characters/${characterRef}`)}`} className={buttonClass({ variant: 'primary' })}>
             Войти
           </Link>
         ) : (
-          <Link to={room?.backTo.to ?? '/characters'} className="cs-btn">
+          <Link to={room?.backTo.to ?? '/characters'} className={buttonClass({ variant: 'primary' })}>
             {room ? room.backTo.label : 'К списку'}
           </Link>
         )}

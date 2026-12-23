@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, Loader2, Plus, Printer, RotateCcw, Rows3, SlidersHorizontal, WalletCards } from 'lucide-react'
+import { Button, buttonClass } from '../ui/kit'
 import { classesLine, printSpellLevels } from './sheetPrint'
 import { usePrintData, usePrintDocument, type PrintData } from './usePrintData'
 import { E } from './Editable'
@@ -77,52 +78,45 @@ export default function CharacterPrintPage() {
             ? 'Щёлкните по тексту, чтобы поправить. Блоки первой страницы тащите за ⋮⋮ или двигайте стрелками; «+ строка» добавляет пустые строки для записи.'
             : 'A4, книжная ориентация. В окне печати можно выбрать «Сохранить как PDF».'}
         </span>
-        <button
-          type="button"
-          className={`cw-mini-btn${editing ? ' is-on' : ''}`}
-          onClick={() => setEditing((e) => !e)}
-          aria-pressed={editing}
-          data-tour="print-setup"
-        >
+        <Button variant="quiet" on={editing} onClick={() => setEditing((e) => !e)} aria-pressed={editing} data-tour="print-setup">
           <SlidersHorizontal aria-hidden="true" /> {editing ? 'Готово' : 'Настроить лист'}
-        </button>
+        </Button>
         {custom && (
-          <button
-            type="button"
-            className="cw-mini-btn"
+          <Button
+            variant="quiet"
             title="Вернуть исходный текст и расстановку"
             onClick={() => {
               if (window.confirm('Сбросить все правки текста, добавленные строки и расстановку блоков?')) update(() => DEFAULT_PREFS)
             }}
           >
             <RotateCcw aria-hidden="true" /> сбросить
-          </button>
+          </Button>
         )}
-        <Link to={`/characters/${id}/spell-cards`} className="cw-mini-btn">
+        <Link to={`/characters/${id}/spell-cards`} className={buttonClass({ variant: 'quiet' })}>
           <WalletCards aria-hidden="true" /> карточки заклинаний
         </Link>
-        <button type="button" className="cs-btn" onClick={() => window.print()} disabled={!ready} data-tour="print-go">
+        <Button variant="primary" onClick={() => window.print()} disabled={!ready} data-tour="print-go">
           <Printer aria-hidden="true" /> Печать
-        </button>
+        </Button>
         {editing && (
-          <button
-            type="button"
-            className={`cw-mini-btn${prefs.lined ? ' is-on' : ''}`}
+          <Button
+            variant="quiet"
+            on={prefs.lined}
             aria-pressed={prefs.lined}
             title="Расчертить свободное место внизу блоков линиями для записи"
             data-tour="print-lined"
             onClick={() => update((p) => ({ ...p, lined: !p.lined }))}
           >
             <Rows3 aria-hidden="true" /> линовка {prefs.lined ? 'вкл.' : 'выкл.'}
-          </button>
+          </Button>
         )}
         {editing && prefs.layout.hidden.length > 0 && (
           <div className="ps-hidden-list">
             Скрыто:
             {prefs.layout.hidden.map((b) => (
-              <button key={b} type="button" className="cw-mini-btn" onClick={() => update((p) => ({ ...p, layout: setHidden(p.layout, b, false) }))}>
+              <Button key={b} variant="quiet" onClick={() => update((p) => ({ ...p, layout: setHidden(p.layout, b, false) }))}>
                 <Plus aria-hidden="true" /> {BLOCK_LABEL[b]}
-              </button>
+              </Button>
             ))}
           </div>
         )}

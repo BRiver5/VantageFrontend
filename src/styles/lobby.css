@@ -30,26 +30,6 @@
   flex-direction: column;
   gap: 14px;
 }
-.cs-vis-select select {
-  padding: 10px 12px;
-  border: 1px solid var(--field-line);
-  background: var(--field-bg);
-  color: var(--text);
-  font: inherit;
-  border-radius: var(--field-radius);
-}
-.auth-submit {
-  margin-top: 6px;
-  padding: 12px 18px;
-  border: none;
-  cursor: pointer;
-  clip-path: var(--hex-chip);
-  background: var(--gold-grad);
-  color: var(--on-gold);
-  font: inherit;
-  font-weight: 600;
-}
-.auth-submit:disabled { opacity: 0.6; cursor: wait; }
 .auth-submit-btn { margin-top: 6px; }
 .auth-error { color: var(--danger); font-size: 0.9rem; }
 .auth-switch {

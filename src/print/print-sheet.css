@@ -29,7 +29,7 @@
   max-width: 210mm;
   margin: 0 auto 14px;
 }
-.ps-toolbar .cs-btn {
+.ps-toolbar .ui-btn--primary {
   margin-left: auto;
 }
 .ps-toolbar-hint {

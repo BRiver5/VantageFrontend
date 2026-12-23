@@ -60,7 +60,6 @@
 .kb-typed-giver { margin-left: auto; color: var(--ink-soft); font-size: 13px; }
 .kb-typed-field { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .kb-typed-field > span { color: var(--ink-soft); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; }
-.kb-typed-toggle { display: inline-flex; align-items: center; gap: 5px; }
 .kb-quest-status { padding: 1px 10px; border-radius: var(--radius-pill); background: rgba(40, 80, 130, 0.14); font-size: 13px; }
 .kb-quest.is-completed .kb-quest-status { background: rgb(var(--kb-good-rgb) / 0.18); }
 .kb-quest.is-failed .kb-quest-status { background: rgba(150, 35, 25, 0.16); }

@@ -320,7 +320,6 @@ a.wd-map-cta:hover { border-color: var(--gold-3); background: radial-gradient(ci
 .ww-top .back-link { margin: 0; white-space: nowrap; }
 .ww-title { margin: 0; white-space: nowrap; font-size: clamp(1.4rem, 1rem + 1.2vw, 2.4rem); }
 .ww-top-end { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
-.ww-top-end .cs-btn { display: inline-flex; align-items: center; gap: 6px; }
 
 .hb-save-dot { position: relative; }
 

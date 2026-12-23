@@ -468,7 +468,7 @@ button.is-why { font: inherit; color: inherit; background: none; border: none; p
 .eng-journal header b { color: var(--parchment); font-weight: 600; }
 .eng-journal header time { font-size: 0.74rem; color: var(--text-dim); }
 .eng-journal header em { font-style: normal; font-size: 0.72rem; color: var(--danger-soft); }
-.eng-journal header .cw-mini-btn { margin-left: auto; }
+.eng-journal header .ui-btn { margin-left: auto; }
 .eng-journal ul { margin: 6px 0 0; padding-left: 16px; font-size: 0.8rem; color: var(--text-dim); }
 .eng-journal .eng-log--roll { color: var(--gold-3); }
 

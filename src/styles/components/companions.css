@@ -40,7 +40,7 @@
 .cmp-bar i { display: block; height: 100%; border-radius: inherit; background: var(--hp); transition: width var(--dur-fast); }
 .cmp-hp-ctl { display: flex; flex-wrap: wrap; gap: 6px; }
 .cmp-hp-ctl .ui-field { width: 76px; }
-.cmp-hp-ctl .it-btn { padding-inline: 16px; }
+.cmp-hp-ctl .ui-btn { padding-inline: 16px; }
 
 .cmp-card input, .cmp-card select, .cmp-card textarea {
   min-width: 0; padding: 5px 9px;
@@ -67,7 +67,7 @@
 .cmp-notes-text { margin: 0; color: var(--text-muted); font-size: 0.88rem; white-space: pre-wrap; }
 
 .cmp-foot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: var(--space-2); border-top: 1px solid rgb(var(--text-rgb) / 0.08); }
-.cmp-foot .it-btn:last-child { margin-left: auto; }
+.cmp-foot .ui-btn:last-child { margin-left: auto; }
 
 .cmp-add { display: flex; justify-content: center; }
 .cmp-add-box { width: 100%; padding: var(--space-4); border: 1px solid rgb(var(--gold-2-rgb) / 0.3); border-radius: var(--radius-md); background: rgb(var(--bg-1-rgb) / 0.85); }
@@ -80,4 +80,3 @@
 @media (max-width: 480px) {
   .cmp-scores { grid-template-columns: repeat(3, 1fr); }
 }
-.cmp-foot a.it-btn { text-decoration: none; }

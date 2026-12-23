@@ -119,15 +119,6 @@
   display: flex; align-items: center; gap: 10px; max-width: calc(100% - 24px); padding: 8px 12px 8px 8px; border-radius: var(--radius-2xs);
   background: var(--se-stone); box-shadow: var(--se-frame);
 }
-/* заклёпки по углам */
-.se-bar::before {
-  content: ''; position: absolute; inset: 4px; pointer-events: none;
-  background:
-    radial-gradient(circle, #c9a24f 0 1.5px, #3d2e17 2px, transparent 2.5px) left top / 6px 6px no-repeat,
-    radial-gradient(circle, #c9a24f 0 1.5px, #3d2e17 2px, transparent 2.5px) right top / 6px 6px no-repeat,
-    radial-gradient(circle, #c9a24f 0 1.5px, #3d2e17 2px, transparent 2.5px) left bottom / 6px 6px no-repeat,
-    radial-gradient(circle, #c9a24f 0 1.5px, #3d2e17 2px, transparent 2.5px) right bottom / 6px 6px no-repeat;
-}
 .se-bar-title {
   flex: none; max-width: 260px; overflow: hidden; padding: 0 8px; color: var(--se-gold); font: var(--se-title); letter-spacing: 0.05em; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 0 #000;
 }

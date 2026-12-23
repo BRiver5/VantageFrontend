@@ -91,7 +91,6 @@
 .rt-draw-head em { color: var(--text-dim); }
 .rtb-cards { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .rtb-card { display: flex; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md, var(--radius-ms)); background: var(--paper, rgb(var(--parchment-rgb) / 0.92)); color: var(--ink, #2a1a10); box-shadow: inset 0 0 24px rgb(95 60 20 / 0.3); animation: rtb-card-in 0.35s var(--spring, ease-out); }
-.rtb-card .tb-linkbtn { color: var(--ink-link); }
 .rtb-card .tb-err { color: #a3352a; }
 .rtb-card-art { flex: none; width: calc(var(--t, 1px) * 64); height: calc(var(--t, 1px) * 64); border-radius: var(--radius-sm, var(--radius-sm)); object-fit: cover; }
 .rtb-card-body { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }

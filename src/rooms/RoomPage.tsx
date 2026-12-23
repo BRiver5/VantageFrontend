@@ -9,6 +9,7 @@ import { RoomClocks } from './Clocks'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronDown, DoorOpen, Monitor } from 'lucide-react'
+import { buttonClass } from '../ui/kit'
 import { RotateGate } from '../characters/hud/HudChrome'
 import { useAppShell } from '../shell'
 import { ContentOverlay } from './Content'
@@ -35,7 +36,7 @@ function Notice({ title, text, icon: Icon = DoorOpen }: { title: string; text: s
       <Icon aria-hidden="true" />
       <h1 className="section-title gold-text">{title}</h1>
       <p>{text}</p>
-      <Link to="/rooms" className="cs-btn">
+      <Link to="/rooms" className={buttonClass({ variant: 'primary' })}>
         К комнатам
       </Link>
     </section>

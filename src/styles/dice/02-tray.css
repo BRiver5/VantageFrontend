@@ -23,15 +23,6 @@
   pointer-events: none;
 }
 
-.dice-tray-title {
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--silver-3);
-}
-
 /* равносторонний гекс-кнопка с обводкой со всех сторон */
 .dice-hex-btn {
   box-sizing: border-box;

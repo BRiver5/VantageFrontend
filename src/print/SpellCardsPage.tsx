@@ -9,6 +9,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ChevronLeft, Loader2, Printer, ScrollText } from 'lucide-react'
 import { cleanDescription } from '../api'
+import { Button, buttonClass } from '../ui/kit'
 import { grantedNote, layoutSpellCards, pagesOf, componentsText, type SpellCard } from './spellCards'
 import { usePrintData, usePrintDocument, type PrintData } from './usePrintData'
 import './print-sheet.css'
@@ -44,12 +45,12 @@ export default function SpellCardsPage() {
           </button>
         </span>
         <span className="ps-toolbar-hint">9 карточек 63 × 88 мм на лист A4. Масштаб печати — 100 %, без «подогнать по размеру».</span>
-        <Link to={`/characters/${id}/print`} className="cw-mini-btn">
+        <Link to={`/characters/${id}/print`} className={buttonClass({ variant: 'quiet' })}>
           <ScrollText aria-hidden="true" /> лист героя
         </Link>
-        <button type="button" className="cs-btn" onClick={() => window.print()} disabled={!ready}>
+        <Button variant="primary" onClick={() => window.print()} disabled={!ready}>
           <Printer aria-hidden="true" /> Печать
-        </button>
+        </Button>
       </nav>
       {state.status === 'loading' && (
         <p className="muted ps-status">

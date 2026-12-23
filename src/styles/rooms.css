@@ -148,8 +148,6 @@ a.rm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px r
 .rm-field textarea { resize: vertical; min-height: 70px; }
 .rm-field input:focus,
 .rm-field textarea:focus { outline: none; border-color: var(--gold-2); }
-.rm-check { display: flex; align-items: flex-start; gap: 10px; color: var(--text); font-size: 0.9rem; }
-.rm-check input { margin-top: 3px; accent-color: var(--gold-3); }
 .rm-form-acts { display: flex; gap: 10px; }
 
 .rm-cover-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -229,8 +227,6 @@ a.rm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px r
 .rm-link.is-bad { color: var(--danger-soft); }
 
 /* ---------- экран комнаты ---------- */
-
-.rm-room-title .section-title { margin: 0; }
 
 .rm-panel {
   display: flex;
@@ -324,7 +320,7 @@ a.rm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px r
 .rm-notice-page .section-title { margin: 0; }
 
 @media (max-width: 560px) {
-  .rm-head-actions .cs-btn { flex: 1 1 auto; justify-content: center; }
+  .rm-head-actions .ui-btn { flex: 1 1 auto; justify-content: center; }
   .rm-card { grid-template-columns: 84px minmax(0, 1fr); }
   .rm-hero-stats { margin-left: 0; }
   .rm-member { flex-wrap: wrap; }

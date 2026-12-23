@@ -8,9 +8,6 @@
 .hb-page,
 .fav-page { padding-top: clamp(20px, 3vw, 40px); padding-bottom: var(--space-7); }
 
-.hb-page .it-btn,
-.fav-page .it-btn { text-decoration: none; }
-
 /* ---------- поля ввода: как в трекере ---------- */
 
 /* поля кита (TextField, TextArea) рисует кит — правило их не трогает */

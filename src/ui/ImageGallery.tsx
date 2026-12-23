@@ -240,9 +240,9 @@ export function ImageGallery({
           </p>
         )}
         {more && !loading && (
-          <button type="button" className="it-btn ig-more" onClick={() => void load(offsetRef.current)}>
+          <Button size="sm" className="ig-more" onClick={() => void load(offsetRef.current)}>
             Ещё картинки
-          </button>
+          </Button>
         )}
       </div>
 

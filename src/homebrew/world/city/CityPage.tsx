@@ -38,7 +38,7 @@ import { cityContext, cityProfile, riverNear, sampleCoast, sampleLand, TRADE_LAB
 import { populate, SET_OF } from './populate'
 import { buildArticle, inBatches, placeSet, templeName } from './article'
 import { PLACE_LOOK, drawCity, drawOverlay, lookOf, placeAt } from './cityDraw'
-import { Button, Checkbox, IconButton, NumberStepper, Select, Slider as KitSlider, TextArea, TextField } from '../../../ui/kit'
+import { Button, buttonClass, Checkbox, IconButton, NumberStepper, Select, Slider as KitSlider, TextArea, TextField } from '../../../ui/kit'
 
 const PLACE_KINDS = Object.keys(PLACE_LOOK) as CityPlaceKind[]
 const SIZE_LABEL = { village: 'Деревня', town: 'Городок', city: 'Город', capital: 'Столица' } as const
@@ -84,7 +84,7 @@ function CityMessage({ id, text }: { id: string; text: string }) {
   return (
     <div className="wm-page wm-loading">
       <p>{text}</p>
-      <Link to={`/homebrew/${id}/map`} className="cs-btn">
+      <Link to={`/homebrew/${id}/map`} className={buttonClass({ variant: 'primary' })}>
         <ArrowLeft aria-hidden="true" /> К карте мира
       </Link>
     </div>

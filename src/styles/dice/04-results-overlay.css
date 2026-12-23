@@ -127,33 +127,6 @@
   z-index: 2;
   animation: dice-reveal-skip-in 0.35s ease 0.25s backwards;
 }
-.dice-reveal-skip {
-  position: fixed;
-  bottom: clamp(28px, 6vh, 56px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
-  box-sizing: border-box;
-  padding: 10px 28px;
-  clip-path: var(--hex-wide);
-  background: linear-gradient(var(--bg-2), var(--bg-2)) padding-box, var(--gold-grad) border-box;
-  border: 1.4px solid transparent;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.88rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--gold-3);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-  transition: color 0.2s ease, filter 0.2s ease, transform 0.15s ease;
-  animation: dice-reveal-skip-in 0.35s ease 0.25s backwards;
-}
-
-.dice-reveal-skip:hover {
-  color: var(--gold-4);
-  filter: brightness(1.1);
-  transform: translateX(-50%) translateY(-2px);
-}
 
 @keyframes dice-reveal-skip-in {
   from { opacity: 0; transform: translateX(-50%) translateY(10px); }

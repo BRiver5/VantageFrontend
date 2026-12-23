@@ -225,8 +225,6 @@
 .dir-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .dir-thumb svg { width: 14px; height: 14px; color: var(--accent); }
 .dir-live { flex: none; padding: 0 6px; border-radius: var(--radius-pill); background: rgb(var(--gold-2-rgb) / 0.2); color: var(--gold-3); font-size: 0.75em; font-style: normal; }
-.dir-acts .tb-goldbtn { padding: 2px 8px; font-size: 0.85em; }
-.dir-acts .sc-iconbtn { width: 24px; height: 24px; }
 
 /* где живут директории */
 .kb-nav .dir { color: var(--parchment); }

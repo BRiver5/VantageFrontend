@@ -245,17 +245,6 @@
   background: rgb(var(--gold-2-rgb) / 0.05);
 }
 .class-article .additionalInfo > :first-child { margin-top: 0; }
-.class-article .article-body__finik {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3em;
-  margin: 1em 0;
-  padding: 0.8em 1em;
-  border-radius: var(--radius-ms);
-  border: 1px dashed rgb(var(--gold-2-rgb) / 0.35);
-  background: rgb(var(--silver-2-rgb) / 0.05);
-  font-size: 0.95rem;
-}
 
 /* Спойлеры и свёрнутые подклассы → нативные <details> */
 .class-article details.ca-collapse { margin: 0.85em 0; }

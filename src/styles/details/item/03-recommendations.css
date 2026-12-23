@@ -25,32 +25,6 @@
 .rec-search { flex: 1 1 auto; }
 
 /* кнопка, открывающая фильтры */
-.rec-filter-btn {
-  position: relative;
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 16px;
-  clip-path: var(--hex-chip);
-  border: none;
-  color: var(--silver-2);
-  --hex-in: linear-gradient(180deg, var(--bg-3), var(--bg-1));
-  --hex-edge: rgb(var(--silver-2-rgb) / 0.28);
-  background: var(--hex-edge);
-  font-family: var(--font-display);
-  font-size: 0.88rem;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: color 0.16s ease, box-shadow 0.16s ease;
-}
-.rec-filter-btn svg { width: 16px; height: 16px; }
-.rec-filter-btn:hover { color: var(--parchment); }
-.rec-filter-btn.is-open,
-.rec-filter-btn.has-active {
-  color: var(--parchment);
-  --hex-edge: var(--gold-2);
-}
 .rec-filter-count {
   display: inline-flex;
   align-items: center;
@@ -95,19 +69,6 @@
   text-transform: uppercase;
   color: var(--text-dim);
 }
-.rec-filter-reset {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--gold-3);
-  font-family: var(--font-display);
-  font-size: 0.74rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color 0.16s ease;
-}
-.rec-filter-reset:hover { color: var(--gold-4); }
 
 .rec-empty {
   padding: 12px 4px;

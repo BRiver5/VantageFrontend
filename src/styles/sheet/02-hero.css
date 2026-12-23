@@ -35,7 +35,6 @@
   box-shadow: 0 0 16px rgb(var(--gold-3-rgb) / 0.16), inset 0 0 12px rgb(var(--gold-3-rgb) / 0.08);
 }
 .cw-live-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
-.cw-live-actions .cs-btn svg { width: 16px; height: 16px; }
 /* статус сохранения — тихая подпись слева от кнопок, а не крупный текст */
 .cw-save {
   display: inline-flex;

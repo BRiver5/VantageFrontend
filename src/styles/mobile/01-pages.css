@@ -162,7 +162,6 @@
   /* ---------- главная ---------- */
 
   .hero { padding-top: 12px; }
-  .play-hint { font-size: 0.72rem; }
 
   .loot-grid {
     display: grid;

@@ -139,6 +139,15 @@ StrictMode отключён: двойной монтаж в разработке
 | `media.tsx` | `<Img>`: картинка нужного размера из трёх копий хранилища |
 | `ui/directory/` | директория в духе Foundry для списков мастера |
 
+### Контролы — только из `ui/kit`
+
+Кнопки, крестики, окна, меню, вкладки, поля, чекбоксы, ползунки и счётчики берутся из `src/ui/kit` (`Button`, `IconButton`, `CloseButton`, `Modal`, `Menu`, `Tabs`, `Segmented`, `TextField`, `TextArea`, `Select`, `Checkbox`, `Slider`, `NumberStepper`; для ссылки-кнопки — `buttonClass()`).
+
+- Свой класс со своим фоном или рамкой для контрола не заводится. Раздел добавляет только раскладку: отступы, ширину, место в сетке.
+- Вид экрана меняет шкурка `data-skin` (токены `--ctl-*` в `styles/ui/skins.css`), а не свои правила кнопок.
+- Сторож — `npm run check:ui`: он считает виды контролов по `scripts/pixcheck/uiaudit.mjs` и падает, если их стало больше `ui-budget.json`. Бюджет только опускается.
+- Витрина кита — `/dev/ui` на dev-сервере.
+
 ## Потоки данных
 
 ### Каталог правил
@@ -227,5 +236,5 @@ dice/design/types.ts (набор — данные: корпус, слои, чи�
 
 ## Проверки
 
-`npm run lint` (oxlint), `npx tsc -p tsconfig.app.json --noEmit`, `npx vitest run`. Сверка вида старой и новой
+`npm run lint` (oxlint), `npx tsc -p tsconfig.app.json --noEmit`, `npx vitest run`, `npm run check:ui` (виды контролов не выше бюджета). Сверка вида старой и новой
 версии в браузере — скрипты `scripts/pixcheck/` (у каждого в шапке описан запуск).

@@ -59,8 +59,6 @@
 .pf-portrait.is-static { cursor: default; }
 .pf-portrait.is-static:hover { transform: none; }
 .pu-page { gap: 26px; }
-.pu-title { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--gold-3); font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
-.pu-title svg { width: 18px; height: 18px; color: var(--gold-2); }
 .pu-lobby { --slot-h: clamp(260px, 40vh, 340px); min-height: 0; }
 .pu-lobby .lobby-row { justify-content: safe flex-start; padding-top: 8px; }
 

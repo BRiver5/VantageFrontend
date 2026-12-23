@@ -157,7 +157,7 @@
 /* бросок мира: листать миры, замки частей */
 .wm-roll { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .wm-roll-nav { display: flex; align-items: center; gap: 6px; }
-.wm-roll-nav .cs-btn { flex: 1; justify-content: center; }
+.wm-roll-nav .ui-btn { flex: 1; justify-content: center; }
 .wm-roll-strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .wm-roll-strip .wm-wiz-thumb { border-width: 1px; }
 .wm-roll-parts { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
@@ -309,8 +309,6 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
 .wm-travel-terr { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .wm-travel-terr li { padding: 2px 7px; border: 1px solid rgb(var(--gold-2-rgb) / 0.25); border-radius: var(--radius-sm); font-size: 0.76rem; }
 .wm-travel-terr li.is-hard { border-color: #b9663f; color: #f0b38f; }
-.wm-travel-nights { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 6px 0 0; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.2); list-style: none; font-size: 0.8rem; }
-.wm-travel-nights b { color: var(--gold-4); font-weight: 600; }
 .wm-travel-head { display: flex; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.2); }
 .wm-travel-head h4 { flex: 1; margin: 0; color: var(--gold-4); font-size: 0.85rem; }
 .wm-travel-days { display: flex; flex-direction: column; gap: 6px; max-height: 38vh; margin: 0; padding: 0 2px 0 0; overflow-y: auto; list-style: none; font-size: 0.78rem; }

@@ -7,27 +7,9 @@
   padding: clamp(40px, 7vw, 84px) 0 0;
 }
 
-.hero-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(2.1rem, 5.4vw, 3.8rem);
-  letter-spacing: 0.16em;
-  line-height: 1.12;
-  text-transform: uppercase;
-}
-
 @keyframes sheen {
   0%, 55% { left: -90px; }
   85%, 100% { left: calc(100% + 40px); }
-}
-
-.play-hint {
-  font-size: 0.9rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-  opacity: 0.85;
 }
 
 

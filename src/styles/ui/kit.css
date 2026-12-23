@@ -6,12 +6,7 @@
    ============================================================ */
 
 /* ---------- кнопка: ui-btn + вариант ---------- */
-/* старые общие кнопки до перевода экранов (6.3) — те же правила, см. «Алиасы» ниже */
-.ui-btn,
-.cs-btn,
-.it-btn,
-.cw-mini-btn,
-.ed-btn:not(.ed-btn--icon) {
+.ui-btn {
   position: relative;
   isolation: isolate;
   display: inline-flex;
@@ -32,13 +27,12 @@
   cursor: pointer;
   transition: filter var(--dur-fast), color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast);
 }
-:is(.ui-btn, .cs-btn, .it-btn, .cw-mini-btn, .ed-btn) svg { flex: none; width: 16px; height: 16px; }
-:is(.ui-btn, .cs-btn, .it-btn, .cw-mini-btn, .ed-btn):disabled { cursor: default; }
-:is(.ui-btn, .cs-btn, .it-btn, .cw-mini-btn, .ed-btn):focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ui-btn svg { flex: none; width: 16px; height: 16px; }
+.ui-btn:disabled { cursor: default; }
+.ui-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* главная: золотой шестигранник (был cs-btn) */
-.ui-btn--primary,
-.cs-btn:not(.cs-btn--ghost) {
+.ui-btn--primary {
   clip-path: var(--hex-chip);
   background: linear-gradient(180deg, var(--ctl-accent-hi), var(--ctl-accent));
   color: var(--ctl-on-accent);
@@ -46,25 +40,22 @@
   font-weight: 700;
   letter-spacing: 0.04em;
 }
-:is(.ui-btn--primary, .cs-btn:not(.cs-btn--ghost)):hover:not(:disabled) { filter: brightness(1.1); }
-:is(.ui-btn--primary, .cs-btn:not(.cs-btn--ghost)):disabled { filter: grayscale(0.7) brightness(0.55); opacity: 0.75; }
+.ui-btn--primary:hover:not(:disabled) { filter: brightness(1.1); }
+.ui-btn--primary:disabled { filter: grayscale(0.7) brightness(0.55); opacity: 0.75; }
 
 /* главная со строгой прямой рамкой (просьба пользователя; из atlas-btn без скругления) */
-.ui-btn--frame,
-.ed-btn:not(.ed-btn--icon) {
+.ui-btn--frame {
   border: 1px solid rgb(var(--ctl-accent-rgb) / 0.6);
   background: rgb(var(--ctl-accent-rgb) / 0.1);
   color: var(--ctl-accent-hi);
   font-weight: 600;
 }
-:is(.ui-btn--frame, .ed-btn:not(.ed-btn--icon)):hover:not(:disabled) { border-color: var(--ctl-accent-hi); background: rgb(var(--ctl-accent-rgb) / 0.2); color: var(--ctl-accent-top); }
-:is(.ui-btn--frame, .ed-btn:not(.ed-btn--icon)).is-on { border-color: var(--ctl-accent-hi); background: rgb(var(--ctl-accent-rgb) / 0.26); color: var(--ctl-accent-top); }
-:is(.ui-btn--frame, .ed-btn:not(.ed-btn--icon)):disabled { opacity: 0.45; }
+.ui-btn--frame:hover:not(:disabled) { border-color: var(--ctl-accent-hi); background: rgb(var(--ctl-accent-rgb) / 0.2); color: var(--ctl-accent-top); }
+.ui-btn--frame.is-on { border-color: var(--ctl-accent-hi); background: rgb(var(--ctl-accent-rgb) / 0.26); color: var(--ctl-accent-top); }
+.ui-btn--frame:disabled { opacity: 0.45; }
 
 /* второстепенная: тёмный шестигранник с тонким контуром (был cs-btn--ghost) */
-.ui-btn--secondary,
-.cs-btn--ghost,
-.it-btn {
+.ui-btn--secondary {
   --edge: rgb(var(--ctl-line-rgb) / 0.32);
   --fill: linear-gradient(180deg, var(--ctl-fill-hi), var(--ctl-fill));
   color: var(--ctl-neutral);
@@ -72,22 +63,20 @@
   font-weight: 700;
   letter-spacing: 0.04em;
 }
-:is(.ui-btn--secondary, .cs-btn--ghost, .it-btn)::before,
-:is(.ui-btn--secondary, .cs-btn--ghost, .it-btn)::after { content: ''; position: absolute; clip-path: var(--hex-chip); pointer-events: none; }
-:is(.ui-btn--secondary, .cs-btn--ghost, .it-btn)::before { inset: 0; z-index: -2; background: var(--edge); }
-:is(.ui-btn--secondary, .cs-btn--ghost, .it-btn)::after { inset: var(--hex-stroke); z-index: -1; background: var(--fill), var(--ctl-fill); }
-:is(.ui-btn--secondary, .cs-btn--ghost, .it-btn):hover:not(:disabled) { --edge: rgb(var(--ctl-accent-hi-rgb) / 0.6); color: var(--ctl-accent-top); }
-:is(.ui-btn--secondary.is-on, .cs-btn--ghost.is-active) { --edge: var(--ctl-accent); --fill: linear-gradient(180deg, rgb(var(--ctl-accent-rgb) / 0.2), rgb(var(--ctl-accent-rgb) / 0.06)), linear-gradient(180deg, var(--ctl-fill-hi), var(--ctl-fill)); color: var(--ctl-accent-top); }
-:is(.ui-btn--secondary, .cs-btn--ghost, .it-btn):disabled { opacity: 0.45; }
+.ui-btn--secondary::before,
+.ui-btn--secondary::after { content: ''; position: absolute; clip-path: var(--hex-chip); pointer-events: none; }
+.ui-btn--secondary::before { inset: 0; z-index: -2; background: var(--edge); }
+.ui-btn--secondary::after { inset: var(--hex-stroke); z-index: -1; background: var(--fill), var(--ctl-fill); }
+.ui-btn--secondary:hover:not(:disabled) { --edge: rgb(var(--ctl-accent-hi-rgb) / 0.6); color: var(--ctl-accent-top); }
+.ui-btn--secondary.is-on { --edge: var(--ctl-accent); --fill: linear-gradient(180deg, rgb(var(--ctl-accent-rgb) / 0.2), rgb(var(--ctl-accent-rgb) / 0.06)), linear-gradient(180deg, var(--ctl-fill-hi), var(--ctl-fill)); color: var(--ctl-accent-top); }
+.ui-btn--secondary:disabled { opacity: 0.45; }
 
 /* малый размер главной и второстепенной (был it-btn и it-btn.is-main): прописные, плотнее */
-.ui-btn--sm,
-.it-btn { min-height: 32px; padding: 6px 20px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; }
-:is(.ui-btn--sm, .it-btn) svg { width: 14px; height: 14px; }
+.ui-btn--sm { min-height: 32px; padding: 6px 20px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.ui-btn--sm svg { width: 14px; height: 14px; }
 
 /* тихая: маленькая овальная (был cw-mini-btn) */
-.ui-btn--quiet,
-.cw-mini-btn {
+.ui-btn--quiet {
   gap: 5px;
   min-height: 0;
   padding: 4px 10px;
@@ -97,11 +86,11 @@
   color: var(--ctl-accent-hi);
   font-size: 0.78rem;
 }
-:is(.ui-btn--quiet, .cw-mini-btn) svg { width: 14px; height: 14px; }
-:is(.ui-btn--quiet, .cw-mini-btn):hover:not(:disabled) { background: rgb(var(--ctl-accent-rgb) / 0.14); color: var(--ctl-accent-top); }
+.ui-btn--quiet svg { width: 14px; height: 14px; }
+.ui-btn--quiet:hover:not(:disabled) { background: rgb(var(--ctl-accent-rgb) / 0.14); color: var(--ctl-accent-top); }
 /* открытое меню у кнопки — как включённая */
-:is(.ui-btn--quiet, .cw-mini-btn):is(.is-on, [aria-expanded='true']) { background: rgb(var(--ctl-accent-rgb) / 0.2); color: var(--ctl-accent-top); }
-:is(.ui-btn--quiet, .cw-mini-btn):disabled { opacity: 0.45; }
+.ui-btn--quiet:is(.is-on, [aria-expanded='true']) { background: rgb(var(--ctl-accent-rgb) / 0.2); color: var(--ctl-accent-top); }
+.ui-btn--quiet:disabled { opacity: 0.45; }
 
 /* ссылка-кнопка: прописные золотом (был back-link) */
 .ui-btn--link { min-height: 0; padding: 0; color: var(--ctl-accent); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
@@ -120,15 +109,13 @@
 .ui-btn--flat:disabled { opacity: 0.45; }
 
 /* опасное действие — тон, а не отдельный вид */
-/* рамкой, тихая и ed-btn — красная рамка, при наведении красноватая заливка */
-:is(.ui-btn--frame, .ui-btn--quiet, .ui-btn--flat, .ui-btn--link, .cw-mini-btn--danger, .ed-btn).is-danger,
-.cw-mini-btn--danger { color: var(--danger-soft); border-color: rgb(var(--danger-rgb) / 0.45); }
-:is(.ui-btn--frame, .ui-btn--quiet, .ui-btn--flat, .cw-mini-btn--danger, .ed-btn).is-danger:hover:not(:disabled),
-.cw-mini-btn--danger:hover:not(:disabled) { color: var(--danger-pale); background: rgb(var(--danger-rgb) / 0.12); }
+/* рамкой, тихая, плоская и ссылка — красная рамка, при наведении красноватая заливка */
+:is(.ui-btn--frame, .ui-btn--quiet, .ui-btn--flat, .ui-btn--link).is-danger { color: var(--danger-soft); border-color: rgb(var(--danger-rgb) / 0.45); }
+:is(.ui-btn--frame, .ui-btn--quiet, .ui-btn--flat).is-danger:hover:not(:disabled) { color: var(--danger-pale); background: rgb(var(--danger-rgb) / 0.12); }
 .ui-btn--link.is-danger:hover:not(:disabled) { color: var(--danger-pale); }
 /* шестигранная второстепенная — красный текст, при наведении красный контур (заливка за шестигранником была бы видна прямоугольником) */
-:is(.ui-btn--secondary, .cs-btn--ghost, .it-btn).is-danger { color: var(--danger-soft); }
-:is(.ui-btn--secondary, .cs-btn--ghost, .it-btn).is-danger:hover:not(:disabled) { --edge: rgb(var(--danger-rgb) / 0.75); color: var(--danger-pale); }
+.ui-btn--secondary.is-danger { color: var(--danger-soft); }
+.ui-btn--secondary.is-danger:hover:not(:disabled) { --edge: rgb(var(--danger-rgb) / 0.75); color: var(--danger-pale); }
 /* включённая опасная (помеха в лотке кубиков) — красная заливка вместо золотой */
 :is(.ui-btn--frame, .ui-btn--quiet, .ui-btn--flat, .ui-icon-btn).is-danger.is-on { border-color: rgb(var(--danger-rgb) / 0.7); background: rgb(var(--danger-rgb) / 0.22); color: var(--danger-pale); }
 :is(.ui-btn--secondary).is-danger.is-on { --edge: rgb(var(--danger-rgb) / 0.8); --fill: linear-gradient(180deg, rgb(var(--danger-rgb) / 0.22), rgb(var(--danger-rgb) / 0.08)), linear-gradient(180deg, var(--ctl-fill-hi), var(--ctl-fill)); color: var(--danger-pale); }
@@ -151,9 +138,7 @@
 }
 
 /* ---------- кнопка-значок ---------- */
-.ui-icon-btn,
-.ed-btn--icon,
-.it-icon-btn {
+.ui-icon-btn {
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -168,12 +153,12 @@
   cursor: pointer;
   transition: color var(--dur-fast), border-color var(--dur-fast), background var(--dur-fast);
 }
-:is(.ui-icon-btn, .ed-btn--icon, .it-icon-btn) svg { width: 15px; height: 15px; }
-:is(.ui-icon-btn, .ed-btn--icon, .it-icon-btn):hover:not(:disabled) { color: var(--ctl-accent-hi); border-color: rgb(var(--ctl-accent-rgb) / 0.5); }
-:is(.ui-icon-btn, .ed-btn--icon, .it-icon-btn).is-on { color: var(--ctl-accent-hi); border-color: rgb(var(--ctl-accent-rgb) / 0.55); background: rgb(var(--ctl-accent-rgb) / 0.14); }
-:is(.ui-icon-btn, .ed-btn--icon, .it-icon-btn):disabled { opacity: 0.4; cursor: default; }
-:is(.ui-icon-btn, .ed-btn--icon, .it-icon-btn):focus-visible { outline: none; box-shadow: var(--focus-ring); }
-:is(.ui-icon-btn.is-danger, .ed-btn--icon.is-danger):hover:not(:disabled) { color: var(--danger-soft); border-color: rgb(var(--danger-rgb) / 0.5); }
+.ui-icon-btn svg { width: 15px; height: 15px; }
+.ui-icon-btn:hover:not(:disabled) { color: var(--ctl-accent-hi); border-color: rgb(var(--ctl-accent-rgb) / 0.5); }
+.ui-icon-btn.is-on { color: var(--ctl-accent-hi); border-color: rgb(var(--ctl-accent-rgb) / 0.55); background: rgb(var(--ctl-accent-rgb) / 0.14); }
+.ui-icon-btn:disabled { opacity: 0.4; cursor: default; }
+.ui-icon-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ui-icon-btn.is-danger:hover:not(:disabled) { color: var(--danger-soft); border-color: rgb(var(--danger-rgb) / 0.5); }
 
 /* тон действия при наведении: лечение и временные хиты (урон — is-danger) */
 .ui-icon-btn.is-heal:hover:not(:disabled) { border-color: var(--success); background: rgb(var(--heal-rgb) / 0.2); color: var(--ctl-ink-hi); }
@@ -199,9 +184,7 @@
 .ui-icon-btn--hex.is-on { --edge: var(--ctl-accent); color: var(--ctl-accent-top); background: none; }
 
 /* ---------- крестик: квадратный (был круглый win-close) ---------- */
-.ui-close,
-.win-close,
-.cw-modal-close {
+.ui-close {
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -215,10 +198,10 @@
   cursor: pointer;
   transition: color var(--dur-fast), border-color var(--dur-fast);
 }
-:is(.ui-close, .win-close, .cw-modal-close) svg { width: 18px; height: 18px; }
-:is(.ui-close, .win-close, .cw-modal-close):hover:not(:disabled) { color: var(--ctl-accent-hi); border-color: rgb(var(--ctl-accent-rgb) / 0.6); }
-:is(.ui-close, .win-close, .cw-modal-close):focus-visible { outline: none; box-shadow: var(--focus-ring); }
-:is(.ui-close, .win-close, .cw-modal-close):disabled { opacity: 0.45; cursor: default; }
+.ui-close svg { width: 18px; height: 18px; }
+.ui-close:hover:not(:disabled) { color: var(--ctl-accent-hi); border-color: rgb(var(--ctl-accent-rgb) / 0.6); }
+.ui-close:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ui-close:disabled { opacity: 0.45; cursor: default; }
 .ui-close--sm { width: 24px; height: 24px; }
 .ui-close--sm svg { width: 14px; height: 14px; }
 
@@ -320,8 +303,7 @@
 
 /* ---------- вкладки: line — чертой (был st-tabs), box — рамкой (был atlas-tabs; им же — сегменты) ---------- */
 .ui-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
-.ui-tab,
-.it-seg button {
+.ui-tab {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -333,18 +315,17 @@
   cursor: pointer;
   transition: color var(--dur-fast), background var(--dur-fast), border-color var(--dur-fast);
 }
-:is(.ui-tab, .it-seg button) svg { width: 1em; height: 1em; }
-:is(.ui-tab, .it-seg button):hover:not(:disabled) { color: var(--ctl-ink); }
-:is(.ui-tab, .it-seg button):focus-visible { outline: none; box-shadow: var(--focus-ring); }
-:is(.ui-tab, .it-seg button):disabled { opacity: 0.45; cursor: default; }
+.ui-tab svg { width: 1em; height: 1em; }
+.ui-tab:hover:not(:disabled) { color: var(--ctl-ink); }
+.ui-tab:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ui-tab:disabled { opacity: 0.45; cursor: default; }
 .ui-tabs--line .ui-tab { border-bottom: 2px solid transparent; }
 .ui-tabs--line .ui-tab.is-on { color: var(--tab-on); border-bottom-color: var(--tab-line); }
-.it-seg { display: inline-flex; flex-wrap: wrap; }
-.ui-tabs--box,
-.it-seg { gap: 4px; padding: 4px; border: 1px solid rgb(var(--ctl-line-lo-rgb) / 0.6); background: rgb(var(--ctl-fill-rgb) / 0.92); }
-:is(.ui-tabs--box .ui-tab, .it-seg button) { padding: 6px 14px; border: 1px solid transparent; font-size: 0.9rem; }
-:is(.ui-tabs--box .ui-tab, .it-seg button):hover:not(:disabled) { background: rgb(var(--ctl-fill-hi-rgb) / 0.6); }
-:is(.ui-tabs--box .ui-tab, .it-seg button).is-on { border-color: var(--tab-edge); background: var(--tab-fill); color: var(--tab-on); }
+
+.ui-tabs--box { gap: 4px; padding: 4px; border: 1px solid rgb(var(--ctl-line-lo-rgb) / 0.6); background: rgb(var(--ctl-fill-rgb) / 0.92); }
+:is(.ui-tabs--box .ui-tab) { padding: 6px 14px; border: 1px solid transparent; font-size: 0.9rem; }
+:is(.ui-tabs--box .ui-tab):hover:not(:disabled) { background: rgb(var(--ctl-fill-hi-rgb) / 0.6); }
+:is(.ui-tabs--box .ui-tab).is-on { border-color: var(--tab-edge); background: var(--tab-fill); color: var(--tab-on); }
 .ui-tabs--inline { display: inline-flex; }
 /* число у вкладки (сколько записей в разделе): мельче и тусклее подписи */
 .ui-tab small { color: var(--ctl-ink-muted); font-size: 0.78em; font-variant-numeric: tabular-nums; }
@@ -454,22 +435,20 @@
 .ui-slider-end { white-space: nowrap; }
 
 /* ---------- счётчик «− N +»: chip — шестигранная плашка (был it-stepper); hex — кнопки-соты (был beast-stepper); slot — крупное число (был cw-ability-stepper) ---------- */
-.ui-stepper,
-.it-stepper { display: inline-flex; align-items: center; }
-:is(.ui-stepper > button, .it-stepper button) { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ctl-ink-muted); cursor: pointer; transition: color var(--dur-fast), background var(--dur-fast); }
-:is(.ui-stepper > button, .it-stepper button):hover:not(:disabled) { color: var(--ctl-accent-top); }
-:is(.ui-stepper > button, .it-stepper button):disabled { opacity: 0.35; cursor: default; }
-:is(.ui-stepper > button, .it-stepper button):focus-visible { outline: none; color: var(--ctl-accent-top); }
-:is(.ui-stepper, .it-stepper) svg { width: 14px; height: 14px; }
-:is(.ui-stepper > b, .it-stepper b) { text-align: center; font-variant-numeric: tabular-nums; }
-.ui-stepper--chip,
-.it-stepper { --edge: rgb(var(--ctl-line-rgb) / 0.3); position: relative; isolation: isolate; padding: 0 8px; }
-:is(.ui-stepper--chip, .it-stepper)::before,
-:is(.ui-stepper--chip, .it-stepper)::after { content: ''; position: absolute; clip-path: var(--hex-chip); pointer-events: none; }
-:is(.ui-stepper--chip, .it-stepper)::before { inset: 0; z-index: -2; background: var(--edge); }
-:is(.ui-stepper--chip, .it-stepper)::after { inset: 1px; z-index: -1; background: linear-gradient(180deg, var(--ctl-fill-hi), var(--ctl-fill)); }
-:is(.ui-stepper--chip > button, .it-stepper button) { width: 28px; height: 32px; }
-:is(.ui-stepper--chip > b, .it-stepper b) { min-width: 34px; color: var(--ctl-accent-top); font: 700 0.95rem var(--font-display); }
+.ui-stepper { display: inline-flex; align-items: center; }
+:is(.ui-stepper > button) { display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ctl-ink-muted); cursor: pointer; transition: color var(--dur-fast), background var(--dur-fast); }
+:is(.ui-stepper > button):hover:not(:disabled) { color: var(--ctl-accent-top); }
+:is(.ui-stepper > button):disabled { opacity: 0.35; cursor: default; }
+:is(.ui-stepper > button):focus-visible { outline: none; color: var(--ctl-accent-top); }
+.ui-stepper svg { width: 14px; height: 14px; }
+:is(.ui-stepper > b) { text-align: center; font-variant-numeric: tabular-nums; }
+.ui-stepper--chip { --edge: rgb(var(--ctl-line-rgb) / 0.3); position: relative; isolation: isolate; padding: 0 8px; }
+.ui-stepper--chip::before,
+.ui-stepper--chip::after { content: ''; position: absolute; clip-path: var(--hex-chip); pointer-events: none; }
+.ui-stepper--chip::before { inset: 0; z-index: -2; background: var(--edge); }
+.ui-stepper--chip::after { inset: 1px; z-index: -1; background: linear-gradient(180deg, var(--ctl-fill-hi), var(--ctl-fill)); }
+:is(.ui-stepper--chip > button) { width: 28px; height: 32px; }
+:is(.ui-stepper--chip > b) { min-width: 34px; color: var(--ctl-accent-top); font: 700 0.95rem var(--font-display); }
 .ui-stepper--hex { gap: 2px; }
 .ui-stepper--hex > button { width: 22px; height: 22px; clip-path: var(--hex-point); background: var(--ctl-fill-hi); color: var(--ctl-neutral); }
 .ui-stepper--hex > button:hover:not(:disabled) { background: var(--ctl-accent-lo); }
@@ -484,27 +463,6 @@
 .ui-stepper--edit > input { min-width: 0; width: 4.5ch; padding: 0; border: 0; outline: none; background: none; color: var(--ctl-accent-top); font: 700 0.95rem var(--font-display); text-align: center; font-variant-numeric: tabular-nums; }
 .ui-stepper--edit:focus-within { --edge: rgb(var(--ctl-accent-rgb) / 0.7); }
 .ui-stepper.is-off > input { color: var(--ctl-ink-dim); }
-
-/* ============================================================
-   Алиасы: старые общие классы до перевода экранов на компоненты (6.3).
-   Вид — канон кита (правила выше перечисляют их рядом с ui-*); здесь только то, чем алиас отличается.
-   Убрать в 6.4 вместе с классами.
-   ============================================================ */
-/* it-btn.is-main — главная малая: золотая заливка в шестиграннике второстепенной */
-.it-btn.is-main { --edge: var(--ctl-accent-lo); --fill: linear-gradient(180deg, var(--ctl-accent-hi), var(--ctl-accent)); color: var(--ctl-on-accent); }
-.it-btn.is-main:hover:not(:disabled) { --edge: var(--ctl-accent-top); color: var(--ctl-on-accent); filter: brightness(1.08); }
-/* ed-btn — рамкой, но плотнее: строки редакторов */
-.ed-btn:not(.ed-btn--icon) { gap: 6px; min-height: 30px; height: 30px; padding: 0 12px; font-size: 0.78rem; }
-.ed-btn:not(.ed-btn--icon) svg { width: 14px; height: 14px; }
-/* it-icon-btn: урон, лечение, временные хиты — цветом при наведении */
-.it-icon-btn.is-dmg:hover { border-color: var(--danger); background: rgb(var(--danger-rgb) / 0.18); color: var(--danger-pale); }
-.it-icon-btn.is-heal:hover { border-color: var(--success); background: rgb(var(--heal-rgb) / 0.2); color: #fff; }
-.it-icon-btn.is-temp:hover { border-color: #6f9be0; background: rgb(90 140 220 / 0.2); color: #fff; }
-/* cw-mini-btn: стрелка «варианты» переворачивается */
-.cw-mini-btn svg { transition: transform var(--dur-fast); }
-.cw-mini-btn.is-on svg:last-child { transform: rotate(180deg); }
-/* it-seg: выбранная плашка — как у вкладок рамкой */
-.it-seg button { font-size: 0.85rem; }
 
 /* ---------- выпадающий список: поиск, картинки, вторая строка (Select searchable, option image/hint/end) ---------- */
 /* поиск — поле кита, прилипает к верху списка */

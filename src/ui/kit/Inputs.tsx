@@ -138,6 +138,9 @@ export function Slider({
 }: SliderProps) {
   const id = useId()
   const pct = max > min ? ((value - min) / (max - min)) * 100 : 0
+  const shown = format ? format(value) : null
+  // экранный диктор читает то же, что видно справа («75 %», «Север»), а не голое число шкалы
+  const valueText = typeof shown === 'string' || typeof shown === 'number' ? String(shown) : undefined
   return (
     <div className={cx('ui-slider', className)}>
       {showLabel && <label htmlFor={id}>{label}</label>}
@@ -151,6 +154,7 @@ export function Slider({
         value={value}
         disabled={disabled}
         aria-label={showLabel ? undefined : label}
+        aria-valuetext={valueText}
         style={{ '--pct': `${pct}%` } as CSSProperties}
         onChange={(e) => onChange(Number(e.target.value))}
         onPointerDown={onPointerDown}
@@ -159,7 +163,7 @@ export function Slider({
         onBlur={onBlur}
       />
       {after && <span className="ui-slider-end">{after}</span>}
-      {format && <output htmlFor={id}>{format(value)}</output>}
+      {format && <output htmlFor={id}>{shown}</output>}
     </div>
   )
 }

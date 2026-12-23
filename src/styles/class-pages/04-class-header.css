@@ -9,6 +9,11 @@
   overflow: visible;
 }
 
+/* на узком экране поля страницы — 12px (shell.css), шире выступать нельзя: кость витрины (.pds) уходила за край */
+@media (max-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .class-detail-hero { margin-inline: -12px; }
+}
+
 .class-detail-stage {
   position: relative;
   width: 100%;

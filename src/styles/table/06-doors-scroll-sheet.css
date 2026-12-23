@@ -1,6 +1,5 @@
 /* ---------- створки и свиток ---------- */
 
-.tb-drawer-layer{ position: fixed; inset: 0; z-index: 110; background: rgba(8, 4, 1, 0.42); animation: tb-fade 0.2s ease; font-size: calc(var(--t) * 14); }
 @keyframes tb-drawer-in { from { transform: translateX(104%); } }
 .tb-drawer-text { margin: 0 0 12px; color: var(--text); line-height: 1.45; }
 
