@@ -30,6 +30,7 @@ import {
 import { novelPath } from './LibraryHub'
 import { writeString, readString } from '../lib/storage'
 import { useAsync } from '../hooks/useAsync'
+import { SiteMusicButton } from '../music/SiteMusicPanel'
 import { IconButton, Segmented, Slider, Tabs } from '../ui/kit'
 
 type Flow = 'paginated' | 'scrolled-doc'
@@ -394,6 +395,7 @@ export default function EpubReader() {
         </div>
 
         <div className="reader-side reader-side--end">
+          <SiteMusicButton reader />
           {links && (
             <a className="ui-icon-btn reader-btn" href={resolvePdfUrl(links.download_url)} title="Скачать EPUB" aria-label="Скачать EPUB" download={links.filename}>
               <Download aria-hidden="true" />

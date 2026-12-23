@@ -1,6 +1,6 @@
 /**
  * Верхняя полоса читалки: выход, панель страниц, название, режим чтения, масштаб с меню
- * предустановок, поиск по книге и скачивание PDF; под ней — полоска загрузки.
+ * предустановок, поиск по книге, музыка и скачивание PDF; под ней — полоска загрузки.
  */
 import type { Dispatch, SetStateAction } from 'react'
 import { Link } from 'react-router-dom'
@@ -10,6 +10,7 @@ import type { BookPdfLinks } from '../api'
 import { READER_MODES, type ReaderMode } from './readerPrefs'
 import { ZOOM_PRESETS } from './pdfKit'
 import type { Found } from './useBookLoader'
+import { SiteMusicButton } from '../music/SiteMusicPanel'
 import { Button, CloseButton, IconButton, MenuItem, Segmented, TextField } from '../ui/kit'
 
 const ICONS: Record<ReaderMode, typeof Rows3> = { scroll: Rows3, page: File, spread: BookOpen }
@@ -182,6 +183,7 @@ export function ReaderBar({
             }
           />
         </form>
+        <SiteMusicButton reader />
         {links && (
           <a className="ui-icon-btn reader-btn" href={resolvePdfUrl(links.download_url)} title="Скачать PDF" aria-label="Скачать PDF" download={links.filename}>
             <Download aria-hidden="true" />
