@@ -1,17 +1,9 @@
-/** Редактор карты мира: ширина карты в км, положение на планете, тепло и влага (шаг «Климат и размер»). */
+/** Редактор карты мира: ширина карты в км, тепло и влага (шаг «Климат и размер»). Положение на планете — PlanetGlobe.tsx. */
 import { useEffect, useState } from 'react'
 
-import { latitudeRange, latWord, planetSpan, type ClimateOpts } from './climate'
+import type { ClimateOpts } from './climate'
 import { kmPerPxFor, MAX_WIDTH_KM, MIN_WIDTH_KM, SCALES, scaleOf } from './relief'
-import { Segmented, Select, Slider, TextField } from '../../../ui/kit'
-
-/** Быстрый выбор положения на планете */
-const PLACES: { id: string; label: string; share: number; center: number }[] = [
-  { id: 'globe', label: 'Весь мир', share: 1, center: 0 },
-  { id: 'north', label: 'Север', share: 0.42, center: 0.5 },
-  { id: 'equator', label: 'Экватор', share: 0.3, center: 0 },
-  { id: 'south', label: 'Юг', share: 0.42, center: -0.5 },
-]
+import { Select, Slider, TextField } from '../../../ui/kit'
 
 /** Ширина карты: заготовка («как Ирландия») или своё число км; без неё нет линейки и расстояний */
 export function ScalePicker({ W, kmPerPx, onChange }: { W: number; kmPerPx: number | null; onChange: (v: number | null) => void }) {
@@ -53,48 +45,6 @@ export function ScalePicker({ W, kmPerPx, onChange }: { W: number; kmPerPx: numb
         }}
       />
     </div>
-  )
-}
-
-/** Где карта на планете: какую часть пути от полюса до полюса она занимает и широта её середины. Место будущего глобуса */
-export function PlanetPlace({ value, onChange }: { value: ClimateOpts; onChange: (c: ClimateOpts) => void }) {
-  const span = planetSpan(value)
-  const [top, bottom] = latitudeRange(value)
-  const setSpan = (p: Partial<typeof span>) => onChange({ ...value, ...span, ...p })
-  return (
-    <>
-      <Segmented
-        className="wm-seg-even"
-        label="Где карта на планете"
-        inline={false}
-        value={PLACES.find((p) => Math.abs(span.share - p.share) < 0.01 && Math.abs(span.center - p.center) < 0.01)?.id ?? ''}
-        onChange={(id) => {
-          const p = PLACES.find((x) => x.id === id)
-          if (p) setSpan({ share: p.share, center: p.center })
-        }}
-        options={PLACES.map((p) => ({ value: p.id, label: p.label, title: p.id === 'globe' ? 'От полюса до полюса' : undefined }))}
-      />
-      <Slider
-        label="Часть планеты"
-        showLabel
-        min={0.1}
-        max={1}
-        step={0.05}
-        value={span.share}
-        onChange={(share) => setSpan({ share })}
-        format={(v) => `${Math.round(v * 100)}%`}
-      />
-      <Slider
-        label="Широта"
-        showLabel
-        min={-0.9}
-        max={0.9}
-        step={0.05}
-        value={span.center}
-        onChange={(center) => setSpan({ center })}
-        format={() => `${latWord(top)} — ${latWord(bottom)}`}
-      />
-    </>
   )
 }
 

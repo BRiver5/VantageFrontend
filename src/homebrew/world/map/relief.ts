@@ -5,13 +5,14 @@
 import { HEIGHT_MAX } from './height'
 import type { MapStyle } from './terrainGL'
 
-export type ScaleId = 'island' | 'country' | 'continent'
+export type ScaleId = 'island' | 'country' | 'continent' | 'world'
 
 /** Заготовки масштаба: ширина всей карты в км и с чем сравнить */
 export const SCALES: { id: ScaleId; label: string; like: string; km: number }[] = [
   { id: 'island', label: 'Остров', like: 'как Майорка', km: 100 },
   { id: 'country', label: 'Страна', like: 'как Британия', km: 1000 },
   { id: 'continent', label: 'Континент', like: 'как Европа', km: 4000 },
+  { id: 'world', label: 'Весь мир', like: 'от полюса до полюса', km: 28000 },
 ]
 
 export const MIN_WIDTH_KM = 1

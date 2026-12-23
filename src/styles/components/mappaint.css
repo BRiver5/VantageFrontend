@@ -118,6 +118,12 @@
 .wm-steps i svg { width: 15px; height: 15px; color: var(--gold-3); }
 .wm-step-body { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 18px; }
 .wm-step-body > .ui-btn { justify-content: center; }
+.wm-globe { display: flex; flex-direction: column; gap: 8px; }
+.wm-globe-ball { position: relative; align-self: center; width: min(100%, 288px); aspect-ratio: 1; overflow: hidden; cursor: grab; touch-action: none; }
+.wm-globe-ball:focus { outline: none; }
+.wm-globe-ball:focus-visible { outline: 1px solid var(--gold-3); }
+.wm-globe-ball canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.wm-globe p { display: flex; justify-content: space-between; gap: 10px; margin: 0; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
 .wm-roll-nav { display: flex; align-items: center; gap: 6px; }
 .wm-roll-nav .ui-btn { flex: 1; justify-content: center; }
 .wm-roll-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
@@ -197,6 +203,7 @@ kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-
   .wm-back span { overflow: hidden; text-overflow: ellipsis; }
   .wm-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; }
   .wm-stage { grid-row: 1; }
+  .wm-globe-ball { width: 200px; }
   .wm-side { grid-row: 2; max-height: 42vh; border-top: 1px solid rgb(var(--gold-2-rgb) / 0.25); border-left: 0; }
   .wm-side-shut { display: inline-grid; }
   .wm-side.is-shut .wm-side-body,

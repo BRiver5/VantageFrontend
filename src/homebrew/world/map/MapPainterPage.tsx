@@ -68,7 +68,7 @@ import { ViewPanel } from './ViewPanel'
 import { genrePreset, genreStyle } from './preview'
 import { hashString } from '../../../lib/random'
 import { startTour } from '../../../tours/store'
-import { drawScaleBar, fmtKm, snowLineOf } from './relief'
+import { drawScaleBar, fmtKm, kmPerPxFor, snowLineOf } from './relief'
 import { WorldGenClient } from './worldgenClient'
 import { DEFAULT_CLIMATE, type ClimateOpts } from './climate'
 import type { River } from './hydrology'
@@ -92,6 +92,7 @@ import { labelGenerator, nameBatch, namesOnMap, pinGenerator, placeGenerator, su
 import { LabelGizmo, LabelTextEdit } from './LabelGizmo'
 import { LabelKindMenu } from './LabelKindMenu'
 import type { LabelKind } from './labelKinds'
+import { fitSpan, kmOfShare, shareOfKm, type Span } from './globe'
 import { LAYERS, filterVec, layerOfLabel, layerOfLine, layerOfStyle, loadLayers, open, storeLayers, type LayerId, type Layers } from './layers'
 
 export default function MapPainterPage() {
@@ -334,7 +335,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
 
   const markDirty = useCallback(() => setSave((s) => (s === 'saving' ? s : 'dirty')), [])
 
-  const { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt, loadFailed, reload } = useMapEngine({
+  const { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt, loadFailed, reload, picture } = useMapEngine({
     W,
     H,
     initial,
@@ -1149,6 +1150,8 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
     const cl: ClimateOpts = { ...climate, share: w.share, center: w.center, temperature: w.temperature, humidity: w.humidity }
     setClimate(cl)
     live.current.climate = cl
+    // размер мира задан — он идёт за долей планеты
+    if (kmPerPx && w.share !== planetSpan(climate).share) setKmPerPx(kmPerPxFor(kmOfShare(w.share, W / H), W))
     setGenRecipe((g) => ({ roll: w.roll, preset: w.preset, locks: g?.locks ?? [], realms: w.realms, culture: w.culture || null }))
     if (!quiet) markDirty()
     return cl
@@ -1178,6 +1181,18 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
   }
   const locks = genRecipe?.locks ?? []
   const liveClimate = !painted && !areaOn && !blank
+  const changeClimate = (c: ClimateOpts) => {
+    setClimate(c)
+    live.current.climate = c
+    markDirty()
+    window.clearTimeout(climateTimer.current)
+    if (liveClimate) climateTimer.current = window.setTimeout(() => void applyClimate(c), 250)
+  }
+  /** Место карты на планете выбрали сами — «Другой мир» его уже не меняет (замок можно снять) */
+  const placeMap = (s: Span) => {
+    changeClimate({ ...climate, ...fitSpan(s) })
+    setGenRecipe((g) => g && { ...g, locks: [...new Set([...(g.locks ?? []), 'place' as const])] })
+  }
   const diceWorld = () => {
     const w = rollWorld(newRoll(), new Set(locks), rollNow, world.data.genre)
     if (showRoll(w)) pushHist(w)
@@ -1492,17 +1507,22 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
           }}
           climate={climate}
           liveClimate={liveClimate}
-          onClimate={(c) => {
-            setClimate(c)
-            live.current.climate = c
-            markDirty()
-            window.clearTimeout(climateTimer.current)
-            if (liveClimate) climateTimer.current = window.setTimeout(() => void applyClimate(c), 250)
-          }}
+          onClimate={changeClimate}
           onRepaint={() => void applyClimate(climate, areaOn)}
           W={W}
+          H={H}
+          picture={picture}
           kmPerPx={kmPerPx}
-          onKmPerPx={setAll(setKmPerPx)}
+          onKmPerPx={(v) => {
+            setKmPerPx(v)
+            markDirty()
+            const share = v === null ? null : shareOfKm(v * W, W / H)
+            if (share !== null && share !== planetSpan(climate).share) placeMap({ share, center: planetSpan(climate).center })
+          }}
+          onPlace={(s, resized) => {
+            if (resized) setKmPerPx(kmPerPxFor(kmOfShare(s.share, W / H), W))
+            placeMap(s)
+          }}
           onRivers={() => void rerunRivers(areaOn)}
           recipe={genRecipe}
           onSettle={(c) => void settleWorld(c)}

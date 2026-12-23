@@ -1,5 +1,5 @@
 /** Редактор карты мира: движок — маски, WebGL-рельеф, значки, перерисовка по кадрам. */
-import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react'
 
 import type { HomebrewWorldMap } from '../../../api'
 import { MaskSet, emptyRect, grow, type Rect } from './masks'
@@ -195,6 +195,9 @@ export function useMapEngine({
     if (!f.raf) f.raf = requestAnimationFrame(() => flushRef.current())
   }, [])
 
+  /** кому сказать о перерисовке (глобус) */
+  const watchers = useRef(new Set<() => void>())
+
   /** Перерисовать то, что накопилось: маски → текстуры → картинка → значки */
   const flush = useCallback(() => {
     const f = frame.current
@@ -225,8 +228,23 @@ export function useMapEngine({
       drawGlyphs(ctx, biomes.current, st, sd, r.x0 === -1 ? undefined : r)
       f.glyphs = null
     }
+    for (const fn of watchers.current) fn()
   }, [live, requestHeights])
   flushRef.current = flush
+
+  /** картина карты (рельеф и значки) для глобуса; слушатели — после каждой перерисовки */
+  const picture = useMemo(
+    () => ({
+      draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => {
+        for (const c of [glCanvas.current, glyphCanvas.current]) if (c) ctx.drawImage(c, 0, 0, w, h)
+      },
+      subscribe: (fn: () => void) => {
+        watchers.current.add(fn)
+        return () => void watchers.current.delete(fn)
+      },
+    }),
+    [],
+  )
 
   const schedule = useCallback(
     (what: { upload?: Rect; terrain?: boolean; glyphs?: Rect | 'all' }) => {
@@ -315,5 +333,5 @@ export function useMapEngine({
     if (ready) schedule({ terrain: true, glyphs: 'all' })
   }, [style, seed, roughness, ready, schedule])
 
-  return { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt, loadFailed: load.failed, reload }
+  return { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt, loadFailed: load.failed, reload, picture }
 }

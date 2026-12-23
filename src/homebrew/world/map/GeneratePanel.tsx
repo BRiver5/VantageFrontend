@@ -11,9 +11,11 @@ import { slotOf } from '../../../tools/generators/genNames'
 import { Button, Checkbox, IconButton, Segmented, Select } from '../../../ui/kit'
 import { ImagePicker } from '../../fields'
 import { ROLL_PART_LABEL, ROLL_PARTS, rollText, type WorldRoll } from '../gen/worldRoll'
-import type { ClimateOpts } from './climate'
+import { planetSpan, type ClimateOpts } from './climate'
 import { GEN_STEPS, type GenStep } from './genSteps'
-import { PlanetPlace, ScalePicker, WarmthFields } from './ClimateFields'
+import type { Span } from './globe'
+import { ScalePicker, WarmthFields } from './ClimateFields'
+import { PlanetGlobe, type MapPicture } from './PlanetGlobe'
 import { PRESET_LABEL, type Preset } from './masks'
 import { NameInput, Slider } from './PanelParts'
 import { PIN_ICONS } from './pinIcons'
@@ -65,8 +67,11 @@ export function GeneratePanel({
   liveClimate,
   onRepaint,
   W,
+  H,
   kmPerPx,
   onKmPerPx,
+  onPlace,
+  picture,
   onRivers,
   recipe,
   onSettle,
@@ -84,8 +89,12 @@ export function GeneratePanel({
   liveClimate: boolean
   onRepaint: () => void
   W: number
+  H: number
   kmPerPx: number | null
   onKmPerPx: (v: number | null) => void
+  /** карту передвинули или растянули на глобусе */
+  onPlace: (s: Span, resized: boolean) => void
+  picture: MapPicture
   onRivers: () => void
   recipe: HomebrewMapGen | null
   onSettle: (c: SettleChoice) => void
@@ -98,8 +107,8 @@ export function GeneratePanel({
     world: () => <WorldStep {...world} busy={busy} />,
     climate: () => (
       <>
+        <PlanetGlobe value={planetSpan(climate)} aspect={W / H} picture={picture} onChange={onPlace} />
         <ScalePicker W={W} kmPerPx={kmPerPx} onChange={onKmPerPx} />
-        <PlanetPlace value={climate} onChange={onClimate} />
         <WarmthFields value={climate} onChange={onClimate} />
         <AreaScope {...area} />
         {!liveClimate && (
