@@ -1,36 +1,36 @@
 /**
- * Музыка сайта: кнопка в боковой панели и окно с пресетами. Играет, пока ходишь по страницам;
- * сами пресеты те же, что у мастера в комнате.
+ * Музыка сайта: кнопка в боковой панели и окно с темами-баннерами (siteThemes.ts). Играет, пока ходишь по страницам.
  */
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AudioLines, LoaderCircle, Music2, Pause, Play, SkipForward, Volume2 } from 'lucide-react'
 import { request } from '../api'
 import { useDismiss } from '../input/useDismiss'
-import { presetOf } from '../rooms/sound/presets'
 import { setDeviceSettings, useDeviceSettings } from '../settings/settings'
 import type { MusicPackSummary } from '../types/music'
 import { CloseButton, IconButton, MenuItem, Slider } from '../ui/kit'
+import { siteThemes } from './siteThemes'
 import { pauseSiteMusic, playSiteMusic, skipSiteMusic, useSiteMusic } from './siteMusic'
 
-let cache: MusicPackSummary[] | null = null
+type Theme = ReturnType<typeof siteThemes>[number]
+let cache: Theme[] | null = null
 
-function usePacks() {
-  const [packs, setPacks] = useState(cache)
+function useThemes() {
+  const [themes, setThemes] = useState(cache)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     if (cache) return
     let live = true
     request<{ items: MusicPackSummary[] }>('/music-packs', { auth: 'optional' }).then(
       (r) => {
-        cache = r.items.filter((p) => p.explore_playlists > 0).sort((a, b) => presetOf(a).order - presetOf(b).order)
-        if (live) setPacks(cache)
+        cache = siteThemes(r.items)
+        if (live) setThemes(cache)
       },
       () => live && setFailed(true),
     )
     return () => void (live = false)
   }, [])
-  return { packs, failed }
+  return { themes, failed }
 }
 
 export function SiteMusicButton() {
@@ -70,23 +70,23 @@ export function SiteMusicButton() {
 
 export function SiteMusicPanel({ onClose, anchor }: { onClose: () => void; anchor?: HTMLElement | null }) {
   const music = useSiteMusic()
-  const { packs, failed } = usePacks()
+  const { themes, failed } = useThemes()
   const { musicVolume } = useDeviceSettings()
   const root = useRef<HTMLDivElement>(null)
-  const current = packs?.find((p) => p.id === music.packId)
+  const current = themes?.find((p) => p.id === music.packId)
   useDismiss((t) => !!root.current?.contains(t) || !!anchor?.contains(t), onClose)
   useEffect(() => root.current?.focus(), [])
-  const toggle = () => (music.playing ? pauseSiteMusic() : music.packId && void playSiteMusic(music.packId))
+  const toggle = () => (music.playing ? pauseSiteMusic() : current && void playSiteMusic(current.id))
   return (
     <div className="ui-menu site-music" role="dialog" aria-label="Музыка" tabIndex={-1} ref={root}>
       <header className="site-music-head">
-        <IconButton label={music.playing ? 'Пауза' : 'Играть'} disabled={!music.packId} onClick={toggle}>
+        <IconButton label={music.playing ? 'Пауза' : 'Играть'} disabled={!current} onClick={toggle}>
           {music.loading ? <LoaderCircle className="spin" aria-hidden="true" /> : music.playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
         </IconButton>
         <IconButton label="Другая мелодия" disabled={!music.playing || music.loading} onClick={skipSiteMusic}>
           <SkipForward aria-hidden="true" />
         </IconButton>
-        <b>{current ? presetOf(current).title : 'Музыка'}</b>
+        <b>{current?.title ?? 'Музыка'}</b>
         <CloseButton size="sm" onClick={onClose} />
       </header>
       <div className="site-music-volume">
@@ -99,20 +99,21 @@ export function SiteMusicPanel({ onClose, anchor }: { onClose: () => void; ancho
         </p>
       )}
       <div className="site-music-list">
-        {packs?.map((p) => {
-          const { title, icon: Icon } = presetOf(p)
-          const on = p.id === music.packId && music.playing
+        {themes?.map((t) => {
+          const on = t.id === music.packId && music.playing
           return (
             <MenuItem
-              key={p.id}
-              icon={<Icon aria-hidden="true" />}
+              key={t.id}
+              className="site-music-banner"
               checked={on}
               role={undefined}
               aria-checked={undefined}
               aria-pressed={on}
-              onClick={() => (on ? pauseSiteMusic() : void playSiteMusic(p.id))}
+              onClick={() => (on ? pauseSiteMusic() : void playSiteMusic(t.id))}
             >
-              {title}
+              <img src={`/assets/music/${t.art}.webp`} alt="" width={900} height={200} />
+              <span>{t.title}</span>
+              {on && <AudioLines aria-hidden="true" />}
             </MenuItem>
           )
         })}
