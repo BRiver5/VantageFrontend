@@ -285,8 +285,9 @@ export default function EpubReader() {
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(raf)
       raf = requestAnimationFrame(() => {
-        const r = rendRef.current
-        if (r && el.clientWidth && el.clientHeight) r.resize(el.clientWidth, el.clientHeight)
+        // пока книга открывается, менеджера страниц у epub.js ещё нет: размер он возьмёт сам, когда появится
+        const r = rendRef.current as (Rendition & { manager?: unknown }) | null
+        if (r?.manager && el.clientWidth && el.clientHeight) r.resize(el.clientWidth, el.clientHeight)
       })
     })
     ro.observe(el)
