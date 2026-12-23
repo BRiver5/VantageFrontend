@@ -4,6 +4,7 @@
  * чтобы следующие шаги (светотень и изолинии по высотам, реки, кисти «поднять/опустить») опирались на них.
  * Шум и расстояния считаются в долях ширины карты — маленькая и большая карта дают одно и то же.
  */
+import { textureUrl } from '../../../api/devMedia'
 import { MASK_SCALE, type MaskSet } from './masks'
 import { fbm } from './noise'
 import { blur } from './fields'
@@ -242,7 +243,7 @@ export function heightsBlob(z: Float32Array, w: number, h: number, min = HEIGHT_
 
 /** Высоты из сохранённой PNG — без пересчёта цвета и премультипликации, иначе байты поплывут */
 export async function loadHeights(url: string, min = HEIGHT_MIN, max = HEIGHT_MAX): Promise<{ w: number; h: number; z: Float32Array }> {
-  const res = await fetch(url, { mode: 'cors' })
+  const res = await fetch(textureUrl(url), { mode: 'cors' })
   if (!res.ok) throw new Error('Не удалось загрузить высоты')
   const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
   const [, ctx] = canvas2d(bmp.width, bmp.height, { willReadFrequently: true })

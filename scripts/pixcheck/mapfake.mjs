@@ -19,6 +19,7 @@ export async function fakeSite(ctx, { map = null, files = null, genre = null, ma
     ...(mapImage ? { map_image: mapImage } : {}),
   }
   let saved = null
+  let city = null
   const uploads = []
   const blocked = []
   const json = (body, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) })
@@ -57,11 +58,18 @@ export async function fakeSite(ctx, { map = null, files = null, genre = null, ma
         saved = data
         return route.fulfill(json(world()))
       }
+      // карта города: создаётся и отдаётся здесь же
+      if (req.method() === 'POST' && u.pathname === '/api/homebrew/w-test/cities') {
+        const b = JSON.parse(req.postData())
+        city = { id: 'c-test', setting_id: 'w-test', pin_id: b.pin_id, name: b.data.name, size: b.data.size, updated_at: NOW, data: { edits: [], places: [], labels: [], ...b.data } }
+        return route.fulfill(json(city))
+      }
       blocked.push(req.method() + ' ' + u.pathname)
       return route.abort()
     }
     if (u.pathname === '/api/auth/me') return route.fulfill(json(USER))
     if (u.pathname === '/api/homebrew/w-test') return route.fulfill(json(world()))
+    if (city && u.pathname === '/api/homebrew/w-test/cities/c-test') return route.fulfill(json(city))
     // свои коллекции выдуманного пользователя: без токена прод ответил бы 401 и разлогинил
     if (u.pathname.startsWith('/api/me/')) return route.fulfill(json({ detail: 'нет' }, 404))
     const key = u.pathname + u.search

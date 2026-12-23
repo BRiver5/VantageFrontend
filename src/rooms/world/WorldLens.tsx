@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { Eye, EyeOff, Flag, Hand, Loader2, Sparkles } from 'lucide-react'
 
 import { listHomebrew, type Homebrew } from '../../api'
+import { textureUrl } from '../../api/devMedia'
 import { drawVectors } from '../../homebrew/world/map/vectors'
 import { useRoom } from '../RoomProvider'
 import { clearWorldParty, moveWorldParty, patchWorldLens, resetWorldFog, revealWorld, useWorldLens, type WorldLensView } from './lensApi'
@@ -40,7 +41,7 @@ export function WorldLens({ view, setView, onClose }: { view: WorldLensView | nu
     const img = new Image()
     img.crossOrigin = 'anonymous'
     img.onload = () => setBg(img)
-    img.src = src
+    img.src = textureUrl(src)
   }, [src])
   const base = useMemo(() => {
     if (!map) return null

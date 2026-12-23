@@ -50,7 +50,7 @@ import {
   type Vec,
 } from './painterTools'
 import { useMapEngine } from './useMapEngine'
-import { buttonClass } from '../../../ui/kit'
+import { Button, buttonClass } from '../../../ui/kit'
 import { useMapView } from './useMapView'
 import { useUndoHistory } from './useUndoHistory'
 import { useMapPointer } from './useMapPointer'
@@ -334,7 +334,7 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
 
   const markDirty = useCallback(() => setSave((s) => (s === 'saving' ? s : 'dirty')), [])
 
-  const { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt } = useMapEngine({
+  const { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt, loadFailed, reload } = useMapEngine({
     W,
     H,
     initial,
@@ -1745,6 +1745,23 @@ function Painter({ world }: { world: HomebrewOf<'setting'> }) {
             </p>
           )}
           {glError && <p className="wm-stage-msg">{glError}</p>}
+          {loadFailed && (
+            <div className="wm-stage-msg" role="alert">
+              <p>Карта не загрузилась.</p>
+              <div className="wm-stage-acts">
+                <Button variant="frame" size="sm" onClick={() => reload(false)}>
+                  Повторить
+                </Button>
+                <Button
+                  variant="flat"
+                  size="sm"
+                  onClick={() => window.confirm('Начать с пустой карты? После «Сохранить» прежняя суша пропадёт, вернуть её будет нельзя.') && reload(true)}
+                >
+                  Начать заново
+                </Button>
+              </div>
+            </div>
+          )}
           {align && (
             <p className="wm-busy wm-align" role="status">
               {ALIGN_HINT[align.step]} · Esc — отмена

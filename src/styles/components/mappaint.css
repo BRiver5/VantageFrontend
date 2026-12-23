@@ -169,6 +169,7 @@
 }
 .wm-stage.is-erase .wm-cursor { border-style: dashed; border-color: rgb(255 170 150 / 0.95); }
 .wm-stage-msg { position: absolute; inset: 40% 20% auto; padding: 14px 18px; background: rgb(0 0 0 / 0.7); text-align: center; }
+.wm-stage-acts { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
 
 kbd { padding: 1px 5px; border: 1px solid rgb(var(--gold-2-rgb) / 0.35); border-radius: var(--radius-xs); background: rgb(255 255 255 / 0.04); font: inherit; font-size: 0.74rem; }
 

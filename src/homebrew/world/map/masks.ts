@@ -3,6 +3,7 @@
  * A = суша, горы, лес; B = пустыня, снег, болото (альфа всегда 255 — PNG без премультипликации).
  * Берег, рельеф и цвета из масок строит шейдер (terrainGL), значки гор и деревьев — glyphs.
  */
+import { textureUrl } from '../../../api/devMedia'
 import { loadImage } from '../../../lib/image'
 import { canvas2d, canvasBlob } from '../../../lib/canvas'
 import { hash2 } from './noise'
@@ -192,7 +193,7 @@ export class MaskSet {
   /** Загрузить маски из сохранённых PNG */
   async load(urls: string[]) {
     for (let k = 0; k < 2 && k < urls.length; k++) {
-      const img = await loadImage(urls[k], { crossOrigin: 'anonymous', error: 'Не удалось загрузить слой карты' })
+      const img = await loadImage(textureUrl(urls[k]), { crossOrigin: 'anonymous', error: 'Не удалось загрузить слой карты' })
       const [, ctx] = canvas2d(this.w, this.h, { willReadFrequently: true })
       ctx.imageSmoothingEnabled = true
       ctx.drawImage(img, 0, 0, this.w, this.h)

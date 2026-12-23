@@ -1,5 +1,5 @@
 /** Редактор карты мира: движок — маски, WebGL-рельеф, значки, перерисовка по кадрам. */
-import { useCallback, useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react'
+import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react'
 
 import type { HomebrewWorldMap } from '../../../api'
 import { MaskSet, emptyRect, grow, type Rect } from './masks'
@@ -246,6 +246,12 @@ export function useMapEngine({
     [flush],
   )
 
+  // слои не загрузились: редактор не открываем — иначе «Сохранить» запишет пустую карту поверх настоящей.
+  // fresh — человек сам решил начать без них
+  const [load, setLoad] = useState({ failed: false, attempt: 0, fresh: false })
+  const { attempt, fresh } = load
+  const reload = useCallback((startFresh: boolean) => setLoad((l) => ({ failed: false, attempt: l.attempt + 1, fresh: startFresh })), [])
+
   // запуск: маски, WebGL, шрифты подписей
   useEffect(() => {
     let alive = true
@@ -255,9 +261,10 @@ export function useMapEngine({
     masks.current = m
     ;(async () => {
       try {
-        if (initial?.layers.length) await m.load(initial.layers)
+        if (initial?.layers.length && !fresh) await m.load(initial.layers)
       } catch {
-        setGlError('Не удалось загрузить нарисованные слои карты — начните заново или обновите страницу')
+        if (alive) setLoad((l) => ({ ...l, failed: true }))
+        return
       }
       await Promise.all(MAP_FONTS.map((f) => document.fonts.load(f).catch(() => null)))
       if (!alive) return
@@ -273,7 +280,7 @@ export function useMapEngine({
       schedule({ terrain: true, glyphs: 'all' })
       setReady(true)
       // сохранённые высоты — основа рельефа: в них долины и хребты генератора, которых нет в масках
-      if (initial?.heightmap && (initial.version ?? 1) >= 2) {
+      if (initial?.heightmap && !fresh && (initial.version ?? 1) >= 2) {
         try {
           const hm = await loadHeights(initial.heightmap, initial.height_min, initial.height_max)
           if (alive && hm.w === m.w && hm.h === m.h) setBase(hm.z)
@@ -295,7 +302,7 @@ export function useMapEngine({
       j.id++
       j.waiters.clear()
     }
-  }, [W, H, initial, schedule, setBlank, setReady, setGlError, setIntro, setBase])
+  }, [W, H, initial, attempt, fresh, schedule, setBlank, setReady, setGlError, setIntro, setBase])
 
   // снеговая линия и горизонтали — только перерисовка, высоты те же
   useEffect(() => {
@@ -308,5 +315,5 @@ export function useMapEngine({
     if (ready) schedule({ terrain: true, glyphs: 'all' })
   }, [style, seed, roughness, ready, schedule])
 
-  return { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt }
+  return { glCanvas, glyphCanvas, masks, terrain, flush, schedule, setBase, getBase, heightsNow, beginSculpt, showSculpt, endSculpt, loadFailed: load.failed, reload }
 }
