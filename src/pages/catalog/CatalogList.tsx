@@ -1,5 +1,5 @@
 /** Каталог: общий список раздела — поиск, фильтры, сортировка, листы, вид, раскрытая запись. */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { markPortraitOpenNames, runShellTransition } from '../../portraitTransition'
@@ -21,12 +21,9 @@ import { useDelayedEffect } from '../../hooks/useDelayedEffect'
 import { readString, writeString } from '../../lib/storage'
 import { loadCatalog } from './catalogLoad'
 import { groupByBooks, splitTrailing } from './catalogGroups'
-import { BookGroups, Pager } from './GroupedCards'
+import { BookGroups } from './GroupedCards'
+import { Pager } from '../../ui/Pager'
 import { runSwitchTransition, withViewTransition } from './transitions'
-
-/** ширина карточки и зазор сетки каталога (.card-grid: minmax(290px, 1fr), gap 18px); своя ширина — cfg.cardMin */
-const CARD_MIN = 290
-const CARD_GAP = 18
 
 export function CatalogList<T extends { id: string }>({ cfg }: { cfg: CatalogConfig<T> }) {
   const navigate = useNavigate()
@@ -70,21 +67,34 @@ export function CatalogList<T extends { id: string }>({ cfg }: { cfg: CatalogCon
     prevEditionRef.current = edition
     setPage(0)
   }, [edition])
-  // размер листа — целое число рядов: при 5 колонках 25 карточек, при 2/3/4/6 — 24
-  // (иначе в последнем ряду широкого экрана не хватает одной карточки)
-  const sectionRef = useRef<HTMLElement>(null)
-  const [pageSize, setPageSize] = useState(PAGE_SIZE)
-  useEffect(() => {
-    const el = sectionRef.current
-    if (!el || cfg.noPaging) return
-    const cardMin = cfg.cardMin ?? CARD_MIN
-    const ro = new ResizeObserver(() => {
-      const cols = Math.max(1, Math.floor((el.clientWidth + CARD_GAP) / (cardMin + CARD_GAP)))
+  // раскрытая деталь прямо в списке (для предметов / path-inline классов).
+  // UI всегда от selected; pathId только синхронизирует selected (deep link / Back).
+  const [selected, setSelected] = useState<T | null>(() =>
+    cfg.inlineUrl === 'path' && params.id ? ({ id: params.id } as T) : null,
+  )
+  // размер листа — целое число рядов: при 5 колонках 25 карточек, при 2/3/4/6 — 24.
+  // Колонки спрашиваем у самой сетки (пустая сетка-проба с классом карточки раздела), а не считаем
+  // по ширине: у разделов свои сетки и медиазапросы. null — ещё не измерено, загрузка ждёт.
+  const probeRef = useRef<HTMLDivElement>(null)
+  const [pageSize, setPageSize] = useState<number | null>(cfg.noPaging ? PAGE_SIZE : null)
+  const detailOpen = !!cfg.inlineDetail && !!selected
+  useLayoutEffect(() => {
+    if (cfg.noPaging) return
+    const el = probeRef.current
+    // открыта запись, сетки на экране нет — берём обычный лист, вернёмся к списку — измерим
+    if (!el) {
+      setPageSize((cur) => cur ?? PAGE_SIZE)
+      return
+    }
+    const measure = () => {
+      const cols = Math.max(1, getComputedStyle(el).gridTemplateColumns.split(' ').length)
       setPageSize(cols * Math.ceil(PAGE_SIZE / cols))
-    })
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
-  }, [cfg.noPaging, cfg.cardMin])
+  }, [cfg.noPaging, detailOpen])
   // выбранные фильтры: ключ группы → выбранные варианты (можно несколько)
   const filterKeys = useMemo(() => (cfg.filters ?? []).map((g) => g.key), [cfg.filters])
   const [filterSel, setFilterSel] = useState<Record<string, string[]>>(() => filtersFromSearch(searchParams, filterKeys))
@@ -92,11 +102,6 @@ export function CatalogList<T extends { id: string }>({ cfg }: { cfg: CatalogCon
   const [error, setError] = useState<string | null>(null)
   const [bookMap, setBookMap] = useState<BookMap>({})
   const bookMapRef = useRef<BookMap>({})
-  // раскрытая деталь прямо в списке (для предметов / path-inline классов).
-  // UI всегда от selected; pathId только синхронизирует selected (deep link / Back).
-  const [selected, setSelected] = useState<T | null>(() =>
-    cfg.inlineUrl === 'path' && params.id ? ({ id: params.id } as T) : null,
-  )
   // роли на время перелёта карточки: кто прилетает, кто улетает
   const [switching, setSwitching] = useState<SwitchRoles>(null)
   // открытый предмет сохраняем в адресе (?open=id) — переживает перезагрузку
@@ -288,6 +293,7 @@ export function CatalogList<T extends { id: string }>({ cfg }: { cfg: CatalogCon
   const toggleFilter = (groupKey: string, optKey: string) => setFilterSel((cur) => toggleIn(cur, groupKey, optKey))
 
   useEffect(() => {
+    if (pageSize === null) return
     let stale = false
     setLoading(true)
     loadCatalog<T>({
@@ -323,7 +329,7 @@ export function CatalogList<T extends { id: string }>({ cfg }: { cfg: CatalogCon
     items.forEach((it) => cacheEntity(cfg.resource, it.id, it))
   }, [items, cfg.resource])
 
-  const pages = cfg.noPaging ? 1 : Math.max(1, Math.ceil(total / pageSize))
+  const pages = cfg.noPaging ? 1 : Math.max(1, Math.ceil(total / (pageSize ?? PAGE_SIZE)))
   const EmptyIcon = cfg.emptyIcon
 
   // если после фильтра/поиска листов стало меньше — подтянуть номер из адреса
@@ -386,7 +392,7 @@ export function CatalogList<T extends { id: string }>({ cfg }: { cfg: CatalogCon
 
   return (
     <ProgressiveImages enabled={!!cfg.progressiveImages}>
-      <section ref={sectionRef} className={`catalog${cfg.wide ? ' catalog--wide' : ''}`}>
+      <section className={`catalog${cfg.wide ? ' catalog--wide' : ''}`}>
         {/* шапка раздела уезжает под масthead при раскрытии предмета (см. CSS) */}
         <div className="section-head">
           <h1 className="section-title gold-text">{cfg.title}</h1>
@@ -410,6 +416,12 @@ export function CatalogList<T extends { id: string }>({ cfg }: { cfg: CatalogCon
           onSort={setSortKey}
           extra={cfg.table ? <ViewToggle value={view} onChange={setView} /> : undefined}
         />
+
+        {!cfg.noPaging && (
+          <div ref={probeRef} className="card-grid card-grid-probe" aria-hidden="true">
+            <i className={cfg.cardClass} />
+          </div>
+        )}
 
         {error && <p className="status-line is-error">Архив недоступен: {error}</p>}
 
@@ -458,7 +470,7 @@ export function CatalogList<T extends { id: string }>({ cfg }: { cfg: CatalogCon
           </p>
         )}
 
-        {!error && pages > 1 && <Pager page={page} pages={pages} setPage={setPage} />}
+        {!error && pages > 1 && <Pager page={page} pages={pages} onPage={setPage} />}
 
         <Divider />
       </section>

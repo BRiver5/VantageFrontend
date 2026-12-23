@@ -1,13 +1,14 @@
 /** Конструктор письма: текст → лист каноническим шрифтом письменности → PDF или PNG */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, Download, FileImage, Loader2 } from 'lucide-react'
+import { Download, FileImage, Loader2 } from 'lucide-react'
 import { FONTS, fontChars, SCRIPT_FONTS, type FontId, type ScriptId } from './fonts'
 import { ScriptText } from './ScriptText'
 import { forFont } from './scripts'
 import { ensureFonts, EXPORT_WIDTH, INKS, PAPERS, renderLetter, toPdf, type LetterOptions, type Paper } from './letter'
 import { canvasBlob } from '../lib/canvas'
 import { downloadBlob } from '../lib/download'
-import { Button, Checkbox, IconButton, Segmented, TextArea, TextField } from '../ui/kit'
+import { Button, Checkbox, Segmented, TextArea, TextField } from '../ui/kit'
+import { Pager } from '../ui/Pager'
 
 const SAMPLE =
   'Друг мой, пишу тебе из таверны у старого моста.\nВстретимся на рассвете у северных ворот. Возьми верёвку и факелы, и никому ни слова.'
@@ -132,17 +133,7 @@ export function LetterMaker({ script, language }: { script: ScriptId | null; lan
         </div>
         <div className="lw-stage-bar">
           {preview.length > 1 ? (
-            <div className="lw-pager">
-              <IconButton onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} label="Предыдущий лист">
-                <ChevronLeft aria-hidden="true" />
-              </IconButton>
-              <span>
-                {pageLabel(page)} <small>из {preview.length}</small>
-              </span>
-              <IconButton onClick={() => setPage((p) => Math.min(preview.length - 1, p + 1))} disabled={page >= preview.length - 1} label="Следующий лист">
-                <ChevronRight aria-hidden="true" />
-              </IconButton>
-            </div>
+            <Pager className="lw-pager" page={page} pages={preview.length} onPage={setPage} nameOf={(i) => (translation && i === preview.length - 1 ? 'Перевод' : undefined)} />
           ) : (
             <span className="lw-stage-meta">{size.toUpperCase()} · один лист</span>
           )}
