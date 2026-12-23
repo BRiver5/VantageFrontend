@@ -100,11 +100,21 @@ export function settleExisting(v: SettleVec, scope: SettleScope): { pins: Homebr
   return { pins, places: pins.map((p) => ({ x: p.x, y: p.y, kind: PLACE_OF_ICON[p.icon]! })) }
 }
 
-/** Подпись генератора с текстом: длинная — мельче, и вся остаётся на карте */
+/** ширина буквы вместе с разрядкой при размере 1, px: прописные названия королевств вдвое шире остальных */
+const LETTER = 26
+const REALM_LETTER = 37
+/** название королевства не длиннее этой доли карты и этой доли своих земель */
+const REALM_MAX = 0.16
+const REALM_FILL = 0.7
+
+/** Подпись генератора с текстом: длинная — мельче, и вся остаётся на карте; королевство — ещё и в своих землях */
 function autoLabel(l: AutoLabel, text: string, width: number): Omit<HomebrewMapLabel, 'id'> {
   const t = text || '—'
-  const size = Math.round(Math.max(0.4, Math.min(l.size, (0.34 * width) / (t.length * 26))) * 100) / 100
-  const half = (t.length * 26 * size) / 2 / width
+  const realm = l.what === 'kingdom'
+  const letter = realm ? REALM_LETTER : LETTER
+  const room = realm ? Math.min(REALM_MAX, REALM_FILL * (l.span ?? 1)) : 0.34
+  const size = Math.round(Math.max(realm ? 0.34 : 0.4, Math.min(l.size, (room * width) / (t.length * letter))) * 100) / 100
+  const half = (t.length * letter * size) / 2 / width
   return {
     x: round4(Math.min(1 - half, Math.max(half, l.x))),
     y: l.y,

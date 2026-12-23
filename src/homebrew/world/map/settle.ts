@@ -35,6 +35,8 @@ export interface AutoLabel {
   curve?: number
   size: number
   realm: number
+  /** ширина земель королевства, доля ширины карты: название должно в них поместиться */
+  span?: number
 }
 
 export interface Settled {
@@ -818,7 +820,7 @@ function labels(
   // королевства: посреди земель каждой столицы
   const caps = cells.filter((c) => c.kind === 'capital')
   if (caps.length) {
-    const sum = caps.map(() => ({ x: 0, y: 0, m: 0 }))
+    const sum = caps.map(() => ({ x: 0, y: 0, xx: 0, m: 0 }))
     for (let i = 0; i < n; i++) {
       if (g.z[i] <= 0 || !inArea(i)) continue
       let best = own ? own[i] : -1
@@ -833,6 +835,7 @@ function labels(
       }
       if (best < 0) continue
       sum[best].x += i % w
+      sum[best].xx += (i % w) ** 2
       sum[best].y += Math.floor(i / w)
       sum[best].m++
     }
@@ -843,7 +846,9 @@ function labels(
       const x = s.x / s.m
       let y = s.y / s.m
       if (Math.hypot(x - (c.i % w), y - Math.floor(c.i / w)) < 3) y += 4
-      out.push({ x: (x + 0.5) / w, y: Math.min(0.97, (y + 0.5) / h), what: 'kingdom', angle: 0, size: 1.1, realm: c.realm })
+      // ширина земель: разброс клеток по горизонтали (у ровной полосы шириной L он L/√12)
+      const span = Math.sqrt(12 * Math.max(0, s.xx / s.m - x * x)) / w
+      out.push({ x: (x + 0.5) / w, y: Math.min(0.97, (y + 0.5) / h), what: 'kingdom', angle: 0, size: 0.65, span, realm: c.realm })
     })
   }
   return out

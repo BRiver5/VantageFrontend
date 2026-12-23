@@ -72,6 +72,18 @@ describe('«Заселить» — сверка, а не второй слой',
     expect(again.summary).toEqual({ added: 0, updated: 0, removed: 0 })
   })
 
+  it('название королевства не шире его земель и не больше шестой части карты', () => {
+    const size = (span: number | undefined, text: string) => {
+      const one = { ...res, labels: [{ ...res.labels[0], size: 0.65, span }] }
+      return settleMerge(empty, one, [], all, ctx, () => text).labels[0].size
+    }
+    const wide = size(0.5, 'Королевство Фероское')
+    const small = size(0.12, 'Королевство Фероское')
+    expect(wide * 20 * 37).toBeLessThanOrEqual(2048 * 0.17)
+    expect(small).toBeLessThan(wide)
+    expect(size(0.5, 'Ферон')).toBe(0.65)
+  })
+
   it('исчезнувшее нетронутое убирается, правленое и ручное остаются', () => {
     const v = first()
     const hand: HomebrewMapPin = { id: 'hand', x: 0.5, y: 0.5, label: 'Мой город', icon: 'city', page_id: null }
