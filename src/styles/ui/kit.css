@@ -75,13 +75,13 @@
 .ui-btn--sm { min-height: 32px; padding: 6px 20px; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; }
 .ui-btn--sm svg { width: 14px; height: 14px; }
 
-/* тихая: маленькая овальная (был cw-mini-btn) */
+/* тихая: маленькая, прямая рамка (была овальной cw-mini-btn) */
 .ui-btn--quiet {
   gap: 5px;
   min-height: 0;
   padding: 4px 10px;
   border: 1px solid rgb(var(--ctl-accent-rgb) / 0.4);
-  border-radius: var(--radius-pill);
+  border-radius: var(--ctl-radius);
   background: rgb(var(--ctl-sunken-rgb) / 0.5);
   color: var(--ctl-accent-hi);
   font-size: 0.78rem;
