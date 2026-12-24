@@ -1,4 +1,4 @@
-import { warp } from './faces.mjs'
+import { warp, drape } from './faces.mjs'
 /** Голова из ползунков: морфы → вершины, вещи натягиваются по привязке */
 const TYPES = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array, uint8: Uint8Array }
 export async function loadPack(url) {
@@ -26,8 +26,17 @@ export function sliders(names) {
   return out
 }
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
+/** Кожа снаружи: всё, до чего можно дойти по сетке от макушки, не переступая край век. 1 — наружная, 2 — сам край, 0 — изнанка */
+function outside({ pos, vi, idx }) {
+  const n = pos.length / 3, nb = Array.from({ length: n }, () => []), o = new Uint8Array(n), edge = [4555, 4556]; for (let i = 3651; i <= 3676; i++) edge.push(i)
+  for (let t = 0; t < idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = vi[idx[t + e]], b = vi[idx[t + (e + 1) % 3]]; nb[a].push(b); nb[b].push(a) }
+  for (const i of edge) { o[i] = 2; let m = 9, k = 0; for (let j = 0; j < n; j++) { const d = Math.hypot(pos[j * 3] + pos[i * 3], pos[j * 3 + 1] - pos[i * 3 + 1], pos[j * 3 + 2] - pos[i * 3 + 2]); if (d < m && nb[j].length) m = d, k = j } o[k] = 2 }
+  let top = 0; for (let i = 0; i < n; i++) if (pos[i * 3 + 1] > pos[top * 3 + 1] && nb[i].length) top = i
+  const go = [top]; o[top] = 1; while (go.length) for (const b of nb[go.pop()]) if (!o[b]) o[b] = 1, go.push(b)
+  return o
+}
 export class Head {
-  constructor(base) { this.b = base; this.a = base.arrays; this.sl = sliders(Object.keys(base.morphs)) }
+  constructor(base) { this.b = base; this.a = base.arrays; this.sl = sliders(Object.keys(base.morphs)); this.out = outside(this.a) }
   /** d: { sex 0 жен..1 муж, age 0 ребёнок · .5 молодой · 1 старый, race:[евр, афр, азиат], muscle, weight 0..1, m:{ползунок: значение} } */
   weights(d) {
     const w = {}, add = (k, v) => { if (v && this.b.morphs[k]) w[k] = (w[k] || 0) + v }
@@ -41,7 +50,7 @@ export class Head {
   shape(d) {
     const P = new Float32Array(this.a.pos)
     for (const [k, v] of Object.entries(this.weights(d))) { const q = this.a['mi:' + k], e = this.a['md:' + k], s = this.b.morphs[k] * v; for (let i = 0; i < q.length; i++) { const j = q[i] * 3; P[j] += e[i * 3] * s; P[j + 1] += e[i * 3 + 1] * s; P[j + 2] += e[i * 3 + 2] * s } }
-    return warp(P, this.a.pos, d.m)
+    return drape(warp(P, this.a.pos, d.m), this.a.pos, d.m, this.out)
   }
 }
 /** Вершины вещи по трём опорным точкам головы */

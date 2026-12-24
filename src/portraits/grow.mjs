@@ -42,12 +42,14 @@ export const BEARDS = {
   short: { area: (x, y, z) => jaw(x, y, z), len: x => .16, mous: .13 },
   full: { area: jaw, len: x => .26 + .34 * ss(.55, .05, x), mous: .20 },
   long: { area: jaw, len: x => .32 + 1.25 * ss(.52, .02, x), mous: .36, w: .12 },
+  circle: { area: (x, y, z) => under(x, y, z) || (z > 1.15 && x > .27 && x < .36 && y > 6.42 && y < 6.72 ? 1 : 0), len: () => .075, mous: .070, D: .026, W: .020 },
   goatee: { area: under, len: x => .22 + .26 * ss(.25, 0, x), mous: .20 },
   moustache: { area: () => 0, len: () => 0, mous: .16, curl: 1 },
   chops: { area: (x, y, z) => jaw(x, y, z) * (x > .34 ? 1 : 0), len: () => .28, mous: 0 },
 }
 /** Область волос на черепе: линия роста в исходных координатах */
-const edge = (x, front) => front - .16 * ss(.25, .62, x) - .34 * ss(.56, .70, x) + .10 * ss(.10, .42, x) * ss(.7, .42, x)
+// от середины лба к виску: небольшая залысина, дальше край спускается к уху, поэтому лоб сужается кверху и не выглядит прямоугольным
+export const edge = (x, front = 7.98) => front - .13 * ss(.24, .50, x) - .37 * ss(.47, .64, x) + .05 * ss(.10, .34, x) * ss(.56, .36, x)
 export const hairline = (c, front = 7.98) => { const x = Math.abs(c[0]), y = c[1], z = c[2]; if (y < 6.45) return 0; if (z > .78) return y > edge(x, front) ? 1 : 0; if (x > .60 && y < 7.62 && z > .12) return z > .62 ? (y > 7.36 ? 1 : 0) : y > 7.52 ? 1 : 0; return z < .5 || y > 7.35 ? (y > 6.55 + .25 * ss(-.4, .3, z) ? 1 : 0) : 0 }
 /** Пламя вместо волос: языки вверх, с колебанием */
 export function flame(P, N, A, seed = 1) {

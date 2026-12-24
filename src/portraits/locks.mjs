@@ -2,7 +2,7 @@
  *  волосы читаются массой, а не отдельными перьями. Слои: тёмная подложка, основной объём, редкие выбившиеся пряди.
  *  Вершина: vUV = [номер пряди + поперёк 0..1, вдоль 0..1], «исходное место» занято касательной — по ней блик. */
 import { STRIDE } from './geom.mjs'
-import { BEARDS, hairline, mous, rnd, roots, skull, ss } from './grow.mjs'
+import { BEARDS, edge, hairline, mous, rnd, roots, skull, ss } from './grow.mjs'
 const len = v => Math.hypot(v[0], v[1], v[2]), nrm = v => { const l = len(v) || 1; return [v[0] / l, v[1] / l, v[2] / l] }, add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 const flat = (d, n) => nrm(add(d, n, -dot(d, n)))
@@ -74,7 +74,7 @@ export const CUTS = {
   receding: { D: .13, W: .20, L: q => .45, flow: back, h: [.01, .045, .02], grav: .22, area: c => { const x = Math.abs(c[0]); return c[2] < 1.12 - .55 * Math.exp(-(((x - .44) / .19) ** 2)) ? 1 : 0 }, open: 0 },
   wreath: { D: .11, W: .17, L: () => .34, flow: u => [u[0] * .1, -1, -.55], h: [.01, .045, .03], grav: .3, area: c => c[1] < 7.86 && c[2] < .66 ? 1 : 0 },
 }
-const edgeY = x => 7.98 - .16 * ss(.25, .62, x) - .34 * ss(.56, .70, x) + .10 * ss(.10, .42, x) * ss(.7, .42, x)
+const edgeY = edge
 
 /** f: { chin, hh — высота подбородка и головы, ear — уши острые: волосы уходят за них } */
 export function locks(P, N, A, kind, seed, f) {

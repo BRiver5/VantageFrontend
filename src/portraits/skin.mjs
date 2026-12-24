@@ -32,18 +32,19 @@ export function brush(d) {
   const fold = (p, w, a, off = [0, -.03], soft1 = CREASE) => { for (const s of [1, -1]) { const q = p.map(([x, y]) => [(x + (r() - .5) * .012) * s, y + (r() - .5) * .012]); stroke(q.map(([x, y]) => [x + off[0] * s, y + off[1]]), w * 1.2, LITE, a * .5, 1, soft1); stroke(q, w, SHADE, a, 1, soft1) } }
   const soft = (x, y, rx, ry, k, a) => { g.save(); g.translate(X(x), Y(y)); g.scale(rx * PX, ry * SIZE / 2.6); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, rgba(skin, k, a)); q.addColorStop(.5, rgba(skin, k, a * .5)); q.addColorStop(1, rgba(skin, k, 0)); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore() }
 
+  const cover = Math.max(0, Math.min(1, (d.m?.['v-cover'] || 0))), mass = Math.max(cover, Math.min(1, (d.m?.['v-mass'] || 0) * 1.5)) // где под бровью подушка, там нет ни впадины, ни линии века
   // глазницы, тень под носом и под губой, впадина щеки
-  for (const s of [1, -1]) { soft(.17 * s, 7.36, .13, .17, SHADE, f ? .02 : .18); soft(.34 * s, 7.43, .24, .09, SHADE, f ? .04 : .16); soft(.33 * s, 7.13, .20, .07, SHADE, (f ? .06 : .16) + .30 * old); soft(.50 * s, 6.72, .15, .24, SHADE, (f ? .06 : .14) + .2 * old - .25 * Math.max(0, d.weight - .55)) }
+  for (const s of [1, -1]) { soft(.17 * s, 7.36, .13, .17, SHADE, (f ? .02 : .18) * (1 - .85 * Math.min(1, Math.max(0, d.m?.['v-root'] || 0)))); soft(.34 * s, 7.43, .24, .09, SHADE, (f ? .04 : .16) * (1 - mass)); if (mass) soft(.36 * s, 7.43, .17, .050, LITE, .30 * mass); soft(.33 * s, 7.13, .20, .07, SHADE, (f ? .06 : .16) + .30 * old); soft(.50 * s, 6.72, .15, .24, SHADE, (f ? .06 : .14) + .2 * old - .25 * Math.max(0, d.weight - .55)) }
   soft(0, 6.80, .17, .06, SHADE, .22); soft(0, 6.40, .17, .06, SHADE, .36)
   // боковые плоскости носа
   for (const s of [1, -1]) { stroke([[.115 * s, 7.40], [.10 * s, 7.22], [.13 * s, 7.05]], .045, SHADE, f ? .06 : .11);}
-  stroke([[0, 7.46], [.004, 7.22], [0, 7.02]], .035, LITE, .16); soft(0, 6.975, .075, .055, LITE, .30); for (const s of [1, -1]) soft(.080 * s, 6.858, .034, .022, [.30, .14, .12], .45)
+  stroke([[0, 7.46], [.004, 7.22], [0, 7.02]], .035, LITE, .16); soft(0, 6.975, .075, .055, LITE, .30); for (const s of [1, -1]) soft(.080 * s, 6.858, .034, .022, [.34, .17, .15], f ? .30 : .42)
   // крыло носа: ложбинка вокруг и мягкий блик на самом крыле
-  for (const s of [1, -1]) { stroke([[.150 * s, 7.005], [.190 * s, 6.965], [.203 * s, 6.905], [.186 * s, 6.855]], .012, SHADE, .42, 1, CREASE); soft(.140 * s, 6.915, .038, .034, LITE, .22) }
+  for (const s of [1, -1]) { stroke([[.150 * s, 7.005], [.190 * s, 6.965], [.203 * s, 6.905], [.186 * s, 6.855]], .012, SHADE, f ? .26 : .38, 1, CREASE); soft(.140 * s, 6.915, .038, .034, LITE, .22) }
   // веко: складка, тёмный край у ресниц
   const hood = Math.max(0, Math.min(1, d.m?.['v-hood'] || 0)) // нависшая складка сама даёт тень, линия нужна только открытому веку
-  fold([[.17, 7.31], [.25, 7.385], [.36, 7.405], [.47, 7.36], [.53, 7.30]], .010, (.55 + .2 * ripe) * Math.max(0, 1 - hood * 1.8), [0, .028])
-  for (const s of [1, -1]) stroke([[.19 * s, 7.315], [.26 * s, 7.362], [.35 * s, 7.374], [.45 * s, 7.345], [.52 * s, 7.29]], .012, SHADE, .55 * hood, 1, CREASE)
+  fold([[.17, 7.31], [.25, 7.385], [.36, 7.405], [.47, 7.36], [.53, 7.30]], .010, (.55 + .2 * ripe) * Math.max(0, 1 - hood * 1.8) * Math.max(0, 1 - mass * 1.6), [0, .028])
+  for (const s of [1, -1]) stroke([[.19 * s, 7.315], [.26 * s, 7.362], [.35 * s, 7.374], [.45 * s, 7.345], [.52 * s, 7.29]], .012, SHADE, .55 * hood * (1 - cover), 1, CREASE)
   // нижнее веко: тонкая тень под ресницами
   for (const s of [1, -1]) stroke([[.25 * s, 7.232], [.32 * s, 7.226], [.39 * s, 7.236], [.44 * s, 7.262]], .008, [.40, .22, .18], f ? .4 : .3)
   // рот: линия смыкания и уголки

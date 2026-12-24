@@ -28,6 +28,24 @@ const OWN = {
   'v-nose': (x, y, z, v) => { const k = S(.30, .10, x) * S(6.76, 6.90, y) * S(7.42, 7.12, y) * S(1.2, 1.4, z); return [x * .30 * v * k, -.03 * v * k, (v > 0 ? .10 : .035) * v * k] },
   'v-bridge': (x, y, z, v) => { const k = S(.20, .04, x) * bell(y, 7.18, .13) * S(1.1, 1.3, z); return [0, 0, .085 * v * k] },
   'v-tip': (x, y, z, v) => { const k = S(.22, .06, x) * bell(y, 6.98, .10) * S(1.35, 1.5, z); return [0, .075 * v * k, .01 * v * k] },
+  // нос по частям. Крыло — отдельная подушечка: сама выпуклая, над ней и между ней и кончиком ложбинка; без них нос выходит клином
+  'v-ala': (x, y, z, v) => {
+    const f = S(1.38, 1.46, z), b = bell(x, .172, .040) * bell(y, 6.905, .042) * f, up = bell(x, .150, .045) * bell(y, 6.998, .032) * f, mid = bell(x, .118, .024) * bell(y, 6.935, .040) * S(1.48, 1.54, z)
+    return [v * (.022 * b - .016 * up - .004 * mid), v * (-.004 * b), v * (.014 * b - .018 * up - .020 * mid)]
+  },
+  'v-alae': (x, y, z, v) => [0, .042 * v * bell(x, .165, .055) * bell(y, 6.90, .07) * S(1.36, 1.46, z), 0], // крылья выше или ниже кончика
+  'v-ball': (x, y, z, v) => { const k = S(.125, .035, Math.hypot(x, (y - 6.935) * 1.05)) * S(1.50, 1.60, z); return [x * .30 * v * k, (y - 6.935) * .22 * v * k, .030 * v * k] },
+  'v-dorsum': (x, y, z, v) => { const k = S(.02, .07, x) * S(.24, .13, x) * S(6.97, 7.06, y) * S(7.36, 7.24, y) * S(1.25, 1.38, z); return [x * .34 * v * k, 0, .012 * v * k] }, // спинка: широкая или узкая
+  'v-hump': (x, y, z, v) => { const k = S(.13, .02, x) * bell(y, 7.175, .075) * S(1.35, 1.46, z); return [0, 0, .075 * v * k] },
+  'v-column': (x, y, z, v) => [0, -.034 * v * S(.07, .02, x) * bell(y, 6.855, .035) * S(1.50, 1.58, z), 0], // перегородка видна из-под крыльев
+  'v-hole': (x, y, z, v) => { const k = bell(x, .098, .036) * bell(y, 6.862, .022) * S(1.44, 1.50, z); return [0, .024 * v * k, 0] }, // край ноздри приподнят
+  // основание носа. + кончик опускается, перегородка уходит под него: спереди ноздрей почти не видно, только тень под кончиком
+  'v-base': (x, y, z, v) => { const k = S(.26, .17, x) * S(7.12, 6.94, y) * S(6.74, 6.82, y) * S(1.40, 1.48, z), a = z - 1.50, b = y - 6.90; return [0, v * k * (-.42 * Math.max(-.03, a) + .010), v * k * .30 * b] },
+  'v-shut': (x, y, z, v) => { const k = S(.185, .15, x) * S(.035, .07, x) * S(1.44, 1.49, z) * bell(y, 6.868, .030); return [0, -.030 * v * k, .006 * v * k] }, // край ноздри опущен и прикрывает её
+  // передняя стенка верхней челюсти: площадка от нижнего края глазницы до крыла носа и клыка
+  'v-max': (x, y, z, v) => { const k = bell(x, .275, .115) * bell(y, 7.01, .135) * S(.15, .25, x) * S(1.1, 1.3, z); return [0, 0, .060 * v * k] },
+  'v-crook': (x, y, z, v, s) => [s * .055 * v * S(.24, .08, x) * bell(y, 7.10, .10) * S(1.2, 1.42, z), 0, 0], // спинка ушла в сторону
+  'v-askew': (x, y, z, v, s) => [s * .060 * v * S(.26, .10, x) * S(7.22, 6.95, y) * S(6.74, 6.86, y) * S(1.3, 1.45, z), 0, 0], // кончик ушёл в сторону
   // глаз целиком, вместе с веками: растёт объёмно из своего центра, поэтому шар не вылезает из век
   'v-eyes': (x, y, z, v) => { const k = .20 * v * S(.36, .17, Math.hypot(x - .315, (y - 7.285) * 1.15)) * S(.5, .9, z) * S(.09, .20, x); return [(x - .315) * k, (y - 7.285) * k * 1.12, (z - 1.245) * k] },
   // живое нижнее веко: щека поджимает его вверх, под ресницами собирается мягкий валик, ниже — лёгкая ложбинка
@@ -57,8 +75,10 @@ const OWN = {
     const t = y - lidFold(x), side = S(.10, .22, x) * S(.565, .43, x) * S(.85, 1.1, z), k = S(-.016, .018, t) * S(.080, .024, t) * side * (.8 + .35 * S(.30, .48, x)), lid = S(-.05, -.03, t) * S(.004, -.014, t) * side
     return [0, -.080 * v * k, .075 * v * k + .05 * v * S(-.01, .05, t) * S(.30, .10, t) * side - .018 * v * lid]
   },
+  // корень брови: мышца и жир между началом брови и внутренним уголком. Кожа оттуда плавно переходит в бок переносицы, а не проваливается в глазницу
+  'v-root': (x, y, z, v) => { const k = Math.exp(-(((x - .185) / .072) ** 2) - ((y - 7.405) / .062) ** 2) * S(7.295, 7.345, y) * S(1.30, 1.38, z), n = bell(x, .135, .05) * bell(y, 7.40, .09) * S(1.36, 1.42, z); return [0, -.020 * v * k * S(7.425, 7.385, y), v * (.066 * k + .016 * n)] },
   // подгонка пропорций: бока лица без глаз, длина носа, каждая губа отдельно
-  'v-side': (x, y, z, v) => [.14 * v * S(.40, .64, x) * S(5.9, 6.7, y) + .14 * v * x * S(7.5, 7.95, y) * S(.64, .40, x), 0, 0],
+  'v-side': (x, y, z, v) => [.15 * v * S(.14, .84, x) * (1 - .75 * S(7.30, 7.75, y)) * S(5.9, 6.7, y) + .14 * v * x * S(7.5, 7.95, y) * S(.64, .40, x), 0, 0],
   'v-long': (x, y, z, v) => { const k = S(.42, .18, x) * S(1.0, 1.3, z); return [0, -.085 * v * k * S(7.30, 6.96, y) * S(6.66, 6.80, y), 0] },
   'v-upper': (x, y, z, v) => { const k = S(.33, .12, x) * S(1.2, 1.4, z); return [0, .055 * v * k * S(6.605, 6.685, y) * S(6.79, 6.70, y), .012 * v * k * bell(y, 6.65, .05)] },
   'v-lower': (x, y, z, v) => { const k = S(.33, .12, x) * S(1.2, 1.4, z); return [0, -.055 * v * k * S(6.60, 6.51, y) * S(6.36, 6.46, y), .012 * v * k * bell(y, 6.54, .05)] },
@@ -92,11 +112,52 @@ export function warp(P, R, m = {}) {
   for (let i = 0; i < P.length; i += 3) {
     const X = R[i], y = R[i + 1], z = R[i + 2]; if (y < 5.5) continue
     const x = Math.abs(X), s = X < 0 ? -1 : 1
-    for (const [f, v, side] of on) { if (side && side !== s) continue; const d = f(x, y, z, v); P[i] += d[0] * s; P[i + 1] += d[1]; P[i + 2] += d[2] }
+    for (const [f, v, side] of on) { if (side && side !== s) continue; const d = f(x, y, z, v, s); P[i] += d[0] * s; P[i + 1] += d[1]; P[i + 2] += d[2] }
   }
   return P
 }
 
+/** Под глазом: от ресниц до щеки кожа идёт ровным скатом. Мешок и валик у наружного угла сетка даёт любому мужчине, а у молодого их нет */
+function under(P, R, near, k0, line, skin) {
+  const low = x => 7.243 + ((x - .33) / .17) ** 2 * .036, y1 = 7.045, out = []
+  for (const s of [1, -1]) {
+    const T = line(s, low, .010, 1.2), C = line(s, () => y1, .030, 1.0), get = (L, x) => { const t = Math.max(0, Math.min(L.length - 1.001, (x - .12) / .02)), i = t | 0; return L[i][1] + (L[i + 1][1] - L[i][1]) * (t - i) }
+    for (const j of near) {
+      const x = Math.abs(R[j]), y = R[j + 1], t = (low(x) - y) / (low(x) - y1); if (R[j] * s < 0 || t <= 0 || t >= 1) continue
+      const a = get(T, x), b = get(C, x), q = a + (b - a) * t + .010 * Math.sin(Math.PI * Math.min(1, t * 2.4)) * (t < .417 ? 1 : 0) - .010 * Math.sin(Math.PI * t) * S(.42, .22, x), w = k0 * S(.17, .24, x) * S(.60, .47, x) * S(0, .12, t) * S(1, .80, t); out.push([j + 2, (q - P[j + 2]) * w])
+    }
+  }
+  for (let j = 0; j < SKIN * 3; j += 3) if (!skin[j / 3] && R[j + 1] > 7.02 && R[j + 1] < 7.235 && R[j + 2] > 1.05 && Math.abs(R[j]) > .17 && Math.abs(R[j]) < .56) P[j + 2] -= .045 * k0 // изнанка века уходит глубже, иначе проткнёт кожу
+  for (const [i, v] of out) P[i] += v
+}
+const seats = new WeakMap()
+const SKIN = 5235 // дальше в сетке идут глазные шары и рот
+/** Масса брови. Между бровью и глазом не впадина, а мягкая подушка: кожа идёт от брови ровно и ложится на веко. Сдвигом брови этого не получить,
+ *  поэтому складка кладётся заново — от того места, где бровь и край века оказались после остальных ползунков.
+ *  c — [у носа, посередине, у виска]: сколько века закрыто (0 — всё видно, 1 — кожа лежит на ресницах); full — полнота подушки */
+export function drape(P, R, m = {}, skin) {
+  const c0 = m['v-cover'] || 0, ci = c0 + (m['v-cover:in'] || 0), co = c0 + (m['v-cover:out'] || 0), full = m['v-mass'] || 0, flat = m['v-under'] || 0, lid = c0 || ci !== c0 || co !== c0 || full; if (!lid && !flat) return P
+  const near = seats.get(R) || []; if (!near.length) for (let j = 0; j < SKIN * 3; j += 3) if (R[j + 1] > 7.00 && R[j + 1] < 7.62 && Math.abs(R[j]) < .66 && R[j + 2] > 1.05) if (skin[j / 3]) near.push(j)
+  seats.set(R, near)
+  const line = (s, y0, dy, zmin, n = 25) => Array.from({ length: n }, (_, i) => { const x = .12 + i * .02; let w = 0, a = 0, b = 0, d = 0; for (const j of near) { if (R[j] * s < 0 || R[j + 2] < zmin) continue; const k = Math.exp(-(((Math.abs(R[j]) - x) / .026) ** 2) - ((R[j + 1] - y0(x)) / dy) ** 2); w += k; a += k * (P[j + 1] - R[j + 1]); b += k * (P[j + 2] - R[j + 2]); d += k * R[j + 2] } return [y0(x) + a / w, (d + b) / w] })
+  if (flat) under(P, R, near, flat, line, skin); if (!lid) return P
+  const rim = x => 7.336 - ((x - .33) / .17) ** 2 * .046, top = 7.485, out = []
+  for (const s of [1, -1]) {
+    const L = line(s, rim, .012, 1.22), B = line(s, () => top, .022, 1.1), get = (T, x) => { const t = Math.max(0, Math.min(T.length - 1.001, (x - .12) / .02)), i = t | 0; return [0, 1].map(k => T[i][k] + (T[i + 1][k] - T[i][k]) * (t - i)) }
+    for (const j of near) {
+      const x = Math.abs(R[j]), y = R[j + 1], z = R[j + 2]; if (R[j] * s < 0) continue
+      const f = lidFold(x), side = S(.12, .20, x) * S(.60, .47, x) * S(1.16, 1.26, z); if (!side || y > top || y < rim(x) + .012) continue
+      const [yl, zl] = get(L, x), [yb, zb] = get(B, x), k = (x - .33) / .15, c = Math.max(0, Math.min(1.1, c0 + (k < 0 ? (ci - c0) * Math.min(1, -k) : (co - c0) * Math.min(1, k)))), on = Math.min(1, Math.max(c, full) * 2.2)
+      const lipY = P[j + 1], gap = Math.max(.012, (f - rim(x)) * 1.05), ye = yl + gap * (1 - c) + .002, ze = zl + .016 + .016 * c
+      let q
+      if (y >= f - .004) { const t = Math.min(1, Math.max(0, (y - f + .004) / (top - f + .004))), h = t * t * (3 - 2 * t); q = [ye + (yb - ye) * t, ze + (zb - ze) * (h * .45 + t * .55) + (.020 + .034 * full) * Math.sin(Math.PI * Math.min(1, t * 1.05)) * (1 - .4 * t)] } // от края складки до брови
+      else { const t = Math.max(0, (y - rim(x)) / (f - rim(x))); q = t > .68 ? [ye + .010, zl - .012] : [Math.min(P[j + 1], ye + .010), Math.min(P[j + 2], zl + .002) - .010 * c * t] } // изнанка складки и само веко — под ней
+      out.push([j + 1, (q[0] - lipY) * side * on], [j + 2, (q[1] - P[j + 2]) * side * on])
+    }
+  }
+  for (const [i, v] of out) P[i] += v
+  return P
+}
 /** Те же вершины, но складка века не тянет их вниз: по ним садятся брови */
 export function browSeat(P, R, m = {}) {
   const v = m['v-hood']; if (!v) return P
