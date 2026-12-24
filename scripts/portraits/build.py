@@ -85,7 +85,7 @@ def read_clo(path):
     return scale, np.array(rows, float), obj
 
 
-H, T = f"{SYS}/hair", f"{SRC}/packs/hair01/hair"
+T = f"{SRC}/packs/hair01/hair"
 C = f"{SRC}/packs"
 ITEMS = OrderedDict()
 
@@ -94,11 +94,8 @@ def item(kind, name, folder, tex=None, clo=None, size=1024):
     ITEMS[name] = dict(kind=kind, dir=folder, tex=tex, clo=clo, size=size)
 
 
-for n in ("afro01", "bob01", "bob02", "braid01", "long01", "ponytail01", "short01", "short02", "short03", "short04"):
-    item("hair", n, f"{H}/{n}")
-for n in ("blunt_bob", "blunt_bob_with_bangs", "curled_under_bob", "curled_under_bob_with_bangs", "inverted_bob", "inverted_bob_with_bangs"):
-    item("hair", n, f"{T}/toigo_{n}", tex="strands")
-item("hair", "tousled", f"{T}/faydaen_hair_1")
+# причёски и бороды строит сам сайт (locks.mjs); отсюда нужна только картинка прядей для меха
+item("strands", "blunt_bob", f"{T}/toigo_blunt_bob", tex="strands")
 for i in range(1, 13):
     item("brow", f"brow{i:02}", f"{SYS}/eyebrows/eyebrow{i:03}", size=512)
 for i in range(1, 5):
@@ -341,12 +338,14 @@ for name, it in ITEMS.items():
     pk.add("w", R[:, 3:6].astype("float32"))
     pk.add("off", R[:, 6:9].astype("float32"))
     sc = {k: [new[i], new[j], s] for k, (i, j, s) in it["scale"].items()}
-    pk.save(f"{OUT}/{name}.bin", kind=it["kind"], scale=sc)
+    if it["kind"] != "strands":
+        pk.save(f"{OUT}/{name}.bin", kind=it["kind"], scale=sc)
     # текстура
     mats = open(sorted(glob.glob(it["dir"] + "/*.mhmat"))[0], errors="ignore").read()
     m = re.search(r"^diffuseTexture\s+(.+)$", mats, re.M)
     t = it["tex"] or name
-    listing[name] = dict(kind=it["kind"], tex=t if m else None)
+    if it["kind"] != "strands":
+        listing[name] = dict(kind=it["kind"], tex=t if m else None)
     if not m or os.path.exists(f"{OUT}/{t}.webp"):
         continue
     im = Image.open(os.path.join(it["dir"], m.group(1).strip()))
@@ -357,7 +356,7 @@ for name, it in ITEMS.items():
     k = it["size"] / max(im.size)
     im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
     px = np.asarray(im).astype(float)
-    if it["kind"] in ("hair", "brow", "lash"):  # цвет задаём сами, из текстуры — только светотень
+    if it["kind"] in ("strands", "brow", "lash"):  # цвет задаём сами, из текстуры — только светотень
         lum = np.log(px[..., :3] @ [0.3, 0.55, 0.15] + 6)
         on = px[..., 3] > 128
         md, sd = np.median(lum[on]), max(lum[on].std(), 0.05)

@@ -29,7 +29,7 @@ vec3 dab(vec3 p){vec3 i=floor(p),f=fract(p),b=vec3(0);float a=9.;for(int x=-1;x<
 vec3 coat(vec3 m){return mix(mix(L(uCol),L(uMean),clamp(m.y,0.,1.)),L(uCol2),clamp(m.x,0.,1.));}
 void main(){
  vec3 N=normalize(vN),V=normalize(uCam-vP);bool back=!gl_FrontFacing;if(uKind!=0&&uKind!=2&&uKind!=6&&dot(N,V)<0.)N=-N;
- vec4 t=vec4(1);vec3 c;float a=1.,spec=.0,gl=20.,wrap=.0,ao=vA,sss=0.;vec3 em=vec3(0),sc=vec3(1);
+ vec4 t=vec4(1);vec3 c;float a=1.,spec=.0,gl=20.,wrap=.0,ao=vA,sss=0.;vec3 em=vec3(0),sc=vec3(1),tg=vec3(0,1,0);float hs=.5;
  float sh=shadow();
  if(uKind==0){ // кожа
   t=texture(uT,vUV);vec3 lo=L(textureLod(uT,vUV,5.).rgb),q=pow(lo/L(uMean),vec3(.85))*pow(max(L(t.rgb)/lo,vec3(.02)),vec3(uK3.y));vec3 lum=vec3(dot(q,vec3(.3,.55,.15)));
@@ -45,8 +45,8 @@ void main(){
   lip*=smoothstep(.02,.16,(q.r-q.g)/max(q.r,.01)+.05);
   c=mix(c,L(uCol2)*(.55+.6*lum),lip*uK2.x);
   // щетина на черепе и лице
-  float hl=7.98-.16*smoothstep(.25,.62,x)-.30*smoothstep(.56,.70,x)+.10*smoothstep(.10,.42,x)*smoothstep(.7,.42,x);float sm=max(texture(uScalp,vUV).r,smoothstep(-.03,.07,y-hl+(n2(vUV*vec2(300,375))-.5)*.06)*step(.6,z));float st=.62+.55*n2(vUV*vec2(1200,1500)*.9)-.15*n2(vUV*vec2(1200,1500)*.1);
-  c=mix(c,L(uHair)*.8,clamp(sm*uK.z*st,0.,.97));
+  float hl=7.98-.16*smoothstep(.25,.62,x)-.30*smoothstep(.56,.70,x)+.10*smoothstep(.10,.42,x)*smoothstep(.7,.42,x);float sm=max(texture(uScalp,vUV).r,smoothstep(-.03,.07,y-hl+(n2(vec2(vR.x*46.,y*7.))-.5)*.075+(n2(vR.xy*13.)-.5)*.05)*step(.6,z));float st=.62+.55*n2(vUV*vec2(1200,1500)*.9)-.15*n2(vUV*vec2(1200,1500)*.1);
+  c=mix(c,L(uHair)*(uK.z>1.?.26:.8),clamp(sm*uK.z*st,0.,.97));
   float cheek=6.55+.36*smoothstep(.36,.66,x)+.30*smoothstep(.655,.70,x);float jaw=smoothstep(cheek+.05,cheek-.10,y)*smoothstep(6.0,6.35,y+.30*smoothstep(.6,1.3,z))*smoothstep(.12,.45,z);
   float mus=smoothstep(.40,.30,x)*smoothstep(6.67,6.72,y)*smoothstep(6.87,6.80,y)*smoothstep(1.2,1.4,z);
   float bm=max(jaw*(1.-smoothstep(.34,.24,x)*smoothstep(6.43,6.47,y)*smoothstep(6.74,6.70,y)*step(1.2,z)),mus);
@@ -63,6 +63,14 @@ void main(){
   t=texture(uT,vUV);a=min(1.,t.a*(1.+uK2.z));float g=mix(t.r,.12+.75*n2(vR.xy*30.+vR.z*17.)*(.5+.9*n2(vR.yz*13.+vR.x*9.)),uK.w);
   vec3 hc=uK3.y>0.?coat(vR):L(uHair);c=hc*mix(.25,1.9,g*g*1.1+.12*g)*uK.x;c=mix(c,L(uCol2)*mix(.4,1.6,g),uK.y);
   if(uK2.y>0.){float s=n2(vec2(vUV.x*220.,vUV.y*4.))*.6+n2(vec2(vUV.x*70.,vUV.y*2.))*.4;c*=mix(1.,.35+1.3*s,uK2.y);g*=.6+.8*s;}if(back&&uK.w<=0.&&uK3.y<=0.)c*=.45;spec=uK.z*g*g;gl=18.;wrap=.35;sc=normalize(hc+.15)*1.9;ao=mix(.55,1.,vA);if(uK2.x>0.){em=mix(vec3(1.,.55,.10),vec3(.75,.06,.01),smoothstep(.1,.9,vUV.y))*(.5+1.2*g);c*=.1;}
+ }else if(uKind==7){ // крупные пряди: vUV.x — номер и поперёк, vUV.y — вдоль, vR — касательная
+  float id=floor(vUV.x),k=fract(vUV.x)*2.-1.,v=vUV.y,rr=h(vec2(id*.37,3.7));id=floor(rr*61.);vec3 T=normalize(uM*vR);
+  float s1=n2(vec2((k+3.)*7.+id*17.,v*1.6+id)),s2=n2(vec2((k+3.)*19.+id*7.,v*2.6)),s3=n2(vec2((k+3.)*42.+id,v*3.5));float s=s1*.45+s2*.35+s3*.20;
+  if(v>.5&&uPass==0){float e=n2(vec2((k+3.)*4.5+id*5.,1.))*.6+n2(vec2((k+3.)*11.+id*3.,2.))*.4;if(v>.58+.62*e)discard;} // концы расходятся на волоски
+  vec3 hc=L(uHair);float lum=dot(hc,vec3(.33));
+  c=hc*mix(.42,1.62,smoothstep(.22,.80,s))*mix(.62,1.12,smoothstep(0.,.55,v))*(.86+.28*rr);c=mix(c,c*mix(vec3(1.05),vec3(1.18,1.04,.86),smoothstep(.08,.35,(hc.r-hc.b)/(hc.r+.02))),smoothstep(.55,1.,v)*.6);
+  c*=1.-.38*(1.-uK.y)*smoothstep(.60,1.,abs(k));c*=mix(vec3(1.06),vec3(1.20,1.07,.90),smoothstep(.08,.35,(hc.r-hc.b)/(hc.r+.02)))*mix(1.,1.24,smoothstep(.12,.4,lum));if(back)c*=.35;
+  ao=vA;wrap=.30;tg=T;hs=s;spec=uK.z;sc=mix(hc/(lum+.02)*.5,vec3(.9),.35)*(.10+lum*1.3);
  }else if(uKind==6){ // шкура: uK.x 0 шерсть, 1 чешуя, 2 кожа черепахи, 3 лягушка, 4 гриб, 5 шляпка, 6 панцирь
   int ty=int(uK.x+.5);float hg=0.;bool head=ty<5||ty==7;float dk=vR.z,sp0=vUV.x;c=head?coat(vR):L(uCol);
   float soft=clamp(dk*1.6,0.,1.);
@@ -130,6 +138,10 @@ void main(){
  else kd=vec3(max(0.,(nl+wrap)/(1.+wrap))*mix(sh,1.,wrap*.25));
  vec3 H=normalize(KD+V);float sp=pow(max(0.,dot(N,H)),gl)*spec*sh;float fr=pow(1.-max(0.,dot(N,V)),3.);
  float rim=max(0.,dot(N,RD));
+ if(uKind==7){ // два блика вдоль волоса: резкий у корней и цветной мягкий ниже
+  vec3 T1=normalize(tg+N*(.10+.30*(hs-.5))),T2=normalize(tg+N*(-.16+.45*(hs-.5)));float a1=dot(T1,H),a2=dot(T2,H);float lit=smoothstep(-.15,.55,nl)*sh;
+  float p1=pow(max(0.,1.-a1*a1),70.),p2=pow(max(0.,1.-a2*a2),14.);sp=0.;em+=KC*(sc*p1*.85*smoothstep(.35,.7,hs)+c*p2*.95)*lit*spec*ao;
+  kd*=mix(1.,sqrt(max(0.,1.-pow(dot(tg,KD),2.))),.35);}
  vec3 col=c*(AC*ao*(.8+.3*N.y)+KC*kd*mix(1.,ao,.45)+FC*max(0.,dot(N,FD))*ao)+sp*KC*sc*(uKind==0?.5:1.)+RC*(rim*.22+rim*fr*.9)*ao*(.06+c)*(uKind==2?.1:1.)+em;
  col*=1.20;col=col*(1.+col/3.2)/(1.+col*.62);
  col=pow(clamp(col,0.,1.),vec3(1./2.2));col=mix(col,col*col*(3.-2.*col),.28);col=max(vec3(0),mix(vec3(dot(col,vec3(.3,.59,.11))),col,sss>0.?.96:1.06));

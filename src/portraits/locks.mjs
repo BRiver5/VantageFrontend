@@ -1,0 +1,148 @@
+/** Причёски и бороды крупными прядями. Прядь — объёмный сужающийся локон; соседние растут почти одинаково, поэтому
+ *  волосы читаются массой, а не отдельными перьями. Слои: тёмная подложка, основной объём, редкие выбившиеся пряди.
+ *  Вершина: vUV = [номер пряди + поперёк 0..1, вдоль 0..1], «исходное место» занято касательной — по ней блик. */
+import { STRIDE } from './geom.mjs'
+import { BEARDS, hairline, mous, rnd, roots, skull, ss } from './grow.mjs'
+const len = v => Math.hypot(v[0], v[1], v[2]), nrm = v => { const l = len(v) || 1; return [v[0] / l, v[1] / l, v[2] / l] }, add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+const flat = (d, n) => nrm(add(d, n, -dot(d, n)))
+const poly = () => ({ V: [], I: [], id: 0 }), out = m => ({ V: new Float32Array(m.V), idx: m.V.length / STRIDE > 65000 ? new Uint32Array(m.I) : new Uint16Array(m.I) })
+
+/** Локон: pts — ось, nor — наружу, W — ширина, body — толщина в долях ширины, ao(t) — затенение, tip — где начинает сужаться */
+export function lock(m, pts, nor, W, { body = .34, ao = () => 1, tip = .55, root = .6, across = 4 } = {}) {
+  const base = m.V.length / STRIDE, n = pts.length - 1, id = m.id++ % 4096
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, T = nrm(add(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)], -1)), N = flat(nor[i], T), S = cross(T, N), w = W / 2 * (root + (1 - root) * ss(0, .3, t)) * (tip >= 1 ? 1 : 1 - .96 * ss(tip, 1.02, t) ** 1.25), a = ao(t)
+    for (let j = 0; j <= across; j++) { const k = j / across * 2 - 1, e = k * 1.2, x = Math.sin(e) / .932 * w, y = (Math.cos(e) - .5) * w * 2 * body, q = nrm(add([N[0] * Math.cos(e * .85), N[1] * Math.cos(e * .85), N[2] * Math.cos(e * .85)], S, Math.sin(e * .85))); m.V.push(pts[i][0] + S[0] * x + N[0] * y, pts[i][1] + S[1] * x + N[1] * y, pts[i][2] + S[2] * x + N[2] * y, ...q, id + .02 + .96 * j / across, t, ...T, a) }
+    if (i < n) for (let j = 0; j < across; j++) { const b = base + i * (across + 1) + j, c = b + across + 1; m.I.push(b, c, b + 1, b + 1, c, c + 1) }
+  }
+}
+/** Корни на равном расстоянии друг от друга */
+function spaced(list, D) {
+  const g = new Map(), o = [], key = (a, b, c) => a * 73856093 ^ b * 19349663 ^ c * 83492791
+  for (const q of list) { const [a, b, c] = q.p.map(v => Math.floor(v / D)); let ok = 1; for (let x = -1; ok && x < 2; x++) for (let y = -1; ok && y < 2; y++) for (let z = -1; ok && z < 2; z++) for (const e of g.get(key(a + x, b + y, c + z)) || []) if (len(add(e.p, q.p, -1)) < D) { ok = 0; break } if (ok) { const k = key(a, b, c); g.has(k) ? g.get(k).push(q) : g.set(k, [q]); o.push(q) } }
+  return o
+}
+/** Гладкий шум по месту: соседние пряди отклоняются вместе */
+const drift = (q, s) => Math.sin(q[0] * 5.1 + s) * .5 + Math.sin(q[2] * 4.3 + q[1] * 3.7 + s * 1.7) * .5
+
+// направления зачёса; u — направление от центра головы
+const away = w => { const W = nrm(w); return u => add([u[0] * dot(u, W), u[1] * dot(u, W), u[2] * dot(u, W)], W, -1) } // от макушки во все стороны
+const down = u => [u[0] * .1, -1, -.12]
+const back = u => mix([u[0] * .1, .15 * ss(.2, .8, u[2]), -1], down(u), ss(-.25, -.75, u[2]))
+const parted = (p, swing = -.35, side = .06) => (u, q) => { const s = q[0] - p < 0 ? -1 : 1; return mix([s, .05, swing + .5 * ss(.5, .9, u[2])], [s * .05, -1, side - .5 * ss(.1, -.5, u[2])], ss(.45, .88, Math.abs(u[0])) + ss(-.3, -.7, u[2])) }
+const to = k => (u, q, c) => add(k, c, -1)
+
+/** D — расстояние между корнями, W — ширина, L — длина, hem — высота среза (доли головы от подбородка: 0 подбородок, 1 макушка), h — [у корня, в середине, на конце] над кожей */
+export const CUTS = {
+  back: { D: .135, W: .25, L: q => .80 + .25 * ss(7.6, 8.1, q[1]), flow: back, h: [.03, .10, .035], grav: .10, open: .02 },
+  side: { D: .135, W: .24, L: q => .34 + .52 * ss(7.55, 8.05, q[1]), flow: parted(.30, -.15, -.35), h: [.02, .10, .03], grav: .12, open: .03 },
+  messy: { D: .105, W: .15, L: q => .42 + .24 * ss(7.6, 8.1, q[1]), flow: away([.12, .80, -.55]), h: [.03, .09, .12], grav: .12, stray: .50, fly: .10 },
+  crop: { D: .062, W: .085, L: q => .30 + .10 * ss(7.6, 8.1, q[1]), flow: away([.10, .85, -.50]), h: [.010, .026, .018], grav: .06, stray: .30, body: .2, tip: .35 },
+  shoulder: { D: .15, W: .27, L: () => 2.0, hem: -.22, flow: parted(.16), h: [.03, .09, .10], grav: .75, wave: .035, open: .05 },
+  long: { D: .15, W: .29, L: () => 2.9, hem: -.95, flow: parted(0), h: [.03, .09, .10], grav: .75, wave: .03, open: .05 },
+  waves: { D: .16, W: .30, L: () => 2.9, hem: -.85, flow: parted(.20), h: [.04, .13, .16], grav: .72, wave: .11, open: .05 },
+  bob: { D: .14, W: .27, L: () => 1.7, hem: .06, flow: parted(.22), h: [.03, .11, .09], grav: .75, tip: .72, open: .05, tuck: .5 },
+  bangs: { D: .14, W: .27, L: () => 1.7, hem: .02, flow: parted(0), h: [.03, .11, .09], grav: .75, tip: .74, open: .05, tuck: .5, bang: { x: .50, hem: .535, sweep: .05 } },
+  swept: { D: .14, W: .27, L: () => 1.6, hem: .10, flow: parted(.34), h: [.03, .11, .09], grav: .75, tip: .68, open: .05, tuck: .4, bang: { x: .55, hem: .55, sweep: -.75 } },
+  mane: { D: .16, W: .29, L: () => 1.9, hem: -.40, flow: u => mix([u[0] * .8 * ss(.75, .2, u[2]), .1, -1], down(u), ss(.1, -.5, u[2])), h: [.02, .14, .14], grav: .45, wave: .07, stray: .2, open: .04 },
+  curls: { D: .145, W: .15, L: q => .50 + .30 * ss(7.5, 8.1, q[1]), flow: away([.05, .85, -.45]), h: [.05, .12, .14], grav: .20, coil: .058, turns: 2.0, stray: .3, open: .15 },
+  ringlets: { D: .17, W: .21, L: () => 2.3, hem: -.45, flow: parted(.12), h: [.04, .13, .16], grav: .70, coil: .050, turns: 5, open: .05 },
+  afro: { D: .085, W: .085, L: () => .38, flow: null, h: [0, 0, 0], grav: 0, coil: .045, turns: 2.2 },
+  tail: { D: .13, W: .23, L: () => 2.2, knot: [0, 7.80, -.98], h: [.015, .035, .03], open: .02, tail: 1 },
+  bun: { D: .13, W: .23, L: () => 2.2, knot: [0, 7.72, -.98], h: [.015, .035, .03], open: .02, bun: .33 },
+  topknot: { D: .13, W: .22, L: () => 1.6, knot: [0, 8.62, -.50], h: [.015, .035, .03], open: .02, bun: .24 },
+  plait: { D: .13, W: .23, L: () => 2.2, knot: [0, 7.10, -.92], h: [.015, .045, .03], open: .02 },
+  pairs: { D: .13, W: .22, L: () => 1.9, knots: 1, h: [.015, .045, .03], open: .02 },
+  receding: { D: .13, W: .20, L: q => .45, flow: back, h: [.01, .045, .02], grav: .22, area: c => { const x = Math.abs(c[0]); return c[2] < 1.12 - .55 * Math.exp(-(((x - .44) / .19) ** 2)) ? 1 : 0 }, open: 0 },
+  wreath: { D: .11, W: .17, L: () => .34, flow: u => [u[0] * .1, -1, -.55], h: [.01, .045, .03], grav: .3, area: c => c[1] < 7.86 && c[2] < .66 ? 1 : 0 },
+}
+const edgeY = x => 7.98 - .16 * ss(.25, .62, x) - .34 * ss(.56, .70, x) + .10 * ss(.10, .42, x) * ss(.7, .42, x)
+
+/** f: { chin, hh — высота подбородка и головы, ear — уши острые: волосы уходят за них } */
+export function locks(P, N, A, kind, seed, f) {
+  const S = CUTS[kind], r = rnd(seed * 131 + 9), m = poly(), H = skull(P, A), s0 = r() * 6.28, hemY = S.hem === undefined ? -9 : f.chin + f.hh * S.hem
+  const on = c => (S.hem === undefined && !S.knot && !S.knots && c[1] < 6.95 ? 0 : hairline(c)) * (S.area ? S.area(c) : 1), all = roots(P, N, A, on, 5 / S.D ** 2, r)
+  const step = .115
+  const grow = (R, o) => {
+    const { p, n, r: q } = R, L = o.L * (.90 + .2 * r()), K = Math.max(3, Math.min(26, Math.round(L / (S.coil ? .05 : step)))), ds = L / K, flow = o.flow, turn = (S.stray || .06) * (drift(q, s0) + (r() - .5) * .7), k0 = drift(q, s0 + 2)
+    const f0 = flat(nrm(flow(nrm(add(p, H.C, -1)), q, p)), n); let c = add(add(p, n, -.015), f0, -S.W * (S.hem !== undefined && kind !== 'mane' ? .55 : .3)), d = null; if (S.hem !== undefined) c = H.push(c, .02, 1); const pts = [c], nn = [n]
+    for (let i = 1; i <= K; i++) {
+      const t = i / K, u = nrm(add(c, H.C, -1)); let F = nrm(flow(u, q, c)); if (o.to && len(add(o.to, c, -1)) < .12) break
+      if (turn) F = nrm(add(F, cross(u, F), turn))
+      if (S.grav) F = nrm(add(F, [0, -1, 0], S.grav * (.15 + 1.5 * t) + (S.grav > .3 ? 1.6 * ss(H.neck + .7, H.neck, c[1]) : 0)))
+      const x = Math.abs(c[0]), sd = Math.sign(c[0]) || 1
+      // длинные волосы не падают на лицо
+      if (S.grav > .3 && !o.bang && c[2] > .42 && x < .80 && c[1] < H.C[1] + .62) F = nrm(add(F, [sd * 1.4, -.5, -.08], ss(.82, .66, x)))
+      d = d ? nrm(mix(d, F, .55)) : nrm(add(F, n, .25)); const e = add(c, d, ds)
+      const h = o.lay * (S.h[0] + (S.h[1] - S.h[0]) * ss(0, .45, t) + (S.h[2] - S.h[1]) * ss(.5, 1, t)) + .008 * o.lift; c = H.push(e, h, S.fly ? .7 : .85)
+      // уши: у обычных волосы ложатся сверху, у острых уходят за ухо
+      if (!o.free && (S.grav > .3 || S.knot)) { const y = (c[1] - f.chin) / f.hh, z = c[2]; if (Math.abs(c[0]) > .5 && y > .08 && y < .80) { const k = ss(.08, .30, y) * ss(.80, .50, y); if (f.ear || S.knot) { if (z > .02 && z < .75) c = [c[0], c[1], c[2] - .10 * k] } else c = [c[0] + sd * Math.max(0, .89 + o.lay * .05 - Math.abs(c[0])) * k * ss(-.35, .10, z) * ss(1.0, .60, z), c[1], c[2]] } }
+      if (S.open && !o.bang && !S.coil) { const q1 = add(add(c, p, -1), q), x1 = Math.abs(q1[0]); if (q1[2] > .55 && x1 < .60) { const y = edgeY(x1) + S.open * .6, k = ss(.55, .75, q1[2]); if (q1[1] < y) c = [c[0], c[1] + (y - q1[1]) * k, c[2]] } }
+      if (S.wave && t > .15) { const a = c[1] * 4.6 + s0 + k0 * .9, e = S.wave * ss(.15, .6, t); c = [c[0] + Math.sign(q[0]) * Math.cos(a) * e * .9 * ds / step * .55, c[1], c[2] + Math.sin(a) * e * ds / step * .55] }
+      if (S.tuck && t > .6 && c[1] < f.chin + f.hh * .22) c = [c[0] * (1 - .02 * S.tuck), c[1], c[2]]
+      if (c[1] < o.hem) { pts.push(c); nn.push(nrm(add(c, [0, c[1], .1], -1))); break }
+      const low = ss(H.neck + .4, H.neck - .2, c[1]); pts.push(c); nn.push(nrm(mix(nrm(add(c, H.C, -1)), nrm([c[0], .12, c[2] + .05]), low)))
+    }
+    if (pts.length < 3) return null
+    if (S.coil) { const w = S.turns * 6.283, a0 = r() * 6.28; for (let i = 1; i < pts.length; i++) { const t = i / (pts.length - 1), T = nrm(add(pts[i], pts[i - 1], -1)), X = nrm(cross(T, nn[i])), a = a0 + t * w * (kind === 'afro' ? 1 : pts.length / K), e = S.coil * ss(0, .18, t); pts[i] = pts[i]; nn[i] = nrm(add(nn[i].map(v => v * Math.cos(a)), X, Math.sin(a) * .8)); pts[i] = add(pts[i], nn[i], e) } }
+    return { pts, nn }
+  }
+  const crossesFace = (g, q, p) => S.open && g.pts.some((c, i) => { const x = Math.abs(c[0]); return i > 2 && x < .54 && c[2] - p[2] + q[2] > .74 && c[1] - p[1] + q[1] < edgeY(x) - S.open })
+  const flows = S.knots ? q => to([Math.sign(q[0] || 1) * .56, 6.95 + (H.C[1] - 7.4), -.52]) : S.knot ? () => { const k = [S.knot[0], S.knot[1] + H.C[1] - 7.42, S.knot[2]]; return to(k) } : () => S.flow
+  if (kind === 'afro') {
+    for (const [D, W, L0, a0] of [[.13, .20, .24, .35], [S.D, S.W, S.L(), .62]]) for (const { p, n } of spaced(all, D)) { const L = L0 * (.85 + .3 * r()), o = nrm(add(add(n, nrm(add(p, H.C, -1)), 1.2), [(r() - .5) * .5, (r() - .5) * .5, (r() - .5) * .5])), X = nrm(cross(o, [.3, 1, .2])), Y = cross(o, X), b = r() * 6.28, pts = [], nn = [], tone = .8 + .25 * r(); for (let i = 0; i <= 9; i++) { const t = i / 9, a = b + t * S.turns * 6.283, e = S.coil * ss(0, .3, t); pts.push(add(add(add(p, o, L * t - .02), X, Math.cos(a) * e), Y, Math.sin(a) * e)); nn.push(nrm(add(add(X.map(v => v * Math.cos(a)), Y, Math.sin(a)), o, .9))) } lock(m, pts, nn, W, { body: .4, tip: .8, root: .9, ao: t => tone * (a0 + (1 - a0) * t) }) }
+    return out(m)
+  }
+  // подложка, основной слой, верхние пряди
+  for (const [D, W, lay, a0, a1] of [[S.D * 1.05, S.W * 1.35, .35, .30, .55], [S.D, S.W, .80, .42, .92], [S.D * 1.9, S.W * .85, 1.25, .55, 1.05]]) for (const R of spaced(all, D)) {
+    const k = flows(R.r), g = grow(R, { L: S.L(R.r), flow: k, lay: lay * (.85 + .3 * r()), lift: r(), hem: hemY + (r() - .5) * f.hh * .07, to: S.knot || S.knots ? k(null, null, [0, 0, 0]) : null }); if (!g || crossesFace(g, R.r, R.p)) continue
+    const tone = .90 + .18 * r(); lock(m, g.pts, g.nn, W * (.8 + .4 * r()), { body: S.body, tip: S.tip, root: S.hem !== undefined ? .3 : .6, ao: t => tone * (a0 + (a1 - a0) * ss(0, .45, t)) })
+  }
+  // чёлка: растёт вперёд от темени и срезана над бровями
+  if (S.bang) { const B = S.bang, hem = f.chin + f.hh * B.hem, area = c => c[2] > .52 && Math.abs(c[0]) < B.x && c[1] > 7.9 ? hairline(c) : 0, b = roots(P, N, A, area, 5 / .11 ** 2, r); for (const [D, W, lay, a0, a1] of [[.12, .24, .7, .35, .7], [.12, .19, 1.15, .5, 1]]) for (const R of spaced(b, D)) { const g = grow(R, { L: 1.05, flow: u => [B.sweep * (1 + u[2]) + u[0] * .35, -.55, 1.3 * ss(.92, .6, u[2])], lay: lay * (.9 + .2 * r()), lift: r(), hem: hem + (r() - .5) * .05 - (B.sweep ? .10 * R.r[0] * Math.sign(B.sweep) : 0), bang: 1 }); if (g) lock(m, g.pts, g.nn, W * (.85 + .3 * r()), { tip: .7, ao: t => a0 + (a1 - a0) * ss(0, .45, t) }) } }
+  // короткие волоски по линии роста смягчают край
+  if (!S.bang) for (const R of spaced(roots(P, N, A, c => c[2] > .1 && c[1] > 7.3 && on([c[0], c[1] + .035, c[2]]) && !on([c[0], c[1] - .05, c[2]]) ? 1 : 0, 4200, r), .019)) { const k = flows(R.r), g = grow(R, { L: .13 + .12 * r(), flow: k, lay: .12, lift: r() * .5, hem: -9, bang: 1, to: null }); if (g) lock(m, g.pts, g.nn, .018 + .014 * r(), { tip: .1, root: .3, across: 2, body: .2, ao: t => .5 + .35 * t }) }
+  // выбившиеся волоски
+  for (const R of spaced(all, S.D * 2.6)) { const k = flows(R.r), g = grow(R, { L: S.L(R.r) * .8, flow: (u, q, c) => add(k(u, q, c), cross(u, [0, 1, .3]), (r() - .5) * .5), lay: 1.7, lift: 2, hem: hemY, to: S.knot || S.knots ? k(null, null, [0, 0, 0]) : null }); if (g && !crossesFace(g, R.r, R.p)) lock(m, g.pts, g.nn, .035 + .02 * r(), { tip: .3, across: 2, ao: () => .95 }) }
+  // у собранных волос — выпущенные пряди у висков
+  if (f.loose && (S.knot || S.knots)) for (const sd of f.loose > 1 ? [1, -1] : [f.side || 1]) { const b = roots(P, N, A, c => c[0] * sd > .50 && c[2] > .62 && c[1] > 7.45 && c[1] < 7.85 ? hairline(c) : 0, 700, r).slice(0, 40), hem = f.chin + f.hh * (.02 + .16 * r()); for (const R of spaced(b, .07).slice(0, 4)) { const g = grow(R, { L: 1.5, flow: (u, q, c) => [sd * (.10 + .10 * Math.sin(c[1] * 5 + s0)), -1, .04 + .10 * Math.cos(c[1] * 5 + s0)], lay: 1.1, lift: r(), hem: hem + (r() - .5) * .12, bang: 1, free: 1, to: null }); if (g) lock(m, g.pts, g.nn, .075 + .05 * r(), { tip: .4, ao: t => .6 + .45 * ss(0, .4, t) }) } }
+  if (S.knot) { const k = [S.knot[0], S.knot[1] + H.C[1] - 7.42, S.knot[2]]; if (S.bun) knot(m, k, S.bun, r); if (S.tail) tail(m, k, H, f, r) }
+  return out(m)
+}
+/** Пучок: пряди намотаны на шар витками */
+function knot(m, k, R, r) {
+  const ax = nrm([0, .35, -1]), X = nrm(cross(ax, [1, 0, 0])), Y = cross(ax, X), c0 = add(k, ax, R * .55)
+  for (let i = 0; i < 26; i++) { const z = -.75 + 1.7 * (i % 13) / 12, a0 = i * 2.4, pts = [], nn = [], W = R * (.42 + .2 * r()); for (let j = 0; j <= 10; j++) { const t = j / 10, a = a0 + t * 3.0, y = Math.max(-1, Math.min(1, z + .28 * (t - .5))), q = Math.sqrt(1 - y * y), n = nrm(add(add(X.map(v => v * Math.cos(a) * q), Y, Math.sin(a) * q), ax, y)); nn.push(n); pts.push(add(c0, n, R * (.86 + .10 * Math.sin(t * 3.14) + .04 * (i % 3)))) } const tone = .8 + .25 * r(); lock(m, pts, nn, W, { tip: .72, root: .3, ao: t => tone * (.55 + .45 * Math.sin(t * 3.14)) }) }
+}
+/** Хвост: пучок прядей из одной точки, книзу сходится */
+function tail(m, k, H, f, r) {
+  for (let i = 0; i < 34; i++) { const a = i * 2.4, q = Math.sqrt((i + .5) / 34), x = Math.cos(a) * q, y = Math.sin(a) * q, pts = [], nn = [], L = 1.75 * (.8 + .35 * r()), K = 14; for (let j = 0; j <= K; j++) { const t = j / K, fat = .06 + .20 * Math.sin(Math.min(1, t * 1.15 + .1) * 2.6), c = [k[0] + x * fat + .05 * Math.sin(t * 5), k[1] + .10 * Math.sin(Math.min(1, t * 4) * 3.14) - L * t * t * .35 - L * .65 * t + y * .07 * (1 - t), k[2] - .10 - .42 * ss(0, .3, t) + .30 * ss(.3, 1, t) + y * fat * .7]; pts.push(H.push(c, .06)); nn.push(nrm([x, .25 * (1 - t), y - .35])) } const tone = .72 + .3 * q; lock(m, pts, nn, .16 + .06 * r(), { tip: .5, ao: t => tone * (.6 + .4 * ss(0, .2, t)) }) }
+  const pts = [], nn = []; for (let j = 0; j <= 14; j++) { const a = j / 14 * 6.6; pts.push([k[0] + Math.cos(a) * .10, k[1] + Math.sin(a) * .10, k[2] - .10]); nn.push([Math.cos(a), Math.sin(a), -.3]) } lock(m, pts, nn, .10, { tip: 2, root: 1, ao: () => .5 })
+}
+/** Борода и усы */
+export function whiskers(P, N, A, kind, seed) {
+  const B = BEARDS[kind], r = rnd(seed * 77 + 5), m = poly(), long = B.len(0), s0 = r() * 6, tiny = long <= .4, D = long > .8 ? .088 : tiny ? .038 : .058, W0 = long > .8 ? .16 : tiny ? .044 : .085
+  const all = roots(P, N, A, c => B.area(Math.abs(c[0]), c[1], c[2]), 5 / D ** 2, r)
+  for (const [k, w, a0, a1, up] of [[1.0, 1.25, .38, .60, .0], [1.05, 1, .5, .95, .02]]) for (const { p, n, r: q } of spaced(all, D * k)) {
+    const x = Math.abs(q[0]), sd = Math.sign(q[0]) || 1, edge = ss(0, .30, 6.52 + .36 * ss(.36, .66, x) + .30 * ss(.665, .70, x) - q[1]), L = B.len(x) * (tiny ? 1.35 : 1) * (.8 + .4 * r()) * (.42 + .58 * edge), K = Math.max(3, Math.min(14, Math.round(L / .08))), sway = drift(q, s0) * .16 + (r() - .5) * .10, pts = [add(p, n, -.012)], nn = [n]; let c = pts[0], d = nrm([n[0] * (tiny ? .16 : .35) + sd * .02 + (r() - .5) * .3, -.9, n[2] * (tiny ? .16 : .38) + .06])
+    for (let i = 1; i <= K; i++) { const t = i / K; d = nrm(add(d, [-c[0] * .60 * Math.min(1, L) * t + sway, -.40, long > .8 ? .08 - .20 * t : -.06], .7)); c = add(c, d, L / K); pts.push(c); nn.push(nrm([c[0] * 1.2, n[1] * (1 - t) * .5 + .05, n[2] * (1 - t) + .8 * ss(.4, 1.1, c[2] + .4)])) }
+    for (let i = 1; i <= K; i++) pts[i] = add(pts[i], nn[i], up + .02 * ss(0, .4, i / K)); const tone = .88 + .22 * r(); lock(m, pts, nn, W0 * w * (.8 + .4 * r()) * (.55 + .45 * edge), { body: tiny ? .16 : .26, tip: .35, root: .35, across: 3, ao: t => tone * (a0 + (a1 - a0) * ss(0, .5, t)) })
+  }
+  if (B.mous) for (const { p, n, r: q } of spaced(roots(P, N, A, c => mous(Math.abs(c[0]), c[1], c[2]), 2600, r), .030)) {
+    const x = Math.abs(q[0]), s = Math.sign(q[0]) || 1, L = B.mous * .95 * (.60 + .75 * ss(.02, .25, x)) * (.88 + .24 * r()); let d = nrm([s * (.42 + 1.3 * x), -.75, .30]), c = add(p, n, -.008); const pts = [c], nn = [nrm(add(n, [0, .1, .4]))]
+    for (let i = 1; i <= 5; i++) { d = nrm(add(d, B.curl ? [s * .22, -.40 + i * .17, -.26] : [s * .10, -.34, -.16], .8)); c = add(c, d, L / 5); pts.push(add(c, n, .012)); nn.push(nn[0]) } const tone = .72 + .28 * r(); lock(m, pts, nn, .058 * (.8 + .4 * r()), { body: .24, tip: .4, root: .25, across: 3, ao: t => tone * (.62 + .38 * t) })
+  }
+  return out(m)
+}
+/** Коса: три толстые пряди, перекинутые друг через друга; path — ось, w — толщина */
+export function plait(path, w, seed) {
+  const m = poly(), r = rnd(seed * 7 + 3), at = t => { const k = t * (path.length - 1), i = Math.min(path.length - 2, Math.floor(k)), u = k - i, a = path[Math.max(0, i - 1)], b = path[i], c = path[i + 1], d = path[Math.min(path.length - 1, i + 2)]; return [0, 1, 2].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u)) }
+  const L = path.slice(1).reduce((s, p, i) => s + len(add(p, path[i], -1)), 0), turns = L / w / 2.6
+  const frame = t => { const p = at(t), T = nrm(add(at(Math.min(1, t + .01)), at(Math.max(0, t - .01)), -1)), Z = flat([p[0] * .9, .1, 1], T); return { p, T, Z, X: cross(T, Z) } }
+  // виток за витком: каждая прядь — цепочка коротких локонов наискосок, они и дают рисунок «ёлочкой»
+  const bits = Math.round(turns * 2.4); for (let i = 0; i < bits; i++) for (const side of [1, -1]) { const t0 = (i + (side > 0 ? .5 : 0)) / bits * .93, k = w * (1 - .38 * t0), dt = 1.9 / bits, pts = [], nn = []; for (let j = 0; j <= 8; j++) { const q = j / 8, f = frame(Math.min(1, t0 + dt * q)), a = side * (1.55 - 2.0 * q), x = Math.sin(a) * k * .62, z = Math.cos(a) * k * .50; pts.push(add(add(f.p, f.X, x), f.Z, z)); nn.push(nrm(add(add([0, 0, 0], f.X, Math.sin(a) * .9), f.Z, Math.cos(a) + .25))) } const tone = .92 + .14 * r(); lock(m, pts, nn, k * .80, { body: .42, tip: 1.2, root: .55, ao: t => tone * (.45 + .6 * Math.sin(Math.min(1, t * 1.1 + .12) * 2.9)) })
+    const back = pts.map((p, j) => { const f = frame(Math.min(1, t0 + dt * j / 8)); return add(p, f.Z, -2 * dot(add(p, f.p, -1), f.Z)) }); lock(m, back, nn.map((v, j) => { const f = frame(Math.min(1, t0 + dt * j / 8)); return add(v, f.Z, -2 * dot(v, f.Z)) }), k * .80, { body: .42, tip: 1.2, root: .55, ao: () => .6 }) }
+  const e = frame(.95), q = w * .62; for (let i = 0; i < 9; i++) { const a = i * 2.4, d = add(e.X.map(v => v * Math.cos(a) * q * .4), e.Z, Math.sin(a) * q * .4), pts = [0, 1, 2, 3, 4].map(j => add(add(e.p, e.T, j * .085), d, .5 + j * .28 - j * j * .05)); lock(m, pts, pts.map(() => nrm(d)), q * .7, { tip: .4, ao: t => .6 + .4 * t }) }
+  const pts = [], nn = []; for (let j = 0; j <= 12; j++) { const a = j / 12 * 6.6, d = add(e.X.map(v => v * Math.cos(a)), e.Z, Math.sin(a)); pts.push(add(e.p, d, q * .62)); nn.push(d) } lock(m, pts, nn, .09, { tip: 2, root: 1, ao: () => .4 }); return out(m)
+}

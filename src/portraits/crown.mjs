@@ -1,5 +1,6 @@
 /** Волосы, брови и борода на вылепленной голове: прядь растёт от кожи и ложится вдоль поверхности */
 import { ribbon, rnd, ss } from './grow.mjs'
+import { lock } from './locks.mjs'
 import { STRIDE } from './geom.mjs'
 const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l) }
 const scalp = (x, y, z, line = 0) => y > 7.66 + line + .14 * ss(.55, .85, z) - .30 * ss(.55, .15, z) - .62 * ss(.10, -.30, z) + .012 * Math.sin(x * 23) && z < 1.1 - .45 * ss(.25, .6, x) ? 1 : 0
@@ -17,7 +18,7 @@ const KINDS = {
   goatee: { on: (x, y, z, Y, m) => m < 0 && x < .20 && y < 6.56 && y > 6.16 && z > .6 ? 1 : 0, dir: x => [-x * .6, -1, .3], L: .48, lift: .07, n: 1300 },
 }
 export function crown(M, m, f, kind, seed, browY = 7.47) {
-  const K = KINDS[kind] || KINDS.short, r = rnd(seed * 37 + kind.length), o = { V: [], I: [] }, V = M.V, S = STRIDE, to = K.to && f.at(K.to), at = i => [V[i * S], V[i * S + 1], V[i * S + 2]]; let carry = r()
+  const K = KINDS[kind] || KINDS.short, r = rnd(seed * 37 + kind.length), o = { V: [], I: [], id: 0 }, V = M.V, S = STRIDE, to = K.to && f.at(K.to), at = i => [V[i * S], V[i * S + 1], V[i * S + 2]]; let carry = r()
   const grows = p => { const b = f.back(Math.abs(p[0]), p[1], p[2]), below = p[1] - f.mouth.y(Math.min(1, Math.abs(p[0]) / f.mouth.w)) + (Math.abs(p[0]) < f.mouth.w * 1.05 ? .085 : -.10); return K.on(b[0], b[1], b[2], b[1] - browY, below) }
   for (let t = 0; t < M.idx.length; t += 3) {
     const A = at(M.idx[t]), B = at(M.idx[t + 1]), C = at(M.idx[t + 2]); if (A[1] < 6 || !(grows(A) || grows(B) || grows(C))) continue
@@ -27,6 +28,7 @@ export function crown(M, m, f, kind, seed, browY = 7.47) {
       for (let i = 0; i <= n; i++) { const q = i / n; pts.push(p); nn.push(g); const a = to ? to.map((c, k) => c - p[k]) : K.dir(Math.abs(p[0]) * 1, p[1], p[2]).map((c, k) => k ? c : c * Math.sign(root[0])); let s = unit(a.map((c, k) => c + (r() - .5) * .16)); if (to && Math.hypot(...a) < .08) break; const k = s[0] * g[0] + s[1] * g[1] + s[2] * g[2]; if (!free) s = unit(s.map((c, j) => c - g[j] * k * .85)); if (K.curl) s = unit(s.map((c, j) => c + g[j] * Math.sin(ph + q * 11) * .9)); let z = p.map((c, j) => c + s[j] * L / n)
         const fall = p[1] < 7.0 && !/short|full|goatee/.test(kind) ? 1 : 0; if (!free) { if (fall) z = p.map((c, j) => c + [Math.sign(root[0]) * .12 * Math.abs(root[0]), -1, -.10 - .75 * ss(-.35, .25, p[2])][j] * L / n); const y = f(Math.abs(z[0]), z[1], z[2]), G = unit(m.grad(...z)), want = K.lift * (.35 + .65 * Math.sin(Math.min(1, q * 1.4 + .15) * 2.2)) * (.5 + lay * .7); if (y < want || (!fall && y < want + .25)) z = z.map((c, j) => c + G[j] * (want - y) * (y < want ? 1 : .8)); g = G } p = z }
       if (pts.length < 2) continue; if (pts.length < 3) pts.push(p), nn.push(g)
+      if (kind !== 'brow') { const wide = { mohawk: .10, crop: .075, short: .075, curly: .11, full: .11, goatee: .09 }[kind] || .15; lock(o, pts, pts.map((_, i) => nn[Math.min(nn.length - 1, i)]), wide * (.8 + .4 * r()), { body: .2, tip: .4, root: .5, across: 3, ao: q => .48 + .25 * lay + .3 * ss(0, .5, q) }); continue }
       ribbon(o, pts, q => (K.w || 1) * (n < 4 ? .040 : .062) * (.8 + .4 * q - .95 * q * q), i => nn[Math.min(nn.length - 1, i)], w, w + .10, .04 + .1 * r(), .97, q => .5 + .28 * lay + .2 * q, .1)
     }
   }

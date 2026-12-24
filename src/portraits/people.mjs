@@ -53,7 +53,7 @@ const SCENES = { city: 1, forest: 2, elven: 2, swamp: 2, mountain: 3, north: 3, 
 export const sceneOf = (theme, seed = 1) => SCENES[theme] ?? seed % 2
 export function fromTags(t, seed = 1) {
   const r = rnd(seed * 2654435761 | 0), pick = a => a[Math.floor(r() * a.length)], gauss = () => (r() + r() + r() - 1.5) / 1.5, f = t.sex === 'f', F = folk(t.people), m = {}
-  const old = t.age === 'старый', young = t.age === 'молодой', add = (k, v) => { m[k] = (m[k] || 0) + v }, dark = /тёмная|чёрная|угольно/.test(t.skin || ''), mid = /смугл|бронз|медн|загор/.test(t.skin || '')
+  const old = t.age === 'старый', young = t.age === 'молодой', add = (k, v) => { m[k] = (m[k] || 0) + v }, dark = /тёмная|чёрная|угольно/.test(t.skin || ''), wool = dark && !/эльф|дроу|тифлинг|генази|тритон/.test(t.people), mid = /смугл|бронз|медн|загор/.test(t.skin || '')
   for (const k in VARY) add(k, gauss() * VARY[k] * (F.beast ? .75 : .4))
   const face = faceOf(pick), fk = .75 + .5 * r(); if (!F.beast) for (const k in face.m) add(k, face.m[k] * fk)
   if (F.beast) { const e = EYE_SHAPES[pick(Object.keys(EYE_SHAPES))]; for (const k in e) add(k, e[k] * (.3 + .5 * r())) }
@@ -77,9 +77,10 @@ export function fromTags(t, seed = 1) {
   // волосы
   const h = t.hair || '', bald = /лыс|брит/.test(h) || !h; d.hairColor = HAIR[h] || (old ? '#a3a3a2' : '#2e221b')
   if (F.fire) { d.hair = 'fire'; d.noBrow = 1 } else if (/брит/.test(h)) d.scalp = .55, d.stubbleColor = t.beard ? undefined : '#2e2622'; else if (bald) d.scalp = r() < .4 ? .25 : 0
-  else d.hair = t.hair_style === 'коса' ? pick(f ? ['braid01', 'plait', 'pairs'] : ['plait', 'topknot']) : t.hair_style === 'длинные' ? pick(f ? ['long01', 'long01', 'long01', 'ponytail01', 'braid01'] : ['mane', 'mane', 'ponytail01', 'long01']) : t.hair_style === 'кудри' ? pick(dark ? ['afro01', 'curly'] : f ? ['long01', 'curly'] : ['curly']) : f ? pick(['bob01', 'bob02', 'blunt_bob', 'curled_under_bob', 'inverted_bob', 'short03', 'tousled']) : pick(dark ? ['afro01', 'short02', 'short04'] : ['short02', 'short04', 'short02', 'crop', 'slick', 'short01', 'curly'])
-  if (d.hair === 'long01') d.wave = t.hair_style === 'кудри' ? 1.5 : pick([0, .7, 1.2])
-  if (d.hair === 'plait') d.hair = 'slick', d.braid = 'one'; if (d.hair === 'pairs') d.hair = 'slick', d.braid = 'pair'; if (d.hair === 'slick_long') d.hair = 'slick'
+  else d.hair = t.hair_style === 'коса' ? pick(f ? ['plait', 'pairs', 'plait', 'bun'] : ['plait', 'topknot']) : t.hair_style === 'длинные' ? pick(f ? old ? ['bun', 'long', 'bun', 'waves', 'tail'] : ['long', 'waves', 'waves', 'shoulder', 'long', 'waves', 'tail', 'bun'] : ['mane', 'mane', 'shoulder', 'long', 'tail']) : t.hair_style === 'кудри' ? pick(wool ? ['afro', 'curls'] : f ? ['ringlets', 'curls'] : ['curls']) : f ? pick(wool ? ['afro', 'bob', 'curls', 'bun'] : ['bob', 'bangs', 'swept', 'bob', 'messy']) : pick(wool ? ['crop', 'afro', 'crop', 'curls'] : young ? ['side', 'messy', 'messy', 'crop', 'back'] : ['side', 'back', 'crop', 'messy', 'receding', 'back'])
+  if (/лыс/.test(h) && !f && !F.beast && r() < .65) d.hair = 'wreath'
+  if (f && r() < .75) d.loose = r() < .6 ? 2 : 1
+  d.earTuck = (m['ear-elf'] || 0) > .3 || (m['ear-goblin'] || 0) > .3 || (m['ear-wing'] || 0) < -.3
   if (F.beast && d.hair && d.hair !== 'fire') d.hair = t.hair_style === 'коса' ? 'topknot' : t.hair_style === 'длинные' ? pick(['mane', 'mane', 'slick']) : t.hair_style === 'кудри' ? 'curly' : pick(['crop', 'crop', 'mohawk', 'curly']) // причёски лепных голов — в crown.mjs
   if (t.beard) { const c = { 'рыжая': 'рыжие', 'седая': 'седые', 'белая': 'белые' }[t.beard] || t.beard.replace(/яя$/, 'ие').replace(/ая$/, 'ые'); d.beardColor = HAIR[c] || d.hairColor; const dw = /дварф/.test(t.people); d.beard = dw ? (f ? 'short' : pick(['long', 'long', 'full'])) : pick(['short', 'full', 'goatee', 'short', 'moustache', 'full']); if (!d.hair) d.browColor = d.beardColor } else if (!f && !young && !/эльф|дроу|гоблин|фея|тритон|голиаф|генази/.test(t.people) && r() < .45) d.stubble = .35 + r() * .4
   if (!d.noBrow && !t.brows) d.brow = f ? pick(['brow01', 'brow05', 'brow10', 'brow11', 'brow01', 'brow02']) : pick(['brow09', 'brow08', 'brow12', 'brow08', 'brow01']); if (f) d.lash = pick(['lash1', 'lash1', 'lash3']); else d.lash = r() < .4 ? 'lash1' : undefined
