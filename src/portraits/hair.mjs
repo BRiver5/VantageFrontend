@@ -36,12 +36,12 @@ export function hair(P, Nn, A, S, seed, f) {
   const parted = (S, side) => {
     const px = S.part || 0, TK = S.tuck || (f.ear && S.hang !== 0 ? 2 : 0), ring = S.ring ?? .12, tuck = TK && (TK === 2 || TK === side), a0 = tuck ? 1.95 : S.open ?? .80, sil = S.sil, one = side === (px > 0 ? -1 : 1) ? 1 : 0 // куда перекинута большая часть
     return s => {
-      const th = mix(S.t0 ?? front(px), S.t1 ?? 2.45, s ** .9), root = nrm([px / 1.05, Math.sin(th), Math.cos(th)]), phi = side * mix(a0, 3.05, s ** (tuck ? 1 : .85)), top = dir(phi, ring), h0 = S.h ?? [.03, .11, .10], p = [], K = 14
+      const th = mix(S.t0 ?? front(px), S.t1 ?? 2.45, s ** .9), root = nrm([px / 1.05, Math.sin(th), Math.cos(th)]), phi = side * mix(a0, 3.05, s ** (tuck ? 1 : .85)), top = dir(phi, ring), h0 = (S.h ?? [.03, .11, .10]).map(v => v * .72), p = [], K = 14
       for (let i = 0; i <= K; i++) { const t = i / K; let d = slerp(root, top, t); if (s < .5) d = keep(d, .02 + .08 * s); p.push(on(d, mix(mix(h0[0], h0[1], ss(0, .35, t)), h0[2], ss(.4, 1, t)) * (one ? 1.12 : 1) * mix(.18, 1, ss(0, .13, s)))) }
       if (S.hang === 0) return done(p, 2)
       const e = p.at(-1), y0 = fr(e[1]), y1 = curve(S.hem, s) + (S.skew || 0) * side * (1 - s), r0 = Math.hypot(e[0], e[2] - .15), a = Math.atan2(e[0], e[2] - .15), M = 22
       for (let i = 1; i <= M; i++) {
-        const t = i / M, q = mix(y0, y1, t), k = ss(0, .30, y0 - q), wx = curve(sil, q, 1), wz = curve(sil, q, 2), al = a + side * (S.drift || 0) * t + (tuck ? side * .12 * t : 0), R = 1 / Math.hypot(Math.sin(al) / wx, Math.cos(al) / wz)
+        const t = i / M, q = mix(y0, y1, t), k = ss(0, .30, y0 - q), wx = mix(.76, curve(sil, q, 1), .62), wz = mix(.84, curve(sil, q, 2), .70), al = a + side * (S.drift || 0) * t + (tuck ? side * .12 * t : 0), R = 1 / Math.hypot(Math.sin(al) / wx, Math.cos(al) / wz)
         const c = [Math.sin(al) * mix(r0, R, k), Y(q), .15 + Math.cos(al) * mix(r0, R, k)], w = S.wave ? S.wave * ss(.05, .35, t) : 0, ph = q * (S.freq ?? 9) + (S.phase || 0) + s * 1.2; if (w) { const o = Math.sin(ph) * w; c[0] += Math.sin(al) * o; c[2] += Math.cos(al) * o; const z = Math.cos(ph) * w * .7 * side; c[0] += Math.cos(al) * z; c[2] -= Math.sin(al) * z }
         p.push(H.push(c, .04))
       }
@@ -57,7 +57,7 @@ export function hair(P, Nn, A, S, seed, f) {
   // — от макушки во все стороны; low — где кончается линия: спереди, у виска, сзади —
   const crown = S => s => {
     const az = s * Math.PI, k = Math.abs(az), O = nrm(S.whorl || [.12, .92, -.38]), el = curve(S.low, k), K = 26, p = [], to = dir(az + (S.swirl || 0) * (1 - k / 3.2), el)
-    for (let i = 0; i <= K; i++) { const t = i / K; let d = slerp(O, to, t * .97 + .03); if (S.clear) d = keep(d, .02); const side = S.taper ? 1 - S.taper * ss(.8, 1.5, k) * ss(.25, 1, t) : 1; p.push(on(d, curve(S.lift, t) * side * (1 + (S.fore || 0) * Math.exp(-((k / .9) ** 2)) * ss(.3, .7, t)))) }
+    for (let i = 0; i <= K; i++) { const t = i / K; let d = slerp(O, to, t * .97 + .03); if (S.clear) d = keep(d, .02); const pf = S.puff ?? 1, hug = pf === 1 ? 1 : pf * mix(1, .40, ss(.5, 1, t)), side = hug * S.taper ? 1 - S.taper * ss(.8, 1.5, k) * ss(.25, 1, t) : 1; p.push(on(d, curve(S.lift, t) * side * (1 + (S.fore || 0) * Math.exp(-((k / .9) ** 2)) * ss(.3, .7, t)))) }
     return done(p, 2)
   }
   /** Чёлка: s от −1 до 1; y(s) — срез, x — разлёт, h — над лбом */
@@ -69,10 +69,12 @@ export function hair(P, Nn, A, S, seed, f) {
   /** Слои по семейству линий: верхние короче и лежат на нижних. [конец, подъём, доля свободных прядей] */
   const LAYERS = { part: [[1.02, .0, .10], [.80, .035, .06], [.58, .065, 0]], crown: [[1.02, .0, .16], [.84, .028, .10], [.64, .052, .06], [.42, .07, 0]], back: [[1.02, 0, .12], [.74, .03, .10], [.46, .055, 0]], gather: [[1.02, 0, 0]], bang: [[1.03, .0, .10], [.84, .03, 0]] }
   const mass = heap()
+  /** Короткие волосы не отходят от головы дальше max, у концов дальше end. Прижим плавный: порядок слоёв и рельеф сохраняются */
+  const hugged = (max, end = .055) => (p, t) => { const o = H.over(p), q = mix(max, end, ss(.45, 1, t)); if (o <= .02 || p[1] < H.neck) return p; const k = .02 + (q - .02) * (1 - Math.exp(-(o - .02) / (q - .02))) - o, d = nrm(add(p, C, -1)); return add(p, d, k) }
   const lay = (line, o) => {
     if (!o.rope && !(o.coil && !o.layers)) { // мелкие кудри — отдельными завитками поверх блока
-      const { s0 = 0, s1 = 1 } = o, wrap = o.kind === 'crown' || o.kind === 'gather' && s1 - s0 > 1.9, F = field(line, s0, s1, wrap ? 72 : 36, N, wrap), rows = o.layers || LAYERS[o.kind], hang = o.kind === 'part' && o.hem !== null && (o.long ?? S.hem?.[0]?.[1] < .25), fold = o.fold ?? (o.coil ? .16 : hang ? .27 : o.kind === 'crown' ? .145 : .17)
-      rows.forEach(([b, h, loose], i) => layer(mass, F, s0, s1, r, { n: Math.max(3, Math.round(F.arc / fold * (1 + .12 * i))), b, h: h + (o.up ?? 0), relief: o.relief ?? .042, tip: o.tip >= 1 ? 1 : o.taperAt ?? (hang ? .74 : .62), roll: o.roll ?? S.roll ?? (hang ? .085 : 0), rolls: o.rolls ?? S.rolls, both: o.kind === 'back' || o.kind === 'bang', rag: (o.rag ?? .12) * .8, sway: o.sway ?? .10, flip: o.flip || 0, hook: o.hook || 0, hookTo: o.hookTo, side: o.side || 1, from: o.from ?? .55, under: rows[i + 1]?.[0], curl: o.coil ? o.coil * (i ? 1 : 0) : 0, turns: o.turns, loose, wrap, seed: seed % 97 + i * 3.7, dim: rows.length > 1 ? .72 + .28 * i / (rows.length - 1) : 1 }))
+      const { s0 = 0, s1 = 1 } = o, wrap = o.kind === 'crown' || o.kind === 'gather' && s1 - s0 > 1.9, F = field(line, s0, s1, wrap ? 72 : 36, N, wrap), rows = o.layers || LAYERS[o.kind], pf = o.puff ?? 1, hang = o.kind === 'part' && o.hem !== null && (o.long ?? S.hem?.[0]?.[1] < .25), fold = o.fold ?? (o.coil ? .16 : hang ? .27 : o.kind === 'crown' ? .145 : .17)
+      rows.forEach(([b, h, loose], i) => layer(mass, F, s0, s1, r, { n: Math.max(3, Math.round(F.arc / fold * (1 + .12 * i))), b, h: h * pf + (o.up ?? 0), relief: (o.relief ?? .042) * (pf < 1 ? .72 : 1), tip: o.tip >= 1 ? 1 : o.taperAt ?? (hang ? .74 : .62), roll: o.roll ?? S.roll ?? (hang ? .085 : 0), rolls: o.rolls ?? S.rolls, both: o.kind === 'back' || o.kind === 'bang', rag: (o.rag ?? .12) * .8, sway: o.sway ?? .10, flip: (o.flip || 0) * (pf < 1 ? pf * .4 : o.kind === 'part' ? .30 : 1), hook: o.hook || 0, hookTo: o.hookTo, side: o.side || 1, from: o.from ?? .55, under: rows[i + 1]?.[0], curl: o.coil ? o.coil * (i ? 1 : 0) : 0, turns: o.turns, loose, wrap, seed: seed % 97 + i * 3.7, hug: (o.thick ?? S.thick ?? (o.kind === 'crown' || o.kind === 'back' || S.hang === 0 && o.kind === 'part' ? .18 : 0)) ? hugged(o.thick ?? S.thick ?? .18, S.end) : null, dim: rows.length > 1 ? .72 + .28 * i / (rows.length - 1) : 1 }))
       return
     }
     const thin = o.rope || o.coil || o.tip >= 1 || o.blend ? 1 : 1.55, { s0 = 0, s1 = 1, rows = [[0, .7], [.18, 1.03]], seedless } = o, cols = (o.cols ?? 8) * thin, W = (o.W ?? .30) / (1 + (thin - 1) * .62), wrap = o.kind === 'crown' || o.kind === 'gather' && s1 - s0 > 1.9, M = Math.max(8, Math.round((o.cols ?? 8) * 2.5)), grid = []; for (let i = 0; i <= M; i++) grid.push(line(mix(s0, s1, i / M))); if (!seedless) if (o.block !== 0) blocks.push({ grid, to: o.to ?? .86, sink: o.sink ?? .035, s: [s0, s1], fade: o.fade })
@@ -93,13 +95,15 @@ export function hair(P, Nn, A, S, seed, f) {
     const o = { ...g }, G = { ...S, ...g }
     if (g.kind === 'part') for (const side of g.side ? [g.side] : [1, -1]) lay(parted(G, side), { ...o, side })
     else if (g.kind === 'back') lay(back(G), { s0: -1, s1: 1, ...o })
-    else if (g.kind === 'crown') lay(crown(G), { s0: -1, s1: 1, ...o })
+    else if (g.kind === 'crown') { // волосы от макушки лежат на голове: подъём линии, ступени слоёв и загиб складываются, поэтому прижаты все вместе
+      const puff = g.puff ?? S.puff ?? (g.coil && !g.layers ? 1 : .5); lay(crown({ ...G, puff }), { s0: -1, s1: 1, ...o, puff })
+    }
     else if (g.kind === 'gather') lay(gather(G), { s0: -1, s1: 1, ...o })
     else if (g.kind === 'bang') lay(bang(g), { s0: -.94, s1: .94, to: .8, fade: .25, ...o })
     else if (g.kind === 'bun') { const k = nrm(g.knot || S.knot), m = { G: [] }; knot(m, on(k, .02), g.size || .3, r, k); for (const q of m.G) L.push({ ...q, nor: q.nor, W: q.W * .9, tip: .6, body: .3 }) }
     else if (g.kind === 'tail') { const k = on(nrm(g.knot || S.knot), .05), sd = f.side || 1; for (let i = 0; i < g.cols; i++) { const a = i * 2.4, q = Math.sqrt((i + .5) / g.cols), x = Math.cos(a) * q, y = Math.sin(a) * q, p = [], K = 16, len0 = g.len * (.8 + .3 * r()), to = g.to || [.25 * sd, -.4, 0]; for (let j = 0; j <= K; j++) { const t = j / K, fat = (g.fat ?? .24) * (.3 + Math.sin(Math.min(1, t * 1.1 + .1) * 2.7)), c = [k[0] + x * fat + to[0] * t + (g.wave || 0) * Math.sin(t * 8 + i * .3), k[1] + (g.rise ?? .16) * Math.sin(Math.min(1, t * 3.4) * Math.PI) - len0 * t ** 1.35, k[2] - (g.out ?? .30) * ss(0, .3, t) + (.30 + to[2]) * ss(.3, 1, t) + y * fat]; p.push(H.push(c, .08)) } free(p, g.W || .22, { rope: g.rope, tip: g.rope ? 1.1 : .5, body: g.rope ? .5 : .3, ao: () => .75 + .4 * q * r(), bead: g.bead }) } }
     else if (g.kind === 'plait') { const p = g.path(Y, on, f.side || 1); for (const q of plait(p, g.w, seed).G) L.push({ ...q, seg: Math.min(200, q.pts.length), body: Math.min(.5, q.body) }) }
-    else if (g.kind === 'wisp') for (const sd of [1, -1]) for (let i = 0; i < g.cols; i++) { const p = [], x0 = .60 + .03 * i, L0 = g.len * (.7 + .5 * r()); for (let j = 0; j <= 14; j++) { const t = j / 14, a = t * 5 + i; p.push([sd * (x0 + .10 * ss(0, .4, t) + .05 * Math.sin(a) * t), Y(.62) - L0 * t, .98 - .10 * i + .06 * Math.cos(a) * t]) } free(p, g.W || .06, { tip: .3 }) }
+    else if (g.kind === 'wisp') for (const sd of [1, -1]) for (let i = 0; i < g.cols; i++) { const p = [], x0 = .60 + .03 * i, L0 = g.len * (.7 + .5 * r()); for (let j = 0; j <= 14; j++) { const t = j / 14, a = t * 5 + i; p.push(H.push([sd * (x0 + .10 * ss(0, .4, t) + .05 * Math.sin(a) * t), Y(.62) - L0 * t, .98 - .10 * i + .06 * Math.cos(a) * t], .025 + .02 * t, 1)) } free(p, g.W || .06, { tip: .3 }) }
   }
   return { L, mass: mass.I.length ? packed(mass) : null, block: sheet(blocks), cap: S.cap > .2 || !(S.fade || S.bare) ? shell(H, dep, S) : null }
 }

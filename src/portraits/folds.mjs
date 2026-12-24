@@ -21,7 +21,7 @@ export function field(line, s0, s1, M, N, wrap) {
 export const heap = () => ({ V: [], T: [], I: [], id: 0 })
 export const packed = m => ({ V: new Float32Array(m.V), T: new Float32Array(m.T), idx: new Uint32Array(m.I) })
 
-/** o: n — складок в слое, a, b — начало и конец, h — подъём слоя, relief — высота складки, tip — с какого места складка сужается (1 — не сужается),
+/** o: n — складок в слое, a, b — начало и конец, h — подъём слоя, relief — высота складки, hug — прижать точку к голове, tip — с какого места складка сужается (1 — не сужается),
  *  rag — неровность среза, sway — общая волна, flip/hook — загиб концов, curl/turns — завиток, loose — доля отдельных прядей поверх, dim — тень слоя */
 export function layer(m, F, s0, s1, r, o) {
   const { n, a = 0, b = 1, h = 0, relief = .05, tip = .6, rag = .1, sway = .05, flip = 0, hook = 0, curl = 0, turns = 3, loose = 0, dim = 1, wrap, side = 1, hookTo = 0, seed = 0, from = .55, wild = .4 } = o, span = s1 - s0
@@ -29,7 +29,7 @@ export function layer(m, F, s0, s1, r, o) {
   const W = Array.from({ length: n }, () => .55 + r() * 1.0), sum = W.reduce((x, y) => x + y, 0), strips = []; let c = s0; for (const w of W) { const hw = w / sum * span / 2; strips.push([c + hw, hw, 0]); c += hw * 2 }
   for (let i = 0; i < n * loose; i++) strips.push([s0 + span * r(), span / n * (.16 + .20 * r()), 1])
   for (const [sc, hw, free] of strips) {
-    const id = m.id++, seedy = r(), L = F.len(sc), bb = b * (1 + (r() - .5) * rag * 2) + (free ? .03 : 0), aa = free ? a + (bb - a) * (.25 + .3 * r()) : a, lone = free ? 0 : (r() - .5) * relief * .6, up = h + (free ? relief * .9 : 0), bias = (wavy(sc * 3.1 / span * 2 + seed, 7) - .5) * 2.4, fl = flip * .42 * (.75 + .5 * r() + bias * .3), hk = hook * .40 * (hookTo ? hookTo * (sc < 0 ? -1 : 1) * side * (.5 + .7 * r()) : bias + (r() - .5) * .7), ph = r() * 6.283, tp = tip >= 1 ? 1 : Math.min(.92, tip + (r() - .5) * .22), arc = F.arc * hw * 2 / span
+    const id = m.id++, seedy = r(), L = F.len(sc), bb = Math.min(1.055, b * (1 + (r() - .5) * rag * 2) + (free ? .03 : 0)), aa = free ? a + (bb - a) * (.25 + .3 * r()) : a, lone = free ? 0 : (r() - .5) * relief * .6, up = h + (free ? relief * .9 : 0), bias = (wavy(sc * 3.1 / span * 2 + seed, 7) - .5) * 2.4, fl = flip * .42 * (.75 + .5 * r() + bias * .3), hk = hook * .40 * (hookTo ? hookTo * (sc < 0 ? -1 : 1) * side * (.5 + .7 * r()) : bias + (r() - .5) * .7), ph = r() * 6.283, tp = tip >= 1 ? 1 : Math.min(.92, tip + (r() - .5) * .22), arc = F.arc * hw * 2 / span
     const M = free ? 6 : 14, K = curl ? 84 : 64, o0 = m.V.length / 12, P = [], Q = [], H = [], R0 = relief * Math.min(1.35, .55 + arc / .22)
     for (let j = 0; j <= K; j++) {
       const t = 1 - (1 - j / K) ** 1.25, v = aa + (bb - aa) * t, x = Math.max(0, (t - tp) / (1 - tp)), wd = tip >= 1 ? 1 : Math.max(.004, 1 - x ** 2.1), grow = free ? ss(0, .3, t) : 1, end = Math.max(0, (t - from) / (1 - from))
@@ -41,7 +41,7 @@ export function layer(m, F, s0, s1, r, o) {
       for (let i = 0; i <= M; i++) {
         const u = i / M * 2 - 1, su = sc + u * hw * wd, q = curl || free ? F.at(s, v)[0] : F.at(su + (wd > .98 ? drift(su) : drift(su) * wd + sw * (1 - wd)), v)[0], wide = curl || free ? add(q, X, u * arc / 2 * wd * grow * (curl ? .92 : 1)) : q
         const lap = wrap ? 1 : ss(-.01, o.lap ?? .07, Math.min(s + u * hw * wd - s0, o.both ? s1 - s - u * hw * wd : 9) / span), dome = Math.max(0, 1 - Math.abs(u) ** 3) ** .8, rib = (wavy(sc * 31 + u * 2.6 + 9, v * 3.2) - .5) * .55 + (wavy(sc * 57 + u * 5.5, v * 5) - .5) * .28, hh = ((dome * (1 + rib) - .22) * R0 + lone * dome) * env * (free ? .5 : 1)
-        P.push(add(add(wide, nn, (up * ss(0, .12, v) + hh) * lap - .02 * (1 - lap) + rise), X, shift)); Q.push(nn); H.push([dome, u, v, t])
+        const at = add(add(wide, nn, (up * ss(0, .12, v) + hh) * lap - .02 * (1 - lap) + rise), X, shift); P.push(o.hug ? o.hug(at, t, v) : at); Q.push(nn); H.push([dome, u, v, t])
       }
     }
     const w = M + 1, at = (j, i) => P[Math.max(0, Math.min(K, j)) * w + Math.max(0, Math.min(M, i))]
