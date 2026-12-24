@@ -212,6 +212,8 @@ export interface GeneratedSet {
   state: Record<string, string>
   /** НИП: внешность тегами (eyes: «серые», left_eye: «слепой») — для портретов; нет у старого сервера */
   look?: Record<string, string>
+  /** зерно лица: меняется вместе с внешностью, переброс имени или характера его не трогает */
+  face?: number | null
   fields: SetField[]
 }
 

@@ -6,6 +6,7 @@ import { Check, Copy, Dices, Link2, Loader2, UserRound } from 'lucide-react'
 import { generateSet, rerollSet, type GeneratedSet, type SetPerson, type SetMeta, type ThemeMeta } from '../../api/namegen'
 import { CopiedNote, HistoryList, Seg, useRollHotkeys } from './kit'
 import { GoodsList } from './GoodsList'
+import { NpcPortrait } from './NpcPortrait'
 import { NpcTypePicker } from './NpcTypePicker'
 import { writeString } from '../../lib/storage'
 import { useCopy } from '../../hooks/useCopy'
@@ -92,6 +93,7 @@ export function SetGen({ meta, themes }: { meta: SetMeta; themes: ThemeMeta[] })
   const head = set?.fields.find((f) => f.key === set.title_field)
   const rest = set?.fields.filter((f) => f !== head) ?? []
   const rb = (key: string, what: string) => <RerollBtn what={what.toLowerCase()} busy={p.busy === key} onClick={() => p.rerollField(key)} />
+  const look = set?.look?.people && set.face != null ? { tags: set.look, face: set.face } : null
   const rolled = theme === RANDOM_THEME ? set?.theme : null
 
   return (
@@ -144,7 +146,14 @@ export function SetGen({ meta, themes }: { meta: SetMeta; themes: ThemeMeta[] })
           <Pending text="Придумываем…" />
         )
       ) : (
-        <>
+        <div className={look ? 'gen-npc' : 'gen-set-body'}>
+          {look && (
+            <NpcPortrait
+              look={look.tags}
+              face={look.face}
+              label={`Портрет: ${setValueText(set.fields.find((f) => f.key === 'appearance')?.value ?? '')}`}
+            />
+          )}
           {head && (
             <div className="gen-tavern-head">
               <h2 className={`gen-tavern-name${setValueText(head.value).length > 48 ? ' is-long' : ''}`}>{setValueText(head.value)}</h2>
@@ -194,7 +203,7 @@ export function SetGen({ meta, themes }: { meta: SetMeta; themes: ThemeMeta[] })
               </div>
             ))}
           </dl>
-        </>
+        </div>
       )}
 
       <div className="gen-actions">

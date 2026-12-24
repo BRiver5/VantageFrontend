@@ -802,3 +802,29 @@
   overflow: hidden;
 }
 .gen-itemcard-foot { margin: auto 0 0; color: var(--text-muted); font-size: 0.75rem; }
+
+/* НИП: портрет слева, строки справа одной колонкой; на телефоне портрет сверху */
+.gen-set-body { display: contents; }
+.gen-npc { display: flex; flex-direction: column; gap: var(--space-3); }
+.gen-portrait {
+  display: block;
+  width: min(100%, 300px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  background: #14110f;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  transition: opacity 0.2s;
+}
+.gen-portrait:active { cursor: grabbing; }
+.gen-portrait.is-wait { opacity: 0.45; }
+.gen-portrait[hidden] { display: none; }
+@media (min-width: 760px) {
+  .gen-npc:not(:has(.gen-portrait[hidden])) { display: grid; grid-template: auto 1fr / 320px minmax(0, 1fr); gap: var(--space-2) var(--space-5); align-items: start; }
+  .gen-npc > .gen-portrait { grid-row: 1 / span 2; width: 100%; }
+  .gen-npc:not(:has(.gen-portrait[hidden])) > :not(.gen-portrait) { grid-column: 2; }
+  .gen-view .gen-npc:not(:has(.gen-portrait[hidden])) .gen-sheet { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) { .gen-portrait { transition: none; } }
+@media (min-width: 760px) { .gen-npc:not(:has(.gen-portrait[hidden])) > .gen-tavern-head { justify-content: flex-start; } }
