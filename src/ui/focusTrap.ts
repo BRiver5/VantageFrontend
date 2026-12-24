@@ -4,6 +4,7 @@
  * где был.
  */
 import { useEffect, type RefObject } from 'react'
+import { isTouch } from '../input/touch'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -16,7 +17,11 @@ export function useFocusTrap(ref: RefObject<HTMLElement | null>, active = true):
     const root = ref.current
     if (!active || !root) return
     const before = document.activeElement as HTMLElement | null
-    if (!root.contains(document.activeElement)) (root.querySelector<HTMLElement>('[data-autofocus]') ?? focusablesIn(root)[0] ?? root).focus()
+    if (!root.contains(document.activeElement)) {
+      const to = root.querySelector<HTMLElement>('[data-autofocus]') ?? focusablesIn(root)[0] ?? root
+      // на телефоне фокус в поле поднял бы клавиатуру поверх только что открытого окна
+      ;(isTouch() && to.matches('input, textarea') ? root : to).focus()
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return
       const list = focusablesIn(root)

@@ -404,6 +404,11 @@
 }
 .ui-area::placeholder { color: rgb(var(--ctl-ink-rgb) / 0.35); }
 .ui-area:focus { outline: none; border-color: rgb(var(--ctl-accent-rgb) / 0.7); box-shadow: var(--focus-ring); }
+/* iOS приближает страницу при фокусе в поле мельче 16px */
+@media (pointer: coarse) {
+  .ui-field-box input,
+  .ui-area { font-size: 16px; }
+}
 
 /* ---------- выпадающий список: кнопка как поле (Dropdown variant="field") ---------- */
 .ui-dd.ui-dd--field {
@@ -465,6 +470,8 @@
 .ui-stepper.is-off > input { color: var(--ctl-ink-dim); }
 
 /* ---------- выпадающий список: поиск, картинки, вторая строка (Select searchable, option image/hint/end) ---------- */
+/* докрутили список до края — страница под ним стоит, иначе список закроется */
+.ui-dd-pop { overscroll-behavior: contain; }
 /* поиск — поле кита, прилипает к верху списка */
 .ui-dd-pop .ui-dd-search { position: sticky; top: -4px; z-index: 1; margin: -4px -4px 4px; padding: 4px; background: var(--menu-bg); }
 .ui-dd-pop--rich { max-width: min(440px, calc(100vw - 16px)); }

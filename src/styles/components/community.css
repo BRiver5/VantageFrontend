@@ -588,6 +588,8 @@
   flex-direction: column;
   gap: 12px;
 }
+/* свёрнутый пост обрезается снизу, а не сплющивает карточки */
+.post-body > * { flex: none; }
 .post-body:not(.is-open) {
   max-height: 26em;
   overflow: hidden;
@@ -2291,6 +2293,13 @@ span.pg-cell {
 }
 .mk-pop {
   width: min(460px, 92vw);
+}
+/* на телефоне кнопка стоит слева: меню — во всю ширину ряда, иначе уезжает за край экрана */
+@media (max-width: 760px) {
+  .cmty-bar-end,
+  .cmty-me { position: relative; }
+  .mk-anchor { position: static; }
+  .mk-pop.ui-menu--end { right: 0; left: 0; width: auto; }
 }
 .mk {
   display: flex;

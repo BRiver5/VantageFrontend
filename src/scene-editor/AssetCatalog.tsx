@@ -29,6 +29,7 @@ import { AssetTile } from './AssetTile'
 import { Button, CloseButton, TextField } from '../ui/kit'
 import { pickId, type Pick } from './pick'
 import { useAsync } from '../hooks/useAsync'
+import { focusSearch } from '../input/touch'
 
 export type CatalogView =
   | { kind: 'recent' }
@@ -72,7 +73,7 @@ export function AssetCatalog({ biome, picked, onPick, scatterSet, onScatter, que
     (c) => setSections(librarySections(c)),
   )
   useEffect(() => {
-    input.current?.focus()
+    if (focusSearch()) input.current?.focus()
   }, [])
   // Esc — закрыть (раньше, чем редактор снимет выделение)
   useEffect(() => {

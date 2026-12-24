@@ -17,6 +17,7 @@ import { creatureArt, creatureHp, creatureName, errText, Hex, HpVessel, SIZE_RU 
 import { Img } from '../../../media'
 import { HomebrewCreature } from './HomebrewCreature'
 import { Button, IconButton, TextField } from '../../../ui/kit'
+import { focusSearch } from '../../../input/touch'
 
 type Mine = HomebrewOf<'creature'>
 
@@ -243,7 +244,7 @@ export function LeafCreatures() {
           placeholder="Найти существо"
           onChange={(e) => setQ(e.target.value)}
           aria-label="Найти существо"
-          autoFocus
+          autoFocus={focusSearch()}
           end={
             q && (
               <IconButton label="Очистить" title={undefined} onClick={() => setQ('')}>

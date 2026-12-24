@@ -116,7 +116,7 @@
   }
   .bg-fact {
     display: grid;
-    grid-template-columns: 124px minmax(0, 1fr);
+    grid-template-columns: 136px minmax(0, 1fr);
     align-items: start;
     gap: 8px;
     padding: 7px 2px;
@@ -139,7 +139,8 @@
   }
   .bg-fact-values {
     flex-direction: column;
-    gap: 2px;
+    align-items: flex-start;
+    gap: 4px;
   }
   .bg-fact-value {
     padding: 0;
@@ -149,6 +150,7 @@
     font-size: 0.9rem;
     line-height: 1.3;
   }
+  .bg-fact-value.is-link { box-shadow: none; }
 }
 
 /* ---------- черты на телефоне ---------- */

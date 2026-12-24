@@ -13,6 +13,7 @@ import { KIND_ICON } from './kinds'
 import { KIND_GROUPS, KIND_LABEL, newPath } from './model'
 import { useDismiss } from '../input/useDismiss'
 import { Button, MenuItem, TextField } from '../ui/kit'
+import { focusSearch } from '../input/touch'
 
 /** Набирают ли сейчас текст: тогда N и цифры — это буквы, а не команды */
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
@@ -64,7 +65,7 @@ export function CreateList({ autoFocus = false, onDone }: { autoFocus?: boolean;
       <TextField
         look="plain"
         className="mk-name"
-        autoFocus={autoFocus}
+        autoFocus={autoFocus && focusSearch()}
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={move}

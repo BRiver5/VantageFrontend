@@ -10,6 +10,7 @@ import { SheetModal } from '../SheetModal'
 import { SpellIcon } from '../../spellIcon'
 import { ROMAN, circleName, type SpellPrep } from './spellModel'
 import { Button, Checkbox, TextField } from '../../ui/kit'
+import { focusSearch } from '../../input/touch'
 
 /**
  * Добавить заклинания: волшебник вписывает в книгу из списка волшебника
@@ -118,7 +119,7 @@ export function AddSpellsModal({
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Найти заклинание"
         aria-label="Найти заклинание"
-        autoFocus
+        autoFocus={focusSearch()}
       />
       {catalog.length === 0 ? (
         <p className="cw-field-note">Загружаю каталог…</p>

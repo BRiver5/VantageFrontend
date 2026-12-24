@@ -41,6 +41,7 @@ import { Pop } from './LivePop'
 import { LinkPop, linkTarget, type LinkTarget } from './LinkPop'
 import { LiveToolbar, contextEntries, type ToolActions } from './LiveTools'
 import { IconButton, TextField } from '../../../ui/kit'
+import { focusSearch } from '../../../input/touch'
 
 /** Слово под курсором (правая кнопка выделяет слово, как в мессенджерах); не слово — просто курсор */
 function wordAt(editor: Editor, pos: number): { from: number; to: number } {
@@ -423,7 +424,7 @@ export function LiveEditor({
                 type="search"
                 value={pageQ}
                 placeholder="Страница"
-                autoFocus
+                autoFocus={focusSearch()}
                 onChange={(e) => setPageQ(e.target.value)}
                 onKeyDown={(e) => e.key === 'Escape' && setPicker(null)}
               />

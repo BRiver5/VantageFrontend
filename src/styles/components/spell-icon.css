@@ -21,6 +21,7 @@
 .cw-scard-glyph .gl-box, .cw-smodal-glyph.gl-box { width: 100%; height: 100%; }
 .cw-prep-row-glyph.gl-box { width: 28px; height: 28px; }
 .cw-sp-hero.gl-box { width: 82%; filter: none; }
+.ui-dd-img > .gl-box { width: 100%; height: 100%; }
 .te-art .gl-box { width: 100%; height: 100%; aspect-ratio: auto; }
 
 /* список заклинаний: карточка и строка таблицы */
