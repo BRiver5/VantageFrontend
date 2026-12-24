@@ -1,4 +1,5 @@
 /** Теги НИП → ползунки портрета. Всё, что здесь выставлено, — обычные имена ползунков, их же сможет крутить редактор */
+import { moldOf } from './molds.mjs'
 import { KEYS, STOCK } from './stock.mjs'
 import { rnd } from './grow.mjs'
 import { BUILD } from './body.mjs'
@@ -58,6 +59,8 @@ function blend(f, r, race) {
 }
 /** Лёгкая кривизна: живых зеркальных лиц не бывает */
 const ASYM = ['a-asym-eye-1-l', 'a-asym-eye-4-l', 'a-asym-brown-1-l', 'a-asym-brown-2-l', 'a-asym-mouth-1-l', 'a-asym-mouth-2-l', 'a-asym-nose-2-l', 'a-asym-nose-4-l', 'a-asym-jaw-1-l', 'a-asym-jaw-2-l', 'a-asym-cheek-1-l']
+/** Пределы для мужских лиц после добавки формы */
+export const LIMIT = { 'v-long': [-.6, .55], 'nose-scale-vert': [-.3, .50], 'v-hollow': [-.6, .55], 'v-bone': [-.5, .60], 'v-jaw': [-.55, .85], 'v-side': [-.70, .35], 'head-scale-vert': [-.9, .40], 'chin-width': [-.45, .60], 'v-mid': [-.6, .5], 'v-chin': [-.38, .5], 'v-raise': [-.4, .38], 'cheek-inner': [-.42, 1], 'head-invertedtriangular': [-.6, .62], 'chin-bones': [-.3, .5], 'v-eyes': [.10, 1.0], 'nose-scale-horiz': [-.35, .35] } // дальше начинается карикатура
 /** Разрез глаз: наборы ползунков */
 export const EYE_SHAPES = { almond: {}, round: { 'eye-height1': .4, 'eye-height3': .4, 'eye-scale': .15 }, narrow: { 'eye-height1': -.5, 'eye-height2': -.4 }, slanted: { 'eye-corner2:up': .7, 'eye-corner1:up': -.3 }, mono: { 'eye-epicanthus:out': -.8, 'eye-eyefold:up': -.6 }, droopy: { 'eye-corner2:up': -.6 }, hooded: { 'eye-eyefold:up': -1, 'eye-eyefold': .7, 'eye-height3': -.4 } }
 /** Фон по краю НИП; без края — таверна или улица */
@@ -78,14 +81,14 @@ export function fromTags(t, seed = 1) {
   const race = F.race || (dark && !odd ? [.15, .85, .0] : mid ? pick([[.6, .3, .1], [.7, 0, .3], [.4, .5, .1], [.3, .1, .6]]) : pick([[1, 0, 0], [.8, .05, .15], [.7, .1, .2], [.6, 0, .4], [.35, 0, .65]]))
   let own = null
   if (!F.beast) {
-    own = blend(f, r, race); for (const k in own.m) add(k, own.m[k]); if (!F.race) for (let i = 0; i < 3; i++) race[i] = dark && !odd ? race[i] : own.race[i] * .6 + race[i] * .4
-    if (dark && !odd) add('nose-width3', .15), add('v-lips', .2)
+    own = blend(f, r, race); for (const k in own.m) add(k, own.m[k]); if (!f) { const M = moldOf(seed, t.mold), kin = t.people === 'человек' ? 1 : .5; for (const k in M.m) add(k, M.m[k] * kin); for (const k in LIMIT) if (m[k]) m[k] = Math.max(LIMIT[k][0], Math.min(LIMIT[k][1], m[k])); own.thick = Math.max(.74, own.thick + .12 + M.thick); add('v-cover', .10); add('b-orb', /squint|stern|scowl|sneer/.test(mood) ? 0 : .14); add('b-mid', -.10) } // у мужчин бровь густая и лежит низко: веко уходит под неё if (!F.race) for (let i = 0; i < 3; i++) race[i] = dark && !odd ? race[i] : own.race[i] * .6 + race[i] * .4
+    if (dark && !odd) add('nose-width3', .15), add('v-lips', f ? .2 : .12)
     if (old) add('v-lips', -.3), add('v-hood', .35), add('v-cover:out', .12), add('b-mid', .22), add('nose-scale-vert', .12), add('v-jaw', .08)
     add('neck-scale-horiz', f ? -.35 : -.05); if (mood === 'grin' || mood === 'laugh') for (const k in m) if (/^v-(dip|peak|up2|low|full|bow|seam|pout)$/.test(k)) m[k] *= .25 // улыбка растягивает губы, их рисунок почти пропадает
-    if (m['v-hood']) add('v-cover', m['v-hood']), m['v-hood'] = 0; m['v-cover'] = Math.max(0, Math.min(1.25, m['v-cover'] || 0)) // тяжёлое веко — это масса брови, а не опущенная складка
+    if (m['v-hood']) add('v-cover', m['v-hood']), m['v-hood'] = 0; m['v-cover'] = Math.max(0, Math.min(f ? 1.25 : /squint|smi|grin|laugh/.test(mood) ? 1.0 : 1.20 - .5 * Math.max(0, .45 - (m['v-eyes'] || 0)), m['v-cover'] || 0)) // тяжёлое веко — это масса брови, а не опущенная складка
     for (const k of ['b-in', 'b-mid', 'b-out', 'b-corr']) { const e = /grin|laugh/.test(mood) ? .35 : 1; add(k, gauss() * .16 * e); add(k + (r() < .5 ? ':l' : ':r'), Math.abs(gauss()) * .14 * e) } // брови в покое тоже не пустые и не зеркальные
     // наборы сняты с позирующих людей, взгляд у них строгий. Кто не сердится, у того сводящая мышца отпущена, а начало брови чуть выше
-    if (!/stern|scowl|squint|sneer/.test(mood)) add('b-in', /grin|laugh|smile/.test(mood) ? .06 : f ? .16 : .42), add('b-corr', f ? -.12 : -.35), add('b-mid', f ? 0 : .12), add('v-corner', f ? .05 : .14)
+    if (!/stern|scowl|squint|sneer/.test(mood)) add('b-in', /grin|laugh|smile/.test(mood) ? .06 : f ? .16 : .26), add('b-corr', f ? -.12 : -.35), add('b-mid', f ? 0 : .04), add('v-corner', f ? .05 : .08)
   }
   // миловидность 0..1: черты ближе к среднему по полу, лицо ровнее, признаки пола яснее. Не тянет r(), поэтому остальное лицо то же
   const luck = ((seed * .7548777) % 1 + 1) % 1, fair = F.beast ? 0 : t.fair ?? (/урод|страшн/.test(t.face || '') ? 0 : (old ? .15 : young ? .35 : .25) + .4 * luck)
@@ -106,7 +109,7 @@ export function fromTags(t, seed = 1) {
   if (!F.beast) d.act = { ...X }
   d.skin = `${fam}-${f ? 'female' : 'male'}-${old && !F.young ? 'old' : young || f ? 'young' : r() < .5 ? 'young' : 'middleage'}`; d.skinColor = t.people === 'серый дварф' ? { 'серая': '#5b5d66', 'пепельная': '#6d6b6e' }[t.skin] || '#5b5d66' : SKIN[t.skin] || '#d09a76'; d.skinSat = odd ? .55 : fam === 'dark' ? .45 : .85; d.skinCon = fam === 'dark' ? .8 : odd ? 1.1 : 1
   if (!old) d.grain = f ? .7 : young ? .8 : 1.1, d.flush = f ? .42 : .5
-  d.lipColor = odd ? undefined : fam === 'dark' ? '#7c3f3a' : '#9a4744'; d.lipstick = f && !odd ? .3 + r() * .3 : 0; if (!f && !odd) d.lipColor = mix(d.lipColor, d.skinColor, .42); if (f && fair) d.lashes = 1 + .5 * fair
+  d.lipColor = odd ? undefined : fam === 'dark' ? '#7c3f3a' : '#9a4744'; d.lipstick = f && !odd ? .3 + r() * .3 : 0; if (!f && !odd) d.lipColor = fam === 'dark' ? mix(d.lipColor, '#5e332c', .6) : mix(d.lipColor, d.skinColor, .54); if (f && fair) d.lashes = 1 + .5 * fair
   d.eyeColor = EYES[t.eyes] || '#6a4023'; if (t.eyes === 'белёсые' || (F.whole && r() < .6)) d.eyeWhite = d.eyeColor, d.pupil = F.whole ? 0 : .5; if (F.slit) d.slit = 1; if (t.eyes_note) d.eyeGlow = 1
   if (t.left_eye === 'слепой') d.blind = t.right_eye ? 'both' : 'l'; if (t.left_eye === 'повязка') d.patch = 1
   // волосы
@@ -114,10 +117,10 @@ export function fromTags(t, seed = 1) {
   if (F.fire) { d.hair = 'fire'; d.noBrow = 1 } else if (/брит/.test(h)) d.scalp = .55, d.stubbleColor = t.beard ? undefined : '#2e2622'; else if (bald) d.scalp = r() < .4 ? .25 : 0
   else {
     const L = t.hair_style === 'коса' ? f ? ['plait', 'pairs', 'plait', 'braidCrown'] : ['plait']
-      : t.hair_style === 'длинные' ? f ? wool ? ['fulani', 'fulani', 'twists', 'afro', 'bun'] : old ? ['updo', 'silk', 'bun', 'lob', 'highTail'] : ['sirens', 'silk', 'overShoulder', 'curtainLong', 'sirens', 'silk', 'updo', 'highTail', 'lob', 'braidCrown'] : wool ? ['curlLong', 'curlBack'] : old ? ['elder', 'elder', 'longStraight'] : ['lobMen', 'longStraight', 'curlLong', 'elder', 'lobMen', 'waveShag']
-        : t.hair_style === 'кудри' ? f ? wool ? ['afro', 'afro', 'wolfCurly'] : ['wolfCurly', 'wolfCurly', 'rachel'] : wool ? ['curlCrop', 'curlBack'] : ['curlCrop', 'curlBack', 'curlLong', 'wavesBack']
+      : t.hair_style === 'длинные' ? f ? wool ? ['fulani', 'fulani', 'twists', 'afro', 'bun'] : old ? ['updo', 'silk', 'bun', 'lob', 'highTail'] : ['sirens', 'silk', 'overShoulder', 'curtainLong', 'sirens', 'silk', 'updo', 'highTail', 'lob', 'braidCrown'] : wool ? ['curlLong', 'curlBack', 'topBun'] : old ? ['elder', 'elder', 'longStraight', 'tieBack'] : ['lobMen', 'longStraight', 'curlLong', 'elder', 'waveMane', 'waveShag', 'topBun', 'tieBack', 'waveMane']
+        : t.hair_style === 'кудри' ? f ? wool ? ['afro', 'afro', 'wolfCurly'] : ['wolfCurly', 'wolfCurly', 'rachel'] : wool ? ['curlCrop', 'curlBack', 'coilShort'] : ['curlCrop', 'sideWave', 'softCrop', 'curlBack', 'curlLong', 'wavesBack']
           : f ? wool ? ['twists', 'afro', 'twists', 'bun'] : old ? ['glassBob', 'rachel', 'frenchBob'] : ['lob', 'glassBob', 'lob', 'asymBob', 'updo', 'frenchBob']
-            : wool ? ['crew', 'curlCrop', 'curlCrop'] : young ? ['wolf', 'mop', 'sweepFringe', 'curtain', 'choppy', 'messyBack', 'waveTop', 'fringeCrop', 'shortWave', 'combOver', 'crew', 'wavesBack', 'curlCrop'] : old ? ['combOver', 'backNape', 'crew', 'shortWave'] : ['combOver', 'backNape', 'shortWave', 'waveTop', 'crew', 'wavesBack', 'messyBack', 'curtain', 'wolf', 'fringeCrop']
+            : wool ? ['coilShort', 'lineup', 'coilShort', 'lineup', 'curlCrop', 'crew'] : young ? ['wolf', 'mop', 'sweepFringe', 'curtain', 'choppy', 'messyBack', 'waveTop', 'fringeCrop', 'shortWave', 'combOver', 'crew', 'wavesBack', 'curlCrop', 'sleekPart', 'wetPart', 'sweptLight', 'splitFringe', 'sweptGold', 'neatPart', 'softCrop'] : old ? ['thinBack', 'thinBack', 'thinBack', 'neatPart', 'brushUp', 'combOver', 'backNape', 'crew'] : ['slickWet', 'sideWave', 'sweptLight', 'sweptGold', 'neatPart', 'brushUp', 'wispyShort', 'softCrop', 'combOver', 'backNape', 'shortWave', 'waveTop', 'crew', 'wavesBack', 'messyBack', 'curtain', 'wolf', 'fringeCrop']
     d.hair = pick(L)
   }
   if (/лыс/.test(h) && !f && !F.beast && !F.bald && r() < .65) d.hair = 'wreath'
