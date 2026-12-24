@@ -15,7 +15,7 @@ const N = 30
 /** Насколько точка исходной головы выше края роста волос: + внутри, − снаружи */
 export const depth = (c, burn = 7.2) => {
   const x = Math.abs(c[0]), [, y, z] = c, front = edge(Math.min(x, .66)), side = mix(6.60, burn, ss(0, .60, z)), g = y - mix(side, front, x < .5 ? ss(.4, .7, z) : ss(.76, .92, z))
-  return x > .55 ? Math.min(g, Math.hypot((y - 7.10) / 1.08, (z - .36) * 1.02) - .345) : g // вокруг уха — дуга
+  return x > .55 ? Math.min(g, Math.hypot((y - 7.10) / 1.08, (z - .36) * 1.02) - .305) : g // вокруг уха — дуга
 }
 
 export function hair(P, Nn, A, S, seed, f) {

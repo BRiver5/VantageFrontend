@@ -218,11 +218,13 @@ export function faceOf(pick) {
 
 const eyes = v => ({ 'x-eye-left-slit': v, 'x-eye-right-slit': v }), open = v => ({ 'x-eye-left-opened-up': v, 'x-eye-right-opened-up': v })
 /** Выражения: ползунки мимики, folds — какие складки рисовать на коже (smile, stern) */
+const KIND = { 'b-corr': -.45, 'b-proc': -.3, 'b-in': .30, 'b-mid': .14, 'b-out': .04 }
 export const MOODS = {
   calm: { 'v-smile': .2, 'v-corner': .22 },
   smile: { 'b-orb': .12, 'v-smile': .85, 'v-corner': .15, 'v-lid': .6, ...eyes(.05) },
-  grin: { 'v-smile': .9, 'v-corner': .85, 'x-mouth-parling': .85, 'x-mouth-elevation': .18, 'x-mouth-open': .09, 'mouth-scale-horiz': .2, 'v-lid': 1, ...eyes(.07) },
-  laugh: { 'v-smile': .75, 'v-laugh': .6, 'v-corner': .3, 'v-lower': -.35, 'x-mouth-parling': .95, 'x-mouth-elevation': .25, 'x-mouth-open': .20, 'v-lid': .8, ...eyes(.12), 'b-mid': -.05, 'b-out': .10 },
+  // широкая улыбка добрая, пока брови отпущены: сведённые или косые брови над зубами читаются как издёвка
+  grin: { 'v-smile': .95, 'v-laugh': .25, 'v-corner': .6, 'x-mouth-parling': .9, 'x-mouth-open': .11, 'mouth-scale-horiz': .3, 'v-lid': .9, ...eyes(.05), ...KIND },
+  laugh: { 'v-smile': .75, 'v-laugh': .6, 'v-corner': .3, 'v-lower': -.35, 'x-mouth-parling': .95, 'x-mouth-elevation': .25, 'x-mouth-open': .20, 'v-lid': .8, ...eyes(.10), ...KIND },
   smirk: { 'v-smile': .55, 'a-asym-mouth-1-l': .2, 'b-mid:l': .55, 'b-out:l': .4, 'b-orb:r': .2, ...eyes(.10) },
   stern: { 'b-corr': .45, 'b-orb': .35, 'x-mouth-compression': .12 },
   scowl: { 'b-corr': .85, 'b-proc': .5, 'b-orb': .45, 'b-out': .2, 'x-mouth-depression': .2, ...eyes(.08) },
@@ -234,4 +236,4 @@ export const MOODS = {
   wide: { ...open(.25), 'b-in': .6, 'b-mid': .65, 'b-out': .35, 'x-mouth-parling': .12 },
 }
 export const FOLDS = { smile: 'smile', grin: 'smile', laugh: 'smile', smirk: 'smile', stern: 'stern', scowl: 'stern', sneer: 'stern', squint: 'stern' }
-export const moodOf = (t, pick) => MOODS[t.mood] ? t.mood : pick(['calm', 'calm', 'calm', 'calm', 'smile', 'smile', 'smile', 'grin', 'laugh', 'smirk', 'smirk', 'stern', 'scowl', 'tired', 'sad', 'squint', 'haughty', 'wide'])
+export const moodOf = (t, pick) => MOODS[t.mood] ? t.mood : pick(['calm', 'calm', 'calm', 'calm', 'smile', 'smile', 'smile', 'smile', 'grin', 'grin', 'laugh', 'smirk', 'stern', 'scowl', 'tired', 'sad', 'squint', 'haughty'])
