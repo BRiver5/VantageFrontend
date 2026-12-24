@@ -18,6 +18,13 @@ const OWN = {
   'v-eyes': (x, y, z, v) => { const k = S(.34, .16, Math.hypot(x - .335, (y - 7.27) * 1.2)) * S(.5, .9, z); return [(x - .335) * .20 * v * k, (y - 7.27) * .26 * v * k, 0] },
   'v-lips': (x, y, z, v) => { const k = S(.34, .16, x) * bell(y, 6.585, .085) * S(1.1, 1.35, z); return [0, (y - 6.585) * .42 * v * k, .018 * v * k] },
   'v-mouth': (x, y, z, v) => { const k = S(.55, .32, x) * bell(y, 6.59, .16) * S(.8, 1.2, z); return [x * .24 * v * k, 0, 0] },
+  // улыбка: рот натягивается вширь почти по прямой, губы тоньше и прижаты к зубам, щёки приподняты; уголки вверх едва заметно
+  'v-smile': (x, y, z, v) => {
+    const g = S(.54, .33, x) * bell(y, 6.59, .17) * S(.75, 1.15, z), c = S(.12, .31, x) * S(.56, .35, x) * bell(y, 6.59, .15) * S(.75, 1.1, z), lip = S(.38, .22, x) * bell(y, 6.585, .12) * S(1.0, 1.3, z)
+    const cheek = bell(x, .47, .17) * bell(y, 6.93, .16) * S(.45, .9, z)
+    return [v * (x * .27 * g + .025 * cheek), v * (.034 * c - (y - 6.585) * .30 * lip + .045 * cheek), v * (-.030 * g - .055 * c + .075 * cheek)]
+  },
+  'v-corner': (x, y, z, v) => [0, .055 * v * S(.06, .31, x) * S(.52, .33, x) * bell(y, 6.59, .15) * S(.75, 1.1, z), 0],
   'v-brow': (x, y, z, v) => [0, .075 * v * bell(y, 7.50, .11) * S(.75, .5, x) * S(.6, 1., z), 0],
   'v-crown': (x, y, z, v) => [0, .16 * v * S(7.6, 8.5, y), 0],
 }
@@ -67,16 +74,16 @@ const eyes = v => ({ 'x-eye-left-slit': v, 'x-eye-right-slit': v }), open = v =>
 const brows = v => ({ 'x-eyebrows-left:up': v, 'x-eyebrows-right:up': v }), inner = v => ({ 'x-eyebrows-left-inner-up': v, 'x-eyebrows-right-inner-up': v })
 /** Выражения: ползунки мимики, folds — какие складки рисовать на коже (smile, stern) */
 export const MOODS = {
-  calm: { 'x-mouth-corner-puller': .15 },
-  smile: { 'x-mouth-corner-puller': .6, 'cheek-trans:up': .25, ...eyes(.18) },
-  grin: { 'x-mouth-corner-puller': .8, 'x-mouth-parling': .8, 'x-mouth-elevation': .12, 'cheek-trans:up': .3, ...eyes(.25) },
-  smirk: { 'x-mouth-corner-puller': .4, 'a-asym-mouth-1-l': .35, 'x-eyebrows-left-extern-up': .4, ...eyes(.12) },
+  calm: { 'v-smile': .15 },
+  smile: { 'v-smile': .85, 'v-corner': .15, ...eyes(.16) },
+  grin: { 'v-smile': .9, 'v-corner': .85, 'x-mouth-parling': .85, 'x-mouth-elevation': .18, ...eyes(.22) },
+  smirk: { 'v-smile': .55, 'a-asym-mouth-1-l': .2, 'x-eyebrows-left-extern-up': .4, ...eyes(.12) },
   stern: { ...brows(-.4), 'eyebrows-angle:up': -.12, 'x-mouth-compression': .15 },
   scowl: { ...brows(-.6), 'eyebrows-angle:up': -.25, 'x-mouth-depression': .3, ...eyes(.12) },
   tired: { ...eyes(.3), ...inner(.2), 'eye-bag': .35, 'mouth-angles:up': -.15 },
   sad: { ...inner(.6), 'x-mouth-depression': .22, ...eyes(.1) },
-  squint: { ...eyes(.35), ...brows(-.25), 'x-mouth-corner-puller': .2 },
-  sneer: { 'x-mouth-corner-puller': .25, 'x-nose-left-elevation': .5, 'x-eyebrows-left-extern-up': .35, ...eyes(.2) },
+  squint: { ...eyes(.35), ...brows(-.25), 'v-smile': .25 },
+  sneer: { 'v-smile': .4, 'x-nose-left-elevation': .5, 'x-eyebrows-left-extern-up': .35, ...eyes(.2) },
   haughty: { ...brows(.25), 'mouth-angles:up': -.12, ...eyes(.25) },
   wide: { ...open(.3), ...brows(.5), 'x-mouth-parling': .15 },
 }

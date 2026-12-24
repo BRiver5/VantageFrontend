@@ -63,7 +63,7 @@ export function fromTags(t, seed = 1) {
   if (/худ|тощ|поджар|жилист/.test(b)) w -= .25, add('cheek-inner', -.4); if (/истощ/.test(b)) w -= .4, add('m-elvs_sunken_cheeks_1', .7); if (/полн/.test(b)) w += .34, add('head-fat', .3), add('neck-double', .4); if (/широк|огром|мускул|крепк|статн/.test(b)) mu += .3; if (/огром/.test(b)) w += .15
   // нрав лица: ползунки мимики
   const mood = /зуб/.test(t.teeth || '') ? 'grin' : moodOf(t, pick), X = MOODS[mood]; if (!F.beast) { for (let i = 0; i < 3; i++) add(pick(ASYM), .1 + .25 * r()); if (mood === 'grin') m['a-asym-mouth-1-l'] = m['a-asym-mouth-2-l'] = 0 }
-  for (const k in X) add(k, X[k]); for (const k in m) m[k] = Math.max(k.startsWith('v-') ? -.7 : -1, Math.min(k === 'v-eyes' ? .4 : k.startsWith('v-') ? .7 : k.startsWith('ear-') ? 1.3 : k === 'eyebrows-trans:forward' ? .6 : 1.05, m[k]))
+  for (const k in X) add(k, X[k]); for (const k in m) m[k] = Math.max(k.startsWith('v-') ? -.7 : -1, Math.min(k === 'v-eyes' ? .4 : k === 'v-smile' || k === 'v-corner' ? 1.2 : k.startsWith('v-') ? .7 : k.startsWith('ear-') ? 1.3 : k === 'eyebrows-trans:forward' ? .6 : 1.05, m[k]))
   const odd = !/светл|бледн|румян|загор|смугл|тёмная|бронз|медн|красноват/.test(t.skin || 'светлая')
   const race = F.race || (dark && !odd ? [.15, .85, .0] : mid ? pick([[.6, .3, .1], [.7, 0, .3], [.4, .5, .1], [.3, .1, .6]]) : pick([[1, 0, 0], [.8, .05, .15], [.7, .1, .2], [.6, 0, .4], [.35, 0, .65]]))
   const fam = dark && !odd ? 'dark' : race[2] > .5 ? 'asian' : 'light'
