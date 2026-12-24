@@ -87,13 +87,19 @@ export function fromTags(t, seed = 1) {
     // наборы сняты с позирующих людей, взгляд у них строгий. Кто не сердится, у того сводящая мышца отпущена, а начало брови чуть выше
     if (!/stern|scowl|squint|sneer/.test(mood)) add('b-in', /grin|laugh|smile/.test(mood) ? .06 : f ? .16 : .42), add('b-corr', f ? -.12 : -.35), add('b-mid', f ? 0 : .12), add('v-corner', f ? .05 : .14)
   }
+  // миловидность 0..1: черты ближе к среднему по полу, лицо ровнее, признаки пола яснее. Не тянет r(), поэтому остальное лицо то же
+  const luck = ((seed * .7548777) % 1 + 1) % 1, fair = F.beast ? 0 : t.fair ?? (/урод|страшн/.test(t.face || '') ? 0 : (old ? .15 : young ? .35 : .25) + .4 * luck)
+  if (fair) {
+    KEYS.forEach((k, i) => { const c = MEAN[f ? 'f' : 'm'][i] / 100; if (k in m) m[k] = c + (m[k] - c) * (1 - .32 * fair) }); for (const k of ASYM) if (m[k]) m[k] *= 1 - .75 * fair; for (const k in m) if (/^b-.*:[lr]$/.test(k)) m[k] *= 1 - .6 * fair; for (const k of ['eye-bag', 'v-hollow', 'v-hump', 'nose-hump', 'v-crook', 'v-askew']) if (m[k] > 0) m[k] *= 1 - .6 * fair
+    const X = f ? { 'v-eyes': .42, 'v-lips': .22, 'v-jaw': -.42, 'v-face': -.18, 'v-bone': .22, 'v-nose': -.42, 'v-tip': .18, 'v-wing': .35, 'v-corner': .16, 'v-chin': -.12, 'b-mid': .10, 'b-out': .18, 'b-corr': -.25, 'b-in': -.10 } : { 'v-eyes': .12, 'v-lips': -.28, 'v-jaw': .06, 'v-chin': .16, 'v-ridge': .18, 'v-bone': .20, 'v-nose': -.24, 'v-corner': .12, 'b-corr': -.15, 'b-in': -.28, 'b-mid': -.08 }; for (const k in X) add(k, X[k] * fair)
+  }
   const fam = dark && !odd ? 'dark' : race[2] > .5 ? 'asian' : 'light'
   const d = { seed, sex: f ? 0 + r() * .08 : 1 - r() * .08, age: Math.max(.2, (old ? .84 + r() * .16 : young ? .46 + r() * .04 : .55 + r() * .16) - (F.child || 0) * (old ? .35 : .75)), race, smile: mood === 'grin' ? 1 : mood === 'laugh' ? 2 : 0, folds: FOLDS[mood], muscle: Math.max(0, Math.min(1, mu + gauss() * .15 - (f ? .12 : 0))), weight: Math.max(0, Math.min(1, w + gauss() * .12)), m, mood, people: t.people }
   if (F.young && old) d.age = .66
   if (!F.beast) d.act = { ...X }
   d.skin = `${fam}-${f ? 'female' : 'male'}-${old && !F.young ? 'old' : young || f ? 'young' : r() < .5 ? 'young' : 'middleage'}`; d.skinColor = t.people === 'серый дварф' ? { 'серая': '#5b5d66', 'пепельная': '#6d6b6e' }[t.skin] || '#5b5d66' : SKIN[t.skin] || '#d09a76'; d.skinSat = odd ? .55 : fam === 'dark' ? .45 : .85; d.skinCon = fam === 'dark' ? .8 : odd ? 1.1 : 1
   if (!old) d.grain = f ? .7 : young ? .8 : 1.1, d.flush = f ? .42 : .5
-  d.lipColor = odd ? undefined : fam === 'dark' ? '#7c3f3a' : '#9a4744'; d.lipstick = f && !odd ? .3 + r() * .3 : 0
+  d.lipColor = odd ? undefined : fam === 'dark' ? '#7c3f3a' : '#9a4744'; d.lipstick = f && !odd ? .3 + r() * .3 : 0; if (!f && !odd) d.lipColor = mix(d.lipColor, d.skinColor, .42); if (f && fair) d.lashes = 1 + .5 * fair
   d.eyeColor = EYES[t.eyes] || '#6a4023'; if (t.eyes === 'белёсые' || (F.whole && r() < .6)) d.eyeWhite = d.eyeColor, d.pupil = F.whole ? 0 : .5; if (F.slit) d.slit = 1; if (t.eyes_note) d.eyeGlow = 1
   if (t.left_eye === 'слепой') d.blind = t.right_eye ? 'both' : 'l'; if (t.left_eye === 'повязка') d.patch = 1
   // волосы
@@ -101,10 +107,10 @@ export function fromTags(t, seed = 1) {
   if (F.fire) { d.hair = 'fire'; d.noBrow = 1 } else if (/брит/.test(h)) d.scalp = .55, d.stubbleColor = t.beard ? undefined : '#2e2622'; else if (bald) d.scalp = r() < .4 ? .25 : 0
   else {
     const L = t.hair_style === 'коса' ? f ? ['plait', 'pairs', 'plait', 'braidCrown'] : ['plait', 'manBun', 'undercutBun']
-      : t.hair_style === 'длинные' ? f ? wool ? ['braidTail', 'fulani', 'fulani', 'afro', 'wolfCurly', 'bun'] : old ? ['bun', 'layers', 'bun', 'hollywood', 'tail'] : ['layers', 'longWavy', 'layeredShag', 'wavyLob', 'butterfly', 'hime', 'tail', 'bun', 'hollywood', 'braidCrown'] : ['tuckedMid', 'broFlow', 'shaggy', 'mullet', 'manBun', 'tuckedMid']
+      : t.hair_style === 'длинные' ? f ? wool ? ['braidTail', 'fulani', 'fulani', 'twists', 'afro', 'bun'] : old ? ['updo', 'silk', 'bun', 'lob', 'highTail'] : ['sirens', 'silk', 'overShoulder', 'curtainLong', 'sirens', 'silk', 'updo', 'highTail', 'lob', 'braidCrown'] : ['tuckedMid', 'broFlow', 'shaggy', 'mullet', 'manBun', 'tuckedMid']
         : t.hair_style === 'кудри' ? f ? wool ? ['afro', 'afro', 'wolfCurly'] : ['wolfCurly', 'wolfCurly', 'rachel'] : wool ? ['curlyTaper', 'curlyDrop'] : ['curlyTaper', 'wavyCurtains', 'curlyDrop']
-          : f ? wool ? ['afro', 'frenchBob', 'bixie', 'bun'] : old ? ['glassBob', 'bixie', 'rachel', 'frenchBob'] : ['frenchBob', 'glassBob', 'bixie', 'shag', 'rachel', 'asymBob', 'sideShave']
-            : wool ? ['buzz', 'curlyTaper', 'cropFade', 'curlyDrop'] : young ? ['sidePart', 'messyFringe', 'quiff', 'taper', 'cropFade', 'buzz', 'texturedFringe', 'curtains', 'sweptUp', 'spiky', 'sideFall', 'pompadour', 'blowout', 'frenchCrop', 'emoFringe', 'mohawk'] : ['sidePart', 'slickUndercut', 'taper', 'taper', 'quiff', 'messyFringe', 'receding', 'buzz', 'combOver', 'sweptUp']
+          : f ? wool ? ['twists', 'afro', 'twists', 'bun'] : old ? ['glassBob', 'bixie', 'rachel', 'frenchBob'] : ['lob', 'glassBob', 'bixie', 'lob', 'asymBob', 'updo', 'frenchBob']
+            : wool ? ['buzz', 'curlyTaper', 'cropFade', 'curlyDrop'] : young ? ['tousled', 'swept', 'spikyCrop', 'looseWaves', 'boyish', 'slick', 'quiff', 'taper', 'buzz', 'messyFringe', 'pompadour', 'frenchCrop', 'tousled', 'swept', 'sidePart', 'sweptUp'] : ['swept', 'slick', 'taper', 'tousled', 'quiff', 'looseWaves', 'receding', 'buzz', 'slick', 'boyish']
     d.hair = pick(L)
   }
   if (/лыс/.test(h) && !f && !F.beast && !F.bald && r() < .65) d.hair = 'wreath'
@@ -113,7 +119,7 @@ export function fromTags(t, seed = 1) {
   d.earTuck = (m['ear-elf'] || 0) > .3 || (m['ear-goblin'] || 0) > .3 || (m['ear-wing'] || 0) < -.3
   if (F.beast && d.hair && d.hair !== 'fire') d.hair = t.hair_style === 'коса' ? 'topknot' : t.hair_style === 'длинные' ? pick(['mane', 'mane', 'slick']) : t.hair_style === 'кудри' ? 'curly' : pick(['crop', 'crop', 'mohawk', 'curly']) // причёски лепных голов — в crown.mjs
   if (t.beard) { const c = { 'рыжая': 'рыжие', 'седая': 'седые', 'белая': 'белые' }[t.beard] || t.beard.replace(/яя$/, 'ие').replace(/ая$/, 'ые'); d.beardColor = HAIR[c] || d.hairColor; const dw = /дварф/.test(t.people); d.beard = dw ? (f ? 'short' : pick(['long', 'long', 'full'])) : pick(['short', 'full', 'goatee', 'trim', 'trim', 'moustache', 'full']); if (!d.hair) d.browColor = d.beardColor } else if (!f && !young && !/эльф|дроу|гоблин|фея|тритон|голиаф|генази/.test(t.people) && r() < .45) d.stubble = .35 + r() * .4
-  if (!d.noBrow && !t.brows) d.brow = f ? pick(['brow01', 'brow01', 'brow08', 'brow04']) : pick(['brow09', 'brow08', 'brow12', 'brow08', 'brow01']); if (!F.beast) d.brows = { thick: Math.max(.45, Math.min(f ? 1.05 : 1.1, own.thick * (f ? 1 : .88) + gauss() * .18)), gap: gauss() * .014 + .003, tilt: gauss() * .025, arch: gauss() * .015, tail: 1 + gauss() * .14, line: own.line }, d.iris = Math.max(.30, Math.min(.36, own.iris)); if (f) d.lash = pick(['lash1', 'lash1', 'lash3']); else d.lash = r() < .4 ? 'lash1' : undefined
+  if (!d.noBrow && !t.brows) d.brow = f ? pick(['brow01', 'brow01', 'brow08', 'brow04']) : pick(['brow09', 'brow08', 'brow12', 'brow08', 'brow01']); if (!F.beast) d.brows = { thick: Math.max(.45, Math.min(f ? 1.05 : 1.2, own.thick * (f ? 1 : .88) + gauss() * .18 + (f ? .10 : .30) * fair)), gap: gauss() * .014 + .003, tilt: gauss() * .025, arch: gauss() * .015, tail: 1 + gauss() * .14, line: own.line }, d.iris = Math.max(.30, Math.min(.36, own.iris)); if (f) d.lash = pick(['lash1', 'lash1', 'lash3']); else d.lash = r() < .4 ? 'lash1' : undefined
   // седина среди своих волос, выгоревшие концы
   if (!F.beast && !old && !young && r() < .3) d.grey = .12 + .38 * r()
   if (f && !old && !wool && /каштан|рус|тёмн/.test(h) && r() < .25) d.hairTip = pick(['#8f7050', '#7d6148', '#6b4e38'])

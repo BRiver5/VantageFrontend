@@ -3,6 +3,7 @@
  *  Высоты среза и силуэта — в долях головы: 0 подбородок, 1 макушка. Ширины — в единицах сетки: голова у висков около 0,75 */
 import { edge, rnd, skull, ss } from './grow.mjs'
 import { knot, plait } from './locks.mjs'
+import { field, heap, layer, packed } from './folds.mjs'
 import { bend } from './tress.mjs'
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = v => Math.sqrt(dot(v, v)), nrm = v => { const l = len(v) || 1; return [v[0] / l, v[1] / l, v[2] / l] }
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mix = (a, b, t) => a + (b - a) * t, dir = (az, el) => [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)]
@@ -36,7 +37,7 @@ export function hair(P, Nn, A, S, seed, f) {
     const px = S.part || 0, TK = S.tuck || (f.ear && S.hang !== 0 ? 2 : 0), ring = S.ring ?? .12, tuck = TK && (TK === 2 || TK === side), a0 = tuck ? 1.95 : S.open ?? .80, sil = S.sil, one = side === (px > 0 ? -1 : 1) ? 1 : 0 // куда перекинута большая часть
     return s => {
       const th = mix(S.t0 ?? front(px), S.t1 ?? 2.45, s ** .9), root = nrm([px / 1.05, Math.sin(th), Math.cos(th)]), phi = side * mix(a0, 3.05, s ** (tuck ? 1 : .85)), top = dir(phi, ring), h0 = S.h ?? [.03, .11, .10], p = [], K = 14
-      for (let i = 0; i <= K; i++) { const t = i / K; let d = slerp(root, top, t); if (s < .5) d = keep(d, .02 + .08 * s); p.push(on(d, mix(mix(h0[0], h0[1], ss(0, .35, t)), h0[2], ss(.4, 1, t)) * (one ? 1.12 : 1))) }
+      for (let i = 0; i <= K; i++) { const t = i / K; let d = slerp(root, top, t); if (s < .5) d = keep(d, .02 + .08 * s); p.push(on(d, mix(mix(h0[0], h0[1], ss(0, .35, t)), h0[2], ss(.4, 1, t)) * (one ? 1.12 : 1) * mix(.18, 1, ss(0, .13, s)))) }
       if (S.hang === 0) return done(p, 2)
       const e = p.at(-1), y0 = fr(e[1]), y1 = curve(S.hem, s) + (S.skew || 0) * side * (1 - s), r0 = Math.hypot(e[0], e[2] - .15), a = Math.atan2(e[0], e[2] - .15), M = 22
       for (let i = 1; i <= M; i++) {
@@ -65,8 +66,15 @@ export function hair(P, Nn, A, S, seed, f) {
     for (let i = 0; i <= K; i++) { const t = i / K; p.push(on(slerp(a, d, t), curve(B.h || [[0, .08], [.5, .15], [1, .09]], t))) } return done(p, 2)
   }
 
-  /** Блок и черепица локонов по семейству линий */
+  /** Слои по семейству линий: верхние короче и лежат на нижних. [конец, подъём, доля свободных прядей] */
+  const LAYERS = { part: [[1.02, .0, .10], [.80, .035, .06], [.58, .065, 0]], crown: [[1.02, .0, .16], [.84, .028, .10], [.64, .052, .06], [.42, .07, 0]], back: [[1.02, 0, .12], [.74, .03, .10], [.46, .055, 0]], gather: [[1.02, 0, 0]], bang: [[1.03, .0, .10], [.84, .03, 0]] }
+  const mass = heap()
   const lay = (line, o) => {
+    if (!o.rope && !(o.coil && !o.layers)) { // мелкие кудри — отдельными завитками поверх блока
+      const { s0 = 0, s1 = 1 } = o, wrap = o.kind === 'crown' || o.kind === 'gather' && s1 - s0 > 1.9, F = field(line, s0, s1, wrap ? 72 : 36, N, wrap), rows = o.layers || LAYERS[o.kind], hang = o.kind === 'part' && o.hem !== null && (o.long ?? S.hem?.[0]?.[1] < .25), fold = o.fold ?? (o.coil ? .16 : hang ? .27 : o.kind === 'crown' ? .145 : .17)
+      rows.forEach(([b, h, loose], i) => layer(mass, F, s0, s1, r, { n: Math.max(3, Math.round(F.arc / fold * (1 + .12 * i))), b, h: h + (o.up ?? 0), relief: o.relief ?? .042, tip: o.tip >= 1 ? 1 : o.taperAt ?? (hang ? .74 : .62), roll: o.roll ?? S.roll ?? (hang ? .085 : 0), rolls: o.rolls ?? S.rolls, both: o.kind === 'back' || o.kind === 'bang', rag: (o.rag ?? .12) * .8, sway: o.sway ?? .10, flip: o.flip || 0, hook: o.hook || 0, hookTo: o.hookTo, side: o.side || 1, from: o.from ?? .55, under: rows[i + 1]?.[0], curl: o.coil ? o.coil * (i ? 1 : 0) : 0, turns: o.turns, loose, wrap, seed: seed % 97 + i * 3.7, dim: rows.length > 1 ? .72 + .28 * i / (rows.length - 1) : 1 }))
+      return
+    }
     const thin = o.rope || o.coil || o.tip >= 1 || o.blend ? 1 : 1.55, { s0 = 0, s1 = 1, rows = [[0, .7], [.18, 1.03]], seedless } = o, cols = (o.cols ?? 8) * thin, W = (o.W ?? .30) / (1 + (thin - 1) * .62), wrap = o.kind === 'crown' || o.kind === 'gather' && s1 - s0 > 1.9, M = Math.max(8, Math.round((o.cols ?? 8) * 2.5)), grid = []; for (let i = 0; i <= M; i++) grid.push(line(mix(s0, s1, i / M))); if (!seedless) if (o.block !== 0) blocks.push({ grid, to: o.to ?? .86, sink: o.sink ?? .035, s: [s0, s1], fade: o.fade })
     const cut = (g, a, b) => { const p = [], n = [], k = 14; for (let i = 0; i <= k; i++) { const q = mix(a, b, i / k) * N, j = Math.max(0, Math.min(N - 1, q | 0)), u = q - j; p.push([0, 1, 2].map(e => mix(g.p[j][e], g.p[j + 1][e], u))); n.push(nrm([0, 1, 2].map(e => mix(g.n[j][e], g.n[j + 1][e], u)))) } return [p, n] }
     rows.forEach(([a, b, up = 0, w = 1], ri) => { const n = Math.max(1, Math.round(cols * (o.dens?.[ri] ?? 1))); for (let i = 0; i < n; i++) {
@@ -93,7 +101,7 @@ export function hair(P, Nn, A, S, seed, f) {
     else if (g.kind === 'plait') { const p = g.path(Y, on, f.side || 1); for (const q of plait(p, g.w, seed).G) L.push({ ...q, seg: Math.min(200, q.pts.length), body: Math.min(.5, q.body) }) }
     else if (g.kind === 'wisp') for (const sd of [1, -1]) for (let i = 0; i < g.cols; i++) { const p = [], x0 = .60 + .03 * i, L0 = g.len * (.7 + .5 * r()); for (let j = 0; j <= 14; j++) { const t = j / 14, a = t * 5 + i; p.push([sd * (x0 + .10 * ss(0, .4, t) + .05 * Math.sin(a) * t), Y(.62) - L0 * t, .98 - .10 * i + .06 * Math.cos(a) * t]) } free(p, g.W || .06, { tip: .3 }) }
   }
-  return { L, block: sheet(blocks), cap: S.cap > .2 || !(S.fade || S.bare) ? shell(H, dep, S) : null }
+  return { L, mass: mass.I.length ? packed(mass) : null, block: sheet(blocks), cap: S.cap > .2 || !(S.fade || S.bare) ? shell(H, dep, S) : null }
 }
 
 /** Блок: лист по линиям; край у начала линий мягкий, изнанку темнит шейдер */

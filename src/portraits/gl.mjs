@@ -143,6 +143,15 @@ void main(){
   vec3 hc=L(uHair);if(uK2.x>0.)hc=mix(hc,L(uCol2),smoothstep(.22,1.,v+(w2-.5)*.4));if(uK2.y>0.)hc=mix(hc,vec3(.34,.335,.325)*(.85+.3*w2),clamp(uK2.y*.62+uK2.y*.55*smoothstep(.35,.85,w2),0.,1.));float lum=dot(hc,vec3(.33));
   c=strand(hc,s*mix(.55,1.,smoothstep(0.,.30,v)))*mix(mix(.34,.86,vR.y),1.,smoothstep(.0,.20,ed+(w3-.5)*.08))*mix(mix(.86,.95,vR.y),mix(1.12,1.04,vR.y),k);ao=vA;if(vR.x>0.){float q=fract(v*vR.x*1.15+abs(u-.5)*1.5),d=min(q,1.-q);c=strand(hc,.25+.6*s)*mix(.22,1.15,smoothstep(.02,.30,d))*mix(.45,1.,smoothstep(0.,.05,abs(u-.5)))*mix(.5,1.,smoothstep(0.,.14,ed));}if(back)c*=.3;wrap=.34;tg=T;hs=s;spec=uK.z;sc=mix(hc/(lum+.02)*.5,vec3(1.,.86,.66),.42)*(.12+lum*1.9);
   a=vR.x>0.?1.:smoothstep(.0,.10,1.12-v-.55*smoothstep(.35,1.,v)*(1.-n2(vec2(u*7.+id*5.,k*9.)))*(1.-smoothstep(.5,.0,abs(u-.5))*.5))*smoothstep(.0,.10,v+(w2-.5)*.06);N=bump(N,(w1*.6+w2*.3)*.022,1.);
+ }else if(uKind==11){ // вылепленная масса: vUV — складка и место вдоль, vR — [место поперёк, случайное, высота гребня]
+  float v=vUV.y,x=vR.x,k=vR.y,dm=vR.z,wp=(n2(vec2(x*3.+7.,v*3.2))-.5)*.16;vec3 T=normalize(vT+1e-5);
+  float w1=n2(vec2((x+wp)*17.,v*2.2)),w2=n2(vec2((x+wp)*46.+4.,v*3.4)),w3=n2(vec2((x+wp*.6)*110.+9.,v*5.)),g1=abs(n2(vec2((x+wp)*27.+31.,v*1.9))-.5)*2.,g2=abs(n2(vec2((x+wp*.8)*70.+17.,v*3.))-.5)*2.;
+  vec3 hc=L(uHair);if(uK2.x>0.)hc=mix(hc,L(uCol2),smoothstep(.22,1.,v+(w1-.5)*.4));if(uK2.y>0.)hc=mix(hc,vec3(.34,.335,.325)*(.85+.3*w2),clamp(uK2.y*.62+uK2.y*.55*smoothstep(.35,.85,w2),0.,1.));float lum=dot(hc,vec3(.33));
+  // мазки кистью: между прядями тёмные прожилки, корень тёмный, на изгибе широкий рваный блик, ниже снова темнее
+  float cut=smoothstep(-.04,.30,g1)*mix(.62,1.,smoothstep(-.10,.34,g2)),sheen=exp(-pow((v-.33+(w1-.5)*.34+(w2-.5)*.12)/.13,2.))+.7*exp(-pow((v-.72+(w1-.5)*.34+(w2-.5)*.12)/.09,2.));
+  float s=.34+(w1-.5)*1.15+(w2-.5)*1.05+(w3-.5)*.60+(dm-.6)*.40+sheen*.34*smoothstep(.30,.60,w2);s*=mix(.40,1.,smoothstep(0.,.20,v))*mix(.35,1.,cut);s=clamp(s,0.,1.);
+  hc=mix(vec3(dot(hc,vec3(.30,.55,.15))),hc,.94);c=strand(hc,s)*mix(.62,1.12,s)*mix(.22,1.,smoothstep(.0,.55,dm+(w2-.5)*.35));if(back)c*=.35;ao=vA*smoothstep(-.05,.45,dm);wrap=.34;tg=T;hs=s;spec=uK.z*.8*smoothstep(.1,.6,dm);sc=mix(hc/(lum+.02)*.5,vec3(1.,.86,.66),.42)*(.12+lum*1.9);
+  a=smoothstep(.0,.07,v+(w2-.5)*.07+(w3-.5)*.04);N=bump(N,w1*.012,1.);
  }else if(uKind==10){ // волосы единой массой: vUV.x — глубина от края роста, vUV.y — вдоль, vT — направление роста
   vec3 T=normalize(vT+1e-5);float e=vUV.x,v=clamp(vUV.y,0.,1.);
   // штрихи: шум усреднён вдоль роста, а поперёк остаётся резким — крупные пряди, прядки и волоски
@@ -231,7 +240,7 @@ void main(){
  else kd=vec3(max(0.,(nl+wrap)/(1.+wrap))*mix(sh,1.,wrap*.25));
  vec3 H=normalize(KD+V);float sp=pow(max(0.,dot(N,H)),gl)*spec*sh;float fr=pow(1.-max(0.,dot(N,V)),3.);
  float rim=max(0.,dot(N,RD));
- if(uKind==10||uKind==7){ // два блика вдоль волоса: резкий у корней и цветной мягкий ниже
+ if(uKind==10||uKind==7||uKind==11){ // два блика вдоль волоса: резкий у корней и цветной мягкий ниже
   vec3 T1=normalize(tg+N*(.10+.30*(hs-.5))),T2=normalize(tg+N*(-.16+.45*(hs-.5)));float a1=dot(T1,H),a2=dot(T2,H);float lit=smoothstep(-.15,.55,nl)*sh;
   float p1=pow(max(0.,1.-a1*a1),70.),p2=pow(max(0.,1.-a2*a2),9.);sp=0.;em+=KC*(sc*p1*1.0*smoothstep(.30,.7,hs)+(c*.8+sc*.16)*p2)*lit*spec*ao;
   kd*=mix(1.,sqrt(max(0.,1.-pow(dot(tg,KD),2.))),.35);}
