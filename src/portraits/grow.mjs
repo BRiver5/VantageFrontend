@@ -38,6 +38,7 @@ const jaw = (x, y, z) => { const top = cheekTop(x); return y < top && y > 6.02 +
 const under = (x, y, z) => x < .30 && y < 6.47 && y > 6.05 && z > 1.05 ? 1 : 0
 export const mous = (x, y, z) => z > 1.2 && x < .34 && y > 6.675 - .10 * ss(.2, .34, x) && y < 6.80 - .02 * x && !isLip(x, y, z) ? 1 : 0
 export const BEARDS = {
+  trim: { area: jaw, len: () => .085, mous: .075, D: .027, W: .020 },
   short: { area: (x, y, z) => jaw(x, y, z), len: x => .16, mous: .13 },
   full: { area: jaw, len: x => .26 + .34 * ss(.55, .05, x), mous: .20 },
   long: { area: jaw, len: x => .32 + 1.25 * ss(.52, .02, x), mous: .36, w: .12 },

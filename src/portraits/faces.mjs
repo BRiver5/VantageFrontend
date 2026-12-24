@@ -17,14 +17,20 @@ const OWN = {
   'v-nose': (x, y, z, v) => { const k = S(.30, .10, x) * S(6.76, 6.90, y) * S(7.42, 7.12, y) * S(1.2, 1.4, z); return [x * .30 * v * k, -.03 * v * k, (v > 0 ? .10 : .035) * v * k] },
   'v-bridge': (x, y, z, v) => { const k = S(.20, .04, x) * bell(y, 7.18, .13) * S(1.1, 1.3, z); return [0, 0, .085 * v * k] },
   'v-tip': (x, y, z, v) => { const k = S(.22, .06, x) * bell(y, 6.98, .10) * S(1.35, 1.5, z); return [0, .075 * v * k, .01 * v * k] },
-  'v-eyes': (x, y, z, v) => { const k = S(.34, .16, Math.hypot(x - .335, (y - 7.27) * 1.2)) * S(.5, .9, z); return [(x - .335) * .20 * v * k, (y - 7.27) * .26 * v * k, 0] },
+  // глаз целиком, вместе с веками: растёт объёмно из своего центра, поэтому шар не вылезает из век
+  'v-eyes': (x, y, z, v) => { const k = .20 * v * S(.36, .17, Math.hypot(x - .315, (y - 7.285) * 1.15)) * S(.5, .9, z) * S(.09, .20, x); return [(x - .315) * k, (y - 7.285) * k * 1.12, (z - 1.245) * k] },
+  // живое нижнее веко: щека поджимает его вверх, под ресницами собирается мягкий валик, ниже — лёгкая ложбинка
+  'v-lid': (x, y, z, v) => {
+    const side = S(.13, .22, x) * S(.56, .42, x), f = S(1.27, 1.33, z), up = S(7.30, 7.255, y) * S(7.10, 7.22, y)
+    return [0, .026 * v * up * side * f, v * side * f * (.004 * up + .012 * bell(y, 7.200, .030) - .004 * bell(y, 7.125, .030))]
+  },
   'v-lips': (x, y, z, v) => { const k = S(.34, .16, x) * bell(y, 6.585, .085) * S(1.1, 1.35, z); return [0, (y - 6.585) * .42 * v * k, .018 * v * k] },
   'v-mouth': (x, y, z, v) => { const k = S(.55, .32, x) * bell(y, 6.59, .16) * S(.8, 1.2, z); return [x * .24 * v * k, 0, 0] },
   // улыбка: рот натягивается вширь почти по прямой, губы тоньше и прижаты к зубам, щёки приподняты; уголки вверх едва заметно
   'v-smile': (x, y, z, v) => {
     const g = S(.54, .33, x) * bell(y, 6.59, .17) * S(.75, 1.15, z), c = S(.12, .31, x) * S(.56, .35, x) * bell(y, 6.59, .15) * S(.75, 1.1, z), lip = S(.38, .22, x) * bell(y, 6.585, .12) * S(1.0, 1.3, z)
     const cheek = bell(x, .47, .17) * bell(y, 6.93, .16) * S(.45, .9, z)
-    return [v * (x * .27 * g + .025 * cheek), v * (.034 * c - (y - 6.585) * .30 * lip + .045 * cheek), v * (-.030 * g - .055 * c + .075 * cheek)]
+    return [v * (x * .27 * g + .025 * cheek), v * (.034 * c - (y - 6.585) * .30 * lip + .045 * cheek), v * (-.030 * g - .034 * c + .075 * cheek)]
   },
   'v-corner': (x, y, z, v) => [0, .055 * v * S(.06, .31, x) * S(.52, .33, x) * bell(y, 6.59, .15) * S(.75, 1.1, z), 0],
   'v-brow': (x, y, z, v) => [0, .075 * v * bell(y, 7.50, .11) * S(.75, .5, x) * S(.6, 1., z), 0],
@@ -90,8 +96,8 @@ const brows = v => ({ 'x-eyebrows-left:up': v, 'x-eyebrows-right:up': v }), inne
 /** Выражения: ползунки мимики, folds — какие складки рисовать на коже (smile, stern) */
 export const MOODS = {
   calm: { 'v-smile': .15 },
-  smile: { 'v-smile': .85, 'v-corner': .15, ...eyes(.16) },
-  grin: { 'v-smile': .9, 'v-corner': .85, 'x-mouth-parling': .85, 'x-mouth-elevation': .18, ...eyes(.22) },
+  smile: { 'v-smile': .85, 'v-corner': .15, 'v-lid': .6, ...eyes(.05) },
+  grin: { 'v-smile': .9, 'v-corner': .85, 'x-mouth-parling': .85, 'x-mouth-elevation': .18, 'x-mouth-open': .09, 'mouth-scale-horiz': .2, 'v-lid': 1, ...eyes(.07) },
   smirk: { 'v-smile': .55, 'a-asym-mouth-1-l': .2, 'x-eyebrows-left-extern-up': .4, ...eyes(.12) },
   stern: { ...brows(-.4), 'eyebrows-angle:up': -.12, 'x-mouth-compression': .15 },
   scowl: { ...brows(-.6), 'eyebrows-angle:up': -.25, 'x-mouth-depression': .3, ...eyes(.12) },
