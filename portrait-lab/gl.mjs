@@ -33,7 +33,7 @@ void main(){
   lip*=smoothstep(.02,.16,(q.r-q.g)/max(q.r,.01)+.05);
   c=mix(c,L(uCol2)*(.55+.6*lum),lip*uK2.x);
   // щетина на черепе и лице
-  float hl=7.98-.16*smoothstep(.25,.62,x)+.10*smoothstep(.10,.42,x)*smoothstep(.7,.42,x);float sm=max(texture(uScalp,vUV).r,smoothstep(-.03,.07,y-hl+(n2(vUV*vec2(300,375))-.5)*.06)*step(.6,z));float st=.62+.55*n2(vUV*vec2(1200,1500)*.9)-.15*n2(vUV*vec2(1200,1500)*.1);
+  float hl=7.98-.16*smoothstep(.25,.62,x)-.30*smoothstep(.56,.70,x)+.10*smoothstep(.10,.42,x)*smoothstep(.7,.42,x);float sm=max(texture(uScalp,vUV).r,smoothstep(-.03,.07,y-hl+(n2(vUV*vec2(300,375))-.5)*.06)*step(.6,z));float st=.62+.55*n2(vUV*vec2(1200,1500)*.9)-.15*n2(vUV*vec2(1200,1500)*.1);
   c=mix(c,L(uHair)*.8,clamp(sm*uK.z*st,0.,.97));
   float cheek=6.55+.36*smoothstep(.36,.66,x)+.30*smoothstep(.655,.70,x);float jaw=smoothstep(cheek+.05,cheek-.10,y)*smoothstep(6.0,6.35,y+.30*smoothstep(.6,1.3,z))*smoothstep(.12,.45,z);
   float mus=smoothstep(.40,.30,x)*smoothstep(6.67,6.72,y)*smoothstep(6.87,6.80,y)*smoothstep(1.2,1.4,z);
@@ -48,9 +48,9 @@ void main(){
   // рот изнутри темнее
   if(vUV.x>.63&&vUV.y>.36&&vUV.y<.47){ao*=.35;sss=.2;}
  }else if(uKind==1){ // волосы, брови, ресницы
-  t=texture(uT,vUV);a=t.a;if(uK.w>0.)a*=1.;float g=mix(t.r,.42,uK.w);
+  t=texture(uT,vUV);a=t.a;if(uK.w>0.)a*=1.;float g=mix(t.r,.12+.75*n2(vR.xy*30.+vR.z*17.)*(.5+.9*n2(vR.yz*13.+vR.x*9.)),uK.w);
   vec3 hc=L(uHair);c=hc*mix(.25,1.9,g*g*1.1+.12*g)*uK.x;c=mix(c,L(uCol2)*mix(.4,1.6,g),uK.y);
-  if(back)c*=.45;spec=uK.z*g*g;gl=18.;wrap=.35;sc=normalize(hc+.15)*1.9;ao=mix(.55,1.,vA);if(uK2.x>0.){em=mix(vec3(1.,.55,.10),vec3(.75,.06,.01),smoothstep(.1,.9,vUV.y))*(.5+1.2*g);c*=.1;}
+  if(uK2.y>0.){float s=n2(vec2(vUV.x*220.,vUV.y*4.))*.6+n2(vec2(vUV.x*70.,vUV.y*2.))*.4;c*=mix(1.,.35+1.3*s,uK2.y);g*=.6+.8*s;}if(back&&uK.w<=0.)c*=.45;spec=uK.z*g*g;gl=18.;wrap=.35;sc=normalize(hc+.15)*1.9;ao=mix(.55,1.,vA);if(uK2.x>0.){em=mix(vec3(1.,.55,.10),vec3(.75,.06,.01),smoothstep(.1,.9,vUV.y))*(.5+1.2*g);c*=.1;}
  }else if(uKind==2){ // глаз
   vec3 G=normalize(uGaze),X=normalize(cross(vec3(0,1,0),G)),Y=cross(G,X);vec3 D=normalize(vR);vec2 e=vec2(dot(D,X),dot(D,Y));float r=dot(D,G)>0.?length(e)/uK.x:9.,an=atan(e.y,e.x);
   c=L(uCol2)*(1.-.10*fbm(D.xy*9.));c=mix(c,c*vec3(1.,.55,.5),smoothstep(.45,.95,abs(D.x))*.55);
@@ -69,7 +69,7 @@ void main(){
   if(m==1){float g=fbm(q*7.);c*=.65+.75*g;float cr=smoothstep(.46,.50,n2(q*26.))-smoothstep(.50,.54,n2(q*26.));c*=1.-.25*cr;hgt+=fbm(q*22.)*.010;spec=.22;gl=22.;}
   if(m==2){vec2 g=q*3.6;g=vec2(g.x+g.y,g.x-g.y);vec2 e=abs(fract(g)-.5);float l=smoothstep(.40,.50,max(e.x,e.y));c*=1.05-.55*l;hgt=(1.-l)*.03;c*=1.+(n2(q*90.)-.5)*.14;wrap=.1;}
   if(m==3){vec2 g=q*vec2(17.,21.);g.x+=mod(floor(g.y),2.)*.5;vec2 e=fract(g)-.5;float R=length(e);float ring=smoothstep(.16,.28,R)*smoothstep(.52,.38,R);c=L(uCol)*(.10+1.25*ring*(.6+.4*sin(atan(e.y,e.x)+1.)))*(.7+.5*big);spec=1.1*ring;gl=26.;sc=vec3(1.);hgt=ring*.01;}
-  if(m==4){float ev=smoothstep(-.5,.9,vN.y*.9+vN.x*-.35+(big-.5)*.7);c=L(uCol)*(.12+.80*ev*ev);float s=n2(q*vec2(90.,4.));c*=.85+.30*s;c*=1.-.35*smoothstep(.55,.75,fbm(q*3.+5.));spec=.85;gl=26.;sc=normalize(L(uCol)+.25)*1.9;hgt=fbm(q*5.)*.012;float e=smoothstep(.07,.05,d)*smoothstep(.0,.02,d);c*=1.+.5*e;wrap=.0;}
+  if(m==4){float ev=smoothstep(-.4,.95,vN.y*.9+vN.x*-.35+(big-.5)*.25);c=L(uCol)*(.06+.46*ev*ev);float s=n2(q*vec2(90.,4.));c*=.85+.30*s;c*=1.-.35*smoothstep(.55,.75,fbm(q*3.+5.));spec=1.1;gl=44.;sc=normalize(L(uCol)+.25)*1.9;hgt=fbm(q*5.)*.006;float bd=max(0.,d-.10)/.40,bf=fract(bd);float ln=smoothstep(.0,.07,bf)*smoothstep(1.,.95,bf);c*=mix(.18,1.,ln)*(.75+.6*smoothstep(.35,.0,bf));hgt+=(1.-bf)*smoothstep(.0,.10,bf)*.045;vec2 rv=vec2((fract(an0*3.2)-.5)*.62,(bf-.18)*.40);float rr=length(rv);c*=1.+.9*smoothstep(.030,.018,rr)-.5*smoothstep(.045,.03,rr)*step(.03,rr);hgt+=.02*smoothstep(.03,.0,rr);float e=smoothstep(.07,.05,d)*smoothstep(.0,.02,d);c*=1.+.5*e;wrap=.0;}
   if(m==5){float s=n2(q*vec2(26.,5.)+n2(q*6.)*3.);c*=.45+1.1*s;hgt=s*.05;wrap=.35;spec=.05;}
   if(m==6){c*=1.+(n2(q*120.)-.5)*.10;spec=.09;gl=8.;vec2 g=q*3.1;g.x+=mod(floor(g.y),2.)*.5;vec2 e=fract(g)-.5;float an=atan(e.y,e.x),R=length(e);float pet=.20+.09*cos(an*5.);float fl=smoothstep(pet,pet-.03,R)*(1.-smoothstep(.055,.04,R)*.8);vec2 e2=fract(g+.5)-.5;fl=max(fl,smoothstep(.055,.04,length(e2)));c=mix(c,L(uCol2)*(.6+.5*big),fl*uK2.z*.85);wrap=.2;}
   float tr=uK.y>0.?smoothstep(uK.y+.015,uK.y,d):0.;if(tr>0.){vec3 T=L(uCol2)*(.7+.5*big);float z2=abs(fract(atan(r.x,r.z)*uK.z)-.5)*2.;float k=uK.w*smoothstep(.10,.04,abs(d/uK.y-.5-.28*(z2-.5)*2.));T=mix(T,L(uHair),k);T*=1.-.45*smoothstep(.75,1.,d/uK.y)+0.;c=mix(c,T,tr);}

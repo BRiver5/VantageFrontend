@@ -42,7 +42,7 @@ export const BEARDS = {
   full: { area: jaw, len: x => .26 + .34 * ss(.55, .05, x), mous: .20 },
   long: { area: jaw, len: x => .32 + 1.25 * ss(.52, .02, x), mous: .36, w: .12 },
   goatee: { area: under, len: x => .22 + .26 * ss(.25, 0, x), mous: .20 },
-  moustache: { area: () => 0, len: () => 0, mous: .34, curl: 1 },
+  moustache: { area: () => 0, len: () => 0, mous: .16, curl: 1 },
   chops: { area: (x, y, z) => jaw(x, y, z) * (x > .34 ? 1 : 0), len: () => .28, mous: 0 },
 }
 export function beard(P, N, A, kind, seed = 1) {
@@ -56,13 +56,13 @@ export function beard(P, N, A, kind, seed = 1) {
   }
   if (B.mous) for (const { p, n, r: q } of roots(P, N, A, c => mous(Math.abs(c[0]), c[1], c[2]), 2600, r)) {
     const x = Math.abs(q[0]), s = Math.sign(q[0]) || 1, L = B.mous * .82 * (.55 + .8 * ss(.02, .25, x)) * (.8 + .4 * r()); let d = nrm([s * (.55 + .9 * x), -.62, .42]), c = add(p, n, -.008); const pts = [c]
-    for (let i = 1; i <= 5; i++) { d = nrm(add(d, B.curl ? [s * .35, -.35 + i * .20, -.16] : [s * .10, -.30, -.20], .8)); c = add(c, d, L / 5); pts.push(c) }
+    for (let i = 1; i <= 5; i++) { d = nrm(add(d, B.curl ? [s * .16, -.42 + i * .17, -.26] : [s * .10, -.30, -.20], .8)); c = add(c, d, L / 5); pts.push(c) }
     const u = r() * .86, W = .052 * (.7 + .6 * r()); ribbon(m, pts, t => W * (.8 + .4 * t - 1.0 * t * t * t), () => nrm(add(n, [0, .1, .5])), u, u + .08, .2, .965, t => .62 + .38 * r())
   }
   return out(m)
 }
 /** Область волос на черепе: линия роста в исходных координатах */
-export const hairline = (c, front = 7.98, side = .10) => { const x = Math.abs(c[0]), y = c[1], z = c[2]; if (y < 6.45) return 0; if (z > .78) return y > front - .16 * ss(.25, .62, x) + .10 * ss(.10, .42, x) * ss(.7, .42, x) ? 1 : 0; if (x > .60 && y < 7.62 && z > .12) return z > .62 ? (y > 7.25 && x < .74 ? 1 : 0) : 0; return z < .5 || y > 7.35 ? (y > 6.55 + .25 * ss(-.4, .3, z) ? 1 : 0) : 0 }
+export const hairline = (c, front = 7.98, side = .10) => { const x = Math.abs(c[0]), y = c[1], z = c[2]; if (y < 6.45) return 0; if (z > .78) return y > front - .16 * ss(.25, .62, x) - .34 * ss(.56, .70, x) + .10 * ss(.10, .42, x) * ss(.7, .42, x) ? 1 : 0; if (x > .60 && y < 7.62 && z > .12) return z > .62 ? (y > 7.36 ? 1 : 0) : y > 7.52 ? 1 : 0; return z < .5 || y > 7.35 ? (y > 6.55 + .25 * ss(-.4, .3, z) ? 1 : 0) : 0 }
 /** Причёски лентами. comb — куда зачёсано, grav — тяжесть, len — длина по месту */
 export const STYLES = {
   fire: { n: 420, len: q => .55, comb: q => [q[0] * .5, 1, -.35], grav: -.35, lift: .02, w: .15, wave: .35, cling: 0 },
@@ -76,7 +76,7 @@ export const STYLES = {
   topknot: { n: 560, area: c => c[1] > 7.72 ? 1 : 0, len: () => .85, knot: [0, 8.45, -.55], comb: () => [0, .4, -1], grav: 0, lift: .03, w: .18 },
   tonsure: { n: 800, area: c => (Math.hypot(c[0], c[2] - .05) > .62 || c[1] < 8.0) && c[1] < 8.12 ? 1 : 0, len: () => .42, comb: q => [q[0] * .5, -.6, q[2] * .6], grav: .5, lift: .03, w: .11, cling: .6 },
   fringe: { n: 760, area: c => c[1] < 7.95 && (c[2] < .75) ? 1 : 0, len: () => .40, comb: q => [q[0] * .5, -.5, q[2] * .3 - .3], grav: .5, lift: .03, w: .15 },
-  curly: { n: 640, len: q => .50 + .35 * ss(7.6, 8.2, q[1]), comb: q => [q[0] * .9 + .1, .15, q[2] > .4 ? .3 : -.3], grav: .30, lift: .04, w: .13, wave: .75, cling: .5, vol: .09 },
+  curly: { n: 1000, area: c => c[1] > 6.85 ? 1 : 0, len: q => .22 + .46 * ss(7.1, 8.0, q[1]), comb: q => [q[0] * .9 + .1, .15, q[2] > .4 ? .3 : -.3], grav: .26, lift: .04, w: .095, wave: .95, cling: .5, vol: .09 },
   waves: { n: 300, len: () => 1.85, comb: q => [Math.sign(q[0] + .05) * 1, .0, -.32], grav: .62, lift: .04, w: .18, wave: .36, cling: .7, vol: .08 },
   curls: { n: 330, len: q => .55 + .3 * ss(7.6, 8.2, q[1]), comb: q => [q[0] * .9, .2, .15], grav: .30, lift: .04, w: .15, coil: .085, cling: .5, vol: .06 },
   longcurls: { n: 260, len: () => 1.8, comb: q => [Math.sign(q[0] + .05) * 1, .05, -.25], grav: .60, lift: .04, w: .18, coil: .075, cling: .7, vol: .07 },
