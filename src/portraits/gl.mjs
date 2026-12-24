@@ -17,9 +17,11 @@ uniform mat4 uVP,uLP;uniform mat3 uM;uniform vec3 uC;out vec3 vN,vP,vR,vM,vO;out
 void main(){mat3 K=nod(aP.y);vec3 p=uM*(bow(aP)-uC);vP=p;vN=uM*(K*aN);vO=aN;vUV=aUV;vR=aR;vM=aP;vA=aA;vS=uLP*vec4(p+vN*.012,1);gl_Position=uVP*vec4(p,1);}`
 const FS = COMMON + `
 in vec3 vN,vP,vR,vM,vO;in vec2 vUV;in float vA;in vec4 vS;out vec4 o;
-uniform mat3 uM;uniform int uKind,uPass;uniform sampler2D uT,uPaint,uScalp;uniform sampler2DShadow uSh;uniform vec3 uCam,uCol,uMean,uCol2,uHair,uGaze;uniform vec4 uK,uK2,uK3;uniform float uFill;
-const vec3 KD=normalize(vec3(-.68,.62,.66)),FD=normalize(vec3(.9,.05,.55)),RD=normalize(vec3(.75,.45,-.75));
-const vec3 KC=vec3(1.32,1.11,.86),FC=vec3(.07,.09,.15),RC=vec3(.42,.56,.90),AC=vec3(.150,.140,.165);
+uniform mat3 uM;uniform int uKind,uPass;uniform sampler2D uT,uPaint,uScalp;uniform sampler2DShadow uSh;uniform vec3 uCam,uCol,uMean,uCol2,uHair,uGaze;uniform vec4 uK,uK2,uK3;uniform float uFill;uniform vec3 uKD;
+const vec3 FD=normalize(vec3(.9,.05,.55)),RD=normalize(vec3(.75,.45,-.75));
+#define KD uKD
+#define KC (vec3(1.32,1.11,.86)*mix(vec3(1.),vec3(.62,.66,.74),uFill))
+const vec3 FC=vec3(.07,.09,.15),RC=vec3(.42,.56,.90),AC=vec3(.150,.140,.165);
 float shadow(){vec3 s=vS.xyz/vS.w*.5+.5;float r=0.,a=h(gl_FragCoord.xy)*6.28;mat2 m=mat2(cos(a),sin(a),-sin(a),cos(a));
  for(int i=0;i<12;i++){float t=float(i)*2.4;vec2 q=m*vec2(cos(t),sin(t))*sqrt((float(i)+.5)/12.)*.0085;r+=texture(uSh,vec3(s.xy+q,s.z-.0022));}return r/12.;}
 vec3 bump(vec3 N,float hgt,float k){vec3 dx=dFdx(vP),dy=dFdy(vP);float hx=dFdx(hgt),hy=dFdy(hgt);vec3 a=cross(dy,N),b=cross(N,dx);float d=dot(dx,a);return normalize(abs(d)*N-k*sign(d)*(hx*a+hy*b));}
@@ -41,17 +43,19 @@ void main(){
   float x=abs(vR.x),y=vR.y,z=vR.z;
   float face=smoothstep(.35,.95,z)*smoothstep(6.1,6.4,y);
   // нарисованный свет сверху: лоб, спинка носа и скулы светлее, глазницы и низ лица темнее; цвет по зонам
-  {vec3 no=normalize(normalize(vO)+dab(vR*vec3(8.,6.,8.))*.05);float pl=smoothstep(-.35,.95,dot(no,normalize(vec3(0.,.60,.80))));float sd=mix(.46,1.08,pl);c*=pow(vec3(sd),vec3(.80,1.10,1.22));
+  {vec3 no=normalize(normalize(vO)+dab(vR*vec3(8.,6.,8.))*.05);float pl=smoothstep(-.35,.95,dot(no,normalize(vec3(0.,.60,.80))));float sd=mix(mix(.46,.60,uFill),1.08,pl);c*=pow(vec3(sd),vec3(.80,1.10,1.22));
   float rd=exp(-pow((x-.44)/.20,2.)-pow((y-6.98)/.20,2.))*.8+exp(-pow(x/.15,2.)-pow((y-6.97)/.13,2.))+smoothstep(.70,.78,x)*step(6.7,y);c*=mix(vec3(1),vec3(1.22,.84,.78),clamp(rd,0.,1.)*uK3.z*mix(.35,1.,smoothstep(.06,.30,dot(L(uCol),vec3(.33)))));
   c*=mix(vec3(1),vec3(1.05,1.0,.88),smoothstep(7.5,7.8,y)*face);c*=mix(vec3(1),vec3(.97,.98,1.),smoothstep(6.62,6.40,y)*face*.8);}
   // губы
   float lip=smoothstep(.33,.24,x)*smoothstep(6.43,6.50,y)*smoothstep(6.735-.06*smoothstep(.08,.3,x),6.68-.05*smoothstep(.08,.3,x),y)*smoothstep(1.30,1.42,z);
   lip*=smoothstep(.02,.16,(q.r-q.g)/max(q.r,.01)+.05);
-  c=mix(c,L(uCol2)*(.55+.6*lum),lip*uK2.x);c*=1.+.75*lip*smoothstep(6.575,6.61,y);
-  float nook=exp(-pow((x-.275)/.028,2.)-pow((y-6.592)/.018,2.))*step(1.,z);c*=1.-.50*nook; // уголок рта — ямка, а не блик
+  c=mix(c,L(uCol2)*(.55+.6*lum),lip*uK2.x);c*=1.+(.75-.55*uFill)*lip*smoothstep(6.600,6.625,y);c*=1.-.30*lip*exp(-pow((y-6.606)/.012,2.));
+  float nook=exp(-pow((x-.270)/.020,2.)-pow((y-6.608)/.014,2.))*step(1.,z);c*=1.-.40*nook; // уголок рта — ямка, а не блик
+  // ноздри: тёмное дно, видно только снизу
+  c*=1.-.52*smoothstep(.040,.060,x)*smoothstep(.150,.120,x)*smoothstep(6.835,6.855,y)*smoothstep(6.905,6.888,y)*smoothstep(1.28,1.34,z)*smoothstep(-.15,-.55,normalize(vO).y)*step(.001,uFill);
   // щетина на черепе и лице
   float hl=7.98-.16*smoothstep(.25,.62,x)-.30*smoothstep(.56,.70,x)+.10*smoothstep(.10,.42,x)*smoothstep(.7,.42,x);float sm=max(texture(uScalp,vUV).r,smoothstep(-.03,.07,y-hl+(n2(vec2(vR.x*46.,y*7.))-.5)*.075+(n2(vR.xy*13.)-.5)*.05)*step(.6,z));float st=.62+.55*n2(vUV*vec2(1200,1500)*.9)-.15*n2(vUV*vec2(1200,1500)*.1);
-  c=mix(c,L(uHair)*(uK.z>1.?.26:.8),clamp(sm*uK.z*st,0.,.97));
+  c=mix(c,L(uHair)*(uK.z>1.?mix(.26,.15,step(1.45,uK.z)*step(.001,uFill)):.8),clamp(sm*uK.z*mix(st,1.,step(1.45,uK.z)*step(.001,uFill)),0.,.97));
   float cheek=6.55+.36*smoothstep(.36,.66,x)+.30*smoothstep(.655,.70,x);float jaw=smoothstep(cheek+.05,cheek-.10,y)*smoothstep(6.0,6.35,y+.30*smoothstep(.6,1.3,z))*smoothstep(.12,.45,z);
   float mus=smoothstep(.40,.30,x)*smoothstep(6.67,6.72,y)*smoothstep(6.87,6.80,y)*smoothstep(1.2,1.4,z);
   float bm=max(jaw*(1.-smoothstep(.34,.24,x)*smoothstep(6.43,6.47,y)*smoothstep(6.74,6.70,y)*step(1.2,z)),mus);
@@ -61,7 +65,7 @@ void main(){
   c=mix(c,L(pt.rgb/max(pt.a,.001)),pt.a*pf);em=L(pt.rgb/max(pt.a,.001))*pt.a*pf*uK3.x;
   float hd=smoothstep(5.8,6.2,y);
   float g=n2(vUV*vec2(1200,1500)*.8);float wh=0.;if(uK2.w>0.){vec3 e=cell(vM*6.5+2.);float wa=smoothstep(.34,.10,e.x)*step(.66,e.z)*(1.-lip);float cr=n3(vM*14.)*.6+n3(vM*30.)*.25;c*=mix(1.,.55+.8*n3(vM*4.5),uK2.w*.8);c=mix(c,c*vec3(1.25,.85,.7),wa*.7*uK2.w);c*=1.-.35*uK2.w*smoothstep(.17,.13,length(vec2(x-.31,(y-7.28)*1.2)))*step(1.,z);wh=uK2.w*(wa*.045+cr*.022*(1.-lip));}N=bump(N,(dot(t.rgb,vec3(.33))*.05+g*.0004)*uK2.y+wh,1.);
-  spec=.05+.16*lip+.15*face*smoothstep(.16,.02,x)*smoothstep(6.75,6.95,y)*smoothstep(7.50,7.25,y)+.07*face*smoothstep(7.5,7.7,y)*smoothstep(.6,.2,x)+.06*exp(-pow((x-.46)/.14,2.)-pow((y-7.12)/.10,2.));gl=mix(13.,34.,lip);spec*=uK2.z*(1.-.9*nook);sss=1.;ao=pow(vA,1.25);
+  spec=.05+.16*lip+.15*face*smoothstep(.16,.02,x)*smoothstep(6.75,6.95,y)*smoothstep(7.50,7.25,y)+.07*face*smoothstep(7.5,7.7,y)*smoothstep(.6,.2,x)+.06*exp(-pow((x-.46)/.14,2.)-pow((y-7.12)/.10,2.));gl=mix(13.,34.,lip);spec*=uK2.z*(1.-.9*nook);sss=1.;ao=pow(vA,mix(1.25,.62,uFill));
   // рот изнутри темнее
   if(vUV.x>.63&&vUV.y>.36&&vUV.y<.47){ao*=.35;sss=.2;}
  }else if(uKind==1){ // волосы, брови, ресницы
@@ -72,7 +76,7 @@ void main(){
   float id=floor(vUV.x),k=fract(vUV.x)*2.-1.,v=vUV.y,rr=h(vec2(id*.37,3.7));id=floor(rr*61.);vec3 T=normalize(uM*vR);
   float s1=n2(vec2((k+3.)*7.+id*17.,v*1.6+id)),s2=n2(vec2((k+3.)*19.+id*7.,v*2.6)),s3=n2(vec2((k+3.)*42.+id,v*3.5));float s=s1*.45+s2*.35+s3*.20;
   if(v>.5&&uPass==0){float e=n2(vec2((k+3.)*4.5+id*5.,1.))*.6+n2(vec2((k+3.)*11.+id*3.,2.))*.4;if(v>.58+.62*e)discard;} // концы расходятся на волоски
-  vec3 hc=L(uHair);if(uK2.x>0.)hc=mix(hc,L(uCol2),smoothstep(.22,1.,v+(rr-.5)*.22+(s2-.5)*.35));if(uK2.y>0.)hc=mix(hc,vec3(.42,.41,.40),uK2.y*smoothstep(.75-.6*uK2.y,1.-.4*uK2.y,s2*.6+rr*.5));float lum=dot(hc,vec3(.33));
+  vec3 hc=L(uHair);hc=mix(hc,vec3(dot(hc,vec3(.30,.55,.15))),.30*step(.001,uFill));if(uK2.x>0.)hc=mix(hc,L(uCol2),smoothstep(.22,1.,v+(rr-.5)*.22+(s2-.5)*.35));if(uK2.y>0.)hc=mix(hc,vec3(.42,.41,.40),uK2.y*smoothstep(.75-.6*uK2.y,1.-.4*uK2.y,s2*.6+rr*.5));float lum=dot(hc,vec3(.33));
   c=hc*mix(.42,1.62,smoothstep(.22,.80,s))*mix(.62,1.12,smoothstep(0.,.55,v))*(.86+.28*rr);c=mix(c,c*mix(vec3(1.05),vec3(1.18,1.04,.86),smoothstep(.08,.35,(hc.r-hc.b)/(hc.r+.02))),smoothstep(.55,1.,v)*.6);
   c*=1.-.38*(1.-uK.y)*smoothstep(.60,1.,abs(k));c*=mix(vec3(1.06),vec3(1.20,1.07,.90),smoothstep(.08,.35,(hc.r-hc.b)/(hc.r+.02)))*mix(1.,1.24,smoothstep(.12,.4,lum));if(back)c*=.35;
   if(uK2.z>0.){float b=abs(fract(v*26.+abs(k)*.55)-.5)*2.;c*=mix(.35,1.15,smoothstep(.05,.45,b));}ao=vA;wrap=.30;tg=T;hs=s;spec=uK.z;sc=mix(hc/(lum+.02)*.5,vec3(.9),.35)*(.10+lum*1.3);
@@ -102,14 +106,14 @@ void main(){
   float pu=uK.y>1.5?length(e/uK.x/vec2(.75,.30)):uK.y>0.?length(e/uK.x/vec2(.17,.80)):r/uK.w;
   float f1=n2(vec2(cos(an),sin(an))*9.+r*1.3+sd),f2=n2(vec2(an*21.,r*2.6+4.+sd)),f3=n2(vec2(an*46.,r*3.+9.)),f=man?f1*.50+f2*.38+f3*.12:f2*.6+f3*.4;
   vec3 B=mix(vec3(dot(L(uCol),vec3(.33))),L(uCol),man?1.:.62),I;
-  if(man){float bowl=dot(e/uK.x,-lt); // свет проходит роговицу и собирается на дальней от него стороне
+  if(man){B=mix(B,vec3(dot(B,vec3(.33))),.38*smoothstep(.02,.12,B.b))*mix(1.,.86,smoothstep(.05,.25,dot(B,vec3(.33))));float bowl=dot(e/uK.x,-lt); // свет проходит роговицу и собирается на дальней от него стороне
    B+=.030*vec3(1.,.55,.25)*smoothstep(.10,.03,dot(B,vec3(.33)));
    B*=mix(1.,.62,smoothstep(.12,.40,dot(B,vec3(.33))));I=B*(.30+.80*f)*mix(.26,1.45,smoothstep(-.70,.95,bowl))*.80;
    I=mix(I,I*vec3(1.35,1.02,.70)+B*.10,smoothstep(.72,.46,r+.12*(f1-.5))*.7);I*=mix(1.,.18,smoothstep(.70,1.02,r+.08*(f2-.5)));}
   else{I=B*(.30+.60*f)*(.75+.75*smoothstep(-.8,.9,-e.y/uK.x));I*=mix(1.,.16,smoothstep(.76,1.,r));}
   I=mix(I,vec3(.003),smoothstep(1.14,.90,pu)*uK.z);
   c=mix(I,c,smoothstep(man?.90:.93,man?1.10:1.06,r));em=I*uK2.x*smoothstep(1.1,.8,r);spec=.25;gl=90.;wrap=.35;
-  if(man){ // тень века и ресниц сверху, шар темнеет к уголкам, у нижнего века тонкая влажная кромка
+  if(man)c*=mix(1.,.86,uFill);if(man){ // тень века и ресниц сверху, шар темнеет к уголкам, у нижнего века тонкая влажная кромка
    float d=mix(.10,1.,smoothstep(-.02,.25,up+.02*n2(vec2(D.x*40.,1.))))*mix(.62,1.,smoothstep(0.,.10,lo));d=mix(d,max(d,.72),smoothstep(.40,.54,inn));d*=mix(1.,.45,smoothstep(.24,.66,-inn))*mix(1.,.80,smoothstep(.24,.44,inn));c*=d;em*=d;
    vec3 HM=normalize(LM+VM);vec2 hp=vec2(dot(HM,X),dot(HM,Y))*.52,e0=vec2(dot(D,X),dot(D,Y));hp.y=min(hp.y,uK2.y+uK2.z*D.x+uK2.w*D.x*D.x-dot(G,vec3(0,1,0))-.115);vec2 q=e0-hp;
    float px=fwidth(e0.x)+fwidth(e0.y);em+=(vec3(.85,.80,.70)*smoothstep(.044+px*.5,.026-px*.3,length(q*vec2(1.,.85)))+vec3(.030,.034,.042)*smoothstep(.18,.0,length(q+hp*1.9))*smoothstep(1.1,.7,r))*smoothstep(.0,.05,up)*step(.2,uK.z);
@@ -150,7 +154,7 @@ void main(){
   vec3 T1=normalize(tg+N*(.10+.30*(hs-.5))),T2=normalize(tg+N*(-.16+.45*(hs-.5)));float a1=dot(T1,H),a2=dot(T2,H);float lit=smoothstep(-.15,.55,nl)*sh;
   float p1=pow(max(0.,1.-a1*a1),70.),p2=pow(max(0.,1.-a2*a2),14.);sp=0.;em+=KC*(sc*p1*.85*smoothstep(.35,.7,hs)+c*p2*.95)*lit*spec*ao;
   kd*=mix(1.,sqrt(max(0.,1.-pow(dot(tg,KD),2.))),.35);}
- vec3 col=c*(AC*ao*(.8+.3*N.y)+KC*kd*mix(1.,ao,.45)+FC*max(0.,dot(N,FD))*ao+uFill*vec3(.62,.58,.54)*pow(max(0.,dot(N,normalize(vec3(.25,.18,1.)))*.6+.4),1.6)*mix(1.,ao,.6))+sp*KC*sc*(uKind==0?.5:1.)+RC*(rim*.22+rim*fr*.9)*ao*(.06+c)*(uKind==2?.1:1.)+em;
+ vec3 col=c*(AC*mix(vec3(1.),uKind==2?vec3(1.15,1.10,1.05):vec3(1.45,1.12,.86),uFill)*ao*(.8+.3*N.y)+KC*kd*mix(1.,ao,.45)+FC*(1.-.75*uFill)*max(0.,dot(N,FD))*ao+uFill*vec3(.62,.58,.54)*pow(max(0.,dot(N,normalize(vec3(.25,.18,1.)))*.6+.4),1.6)*mix(1.,ao,.6))+sp*KC*sc*(uKind==0?.5:1.)+RC*mix(vec3(1.),vec3(1.05,.80,.58),uFill)*(rim*.22+rim*fr*.9)*ao*(.06+c)*(uKind==2?.1:1.)+em;
  col*=1.20;col=col*(1.+col/3.2)/(1.+col*.62);
  col=pow(clamp(col,0.,1.),vec3(1./2.2));col=mix(col,col*col*(3.-2.*col),.28);col=max(vec3(0),mix(vec3(dot(col,vec3(.3,.59,.11))),col,sss>0.?.96:1.06));
  o=vec4(col,uPass==0?a:a);
@@ -202,14 +206,14 @@ export class GL {
   draw(parts, { yaw = 0, pitch = 0, roll = 0, turn = 0, neck = 6.1, center = [0, 7.0, .2], height = 4.1, fill = 0, bg = ['#4a3b30', '#14110f'], scene = 0, seed = 1 } = {}) {
     const g = this.g, W = this.canvas.width, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), M = new Float32Array([cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy])
     const dist = 13, f = dist / (height / 2), zn = 6, zf = 20, PM = new Float32Array([f, 0, 0, 0, 0, f, 0, 0, 0, 0, -(zf + zn) / (zf - zn), -1, 0, 0, -2 * zf * zn / (zf - zn), 0]), VP = mul(PM, look([0, 0, dist], [0, 0, 0], [0, 1, 0]))
-    const kd = norm([-.68, .62, .66]), R = 3.1, LP = mul(new Float32Array([1 / R, 0, 0, 0, 0, 1 / R, 0, 0, 0, 0, -1 / 6, 0, 0, 0, -1, 1]), look(kd.map(x => x * 6), [0, 0, 0], [0, 1, 0]))
+    const soft = Math.min(1, fill * 1.25), kd = norm([-.68 + .30 * soft, .62 - .10 * soft, .66 + .30 * soft]), R = 3.1, LP = mul(new Float32Array([1 / R, 0, 0, 0, 0, 1 / R, 0, 0, 0, 0, -1 / 6, 0, 0, 0, -1, 1]), look(kd.map(x => x * 6), [0, 0, 0], [0, 1, 0]))
     g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.disable(g.BLEND); g.disable(g.CULL_FACE)
     g.bindFramebuffer(g.FRAMEBUFFER, this.sf); g.viewport(0, 0, this.S, this.S); g.depthMask(true); g.clear(g.DEPTH_BUFFER_BIT); g.useProgram(this.shp.p); let u = this.shp.u; g.uniformMatrix4fv(u.uLP, false, LP); g.uniformMatrix3fv(u.uM, false, M); g.uniform3fv(u.uC, center); g.uniform3f(u.uTilt, roll, turn, neck); g.uniform1i(u.uT, 0); g.activeTexture(g.TEXTURE0)
     for (const p of parts) if (!p.noShadow) { g.uniform1i(u.uTex, p.tex && p.kind !== 0 ? 1 : 0); g.bindTexture(g.TEXTURE_2D, p.tex || this.white); g.bindVertexArray(p.buf.vao); g.drawElements(g.TRIANGLES, p.buf.n, p.buf.type, 0) }
     g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, W, W); g.clear(g.DEPTH_BUFFER_BIT)
     const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16) / 255)
     g.depthMask(false); g.useProgram(this.bg.p); g.uniform3fv(this.bg.u.uA, rgb(bg[0]));  g.uniform1f(this.bg.u.uS, seed % 91); g.uniform1i(this.bg.u.uW, scene); g.bindVertexArray(this.evao); g.drawArrays(g.TRIANGLES, 0, 3); g.depthMask(true)
-    g.useProgram(this.main.p); u = this.main.u; g.uniformMatrix4fv(u.uVP, false, VP); g.uniformMatrix4fv(u.uLP, false, LP); g.uniformMatrix3fv(u.uM, false, M); g.uniform3fv(u.uC, center); g.uniform3f(u.uTilt, roll, turn, neck); g.uniform3f(u.uCam, 0, 0, dist); g.uniform1f(u.uFill, fill)
+    g.useProgram(this.main.p); u = this.main.u; g.uniformMatrix4fv(u.uVP, false, VP); g.uniformMatrix4fv(u.uLP, false, LP); g.uniformMatrix3fv(u.uM, false, M); g.uniform3fv(u.uC, center); g.uniform3f(u.uTilt, roll, turn, neck); g.uniform3f(u.uCam, 0, 0, dist); g.uniform1f(u.uFill, fill); g.uniform3fv(u.uKD, kd)
     g.uniform1i(u.uT, 0); g.uniform1i(u.uPaint, 1); g.uniform1i(u.uScalp, 2); g.uniform1i(u.uSh, 3); g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.st)
     const Z = [0, 0, 0, 0], one = p => { g.uniform1i(u.uKind, p.kind); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, p.paint || this.none || (this.none = this.texture(null, { px: [0, 0, 0, 0] }))); g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, p.scalp || this.none); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, p.tex || this.white); for (const k of ['uCol', 'uCol2', 'uHair', 'uMean', 'uGaze']) g.uniform3fv(u[k], typeof p.u[k] === 'string' ? rgb(p.u[k]) : p.u[k] || [1, 1, 1]); for (const k of ['uK', 'uK2', 'uK3']) if (u[k]) g.uniform4fv(u[k], p.u[k] || Z); g.bindVertexArray(p.buf.vao); g.drawElements(g.TRIANGLES, p.buf.n, p.buf.type, 0) }
     g.uniform1i(u.uPass, 0); g.enable(g.SAMPLE_ALPHA_TO_COVERAGE); for (const p of parts) if (!p.blend) one(p); g.disable(g.SAMPLE_ALPHA_TO_COVERAGE)
