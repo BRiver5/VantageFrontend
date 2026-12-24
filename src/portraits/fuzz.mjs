@@ -10,8 +10,8 @@ const along = (l, t) => { if (!l) return 0; const k = Math.max(0, Math.min(.9999
  *  tilt — внешний край выше, arch — излом, tail — длина хвоста */
 export function browShape(d) {
   const b = d.brows, f = d.sex < .5, x0 = .118 + (b.gap || 0), len = .400 * (b.tail ?? 1)
-  const mid = t => 7.440 + (.026 + (b.arch || 0)) * Math.sin(Math.PI / 2 * Math.min(1, (t + .1) / .72)) - (.024 + (b.arch || 0) * .9) * ss(.50, 1.1, t) + (b.tilt || 0) * (t - .4) + along(b.line, t) - .030 * ss(.70, 1.05, t)
-  const half = t => (f ? .033 : .047) * (b.thick ?? 1) * (.74 + .26 * ss(0, .28, t)) * (1 - .74 * ss(.45, 1.03, t))
+  const mid = t => 7.440 + (.019 + (b.arch || 0)) * Math.sin(Math.PI / 2 * Math.min(1, (t + .1) / .72)) - (.024 + (b.arch || 0) * .9) * ss(.50, 1.1, t) + (b.tilt || 0) * (t - .4) + along(b.line, t) - .026 * ss(.72, 1.05, t)
+  const half = t => (f ? .033 : .047) * (b.thick ?? 1) * (.90 + .10 * ss(0, .28, t)) * (1 - .72 * ss(.52, 1.03, t))
   return { x0, len, mid, half, f, ...b }
 }
 /** Точка исходного лица → место и нормаль на этом лице; ищем треугольник спереди */
@@ -32,13 +32,16 @@ const done = B => ({ V: new Float32Array(B.V), idx: new Uint32Array(B.I) })
 /** full — густота, wild — растрёпанность, mono — волоски на переносице 0..1 */
 export function browHairs(P, N, A, d, seed) {
   const o = browShape(d), r = rnd(seed * 71 + 5), at = seat(P, N, A, [-.75, .75, 7.2, 7.95]), B = { V: [], I: [] }, th = o.thick ?? 1
-  const hair = (x, y, ang, L, w, a, side) => { const c = at(x * side, y), e = at((x + Math.cos(ang) * L) * side, y + Math.sin(ang) * L); if (!c || !e) return; const D = e.p.map((v, k) => v - c.p[k]), sag = L * .10 * (r() - .3), rise = .003 + .010 * r(), pts = [0, .33, .67, 1].map(t => D.map((v, k) => c.p[k] + v * t + c.n[k] * (.0015 + rise * Math.sin(t * 2.3)) + (k === 1 ? sag * t * t : 0))); strip(B, pts, c.n, t => w * (1.15 - .85 * t), r(), t => a * (.55 + .45 * Math.min(1, t * 4)) * (1 - .6 * t * t)) }
+  const hair = (x, y, ang, L, w, a, side) => { const c = at(x * side, y), e = at((x + Math.cos(ang) * L) * side, y + Math.sin(ang) * L); if (!c || !e) return; const D = e.p.map((v, k) => v - c.p[k]), sag = L * .10 * (r() - .3), rise = .002 + .006 * r(), pts = [0, .33, .67, 1].map(t => D.map((v, k) => c.p[k] + v * t + c.n[k] * (.0015 + rise * Math.sin(t * 2.3)) + (k === 1 ? sag * t * t : 0))); strip(B, pts, c.n, t => w * (1.15 - .85 * t), r(), t => a * (.55 + .45 * Math.min(1, t * 4)) * (1 - .6 * t * t)) }
+  // Подняли бровь мышцами — кожа под ней растянулась. Толщина брови от этого меняться не должна
+  const tall = Math.max(.75, Math.min(1.6, [.15, .45, .75].reduce((q, t) => { const x = o.x0 + o.len * t, a = at(x, o.mid(t) + .035), b = at(x, o.mid(t) - .035); return q + (a && b ? (a.p[1] - b.p[1]) / .07 : 1) / 3 }, 0)))
   for (const s of [1, -1]) {
-    const n = Math.round((o.f ? 440 : 620) * (.45 + .55 * th) * (o.full ?? 1)), off = s > 0 ? 0 : (r() - .5) * .007
+    // Бровь читается сплошной мягкой полосой: волоски тонкие и частые, к началу редеют и бледнеют, концы не торчат за край формы
+    const n = Math.round((o.f ? 760 : 1000) * (.50 + .50 * th) * (o.full ?? 1)), off = s > 0 ? 0 : (r() - .5) * .007
     for (let i = 0; i < n; i++) {
-      const t = r() ** .92 * 1.02 - .02, v = Math.max(-1.35, Math.min(1.35, (r() + r() + r() - 1.5) * 1.25)); if (r() > .22 + .78 * ss(-.02, .22, t)) continue
-      const slope = Math.atan2(o.mid(Math.min(1, t + .08)) - o.mid(Math.max(0, t - .08)), .16 * o.len), lean = 1.30 * (1 - ss(.02, .34, t)) + .34 * ss(.02, .34, t) - .22 * ss(.6, 1, t), meet = -v * .34 * ss(.12, .40, t), ang = slope + lean + meet + (r() - .5) * (.34 + .8 * (o.wild || 0)), L = (.052 + .030 * r()) * (1 - .42 * ss(.55, 1, t)) * (o.f ? .84 : 1.06) * (.80 + .20 * th)
-      const x = o.x0 + o.len * t - Math.cos(ang) * L * .35, y = o.mid(t) + o.half(t) * v + off - Math.sin(ang) * L * (.24 + .18 * ss(0, .3, t)); hair(x, y, ang, L, (o.f ? .0056 : .0066) * (.7 + .6 * r()), (.62 + .38 * r()) * (1 - .30 * Math.abs(v)), s)
+      const t = r() ** .95, v = Math.max(-1.1, Math.min(1.1, (r() + r() + r() - 1.5) * 1.1)), head = ss(-.02, .26, t); if (r() > .16 + .84 * head) continue
+      const slope = Math.atan2(o.mid(Math.min(1, t + .08)) - o.mid(Math.max(0, t - .08)), .16 * o.len), lean = 1.12 * (1 - ss(0, .30, t)) + .30 * ss(0, .30, t) - .20 * ss(.6, 1, t), meet = -v * .42 * ss(.06, .36, t), ang = slope + lean + meet + (r() - .5) * (.24 + .8 * (o.wild || 0)), L = (.044 + .026 * r()) * (.72 + .28 * head) * (1 - .55 * ss(.55, 1, t)) * (o.f ? .84 : 1.02) * (.72 + .28 * th)
+      const x = o.x0 + .012 + (o.len - .016) * t - Math.cos(ang) * L * .5, y = o.mid(t) + o.half(t) * v * .86 / tall + off - Math.sin(ang) * L * .5; hair(x, y, ang, L, (o.f ? .0040 : .0046) * (.7 + .6 * r()), (.56 + .38 * r()) * (.45 + .55 * head) * (1 - .35 * Math.abs(v)), s)
     }
     for (let i = 0; i < 90 * (o.mono || 0); i++) { const x = r() * (o.x0 + .02), y = o.mid(0) + (r() - .55) * o.half(.2) * 1.7; hair(x, y, 1.1 + (r() - .5) * .7, .034 + .022 * r(), .0065, .35 + .4 * r(), s) }
   }

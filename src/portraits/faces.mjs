@@ -150,7 +150,7 @@ export function drape(P, R, m = {}, skin) {
       const [yl, zl] = get(L, x), [yb, zb] = get(B, x), k = (x - .33) / .15, c = Math.max(0, Math.min(1.1, c0 + (k < 0 ? (ci - c0) * Math.min(1, -k) : (co - c0) * Math.min(1, k)))), on = Math.min(1, Math.max(c, full) * 2.2)
       const lipY = P[j + 1], gap = Math.max(.012, (f - rim(x)) * 1.05), ye = yl + gap * (1 - c) + .002, ze = zl + .016 + .016 * c
       let q
-      if (y >= f - .004) { const t = Math.min(1, Math.max(0, (y - f + .004) / (top - f + .004))), h = t * t * (3 - 2 * t); q = [ye + (yb - ye) * t, ze + (zb - ze) * (h * .45 + t * .55) + (.020 + .034 * full) * Math.sin(Math.PI * Math.min(1, t * 1.05)) * (1 - .4 * t)] } // от края складки до брови
+      if (y >= f - .004) { const t = Math.min(1, Math.max(0, (y - f + .004) / (top - f + .004))), h = t * t * (3 - 2 * t), yq = ye + (yb - ye) * t; q = [yq + (Math.max(yq, lipY) - yq) * S(.08, .40, t), ze + (zb - ze) * (h * .45 + t * .55) + (.020 + .034 * full) * Math.sin(Math.PI * Math.min(1, t * 1.05)) * (1 - .4 * t)] } // от края складки до брови
       else { const t = Math.max(0, (y - rim(x)) / (f - rim(x))); q = t > .68 ? [ye + .010, zl - .012] : [Math.min(P[j + 1], ye + .010), Math.min(P[j + 2], zl + .002) - .010 * c * t] } // изнанка складки и само веко — под ней
       out.push([j + 1, (q[0] - lipY) * side * on], [j + 2, (q[1] - P[j + 2]) * side * on])
     }

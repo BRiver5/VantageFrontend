@@ -14,8 +14,8 @@ const rgba = (c, k, a) => `rgba(${c.map((v, i) => Math.max(0, Math.min(255, Math
 function browShade(d, g) {
   const o = browShape(d), col = hex(d.browColor || d.hairColor || '#3a281c').map((v, i) => v * .72 + [52, 36, 28][i] * .22), full = Math.min(1.3, o.full ?? 1)
   for (const s of [1, -1]) for (let i = 0; i <= 34; i++) {
-    const t = i / 34, k = Math.min(1, .25 + t * 5) * (1 - .55 * Math.max(0, (t - .6) / .4)), h = o.half(t) * 1.25, w = .034
-    g.save(); g.translate(X((o.x0 + o.len * t) * s), Y(o.mid(t))); g.scale(w * PX, h * SIZE / 2.6); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1), C = a => `rgba(${col.map(Math.round).join(',')},${a * k * full})`; q.addColorStop(0, C(.30)); q.addColorStop(.45, C(.20)); q.addColorStop(1, C(0)); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore()
+    const t = i / 34, k = (.20 + .80 * Math.min(1, t * 3.6)) * (1 - .55 * Math.max(0, (t - .6) / .4)), h = o.half(t) * 1.25, w = .034
+    g.save(); g.translate(X((o.x0 + o.len * t) * s), Y(o.mid(t))); g.scale(w * PX, h * SIZE / 2.6); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1), C = a => `rgba(${col.map(Math.round).join(',')},${a * k * full})`; q.addColorStop(0, C(.40)); q.addColorStop(.50, C(.27)); q.addColorStop(1, C(0)); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore()
   }
 }
 export function brush(d) {
