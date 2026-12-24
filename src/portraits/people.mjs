@@ -85,7 +85,7 @@ export function fromTags(t, seed = 1) {
     if (m['v-hood']) add('v-cover', m['v-hood']), m['v-hood'] = 0; m['v-cover'] = Math.max(0, Math.min(1.25, m['v-cover'] || 0)) // тяжёлое веко — это масса брови, а не опущенная складка
     for (const k of ['b-in', 'b-mid', 'b-out', 'b-corr']) { add(k, gauss() * .16); add(k + (r() < .5 ? ':l' : ':r'), Math.abs(gauss()) * .14) } // брови в покое тоже не пустые и не зеркальные
     // наборы сняты с позирующих людей, взгляд у них строгий. Кто не сердится, у того сводящая мышца отпущена, а начало брови чуть выше
-    if (!/stern|scowl|squint|sneer/.test(mood)) add('b-in', f ? .16 : .42), add('b-corr', f ? -.12 : -.35), add('b-mid', f ? 0 : .12), add('v-corner', f ? .05 : .14)
+    if (!/stern|scowl|squint|sneer/.test(mood)) add('b-in', /grin|laugh|smile/.test(mood) ? .06 : f ? .16 : .42), add('b-corr', f ? -.12 : -.35), add('b-mid', f ? 0 : .12), add('v-corner', f ? .05 : .14)
   }
   const fam = dark && !odd ? 'dark' : race[2] > .5 ? 'asian' : 'light'
   const d = { seed, sex: f ? 0 + r() * .08 : 1 - r() * .08, age: Math.max(.2, (old ? .84 + r() * .16 : young ? .46 + r() * .04 : .55 + r() * .16) - (F.child || 0) * (old ? .35 : .75)), race, smile: mood === 'grin' ? 1 : mood === 'laugh' ? 2 : 0, folds: FOLDS[mood], muscle: Math.max(0, Math.min(1, mu + gauss() * .15 - (f ? .12 : 0))), weight: Math.max(0, Math.min(1, w + gauss() * .12)), m, mood, people: t.people }
@@ -125,7 +125,7 @@ export function fromTags(t, seed = 1) {
   if (F.beast) beast(d, t, F, r, gauss, pick)
   { const b = CREATURES[F.beast]?.body || BUILD[t.people] || BUILD[P[t.people]?.like] || {}, x = d.breedBody || {}, big = (d.muscle - .5) * .10 + (d.weight - .5) * .08; d.body = { k: (b.k || 1) * (x.k || 1), w: (b.w || 1) * (x.w || 1) * (1 + big + gauss() * .03), d: (b.d || 1) * (1 + (d.weight - .5) * .14), slope: (b.slope || 0) * (x.slope || 1), lift: (b.lift || 0) * (x.lift ?? 1), back: b.back || 0 } }
   const side = r() < .72 || d.patch || d.scar || d.blind === 'l' ? -1 : 1, view = CREATURES[F.beast]?.view || [.16, .52]; d.cam = { yaw: side * (view[0] + r() * (view[1] - view[0])), pitch: (r() - .5) * .14, roll: F.beast ? 0 : (r() - .5) * .16, fill: F.beast ? 0 : r() < .8 ? .55 + .25 * r() : .25 + .2 * r() }
-  if (!F.beast) { const away = r() < .3 ? (r() < .5 ? -1 : 1) * (.14 + .12 * r()) : 0; d.gaze = [Math.sin(d.cam.yaw * -.85) + away, mood === 'haughty' ? -.14 : mood === 'sad' || mood === 'tired' ? -.10 : 0, 1]; d.level = 1; d.rest = { in: .42, mid: .30 } }
+  if (!F.beast) { const away = r() < .3 ? (r() < .5 ? -1 : 1) * (.08 + .08 * r()) : 0; d.gaze = [Math.sin(d.cam.yaw * -.85) + away, mood === 'haughty' ? -.14 : mood === 'sad' || mood === 'tired' ? -.10 : 0, 1]; d.level = 1; d.rest = { in: .42, mid: .30 } }
   d.cloth = dress(t.clothes || '', f, r, pick); if (/ряса|облачен|плащ/.test(t.clothes || '') && !d.horns && !F.fire && !F.beast && r() < .5) d.hood = 'hood', d.hoodColor = d.cloth.at(-1).color, m['ear-elf'] = m['ear-goblin'] = m['ear-wing'] = 0, d.cam.yaw *= .4; d.bg = pick([['#4a3b30', '#14110f'], ['#37404a', '#0f1215'], ['#3f4438', '#11130f'], ['#4a3438', '#140e10'], ['#54452f', '#15110c']])
   return d
 }

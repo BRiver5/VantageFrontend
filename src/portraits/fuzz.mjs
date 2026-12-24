@@ -9,8 +9,8 @@ const along = (l, t) => { if (!l) return 0; const k = Math.max(0, Math.min(.9999
 /** Форма брови, исходные места. line — подъём линии в пяти местах от носа к виску; thick — толщина (1 обычная), gap — раздвинуть,
  *  tilt — внешний край выше, arch — излом, tail — длина хвоста */
 export function browShape(d) {
-  const b = d.brows, f = d.sex < .5, x0 = .118 + (b.gap || 0), len = .400 * (b.tail ?? 1)
-  const mid = t => 7.440 + (.019 + (b.arch || 0)) * Math.sin(Math.PI / 2 * Math.min(1, (t + .1) / .72)) - (.024 + (b.arch || 0) * .9) * ss(.50, 1.1, t) + (b.tilt || 0) * (t - .4) + along(b.line, t) - .026 * ss(.72, 1.05, t)
+  const b = d.brows, f = d.sex < .5, x0 = .118 + (b.gap || 0), len = .400 * (b.tail ?? 1), sink = b.line ? Math.max(0, -.026 - Math.min(...b.line)) : 0 // ниже начинается складка века: кожа там тянется, и бровь расплывается
+  const mid = t => 7.440 + (.019 + (b.arch || 0)) * Math.sin(Math.PI / 2 * Math.min(1, (t + .1) / .72)) - (.024 + (b.arch || 0) * .9) * ss(.50, 1.1, t) + (b.tilt || 0) * (t - .4) + along(b.line, t) + sink - .026 * ss(.72, 1.05, t)
   const half = t => (f ? .033 : .047) * (b.thick ?? 1) * (.90 + .10 * ss(0, .28, t)) * (1 - .72 * ss(.52, 1.03, t))
   return { x0, len, mid, half, f, ...b }
 }
@@ -37,7 +37,7 @@ export function browHairs(P, N, A, d, seed) {
   const o = browShape(d), r = rnd(seed * 71 + 5), at = seat(P, N, A, [-.75, .75, 7.2, 7.95]), B = { V: [], I: [] }, th = o.thick ?? 1
   const hair = (x, y, ang, L, w, a, side) => { const c = at(x * side, y), e = at((x + Math.cos(ang) * L) * side, y + Math.sin(ang) * L); if (!c || !e) return; const D = e.p.map((v, k) => v - c.p[k]), sag = L * .10 * (r() - .3), rise = .002 + .006 * r(), pts = [0, .33, .67, 1].map(t => D.map((v, k) => c.p[k] + v * t + c.n[k] * (.0015 + rise * Math.sin(t * 2.3)) + (k === 1 ? sag * t * t : 0))); strip(B, pts, c.n, t => w * (1.15 - .85 * t), r(), t => a * (.55 + .45 * Math.min(1, t * 4)) * (1 - .6 * t * t)) }
   // Подняли бровь мышцами — кожа под ней растянулась. Толщина брови от этого меняться не должна
-  const tall = Math.max(.75, Math.min(1.6, [.15, .45, .75].reduce((q, t) => { const x = o.x0 + o.len * t, a = at(x, o.mid(t) + .035), b = at(x, o.mid(t) - .035); return q + (a && b ? (a.p[1] - b.p[1]) / .07 : 1) / 3 }, 0)))
+  const tall = Math.max(.75, Math.min(2.2, [.15, .45, .75].reduce((q, t) => { const x = o.x0 + o.len * t, a = at(x, o.mid(t) + .035), b = at(x, o.mid(t) - .035); return q + (a && b ? (a.p[1] - b.p[1]) / .07 : 1) / 3 }, 0)))
   for (const s of [1, -1]) {
     // Бровь читается сплошной мягкой полосой: волоски тонкие и частые, к началу редеют и бледнеют, концы не торчат за край формы
     const n = Math.round((o.f ? 760 : 1000) * (.50 + .50 * th) * (o.full ?? 1)), off = s > 0 ? 0 : (r() - .5) * .007

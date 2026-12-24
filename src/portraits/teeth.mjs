@@ -21,7 +21,7 @@ export function teeth(at, seed, { gap = 0, crook = .3, size = 1, wide = 1 } = {}
       const [cx, cz] = arc(c), T = n(a * Math.cos(c), 0, -B * Math.sin(c)), ct = Math.cos(turn), st = Math.sin(turn), X = [T[0] * ct + T[2] * st, 0, T[2] * ct - T[0] * st], N = [-X[2], 0, X[0]]
       necks.push([s * c, d / 2])
       grid(8, 9, (u, v) => {
-        const taper = (.80 + .20 * Math.sin(Math.min(1, v * 1.35) * 1.57)) * (1 - .10 * Math.max(0, v - .88) / .12), round = Math.sqrt(Math.max(0, 1 - (Math.abs(u) ** 5))), top = .22 * u * u * (1 - v), tip = k === 2 ? .20 * Math.abs(u) ** 1.2 : .05 * Math.abs(u) ** 3, y = v * (1 - tip * v) + top * .6
+        const taper = (.90 + .10 * Math.sin(Math.min(1, v * 1.35) * 1.57)) * (1 - .10 * Math.max(0, v - .88) / .12), round = Math.sqrt(Math.max(0, 1 - (Math.abs(u) ** 5))), top = .22 * u * u * (1 - v), tip = k === 2 ? .20 * Math.abs(u) ** 1.2 : .05 * Math.abs(u) ** 3, y = v * (1 - tip * v) + top * .6
         const e = u * w / 2 * taper * .985, out = .030 * size * (1 - .75 * u * u) * round * (1 - .55 * (v - .30) ** 2) - .012 * v * v + push - .020 * (Math.abs(u) > .98 ? 1 : 0)
         return { p: [s * (cx + X[0] * e + N[0] * out), at[0] - drop * .4 - y * h, at[1] + cz + X[2] * e + N[2] * out], r: [c, 1, k] }
       })

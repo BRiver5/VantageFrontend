@@ -117,10 +117,10 @@ function tail(m, k, H, f, r) {
   const pts = [], nn = []; for (let j = 0; j <= 14; j++) { const a = j / 14 * 6.6; pts.push([k[0] + Math.cos(a) * .10, k[1] + Math.sin(a) * .10, k[2] - .10]); nn.push([Math.cos(a), Math.sin(a), -.3]) } lock(m, pts, nn, .10, { tip: 2, root: 1, ao: () => .5 })
 }
 /** Борода и усы */
-export function whiskers(P, N, A, kind, seed, [thin, fat] = [1, 1]) {
+export function whiskers(P, N, A, kind, seed, [thin, fat] = [1, 1], upper = true) {
   const B = BEARDS[kind], r = rnd(seed * 77 + 5), m = poly(), long = B.len(0), s0 = r() * 6, tiny = long <= .4, D = (B.D || (long > .8 ? .088 : tiny ? .038 : .058)) * thin, W0 = (B.W || (long > .8 ? .16 : tiny ? .044 : .085)) * fat
   // единая масса: на шею не лезет, к краю щёк и губ сходит на нет
-  const lips = (x, y) => x < .30 && y > 6.47 && y < 6.70, grows = c => { const x = Math.abs(c[0]), y = c[1]; return (x > .64 && y > 6.62) || (y < 6.15 + .40 * ss(.18, .60, x) || lips(x, y)) ? 0 : B.area(x, y, c[2]) }, moust = c => (B.mous ? mous(Math.abs(c[0]), c[1], c[2]) : 0)
+  const lips = (x, y) => x < .30 && y > 6.47 && y < 6.70, grows = c => { const x = Math.abs(c[0]), y = c[1]; return (x > .64 && y > 6.62) || (y < 6.15 + .40 * ss(.18, .60, x) || lips(x, y)) ? 0 : B.area(x, y, c[2]) }, moust = c => (upper && B.mous ? mous(Math.abs(c[0]), c[1], c[2]) : 0)
   const depth = c => { let k = 0, m = 0; for (const d of [.025, .055, .09]) for (const [x, y] of [[0, 1], [.8, .4], [-.8, .4]]) { const q = [c[0] + x * d, c[1] + y * d, c[2]]; k += grows(q) || moust(q) ? 1 : 0; m++ } return k / m }
   const all = roots(P, N, A, grows, 5 / D ** 2, r)
   for (const [k, w, a0, a1, up] of [[1.0, 1.25, .38, .60, .0], [1.05, 1, .5, .95, .02]]) for (const { p, n, r: q } of spaced(all, D * k)) {
@@ -128,7 +128,8 @@ export function whiskers(P, N, A, kind, seed, [thin, fat] = [1, 1]) {
     for (let i = 1; i <= K; i++) { const t = i / K; d = nrm(add(d, [-c[0] * .60 * Math.min(1, L) * t + sway, -.40, long > .8 ? .08 - .20 * t : -.06], .7)); c = add(c, d, L / K); pts.push(c); nn.push(nrm([c[0] * 1.2, n[1] * (1 - t) * .5 + .05, n[2] * (1 - t) + .8 * ss(.4, 1.1, c[2] + .4)])) }
     for (let i = 1; i <= K; i++) pts[i] = add(pts[i], nn[i], up + .02 * ss(0, .4, i / K)); const tone = .88 + .22 * r(); const e0 = depth(q); lock(m, pts, nn, W0 * w * (.8 + .4 * r()) * (.55 + .45 * edge), { edge: t => Math.min(1, e0 + t * L * 1.6), body: tiny ? .16 : .26, tip: .35, root: .35, across: 3, ao: t => tone * (a0 + (a1 - a0) * ss(0, .5, t)) })
   }
-  if (B.mous) for (const { p, n, r: q } of spaced(roots(P, N, A, c => mous(Math.abs(c[0]), c[1], c[2]), B.D ? 6000 : 2600, r), (B.D ? .017 : .030) * thin)) {
+  if (upper && B.mous) for // людям усы рисует кожа
+    (const { p, n, r: q } of spaced(roots(P, N, A, c => mous(Math.abs(c[0]), c[1], c[2]), B.D ? 6000 : 2600, r), (B.D ? .017 : .030) * thin)) {
     const x = Math.abs(q[0]), s = Math.sign(q[0]) || 1, L = B.mous * .95 * (.60 + .75 * ss(.02, .25, x)) * (.88 + .24 * r()); let d = nrm([s * (.42 + 1.3 * x), -.75, .30]), c = add(p, n, -.008); const pts = [c], nn = [nrm(add(n, [0, .1, .4]))]
     for (let i = 1; i <= 5; i++) { d = nrm(add(d, B.curl ? [s * .22, -.40 + i * .17, -.26] : [s * .10, -.34, -.16], .8)); c = add(c, d, L / 5); pts.push(add(c, n, .012)); nn.push(nn[0]) } const tone = .72 + .28 * r(); lock(m, pts, nn, (B.D ? .024 : .058) * fat * (.8 + .4 * r()), { body: .24, tip: .4, root: .25, across: 3, ao: t => tone * (.62 + .38 * t) })
   }

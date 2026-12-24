@@ -222,7 +222,7 @@ export const MOODS = {
   calm: { 'v-smile': .2, 'v-corner': .22 },
   smile: { 'b-orb': .12, 'v-smile': .85, 'v-corner': .15, 'v-lid': .6, ...eyes(.05) },
   grin: { 'v-smile': .9, 'v-corner': .85, 'x-mouth-parling': .85, 'x-mouth-elevation': .18, 'x-mouth-open': .09, 'mouth-scale-horiz': .2, 'v-lid': 1, ...eyes(.07) },
-  laugh: { 'v-smile': .75, 'v-laugh': .6, 'v-corner': .3, 'v-lower': -.35, 'x-mouth-parling': .95, 'x-mouth-elevation': .25, 'x-mouth-open': .20, 'v-lid': .8, ...eyes(.15), 'b-in': .3, 'b-mid': .35, 'b-out': .15 },
+  laugh: { 'v-smile': .75, 'v-laugh': .6, 'v-corner': .3, 'v-lower': -.35, 'x-mouth-parling': .95, 'x-mouth-elevation': .25, 'x-mouth-open': .20, 'v-lid': .8, ...eyes(.12), 'b-mid': -.05, 'b-out': .10 },
   smirk: { 'v-smile': .55, 'a-asym-mouth-1-l': .2, 'b-mid:l': .55, 'b-out:l': .4, 'b-orb:r': .2, ...eyes(.10) },
   stern: { 'b-corr': .45, 'b-orb': .35, 'x-mouth-compression': .12 },
   scowl: { 'b-corr': .85, 'b-proc': .5, 'b-orb': .45, 'b-out': .2, 'x-mouth-depression': .2, ...eyes(.08) },
