@@ -1,0 +1,261 @@
+{
+ "afro01": {
+  "asset": "afro01",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "bob01": {
+  "asset": "bob01",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "bob02": {
+  "asset": "bob02",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "braid01": {
+  "asset": "braid01",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "long01": {
+  "asset": "long01",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "ponytail01": {
+  "asset": "ponytail01",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "short01": {
+  "asset": "short01",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "short02": {
+  "asset": "short02",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "short03": {
+  "asset": "short03",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "short04": {
+  "asset": "short04",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "blunt_bob": {
+  "asset": "toigo_blunt_bob",
+  "pack": "hair01",
+  "author": "MargaretToigo",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org/node/1669"
+ },
+ "blunt_bob_with_bangs": {
+  "asset": "toigo_blunt_bob_with_bangs",
+  "pack": "hair01",
+  "author": "MargaretToigo",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org/node/1681"
+ },
+ "curled_under_bob": {
+  "asset": "toigo_curled_under_bob",
+  "pack": "hair01",
+  "author": "MargaretToigo",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org/node/1677"
+ },
+ "curled_under_bob_with_bangs": {
+  "asset": "toigo_curled_under_bob_with_bangs",
+  "pack": "hair01",
+  "author": "MargaretToigo",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org/node/1689"
+ },
+ "inverted_bob": {
+  "asset": "toigo_inverted_bob",
+  "pack": "hair01",
+  "author": "MargaretToigo",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org/node/1673"
+ },
+ "inverted_bob_with_bangs": {
+  "asset": "toigo_inverted_bob_with_bangs",
+  "pack": "hair01",
+  "author": "MargaretToigo",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org/node/1685"
+ },
+ "tousled": {
+  "asset": "faydaen_hair_1",
+  "pack": "hair01",
+  "author": "Faydaen",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org/node/2667"
+ },
+ "brow01": {
+  "asset": "eyebrow001",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "brow02": {
+  "asset": "eyebrow002",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "brow03": {
+  "asset": "eyebrow003",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "brow04": {
+  "asset": "eyebrow004",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "brow05": {
+  "asset": "eyebrow005",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "brow06": {
+  "asset": "eyebrow006",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "brow07": {
+  "asset": "eyebrow007",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "brow08": {
+  "asset": "eyebrow008",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "brow09": {
+  "asset": "eyebrow009",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "brow10": {
+  "asset": "eyebrow010",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "brow11": {
+  "asset": "eyebrow011",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "brow12": {
+  "asset": "eyebrow012",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "lash1": {
+  "asset": "eyelashes01",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "lash2": {
+  "asset": "eyelashes02",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "lash3": {
+  "asset": "eyelashes03",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "lash4": {
+  "asset": "eyelashes04",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "teeth": {
+  "asset": "teeth_base",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "teeth_gap": {
+  "asset": "teeth_shape04",
+  "pack": "makehuman_system_assets",
+  "author": "makehuman_system",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org"
+ },
+ "hood": {
+  "asset": "donitz_monk_robe_hood",
+  "pack": "suits02",
+  "author": "Donitz",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org/node/3235"
+ },
+ "hood_down": {
+  "asset": "donitz_monk_robe_hood_down",
+  "pack": "suits02",
+  "author": "Donitz",
+  "license": "CC0",
+  "source": "http://www.makehumancommunity.org/node/3236"
+ }
+}

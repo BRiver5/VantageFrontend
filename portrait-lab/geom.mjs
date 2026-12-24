@@ -1,0 +1,67 @@
+/** Голова из ползунков: морфы → вершины, вещи натягиваются по привязке */
+const TYPES = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array, uint8: Uint8Array }
+export async function loadPack(url) {
+  const b = await (await fetch(url)).arrayBuffer(), n = new DataView(b).getUint32(0, true)
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))
+  for (const [k, [t, at, len]] of Object.entries(head.arrays)) head.arrays[k] = new TYPES[t](b, 4 + n + at, len)
+  return head
+}
+/** Пары морфов: один ползунок от −1 до +1 */
+const PAIRS = [['decr', 'incr'], ['down', 'up'], ['in', 'out'], ['backward', 'forward'], ['concave', 'convex'], ['compress', 'uncompress']]
+export function sliders(names) {
+  const out = {}, set = new Set(names)
+  for (const n of names) {
+    if (/^(caucasian|african|asian|female|male)-/.test(n)) continue
+    let done = false
+    for (const [a, b] of PAIRS) if (n.endsWith('-' + a) && set.has(n.slice(0, -a.length) + b)) { out[n.slice(0, -a.length - 1) + (a === 'decr' ? '' : a === 'in' || a === 'down' || a === 'backward' ? ':' + b : '')] = [n, n.slice(0, -a.length) + b]; done = true }
+      else if (n.endsWith('-' + b) && set.has(n.slice(0, -b.length) + a)) done = true
+    if (!done) out[n] = [null, n]
+  }
+  return out
+}
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
+export class Head {
+  constructor(base) { this.b = base; this.a = base.arrays; this.sl = sliders(Object.keys(base.morphs)) }
+  /** d: { sex 0 жен..1 муж, age 0 ребёнок · .5 молодой · 1 старый, race:[евр, афр, азиат], muscle, weight 0..1, m:{ползунок: значение} } */
+  weights(d) {
+    const w = {}, add = (k, v) => { if (v && this.b.morphs[k]) w[k] = (w[k] || 0) + v }
+    const sex = { female: 1 - d.sex, male: d.sex }, ag = clamp(d.age, 0, 1), age = { child: Math.max(0, 1 - ag * 2), young: 1 - Math.abs(ag - .5) * 2, old: Math.max(0, ag * 2 - 1) }
+    const rs = d.race[0] + d.race[1] + d.race[2] || 1, race = { caucasian: d.race[0] / rs, african: d.race[1] / rs, asian: d.race[2] / rs }
+    const three = x => ({ min: Math.max(0, 1 - x * 2), average: 1 - Math.abs(x - .5) * 2, max: Math.max(0, x * 2 - 1) }), mu = three(d.muscle ?? .5), we = three(d.weight ?? .5)
+    for (const s in sex) for (const a in age) { const k = sex[s] * age[a]; if (!k) continue; for (const r in race) add(`${r}-${s}-${a}`, k * race[r]); const a2 = a === 'child' ? 'young' : a; for (const m in mu) for (const q in we) add(`${s}-${a2}-${m}m-${q}w`, k * mu[m] * we[q]) }
+    for (const [k, v] of Object.entries(d.m || {})) { const p = this.sl[k]; if (!p) { console.warn('нет ползунка', k); continue } if (v < 0 && p[0]) add(p[0], -v); else if (v > 0 || !p[0]) add(p[1], v) }
+    return w
+  }
+  shape(d) {
+    const P = new Float32Array(this.a.pos)
+    for (const [k, v] of Object.entries(this.weights(d))) { const q = this.a['mi:' + k], e = this.a['md:' + k], s = this.b.morphs[k] * v; for (let i = 0; i < q.length; i++) { const j = q[i] * 3; P[j] += e[i * 3] * s; P[j + 1] += e[i * 3 + 1] * s; P[j + 2] += e[i * 3 + 2] * s } }
+    return P
+  }
+}
+/** Вершины вещи по трём опорным точкам головы */
+export function fit(item, P, rest) {
+  const { bind, w, off } = item.arrays, n = bind.length / 3, O = new Float32Array(n * 3), sc = [1, 1, 1]
+  'xyz'.split('').forEach((ax, a) => { const s = item.scale[ax]; if (s) sc[a] = Math.abs(P[s[0] * 3 + a] - P[s[1] * 3 + a]) / s[2] })
+  for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) O[i * 3 + a] = P[bind[i * 3] * 3 + a] * w[i * 3] + P[bind[i * 3 + 1] * 3 + a] * w[i * 3 + 1] + P[bind[i * 3 + 2] * 3 + a] * w[i * 3 + 2] + off[i * 3 + a] * sc[a]
+  return O
+}
+export function normals(P, vi, idx) {
+  const N = new Float32Array(P.length)
+  for (let t = 0; t < idx.length; t += 3) { const a = vi[idx[t]] * 3, b = vi[idx[t + 1]] * 3, c = vi[idx[t + 2]] * 3, e0 = P[b] - P[a], e1 = P[b + 1] - P[a + 1], e2 = P[b + 2] - P[a + 2], f0 = P[c] - P[a], f1 = P[c + 1] - P[a + 1], f2 = P[c + 2] - P[a + 2], x = e1 * f2 - e2 * f1, y = e2 * f0 - e0 * f2, z = e0 * f1 - e1 * f0; for (const i of [a, b, c]) { N[i] += x; N[i + 1] += y; N[i + 2] += z } }
+  for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l }
+  return N
+}
+/** Чередующийся буфер: место 3, нормаль 3, uv 2, исходное место 3, затенение 1 */
+export const STRIDE = 12
+export function mesh(P, N, vi, uv, idx, rest, ao) {
+  const V = new Float32Array(vi.length * STRIDE)
+  for (let i = 0; i < vi.length; i++) { const j = vi[i] * 3, o = i * STRIDE; for (let k = 0; k < 3; k++) { V[o + k] = P[j + k]; V[o + 3 + k] = N[j + k]; V[o + 8 + k] = rest ? rest[j + k] : P[j + k] } V[o + 6] = uv[i * 2]; V[o + 7] = uv[i * 2 + 1]; V[o + 11] = ao ? ao[vi[i]] / 255 : 1 }
+  return { V, idx }
+}
+/** Глаз: шар по опорным точкам века; uv — направление от центра */
+export function eyeball(P, ids) {
+  const lo = [9, 9, 9], hi = [-9, -9, -9]; for (const i of ids) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], P[i * 3 + k]); hi[k] = Math.max(hi[k], P[i * 3 + k]) }
+  const c = lo.map((x, k) => (x + hi[k]) / 2), r = (hi[0] - lo[0] + hi[1] - lo[1]) / 4, nu = 32, nv = 20, V = [], idx = []
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = i / nu * 6.28319, b = j / nv * 2.2, n = [Math.cos(a) * Math.sin(b), Math.sin(a) * Math.sin(b), Math.cos(b)]; V.push(c[0] + n[0] * r, c[1] + n[1] * r, c[2] + n[2] * r, ...n, 0, 0, ...n, 1); if (j < nv && i < nu) { const q = j * (nu + 1) + i; idx.push(q, q + nu + 1, q + 1, q + 1, q + nu + 1, q + nu + 2) } }
+  return { V: new Float32Array(V), idx: new Uint16Array(idx), c, r }
+}
