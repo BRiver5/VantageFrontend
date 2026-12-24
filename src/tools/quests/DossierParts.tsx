@@ -37,7 +37,8 @@ const PERSON_PROPS: [keyof QuestPerson, string][] = [
   ['price', 'Цена сведений'],
 ]
 
-export function PersonCard({ p, sceneTitle }: { p: QuestPerson; sceneTitle: (id: string) => string }) {
+/** arcs — роль человека по актам кампании */
+export function PersonCard({ p, sceneTitle, arcs = [] }: { p: QuestPerson; sceneTitle: (id: string) => string; arcs?: { act: number; text: string }[] }) {
   const [open, setOpen] = useState(false)
   const props = PERSON_PROPS.filter(([k]) => p[k])
   return (
@@ -60,6 +61,12 @@ export function PersonCard({ p, sceneTitle }: { p: QuestPerson; sceneTitle: (id:
             <div key={k}>
               <dt>{label}</dt>
               <dd>{String(p[k])}</dd>
+            </div>
+          ))}
+          {arcs.map((a) => (
+            <div key={a.act}>
+              <dt>Акт {a.act}</dt>
+              <dd>{a.text}</dd>
             </div>
           ))}
         </dl>
@@ -292,7 +299,7 @@ function TextCard({ icon: Icon, kicker, children, className = '' }: { icon: type
   )
 }
 
-export function RewardCards({ r, deadline }: { r: QuestReward; deadline: string }) {
+export function RewardCards({ r, deadline }: { r: QuestReward; deadline?: string }) {
   return (
     <ul className="qb-rewards">
       {r.coins > 0 && (
@@ -311,9 +318,11 @@ export function RewardCards({ r, deadline }: { r: QuestReward; deadline: string 
           <b className="qb-reward-name">{r.favor}</b>
         </TextCard>
       )}
-      <TextCard icon={Clock} kicker="Срок">
-        <b className="qb-reward-name">{deadline}</b>
-      </TextCard>
+      {deadline && (
+        <TextCard icon={Clock} kicker="Срок">
+          <b className="qb-reward-name">{deadline}</b>
+        </TextCard>
+      )}
     </ul>
   )
 }

@@ -194,7 +194,8 @@ export interface SceneCheck {
   text: string
 }
 
-export type ClueKind = 'physical' | 'document' | 'testimony' | 'puzzle' | 'herring'
+/** hint — намёк на правду или осложнение в сложном ваншоте */
+export type ClueKind = 'physical' | 'document' | 'testimony' | 'puzzle' | 'herring' | 'hint'
 
 export interface Clue {
   text: string
@@ -235,6 +236,15 @@ export interface Investigation {
   night: { time: string; text: string }[]
 }
 
+/** Ответ сцены на решение героев: «Казначей жив» → что изменилось */
+export interface SceneEcho {
+  decision: string
+  option: string
+  act: number
+  label: string
+  text: string
+}
+
 export interface TimelineScene {
   id: string
   kind: SceneKind
@@ -248,6 +258,8 @@ export interface TimelineScene {
   checks?: SceneCheck[]
   puzzle?: Puzzle | null
   clues?: Clue[]
+  /** в кампании: как сцена отвечает на решения прошлых актов */
+  echoes?: SceneEcho[]
   people: string[]
   fight: boolean
   twist: boolean
@@ -259,6 +271,8 @@ export interface TimelineEdge {
   choice: string
   sets: string[]
   requires: string[]
+  /** в кампании: решения, без которых пути нет */
+  needs?: { decision: string; option: string; label: string }[]
   twist: boolean
 }
 
@@ -304,6 +318,11 @@ export interface Quest {
   investigation?: Investigation | null
   /** вид листка на доске */
   paper?: Paper | null
+  /** сложный ваншот: правило игры (расписание дня, счёт огня) и осложнения этой сборки */
+  hard?: boolean
+  pitch?: string
+  rule?: { title: string; text: string; rows: { label: string; text: string }[] }
+  events?: { id: string; label: string; scene: string }[]
 }
 
 export type Paper = 'parchment' | 'wanted' | 'letter' | 'decree' | 'scrap'
@@ -325,8 +344,8 @@ export interface QuestParams {
   edition: Edition
 }
 
-/** prefer — тропы, уместные месту доски (город у моря, руины рядом): выпадают чаще */
-export const getQuestBoard = (p: QuestParams & { seed?: number; prefer?: string[] }) => request<QuestBoard>('/quests/board', { method: 'POST', body: p })
+/** prefer — тропы, уместные месту доски (город у моря, руины рядом): выпадают чаще; hard — сложные ваншоты вместо обычных заданий */
+export const getQuestBoard = (p: QuestParams & { seed?: number; prefer?: string[]; hard?: boolean }) => request<QuestBoard>('/quests/board', { method: 'POST', body: p })
 
 export const getQuest = (p: QuestParams & { seed: number; trope: string }) => request<Quest>('/quests/quest', { method: 'POST', body: p })
 

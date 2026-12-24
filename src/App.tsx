@@ -70,6 +70,7 @@ const EncounterPage = lazyRoute(() => import('./tools/EncounterPage'))
 const EncounterGuidePage = lazyRoute(() => import('./tools/EncounterGuidePage'))
 const GeneratorsPage = lazyRoute(() => import('./tools/GeneratorsPage'))
 const QuestBoardPage = lazyRoute(() => import('./tools/quests/QuestBoardPage'))
+const CampaignsPage = lazyRoute(() => import('./tools/quests/CampaignsPage'))
 const PuzzlesPage = lazyRoute(() => import('./tools/quests/PuzzlesPage'))
 const FavoritesPage = lazyRoute(() => import('./favorites/FavoritesPage'))
 const CollectionPage = lazyRoute(() => import('./favorites/CollectionPage'))
@@ -174,6 +175,8 @@ export default function App() {
                 <Route path="/tools/generators" element={<GeneratorsPage />} />
                 <Route path="/tools/generators/:genId" element={<GeneratorsPage />} />
                 <Route path="/tools/quests" element={<QuestBoardPage />} />
+                <Route path="/tools/quests/campaigns" element={<CampaignsPage />} />
+                <Route path="/tools/quests/campaigns/:campaignId" element={<CampaignsPage />} />
                 <Route path="/tools/quests/:questId" element={<QuestBoardPage />} />
                 <Route path="/tools/puzzles" element={<PuzzlesPage />} />
                 <Route path="/favorites" element={<FavoritesPage />} />

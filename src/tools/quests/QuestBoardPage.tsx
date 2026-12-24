@@ -6,54 +6,31 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Dices, Loader2 } from 'lucide-react'
-import { request } from '../../api/http'
 import { getQuest, getQuestBoard, type Quest, type QuestBoard, type QuestNotice } from '../../api/quests'
-import { EDITIONS, type Edition } from '../../editions/edition'
+import type { Edition } from '../../editions/edition'
 import { useGlobalEdition } from '../../editions/useEdition'
 import { clampInt } from '../../lib/math'
-import { readString, writeString, readJson } from '../../lib/storage'
 import { Notice } from './Notice'
 import { Dossier } from './Dossier'
-import { Button, NumberStepper, Segmented, Select } from '../../ui/kit'
+import { PartyBar, partyOf, QuestsHead, rememberParty, type Party } from './PartyBar'
+import { Button, Segmented } from '../../ui/kit'
 
 const HUB = '/tools/quests'
-const PARTY_KEY = 'vantage.quests.party'
-const THEME_KEY = 'vantage.generators.theme'
-const RANDOM = 'random'
 const NONE = 'none'
-
-type Theme = { id: string; label: string; description: string }
-
-function readParty(): { level: number; size: number } {
-  const raw = readJson(PARTY_KEY) as { level?: number; size?: number } | null
-  return { level: clampInt(raw?.level ?? 3, 1, 20), size: clampInt(raw?.size ?? 4, 1, 8) }
-}
-
-function readTheme(): string {
-  return readString(THEME_KEY) || RANDOM
-}
-
-function remember(key: string, value: string) {
-  writeString(key, value)
-}
-
-function useThemes(): Theme[] {
-  const [themes, setThemes] = useState<Theme[]>([])
-  useEffect(() => {
-    request<{ themes: Theme[] }>('/quests/meta').then(
-      (m) => setThemes(m.themes),
-      () => setThemes([]),
-    )
-  }, [])
-  return themes
-}
+/** Сложность в адресе: k=hard — сложные ваншоты, без него — обычные задания */
+const HARD = 'hard'
+const KINDS = [
+  { value: 'plain', label: 'Обычные' },
+  { value: HARD, label: 'Сложные' },
+] as const
 
 /** Адрес квеста: его настройки и тема плюс зерно и тема доски — чтобы «Доска» вернула ту же доску */
-function questQuery(n: { level: number; size: number; theme: string | null; edition: Edition }, board?: { seed: number; theme: string }): string {
+function questQuery(n: { level: number; size: number; theme: string | null; edition: Edition }, board?: { seed: number; theme: string; hard: boolean }): string {
   const p = new URLSearchParams({ l: String(n.level), n: String(n.size), t: n.theme ?? NONE, ed: n.edition })
   if (board) {
     p.set('s', String(board.seed))
     p.set('bt', board.theme)
+    if (board.hard) p.set('k', HARD)
   }
   return p.toString()
 }
@@ -68,14 +45,9 @@ export default function QuestBoardPage() {
 function BoardView() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
-  const themes = useThemes()
   const [globalEdition] = useGlobalEdition()
-  const party = readParty()
-  const level = clampInt(Number(params.get('l') ?? party.level), 1, 20)
-  const size = clampInt(Number(params.get('n') ?? party.size), 1, 8)
-  const theme = params.get('t') ?? readTheme()
-  const edEdition = params.get('ed')
-  const edition: Edition = edEdition === '2014' || edEdition === '2024' ? edEdition : globalEdition
+  const { level, size, theme, edition } = partyOf(params, globalEdition)
+  const hard = params.get('k') === HARD
   const seedRaw = params.get('s')
   const seed = seedRaw != null && /^\d+$/.test(seedRaw) ? Number(seedRaw) : undefined
 
@@ -87,7 +59,7 @@ function BoardView() {
     let live = true
     setBusy(true)
     setFailed(false)
-    getQuestBoard({ level, size, theme, edition, seed }).then(
+    getQuestBoard({ level, size, theme, edition, seed, hard }).then(
       (b) => {
         if (!live) return
         setBoard(b)
@@ -105,37 +77,28 @@ function BoardView() {
       live = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [level, size, theme, edition, seed])
+  }, [level, size, theme, edition, seed, hard])
 
-  const change = (next: Partial<{ l: number; n: number; t: string; ed: Edition }>) => {
-    const p: Record<string, string> = { l: String(level), n: String(size), t: theme, ed: edition }
-    for (const [k, v] of Object.entries(next)) p[k] = String(v)
-    remember(PARTY_KEY, JSON.stringify({ level: Number(p.l), size: Number(p.n) }))
-    if (next.t) remember(THEME_KEY, next.t)
-    setParams(p)
+  const change = (next: Party) => {
+    rememberParty(next, theme)
+    setParams({ l: String(next.level), n: String(next.size), t: next.theme, ed: next.edition, ...(hard ? { k: HARD } : {}) })
   }
 
-  const open = (n: QuestNotice) => navigate(`${HUB}/${n.id}?${questQuery(n, board ? { seed: board.seed, theme } : undefined)}`, { viewTransition: true })
+  const open = (n: QuestNotice) => navigate(`${HUB}/${n.id}?${questQuery(n, board ? { seed: board.seed, theme, hard } : undefined)}`, { viewTransition: true })
 
   return (
     <>
-      <header className="qb-head">
-        <h1 className="section-title gold-text">Доска заданий</h1>
-      </header>
-      <div className="qb-bar" role="toolbar" aria-label="Партия и тема">
-        <Stepper label="Уровень" value={level} min={1} max={20} onChange={(v) => change({ l: v })} />
-        <Stepper label="Героев" value={size} min={1} max={8} onChange={(v) => change({ n: v })} />
-        <span className="qb-field">
-          <span>Тема</span>
-          <Select
-            label="Тема"
-            value={theme}
-            options={[{ value: RANDOM, label: 'Случайная' }, { value: NONE, label: 'Без темы' }, ...themes.map((t) => ({ value: t.id, label: t.label }))]}
-            onChange={(t) => change({ t })}
-          />
-        </span>
-        <Segmented label="Редакция правил" value={edition} options={EDITIONS.map((e) => ({ value: e, label: e }))} onChange={(ed) => change({ ed })} />
-        <span className="qb-bar-gap" />
+      <QuestsHead value="board" party={{ level, size, theme, edition }} />
+      <PartyBar party={{ level, size, theme, edition }} onChange={change}>
+        <Segmented
+          label="Сложность"
+          value={hard ? HARD : 'plain'}
+          options={KINDS}
+          onChange={(v) => {
+            const { k: _k, s: _s, ...p } = Object.fromEntries(params)
+            setParams(v === HARD ? { ...p, k: HARD } : p)
+          }}
+        />
         <Button
           variant="flat"
           disabled={busy}
@@ -147,7 +110,7 @@ function BoardView() {
         >
           {busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Новые объявления
         </Button>
-      </div>
+      </PartyBar>
 
       <div className={`qb-board${busy ? ' is-busy' : ''}`}>
         {failed && !board ? (
@@ -170,15 +133,6 @@ function BoardView() {
         )}
       </div>
     </>
-  )
-}
-
-function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
-  return (
-    <span className="qb-field">
-      <span>{label}</span>
-      <NumberStepper label={label} value={value} min={min} max={max} onChange={onChange} />
-    </span>
   )
 }
 
@@ -211,7 +165,7 @@ function QuestView({ questId }: { questId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [questId, level, size, theme, edition])
 
-  const back = `${HUB}?${new URLSearchParams({ l: String(level), n: String(size), ed: edition, ...(boardSeed ? { s: boardSeed, t: params.get('bt') ?? theme } : {}) })}`
+  const back = `${HUB}?${new URLSearchParams({ l: String(level), n: String(size), ed: edition, ...(boardSeed ? { s: boardSeed, t: params.get('bt') ?? theme } : {}), ...(params.get('k') === HARD ? { k: HARD } : {}) })}`
 
   if (!m) return <p className="qb-board-msg">Такого задания нет.</p>
   if (!quest) return <p className="qb-board-msg">{failed ? 'Не удалось связаться с сервером.' : 'Разворачиваем задание…'}</p>

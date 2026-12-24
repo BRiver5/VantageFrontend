@@ -1,0 +1,90 @@
+/**
+ * Кампании доски заданий (сервер: /api/quests/campaigns). Не путать с кампаниями комнат (/api/campaigns).
+ * Кампанию целиком собирает сервер по зерну: то же зерно и настройки дают ту же историю.
+ */
+import { request } from './http'
+import type { Quest, QuestFight, QuestNotice, QuestParams, QuestPerson, QuestPlace, QuestReward } from './quests'
+
+export interface CampaignInfo {
+  id: string
+  label: string
+  about: string
+  acts: number
+  /** сколько вечеров займёт: «12–16» */
+  evenings: string
+  /** сколько разных историй может выйти из одной заготовки */
+  variants: number
+}
+
+/** Ответ героев на развилку; act — где решали */
+export interface CampaignFlag {
+  decision: string
+  option: string
+  act: number
+  label: string
+}
+
+export interface CampaignDecision {
+  id: string
+  act: number
+  question: string
+  options: { id: string; label: string }[]
+}
+
+export interface CampaignAct {
+  n: number
+  level: number
+  title: string
+  goal: string
+  synopsis: string
+  opening: string
+  /** что в этом акте делает злодей и что случится, если герои медлят */
+  move: string
+  delay: string
+  signs: string[]
+  /** обычный квест с доски и чем он связан с историей */
+  side: { hook: string; notice: QuestNotice } | null
+  reward: QuestReward
+  fights: QuestFight[]
+  timeline: Quest['timeline']
+}
+
+export interface CampaignPerson extends QuestPerson {
+  arcs: { act: number; text: string }[]
+}
+
+/** Развилка замысла: кто предатель, чего хочет злодей */
+export interface CampaignAxis {
+  id: string
+  option: string
+  label: string
+  answer: string
+  reveal: string
+  win: string
+}
+
+export interface QuestCampaign {
+  id: string
+  seed: number
+  campaign: string
+  level: number
+  level_to: number
+  size: number
+  theme: string | null
+  theme_label: string
+  edition: Quest['edition']
+  title: string
+  pitch: string
+  premise: string
+  truth: string
+  axes: CampaignAxis[]
+  decisions: CampaignDecision[]
+  epilogue: { needs: CampaignFlag | null; text: string }[]
+  acts: CampaignAct[]
+  people: CampaignPerson[]
+  places: QuestPlace[]
+}
+
+export const getCampaigns = () => request<{ campaigns: CampaignInfo[]; level_max: number }>('/quests/campaigns')
+
+export const getCampaign = (p: QuestParams & { seed: number; campaign: string }) => request<QuestCampaign>('/quests/campaign', { method: 'POST', body: p })

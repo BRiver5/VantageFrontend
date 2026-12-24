@@ -12,6 +12,9 @@ const KIND_CLASS: Record<string, string> = {
   herring: 'is-herring',
 }
 
+/** Выводы детектива пишутся со строчной, имена — как есть */
+const CONCLUSION = new Set(['Кто', 'Как', 'Почему'])
+
 export function ClueList({ clues, onScene, sceneTitle }: { clues: Clue[]; onScene?: (id: string) => void; sceneTitle?: (id: string) => string }) {
   return (
     <ul className="qb-clues">
@@ -19,7 +22,7 @@ export function ClueList({ clues, onScene, sceneTitle }: { clues: Clue[]; onScen
         <li key={i} className={KIND_CLASS[c.kind] ?? ''}>
           <small>
             {c.kind_label}
-            {c.points && c.kind !== 'herring' ? ` → ${c.points.toLowerCase()}` : ''}
+            {c.points && c.kind !== 'herring' ? ` → ${CONCLUSION.has(c.points) ? c.points.toLowerCase() : c.points}` : ''}
             {c.kind === 'herring' && c.points ? ` на ${c.points}` : ''}
             {c.check ? ` · ${c.check}` : ''}
           </small>

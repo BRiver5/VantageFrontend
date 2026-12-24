@@ -60,6 +60,7 @@
 .qb-section { margin: 0 0 38px; }
 .qb-h { margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--qb-rule-strong); font: 700 1.35rem var(--font-display); color: var(--gold-3); }
 .qb-section-open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+.qb-rule-text { margin: 0 0 12px; line-height: 1.6; }
 .qb-color { display: grid; gap: 8px; margin: 0; }
 .qb-color > div { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--qb-rule); }
 .qb-color dt { color: var(--text-muted); font-size: 0.88rem; }
@@ -257,6 +258,25 @@
 .qb-node-from button { all: unset; color: var(--gold-2); cursor: pointer; }
 .qb-node-from button:hover { color: var(--gold-4); text-decoration: underline; }
 
+/* решения героев: что изменилось в сцене и в эпилоге */
+.qb-echoes { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.qb-echoes li { display: grid; gap: 2px; padding-left: 10px; border-left: 2px solid var(--qb-rule-strong); font-size: 0.9rem; line-height: 1.5; }
+.qb-echoes li.is-on { border-left-color: var(--gold-2); }
+.qb-echoes b { color: var(--text-muted); font-size: 0.8rem; font-weight: 600; }
+.qb-echoes li.is-on b { color: var(--gold-3); }
+
+/* ---------- кампании ---------- */
+
+.qb-head .ui-tabs { margin-top: 10px; }
+.qb-camps { display: grid; margin: 0; padding: 0; list-style: none; }
+.qb-camps li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 18px 0; border-bottom: 1px solid var(--qb-rule); }
+.qb-camps h2 { margin: 0 0 4px; font: 700 1.35rem/1.2 var(--font-display); color: var(--gold-3); }
+.qb-camps p { margin: 0 0 6px; line-height: 1.55; }
+.qb-camps small { color: var(--text-muted); font-size: 0.84rem; }
+.qb-camp-tabbar { margin: 0 0 24px; border-bottom: 1px solid var(--qb-rule-strong); }
+.qb-camp-answer { margin: 0 0 8px; font-size: 1.05rem; font-weight: 600; }
+.qb-camp-table td:first-child { min-width: 9em; }
+
 /* ---------- узкий экран и печать ---------- */
 
 .qb-print-only { display: none; }
@@ -275,10 +295,22 @@
   .qb-board { padding: 28px 14px 34px; border-width: 8px; }
   .qb-props div { grid-template-columns: 1fr; gap: 0; }
   .qb-title { font-size: 1.6rem; }
+  .qb-camps li { grid-template-columns: 1fr; gap: 12px; }
+  .qb-nav { flex-wrap: wrap; }
+  .qb-camp-tabs.ui-tabs { position: relative; flex-wrap: nowrap; overflow-x: auto; }
+  .qb-camp-tabs .ui-tab { flex: none; }
+  /* строка таблицы — столбиком: на телефоне четыре колонки не помещаются */
+  .qb-camp-table thead { display: none; }
+  .qb-camp-table tr { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--qb-rule-strong); }
+  .qb-camp-table.qb-table td { padding: 0; border: 0; }
+  .qb-camp-table td[data-label]::before { content: attr(data-label) ': '; color: var(--text-muted); }
+  .qb-camp-pick.ui-tabs { display: grid; }
 }
 
 @media print {
   .qb-print-only { display: block; }
+  .qb-camp-tabbar,
+  .qb-camp-body,
   .qb-tl,
   .qb-section-tl,
   .qb-nav,
@@ -300,7 +332,7 @@
 .qb-note.is-parchment { clip-path: polygon(0 1%, 4% 0, 30% 0.6%, 55% 0, 80% 0.8%, 100% 0, 99.4% 30%, 100% 62%, 99.2% 100%, 94% 98.6%, 88% 100%, 81% 98.3%, 74% 99.7%, 66% 98.2%, 59% 99.6%, 51% 98.4%, 44% 100%, 36% 98.5%, 28% 99.6%, 20% 98.2%, 12% 99.7%, 5% 98.5%, 0 100%, 0.6% 60%); }
 .qb-note.is-wanted { padding: 34px 24px 20px; background: radial-gradient(ellipse at 50% 40%, rgb(255 248 225 / 0.5), transparent 70%), linear-gradient(180deg, #e9dcc0, #d9c69e); box-shadow: inset 0 0 0 7px #e9dcc0, inset 0 0 0 9px #3a2414, inset 0 0 0 11px #e9dcc0, inset 0 0 0 12px #3a2414; }
 .qb-note.is-wanted .qb-note-kicker { margin: 0 0 2px; text-align: center; font: 700 0.78rem var(--font-body); letter-spacing: 0.4em; text-transform: uppercase; color: #7a2418; }
-.qb-note.is-wanted .qb-note-title { font-size: 1.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: #2a160a; }
+.qb-note.is-wanted .qb-note-title { font-size: 1.5rem; text-transform: uppercase; letter-spacing: 0.03em; overflow-wrap: anywhere; color: var(--ink-text); }
 .qb-note.is-wanted .qb-note-terms { border-top: 2px solid rgb(var(--qb-note-ink-rgb) / 0.55); }
 .qb-note.is-letter { background: linear-gradient(180deg, transparent 32.6%, rgb(80 60 30 / 0.12) 33%, rgb(255 255 255 / 0.35) 33.4%, transparent 34%, transparent 65.6%, rgb(80 60 30 / 0.12) 66%, rgb(255 255 255 / 0.35) 66.4%, transparent 67%), linear-gradient(90deg, rgb(80 60 30 / 0.06), transparent 8%, transparent 92%, rgb(80 60 30 / 0.06)), linear-gradient(170deg, #f6efde, #ebe0c6); }
 .qb-note.is-letter .qb-note-title { font-style: italic; font-weight: 600; }
