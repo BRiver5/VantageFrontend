@@ -52,3 +52,28 @@ export function layer(m, F, s0, s1, r, o) {
     }
   }
 }
+
+/** Тонкие пряди поверх сплошной подложки: сотни узких лент лежат по тем же линиям роста, начинаются на разной глубине и сходят в остриё.
+ *  o: n — сколько, w — ширина [от, до], len — доля линии [от, до], a — где начинаются [от, до], up — подъём над подложкой, flip/hook — загиб концов,
+ *  wave — [размах, витков на единицу длины, разнобой 0..1, с какого места], end — до какого места доходят, stray — доля выбившихся, lock/clump — ширина локона и насколько сильно пряди сходятся к его острию */
+export function wisps(m, F, s0, s1, r, o) {
+  const { n, w = [.05, .11], len = [.35, .6], a = [0, .6], up: h = .02, flip = 0, hook = 0, wave, end = 1.02, rag = .06, stray = .06, mess = .03, seed = 0, wrap, group = 9, clump = .6, lock = .20 } = o, span = s1 - s0, locks = Math.max(4, Math.round(F.arc / lock)), lk0 = Array.from({ length: locks }, r), LK = Array.from({ length: locks }, () => [r() - .5, r(), r() - .5])
+  for (let i = 0; i < n; i++) {
+    const wild = r() < stray, u0 = (i + r()) / n, sc = s0 + span * u0, L = F.len(sc), rank = r(), aa = a[0] + (a[1] - a[0]) * r(), e1 = end * (1 - rag * (.7 * lk0[(u0 * locks | 0) % locks] + .5 * r())), bb = Math.min(1.055, r() < .55 ? e1 : aa + len[0] + (len[1] - len[0]) * r(), e1), W = (w[0] + (w[1] - w[0]) * r()) * (wild ? .35 : 1), id = m.id++, tone = r(), l = (bb - aa) * L; if (bb - aa < .12) continue
+    const g = wavy(u0 * group * 2 + seed, 3.3) * 2 - 1, own = r() * 2 - 1, fl = flip * (.5 + .8 * r()) + (wild ? .10 : 0), li = Math.min(locks - 1, u0 * locks | 0), lk = LK[li], pull = s0 + span * (li + .5 + lk[0] * .5) / locks - sc, hk = hook * (g * .8 + lk[2] * 1.4 + own * .15), K = wave ? Math.max(16, Math.min(72, Math.round(l * wave[1] * 9))) : 16, M = 4, ph = wave ? (g * 2.4 + own * 3.14 * wave[2]) : 0, dr = (own * mess + g * mess * 1.3) * span, lh = Math.min(l, 1.1), P = [], Q = [], D = [], o0 = m.V.length / 12
+    for (let j = 0; j <= K; j++) {
+      const t = j / K, v = aa + (bb - aa) * t, s = sc + dr * ss(0, .8, t) * v + pull * clump * ss(.35, 1.02, v) * (wild ? .3 : 1), sw = wrap ? s : Math.max(s0, Math.min(s1, s)), [c0, n0] = F.at(sw, v), [c1] = F.at(sw, Math.min(1.06, v + .02)), [c2] = F.at(sw, Math.max(0, v - .02)), d = nrm(add(c1, c2, -1)), nn = nrm(add(n0, d, -dot(n0, d))).map(c => o.inner ? -c : c), X = cross(d, nn), q = Math.max(0, (t - .55) / .45) ** 2
+      let x = hk * lh * .30 * q, y = h * (.35 + rank * .7 + lk[1] * .5) * ss(0, .22, t) * (1 - .55 * ss(.7, 1, t)) - .012 * (1 - ss(0, .12, t)) + fl * lh * .30 * q + (wild ? .03 * ss(.1, .6, t) : 0)
+      if (wave) { const k = wave[0] * ss(wave[3] ?? .1, (wave[3] ?? .1) + .35, v) * (.7 + .6 * tone), A = v * L * wave[1] * 6.283 + ph; x += Math.sin(A) * k; y += (Math.cos(A) * .75 + .55) * k }
+      P.push(add(add(c0, X, x), nn, y)); Q.push(nn); D.push(v)
+    }
+    for (let j = 0; j <= K; j++) {
+      const t = j / K, d = nrm(add(P[Math.min(K, j + 1)], P[Math.max(0, j - 1)], -1)), nn = nrm(add(Q[j], d, -dot(Q[j], d))), X = cross(d, nn), k = W / 2 * Math.max(.03, Math.min(1, .45 + 2.2 * t) * (1 - Math.max(0, (t - .45) / .55) ** 1.6))
+      for (let i = 0; i <= M; i++) {
+        const u = i / M * 2 - 1, dome = 1 - u * u, N = nrm(add(nn, X, u * .75)), p = add(add(P[j], X, u * k), nn, dome * k * .42)
+        m.V.push(...p, ...N, id * 2 + (u + 1) / 2, D[j], F.arc * sc / span + u * k + id * .37, tone, .50 + .5 * dome, (o.dim ?? 1) * (.68 + .22 * rank + .10 * lk[1])); m.T.push(...d)
+        if (j < K && i < M) { const z = o0 + j * (M + 1) + i; m.I.push(z, z + M + 1, z + 1, z + 1, z + M + 1, z + M + 2) }
+      }
+    }
+  }
+}

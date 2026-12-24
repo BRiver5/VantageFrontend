@@ -83,7 +83,7 @@ void main(){
   float hl=man?7.98-.13*smoothstep(.24,.50,x)-.34*smoothstep(.47,.64,x)+.05*smoothstep(.10,.34,x)*smoothstep(.56,.36,x):7.98-.16*smoothstep(.25,.62,x)-.30*smoothstep(.56,.70,x)+.10*smoothstep(.10,.42,x)*smoothstep(.7,.42,x);float sm=max(texture(uScalp,vUV).r,smoothstep(-.03,.07,y-hl+(n2(vec2(vR.x*46.,y*7.))-.5)*.075+(n2(vR.xy*13.)-.5)*.05)*step(.6,z));float st=.62+.55*n2(vUV*vec2(1200,1500)*.9)-.15*n2(vUV*vec2(1200,1500)*.1);
   if(uHr.w>0.){ // короткие волосы нарисованы на коже: край роста и выбритые бока сходят на нет. uHr — [низ, верх, скос к затылку, низ виска], uHs — [плотность, узор: высота, наклон, есть ли]
    float fe=7.93+.06*smoothstep(.05,.36,x)-.05*smoothstep(.42,.55,x)-.42*smoothstep(.53,.64,x);
-   float sd=mix(6.60,uHr.w,smoothstep(.0,.60,z)),mx=x<.5?smoothstep(.4,.7,z):smoothstep(.76,.92,z);float g=y-mix(sd,fe,mx);if(x>.55)g=min(g,length(vec2((y-7.10)/1.08,(z-.36)*1.02))-.305);
+   float sd=mix(6.60,uHr.w,smoothstep(.0,.60,z)),mx=x<.5?smoothstep(.4,.7,z):smoothstep(.76,.92,z);float g=y-mix(sd,fe,mx);g=min(g,length(vec2((y-7.10)/1.08,(z-.36)*(z<.36?1.35:1.02)))-.305*smoothstep(.46,.60,x));
    vec3 Tq=mix(vec3(0.,-1.,-.40),vR-vec3(0.,6.7,.45),smoothstep(.55,.95,z)),No=normalize(vO);Tq=normalize(Tq-No*dot(Tq,No)+1e-4);float q1=lic(vR,Tq,30.,.028,3.4),q2=lic(vR,Tq,64.,.013,4.4),q=clamp(q1*.38+q2*.62,0.,1.);bool crop=uHs.x>.6&&uHs.x<.9;if(crop)q=mix(q2,n2(vR.xy*vec2(95.,70.)+vR.z*60.),.72)*.62; // под машинку: не пряди, а частая точка
   
    float e=smoothstep(-.03,mix(crop?.20:.075,crop?.18:.10,smoothstep(.55,.65,x)),g+(q-.5)*.085),fd=uHr.y>0.?smoothstep(uHr.x,uHr.y,y+uHr.z*smoothstep(.2,-.6,z)+(q1-.5)*.05):1.;

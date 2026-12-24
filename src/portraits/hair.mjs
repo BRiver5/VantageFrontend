@@ -3,7 +3,7 @@
  *  Высоты среза и силуэта — в долях головы: 0 подбородок, 1 макушка. Ширины — в единицах сетки: голова у висков около 0,75 */
 import { edge, rnd, skull, ss } from './grow.mjs'
 import { knot, plait } from './locks.mjs'
-import { field, heap, layer, packed } from './folds.mjs'
+import { field, heap, layer, packed, wisps } from './folds.mjs'
 import { bend } from './tress.mjs'
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = v => Math.sqrt(dot(v, v)), nrm = v => { const l = len(v) || 1; return [v[0] / l, v[1] / l, v[2] / l] }
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mix = (a, b, t) => a + (b - a) * t, dir = (az, el) => [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)]
@@ -15,11 +15,11 @@ const N = 30
 /** Насколько точка исходной головы выше края роста волос: + внутри, − снаружи */
 export const depth = (c, burn = 7.2) => {
   const x = Math.abs(c[0]), [, y, z] = c, front = edge(Math.min(x, .66)), side = mix(6.60, burn, ss(0, .60, z)), g = y - mix(side, front, x < .5 ? ss(.4, .7, z) : ss(.76, .92, z))
-  return x > .55 ? Math.min(g, Math.hypot((y - 7.10) / 1.08, (z - .36) * 1.02) - .305) : g // вокруг уха — дуга
+  return Math.min(g, Math.hypot((y - 7.10) / 1.08, (z - .36) * (z < .36 ? 1.35 : 1.02)) - .305 * ss(.46, .60, x)) // вокруг уха — дуга
 }
 
 export function hair(P, Nn, A, S, seed, f) {
-  const r = rnd(seed * 131 + 17), H = skull(P, A), C = H.C, Y = q => f.chin + f.hh * q, fr = y => (y - f.chin) / f.hh, on = (d, h) => add(C, d, H.at(d) + h), burn = S.burn ?? f.burn ?? 7.25, dep = d => depth(H.rest(d), burn), L = [], blocks = []
+  const r = rnd(seed * 131 + 17), H = skull(P, A, 1), C = H.C, Y = q => f.chin + f.hh * q, fr = y => (y - f.chin) / f.hh, on = (d, h) => add(C, d, H.at(d) + h), burn = S.burn ?? f.burn ?? 7.25, dep = d => depth(H.rest(d), burn), L = [], blocks = []
   // линия не должна заходить на лоб: поднимаем её до края роста
   const keep = (d, m) => { for (let i = 0; i < 14 && d[2] > .1 && dep(d) < m; i++) d = nrm(add(d, [0, 1, -.15], .045)); return d }
   const calm = (p, n) => { for (; n--;) for (let i = 1, a = p[0]; i < p.length - 1; i++) { const b = p[i]; p[i] = [0, 1, 2].map(j => (a[j] + 2 * b[j] + p[i + 1][j]) / 4); a = b } return p }
@@ -60,6 +60,32 @@ export function hair(P, Nn, A, S, seed, f) {
     for (let i = 0; i <= K; i++) { const t = i / K; let d = slerp(O, to, t * .97 + .03); if (S.clear) d = keep(d, .02); const pf = S.puff ?? 1, hug = pf === 1 ? 1 : pf * mix(1, .40, ss(.5, 1, t)), side = hug * S.taper ? 1 - S.taper * ss(.8, 1.5, k) * ss(.25, 1, t) : 1; p.push(on(d, curve(S.lift, t) * side * (1 + (S.fore || 0) * Math.exp(-((k / .9) ** 2)) * ss(.3, .7, t)))) }
     return done(p, 2)
   }
+  /** Точка на коже по углу az и высоте y; h — над кожей */
+  const at = (az, y, h) => { let el = Math.asin(Math.max(-.95, Math.min(.98, (y - C[1]) / .95))); for (let i = 0; i < 7; i++) el = Math.asin(Math.max(-.97, Math.min(.985, (y - C[1]) / (H.at(dir(az, el)) + h)))); return dir(az, el) }
+  /** Свисание: от точки e вниз до высоты y1 по коже, а ниже челюсти — отвесно. nape — насколько прижаты к шее */
+  const drop = (p, az, y1, h, S) => { const e = p.at(-1), y0 = e[1], M = 20; if (y1 > y0 - .03) return; const r0 = Math.hypot(e[0], e[2] - .1); let far = r0
+    for (let i = 1; i <= M; i++) { const t = i / M, y = mix(y0, y1, t), d = at(az, Math.max(y, H.neck + .05), h), sk = (H.at(d) + h) * Math.cos(Math.asin(d[1])), cl = (S.nape ?? 0) * ss(1.7, 2.6, Math.abs(az)), out = (S.out ?? 0) * ss(0, 1, t); far = Math.max(far * (1 - .02 * cl), sk); const R = mix(far, sk, cl * .8) + out, a = az + (S.turn || 0) * Math.sign(az) * t; p.push(H.push([Math.sin(a) * R, y, mix(.1, C[2], ss(H.neck, C[1], y)) + Math.cos(a) * R], .05)) } }
+  /** — падают от макушки (или пробора) во все стороны и свисают; hem — срез [угол от лица, высота], h — [у корня, середина, низ] — */
+  const fall = S => s => {
+    const az = s * Math.PI, k = Math.abs(az), sg = Math.sign(az) || 1, wp = S.whorl || [0, -.42], O = nrm([wp[0] + (S.ridge ? 0 : .10 * Math.sin(az)), 1, mix(wp[1], S.fore ?? .10, ss(1.9, .2, k))]), y1 = Y(curve(S.hem, k) + (S.skew || 0) * Math.sin(az) * ss(1.6, .3, k)), ring = on(dir(az, S.ring ?? .05), 0)[1], hh = (S.h || [.02, .15, .10]).map((v, i) => v * (i === 2 ? mix(S.brow ?? .35, 1, ss(.7, 1.2, k)) : i ? 1 - .35 * ss(1.7, 2.6, k) : 1)).map((v, i, a) => i ? v : Math.max(v, S.h[1] * .72)), side = 1 - (S.slim || 0) * ss(.7, 1.4, k), aim = az + (S.sweep || 0) * ss(1.5, .2, k), end = at(aim, Math.max(ring, y1), hh[2]), p = [], K = 22
+    for (let i = 0; i <= K; i++) { const t = i / K, w = Math.sin(Math.min(1, t * 1.15) * Math.PI) * (S.arc || 0) * ss(1.7, .3, k), d = nrm(add(slerp(O, end, t), [w, 0, 0])); p.push(on(d, mix(mix(hh[0], hh[1], ss(0, .45, t)), hh[2], ss(.5, 1, t)) * side)) }
+    drop(p, aim, y1, hh[2] * side, S); return done(p, 3)
+  }
+  /** — от линии пробора в стороны и вниз; s от 0 у лба до 1 на затылке, open — где у лица падает первая прядь — */
+  const ridge = (S, side) => s => {
+    const px = S.part || 0, th = mix(front(px), 2.35, s ** .85), O = nrm([px / 1.05, Math.sin(th), Math.cos(th)]), az = side * mix(S.open ?? .6, 3.12, s ** .9), k = Math.abs(az), y1 = Y(curve(S.hem, k)), ring = on(dir(az, S.ring ?? .05), 0)[1], hh = [mix(S.h[0], S.h[1] * .8, ss(0, .25, s)), S.h[1], S.h[2]], end = at(az, Math.max(ring, y1), hh[2]), p = [], K = 22
+    for (let i = 0; i <= K; i++) { const t = i / K; let d = slerp(O, end, t); if (s < .35) d = keep(d, .015 + .10 * s); p.push(on(d, mix(mix(hh[0], hh[1], ss(0, .40, t)), hh[2], ss(.5, 1, t)) * mix(.55, 1, ss(0, .25, s)))) }
+    drop(p, az, y1, hh[2], S); return done(p, 3)
+  }
+  /** — ото лба и висков назад одним полем; s от −1 (висок) через 0 (середина лба) до 1. to — куда приходят [затылок, висок], lift — подъём вдоль линии, hem — срез, если свисают,
+   *  part — где верх расходится, sweep — насколько верх переброшен на другую сторону — */
+  const comb = S => s => {
+    const k = Math.abs(s), sg = Math.sign(s) || 1, az = s * (S.reach ?? 1.42), T = S.to || [3.14, 2.4], pt = S.part || 0, sw = (S.sweep || 0) * (pt ? ss(.02, .22, (pt - s) * Math.sign(pt)) * ss(1, .45, k) : 1 - k * k); let el = -.2; while (el < 1.2 && dep(dir(az, el)) < .008) el += .02
+    const a = dir(az, el), eaz = sg * mix(3.1416, T[1], k ** .9), hem = S.hem ? Y(curve(S.hem, Math.abs(eaz))) : -9, el1 = S.hem ? (S.ring ?? -.05) : mix(S.low?.[0] ?? -.62, S.low?.[1] ?? -.78, k), e = dir(eaz, el1), mid = nrm([(a[0] + e[0]) / 2 + sw, (a[1] + e[1]) / 2 + mix(.75, S.rise ?? .10, k), (a[2] + e[2]) / 2]), p = [], K = 30, thin = mix(1, S.slim ?? .15, ss(.35, .80, k)), dip = pt ? 1 - .75 * Math.exp(-(((s - pt) / .06) ** 2)) : 1
+    for (let i = 0; i <= K; i++) { const t = i / K; let d = slerp(slerp(a, mid, t), slerp(mid, e, t), t); d = keep(d, .008); p.push(on(d, curve(S.lift, t) * thin * mix(dip, 1, ss(.3, .7, t)))) }
+    if (S.hem) drop(p, eaz, hem, curve(S.lift, 1) * thin, S); return done(p, 3)
+  }
+
   /** Чёлка: s от −1 до 1; y(s) — срез, x — разлёт, h — над лбом */
   const bang = B => s => {
     const a = nrm([s * (B.root ?? .34) + (B.from || 0), 1, B.z ?? .42]), K = 22, p = [], x = s * (B.x ?? .56) + (B.sweep || 0), y = Y(curve(B.y, B.lean ? s : Math.abs(s))); let z = 1.1, d; for (let i = 0; i < 6; i++) { d = nrm([x - C[0], y - C[1], z - C[2]]); z = C[2] + d[2] * H.at(d) }
@@ -90,10 +116,20 @@ export function hair(P, Nn, A, S, seed, f) {
       const tone = .84 + .32 * r(), base = a > .02 ? .55 : .75; L.push({ pts: p, nor: nn, W: W * w * (.75 + .5 * r()), blend: o.blend ?? .35, body: (o.body ?? .26) * (thin > 1 ? .62 : 1), root: o.root, tip: o.tip ?? .5, seg: p.length > 20 ? p.length * 2 : 20, ao: t => tone * mix(base, 1, ss(0, .3, t)) })
     } })
   }
+  /** Подложка и тонкие пряди по одному полю линий */
+  const fine = (line, o, G) => {
+    const { s0, s1 } = o, wrap = o.kind === 'fall' && s1 - s0 > 1.95, F = field(line, s0, s1, wrap ? 96 : 72, N, wrap), k = seed % 89 + (o.side || 0) * 5 + (o.salt || 0)
+    layer(mass, F, o.kind === 'ridge' ? s0 + .05 : s0, s1, r, { n: Math.max(4, Math.round(F.arc / (o.fold ?? .085))), b: (o.end ?? 1) * ((o.kind === 'fall' ? .92 : .96) - .7 * (o.rag ?? .06)), relief: o.relief ?? .015, sway: o.sway ?? .06, rag: .05, taperAt: .8, tip: .86, both: !wrap, lap: .04, dim: o.under ?? .74, wrap, seed: k, loose: 0 })
+    wisps(mass, F, s0, s1, r, { ...o, n: Math.round(F.arc * (o.dens ?? 90)), wrap, seed: k })
+    if (G.hem && Math.min(...G.hem.map(q => q[1])) < .05) wisps(mass, F, s0, s1, r, { ...o, n: Math.round(F.arc * (o.dens ?? 90) * .5), a: [.45, .6], inner: 1, dim: .85, wrap, seed: k + 3 }) // изнанка длинных волос видна у лица
+  }
   const free = (pts, W, o = {}) => { const m = new Array(pts.length).fill(0), n = pts.map((c, i) => { const d = nrm(add(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)], -1)), v = nrm([c[0], .1, c[2] - .1]); return nrm(add(v, d, -dot(v, d))) }); L.push({ pts, nor: n, W, seg: 26, body: .3, ...o }) }
   for (const g of S.lay) {
     const o = { ...g }, G = { ...S, ...g }
     if (g.kind === 'part') for (const side of g.side ? [g.side] : [1, -1]) lay(parted(G, side), { ...o, side })
+    else if (g.kind === 'fall') fine(fall(G), { s0: -1, s1: 1, ...o }, G)
+    else if (g.kind === 'ridge') for (const side of [1, -1]) fine(ridge(G, side), { s0: 0, s1: 1, ...o, side }, G)
+    else if (g.kind === 'comb') fine(comb(G), { s0: -1, s1: 1, ...o }, G)
     else if (g.kind === 'back') lay(back(G), { s0: -1, s1: 1, ...o })
     else if (g.kind === 'crown') { // волосы от макушки лежат на голове: подъём линии, ступени слоёв и загиб складываются, поэтому прижаты все вместе
       const puff = g.puff ?? S.puff ?? (g.coil && !g.layers ? 1 : .5); lay(crown({ ...G, puff }), { s0: -1, s1: 1, ...o, puff })
