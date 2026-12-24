@@ -267,18 +267,25 @@ export function FightCard({ f, place, edition }: { f: QuestFight; place: string;
 
 /* ---------- награда ---------- */
 
+const kickerOf = (it: RewardItem) =>
+  it.trophy ? 'Добыча' : it.kind === 'equipment' ? 'Снаряжение' : it.kind === 'scroll' ? 'Свиток' : it.count ? 'Зелье' : 'Магический предмет'
+
 function ItemCard({ it }: { it: RewardItem }) {
-  const meta = [it.kind === 'equipment' ? it.type : it.rarity_label, it.kind === 'item' ? it.type : null, it.attune ? 'требует настройки' : null, it.cost]
+  const meta = [it.kind === 'equipment' ? it.type : it.rarity_label, it.kind !== 'equipment' ? it.type : null, it.attune ? 'требует настройки' : null, it.cost]
     .filter(Boolean)
     .join(' · ')
   return (
     <li className={`qb-card qb-reward is-item is-${it.rarity ?? 'gear'}`}>
       <ItemArt src={it.image ? imageVariant(it.image, 'medium') : null} alt={it.name} />
       <div className="qb-reward-body">
-        <small className="qb-kicker">{it.kind === 'equipment' ? 'Снаряжение' : 'Магический предмет'}</small>
-        <b className="qb-reward-name">{it.name}</b>
+        <small className="qb-kicker">{kickerOf(it)}</small>
+        <b className="qb-reward-name">
+          {it.name}
+          {(it.count ?? 1) > 1 && ` × ${it.count}`}
+        </b>
         {meta && <span className="qb-reward-meta">{meta}</span>}
         {it.stats && it.stats.length > 0 && <p className="qb-reward-stats">{it.stats.join(' · ')}</p>}
+        {it.story && <p className="qb-reward-story">{it.story}</p>}
         {it.desc && <p>{it.desc}</p>}
       </div>
     </li>
@@ -307,7 +314,7 @@ export function RewardCards({ r, deadline }: { r: QuestReward; deadline?: string
           <b className="qb-reward-big">{r.coins.toLocaleString('ru-RU')} зм</b>
         </TextCard>
       )}
-      {r.item && <ItemCard it={r.item} />}
+      {[r.item, ...(r.more ?? [])].map((it) => it && <ItemCard key={it.id} it={it} />)}
       {r.document && (
         <TextCard icon={ScrollText} kicker="Документ">
           <b className="qb-reward-name">{r.document}</b>

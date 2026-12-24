@@ -13,6 +13,7 @@ const local: QuestLocal = {
     { kind: 'ruin', name: 'Башня Воронов' },
     { kind: 'town', name: 'Белый Брод' },
   ],
+  wealth: 'poor',
 }
 
 describe('адрес задания', () => {

@@ -18,6 +18,7 @@ export function questLocal(
   data: Pick<CityData, 'name' | 'size' | 'places'>,
   map: HomebrewWorldMap | null | undefined,
   pinId: string | null,
+  wealth?: QuestLocal['wealth'],
 ): QuestLocal | undefined {
   const pin = map?.pins.find((p) => p.id === pinId)
   const name = mapName(data.name || pin?.label || '')
@@ -40,5 +41,11 @@ export function questLocal(
         .slice(0, max)
         .map((p) => ({ kind: k, name: p.name })),
     )
-  return { home: { kind: data.size, name }, taverns: of(['tavern'], 3).map((p) => p.name), spots: of(['shop', 'temple', 'library'] as const, 2), near }
+  return {
+    home: { kind: data.size, name },
+    taverns: of(['tavern'], 3).map((p) => p.name),
+    spots: of(['shop', 'temple', 'library'] as const, 2),
+    near,
+    ...(wealth ? { wealth } : {}),
+  }
 }

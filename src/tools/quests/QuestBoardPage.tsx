@@ -155,7 +155,7 @@ function QuestView({ questId }: { questId: string }) {
   const edition: Edition = ed === '2014' || ed === '2024' ? ed : globalEdition
   const boardSeed = params.get('s')
   const { tags, foes, loot } = wishOf(params)
-  const localKey = ['h', 'ht', 'hs', 'hn'].map((k) => params.get(k) ?? '').join('\n')
+  const localKey = ['h', 'ht', 'hs', 'hn', 'hw'].map((k) => params.get(k) ?? '').join('\n')
   const [open, setOpen] = useSpoiler(questId)
   const { copied, copy } = useCopy()
 

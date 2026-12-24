@@ -657,7 +657,7 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
             place={selPlace}
             editable={editable}
             profile={profile}
-            local={selPlace.kind === 'board' ? questLocal(data, world.data.map, city.pin_id ?? null) : undefined}
+            local={selPlace.kind === 'board' ? questLocal(data, world.data.map, city.pin_id ?? null, profile.wealth) : undefined}
             patch={(p, key) => patchPlace(selPlace.id, p, key)}
             onNamed={(name) => quiet((d) => ({ ...d, places: d.places.map((x) => (x.id === selPlace.id && !x.name ? { ...x, name } : x)) }))}
             remove={remove}

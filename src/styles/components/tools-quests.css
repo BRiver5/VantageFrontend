@@ -195,6 +195,7 @@
 .qb-reward-big { font: 700 1.7rem var(--font-display); color: var(--gold-3); }
 .qb-reward-meta { color: var(--gold-2); font-size: 0.86rem; }
 .qb-reward-stats { color: var(--text) !important; }
+.qb-reward-body .qb-reward-story { color: var(--text); }
 .qb-reward-body p { margin: 4px 0 0; color: var(--text-muted); font-size: 0.88rem; line-height: 1.55; }
 .qb-reward.is-uncommon .qb-reward-meta { color: #7fc77a; }
 .qb-reward.is-rare .qb-reward-meta { color: #6fa8f0; }

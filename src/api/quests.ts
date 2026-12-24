@@ -10,12 +10,12 @@ export type FightDiff = 'low' | 'moderate' | 'high'
 export type EndingReward = 'full' | 'half' | 'none' | 'alt'
 /** Сила врагов и вид награды, которые попросили на доске */
 export type QuestFoes = 'weak' | 'normal' | 'strong'
-export type QuestLoot = 'any' | 'coins' | 'item' | 'favor' | 'rich'
+export type QuestLoot = 'any' | 'coins' | 'item' | 'potion' | 'scroll' | 'favor' | 'rich'
 export type SceneKind = 'social' | 'explore' | 'combat' | 'finale'
 
-/** Вещь в награду: магический предмет (сокровищница) или снаряжение (кузница) */
+/** Вещь в награду: магический предмет, снаряжение или свиток (id — заклинание) */
 export interface RewardItem {
-  kind: 'item' | 'equipment'
+  kind: 'item' | 'equipment' | 'scroll'
   id: string
   name: string
   rarity: string | null
@@ -28,11 +28,19 @@ export interface RewardItem {
   stats?: string[]
   /** цена снаряжения: «75 зм» */
   cost?: string
+  /** сколько штук: зелья */
+  count?: number
+  /** откуда вещь и чем странная */
+  story?: string
+  /** добыча: вещь у главаря, в объявлении её не называют */
+  trophy?: boolean
 }
 
 export interface QuestReward {
   coins: number
   item: RewardItem | null
+  /** остальные вещи: второй свиток */
+  more?: RewardItem[]
   document: string | null
   favor: string | null
   text: string
@@ -56,6 +64,8 @@ export interface QuestLocal {
   home: { kind: 'village' | 'town' | 'city' | 'capital'; name: string }
   taverns: string[]
   spots: { kind: 'shop' | 'temple' | 'library'; name: string }[]
+  /** достаток города: в бедном меньше монет, зато зелья, вещи и услуги */
+  wealth?: 'poor' | 'modest' | 'rich'
   near: { kind: 'village' | 'town' | 'city' | 'capital' | 'ruin' | 'dungeon' | 'castle'; name: string }[]
 }
 

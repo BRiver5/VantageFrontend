@@ -20,6 +20,8 @@ export const LOOT: { value: QuestLoot; label: string }[] = [
   { value: 'any', label: 'Любая' },
   { value: 'coins', label: 'Монеты' },
   { value: 'item', label: 'Магический предмет' },
+  { value: 'potion', label: 'Зелья' },
+  { value: 'scroll', label: 'Свитки' },
   { value: 'favor', label: 'Услуга' },
   { value: 'rich', label: 'Щедрая' },
 ]

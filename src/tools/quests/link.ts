@@ -1,6 +1,6 @@
 /**
  * Адрес задания: зерно в пути, настройки — в строке запроса. Задание с доски города несёт и названия с карты:
- * h — город, ht — его таверны, hs — лавки и храмы, hn — соседи («ruin:Старый Камень|town:Белый Брод»).
+ * h — город, ht — его таверны, hs — лавки и храмы, hn — соседи («ruin:Старый Камень|town:Белый Брод»), hw — достаток.
  */
 import type { QuestLocal, QuestNotice } from '../../api/quests'
 import { wishQuery } from './wish'
@@ -12,6 +12,7 @@ export const HARD = 'hard'
 
 const HOMES = ['village', 'town', 'city', 'capital']
 const SPOTS = ['shop', 'temple', 'library']
+const WEALTH = ['poor', 'modest', 'rich'] as const
 const NEAR = [...HOMES, 'ruin', 'dungeon', 'castle']
 
 /** Название для адреса и сервера: без служебных знаков и не длиннее 80 */
@@ -32,6 +33,7 @@ export const localQuery = (l: QuestLocal | undefined): Record<string, string> =>
         ...(l.taverns.length ? { ht: l.taverns.join('|') } : {}),
         ...(l.spots.length ? { hs: pack(l.spots) } : {}),
         ...(l.near.length ? { hn: pack(l.near) } : {}),
+        ...(l.wealth && l.wealth !== 'modest' ? { hw: l.wealth } : {}),
       }
     : {}
 
@@ -39,7 +41,8 @@ export function localFrom(p: URLSearchParams): QuestLocal | undefined {
   const [home] = unpack(p.get('h'), HOMES, 1)
   if (!home) return undefined
   const taverns = (p.get('ht') ?? '').split('|').map(mapName).filter(Boolean).slice(0, 6)
-  return { home, taverns, spots: unpack(p.get('hs'), SPOTS, 6), near: unpack(p.get('hn'), NEAR, 10) } as QuestLocal
+  const wealth = WEALTH.find((x) => x === p.get('hw'))
+  return { home, taverns, spots: unpack(p.get('hs'), SPOTS, 6), near: unpack(p.get('hn'), NEAR, 10), ...(wealth ? { wealth } : {}) } as QuestLocal
 }
 
 /** Настройки и тема задания плюс зерно и тема доски — чтобы «Доска» вернула ту же доску */
