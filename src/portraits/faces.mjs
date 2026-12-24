@@ -77,7 +77,7 @@ const OWN = {
     return [0, -.080 * v * k, .075 * v * k + .05 * v * S(-.01, .05, t) * S(.30, .10, t) * side - .018 * v * lid]
   },
   // корень брови: мышца и жир между началом брови и внутренним уголком. Кожа оттуда плавно переходит в бок переносицы, а не проваливается в глазницу
-  'v-root': (x, y, z, v) => { const k = Math.exp(-(((x - .185) / .072) ** 2) - ((y - 7.405) / .062) ** 2) * S(7.295, 7.345, y) * S(1.30, 1.38, z), n = bell(x, .135, .05) * bell(y, 7.40, .09) * S(1.36, 1.42, z); return [0, -.020 * v * k * S(7.425, 7.385, y), v * (.066 * k + .016 * n)] },
+  'v-root': (x, y, z, v) => { const k = Math.exp(-(((x - .185) / .072) ** 2) - ((y - 7.405) / .062) ** 2) * S(7.295, 7.345, y) * S(1.30, 1.38, z), n = bell(x, .135, .05) * bell(y, 7.40, .09) * S(1.36, 1.42, z), p = bell(x, .160, .056) * bell(y, 7.355, .050) * S(7.292, 7.330, y) * S(1.26, 1.34, z); return [0, -.020 * v * k * S(7.425, 7.385, y), v * (.066 * k + .016 * n + .050 * p)] },
   // подгонка пропорций: бока лица без глаз, длина носа, каждая губа отдельно
   'v-side': (x, y, z, v) => [.15 * v * S(.14, .84, x) * (1 - .75 * S(7.30, 7.75, y)) * S(5.9, 6.7, y) + .14 * v * x * S(7.5, 7.95, y) * S(.64, .40, x), 0, 0],
   'v-long': (x, y, z, v) => { const k = S(.42, .18, x) * S(1.0, 1.3, z); return [0, -.085 * v * k * S(7.30, 6.96, y) * S(6.66, 6.80, y), 0] },
@@ -144,16 +144,35 @@ export function drape(P, R, m = {}, skin) {
   if (flat) under(P, R, near, flat, line, skin); if (!lid) return P
   const rim = x => 7.336 - ((x - .33) / .17) ** 2 * .046, top = 7.485, out = []
   for (const s of [1, -1]) {
+    // бровь пошла вверх — складка под ней натянулась и открыла веко; сведённая и опущенная бровь наваливается сильнее
+    const on = k => (m[k] || 0) + (m[k + (s > 0 ? ':l' : ':r')] || 0), up = Math.max(0, Math.min(1, (on('b-mid') * .6 + on('b-in') * .25 + on('b-out') * .25 - .22) * 1.3)), dn = Math.max(0, Math.min(1, on('b-orb') * .6 + on('b-corr') * .35))
     const L = line(s, rim, .012, 1.22), B = line(s, () => top, .022, 1.1), get = (T, x) => { const t = Math.max(0, Math.min(T.length - 1.001, (x - .12) / .02)), i = t | 0; return [0, 1].map(k => T[i][k] + (T[i + 1][k] - T[i][k]) * (t - i)) }
     for (const j of near) {
       const x = Math.abs(R[j]), y = R[j + 1], z = R[j + 2]; if (R[j] * s < 0) continue
       const f = lidFold(x), side = S(.12, .20, x) * S(.60, .47, x) * S(1.16, 1.26, z); if (!side || y > top || y < rim(x) + .012) continue
-      const [yl, zl] = get(L, x), [yb, zb] = get(B, x), k = (x - .33) / .15, c = Math.max(0, Math.min(1.1, c0 + (k < 0 ? (ci - c0) * Math.min(1, -k) : (co - c0) * Math.min(1, k)))), on = Math.min(1, Math.max(c, full) * 2.2)
-      const lipY = P[j + 1], gap = Math.max(.012, (f - rim(x)) * 1.05), ye = yl + gap * (1 - c) + .002, ze = zl + .016 + .016 * c
+      const [yl, zl] = get(L, x), [yb, zb] = get(B, x), k = (x - .33) / .15, c = Math.max(0, Math.min(1.3, c0 - .55 * up + .22 * dn + (k < 0 ? (ci - c0) * Math.min(1, -k) : (co - c0) * Math.min(1, k)))), on = Math.min(1, Math.max(c, full) * 2.2)
+      const hide = Math.max(0, c - .85) / .35 * S(.165, .26, x), lipY = P[j + 1], gap = Math.max(.012, (f - rim(x)) * 1.05), ye = yl + gap * Math.max(0, 1 - c) + .002 - .024 * hide, ze = zl + .016 + .016 * Math.min(1, c) + .014 * hide
       let q
-      if (y >= f - .004) { const t = Math.min(1, Math.max(0, (y - f + .004) / (top - f + .004))), h = t * t * (3 - 2 * t), yq = ye + (yb - ye) * t; q = [yq + (Math.max(yq, lipY) - yq) * S(.08, .40, t), ze + (zb - ze) * (h * .45 + t * .55) + (.020 + .034 * full) * Math.sin(Math.PI * Math.min(1, t * 1.05)) * (1 - .4 * t)] } // от края складки до брови
+      if (y >= f - .004) { const t = Math.min(1, Math.max(0, (y - f + .004) / (top - f + .004))), h = t * t * (3 - 2 * t), yq = ye + (yb - ye) * t; q = [yq + (Math.max(yq, lipY) - yq) * S(.08, .40, t), ze + (zb - ze) * (h * .45 + t * .55) + (.020 + .034 * full * (1 - .6 * up)) * Math.sin(Math.PI * Math.min(1, t * 1.05)) * (1 - .4 * t)] } // от края складки до брови
       else { const t = Math.max(0, (y - rim(x)) / (f - rim(x))); q = t > .68 ? [ye + .010, zl - .012] : [Math.min(P[j + 1], ye + .010), Math.min(P[j + 2], zl + .002) - .010 * c * t] } // изнанка складки и само веко — под ней
       out.push([j + 1, (q[0] - lipY) * side * on], [j + 2, (q[1] - P[j + 2]) * side * on])
+    }
+  }
+  for (const [i, v] of out) P[i] += v
+  return ramp(P, R, near, Math.min(1, Math.max(0, m['v-root'] || 0)))
+}
+/** Скат от начала брови к боку носа. Надбровье выступает, переносица утоплена, и между ними выходил уступ с ямкой у уголка глаза.
+ *  Кожа ложится по прямой от брови вниз; от прежней впадины остаётся треть */
+function ramp(P, R, near, k0) {
+  if (!k0) return P
+  const top = 7.495, low = x => 7.165 + .150 * S(.085, .165, x), out = []
+  for (const s of [1, -1]) {
+    const at = (x, y) => { let w = 0, a = 0, b = 0; for (const j of near) { const X = R[j] * s; if (X < -.05 || R[j + 2] < 1.2) continue; const k = Math.exp(-(((X - x) / .030) ** 2) - ((R[j + 1] - y) / .022) ** 2); w += k; a += k * P[j + 1]; b += k * P[j + 2] } return w > 1e-6 ? [a / w, b / w] : null }
+    const C = Array.from({ length: 18 }, (_, i) => { const x = i * .02; return [at(x, low(x)), at(x, top)] })
+    for (const j of near) {
+      const X = R[j] * s, y = R[j + 1]; if (X < 0 || X === 0 && s < 0 || X > .33 || y <= low(X) || y >= top || R[j + 2] < 1.2) continue
+      const t = X / .02, i = Math.min(16, t | 0), u = t - i, get = e => { const a = C[i][e], b = C[i + 1][e]; return a && b ? [0, 1].map(k => a[k] + (b[k] - a[k]) * u) : a || b }, A = get(0), B = get(1); if (!A || !B) continue
+      const q = Math.max(0, Math.min(1, (P[j + 1] - A[0]) / (B[0] - A[0]))), z = A[1] + (B[1] - A[1]) * q, d = z - P[j + 2], v = (y - low(X)) / (top - low(X)); if (d > 0) out.push([j + 2, d * .82 * k0 * S(0, .16, v) * S(1, .84, v) * S(.325, .21, X)])
     }
   }
   for (const [i, v] of out) P[i] += v

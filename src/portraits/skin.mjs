@@ -34,10 +34,10 @@ export function brush(d) {
 
   const cover = Math.max(0, Math.min(1, (d.m?.['v-cover'] || 0))), mass = Math.max(cover, Math.min(1, (d.m?.['v-mass'] || 0) * 1.5)) // где под бровью подушка, там нет ни впадины, ни линии века
   // глазницы, тень под носом и под губой, впадина щеки
-  for (const s of [1, -1]) { soft(.17 * s, 7.36, .13, .17, SHADE, (f ? .02 : .18) * (1 - .85 * Math.min(1, Math.max(0, d.m?.['v-root'] || 0)))); soft(.34 * s, 7.43, .24, .09, SHADE, (f ? .04 : .16) * (1 - mass)); if (mass) soft(.36 * s, 7.43, .17, .050, LITE, .30 * mass); soft(.33 * s, 7.13, .20, .07, SHADE, (f ? .06 : .16) + .30 * old); soft(.50 * s, 6.72, .15, .24, SHADE, (f ? .06 : .14) + .2 * old - .25 * Math.max(0, d.weight - .55)) }
+  for (const s of [1, -1]) { soft(.17 * s, 7.36, .13, .17, SHADE, (f ? .02 : .18) * (1 - Math.min(1, Math.max(0, d.m?.['v-root'] || 0)))); soft(.34 * s, 7.43, .24, .09, SHADE, (f ? .04 : .16) * (1 - mass)); if (mass) soft(.36 * s, 7.43, .17, .050, LITE, .30 * mass); soft(.33 * s, 7.13, .20, .07, SHADE, (f ? .06 : .16) + .30 * old); soft(.50 * s, 6.72, .15, .24, SHADE, (f ? .06 : .14) + .2 * old - .25 * Math.max(0, d.weight - .55)) }
   soft(0, 6.80, .17, .06, SHADE, .22); soft(0, 6.40, .17, .06, SHADE, .36)
   // боковые плоскости носа
-  for (const s of [1, -1]) { stroke([[.115 * s, 7.40], [.10 * s, 7.22], [.13 * s, 7.05]], .045, SHADE, f ? .06 : .11);}
+  for (const s of [1, -1]) { stroke([[.108 * s, 7.31], [.10 * s, 7.20], [.13 * s, 7.05]], .045, SHADE, f ? .06 : .11);}
   stroke([[0, 7.46], [.004, 7.22], [0, 7.02]], .035, LITE, .16); soft(0, 6.975, .075, .055, LITE, .30); for (const s of [1, -1]) soft(.080 * s, 6.858, .034, .022, [.34, .17, .15], f ? .30 : .42)
   // крыло носа: ложбинка вокруг и мягкий блик на самом крыле
   for (const s of [1, -1]) { stroke([[.150 * s, 7.005], [.190 * s, 6.965], [.203 * s, 6.905], [.186 * s, 6.855]], .012, SHADE, f ? .26 : .38, 1, CREASE); soft(.140 * s, 6.915, .038, .034, LITE, .22) }
@@ -61,13 +61,6 @@ export function brush(d) {
   // живые неровности тона, родинки
   for (let i = 0; i < 60; i++) { const a = r() * 6.28, q = Math.sqrt(r()); soft(Math.cos(a) * q * .7, 7.05 + Math.sin(a) * q * .85, .03 + .07 * r(), .03 + .06 * r(), i % 2 ? [1.08, .92, .86] : [.88, .80, .76], .05 + .07 * r()) }
   if (r() < .45) for (let i = 0; i < 1 + r() * 2; i++) { const x = (r() - .5) * 1.1, y0 = 6.5 + r() * 1.2, y = Math.abs(x) < .34 && y0 < 6.78 ? y0 - .34 : y0; g.fillStyle = rgba(skin, [.32, .20, .18], .8); g.beginPath(); g.arc(X(x), Y(y), 2 + 2 * r(), 0, 7); g.fill() }
-  // кожа отвечает мышцам бровей: сведённые — бороздки у переносицы, поднятые — морщины лба над тем краем, который поднят
-  const M = d.m || {}, on = (k, s) => (M[k] || 0) + (M[k + (s > 0 ? ':l' : ':r')] || 0), age = .45 + .55 * Math.max(ripe, old)
-  for (const s of [1, -1]) {
-    const c = Math.max(0, on('b-corr', s)); if (c > .15) { stroke([[.070 * s, 7.60], [.058 * s, 7.53], [.074 * s, 7.45]], .016, SHADE, .85 * c * age * soften, 1, CREASE); stroke([[.046 * s, 7.58], [.034 * s, 7.52], [.045 * s, 7.46]], .012, LITE, .4 * c * age, 1, CREASE); soft(.12 * s, 7.43, .08, .06, SHADE, .16 * c) }
-    for (let i = 0; i < 3; i++) { const y = 7.67 + i * .085, a = Math.max(0, on('b-in', s)) * age, b = Math.max(0, on('b-mid', s)) * age; if (a > .15) stroke([[0, y - .005], [.10 * s, y + .012], [.22 * s, y - .004]], .010, SHADE, .60 * a * (1 - i * .2) * soften, 1, CREASE); if (b > .15) stroke([[.12 * s, y - .006], [.30 * s, y + .030], [.46 * s, y - .006]], .010, SHADE, .55 * b * (1 - i * .2) * soften, 1, CREASE) }
-  }
-  { const p = Math.max(0, M['b-proc'] || 0); if (p > .15) stroke([[-.10, 7.40], [0, 7.385], [.10, 7.40]], .012, SHADE, .5 * p * age, 1, CREASE) }
   if (d.brows && d.brow && !d.noBrow) browShade(d, g)
   if (old > .4) for (let i = 0; i < 16; i++) soft((r() - .5) * 1.4, 7.0 + r(), .015 + .03 * r(), .012 + .02 * r(), [.72, .58, .48], .3 * r())
   return c
