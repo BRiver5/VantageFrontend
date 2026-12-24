@@ -8,6 +8,9 @@ import type { Edition } from '../editions/edition'
 export type Sex = 'm' | 'f'
 export type FightDiff = 'low' | 'moderate' | 'high'
 export type EndingReward = 'full' | 'half' | 'none' | 'alt'
+/** Сила врагов и вид награды, которые попросили на доске */
+export type QuestFoes = 'weak' | 'normal' | 'strong'
+export type QuestLoot = 'any' | 'coins' | 'item' | 'favor' | 'rich'
 export type SceneKind = 'social' | 'explore' | 'combat' | 'finale'
 
 /** Вещь в награду: магический предмет (сокровищница) или снаряжение (кузница) */
@@ -42,6 +45,20 @@ export interface QuestClient {
   sex: Sex
 }
 
+/** Метка задания: чем заняты герои и настроение. Разгадку не выдаёт — её видят игроки */
+export interface QuestTag {
+  id: string
+  label: string
+}
+
+/** Город доски и его округа с карты мира: места задания берут названия оттуда */
+export interface QuestLocal {
+  home: { kind: 'village' | 'town' | 'city' | 'capital'; name: string }
+  taverns: string[]
+  spots: { kind: 'shop' | 'temple' | 'library'; name: string }[]
+  near: { kind: 'village' | 'town' | 'city' | 'capital' | 'ruin' | 'dungeon' | 'castle'; name: string }[]
+}
+
 /** Объявление на доске: то, что видят игроки */
 export interface QuestNotice {
   id: string
@@ -63,6 +80,9 @@ export interface QuestNotice {
   reward: QuestReward
   deadline: string
   paper?: Paper | null
+  tags?: QuestTag[]
+  foes?: QuestFoes
+  loot?: QuestLoot
 }
 
 export interface StatblockRef {
@@ -302,8 +322,27 @@ export interface Quest {
   faction: { id: string; label: string; name: string }
   notice: Omit<
     QuestNotice,
-    'id' | 'seed' | 'trope' | 'trope_label' | 'level' | 'size' | 'tier' | 'theme' | 'theme_label' | 'edition' | 'terrain' | 'terrain_label'
+    | 'id'
+    | 'seed'
+    | 'trope'
+    | 'trope_label'
+    | 'level'
+    | 'size'
+    | 'tier'
+    | 'theme'
+    | 'theme_label'
+    | 'edition'
+    | 'terrain'
+    | 'terrain_label'
+    | 'tags'
+    | 'foes'
+    | 'loot'
   >
+  /** у заданий, сохранённых раньше, меток нет */
+  tags?: QuestTag[]
+  foes?: QuestFoes
+  loot?: QuestLoot
+  local?: QuestLocal
   synopsis: string
   /** холодное начало: сцена посреди действия, с которой стартует вечер */
   opening?: string
@@ -342,12 +381,18 @@ export interface QuestParams {
   size: number
   theme: string
   edition: Edition
+  foes?: QuestFoes
+  loot?: QuestLoot
+  local?: QuestLocal
 }
 
-/** prefer — тропы, уместные месту доски (город у моря, руины рядом): выпадают чаще; hard — сложные ваншоты вместо обычных заданий */
-export const getQuestBoard = (p: QuestParams & { seed?: number; prefer?: string[]; hard?: boolean }) => request<QuestBoard>('/quests/board', { method: 'POST', body: p })
+/** spirit — занятия города доски и что рядом: задания в его духе; hard — сложные ваншоты вместо обычных заданий; tags — метки из getQuestMeta */
+export const getQuestBoard = (p: QuestParams & { seed?: number; spirit?: string[]; hard?: boolean; tags?: string[] }) =>
+  request<QuestBoard>('/quests/board', { method: 'POST', body: p })
 
 export const getQuest = (p: QuestParams & { seed: number; trope: string }) => request<Quest>('/quests/quest', { method: 'POST', body: p })
+
+export const getQuestMeta = () => request<{ themes: { id: string; label: string }[]; tags?: { id: string; label: string; tags: QuestTag[] }[] }>('/quests/meta')
 
 export const getPuzzleKinds = () => request<{ kinds: PuzzleKind[]; scripts: { id: string; font: string; label: string }[] }>('/quests/puzzles')
 

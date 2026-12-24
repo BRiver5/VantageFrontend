@@ -3,13 +3,15 @@
  * (/tools/quests/campaigns/:campaign-:seed). Кампанию собирает сервер по зерну.
  */
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Dices } from 'lucide-react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, Dices, Eye, Link2 } from 'lucide-react'
 import { getCampaign, getCampaigns, type CampaignInfo, type QuestCampaign } from '../../api/questCampaigns'
 import { useGlobalEdition } from '../../editions/useEdition'
+import { useCopy } from '../../hooks/useCopy'
 import { countLabel } from '../../lib/plural'
-import { Button } from '../../ui/kit'
+import { Button, buttonClass } from '../../ui/kit'
 import { Campaign } from './Campaign'
+import { useSpoiler } from './spoiler'
 import { PartyBar, partyOf, partyQuery, QuestsHead, rememberParty, type Party } from './PartyBar'
 
 const HUB = '/tools/quests/campaigns'
@@ -76,6 +78,8 @@ function CampaignView({ id }: { id: string }) {
   const { level, size, theme, edition } = partyOf(params, globalEdition)
   const [campaign, setCampaign] = useState<QuestCampaign | null>(null)
   const [failed, setFailed] = useState(false)
+  const [open, setOpen] = useSpoiler(id)
+  const { copied, copy } = useCopy()
   useEffect(() => {
     if (!m) return
     let live = true
@@ -92,5 +96,38 @@ function CampaignView({ id }: { id: string }) {
 
   if (!m) return <p className="qb-board-msg">Такой кампании нет.</p>
   if (!campaign) return <p className="qb-board-msg">{failed ? 'Не удалось связаться с сервером.' : 'Собираем кампанию…'}</p>
-  return <Campaign campaign={campaign} back={`${HUB}?${partyQuery({ level, size, theme, edition })}`} />
+  const query = partyQuery({ level, size, theme, edition })
+  const back = `${HUB}?${query}`
+  if (open) return <Campaign campaign={campaign} back={back} onHide={() => setOpen(false)} />
+  const meta = [
+    `уровни ${campaign.level}–${campaign.level_to}`,
+    `героев: ${campaign.size}`,
+    campaign.theme ? campaign.theme_label : null,
+    `правила ${campaign.edition}`,
+  ]
+  return (
+    <div className="qb-dossier">
+      <nav className="qb-nav">
+        <Link to={back} className={buttonClass({ variant: 'link' })}>
+          <ArrowLeft aria-hidden="true" /> Кампании
+        </Link>
+      </nav>
+      {copied && (
+        <p className="it-added" role="status">
+          {copied}
+        </p>
+      )}
+      <h1 className="qb-title">{campaign.title}</h1>
+      <p className="qb-meta">{meta.filter(Boolean).join(' · ')}</p>
+      <p className="qb-synopsis">{campaign.pitch}</p>
+      <div className="qb-teaser-actions">
+        <Button variant="frame" onClick={() => copy(`${window.location.origin}${HUB}/${id}?${query}`, 'Ссылка скопирована')}>
+          <Link2 aria-hidden="true" /> Скопировать ссылку для мастера
+        </Button>
+        <Button variant="flat" onClick={() => setOpen(true)}>
+          <Eye aria-hidden="true" /> Открыть сюжет: спойлеры
+        </Button>
+      </div>
+    </div>
+  )
 }

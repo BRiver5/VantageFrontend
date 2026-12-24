@@ -23,6 +23,9 @@ import { Img } from '../media'
 import { MarkdownBody } from '../rooms/kb/Markdown'
 import { WorldView } from './world/WorldView'
 import { Dossier } from '../tools/quests/Dossier'
+import { QuestTeaser } from '../tools/quests/QuestTeaser'
+import { useSpoiler } from '../tools/quests/spoiler'
+import { questQuery } from '../tools/quests/link'
 import { lookupOf, same } from './lookup'
 import { ABILITIES, SIZE_LABEL, abilityMod, crLabel, heroAbilityLabel, proficiencyForCr, signed, skillLabel } from './model'
 import { Button } from '../ui/kit'
@@ -49,14 +52,21 @@ export function HomebrewBody({ h }: { h: Homebrew }) {
     case 'setting':
       return <WorldView h={h} />
     case 'quest':
-      return <QuestRecord d={h.data} />
+      return <QuestRecord d={h.data} mine={h.is_mine} />
   }
 }
 
-/** Сохранённое задание: заметки мастера над досье; «Открыть на доске» ведёт к тому же заданию */
-function QuestRecord({ d }: { d: HomebrewQuestData }) {
+/** Сохранённое задание: заметки мастера над досье; «Открыть на доске» ведёт к тому же заданию. Чужое — без спойлеров, пока их не откроют */
+function QuestRecord({ d, mine }: { d: HomebrewQuestData; mine: boolean }) {
+  const [open, setOpen] = useSpoiler(d.quest?.id ?? '')
   if (!d.quest) return null
-  const q = new URLSearchParams({ l: String(d.level), n: String(d.size), t: d.theme || 'none', ed: d.edition })
+  if (!mine && !open)
+    return (
+      <div className="qb-page qb-saved">
+        <QuestTeaser quest={d.quest} onOpen={() => setOpen(true)} />
+      </div>
+    )
+  const q = questQuery({ ...d.quest, level: d.level, size: d.size, theme: d.theme || null, edition: d.edition })
   return (
     <div className="qb-page qb-saved">
       {d.description?.trim() && (
@@ -65,7 +75,7 @@ function QuestRecord({ d }: { d: HomebrewQuestData }) {
           <Para text={d.description} />
         </div>
       )}
-      <Dossier quest={d.quest} back={`/tools/quests/${d.quest.id}?${q}`} backLabel="Открыть на доске" saved />
+      <Dossier quest={d.quest} back={`/tools/quests/${d.quest.id}?${q}`} backLabel="Открыть на доске" saved onHide={mine ? undefined : () => setOpen(false)} />
     </div>
   )
 }

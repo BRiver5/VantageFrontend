@@ -45,11 +45,9 @@ describe('город версии 3', () => {
 
   it('местное: рыбаки ловят рыбу, у руин — руины', () => {
     const fish = localOf(['fishing'])
-    expect(fish.local).toEqual(['fishing'])
-    expect(fish.tropes).toContain('smugglers')
+    expect(fish).toEqual(['fishing'])
     const ruin = localOf(['farming'], ['ruin'])
-    expect(ruin.local[0]).toBe('ruin')
-    expect(ruin.tropes).toContain('expedition')
+    expect(ruin[0]).toBe('ruin')
     // профиль по месту: город у моря с руинами рядом
     const p = cityProfile({ size: 'town', coast: true, river: false, roads: 1, capital: false, border: false, people: null, culture: null, land: null, near: ['ruin'] }, 3)
     expect(p.local[0]).toBe('ruin')
@@ -58,7 +56,7 @@ describe('город версии 3', () => {
 
   it('заселение: доска на площади, местные жители и задания, статуя — не дом', () => {
     const plan = fakePlan()
-    const profile = { trades: ['fishing' as const], wealth: 'modest' as const, theme: 'coast', ...localOf(['fishing'], ['ruin']) }
+    const profile = { trades: ['fishing' as const], wealth: 'modest' as const, theme: 'coast', local: localOf(['fishing'], ['ruin']) }
     let n = 0
     const places = populate(plan, profile, 'town', 7, [], () => `p${n++}`)
     const board = places.filter((p) => p.kind === 'board')

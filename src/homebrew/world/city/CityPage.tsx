@@ -47,6 +47,7 @@ import {
 import { CityGenerateFoot, CityGeneratePanel } from './CityGeneratePanel'
 import { CityAboutPanel, CityKeysPanel, CityToolPanel, CityViewPanel, HousePanel, WardPanel } from './CityPanels'
 import { PlacePanel } from './CityPlacePanel'
+import { questLocal } from './questLocal'
 import { CityToolRail, CityTopBar } from './CityTopBar'
 import { populate } from './populate'
 import { sampleCoast, sampleLand } from './profile'
@@ -656,6 +657,7 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
             place={selPlace}
             editable={editable}
             profile={profile}
+            local={selPlace.kind === 'board' ? questLocal(data, world.data.map, city.pin_id ?? null) : undefined}
             patch={(p, key) => patchPlace(selPlace.id, p, key)}
             onNamed={(name) => quiet((d) => ({ ...d, places: d.places.map((x) => (x.id === selPlace.id && !x.name ? { ...x, name } : x)) }))}
             remove={remove}

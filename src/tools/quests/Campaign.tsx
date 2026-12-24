@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Link2, Printer } from 'lucide-react'
+import { ArrowLeft, Check, EyeOff, Link2, Printer } from 'lucide-react'
 import type { CampaignAct, QuestCampaign } from '../../api/questCampaigns'
 import { useCopy } from '../../hooks/useCopy'
 import { readJson, writeJson } from '../../lib/storage'
@@ -27,7 +27,7 @@ const Paragraphs = ({ text }: { text: string }) =>
     </p>
   ))
 
-export function Campaign({ campaign: c, back }: { campaign: QuestCampaign; back: string }) {
+export function Campaign({ campaign: c, back, onHide }: { campaign: QuestCampaign; back: string; onHide: () => void }) {
   const [params, setParams] = useSearchParams()
   const { copied, copy } = useCopy()
   const [chosen, setChosen] = useState<Chosen>(() => cleanChosen(readJson(choiceKey(c.id)), c.decisions))
@@ -71,6 +71,9 @@ export function Campaign({ campaign: c, back }: { campaign: QuestCampaign; back:
           <ArrowLeft aria-hidden="true" /> Кампании
         </Link>
         <span className="qb-bar-gap" />
+        <Button variant="flat" onClick={onHide}>
+          <EyeOff aria-hidden="true" /> Скрыть сюжет
+        </Button>
         <Button variant="flat" onClick={() => copy(window.location.href, 'Ссылка на кампанию скопирована')}>
           {copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />} Ссылка
         </Button>

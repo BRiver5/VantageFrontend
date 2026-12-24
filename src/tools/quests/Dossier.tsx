@@ -4,8 +4,8 @@
  */
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, BookmarkPlus, Check, Link2, Loader2, Printer } from 'lucide-react'
-import type { Quest, QuestNotice } from '../../api/quests'
+import { ArrowLeft, BookmarkPlus, Check, EyeOff, Link2, Loader2, Printer } from 'lucide-react'
+import type { Quest } from '../../api/quests'
 import { useAuth } from '../../auth/AuthContext'
 import { createHomebrew } from '../../api/userContent'
 import { Timeline } from './Timeline'
@@ -15,12 +15,31 @@ import { PuzzleCard } from './Puzzle'
 import { InvestigationSection } from './Investigation'
 import { useCopy } from '../../hooks/useCopy'
 import { Notice } from './Notice'
+import { TagLine } from './QuestTeaser'
+import { noticeOf } from './wish'
 import { Button, buttonClass } from '../../ui/kit'
 
 const THING_LABEL: Record<string, string> = { cargo: 'Груз', relic: 'Вещь' }
 
-/** Досье задания. saved — показ сохранённой записи в Мастерской: без кнопки «Сохранить» и своего заголовка */
-export function Dossier({ quest, back, backLabel = 'Доска', saved = false }: { quest: Quest; back: string; backLabel?: string; saved?: boolean }) {
+/**
+ * Досье задания. saved — показ сохранённой записи в Мастерской: без кнопки «Сохранить» и своего заголовка;
+ * link — чистый адрес задания для «Ссылки»; onHide — вернуть вид для игроков.
+ */
+export function Dossier({
+  quest,
+  back,
+  backLabel = 'Доска',
+  saved = false,
+  link,
+  onHide,
+}: {
+  quest: Quest
+  back: string
+  backLabel?: string
+  saved?: boolean
+  link?: string
+  onHide?: () => void
+}) {
   const [selected, setSelected] = useState(quest.timeline.start)
   const { copied, copy } = useCopy()
   const { user } = useAuth()
@@ -51,7 +70,6 @@ export function Dossier({ quest, back, backLabel = 'Доска', saved = false }
       setSaving(false)
     }
   }
-  const notice: QuestNotice = { ...quest, ...quest.notice, paper: quest.paper }
   const puzzles = quest.timeline.scenes.filter((s) => s.puzzle)
   // улика или головоломка ведёт к сцене: выбрать её в хронологии и прокрутить к ней
   const showScene = (id: string) => {
@@ -75,12 +93,17 @@ export function Dossier({ quest, back, backLabel = 'Доска', saved = false }
           <ArrowLeft aria-hidden="true" /> {backLabel}
         </Link>
         <span className="qb-bar-gap" />
+        {onHide && (
+          <Button variant="flat" onClick={onHide}>
+            <EyeOff aria-hidden="true" /> Скрыть сюжет
+          </Button>
+        )}
         {!saved && (
           <Button variant="flat" onClick={() => void save()} disabled={saving} title={user ? 'Сохранить задание в Мастерскую' : 'Войдите, чтобы сохранить'}>
             {saving ? <Loader2 className="it-spin" aria-hidden="true" /> : <BookmarkPlus aria-hidden="true" />} Сохранить
           </Button>
         )}
-        <Button variant="flat" onClick={() => copy(window.location.href, 'Ссылка на задание скопирована')}>
+        <Button variant="flat" onClick={() => copy(link ?? window.location.href, 'Ссылка на задание скопирована')}>
           {copied ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />} Ссылка
         </Button>
         <Button variant="flat" onClick={() => window.print()}>
@@ -99,10 +122,11 @@ export function Dossier({ quest, back, backLabel = 'Доска', saved = false }
       )}
 
       <div className="qb-top">
-        <Notice n={notice} />
+        <Notice n={noticeOf(quest)} />
         <div className="qb-gm">
           {!saved && <h1 className="qb-title">{quest.notice.title}</h1>}
           <p className="qb-meta">{meta.join(' · ')}</p>
+          <TagLine quest={quest} />
           {quest.pitch && <p className="qb-synopsis">{quest.pitch}</p>}
           <p className="qb-synopsis">{quest.synopsis}</p>
           {quest.twist && (

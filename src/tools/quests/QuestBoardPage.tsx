@@ -1,39 +1,30 @@
 /**
  * Доска заданий (/tools/quests): объявления для партии нужного уровня. Щелчок по объявлению
- * раскрывает квест целиком (/tools/quests/:trope-:seed): люди, места, бои, награда и хронология
- * с развилками. Всё собирает сервер по зерну — ссылка открывает тот же квест.
+ * открывает задание (/tools/quests/:trope-:seed) глазами игрока; кнопка раскрывает сюжет: люди, места,
+ * бои, награда и хронология с развилками. Всё собирает сервер по зерну — ссылка открывает тот же квест.
  */
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Dices, Loader2 } from 'lucide-react'
-import { getQuest, getQuestBoard, type Quest, type QuestBoard, type QuestNotice } from '../../api/quests'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, Dices, Loader2 } from 'lucide-react'
+import { getQuest, getQuestBoard, getQuestMeta, type Quest, type QuestBoard, type QuestNotice } from '../../api/quests'
 import type { Edition } from '../../editions/edition'
 import { useGlobalEdition } from '../../editions/useEdition'
+import { useCopy } from '../../hooks/useCopy'
 import { clampInt } from '../../lib/math'
 import { Notice } from './Notice'
 import { Dossier } from './Dossier'
+import { QuestTeaser } from './QuestTeaser'
+import { HARD, HUB, localFrom, NONE, questQuery } from './link'
+import { useSpoiler } from './spoiler'
+import { WishBar, type TagGroup } from './WishBar'
+import { wishOf, wishQuery, type Wish } from './wish'
 import { PartyBar, partyOf, QuestsHead, rememberParty, type Party } from './PartyBar'
-import { Button, Segmented } from '../../ui/kit'
+import { Button, buttonClass, Segmented } from '../../ui/kit'
 
-const HUB = '/tools/quests'
-const NONE = 'none'
-/** Сложность в адресе: k=hard — сложные ваншоты, без него — обычные задания */
-const HARD = 'hard'
 const KINDS = [
   { value: 'plain', label: 'Обычные' },
   { value: HARD, label: 'Сложные' },
 ] as const
-
-/** Адрес квеста: его настройки и тема плюс зерно и тема доски — чтобы «Доска» вернула ту же доску */
-function questQuery(n: { level: number; size: number; theme: string | null; edition: Edition }, board?: { seed: number; theme: string; hard: boolean }): string {
-  const p = new URLSearchParams({ l: String(n.level), n: String(n.size), t: n.theme ?? NONE, ed: n.edition })
-  if (board) {
-    p.set('s', String(board.seed))
-    p.set('bt', board.theme)
-    if (board.hard) p.set('k', HARD)
-  }
-  return p.toString()
-}
 
 export default function QuestBoardPage() {
   const { questId } = useParams()
@@ -48,18 +39,28 @@ function BoardView() {
   const [globalEdition] = useGlobalEdition()
   const { level, size, theme, edition } = partyOf(params, globalEdition)
   const hard = params.get('k') === HARD
+  const wish = wishOf(params)
+  const { foes, loot } = wish
+  const tags = wish.tags.join(',')
   const seedRaw = params.get('s')
   const seed = seedRaw != null && /^\d+$/.test(seedRaw) ? Number(seedRaw) : undefined
 
   const [board, setBoard] = useState<QuestBoard | null>(null)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [groups, setGroups] = useState<TagGroup[]>([])
+  useEffect(() => {
+    getQuestMeta().then(
+      (m) => setGroups(m.tags ?? []),
+      () => setGroups([]),
+    )
+  }, [])
 
   useEffect(() => {
     let live = true
     setBusy(true)
     setFailed(false)
-    getQuestBoard({ level, size, theme, edition, seed, hard }).then(
+    getQuestBoard({ level, size, theme, edition, seed, hard, tags: tags ? tags.split(',') : [], foes, loot }).then(
       (b) => {
         if (!live) return
         setBoard(b)
@@ -77,14 +78,16 @@ function BoardView() {
       live = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [level, size, theme, edition, seed, hard])
+  }, [level, size, theme, edition, seed, hard, tags, foes, loot])
 
   const change = (next: Party) => {
     rememberParty(next, theme)
-    setParams({ l: String(next.level), n: String(next.size), t: next.theme, ed: next.edition, ...(hard ? { k: HARD } : {}) })
+    setParams({ l: String(next.level), n: String(next.size), t: next.theme, ed: next.edition, ...(hard ? { k: HARD } : {}), ...wishQuery(wish) })
   }
+  const filter = (next: Wish) => setParams({ l: String(level), n: String(size), t: theme, ed: edition, ...(hard ? { k: HARD } : {}), ...wishQuery(next) })
 
-  const open = (n: QuestNotice) => navigate(`${HUB}/${n.id}?${questQuery(n, board ? { seed: board.seed, theme, hard } : undefined)}`, { viewTransition: true })
+  const open = (n: QuestNotice) =>
+    navigate(`${HUB}/${n.id}?${questQuery(n, board ? { seed: board.seed, theme, hard, tags: wish.tags } : undefined)}`, { viewTransition: true })
 
   return (
     <>
@@ -111,12 +114,15 @@ function BoardView() {
           {busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />} Новые объявления
         </Button>
       </PartyBar>
+      {groups.length > 0 && <WishBar wish={wish} groups={groups} onChange={filter} />}
 
       <div className={`qb-board${busy ? ' is-busy' : ''}`}>
         {failed && !board ? (
           <p className="qb-board-msg">Не удалось связаться с сервером.</p>
         ) : !board ? (
           <p className="qb-board-msg">Собираем объявления…</p>
+        ) : board.notices.length === 0 ? (
+          <p className="qb-board-msg">Под этот отбор заданий нет.</p>
         ) : (
           <>
             {board.theme && <p className="qb-board-theme">{board.theme_label}</p>}
@@ -148,6 +154,10 @@ function QuestView({ questId }: { questId: string }) {
   const [globalEdition] = useGlobalEdition()
   const edition: Edition = ed === '2014' || ed === '2024' ? ed : globalEdition
   const boardSeed = params.get('s')
+  const { tags, foes, loot } = wishOf(params)
+  const localKey = ['h', 'ht', 'hs', 'hn'].map((k) => params.get(k) ?? '').join('\n')
+  const [open, setOpen] = useSpoiler(questId)
+  const { copied, copy } = useCopy()
 
   const [quest, setQuest] = useState<Quest | null>(null)
   const [failed, setFailed] = useState(false)
@@ -155,7 +165,7 @@ function QuestView({ questId }: { questId: string }) {
     if (!m) return
     let live = true
     setFailed(false)
-    getQuest({ seed, trope, level, size, theme, edition }).then(
+    getQuest({ seed, trope, level, size, theme, edition, foes, loot, local: localFrom(params) }).then(
       (q) => live && setQuest(q),
       () => live && setFailed(true),
     )
@@ -163,11 +173,29 @@ function QuestView({ questId }: { questId: string }) {
       live = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [questId, level, size, theme, edition])
+  }, [questId, level, size, theme, edition, foes, loot, localKey])
 
-  const back = `${HUB}?${new URLSearchParams({ l: String(level), n: String(size), ed: edition, ...(boardSeed ? { s: boardSeed, t: params.get('bt') ?? theme } : {}), ...(params.get('k') === HARD ? { k: HARD } : {}) })}`
+  const back = `${HUB}?${new URLSearchParams({ l: String(level), n: String(size), ed: edition, ...(boardSeed ? { s: boardSeed, t: params.get('bt') ?? theme } : {}), ...(params.get('k') === HARD ? { k: HARD } : {}), ...wishQuery({ tags, foes, loot }) })}`
 
   if (!m) return <p className="qb-board-msg">Такого задания нет.</p>
   if (!quest) return <p className="qb-board-msg">{failed ? 'Не удалось связаться с сервером.' : 'Разворачиваем задание…'}</p>
-  return <Dossier quest={quest} back={back} />
+  // в ссылке — только само задание: чужие настройки доски мастеру не нужны
+  const link = `${window.location.origin}${HUB}/${quest.id}?${questQuery({ ...quest, foes, loot }, { hard: !!quest.hard })}`
+  const share = () => copy(link, 'Ссылка скопирована')
+  if (open) return <Dossier quest={quest} back={back} link={link} onHide={() => setOpen(false)} />
+  return (
+    <div className="qb-dossier">
+      <nav className="qb-nav">
+        <Link to={back} viewTransition className={buttonClass({ variant: 'link' })}>
+          <ArrowLeft aria-hidden="true" /> Доска
+        </Link>
+      </nav>
+      {copied && (
+        <p className="it-added" role="status">
+          {copied}
+        </p>
+      )}
+      <QuestTeaser quest={quest} onShare={share} onOpen={() => setOpen(true)} />
+    </div>
+  )
 }
