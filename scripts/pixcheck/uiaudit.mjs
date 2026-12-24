@@ -16,11 +16,12 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import postcss from 'postcss'
 
 const ROOT = 'src'
-const HERE = path.dirname(new URL(import.meta.url).pathname)
+const HERE = path.dirname(fileURLToPath(import.meta.url))
 const BUDGET = path.join(HERE, 'ui-budget.json')
 const CONTENT = JSON.parse(fs.readFileSync(path.join(HERE, 'ui-content.json'), 'utf8'))
 const contentRe = new RegExp(CONTENT.patterns.join('|'))
@@ -239,7 +240,7 @@ export function audit() {
 }
 
 /* ---------- вывод ---------- */
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url).pathname
+const isMain = process.argv[1] && fs.realpathSync.native(process.argv[1]) === fs.realpathSync.native(fileURLToPath(import.meta.url))
 if (isMain) {
   const args = process.argv.slice(2)
   const res = audit()

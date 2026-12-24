@@ -23,6 +23,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { audit, ROLES } from './uiaudit.mjs'
 import { ROOM_INIT, ROOM_VARIANTS, HERO_SHEETS, roomRoute } from './roomstand.mjs'
@@ -479,7 +480,7 @@ const data = Object.entries(roles).map(([role, r]) => {
   return { role, title: ROLES[role], variants: r.variants, groups: groupList, missing }
 })
 fs.writeFileSync(`${OUT}/data.json`, JSON.stringify(data, null, 1))
-const tpl = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'uizoo.html'), 'utf8')
+const tpl = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'uizoo.html'), 'utf8')
 fs.writeFileSync(`${OUT}/index.html`, tpl.replace('/*DATA*/null', JSON.stringify(data)).replace('/*DATE*/', new Date().toISOString().slice(0, 10)))
 const total = data.reduce((s, d) => s + d.groups.reduce((t, g) => t + g.length, 0), 0)
 const looks = data.reduce((s, d) => s + d.groups.length, 0)
