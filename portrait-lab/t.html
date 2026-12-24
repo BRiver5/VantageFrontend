@@ -2,6 +2,6 @@
 <script type="module">
 import{Studio}from'/src/portraits/portrait.mjs'
 const s=await Studio.open(600);window.S=s
-window.sheet=async(list,cols=4)=>{const G=document.querySelector('#g');G.style.setProperty('--c',cols);G.innerHTML='';let t=0;for(const d of list){const p=await s.build(d),t0=performance.now();s.gl.draw(p,{yaw:-.38,...p.frame,...d.cam,seed:d.seed||1});const c=document.createElement('canvas');c.width=c.height=600;c.getContext('2d').drawImage(s.gl.canvas,0,0);t+=performance.now()-t0;G.append(c);s.gl.free(p)}return Math.round(t/list.length)}
+window.sheet=async(list,cols=4)=>{const G=document.querySelector('#g');G.style.setProperty('--c',cols);G.innerHTML='';let t=0;for(const d of list){const p=await s.build(d),t0=performance.now();s.gl.draw(p,{scene:(d.seed||0)%5,yaw:-.38,...p.frame,...d.cam,seed:d.seed||1});const c=document.createElement('canvas');c.width=c.height=600;c.getContext('2d').drawImage(s.gl.canvas,0,0);t+=performance.now()-t0;G.append(c);s.gl.free(p)}return Math.round(t/list.length)}
 window.ready=1
 </script>

@@ -1,7 +1,12 @@
 /** Роспись по лицу: рисунок спереди в исходных координатах головы (x −1..1, y 6..8.6) */
 import { rnd } from './grow.mjs'
+import { brush, SIZE } from './skin.mjs'
 const W = 512, X = x => (x / 2 + .5) * W, Y = y => (8.6 - y) / 2.6 * W
+/** Всё, что нарисовано на коже: роспись, а поверх неё приметы */
 export function paint(d) {
+  const base = brush(d), over = marks(d); if (over) base.getContext('2d').drawImage(over, 0, 0, SIZE, SIZE); return base
+}
+function marks(d) {
   if (!(d.scar || d.tattoo || d.freckles || d.dirt || d.burn || d.redNose || d.makeup || d.blush || d.marks)) return null
   const c = new OffscreenCanvas(W, W); const g = c.getContext('2d'), r = rnd((d.seed || 1) * 17)
   const line = (p, w, col, a = 1) => { g.globalAlpha = a; g.fillStyle = col; const n = 40, at = t => { const k = t * (p.length - 1), i = Math.min(p.length - 2, k | 0), u = k - i, A = p[Math.max(0, i - 1)], B = p[i], C = p[i + 1], D = p[Math.min(p.length - 1, i + 2)]; return [0, 1].map(j => .5 * (2 * B[j] + (C[j] - A[j]) * u + (2 * A[j] - 5 * B[j] + 4 * C[j] - D[j]) * u * u + (3 * B[j] - A[j] - 3 * C[j] + D[j]) * u * u * u)) }; for (let i = 0; i <= n * 3; i++) { const t = i / n / 3, [x, y] = at(t); g.beginPath(); g.arc(X(x), Y(y), w * 256 * (.25 + .75 * Math.sin(Math.PI * Math.min(1, t * .92 + .04))), 0, 7); g.fill() } g.globalAlpha = 1 }

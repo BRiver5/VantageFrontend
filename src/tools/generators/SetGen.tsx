@@ -151,6 +151,7 @@ export function SetGen({ meta, themes }: { meta: SetMeta; themes: ThemeMeta[] })
             <NpcPortrait
               look={look.tags}
               face={look.face}
+              theme={set.theme}
               label={`Портрет: ${setValueText(set.fields.find((f) => f.key === 'appearance')?.value ?? '')}`}
             />
           )}

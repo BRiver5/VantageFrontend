@@ -42,13 +42,13 @@ export interface Portrait {
 }
 
 /** Нарисовать портрет по тегам внешности. Один и тот же seed даёт одно и то же лицо. */
-export function openPortrait(look: Look, seed: number, onImage: Listener): Portrait {
+export function openPortrait(look: Look, seed: number, theme: string | null, onImage: Listener): Portrait {
   window.clearTimeout(idle)
   const id = ++lastId
   const w = start()
   if (w) {
     listeners.set(id, onImage)
-    w.postMessage({ id, look, seed })
+    w.postMessage({ id, look, seed, theme })
   } else onImage(null)
   return {
     turn: (by) => listeners.has(id) && worker?.postMessage({ id, turn: by }),

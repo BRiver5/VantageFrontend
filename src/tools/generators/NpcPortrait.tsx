@@ -6,7 +6,7 @@ import { openPortrait, type Look, type Portrait } from '../../portraits/client'
 const TURN_PER_PX = 0.01
 const MAX_TURN = 1.4
 
-export function NpcPortrait({ look, face, label }: { look: Look; face: number; label: string }) {
+export function NpcPortrait({ look, face, theme, label }: { look: Look; face: number; theme: string | null; label: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const portrait = useRef<Portrait | null>(null)
   const drag = useRef<{ x: number; from: number } | null>(null)
@@ -14,13 +14,13 @@ export function NpcPortrait({ look, face, label }: { look: Look; face: number; l
   const frame = useRef(0)
   const [state, setState] = useState<'wait' | 'ready' | 'none'>('wait')
   // имя и характер перебрасываются без внешности: лицо не пересобираем
-  const key = JSON.stringify([face, look])
+  const key = JSON.stringify([face, look, theme])
 
   useEffect(() => {
     turn.current = 0
     drag.current = null
     setState('wait')
-    const p = openPortrait(look, face, (image) => {
+    const p = openPortrait(look, face, theme, (image) => {
       if (!image) return setState('none')
       const c = canvas.current
       if (c) {

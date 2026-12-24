@@ -56,6 +56,13 @@ export function normals(P, vi, idx) {
   for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l }
   return N
 }
+/** Впадины именно этого лица темнее, выступы светлее: ao × кривизна */
+export function cavity(P, N, A) {
+  const n = P.length / 3, S = new Float32Array(P.length), c = new Float32Array(n), F = A.idx, vi = A.vi
+  for (let t = 0; t < F.length; t += 3) for (let e = 0; e < 3; e++) { const a = vi[F[t + e]], b = vi[F[t + (e + 1) % 3]]; for (let k = 0; k < 3; k++) { S[a * 3 + k] += P[b * 3 + k] - P[a * 3 + k]; S[b * 3 + k] += P[a * 3 + k] - P[b * 3 + k] } c[a]++; c[b]++ }
+  const o = new Uint8Array(n); for (let i = 0; i < n; i++) { const j = i * 3, q = c[i] ? (S[j] * N[j] + S[j + 1] * N[j + 1] + S[j + 2] * N[j + 2]) / c[i] : 0; o[i] = Math.max(0, Math.min(255, (A.ao ? A.ao[i] : 255) * (1 - Math.max(-.12, Math.min(.5, q * 26))) * .92)) }
+  return o
+}
 /** Чередующийся буфер: место 3, нормаль 3, uv 2, исходное место 3, затенение 1 */
 export const STRIDE = 12
 export function mesh(P, N, vi, uv, idx, rest, ao) {
