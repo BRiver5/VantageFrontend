@@ -239,21 +239,116 @@ for f in extra:
     except (AssertionError, FileNotFoundError) as e:
         print("пропуск", e)
 
-# длинные уши — свои: тянем верх уха к острию. Вес — насколько вершина принадлежит уху
-own = np.abs(morphs["ear-trans-up"]).sum(1)
-own = own / own.max()
-for name, tipv, sq, cut in (("ear-elf", (0.36, 0.50, -0.40), 0.75, 0.42), ("ear-goblin", (1.00, 0.36, -0.42), 0.70, 0.30)):
+# ---------- уши ----------
+# ухо отделяем от черепа: гладкая поверхность виска, всё что над ней и связано с кончиком — ухо
+FB = np.array([[a for a, _ in t] for f in body for t in tri(f)])
+FN = np.vectorize(new.get)(FB)
+earw = np.zeros(len(P0))
+holes = []
+
+
+def quad(y, z):
+    y, z = y - 7.15, z - 0.55
+    return np.c_[np.ones(len(y)), y, z, y * y, y * z, z * z, y**3, y * y * z, y * z * z, z**3]
+
+
+on = np.zeros(len(P0), bool)
+on[np.unique(FN)] = True
+for s in (1, -1):
+    X = P0 * [s, 1, 1]
+    q = np.where(on & (X[:, 0] > 0.35) & (X[:, 1] > 6.5) & (X[:, 1] < 7.9) & (X[:, 2] > -0.05) & (X[:, 2] < 1.05))[0]
+    p = X[q]
+    far = ((p[:, 1] - 7.18) / 0.52) ** 2 + ((p[:, 2] - 0.55) / 0.40) ** 2 > 1
+    fit = far
+    for _ in range(6):
+        w = np.linalg.lstsq(quad(p[fit, 1], p[fit, 2]), p[fit, 0], rcond=None)[0]
+        r = p[:, 0] - quad(p[:, 1], p[:, 2]) @ w
+        fit = far & (np.abs(r) < 0.05)
+    up = np.zeros(len(P0))
+    up[q] = r
+    T = FN[(X[FN][:, :, 0] > 0.35).all(1)]
+    near = {}
+    for t in T:
+        for a in t:
+            near.setdefault(a, set()).update(t)
+    tip = q[np.argmax(p[:, 0])]
+    ear, todo = {tip}, [tip]
+    while todo:
+        for b in near[todo.pop()]:
+            if b not in ear and (up[b] > 0.045 or ((X[b, 1] - 7.2) / 0.33) ** 2 + ((X[b, 2] - 0.55) / 0.20) ** 2 < 1):
+                ear.add(b)
+                todo.append(b)
+    ear = np.array(sorted(ear))
+    earw[ear] = np.clip(up[ear] / 0.07, 0.12, 1)
+    # край дырки по порядку
+    m = np.zeros(len(P0), bool)
+    m[ear] = True
+    edges = {}
+    for t in T[m[T].any(1)]:
+        for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
+            if (b, a) in edges:
+                del edges[(b, a)]
+            else:
+                edges[(a, b)] = 1
+    nxt = dict(edges.keys())
+    loop = [next(iter(nxt))]
+    while nxt[loop[-1]] != loop[0]:
+        loop.append(nxt[loop[-1]])
+    assert len(loop) == len(nxt), "край уха не замкнут"
+    holes.append((m, loop))
+
+
+def clip_ears(loop):
+    """Многоугольник → треугольники (отрезание ушек), плоскость виска z–y."""
+    L, out = list(loop), []
+    c = lambda a, b, d: (P0[b, 2] - P0[a, 2]) * (P0[d, 1] - P0[a, 1]) - (P0[b, 1] - P0[a, 1]) * (P0[d, 2] - P0[a, 2])
+    sg = np.sign(sum(P0[a, 2] * P0[b, 1] - P0[b, 2] * P0[a, 1] for a, b in zip(L, L[1:] + L[:1])))
+    while len(L) > 3:
+        best = None
+        for i in range(len(L)):
+            a, b, d = L[i - 1], L[i], L[(i + 1) % len(L)]
+            if c(a, b, d) * sg <= 0 or any(min(c(a, b, x) * sg, c(b, d, x) * sg, c(d, a, x) * sg) > 0 for x in L if x not in (a, b, d)):
+                continue
+            e = np.linalg.norm(P0[a] - P0[d])
+            if best is None or e < best[0]:
+                best = (e, i)
+        i = best[1]
+        out.append((L[i - 1], L[i], L[(i + 1) % len(L)]))
+        L.pop(i)
+    return out + [tuple(L)]
+
+
+gone = holes[0][0] | holes[1][0]
+F3 = idx.reshape(-1, 3)
+bare = F3[~gone[vi[F3]].any(1)]
+corner = {int(vi[k]): int(k) for k in np.unique(bare)}
+patch = [[corner[a] for a in t] for _, loop in holes for t in clip_ears(loop)]
+base.add("idx_noear", np.vstack([bare, np.array(patch)]).astype("uint16").ravel())
+base.add("ear", np.round(earw * 255).astype("uint8"))
+print("ухо:", int(gone.sum()), "вершин, край", [len(l) for _, l in holes])
+
+# формы уха: двигается только само ухо, череп на месте
+for name in ("ear-elf", "ear-goblin"):
     d = np.zeros_like(P0)
     for s in (1, -1):
-        q = np.where((own > 0.02) & (P0[:, 0] * s > 0))[0]
-        p, k = P0[q], own[q]
-        full = p[k > 0.6]
-        lo, hi, mid = full.min(0), full.max(0), full.mean(0)
-        r = np.clip(((p[:, 1] - lo[1]) / (hi[1] - lo[1]) - cut) / (1 - cut), 0, 1)
-        f = r**1.5 * np.clip((k - 0.25) / 0.55, 0, 1)
-        d[q, 0] = f * tipv[0] * s
-        d[q, 1] = f * tipv[1]
-        d[q, 2] = f * tipv[2] + (mid[2] - 0.10 - p[:, 2]) * f * sq
+        q = np.where((earw > 0) & (P0[:, 0] * s > 0))[0]
+        p, k = P0[q] * [s, 1, 1], earw[q]
+        if name == "ear-elf":  # верх уха сходится в остриё
+            r = np.clip((p[:, 1] - 7.02) / (7.55 - 7.02), 0, 1)
+            o = p + np.c_[0.44 * r**1.4, 0.52 * r**1.7, -0.42 * r**1.7]
+            o[:, 2] += (0.50 - p[:, 2]) * 0.75 * r**1.3
+        else:  # длинное ухо: тянется назад и вверх от козелка, сужается, оттопырено
+            a, u = np.array([0.66, 7.16, 0.74]), np.array([0.0, 0.42, -0.91])
+            v = np.array([0.0, 0.91, 0.42])
+            b = p - a
+            t, h = b @ u, b @ v
+            r = np.clip(t / 0.42, 0, 1)
+            b = b + u * (1.25 * r**1.5)[:, None] + v * (h * (0.55 * r * (1 - r) * 2 - 0.80 * r**2) - 0.10 * r**2)[:, None]
+            th = 0.95
+            c, z = np.cos(th), np.sin(th)
+            b = np.c_[b[:, 0] * c - b[:, 2] * z, b[:, 1], b[:, 0] * z + b[:, 2] * c]
+            o = a + b
+        d[q] = (o - p) * np.minimum(1, k * 1.0)[:, None] * [s, 1, 1]
     morphs[name] = d
 
 index = {}

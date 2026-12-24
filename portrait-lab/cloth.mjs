@@ -15,6 +15,7 @@ export const CUTS = {
   stand: (x, y, z) => 5.98 - y - (z > .3 ? .5 * Math.max(0, 1 - Math.abs(x) / .16) : 0),
   mantle: (x, y, z) => fromNeck(x, y, z) - .80,
 }
+export const coverAt = (o, x, y, z) => { const g = CUTS[o.cut || 'crew'](x, y, z); return /high|stand/.test(o.cut) ? g : Math.min(g, (6.12 - y) * 1.5) }
 /** under — поверхность слоя ниже: верхний слой всегда лежит поверх неё */
 export function garment(P, N, A, { cut = 'crew', t = .05, puff = 0, smooth = 6, flare = 0, thick = .028, collar = 0 }, under = P) {
   const g0 = CUTS[cut], f = (x, y, z) => cut === 'high' || cut === 'stand' ? g0(x, y, z) : Math.min(g0(x, y, z), (6.12 - y) * 1.5), nv = P.length / 3, sd = new Float32Array(nv), Q = new Float32Array(P), F = A.idx, vi = A.vi, nb = Array.from({ length: nv }, () => null), T = []

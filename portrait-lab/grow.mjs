@@ -19,12 +19,12 @@ export function skull(P, A) {
 const poly = () => ({ V: [], I: [] })
 const out = m => ({ V: new Float32Array(m.V), idx: m.V.length / STRIDE > 65000 ? new Uint32Array(m.I) : new Uint16Array(m.I) })
 /** Лента по точкам: w(t) — ширина, nor(i) — нормаль для света, uv — окно на листе прядей */
-function ribbon(m, pts, w, nor, u0, u1, v0, v1, ao, bow = .22) {
+export function ribbon(m, pts, w, nor, u0, u1, v0, v1, ao, bow = .22, rest) {
   const base = m.V.length / STRIDE, n = pts.length - 1
-  for (let i = 0; i <= n; i++) { const t = i / n, d = nrm(add(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)], -1)), N = nor(i), s = nrm(cross(d, N)), W = w(t) / 2, v = v0 + (v1 - v0) * t, a = ao(t); for (const k of [-1, 0, 1]) { const p = add(add(pts[i], s, k * W), N, k ? -W * bow : 0), q = nrm(add(N, s, k * .22)); m.V.push(...p, ...q, u0 + (u1 - u0) * (k + 1) / 2, v, ...p, a) } if (i < n) { const b = base + i * 3; m.I.push(b, b + 3, b + 1, b + 1, b + 3, b + 4, b + 1, b + 4, b + 2, b + 2, b + 4, b + 5) } }
+  for (let i = 0; i <= n; i++) { const t = i / n, d = nrm(add(pts[Math.min(n, i + 1)], pts[Math.max(0, i - 1)], -1)), N = nor(i), s = nrm(cross(d, N)), W = w(t) / 2, v = v0 + (v1 - v0) * t, a = ao(t); for (const k of [-1, 0, 1]) { const p = add(add(pts[i], s, k * W), N, k ? -W * bow : 0), q = nrm(add(N, s, k * .22)); m.V.push(...p, ...q, u0 + (u1 - u0) * (k + 1) / 2, v, ...(rest || p), a) } if (i < n) { const b = base + i * 3; m.I.push(b, b + 3, b + 1, b + 1, b + 3, b + 4, b + 1, b + 4, b + 2, b + 2, b + 4, b + 5) } }
 }
 /** Корни: равномерно по площади в области, f(rest) → вероятность 0..1 */
-function roots(P, N, A, f, density, r) {
+export function roots(P, N, A, f, density, r) {
   const F = A.idx, vi = A.vi, o = []; let carry = .5
   for (let t = 0; t < F.length; t += 3) { const q = [0, 1, 2].map(k => vi[F[t + k]] * 3), c = [0, 1, 2].map(k => (A.pos[q[0] + k] + A.pos[q[1] + k] + A.pos[q[2] + k]) / 3), k = f(c); if (k <= 0) continue
     const e = [0, 1, 2].map(i => P[q[1] + i] - P[q[0] + i]), g = [0, 1, 2].map(i => P[q[2] + i] - P[q[0] + i]), area = Math.hypot(...cross(e, g)) / 2; carry += area * density * k
