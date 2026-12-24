@@ -12,8 +12,8 @@
 
 | Путь | Файл | Что это |
 |---|---|---|
-| `/homebrew` | `HomebrewPage.tsx` (`WorkshopPage`) | Мастерская: только свои записи таблицей (`Workbench.tsx`, `workshop/MyLibrary.tsx`). Старые адреса ленты (`?s=`, `?sort=`…) перенаправляются на `/feed` |
-| `/feed` | `HomebrewPage.tsx` (`FeedPage`) | лента: посты и разделы опубликованного, «Горячее», авторы и мир недели |
+| `/homebrew` | `HomebrewPage.tsx` (`WorkshopPage`) | Мастерская: последняя работа и таблица своих записей (`Workbench.tsx`, `workshop/MyLibrary.tsx`), клик по строке — редактор. Старые адреса ленты (`?kind=`, `?sort=`…) перенаправляются на `/feed` |
+| `/feed` | `HomebrewPage.tsx` (`FeedPage`) | лента: посты и разделы опубликованного, справа «Новое»; поиск ищет по записям |
 | `/homebrew/new/:kind`, `/homebrew/:id/edit` | `HomebrewEditPage.tsx` | создание и правка записи; живое превью рисует то же, что страница записи |
 | `/homebrew/:id` | `HomebrewViewPage.tsx` | страница записи: видит автор, по ссылке или опубликованную — любой |
 | `/homebrew/:id/map` | `world/map/MapPainterPage.tsx` | редактор карты мира (свой `lazy` + `Suspense` в `App.tsx`) |
@@ -42,7 +42,7 @@
   («взять себе» и отслеживание с отменой).
 - Карточки и строки: `browse.tsx` (как справочник), `rows.tsx` (строками, вложение записи в пост),
   `browseText.ts`, `HotCarousel.tsx`.
-- Посты: `posts.tsx` (пост в ленте), `postBody.tsx` (Markdown, как в базе знаний; ссылка отдельной строкой
+- Посты: `posts.tsx` (пост в ленте), `postText.ts` (разбор текста, где свернуть), `postBody.tsx` (Markdown, как в базе знаний; ссылка отдельной строкой
   становится карточкой), `PostComposer.tsx` и `postEditor.tsx` (живой редактор на TipTap),
   `PostsTeaser.tsx` («Лента» на главной).
 
@@ -78,4 +78,4 @@
 
 ## Тесты
 
-`model.test.ts`, `origins.test.ts`, `postBody.test.ts` — `npx vitest run src/homebrew`.
+`model.test.ts`, `origins.test.ts`, `postText.test.ts` — `npx vitest run src/homebrew`.

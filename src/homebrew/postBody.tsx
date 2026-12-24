@@ -4,10 +4,10 @@
  * доменом (превью чужих сайтов не загружаем). Фото и видео — галереей под текстом, фото открываются
  * на весь экран.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
-import { Award, Backpack, BookOpen, ChevronLeft, ChevronRight, ExternalLink, Gem, Landmark, Shield, Skull, Sparkles, Swords, VenetianMask } from 'lucide-react'
+import { Award, Backpack, BookOpen, ChevronLeft, ChevronRight, ExternalLink, Gem, Globe2, Landmark, Shield, Skull, Sparkles, Swords, VenetianMask } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { getHomebrew, getOne, type Homebrew, type PostMedia, type Setting } from '../api'
 import { imageVariant } from '../api/media'
@@ -16,82 +16,25 @@ import { MarkdownBody, type PageLookup } from '../rooms/kb/Markdown'
 import { useFocusTrap } from '../ui/focusTrap'
 import { Button } from '../ui/kit'
 import { SIZE_LABEL, crLabel } from './model'
+import { foldPost, splitPost } from './postText'
 import { RecordAtt } from './rows'
 import { CloseButton } from '../ui/kit'
-
-/* ---------- ссылки ---------- */
-
-/** Ссылка на свой сайт — путём («/bestiary/…»), чужая — как есть */
-export function normalizeLink(raw: string): string {
-  try {
-    const u = new URL(raw, window.location.origin)
-    if (u.origin === window.location.origin) return `${u.pathname}${u.search}${u.hash}`
-    return u.href
-  } catch {
-    return raw
-  }
-}
-
-const CARD_LINE = /^\s*(https?:\/\/[^\s<>"']+|\/[\w-]+\/[^\s<>"']+)\s*$/i
-
-/** Строка, в которой только ссылка, — адрес карточки; иначе null */
-export function cardUrl(line: string): string | null {
-  const m = CARD_LINE.exec(line)
-  return m ? normalizeLink(m[1].replace(/[).,!?»]+$/, '')) : null
-}
-
-export type PostSegment = { t: 'md'; src: string } | { t: 'card'; url: string }
-
-/** Текст поста по кускам: Markdown между карточками. Внутри ``` ссылки остаются текстом */
-export function splitPost(text: string): PostSegment[] {
-  const out: PostSegment[] = []
-  let buf: string[] = []
-  let fence = false
-  const flush = () => {
-    const src = buf.join('\n')
-    if (src.trim()) out.push({ t: 'md', src })
-    buf = []
-  }
-  for (const line of text.split('\n')) {
-    if (/^\s*(```|~~~)/.test(line)) fence = !fence
-    const url = fence ? null : cardUrl(line)
-    if (url) {
-      flush()
-      out.push({ t: 'card', url })
-    } else buf.push(line)
-  }
-  flush()
-  return out
-}
-
-/** Адреса карточек в тексте по порядку */
-export const cardsOf = (text: string) => splitPost(text).flatMap((s) => (s.t === 'card' ? [s.url] : []))
 
 /* ---------- текст ---------- */
 
 const NO_PAGES: PageLookup = { has: () => false, body: () => null, titles: [] }
 const noop = () => undefined
 
-/** Текст и карточки; без full длинный пост сворачивается, «ещё» раскрывает */
+/** Текст и карточки; без full длинный пост сворачивается между абзацами, «Показать целиком» раскрывает */
 export function PostBody({ text, full = false }: { text: string; full?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(full)
-  const [long, setLong] = useState(false)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el || open) return
-    const check = () => setLong(el.scrollHeight > el.clientHeight + 2)
-    check()
-    // карточки догружаются и меняют высоту
-    const ro = new ResizeObserver(check)
-    for (const c of Array.from(el.children)) ro.observe(c)
-    return () => ro.disconnect()
-  }, [text, open])
-  const parts = splitPost(text)
+  const fold = useMemo(() => foldPost(text), [text])
+  const shut = !open && fold != null
+  const parts = splitPost(shut ? fold.head : text)
   if (!parts.length) return null
   return (
     <div className="post-text">
-      <div ref={ref} className={`post-body${open ? ' is-open' : long ? ' is-long' : ''}`}>
+      <div className={`post-body${shut && fold.clamp ? ' is-clamped' : ''}`}>
         {parts.map((s, i) =>
           s.t === 'card' ? (
             <UrlCard key={i} url={s.url} />
@@ -102,9 +45,9 @@ export function PostBody({ text, full = false }: { text: string; full?: boolean 
           ),
         )}
       </div>
-      {long && !open && (
+      {shut && (
         <Button variant="link" onClick={() => setOpen(true)}>
-          ещё
+          Показать целиком
         </Button>
       )}
     </div>
@@ -190,15 +133,14 @@ function SettingAtt({ url, id }: { url: string; id: string }) {
   const s = useLoaded(() => getOne<Setting>('settings', id), `settings:${id}`)
   const art = s?.settings_picture_urls?.[0]
   return (
-    <Link to={url} className="att att--world">
-      {art ? (
-        <Img className="att-world-art" src={imageVariant(art, 'medium')} alt="" loading="lazy" />
-      ) : (
-        <span className="att-world-art is-blank" aria-hidden="true" />
-      )}
-      <small className="att-kind">Мир</small>
-      <b className="att-name">{s ? s.settings_title : s === null ? url : '…'}</b>
-      {s?.settings_description && <span className="att-line">{s.settings_description}</span>}
+    <Link to={url} className="att att--stat is-setting">
+      <span className="att-pic" aria-hidden="true">
+        {art ? <Img src={imageVariant(art, 'medium')} alt="" loading="lazy" /> : <Globe2 className="att-pic-glyph" />}
+      </span>
+      <span className="att-body">
+        <b className="att-name">{s ? s.settings_title : s === null ? url : '…'}</b>
+        <span className="att-line">{['Мир', s?.settings_description].filter(Boolean).join(' · ')}</span>
+      </span>
     </Link>
   )
 }
@@ -226,8 +168,8 @@ function recordFacts(section: string, r: Rec): string[] {
   if (section === 'bestiary') {
     const size = str(r.size)
     out.push(
-      [size && ((SIZE_LABEL as Record<string, string>)[size] ?? size), str(r.creature_type)?.toLowerCase()].filter(Boolean).join(' '),
       typeof r.challenge_rating === 'number' && `ПО ${crLabel(r.challenge_rating)}`,
+      [size && ((SIZE_LABEL as Record<string, string>)[size] ?? size), str(r.creature_type)].filter(Boolean).join(' ').toLowerCase(),
       r.ac != null && `КД ${r.ac}`,
       r.hp != null && `${r.hp} хитов`,
     )
@@ -259,9 +201,8 @@ function CatalogAtt({ url, section, id }: { url: string; section: string; id: st
         {image ? <Img src={imageVariant(image, 'medium')} alt="" loading="lazy" /> : <Icon className="att-pic-glyph" />}
       </span>
       <span className="att-body">
-        <small className="att-kind">{meta.label}</small>
         <b className="att-name">{rec ? recordName(rec) || url : rec === null ? url : '…'}</b>
-        {facts.length > 0 && <span className="att-line">{facts.join(' · ')}</span>}
+        <span className="att-line">{[meta.label, ...facts].join(' · ')}</span>
       </span>
     </Link>
   )

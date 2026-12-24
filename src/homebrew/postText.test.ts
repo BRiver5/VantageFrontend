@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { cardUrl, splitPost } from './postBody'
+import { cardUrl, foldPost, splitPost } from './postText'
 
 describe('cardUrl', () => {
   it('takes a line that is only a link', () => {
@@ -28,5 +28,26 @@ describe('splitPost', () => {
   })
   it('keeps links inside code blocks as text', () => {
     expect(splitPost('```\nhttps://example.com\n```')).toEqual([{ t: 'md', src: '```\nhttps://example.com\n```' }])
+  })
+})
+
+describe('foldPost', () => {
+  const para = (n: number) => 'а'.repeat(62 * n)
+  it('leaves a short post whole', () => {
+    expect(foldPost('Привет\n\nКак дела')).toBeNull()
+    expect(foldPost(`${para(8)}\n\nхвост`)).toBeNull()
+  })
+  it('cuts between paragraphs and cards, never inside', () => {
+    expect(foldPost(`раз\n\n/bestiary/a\n\nдва\n\n/bestiary/b\n\nтри\n\n/bestiary/c`)).toEqual({
+      head: 'раз\n\n/bestiary/a\n\nдва\n\n/bestiary/b\n\nтри',
+      clamp: false,
+    })
+  })
+  it('keeps a code block in one piece', () => {
+    const code = '```\nа\n\nб\n```'
+    expect(foldPost(`${code}\n\n${para(9)}`)?.head).toBe(code)
+  })
+  it('clamps a single huge paragraph', () => {
+    expect(foldPost(para(40))).toEqual({ head: para(40), clamp: true })
   })
 })

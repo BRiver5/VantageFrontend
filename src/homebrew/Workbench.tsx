@@ -1,15 +1,17 @@
 /**
- * Мастерская — рабочий стол автора, а не лента: плотная таблица своих записей.
- * Название, вид, состояние (черновик, по ссылке, опубликовано, снято модератором), когда правилась,
- * отклик (нравится и обсуждение) и действия под рукой: «Править» и меню.
+ * Мастерская — рабочий стол автора, а не лента: последняя работа и таблица своих записей.
+ * Название с ключевыми числами, вид, состояние, когда правилась, отклик. Клик по строке — редактор,
+ * остальное (посмотреть, опубликовать, удалить…) — в меню «⋯».
  */
 import { Link } from 'react-router-dom'
-import { Heart, MessageCircle, Pencil } from 'lucide-react'
+import { Heart, MessageCircle } from 'lucide-react'
 import type { Homebrew } from '../api'
 import { imageVariant } from '../api/media'
 import { Img } from '../media'
 import { ActionsMenu, type CardActions } from './browse'
+import { factsOf } from './facts'
 import { KIND_ICON, KIND_SHORT } from './kinds'
+import { buttonClass } from '../ui/kit'
 import { serverDate, DATE_TIME_LONG, DAY_MON, TIME, formatServer } from '../lib/time'
 
 const older = new Intl.DateTimeFormat('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -22,25 +24,44 @@ function shortDate(iso: string): string {
 }
 
 type State = 'banned' | 'public' | 'link' | 'draft'
-const STATE_LABEL: Record<State, string> = { banned: 'снято модератором', public: 'опубликовано', link: 'по ссылке', draft: 'черновик' }
+const STATE_LABEL: Record<State, string> = { banned: 'Снято модератором', public: 'Опубликовано', link: 'По ссылке', draft: 'Черновик' }
 const stateOf = (h: Homebrew): State => (h.hidden ? 'banned' : h.visibility === 'public' ? 'public' : h.visibility === 'link' ? 'link' : 'draft')
+
+const editPath = (h: Homebrew) => `/homebrew/${h.id}/edit`
+
+function Thumb({ h }: { h: Homebrew }) {
+  const Icon = KIND_ICON[h.kind]
+  return (
+    <span className="wb-thumb" aria-hidden="true">
+      {h.data.image ? <Img src={imageVariant(h.data.image, 'low')} alt="" loading="lazy" /> : <Icon />}
+    </span>
+  )
+}
+
+/** Последняя работа: крупной строкой над таблицей, клик — сразу в редактор */
+export function LastWork({ h }: { h: Homebrew }) {
+  const Icon = KIND_ICON[h.kind]
+  const facts = factsOf(h)
+  return (
+    <Link to={editPath(h)} className="wb-last">
+      <span className="wb-last-art" aria-hidden="true">
+        {h.data.image ? <Img src={imageVariant(h.data.image, 'medium')} alt="" /> : <Icon />}
+      </span>
+      <span className="wb-last-text">
+        <small>
+          {KIND_SHORT[h.kind]} · {shortDate(h.updated_at)}
+        </small>
+        <b>{h.name}</b>
+        {facts.length > 0 && <small>{facts.join(' · ')}</small>}
+      </span>
+      <span className={buttonClass({ variant: 'frame' })}>Продолжить</span>
+    </Link>
+  )
+}
 
 export function Workbench({ items, actions }: { items: Homebrew[]; actions: CardActions }) {
   return (
     <ol className="wb">
-      <li className="wb-head" aria-hidden="true">
-        <span>Название</span>
-        <span>Вид</span>
-        <span>Состояние</span>
-        <span>Изменено</span>
-        <span className="wb-num">
-          <Heart />
-        </span>
-        <span className="wb-num">
-          <MessageCircle />
-        </span>
-        <span />
-      </li>
       {items.map((h) => (
         <WorkRow key={h.id} h={h} actions={actions} />
       ))}
@@ -49,36 +70,33 @@ export function Workbench({ items, actions }: { items: Homebrew[]; actions: Card
 }
 
 function WorkRow({ h, actions }: { h: Homebrew; actions: CardActions }) {
-  const Icon = KIND_ICON[h.kind]
   const state = stateOf(h)
-  const pub = state === 'public'
+  const facts = factsOf(h)
   return (
     <li className={`wb-row is-${h.kind}`}>
-      <Link to={`/homebrew/${h.id}`} className="wb-name">
-        <span className="wb-thumb" aria-hidden="true">
-          {h.data.image ? <Img src={imageVariant(h.data.image, 'low')} alt="" loading="lazy" /> : <Icon />}
-        </span>
-        <b>{h.name}</b>
-      </Link>
+      <Thumb h={h} />
+      <span className="wb-name">
+        <Link to={editPath(h)}>{h.name}</Link>
+        {facts.length > 0 && <small>{facts.join(' · ')}</small>}
+      </span>
       <span className="wb-kind">{KIND_SHORT[h.kind]}</span>
       <span className={`wb-state is-${state}`}>{STATE_LABEL[state]}</span>
       <time className="wb-date" dateTime={h.updated_at} title={`Изменено ${formatServer(h.updated_at, DATE_TIME_LONG)}`}>
         {shortDate(h.updated_at)}
       </time>
-      <span className="wb-num" title="Нравится">
-        <Heart aria-hidden="true" />
-        {pub ? (h.likes ?? 0) : '—'}
+      <span className="wb-echo">
+        {state === 'public' && (
+          <>
+            <span title="Нравится">
+              <Heart aria-hidden="true" /> {h.likes ?? 0}
+            </span>
+            <span title="Комментарии">
+              <MessageCircle aria-hidden="true" /> {h.comments ?? 0}
+            </span>
+          </>
+        )}
       </span>
-      <span className="wb-num" title="Комментарии">
-        <MessageCircle aria-hidden="true" />
-        {pub ? (h.comments ?? 0) : '—'}
-      </span>
-      <span className="wb-acts">
-        <Link to={`/homebrew/${h.id}/edit`} className="wb-edit">
-          <Pencil aria-hidden="true" /> Править
-        </Link>
-        <ActionsMenu h={h} actions={actions} />
-      </span>
+      <ActionsMenu h={h} actions={actions} />
     </li>
   )
 }

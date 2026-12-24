@@ -5,7 +5,8 @@
  *  secondary — второстепенное, тёмный шестигранник;
  *  quiet     — маленькая тихая (в строках, на панелях);
  *  flat      — плоская нейтральная: квадратная серая, без золота (генераторы, фильтры, служебные);
- *  link      — ссылка-кнопка прописными («Назад», «Все»).
+ *  link      — ссылка-кнопка прописными («Назад», «Все»);
+ *  bare      — без рамки: значок с числом под постом, в строке списка.
  * Опасное действие — флаг danger, выбранное (нажатый переключатель) — on.
  * Тон смысла — tone: success (зелёный, преимущество) и arcane (лиловый, тайное); подменяет золото у любого вида.
  */
@@ -13,7 +14,7 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { cx } from './cx'
 
-export type ButtonVariant = 'primary' | 'frame' | 'secondary' | 'quiet' | 'flat' | 'link'
+export type ButtonVariant = 'primary' | 'frame' | 'secondary' | 'quiet' | 'flat' | 'link' | 'bare'
 export type ButtonTone = 'success' | 'arcane'
 
 type Native = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> & { type?: 'button' | 'submit' | 'reset' }
@@ -50,7 +51,8 @@ export interface IconButtonProps extends Native {
   /** подпись обязательна: у кнопки нет текста */
   label: string
   children: ReactNode
-  shape?: 'square' | 'hex'
+  /** bare — без рамки, для «⋯» в строке списка */
+  shape?: 'square' | 'hex' | 'bare'
   danger?: boolean
   tone?: ButtonTone
   on?: boolean
@@ -64,7 +66,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
     <button
       ref={ref}
       type={type}
-      className={cx('ui-icon-btn', shape === 'hex' && 'ui-icon-btn--hex', danger && 'is-danger', tone && `is-${tone}`, on && 'is-on', className)}
+      className={cx('ui-icon-btn', shape !== 'square' && `ui-icon-btn--${shape}`, danger && 'is-danger', tone && `is-${tone}`, on && 'is-on', className)}
       aria-label={label}
       title={label}
       aria-pressed={on === undefined ? undefined : on}

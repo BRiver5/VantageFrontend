@@ -144,9 +144,10 @@ export function CreateMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
+        aria-label="Создать"
         title="Создать — клавиша N"
       >
-        Создать
+        <span>Создать</span>
       </Button>
       {open && (
         <div className="ui-menu ui-menu--end mk-pop">

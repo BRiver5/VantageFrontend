@@ -6,7 +6,7 @@
  */
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Copy, Globe, Heart, Link2, Map as MapIcon, MoreHorizontal, Pencil, Swords, Trash2, Send } from 'lucide-react'
+import { Eye, Copy, Globe, Heart, Link2, Map as MapIcon, MoreHorizontal, Pencil, Swords, Trash2, Send } from 'lucide-react'
 import type { Feat, Homebrew, HomebrewOf, Item, Spell } from '../api'
 import { imageVariant } from '../api/media'
 import { Img } from '../media'
@@ -192,6 +192,8 @@ export interface CardActions {
   onTake?: (h: Homebrew) => void
   /** пост в ленту с этой записью */
   onShare?: (h: Homebrew) => void
+  /** страница записи: в Мастерской клик по строке ведёт в редактор */
+  onOpen?: (h: Homebrew) => void
 }
 
 /** Запись в сетке: карточка-ссылка, в углу — значок «опубликовано» и меню «⋯» */
@@ -229,6 +231,7 @@ export function ActionsMenu({ h, actions }: { h: Homebrew; actions: CardActions 
   const run = (fn?: (h: Homebrew) => void) => () => fn?.(h)
   const items: { key: string; icon: typeof Pencil; label: string; fn: () => void; danger?: boolean }[] = []
   if (h.is_mine) items.push({ key: 'edit', icon: Pencil, label: 'Править', fn: () => navigate(`/homebrew/${h.id}/edit`) })
+  if (actions.onOpen) items.push({ key: 'open', icon: Eye, label: 'Посмотреть', fn: run(actions.onOpen) })
   if (actions.onPublish && h.visibility !== 'public') items.push({ key: 'pub', icon: Globe, label: 'Опубликовать', fn: run(actions.onPublish) })
   if (actions.onUnpublish && h.visibility === 'public') items.push({ key: 'unpub', icon: Globe, label: 'Снять с публикации', fn: run(actions.onUnpublish) })
   if (actions.onShare && h.visibility !== 'private' && !h.hidden) items.push({ key: 'share', icon: Send, label: 'Поделиться в ленте', fn: run(actions.onShare) })
@@ -244,7 +247,7 @@ export function ActionsMenu({ h, actions }: { h: Homebrew; actions: CardActions 
         label="Действия"
         align="end"
         trigger={({ open, toggle }) => (
-          <IconButton className="ws-menu-btn" label="Действия" on={open} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
+          <IconButton className="ws-menu-btn" shape="bare" label="Действия" on={open} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
             <MoreHorizontal aria-hidden="true" />
           </IconButton>
         )}

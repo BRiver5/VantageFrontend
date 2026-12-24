@@ -97,6 +97,15 @@
 .ui-btn--link:hover:not(:disabled) { color: var(--ctl-accent-top); }
 .ui-btn--link:disabled { opacity: 0.45; }
 
+/* без рамки: значок с числом под постом */
+.ui-btn--bare { gap: 7px; min-height: 36px; padding: 0; color: var(--ctl-ink-dim); font-size: 0.88rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.ui-btn--bare svg { width: 17px; height: 17px; }
+.ui-btn--bare:hover:not(:disabled) { color: var(--ctl-ink); }
+.ui-btn--bare.is-on { color: var(--ctl-accent-hi); }
+.ui-btn--bare.is-on svg { fill: currentColor; }
+.ui-btn--bare:disabled { opacity: 0.6; }
+@media (pointer: coarse) { .ui-btn--bare { min-height: 44px; } }
+
 /* плоская нейтральная: квадратная серая, без золота (просьба пользователя; была у генераторов и доски заданий) */
 .ui-btn--flat {
   border: 1px solid rgb(var(--ctl-line-lo-rgb) / 0.75);
@@ -158,6 +167,9 @@
 .ui-icon-btn.is-on { color: var(--ctl-accent-hi); border-color: rgb(var(--ctl-accent-rgb) / 0.55); background: rgb(var(--ctl-accent-rgb) / 0.14); }
 .ui-icon-btn:disabled { opacity: 0.4; cursor: default; }
 .ui-icon-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.ui-icon-btn--bare, .ui-icon-btn--bare:is(:hover, .is-on):not(:disabled) { border-color: transparent; background: none; }
+.ui-icon-btn--bare svg { width: 17px; height: 17px; }
+@media (pointer: coarse) { .ui-icon-btn--bare { width: 44px; height: 44px; } }
 .ui-icon-btn.is-danger:hover:not(:disabled) { color: var(--danger-soft); border-color: rgb(var(--danger-rgb) / 0.5); }
 
 /* тон действия при наведении: лечение и временные хиты (урон — is-danger) */

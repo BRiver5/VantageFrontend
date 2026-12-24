@@ -1,6 +1,6 @@
 /* ============================================================
-   Сообщество (/homebrew, cmty-), посты (post-, att-), записи строками (rec-), мастерская (wb-),
-   «Горячее» (hot-, poster-), сайдбар (side-, wotw-), шестиугольная аватарка (hex-ava), страница записи (hv-),
+   Лента и Мастерская (/feed, /homebrew, cmty-), посты (post-, att-), записи строками (rec-), мастерская (wb-),
+   «Горячее» (hot-, poster-), шестиугольная аватарка (hex-ava), страница записи (hv-),
    публичный профиль (pv-).
    Компоненты: src/homebrew/HomebrewPage.tsx, posts.tsx, PostPage.tsx, rows.tsx, Workbench.tsx, HotCarousel.tsx,
    HomebrewViewPage.tsx, src/users/PublicProfilePage.tsx
@@ -95,85 +95,38 @@
   cursor: default;
 }
 
-/* ---------- страница: во всю ширину, справа сайдбар ---------- */
+/* ---------- Лента и Мастерская: шапка, слева разделы, дальше содержимое ---------- */
 
-/* сообщество без колонки .page: лента на всю ширину, поля — у самой .cmty */
-.page:has(.cmty) {
-  max-width: none;
-  padding-inline: 0;
-}
+/* поля и ширина — у самой .cmty, без колонки .page */
+.page:has(.cmty) { max-width: none; padding-inline: 0; }
+.cmty { max-width: 1260px; margin: 0 auto; padding: clamp(18px, 2.6vw, 34px) clamp(14px, 2.8vw, 40px) 80px; }
+.cmty-head { position: relative; display: flex; align-items: center; gap: 16px 30px; min-height: 44px; margin-bottom: 32px; }
+.cmty-words { display: flex; gap: 30px; }
+.cmty-word { padding: 6px 0; color: var(--text-muted); font: 700 1.85rem/1 var(--font-display); text-decoration: none; transition: color var(--dur-fast); }
+.cmty-word:hover { color: var(--accent-strong); }
+.cmty-word.is-on { color: var(--parchment); }
+.cmty-head-end { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin-left: auto; }
+.cmty-search.ui-field { width: 230px; }
 
-.cmty {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 48px;
-  align-items: start;
-  padding: clamp(20px, 3vw, 40px) clamp(14px, 2.4vw, 40px) 80px;
-}
-.cmty.is-work {
-  grid-template-columns: minmax(0, 1fr);
-}
-.cmty-main {
-  min-width: 0;
-}
+.cmty-cols { display: grid; grid-template-columns: 168px minmax(0, 680px) minmax(0, 1fr); gap: 48px; align-items: start; }
+.cmty-cols.is-wide { grid-template-columns: 168px minmax(0, 1fr); }
+.cmty-main { min-width: 0; }
+.cmty-nav { position: sticky; top: 28px; display: grid; }
+.cmty-nav-item { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 7px 0; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 0.95rem; text-align: left; white-space: nowrap; cursor: pointer; transition: color var(--dur-fast); }
+.cmty-nav-item:hover { color: var(--text); }
+.cmty-nav-item.is-on { color: var(--accent-strong); font-weight: 600; }
+.cmty-nav-item small { color: var(--text-muted); font-size: 0.82rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+.cmty-view.ui-tabs { display: flex; width: fit-content; margin: 0 0 14px auto; }
 
-/* шапка: «Лента» и раздел с шевроном — словами; справа порядок, поиск, вид */
-.cmty-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 20px;
-  margin-bottom: 24px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.1);
-}
-.cmty-switch {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  min-width: 0;
-}
-.cmty-title,
-.cmty-switch-btn {
-  font: 600 1.75rem/1.1 var(--font-display);
-  letter-spacing: 0.01em;
-}
-.cmty-title {
-  color: var(--parchment);
-}
-.cmty-switch-btn {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--dur-fast);
-}
-.cmty-switch-btn:hover {
-  color: var(--text-dim);
-}
-.cmty-switch-btn.is-on {
-  color: var(--gold-4);
-}
-.cmty-pick .ui-menu-anchor {
-  align-items: center;
-  gap: 8px;
-}
+/* справа — последние опубликованные записи */
+.cmty-side { max-width: 250px; }
+.cmty-new { margin: 0; padding: 0; list-style: none; }
+.cmty-new a { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: var(--text); text-decoration: none; }
+.cmty-new a > :last-child { min-width: 0; }
+.cmty-new b { display: block; font-size: 0.95rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.cmty-new small { color: var(--text-muted); font-size: 0.85rem; }
+.cmty-new a:hover b { color: var(--accent-strong); }
 
-.cmty-bar-end {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-left: auto;
-}
-.cmty-search {
-  width: 220px;
-}
-
-.cmty-hot {
-  margin-bottom: 30px;
-}
 .cmty-empty {
   margin: 30px 0;
   color: var(--text-muted);
@@ -235,146 +188,6 @@
   color: var(--gold-3);
   font-family: var(--font-display);
   font-size: 1.05rem;
-}
-
-/* ---------- сайдбар ---------- */
-
-.cmty-side {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
-.cmty-me {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.cmty-me > * {
-  width: 100%;
-}
-.cmty-me .ws-create-btn {
-  justify-content: center;
-}
-.side-box {
-  padding: 16px 18px;
-  border-radius: var(--radius-xs);
-  background: rgb(var(--bg-1-rgb) / 0.6);
-}
-.side-list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-}
-.side-list > li + li {
-  border-top: 1px solid rgb(var(--silver-2-rgb) / 0.08);
-}
-.side-author {
-  display: grid;
-  grid-template-columns: 38px minmax(0, 1fr);
-  grid-template-rows: auto auto;
-  column-gap: 12px;
-  align-items: center;
-  width: 100%;
-  padding: 10px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-.side-author .hex-ava {
-  grid-row: span 2;
-  width: 38px;
-}
-.side-author b {
-  overflow: hidden;
-  color: var(--parchment);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.side-author small {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--text-muted);
-  font-size: 0.8rem;
-}
-.side-author small svg {
-  width: 12px;
-  height: 12px;
-}
-.side-author:hover b {
-  color: var(--gold-4);
-}
-
-/* мир недели */
-.wotw {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: 14px;
-}
-.wotw-art {
-  display: block;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  border-radius: var(--radius-2xs);
-  background: rgb(var(--bg-2-rgb));
-}
-.wotw-art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.wotw small {
-  color: var(--text-muted);
-  font-size: 0.78rem;
-}
-.wotw-name {
-  display: block;
-  margin: 2px 0 8px;
-  color: var(--parchment);
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-.wotw-name:hover {
-  color: var(--gold-4);
-}
-.wotw ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  color: var(--text-dim);
-  font-size: 0.84rem;
-  line-height: 1.6;
-}
-.wotw-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 14px;
-  color: var(--text-muted);
-  font-size: 0.84rem;
-}
-.wotw-foot b {
-  color: var(--parchment);
-  font-size: 1.05rem;
-}
-.wotw-likes {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.wotw-likes svg {
-  width: 16px;
-  height: 16px;
 }
 
 /* ---------- «Горячее»: постеры ---------- */
@@ -512,55 +325,29 @@
 .posts + .posts {
   border-top: 1px solid rgb(var(--silver-2-rgb) / 0.09);
 }
-.post {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  column-gap: 14px;
-  padding: 20px 0 14px;
-}
-.post > * {
-  grid-column: 2;
-}
-.post > .post-ava {
-  grid-column: 1;
-  grid-row: 1 / span 2;
-  align-self: start;
-}
-.post.no-author {
-  grid-template-columns: minmax(0, 1fr);
-}
-.post.no-author > * {
-  grid-column: 1;
-}
-.post-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  min-height: 26px;
-  color: var(--text-muted);
-  font-size: 0.86rem;
-}
-.post-by {
-  overflow: hidden;
-  color: var(--parchment);
-  font-size: 0.98rem;
-  font-weight: 600;
-  text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.post-by:hover {
-  color: var(--gold-4);
-}
-.post-by + time::before {
-  content: '·';
-  margin-right: 8px;
-}
-.post-head time {
-  flex: none;
-  white-space: nowrap;
-}
+
+.post { display: grid; grid-template-columns: minmax(0, 1fr); padding: 22px 0 12px; }
+.post-head { display: flex; align-items: center; gap: 11px; min-width: 0; min-height: 38px; margin-bottom: 10px; color: var(--text-muted); font-size: 0.86rem; }
+.post-head .post-ava { width: 34px; }
+.post-by { overflow: hidden; color: var(--parchment); font-size: 0.98rem; font-weight: 600; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.post-by:hover { color: var(--gold-4); }
+.post-when { color: inherit; text-decoration: none; }
+.post-when:hover { color: var(--parchment); }
+.post-head time { flex: none; white-space: nowrap; }
+.post > :is(.att, .pg) { margin-top: 12px; }
+.post-bar { display: flex; align-items: center; gap: 22px; margin-top: 10px; }
+.post-save { margin-left: auto; }
+/* вертикальная картинка — сбоку от текста */
+.post.has-side { grid-template-columns: minmax(0, 1fr) 232px; grid-template-rows: auto auto 1fr auto; column-gap: 28px; }
+.post.has-side > :is(.post-head, .post-bar) { grid-column: 1 / -1; }
+.post.has-side > .att { grid-column: 1; align-self: start; }
+.post.has-side > .pg { grid-row: 2 / span 2; grid-column: 2; align-self: start; margin-top: 4px; }
+
+.post-text { min-width: 0; }
+.post-text > .ui-btn { margin-top: 12px; }
+.post-body { display: flex; flex-direction: column; gap: 12px; }
+/* один огромный абзац делить нечего — обрезает высота */
+.post-body.is-clamped { max-height: 15em; overflow: hidden; mask-image: linear-gradient(#000 80%, transparent); }
 .post-pinned {
   flex: none;
   width: 14px;
@@ -573,30 +360,14 @@
   gap: 8px;
   margin-left: auto;
 }
-.post .ws-menu-btn {
-  opacity: 1;
-}
-.post-text {
-  margin-top: 2px;
-}
+
 .post-md {
   max-width: 72ch;
 }
 /* тело поста: Markdown и карточки; длинное сворачивается с затуханием */
-.post-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+
 /* свёрнутый пост обрезается снизу, а не сплющивает карточки */
-.post-body > * { flex: none; }
-.post-body:not(.is-open) {
-  max-height: 26em;
-  overflow: hidden;
-}
-.post-body.is-long {
-  mask-image: linear-gradient(#000 80%, transparent);
-}
+
 .post-md {
   color: var(--text);
   font-size: 0.98rem;
@@ -690,75 +461,31 @@
 .post-md .kb-table td {
   border-color: rgb(var(--silver-2-rgb) / 0.12);
 }
-.post-text > .ui-btn {
-  margin-top: 4px;
-}
-.post > .att,
-.post > .pg {
-  margin-top: 12px;
-}
-
-.post-bar {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-  margin-top: 10px;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-.post-act svg {
-  width: 19px;
-  height: 19px;
-  filter: none;
-}
-.post-act {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  font: inherit;
-  text-decoration: none;
-  cursor: pointer;
-}
-.post-act:hover {
-  color: var(--parchment);
-}
-.post-save {
-  margin-left: auto;
-}
 
 /* ---------- вложение: сам объект, единственное с фоном ---------- */
 
-.att {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  border-radius: var(--radius-xs);
-  background: rgb(var(--bg-1-rgb) / 0.7);
-  color: inherit;
-  text-decoration: none;
-}
+.att { position: relative; display: block; overflow: hidden; border-radius: var(--radius-2xs); background: var(--surface-2); color: inherit; text-decoration: none; }
+a.att--stat:hover, a.att--link:hover { background: var(--surface-3); }
+.att .att-name { display: block; font-size: 0.95rem; overflow: hidden; color: var(--parchment); font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.att .att-line { display: block; overflow: hidden; color: var(--text-muted); font-size: 0.86rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+/* любая запись одинаково: картинка, название, вид и числа */
+.att--stat { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 13px; align-items: center; padding: 8px; }
+.att-pic { display: grid; place-items: center; width: 46px; height: 46px; overflow: hidden; border-radius: var(--radius-2xs); background: var(--surface-3); color: var(--text-muted); }
+.att-pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.att-pic .att-pic-school { width: 64%; height: 64%; object-fit: contain; opacity: 0.85; }
+.att-pic-glyph { width: 19px; height: 19px; }
+.att-body { min-width: 0; }
+.att-excerpt { display: block; overflow: hidden; color: var(--text-muted); font-size: 0.86rem; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+.att--link { display: flex; align-items: baseline; gap: 12px; padding: 12px 14px; }
+/* мир баннером — только на витрине профиля */
+.att--world .att-name { font-family: var(--font-display); }
 .att-kind {
   color: var(--text-muted);
   font-size: 0.8rem;
 }
-.att-name {
-  display: block;
-  color: var(--parchment);
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
+
 .att:hover .att-name {
   color: var(--gold-4);
-}
-.att-line {
-  display: block;
-  color: var(--text-dim);
-  font-size: 0.9rem;
 }
 
 /* мир: широкий низкий баннер */
@@ -808,90 +535,11 @@
 }
 
 /* монстр, заклинание, предмет…: картинка и строка чисел */
-.att--stat {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 16px;
-  align-items: center;
-  padding: 10px 18px 10px 10px;
-  box-shadow: inset 2px 0 0 rgb(var(--kind-rgb) / 0.75);
-}
-.att-pic {
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  overflow: hidden;
-  border-radius: var(--radius-2xs);
-  background: radial-gradient(circle at 50% 40%, rgb(var(--kind-rgb) / 0.18), rgb(var(--bg-2-rgb)) 75%);
-}
-.att-pic img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 20%;
-}
-.att-pic .att-pic-school {
-  width: 64%;
-  height: 64%;
-  object-fit: contain;
-  opacity: 0.85;
-}
-.att-pic-glyph {
-  width: 34px;
-  height: 34px;
-  stroke-width: 1.1;
-  color: var(--kind);
-  opacity: 0.75;
-}
-.att--stat.is-book {
-  grid-template-columns: 64px minmax(0, 1fr);
-}
-.att--stat.is-book .att-pic {
-  width: 64px;
-  height: 92px;
-}
-.att-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.att--stat .att-name {
-  overflow: hidden;
-  font-size: 1.2rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.att-excerpt {
-  display: -webkit-box;
-  max-width: 110ch;
-  margin-top: 2px;
-  overflow: hidden;
-  color: var(--text-muted);
-  font-size: 0.86rem;
-  line-height: 1.45;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-}
 
 /* страница справочника Vantage во вложении */
-.att--stat.is-catalog {
-  --kind-rgb: var(--gold-3-rgb, 212 175 55);
-  grid-template-columns: 56px minmax(0, 1fr);
-}
-.att--stat.is-catalog .att-pic {
-  width: 56px;
-  height: 56px;
-}
+
 /* внешняя ссылка: домен и адрес строкой */
-.att--link {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 12px 16px;
-  box-shadow: inset 2px 0 0 rgb(var(--silver-2-rgb) / 0.35);
-}
+
 .att-domain {
   flex: none;
   color: var(--parchment);
@@ -913,9 +561,7 @@
   margin-left: auto;
   color: var(--text-muted);
 }
-.att--link:hover .att-domain {
-  color: var(--gold-4);
-}
+
 .att--gone {
   margin: 0;
   padding: 12px 16px;
@@ -924,17 +570,7 @@
 }
 
 /* пост: время — ссылка на пост с обсуждением; ссылки и #теги в тексте */
-.post-when {
-  color: inherit;
-  text-decoration: none;
-}
-.post-when:hover {
-  color: var(--parchment);
-}
-.post-by + .post-when::before {
-  content: '·';
-  margin-right: 8px;
-}
+
 .post-edited {
   color: var(--text-muted);
   font-size: 0.8rem;
@@ -962,22 +598,17 @@
 }
 
 /* новый пост: аватарка и поле, без рамки — только линия снизу */
-.post-new {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  column-gap: 14px;
-  padding: 6px 0 18px;
-  border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.09);
-}
-.post-new > .hex-ava {
-  width: 42px;
-}
+
+.post-new { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; padding: 0 0 18px; border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.12); }
+.post-new > .hex-ava { width: 34px; }
 .post-new-body {
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-width: 0;
 }
+.post-new-body.is-stub { display: flex; flex-direction: row; align-items: center; gap: 6px; }
+.post-new-body.is-stub > .pe-wait { flex: 1; }
 /* редактор поста: оформление видно сразу, теми же правилами, что в ленте (.post-md) */
 .pe-doc,
 .pe-wait {
@@ -1065,18 +696,11 @@
   padding: 0;
   list-style: none;
 }
-.rec {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  overflow: hidden;
-  border-radius: var(--radius-xs);
-  background: rgb(var(--bg-1-rgb) / 0.7);
-}
-.rec > .att {
-  border-radius: 0;
-  background: none;
-}
+
+.rec { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; overflow: hidden; border-radius: var(--radius-2xs); background: var(--surface-2); }
+.rec > .att { border-radius: 0; background: none; }
+.rec.is-setting:has(.att--world) { grid-template-columns: minmax(0, 1fr); }
+.rec.is-setting:has(.att--world) .rec-meta { padding: 4px 18px; }
 .rec-meta {
   display: flex;
   align-items: center;
@@ -1113,170 +737,41 @@
 .rec-acts .post-save {
   margin-left: 0;
 }
-.rec.is-setting {
-  grid-template-columns: minmax(0, 1fr);
-}
-.rec.is-setting .rec-meta {
-  padding: 10px 18px;
-}
 
-/* ---------- мастерская: таблица своих записей ---------- */
+/* ---------- мастерская: последняя работа и таблица своих записей ---------- */
 
-.wb {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-size: 0.92rem;
-}
-.wb-head,
-.wb-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 130px 170px 100px 52px 52px 160px;
-  gap: 16px;
-  align-items: center;
-  padding: 0 12px;
-}
-.wb-head {
-  height: 34px;
-  border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.14);
-  color: var(--text-muted);
-  font-size: 0.74rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.wb-head svg {
-  width: 14px;
-  height: 14px;
-}
-.wb-row {
-  min-height: 56px;
-  border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.07);
-}
-.wb-row:hover {
-  background: rgb(var(--silver-2-rgb) / 0.04);
-}
-.wb-name {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  color: var(--parchment);
-  text-decoration: none;
-}
-.wb-name b {
-  overflow: hidden;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.wb-name:hover b {
-  color: var(--gold-4);
-}
-.wb-thumb {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  overflow: hidden;
-  border-radius: var(--radius-2xs);
-  background: rgb(var(--kind-rgb) / 0.14);
-  color: var(--kind);
-}
-.wb-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 20%;
-}
-.wb-thumb svg {
-  width: 18px;
-  height: 18px;
-}
-.wb-kind {
-  color: var(--text-dim);
-}
-.wb-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-.wb-state::before {
-  content: '';
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.wb-state.is-public {
-  color: var(--gold-4);
-}
-.wb-state.is-link {
-  color: var(--text-dim);
-}
-.wb-state.is-banned {
-  color: var(--danger);
-}
-.wb-date {
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.wb-num {
-  display: flex;
-  justify-content: flex-end;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
-}
-.wb-row .wb-num svg {
-  display: none;
-}
-.wb-acts {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-.wb-edit {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border: 1px solid rgb(var(--gold-2-rgb) / 0.45);
-  border-radius: var(--radius-2xs);
-  color: var(--gold-4);
-  font-size: 0.84rem;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.wb-edit svg {
-  width: 14px;
-  height: 14px;
-}
-.wb-edit:hover {
-  border-color: var(--gold-3);
-  background: rgb(var(--gold-2-rgb) / 0.08);
-}
-@media (hover: hover) {
-  .wb-row .wb-edit,
-  .wb-row .ws-menu-btn {
-    opacity: 0;
-    transition: opacity var(--dur-fast);
-  }
-  .wb-row:hover :is(.wb-edit, .ws-menu-btn),
-  .wb-row:focus-within :is(.wb-edit, .ws-menu-btn) {
-    opacity: 1;
-  }
-}
-@media (hover: none) {
-  .wb-row .ws-menu-btn {
-    opacity: 1;
-  }
-}
+.wb-last { display: grid; grid-template-columns: 300px minmax(0, 1fr) auto; gap: 26px; align-items: center; margin-bottom: 26px; padding-right: 26px; overflow: hidden; border-radius: var(--radius-2xs); background: var(--surface-2); color: inherit; text-decoration: none; }
+.wb-last:hover { background: var(--surface-3); }
+.wb-last-art { display: grid; place-items: center; height: 138px; background: var(--surface-3); color: var(--text-muted); }
+.wb-last-art img { width: 100%; height: 138px; object-fit: cover; object-position: 50% 40%; }
+.wb-last-art svg { width: 34px; height: 34px; stroke-width: 1.3; }
+.wb-last-text { min-width: 0; }
+.wb-last-text small { display: block; color: var(--text-muted); font-size: 0.86rem; }
+.wb-last-text b { display: block; margin: 2px 0 4px; color: var(--parchment); font: 700 1.65rem/1.2 var(--font-display); overflow-wrap: anywhere; }
+
+.wb { border-top: 1px solid rgb(var(--silver-2-rgb) / 0.28); margin: 0; padding: 0; list-style: none; }
+.wb-row { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr) 112px 160px 96px 108px 44px; gap: 16px; align-items: center; min-height: 65px; border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.12); color: var(--text-muted); font-size: 0.88rem; }
+.wb-row:hover { background: rgb(var(--silver-2-rgb) / 0.05); }
+.wb-thumb { display: grid; flex: none; place-items: center; width: 46px; height: 46px; overflow: hidden; border-radius: var(--radius-2xs); background: var(--surface-3); color: var(--text-muted); }
+.wb-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.wb-thumb svg { width: 18px; height: 18px; }
+.wb-name { min-width: 0; }
+.wb-name a, .wb-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wb-name a { color: var(--parchment); font-size: 0.95rem; font-weight: 600; line-height: 1.4; text-decoration: none; }
+.wb-name small { font-size: 0.85rem; line-height: 1.4; }
+/* строка целиком — ссылка в редактор; меню лежит поверх неё */
+.wb-name a::after { content: ''; position: absolute; inset: 0; }
+.wb-name a:focus-visible { outline: none; }
+.wb-row:has(a:focus-visible) { box-shadow: var(--focus-ring); }
+.wb-row:hover .wb-name a { color: var(--accent-strong); }
+.wb-row .ws-menu { z-index: 1; justify-self: end; }
+.wb-row .ws-menu-btn { opacity: 1; }
+.wb-state.is-public { color: var(--text); }
+.wb-state.is-banned { color: var(--danger); }
+.wb-date { font-variant-numeric: tabular-nums; }
+.wb-echo { display: flex; gap: 14px; font-variant-numeric: tabular-nums; }
+.wb-echo span { display: flex; align-items: center; gap: 5px; }
+.wb-echo svg { width: 14px; height: 14px; }
 
 /* ---------- публичный профиль ---------- */
 
@@ -1379,9 +874,6 @@
   display: flex;
   gap: 6px;
   margin-top: 12px;
-}
-.pv-side .side-box {
-  margin-top: 20px;
 }
 
 .pv-tabs {
@@ -1839,20 +1331,6 @@
     flex-wrap: wrap;
     gap: 4px 18px;
   }
-  .cmty {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-  }
-  .cmty-side {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 18px;
-  }
-  .wb-head,
-  .wb-row {
-    grid-template-columns: minmax(0, 1fr) 110px 150px 90px 44px 44px 130px;
-    gap: 12px;
-  }
 }
 @media (max-width: 900px) {
   .pv-layout {
@@ -1869,62 +1347,18 @@
   .pv-ava .pf-portrait {
     width: 150px;
   }
-  .pv-side .side-box {
-    width: 100%;
-    text-align: left;
-  }
+  
   /* мастерская: название и действия, под ними — вид, состояние, дата и отклик */
-  .wb-head {
-    display: none;
-  }
-  .wb-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 14px;
-    padding: 10px 2px;
-    font-size: 0.82rem;
-  }
-  .wb-row::after {
-    content: '';
-    order: 1;
-    flex-basis: 100%;
-  }
-  .wb-name {
-    flex: 1 1 0;
-    font-size: 0.95rem;
-  }
-  .wb-acts {
-    order: 1;
-  }
-  .wb-kind,
-  .wb-state,
-  .wb-date,
-  .wb-num {
-    order: 2;
-  }
+  
+  
+  
+  
+  
+  
   /* вид и так виден по значку слева */
-  .wb-kind {
-    display: none;
-  }
-  .wb-state {
-    padding-left: 50px;
-  }
-  .wb-num {
-    align-items: center;
-    gap: 4px;
-  }
-  .wb-row .wb-num svg {
-    display: block;
-    width: 13px;
-    height: 13px;
-    color: var(--text-muted);
-  }
 }
 @media (max-width: 640px) {
-  .rec {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  
   .rec-meta {
     flex-wrap: wrap;
     padding: 0 12px 10px;
@@ -1933,83 +1367,36 @@
   .rec-acts {
     margin-left: auto;
   }
-  .post-new {
-    grid-template-columns: 34px minmax(0, 1fr);
-    column-gap: 10px;
-  }
-  .post-new > .hex-ava {
-    width: 34px;
-  }
-  .cmty {
-    padding-inline: 12px;
-  }
-  .cmty-switch {
-    gap: 18px;
-  }
-  .cmty-title,
-  .cmty-switch-btn {
-    font-size: 1.35rem;
-  }
-  .cmty-bar-end {
-    flex-wrap: wrap;
-    width: 100%;
-    margin-left: 0;
-  }
-  .cmty-bar-end > .cmty-sort {
-    margin-right: auto;
-  }
-  .cmty-search {
-    flex: 1;
-    width: auto;
-  }
+  
+  
+  
+  
+  
+  
+  
+  
   .hot-row {
     grid-auto-columns: 42vw;
   }
   .hot-arrow {
     display: none;
   }
-  .post {
-    grid-template-columns: 34px minmax(0, 1fr);
-    column-gap: 10px;
-    padding: 16px 0 12px;
-  }
+  
   .post-ava {
     width: 34px;
   }
-  .post-bar {
-    gap: 18px;
-  }
+  
   .att--world {
     min-height: 150px;
     padding: 14px 16px;
   }
-  .att--stat {
-    grid-template-columns: 56px minmax(0, 1fr);
-    gap: 12px;
-    padding: 8px 12px 8px 8px;
-  }
-  .att-pic {
-    width: 56px;
-    height: 56px;
-  }
-  .att--stat.is-book {
-    grid-template-columns: 52px minmax(0, 1fr);
-  }
-  .att--stat.is-book .att-pic {
-    width: 52px;
-    height: 74px;
-  }
-  .att--stat .att-name {
-    font-size: 1.05rem;
-  }
-  .wb-edit {
-    padding: 6px;
-    font-size: 0;
-  }
-  .wb-edit svg {
-    width: 16px;
-    height: 16px;
-  }
+  
+  
+  
+  
+  
+  
+  
   .pv-about {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2158,10 +1545,7 @@ span.pg-cell {
 
 /* ---------- поле поста: панель, вложения, поиск карточки ---------- */
 
-.post-new.is-drop {
-  outline: 1px dashed rgb(var(--gold-3-rgb, 212 175 95) / 0.6);
-  outline-offset: 4px;
-}
+.post-new.is-drop { outline: 1px dashed rgb(var(--gold-3-rgb) / 0.6); outline-offset: 4px; }
 .pn-bar {
   display: flex;
   flex-wrap: wrap;
@@ -2273,6 +1657,10 @@ span.pg-cell {
 }
 
 @media (max-width: 640px) {
+  /* поиск карточки — во всю ширину панели, а не от своей кнопки */
+  .pn-bar { position: relative; }
+  .pn-picker-anchor { position: static; }
+  .pn-picker.ui-menu { right: 0; left: 0; width: auto; }
   .pn-sep {
     display: none;
   }
@@ -2296,8 +1684,7 @@ span.pg-cell {
 }
 /* на телефоне кнопка стоит слева: меню — во всю ширину ряда, иначе уезжает за край экрана */
 @media (max-width: 760px) {
-  .cmty-bar-end,
-  .cmty-me { position: relative; }
+  
   .mk-anchor { position: static; }
   .mk-pop.ui-menu--end { right: 0; left: 0; width: auto; }
 }
@@ -2469,4 +1856,47 @@ span.pg-cell {
 .cmty-empty a {
   color: var(--gold-3);
   text-underline-offset: 3px;
+}
+
+/* ---------- Лента и Мастерская на узком экране ---------- */
+
+@media (max-width: 1180px) {
+  .cmty-cols, .cmty-cols.is-wide { grid-template-columns: 150px minmax(0, 1fr); gap: 36px; }
+  .cmty-side { display: none; }
+  .wb-last { grid-template-columns: 200px minmax(0, 1fr) auto; }
+  .wb-row { grid-template-columns: 46px minmax(0, 1fr) 150px 92px 44px; }
+  .wb-row > :is(.wb-kind, .wb-echo) { display: none; }
+}
+@media (max-width: 760px) {
+  .cmty { padding-inline: 14px; }
+  .cmty-head { flex-wrap: wrap; margin-bottom: 8px; }
+  .cmty-words { gap: 20px; }
+  .cmty-word { font-size: 1.5rem; }
+  .cmty-head { column-gap: 10px; }
+  .cmty-head-end { gap: 4px; }
+  .cmty-head-end > .ui-btn { padding-inline: 14px; }
+  .cmty-head-end > .ui-btn svg { display: none; }
+  .cmty-head-end:has(.cmty-search) { width: 100%; }
+  .cmty-search.ui-field { flex: 1; width: auto; }
+  /* «Создать» — одним значком */
+  .cmty-head .ws-create-btn.ui-btn { width: 50px; min-height: 44px; padding: 0; justify-content: center; }
+  .cmty-head .ws-create-btn > span { display: none; }
+  .cmty-cols, .cmty-cols.is-wide { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .cmty-nav { position: relative; top: 0; display: flex; gap: 22px; margin-inline: -14px; padding-inline: 14px; overflow-x: auto; border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.14); scrollbar-width: none; }
+  .cmty-nav::-webkit-scrollbar { display: none; }
+  .cmty-nav-item { flex: none; padding: 11px 0; gap: 6px; }
+  .post.has-side { display: block; }
+  .post.has-side > .pg { margin-top: 14px; }
+  .post.has-side .pg-cell { width: 100%; max-height: 380px; }
+  .post.has-side .pg-cell img { object-fit: cover; object-position: 50% 15%; }
+  .rec { grid-template-columns: minmax(0, 1fr); }
+  .wb-last { grid-template-columns: 96px minmax(0, 1fr); gap: 14px; margin-bottom: 18px; padding-right: 14px; }
+  .wb-last-art, .wb-last-art img { height: 104px; }
+  .wb-last-text b { font-size: 1.3rem; }
+  .wb-last > .ui-btn { display: none; }
+  .wb-row { grid-template-columns: 46px minmax(0, 1fr) auto 44px; gap: 10px; }
+  .wb-name a { white-space: normal; }
+  .wb-row { padding-block: 8px; }
+  .wb-row > .wb-date, .wb-state.is-draft { display: none; }
+  .wb-row > .ws-menu { grid-column: 4; }
 }

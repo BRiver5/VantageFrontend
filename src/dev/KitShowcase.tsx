@@ -172,6 +172,17 @@ export function KitShowcase() {
                 Недоступно
               </Button>
             </Row>
+            <Row title="Без рамки" note="bare">
+              <Button variant="bare" icon={<Pencil aria-hidden="true" />}>
+                12
+              </Button>
+              <Button variant="bare" on icon={<Copy aria-hidden="true" />}>
+                3
+              </Button>
+              <IconButton shape="bare" label="Править">
+                <Pencil aria-hidden="true" />
+              </IconButton>
+            </Row>
             <Row title="Тихая" note="quiet">
               <Button variant="quiet" icon={<Pencil aria-hidden="true" />}>
                 Изменить

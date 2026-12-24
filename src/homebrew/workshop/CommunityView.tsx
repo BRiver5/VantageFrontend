@@ -1,7 +1,7 @@
 /** Сообщество: раздел опубликованных записей и лента постов. */
 import { useEffect, useRef, useState } from 'react'
 
-import { ApiError, homebrewFeed, listPosts, type Homebrew, type HomebrewFeedSort, type Post } from '../../api'
+import { ApiError, homebrewFeed, listPosts, type Homebrew, type Post } from '../../api'
 import { HbRows } from '../rows'
 import { PostComposer, PostItem, confirmDeletePost } from '../posts'
 import { useDelayedEffect } from '../../hooks/useDelayedEffect'
@@ -17,13 +17,11 @@ export function CommunityView({
   q,
   section,
   view,
-  sort,
   onToast,
 }: {
   q: string
   section: SectionId
   view: View
-  sort: HomebrewFeedSort
   onToast: (t: Toast) => void
 }) {
   const [items, setItems] = useState<Homebrew[] | null>(null)
@@ -40,7 +38,7 @@ export function CommunityView({
     setError(null)
     if (!skip) setItems(null)
     try {
-      const r = await homebrewFeed({ kind: kinds, q: q.trim() || undefined, sort, skip, limit: FEED_PAGE })
+      const r = await homebrewFeed({ kind: kinds, q: q.trim() || undefined, sort: 'new', skip, limit: FEED_PAGE })
       if (id !== req.current) return
       setItems((prev) => (skip ? [...(prev ?? []), ...r.items] : r.items))
       setMore(r.has_more)
@@ -51,7 +49,7 @@ export function CommunityView({
     }
   }
 
-  useDelayedEffect(q ? 250 : 0, [q, section, sort], () => void load(0))
+  useDelayedEffect(q ? 250 : 0, [q, section], () => void load(0))
 
   return (
     <>
@@ -77,7 +75,7 @@ export function CommunityView({
 }
 
 /** Лента: посты мастеров, сверху — поле нового поста */
-export function PostsFeed({ sort, onToast }: { sort: HomebrewFeedSort; onToast: (t: Toast) => void }) {
+export function PostsFeed({ onToast }: { onToast: (t: Toast) => void }) {
   const [items, setItems] = useState<Post[] | null>(null)
   const [more, setMore] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -90,7 +88,7 @@ export function PostsFeed({ sort, onToast }: { sort: HomebrewFeedSort; onToast: 
     setError(null)
     if (!skip) setItems(null)
     try {
-      const r = await listPosts({ sort, skip, limit: FEED_PAGE })
+      const r = await listPosts({ sort: 'new', skip, limit: FEED_PAGE })
       if (id !== req.current) return
       setItems((prev) => (skip ? [...(prev ?? []), ...r.items] : r.items))
       setMore(r.has_more)
@@ -104,7 +102,7 @@ export function PostsFeed({ sort, onToast }: { sort: HomebrewFeedSort; onToast: 
   useEffect(() => {
     void load(0)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sort])
+  }, [])
 
   const remove = async (p: Post) => {
     try {

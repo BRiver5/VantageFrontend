@@ -5,7 +5,7 @@
 import { useMemo, useRef, useState } from 'react'
 import type { Editor } from '@tiptap/react'
 import { FileText, Globe, Link2Off, Plus } from 'lucide-react'
-import { normalizeLink } from '../../../homebrew/postBody'
+import { normalizeLink } from '../../../homebrew/postText'
 import { useDismiss } from '../../../input/useDismiss'
 import { norm } from '../context'
 import { Pop } from './LivePop'
