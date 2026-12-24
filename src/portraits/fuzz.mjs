@@ -18,8 +18,11 @@ export function browShape(d) {
 function seat(P, N, A, [xa, xb, ya, yb]) {
   const R = A.pos, F = A.idx, T = []
   for (let t = 0; t < F.length; t += 3) { const q = [0, 1, 2].map(k => A.vi[F[t + k]] * 3), xs = q.map(i => R[i]), ys = q.map(i => R[i + 1]); if (Math.min(...q.map(i => R[i + 2])) < .7 || Math.max(...xs) < xa || Math.min(...xs) > xb || Math.max(...ys) < ya || Math.min(...ys) > yb) continue; const D = (ys[1] - ys[2]) * (xs[0] - xs[2]) + (xs[2] - xs[1]) * (ys[0] - ys[2]); if (Math.abs(D) > 1e-7) T.push([q, xs, ys, D]) }
+  // точек тысячи, поэтому треугольники разложены по клеткам: каждая точка проверяет только соседей
+  const C = .04, G = new Map(), cell = (v, a) => Math.floor((v - a) / C)
+  for (const e of T) for (let i = cell(Math.min(...e[1]) - .002, xa); i <= cell(Math.max(...e[1]) + .002, xa); i++) for (let j = cell(Math.min(...e[2]) - .002, ya); j <= cell(Math.max(...e[2]) + .002, ya); j++) { const k = j * 4096 + i; G.has(k) ? G.get(k).push(e) : G.set(k, [e]) }
   return (x, y) => {
-    let hit; for (const [q, xs, ys, D] of T) { const a = ((ys[1] - ys[2]) * (x - xs[2]) + (xs[2] - xs[1]) * (y - ys[2])) / D, b = ((ys[2] - ys[0]) * (x - xs[2]) + (xs[0] - xs[2]) * (y - ys[2])) / D, c = 1 - a - b; if (a < -.001 || b < -.001 || c < -.001) continue; const w = [a, b, c], z = q.reduce((s, i, k) => s + R[i + 2] * w[k], 0); if (!hit || z > hit.z) hit = { z, q, w } }
+    let hit; for (const [q, xs, ys, D] of G.get(cell(y, ya) * 4096 + cell(x, xa)) || []) { const a = ((ys[1] - ys[2]) * (x - xs[2]) + (xs[2] - xs[1]) * (y - ys[2])) / D, b = ((ys[2] - ys[0]) * (x - xs[2]) + (xs[0] - xs[2]) * (y - ys[2])) / D, c = 1 - a - b; if (a < -.001 || b < -.001 || c < -.001) continue; const w = [a, b, c], z = q.reduce((s, i, k) => s + R[i + 2] * w[k], 0); if (!hit || z > hit.z) hit = { z, q, w } }
     if (!hit) return null; const mix = B => [0, 1, 2].map(j => hit.q.reduce((s, i, k) => s + B[i + j] * hit.w[k], 0)); return { p: mix(P), n: unit(mix(N)) }
   }
 }
@@ -47,8 +50,8 @@ export function browHairs(P, N, A, d, seed) {
   }
   return done(B)
 }
-/** Ресницы и тёмный край века. k — длина и густота верхних, 1 — обычные женские */
-export function lashHairs(P, A, seed, k = 1) {
+/** Ресницы и тёмный край века. k — длина и густота верхних, 1 — обычные женские; cover — насколько веко спрятано: под складкой наружных ресниц не видно */
+export function lashHairs(P, A, seed, k = 1, cover = 0) {
   const r = rnd(seed * 37 + 11), B = { V: [], I: [] }
   for (const s of [1, -1]) {
     const v = i => { const j = (s > 0 ? i : i - 2596) * 3; return [P[j], P[j + 1], P[j + 2]] }, up = UP.map(v), low = LOW.map(v).reverse(), end = up[7].map((x, j) => (x + low[7][j]) / 2 + [.010 * s, .002, -.010][j]); up.push(end); low.push(end)
@@ -58,7 +61,7 @@ export function lashHairs(P, A, seed, k = 1) {
     const edge = (l, w, a, dy) => strip(B, Array.from({ length: 25 }, (_, i) => { const p = on(l, i / 24), n = unit(p.map((x, j) => x - c[j])); return p.map((x, j) => x + n[j] * .008 + (j === 1 ? dy : 0)) }), [Math.sin(.35) * s, 0, .94], w, .05, a)
     edge(up, t => .022 + .016 * ss(.1, .85, t) * (.5 + .5 * k), t => (.55 + .40 * ss(.05, .45, t)) * (.78 + .22 * k), -.012); edge(low, t => .012, t => .38 * ss(.10, .6, t) * (.6 + .4 * k), .001)
     const lash = (l, u, L, dir, w, a) => { const p = on(l, u), n = unit(p.map((x, j) => x - c[j])), j = q => (r() - .5) * q, D = unit([n[0] * .75 + s * (u - .30) * .85 + j(.35), dir > 0 ? -.22 + j(.14) : -.55 + j(.2), n[2]]), pts = [0, .25, .5, .75, 1].map(t => [p[0] + D[0] * L * t, p[1] + D[1] * L * t + dir * L * (dir > 0 ? .62 : .2) * t * t, p[2] + D[2] * L * (t - .35 * t * t) + .004]); strip(B, pts, [.25 * s, -.2 * dir, .95], t => w * (1.1 - .9 * t), .05 + .25 * r(), t => a * (1 - .5 * t * t)) }
-    const n = Math.round(60 + 60 * k); for (let i = 0; i < n; i++) { const u = .04 + .96 * (i + r()) / n; lash(up, u, (.030 + .022 * k) * (.55 + .55 * ss(0, .8, u)) * (.75 + .4 * r()), 1, .0056, .85) }
+    const n = Math.round(60 + 60 * k); const hid = ss(.80, 1.1, cover); for (let i = 0; i < n; i++) { const u = .04 + .96 * (i + r()) / n, z = hid * ss(.35, .65, u); if (z > .5) { r(); continue } lash(up, u, (.030 + .022 * k) * (.55 + .55 * ss(0, .8, u)) * (.75 + .4 * r()), 1, .0056, .85) }
     const m = Math.round(26 + 26 * k); for (let i = 0; i < m; i++) { const u = .14 + .84 * (i + r()) / m; lash(low, u, (.014 + .010 * k) * (.7 + .5 * r()), -1, .0040, .45) }
   }
   return done(B)

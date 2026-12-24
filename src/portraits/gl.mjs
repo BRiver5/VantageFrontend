@@ -60,7 +60,7 @@ void main(){
   if(man){float w1=n2(vR.xy*5.+3.),w2=n2(vR.xy*11.+7.),da=mix(.45,1.,smoothstep(.05,.30,dot(L(uCol),vec3(.33))));
    float ch=exp(-pow((x-.43)/.19,2.)-pow((y-6.99-.10*x)/.17,2.))*smoothstep(.5,.9,z)*(.55+.9*w1*w2+.25*w1);c*=mix(vec3(1.),vec3(1.10,.85,.84),clamp(ch*uGaze.y*da*1.25,0.,1.));
    float ring=smoothstep(1.75,.95,length(vec2((x-.325)/.165,(y-7.285)/.085))),bag=exp(-pow((x-.27)/.115,2.)-pow((y-7.175+.10*(x-.27))/.040,2.));float bl=clamp((ring*.50+bag*(.75+.5*w2))*uGaze.x,0.,1.)*step(1.,z);
-   c*=mix(vec3(1.),vec3(.76,.83,.99),bl);c*=mix(vec3(1.),vec3(1.05,.93,.90),(w1-.5)*.55*face);}
+   float dq=smoothstep(.45,1.,da);c*=mix(vec3(1.),mix(vec3(.84,.83,.86),vec3(.76,.83,.99),dq),bl*mix(.6,1.,dq));c*=mix(vec3(1.),vec3(1.05,.93,.90),(w1-.5)*.55*face);}
   // губы
   if(!man){lip=smoothstep(.33,.24,x)*smoothstep(6.43,6.50,y)*smoothstep(6.735-.06*smoothstep(.08,.3,x),6.68-.05*smoothstep(.08,.3,x),y)*smoothstep(1.30,1.42,z);
   lip*=smoothstep(.02,.16,(q.r-q.g)/max(q.r,.01)+.05);
@@ -78,6 +78,8 @@ void main(){
   c*=1.-(man?.34:.52)*smoothstep(.040,.060,x)*smoothstep(.150,.120,x)*smoothstep(6.835,6.855,y)*smoothstep(6.905,6.888,y)*smoothstep(1.28,1.34,z)*smoothstep(-.15,-.55,normalize(vO).y)*step(.001,uFill);
   // щетина на черепе и лице
   float hl=man?7.98-.13*smoothstep(.24,.50,x)-.34*smoothstep(.47,.64,x)+.05*smoothstep(.10,.34,x)*smoothstep(.56,.36,x):7.98-.16*smoothstep(.25,.62,x)-.30*smoothstep(.56,.70,x)+.10*smoothstep(.10,.42,x)*smoothstep(.7,.42,x);float sm=max(texture(uScalp,vUV).r,smoothstep(-.03,.07,y-hl+(n2(vec2(vR.x*46.,y*7.))-.5)*.075+(n2(vR.xy*13.)-.5)*.05)*step(.6,z));float st=.62+.55*n2(vUV*vec2(1200,1500)*.9)-.15*n2(vUV*vec2(1200,1500)*.1);
+  // под причёской кожа темнеет постепенно: у края просвечивает, в глубине её почти не видно
+  if(man&&uK.z>1.45){float in0=y-hl+(n2(vec2(vR.x*60.,y*6.))-.5)*.07+(n2(vR.xy*9.)-.5)*.05,dp=max(smoothstep(-.10,.20,in0)*step(.6,z),smoothstep(.15,.95,texture(uScalp,vUV).r)*smoothstep(.85,.45,z));dp=max(dp,.62*st*smoothstep(.58,.66,x)*smoothstep(.05,.20,z)*smoothstep(.95,.80,z)*smoothstep(7.34,7.48,y));if(uK.z>2.)dp=max(dp,.42*st*smoothstep(.56,.62,x)*smoothstep(.62,.72,z)*smoothstep(.93,.80,z)*smoothstep(uK.z+4.46,uK.z+4.66,y)*smoothstep(7.7,7.5,y));sm=0.;c=mix(c,mix(c*.55,L(uHair)*.55,.5),smoothstep(0.,.45,dp)*.75);c=mix(c,L(uHair)*.16,smoothstep(.35,1.,dp)*.97);}
   c=mix(c,L(uHair)*(uK.z>1.?mix(.26,.15,step(1.45,uK.z)*step(.001,uFill)):.8),clamp(sm*uK.z*mix(st,1.,step(1.45,uK.z)*step(.001,uFill)),0.,.97));
   float cheek=6.55+.36*smoothstep(.36,.66,x)+.30*smoothstep(.655,.70,x);float jaw=smoothstep(cheek+.05,cheek-.10,y)*smoothstep(6.0,6.35,y+.30*smoothstep(.6,1.3,z))*smoothstep(.12,.45,z);
   float mus=smoothstep(.40,.30,x)*smoothstep(6.67,6.72,y)*smoothstep(6.87,6.80,y)*smoothstep(1.2,1.4,z);
@@ -94,8 +96,8 @@ void main(){
    float en=max(ro*exp(-pow((x-.31)/.19,2.)),ri*exp(-pow(x/.21,2.)))*(1.-.18*clamp(Y,0.,3.))*smoothstep(-1.,-.4,Y)*smoothstep(3.9,3.1,Y)*smoothstep(.6,.95,z)*(.45+.95*n2(vec2(vR.x*3.5,Y*.8+11.)));en=clamp(en*1.2,0.,1.2);
    float v1=exp(-pow(dl/.13,2.));hw+=en*(-.0085*v1+.0075*(1.-cos(6.283*dl))*.5);va+=en*v1;
    // межбровье: две глубокие борозды и слабая третья, между ними валик
-   float rt=smoothstep(-.03,.03,vR.x),yw=smoothstep(7.39,7.49,y)*smoothstep(7.63-.03*rt,7.50,y),xa=.062+.22*(y-7.47)*smoothstep(7.40,7.60,y)+(n2(vec2(y*7.,1.+4.*rt))-.5)*.026,v2=exp(-pow((x-xa)/.0165,2.))*(.8+.3*rt),v3=exp(-pow((x-xa-.060)/.017,2.))*.40*smoothstep(7.57,7.47,y),cr=uWr.z*yw*step(.8,z);
-   hw+=cr*(-.0100*(v2+v3)+.0060*exp(-pow(x/.036,2.))+.0070*exp(-pow((x-xa-.030)/.022,2.)));va+=cr*(v2+v3)*.8;
+   float rt=smoothstep(-.03,.03,vR.x),yw=smoothstep(7.39,7.49,y)*smoothstep(7.63-.03*rt,7.50,y),xa=.062+.22*(y-7.47)*smoothstep(7.40,7.60,y)+(n2(vec2(y*7.,1.+4.*rt))-.5)*.026,v2=exp(-pow((x-xa)/.0225,2.))*(.8+.3*rt),v3=exp(-pow((x-xa-.060)/.017,2.))*.40*smoothstep(7.57,7.47,y),cr=uWr.z*yw*step(.8,z);
+   hw+=cr*(-.0100*(v2+v3)+.0060*exp(-pow(x/.036,2.))+.0070*exp(-pow((x-xa-.030)/.022,2.)));va+=cr*(v2+v3)*.55;
    // корень носа: поперечные складки, их выгибает вниз к бокам
    float nr=max(uWr.w,.55*uWr.z)*smoothstep(.150,.075,x)*smoothstep(1.2,1.32,z),yn=(y-7.300+.9*x*x+(n2(vec2(vR.x*16.,3.))-.5)*.012)/.046,kn=clamp(floor(yn+.5),0.,2.),v4=exp(-pow((yn-kn)/.17,2.))*smoothstep(-.8,-.3,yn)*smoothstep(2.8,2.3,yn);
    hw+=nr*v4*-.0060*(.6+.2*kn);va+=nr*v4*(.55+.2*kn);

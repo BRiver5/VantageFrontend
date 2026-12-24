@@ -50,7 +50,7 @@ export const BEARDS = {
 /** Область волос на черепе: линия роста в исходных координатах */
 // от середины лба к виску: небольшая залысина, дальше край спускается к уху, поэтому лоб сужается кверху и не выглядит прямоугольным
 export const edge = (x, front = 7.98) => front - .13 * ss(.24, .50, x) - .37 * ss(.47, .64, x) + .05 * ss(.10, .34, x) * ss(.56, .36, x)
-export const hairline = (c, front = 7.98) => { const x = Math.abs(c[0]), y = c[1], z = c[2]; if (y < 6.45) return 0; if (z > .78) return y > edge(x, front) ? 1 : 0; if (x > .60 && y < 7.62 && z > .12) return z > .62 ? (y > 7.36 ? 1 : 0) : y > 7.52 ? 1 : 0; return z < .5 || y > 7.35 ? (y > 6.55 + .25 * ss(-.4, .3, z) ? 1 : 0) : 0 }
+export const hairline = (c, front = 7.98) => { const x = Math.abs(c[0]), y = c[1], z = c[2]; if (y < 6.45) return 0; if (z > .78) return y > edge(x, front) ? 1 : 0; if (x > .60 && y < 7.62 && z > .12) return y > 7.38 ? 1 : 0; return z < .5 || y > 7.35 ? (y > 6.55 + .25 * ss(-.4, .3, z) ? 1 : 0) : 0 }
 /** Пламя вместо волос: языки вверх, с колебанием */
 export function flame(P, N, A, seed = 1) {
   const r = rnd(seed * 131 + 9), m = poly(), H = skull(P, A), K = 8
