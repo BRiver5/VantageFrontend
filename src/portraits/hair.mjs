@@ -1,0 +1,115 @@
+/** Причёска по выкройке. Линии волос идут по голове одним из трёх способов: от пробора вниз, ото лба назад, от макушки во все стороны.
+ *  По линиям натягивается сплошной блок, на него черепицей ложатся крупные локоны (tress.mjs), а у кожи лежит тонкая шапочка с мягким краем.
+ *  Высоты среза и силуэта — в долях головы: 0 подбородок, 1 макушка. Ширины — в единицах сетки: голова у висков около 0,75 */
+import { edge, rnd, skull, ss } from './grow.mjs'
+import { knot, plait } from './locks.mjs'
+import { bend } from './tress.mjs'
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = v => Math.sqrt(dot(v, v)), nrm = v => { const l = len(v) || 1; return [v[0] / l, v[1] / l, v[2] / l] }
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mix = (a, b, t) => a + (b - a) * t, dir = (az, el) => [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)]
+const slerp = (a, b, t) => { const o = Math.acos(Math.max(-1, Math.min(1, dot(a, b)))); if (o < 1e-3) return a; const s = Math.sin(o), x = Math.sin((1 - t) * o) / s, y = Math.sin(t * o) / s; return [a[0] * x + b[0] * y, a[1] * x + b[1] * y, a[2] * x + b[2] * y] }
+/** Плавная кривая по точкам [x, y, …]: возвращает столбец k */
+const curve = (L, x, k = 1) => { if (x <= L[0][0]) return L[0][k]; for (let i = 1; i < L.length; i++) if (x <= L[i][0]) return mix(L[i - 1][k], L[i][k], ss(L[i - 1][0], L[i][0], x)); return L.at(-1)[k] }
+const N = 30
+
+/** Насколько точка исходной головы выше края роста волос: + внутри, − снаружи */
+export const depth = (c, burn = 7.2) => {
+  const x = Math.abs(c[0]), [, y, z] = c, front = edge(Math.min(x, .66)), side = mix(6.60, burn, ss(0, .60, z)), g = y - mix(side, front, x < .5 ? ss(.4, .7, z) : ss(.76, .92, z))
+  return x > .55 ? Math.min(g, Math.hypot((y - 7.10) / 1.08, (z - .36) * 1.02) - .345) : g // вокруг уха — дуга
+}
+
+export function hair(P, Nn, A, S, seed, f) {
+  const r = rnd(seed * 131 + 17), H = skull(P, A), C = H.C, Y = q => f.chin + f.hh * q, fr = y => (y - f.chin) / f.hh, on = (d, h) => add(C, d, H.at(d) + h), burn = S.burn ?? f.burn ?? 7.25, dep = d => depth(H.rest(d), burn), L = [], blocks = []
+  // линия не должна заходить на лоб: поднимаем её до края роста
+  const keep = (d, m) => { for (let i = 0; i < 14 && d[2] > .1 && dep(d) < m; i++) d = nrm(add(d, [0, 1, -.15], .045)); return d }
+  const calm = (p, n) => { for (; n--;) for (let i = 1, a = p[0]; i < p.length - 1; i++) { const b = p[i]; p[i] = [0, 1, 2].map(j => (a[j] + 2 * b[j] + p[i + 1][j]) / 4); a = b } return p }
+  /** Готовая линия: равные шаги и нормали наружу */
+  const done = (p, soft = 3) => {
+    p = calm(p, soft); const l = [0]; for (let i = 1; i < p.length; i++) l.push(l[i - 1] + len(add(p[i], p[i - 1], -1))); const T = l.at(-1), q = []; for (let i = 0, j = 0; i <= N; i++) { const s = T * i / N; while (j < p.length - 2 && l[j + 1] < s) j++; const u = (s - l[j]) / (l[j + 1] - l[j] || 1); q.push([0, 1, 2].map(k => mix(p[j][k], p[j + 1][k], u))) }
+    const nn = q.map((c, i) => { const d = nrm(add(q[Math.min(N, i + 1)], q[Math.max(0, i - 1)], -1)), low = ss(C[1] + .1, C[1] - .5, c[1]), o = nrm([c[0], (c[1] - C[1]) * (1 - low), c[2] - mix(C[2], .1, low)]); return nrm(add(o, d, -dot(o, d))) }); return { p: q, n: nn, len: T }
+  }
+
+  const front = x => { let t = .2; while (t < 1.2 && dep(nrm([x / 1.05, Math.sin(t), Math.cos(t)])) < .02) t += .02; return t }
+  // — от всего края роста к узлу: хвост, пучок —
+  const gather = S => { const k0 = nrm(S.knot); return s => { const k = S.pair ? [Math.abs(k0[0]) * (Math.sign(s) || 1), k0[1], k0[2]] : k0; const az = s * Math.PI; let el = Math.abs(az) > 1.9 ? -.75 : -.3; while (el < 1.2 && dep(dir(az, el)) < .012) el += .03; const a = dir(az, el), p = [], K = 24; for (let i = 0; i <= K; i++) { const t = i / K; p.push(on(slerp(a, k, t * .97), curve(S.lift || [[0, .015], [.4, .06], [1, .07]], t))) } return done(p, 2) } }
+  // — от пробора: по черепу до кольца над ушами, дальше висит по силуэту —
+  const parted = (S, side) => {
+    const px = S.part || 0, TK = S.tuck || (f.ear && S.hang !== 0 ? 2 : 0), ring = S.ring ?? .12, tuck = TK && (TK === 2 || TK === side), a0 = tuck ? 1.95 : S.open ?? .80, sil = S.sil, one = side === (px > 0 ? -1 : 1) ? 1 : 0 // куда перекинута большая часть
+    return s => {
+      const th = mix(S.t0 ?? front(px), S.t1 ?? 2.45, s ** .9), root = nrm([px / 1.05, Math.sin(th), Math.cos(th)]), phi = side * mix(a0, 3.05, s ** (tuck ? 1 : .85)), top = dir(phi, ring), h0 = S.h ?? [.03, .11, .10], p = [], K = 14
+      for (let i = 0; i <= K; i++) { const t = i / K; let d = slerp(root, top, t); if (s < .5) d = keep(d, .02 + .08 * s); p.push(on(d, mix(mix(h0[0], h0[1], ss(0, .35, t)), h0[2], ss(.4, 1, t)) * (one ? 1.12 : 1))) }
+      if (S.hang === 0) return done(p, 2)
+      const e = p.at(-1), y0 = fr(e[1]), y1 = curve(S.hem, s) + (S.skew || 0) * side * (1 - s), r0 = Math.hypot(e[0], e[2] - .15), a = Math.atan2(e[0], e[2] - .15), M = 22
+      for (let i = 1; i <= M; i++) {
+        const t = i / M, q = mix(y0, y1, t), k = ss(0, .30, y0 - q), wx = curve(sil, q, 1), wz = curve(sil, q, 2), al = a + side * (S.drift || 0) * t + (tuck ? side * .12 * t : 0), R = 1 / Math.hypot(Math.sin(al) / wx, Math.cos(al) / wz)
+        const c = [Math.sin(al) * mix(r0, R, k), Y(q), .15 + Math.cos(al) * mix(r0, R, k)], w = S.wave ? S.wave * ss(.05, .35, t) : 0, ph = q * (S.freq ?? 9) + (S.phase || 0) + s * 1.2; if (w) { const o = Math.sin(ph) * w; c[0] += Math.sin(al) * o; c[2] += Math.cos(al) * o; const z = Math.cos(ph) * w * .7 * side; c[0] += Math.cos(al) * z; c[2] -= Math.sin(al) * z }
+        p.push(H.push(c, .04))
+      }
+      return done(p, 4)
+    }
+  }
+  // — ото лба назад: x — где начинается, поперечный отвод спрямляется к затылку —
+  const back = S => s => {
+    const x0 = s * (S.wide ?? .62), K = 34, p = [], t0 = S.t0 ?? .45, t1 = S.t1 ?? 2.9
+    for (let i = 0; i <= K; i++) { const t = i / K, th = mix(t0, t1, t), x = (x0 + (S.sweep || 0) * ss(.0, .8, t)) * mix(1, S.pinch ?? .75, t); let d = nrm([x, Math.sin(th), Math.cos(th)]); d = keep(d, .015); const e = on(d, curve(S.lift, t) * (1 - (S.round ?? .55) * s * s)); if (S.over) e[2] += S.over * Math.exp(-(((t - .10) / .10) ** 2)); p.push(e) }
+    return done(p, 2)
+  }
+  // — от макушки во все стороны; low — где кончается линия: спереди, у виска, сзади —
+  const crown = S => s => {
+    const az = s * Math.PI, k = Math.abs(az), O = nrm(S.whorl || [.12, .92, -.38]), el = curve(S.low, k), K = 26, p = [], to = dir(az + (S.swirl || 0) * (1 - k / 3.2), el)
+    for (let i = 0; i <= K; i++) { const t = i / K; let d = slerp(O, to, t * .97 + .03); if (S.clear) d = keep(d, .02); const side = S.taper ? 1 - S.taper * ss(.8, 1.5, k) * ss(.25, 1, t) : 1; p.push(on(d, curve(S.lift, t) * side * (1 + (S.fore || 0) * Math.exp(-((k / .9) ** 2)) * ss(.3, .7, t)))) }
+    return done(p, 2)
+  }
+  /** Чёлка: s от −1 до 1; y(s) — срез, x — разлёт, h — над лбом */
+  const bang = B => s => {
+    const a = nrm([s * (B.root ?? .34) + (B.from || 0), 1, B.z ?? .42]), K = 22, p = [], x = s * (B.x ?? .56) + (B.sweep || 0), y = Y(curve(B.y, B.lean ? s : Math.abs(s))); let z = 1.1, d; for (let i = 0; i < 6; i++) { d = nrm([x - C[0], y - C[1], z - C[2]]); z = C[2] + d[2] * H.at(d) }
+    for (let i = 0; i <= K; i++) { const t = i / K; p.push(on(slerp(a, d, t), curve(B.h || [[0, .08], [.5, .15], [1, .09]], t))) } return done(p, 2)
+  }
+
+  /** Блок и черепица локонов по семейству линий */
+  const lay = (line, o) => {
+    const { s0 = 0, s1 = 1, cols = 8, rows = [[0, .7], [.18, 1.03]], W = .30, seedless } = o, wrap = o.kind === 'crown' || o.kind === 'gather' && s1 - s0 > 1.9, M = Math.max(8, Math.round(cols * 2.5)), grid = []; for (let i = 0; i <= M; i++) grid.push(line(mix(s0, s1, i / M))); if (!seedless) if (o.block !== 0) blocks.push({ grid, to: o.to ?? .86, sink: o.sink ?? .035, s: [s0, s1], fade: o.fade })
+    const cut = (g, a, b) => { const p = [], n = [], k = 14; for (let i = 0; i <= k; i++) { const q = mix(a, b, i / k) * N, j = Math.max(0, Math.min(N - 1, q | 0)), u = q - j; p.push([0, 1, 2].map(e => mix(g.p[j][e], g.p[j + 1][e], u))); n.push(nrm([0, 1, 2].map(e => mix(g.n[j][e], g.n[j + 1][e], u)))) } return [p, n] }
+    rows.forEach(([a, b, up = 0, w = 1], ri) => { const n = Math.max(1, Math.round(cols * (o.dens?.[ri] ?? 1))); for (let i = 0; i < n; i++) {
+      const j = o.jit ?? .35, q = (i + (s0 < 0 ? .5 : .28) + (ri % 2 ? .5 : 0) * (n > 2 ? 1 : 0) + (r() - .5) * j) / n; if (q > 1.02 && !wrap) continue
+      const s = mix(s0, s1, wrap ? q % 1 : Math.min(1, q)), g = line(s), da = (r() - .5) * (o.rag ?? .12), db = (r() - .5) * (o.rag ?? .12); let [p, nn] = cut(g, Math.max(0, a + da * (a > 0 ? 1 : 0)), b + db)
+      const lift = (o.up ?? .012) + up + r() * (o.up === undefined ? .02 : .008); p = p.map((c, k) => add(c, nn[k], lift * ss(0, .3, k / 14) + (o.pop || 0) * r() * ss(.3, 1, k / 14)))
+      if (o.coil) { const X0 = o.coil * (.8 + .4 * r()), T = o.turns * (b - a) * g.len, ph = r() * 6.28, m = Math.round(Math.max(14, T * 9)), Pp = [], Nq = []; for (let k = 0; k <= m; k++) { const t = k / m * 14, i0 = Math.min(13, t | 0), u = t - i0, c = [0, 1, 2].map(e => mix(p[i0][e], p[i0 + 1][e], u)), nv = nn[i0], d = nrm(add(p[i0 + 1], p[i0], -1)), X = cross(d, nv), an = ph + k / m * T * 6.283, e = X0 * ss(0, .15, k / m), v = add(X.map(z => z * Math.cos(an)), nv, Math.sin(an)); Pp.push(add(add(c, v, e), nv, e * .6)); Nq.push(nrm(add(v, nv, .7))) } p = Pp; nn = Nq }
+      else if (o.flip || o.hook) { const sd = o.hookTo ? o.hookTo * (s < 0 ? -1 : 1) * (o.side || 1) : r() < .5 ? 1 : -1;[p, nn] = bend(p, nn, { flip: (o.flip || 0) * (.55 + .9 * r()), hook: (o.hook || 0) * sd * (.4 + r()), from: o.from ?? .6 }) }
+      if (o.rope) { L.push({ pts: p, nor: nn, W: W * w, rope: 1, body: .5, tip: 1.1, seg: 34, bead: o.bead, ao: t => .9 }); continue }
+      const tone = .84 + .32 * r(), base = a > .02 ? .55 : .75; L.push({ pts: p, nor: nn, W: W * w * (.75 + .5 * r()), blend: o.blend, body: o.body ?? .26, root: o.root, tip: o.tip ?? .5, seg: p.length > 20 ? p.length * 2 : 20, ao: t => tone * mix(base, 1, ss(0, .3, t)) })
+    } })
+  }
+  const free = (pts, W, o = {}) => { const m = new Array(pts.length).fill(0), n = pts.map((c, i) => { const d = nrm(add(pts[Math.min(pts.length - 1, i + 1)], pts[Math.max(0, i - 1)], -1)), v = nrm([c[0], .1, c[2] - .1]); return nrm(add(v, d, -dot(v, d))) }); L.push({ pts, nor: n, W, seg: 26, body: .3, ...o }) }
+  for (const g of S.lay) {
+    const o = { ...g }, G = { ...S, ...g }
+    if (g.kind === 'part') for (const side of g.side ? [g.side] : [1, -1]) lay(parted(G, side), { ...o, side })
+    else if (g.kind === 'back') lay(back(G), { s0: -1, s1: 1, ...o })
+    else if (g.kind === 'crown') lay(crown(G), { s0: -1, s1: 1, ...o })
+    else if (g.kind === 'gather') lay(gather(G), { s0: -1, s1: 1, ...o })
+    else if (g.kind === 'bang') lay(bang(g), { s0: -.94, s1: .94, to: .8, fade: .25, ...o })
+    else if (g.kind === 'bun') { const k = nrm(g.knot || S.knot), m = { G: [] }; knot(m, on(k, .02), g.size || .3, r, k); for (const q of m.G) L.push({ ...q, nor: q.nor, W: q.W * .9, tip: .6, body: .3 }) }
+    else if (g.kind === 'tail') { const k = on(nrm(g.knot || S.knot), .05), sd = f.side || 1; for (let i = 0; i < g.cols; i++) { const a = i * 2.4, q = Math.sqrt((i + .5) / g.cols), x = Math.cos(a) * q, y = Math.sin(a) * q, p = [], K = 16, len0 = g.len * (.8 + .3 * r()), to = g.to || [.25 * sd, -.4, 0]; for (let j = 0; j <= K; j++) { const t = j / K, fat = (g.fat ?? .24) * (.3 + Math.sin(Math.min(1, t * 1.1 + .1) * 2.7)), c = [k[0] + x * fat + to[0] * t + (g.wave || 0) * Math.sin(t * 8 + i * .3), k[1] + (g.rise ?? .16) * Math.sin(Math.min(1, t * 3.4) * Math.PI) - len0 * t ** 1.35, k[2] - (g.out ?? .30) * ss(0, .3, t) + (.30 + to[2]) * ss(.3, 1, t) + y * fat]; p.push(H.push(c, .08)) } free(p, g.W || .22, { rope: g.rope, tip: g.rope ? 1.1 : .5, body: g.rope ? .5 : .3, ao: () => .75 + .4 * q * r(), bead: g.bead }) } }
+    else if (g.kind === 'plait') { const p = g.path(Y, on, f.side || 1); for (const q of plait(p, g.w, seed).G) L.push({ ...q, seg: Math.min(200, q.pts.length), body: Math.min(.5, q.body) }) }
+    else if (g.kind === 'wisp') for (const sd of [1, -1]) for (let i = 0; i < g.cols; i++) { const p = [], x0 = .60 + .03 * i, L0 = g.len * (.7 + .5 * r()); for (let j = 0; j <= 14; j++) { const t = j / 14, a = t * 5 + i; p.push([sd * (x0 + .10 * ss(0, .4, t) + .05 * Math.sin(a) * t), Y(.62) - L0 * t, .98 - .10 * i + .06 * Math.cos(a) * t]) } free(p, g.W || .06, { tip: .3 }) }
+  }
+  return { L, block: sheet(blocks), cap: S.cap > .2 || !(S.fade || S.bare) ? shell(H, dep, S) : null }
+}
+
+/** Блок: лист по линиям; край у начала линий мягкий, изнанку темнит шейдер */
+function sheet(blocks) {
+  const V = [], T = [], I = []
+  for (const { grid, to, sink, fade } of blocks) {
+    const o = V.length / 12, m = grid.length - 1, K = 26, at = (g, t) => { const q = t * to * N, j = Math.min(N - 1, q | 0), u = q - j; return [0, 1, 2].map(e => mix(g.p[j][e], g.p[j + 1][e], u) - (sink + .05 * ss(.5, 1, t)) * mix(g.n[j][e], g.n[j + 1][e], u) * ss(0, .2, t)) }, X = grid.map(g => Array.from({ length: K + 1 }, (_, j) => at(g, j / K)))
+    for (let i = 0; i <= m; i++) for (let j = 0; j <= K; j++) { const a = X[Math.max(0, i - 1)][j], b = X[Math.min(m, i + 1)][j], c = X[i][Math.max(0, j - 1)], d = X[i][Math.min(K, j + 1)], t = nrm(add(d, c, -1)); let n = nrm(cross(t, nrm(add(b, a, -1)))); if (dot(n, grid[i].n[Math.round(j / K * to * N)]) < 0) n = n.map(v => -v); V.push(...X[i][j], ...n, fade ? ss(0, fade, j / K) : ss(-.02, .10, j / K) * .9 + .1, j / K, 0, 0, 0, .55 + .25 * ss(0, .3, j / K)); T.push(...t) }
+    for (let i = 0; i < m; i++) for (let j = 0; j < K; j++) { const a = o + i * (K + 1) + j, b = a + K + 1; I.push(a, b, a + 1, b, b + 1, a + 1) }
+  }
+  return { V: new Float32Array(V), T: new Float32Array(T), idx: V.length / 12 > 65000 ? new Uint32Array(I) : new Uint16Array(I) }
+}
+/** Шапочка у самой кожи: мягкий край роста, виски, затылок; fade — [где кончается выбритое, где полная длина] */
+function shell(H, dep, S) {
+  const V = [], T = [], I = [], nu = 120, nv = 70, e0 = -1.0, e1 = 1.5706, th = S.cap > .2 ? S.cap : .03, knot = S.knot && nrm(S.knot), X = []
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const d = dir(i / nu * 6.28319, mix(e0, e1, j / nv)), c = H.rest(d), g = dep(d); let e = ss(.05, .20, g); if (c[2] > .0 && c[2] < .95 && Math.abs(c[0]) > .55) e *= ss(7.46, 7.62, c[1]); const w = add(H.C, d, H.at(d) + th * ss(0, .7, e) - .012); X.push([w, d, e]) }
+  X.forEach(([w, d, e], q) => { const i = q % (nu + 1), j = q / (nu + 1) | 0, a = X[j * (nu + 1) + (i + 1) % nu][0], b = X[j * (nu + 1) + (i + nu - 1) % nu][0], c = X[Math.min(nv, j + 1) * (nu + 1) + i][0], g = X[Math.max(0, j - 1) * (nu + 1) + i][0]; let n = nrm(cross(add(a, b, -1), add(c, g, -1))); if (!(dot(n, d) > 0)) n = d; const flow = knot ? add(knot, d, -1) : [0, -.6, -.9], t = nrm(add(flow, n, -dot(flow, n))); V.push(...w, ...n, e, .35, 0, 0, 0, S.cap > .2 ? .55 : .66); T.push(...t) })
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + nu + 1; if (Math.max(X[a][2], X[a + 1][2], X[b][2], X[b + 1][2]) <= .01) continue; I.push(a, a + 1, b, b, a + 1, b + 1) }
+  return { V: new Float32Array(V), T: new Float32Array(T), idx: new Uint16Array(I) }
+}

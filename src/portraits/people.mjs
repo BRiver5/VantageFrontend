@@ -99,7 +99,14 @@ export function fromTags(t, seed = 1) {
   // волосы
   const h = t.hair || '', bald = /лыс|брит/.test(h) || !h; d.hairColor = HAIR[h] || (old ? '#a3a3a2' : '#2e221b')
   if (F.fire) { d.hair = 'fire'; d.noBrow = 1 } else if (/брит/.test(h)) d.scalp = .55, d.stubbleColor = t.beard ? undefined : '#2e2622'; else if (bald) d.scalp = r() < .4 ? .25 : 0
-  else d.hair = t.hair_style === 'коса' ? pick(f ? ['plait', 'pairs', 'plait', 'bun'] : ['plait', 'topknot']) : t.hair_style === 'длинные' ? pick(f ? wool ? ['rows', 'braids', 'braids', 'cloud', 'cloud', 'bun'] : old ? ['bun', 'long', 'bun', 'waves', 'tail'] : ['long', 'waves', 'blown', 'tucked', 'shoulder', 'veil', 'tail', 'bun', 'waves'] : ['mane', 'tucked', 'tucked', 'shoulder', 'long', 'tail']) : t.hair_style === 'кудри' ? pick(f ? wool ? ['afro', 'cloud', 'cloud', 'curls'] : ['ringlets', 'cloud', 'curls'] : wool ? ['afro', 'curls'] : ['curls', 'tousled', 'tousled']) : f ? pick(wool ? ['afro', 'bob', 'curls', 'bun'] : ['bob', 'bangs', 'swept', 'shag', 'lob', 'messy']) : pick(wool ? ['buzz', 'afro', 'crop', 'curls'] : young ? ['side', 'messy', 'quiff', 'trim', 'crop', 'buzz', 'fringe', 'fringe', 'back'] : ['side', 'back', 'trim', 'trim', 'quiff', 'messy', 'receding', 'buzz'])
+  else {
+    const L = t.hair_style === 'коса' ? f ? ['plait', 'pairs', 'plait', 'braidCrown'] : ['plait', 'manBun', 'undercutBun']
+      : t.hair_style === 'длинные' ? f ? wool ? ['braidTail', 'fulani', 'fulani', 'afro', 'wolfCurly', 'bun'] : old ? ['bun', 'layers', 'bun', 'hollywood', 'tail'] : ['layers', 'longWavy', 'layeredShag', 'wavyLob', 'butterfly', 'hime', 'tail', 'bun', 'hollywood', 'braidCrown'] : ['tuckedMid', 'broFlow', 'shaggy', 'mullet', 'manBun', 'tuckedMid']
+        : t.hair_style === 'кудри' ? f ? wool ? ['afro', 'afro', 'wolfCurly'] : ['wolfCurly', 'wolfCurly', 'rachel'] : wool ? ['curlyTaper', 'curlyDrop'] : ['curlyTaper', 'wavyCurtains', 'curlyDrop']
+          : f ? wool ? ['afro', 'frenchBob', 'bixie', 'bun'] : old ? ['glassBob', 'bixie', 'rachel', 'frenchBob'] : ['frenchBob', 'glassBob', 'bixie', 'shag', 'rachel', 'asymBob', 'sideShave']
+            : wool ? ['buzz', 'curlyTaper', 'cropFade', 'curlyDrop'] : young ? ['sidePart', 'messyFringe', 'quiff', 'taper', 'cropFade', 'buzz', 'texturedFringe', 'curtains', 'sweptUp', 'spiky', 'sideFall', 'pompadour', 'blowout', 'frenchCrop', 'emoFringe', 'mohawk'] : ['sidePart', 'slickUndercut', 'taper', 'taper', 'quiff', 'messyFringe', 'receding', 'buzz', 'combOver', 'sweptUp']
+    d.hair = pick(L)
+  }
   if (/лыс/.test(h) && !f && !F.beast && !F.bald && r() < .65) d.hair = 'wreath'
   if (!f && !F.beast && !/эльф|дроу|фея/.test(t.people)) d.temples = t.beard ? 6.86 : 6.94 + .26 * ((seed * .618034) % 1) // виски: ниже или выше, у бородатых сходятся с бородой
   if (f && r() < .75) d.loose = r() < .6 ? 2 : 1
