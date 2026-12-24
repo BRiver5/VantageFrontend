@@ -222,10 +222,29 @@ export const generateSet = (
   opts: { seed?: number; theme?: ThemeChoice; options?: Record<string, string>; fixed?: Record<string, string>; state?: Record<string, string> } = {},
 ) => request<GeneratedSet>(`/namegen/set/${encodeURIComponent(kind)}`, { method: 'POST', body: opts })
 
-export const rerollSet = (set: GeneratedSet, field: string) =>
+/** Типаж внешности народа: из него собираются сложение, лицо, одежда… */
+export interface NpcLook {
+  id: string
+  label: string
+  image: string | null
+}
+
+/** Типажи народа; people — подпись из state набора НИП («дварф») */
+export const getLooks = (people: string, sex: string, age = '') =>
+  request<{ looks: NpcLook[] }>(`/namegen/looks?${new URLSearchParams({ people, sex, age })}`).then((r) => r.looks)
+
+/** look — id типажа вместо случайного (поле appearance у НИП) */
+export const rerollSet = (set: GeneratedSet, field: string, look?: string) =>
   request<GeneratedSet>(`/namegen/set/${encodeURIComponent(set.kind)}/reroll`, {
     method: 'POST',
-    body: { values: Object.fromEntries(set.fields.map((f) => [f.key, f.value])), field, theme: set.theme ?? 'none', options: set.options, state: set.state },
+    body: {
+      values: Object.fromEntries(set.fields.map((f) => [f.key, f.value])),
+      field,
+      theme: set.theme ?? 'none',
+      options: set.options,
+      state: set.state,
+      look,
+    },
   })
 
 /** Фон раздела генераторов (ставит админ): картинка, какая её часть видна и насколько она заметна */

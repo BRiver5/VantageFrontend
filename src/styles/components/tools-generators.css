@@ -134,6 +134,10 @@
 .gen-line dd { margin: 0; padding-top: 2px; line-height: 1.45; color: var(--text); }
 .gen-line.is-title dd { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; color: var(--gold-4); padding-top: 0; }
 .gen-reroll { width: 28px; height: 28px; }
+.gen-line-acts { display: inline-flex; }
+.gen-looks { max-height: min(360px, 50vh); overflow-y: auto; min-width: 240px; }
+.gen-looks [aria-checked='true'] { color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.14); }
+.gen-looks p { margin: 0; padding: 8px 12px; color: var(--text-muted); }
 
 .gen-tavern-head { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
 .gen-tavern-name {
@@ -186,7 +190,8 @@
   .gen-keys { display: none; }
   .gen-line { grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-2); }
   .gen-line dt { grid-column: 1; }
-  .gen-line .gen-reroll { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .gen-line > .gen-reroll,
+  .gen-line-acts { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
   .gen-line dd { grid-column: 1; }
   .gen-actions .ui-btn { flex: 1; justify-content: center; }
 }

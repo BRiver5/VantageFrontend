@@ -130,7 +130,7 @@ export function usePreset<T, F>(make: () => Promise<T>, reroll: (cur: T, f: F) =
     )
   }
   const roll = (fn = make) => go(fn(), 'all', true)
-  const rerollField = (f: F) => cur && go(reroll(cur, f), f, false)
+  const rerollField = (f: F, how: (cur: T) => Promise<T> = (x) => reroll(x, f)) => cur && go(how(cur), f, false)
   const pickHistory = (x: T) => {
     setHistory((h) =>
       cur
