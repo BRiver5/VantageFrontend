@@ -149,8 +149,9 @@ export function GeneratePanel({
         // без суши дальше первого шага делать нечего
         const off = world.blank && s.id !== 'world'
         return (
-          <li key={s.id} className={open ? 'is-open' : undefined} data-tour={`wm-step-${s.id}`}>
-            <Button variant="flat" aria-expanded={open} disabled={off} onClick={() => onStep(s.id)}>
+          <li key={s.id} data-tour={`wm-step-${s.id}`}>
+            {/* раскрытый шаг выделен как выбранный, но это не переключатель: о состоянии говорит aria-expanded */}
+            <Button variant="flat" on={open} aria-pressed={undefined} aria-expanded={open} disabled={off} onClick={() => onStep(s.id)}>
               <i aria-hidden="true">{done[s.id] ? <Check /> : i + 1}</i> {s.label}
             </Button>
             {open && <div className="wm-step-body">{body[s.id]()}</div>}
