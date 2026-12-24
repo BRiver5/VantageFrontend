@@ -42,10 +42,10 @@ export function skin(f, box, h = .036) {
 }
 /** Точка на поверхности рядом с заданной */
 export function snap(m, p) { const s = Math.sign(p[0]) || 1, q = [Math.abs(p[0]), p[1], p[2]]; let g; for (let i = 0; i < 6; i++) { const v = m.f(...q); g = m.grad(...q); const l = g[0] ** 2 + g[1] ** 2 + g[2] ** 2 || 1; for (let c = 0; c < 3; c++) q[c] -= g[c] * v / l * .9 } g = unit(g); return { p: [q[0] * s, q[1], q[2]], n: [g[0] * s, g[1], g[2]] } }
-/** Буфер для рисования. paint(x,y,z,n) → [брюхо, рисунок, тёмное, нос/клюв, крупность чешуи] */
+/** Буфер для рисования. paint(x,y,z,n,X,Y,Z) — точка в исходных пропорциях вида, нормаль, настоящая точка → [брюхо, рисунок, тёмное, нос/клюв, крупность чешуи] */
 export function toMesh(m, paint) {
   const n = m.P.length / 3, V = new Float32Array(n * STRIDE)
-  const half = n / 2; for (let i = 0; i < half; i++) { const p = m.P.subarray(i * 3, i * 3 + 3), q = m.N.subarray(i * 3, i * 3 + 3); let ao = 0, w = 0; for (const e of [.05, .12, .24, .42]) { const d = m.f(Math.abs(p[0] + q[0] * e), p[1] + q[1] * e, p[2] + q[2] * e); ao += Math.max(0, Math.min(1, d / e)) / (1 + e * 2); w += 1 / (1 + e * 2) } const k = paint(Math.abs(p[0]), p[1], p[2], q, p[0]); V.set([...p, ...q, k[3], k[4], k[0], k[1], k[2], .25 + .75 * ao / w], i * STRIDE); const o = (i + half) * STRIDE; V.copyWithin(o, i * STRIDE, (i + 1) * STRIDE); V[o] = -V[o]; V[o + 3] = -V[o + 3] }
+  const half = n / 2; for (let i = 0; i < half; i++) { const p = m.P.subarray(i * 3, i * 3 + 3), q = m.N.subarray(i * 3, i * 3 + 3); let ao = 0, w = 0; for (const e of [.05, .12, .24, .42]) { const d = m.f(Math.abs(p[0] + q[0] * e), p[1] + q[1] * e, p[2] + q[2] * e); ao += Math.max(0, Math.min(1, d / e)) / (1 + e * 2); w += 1 / (1 + e * 2) } const a = Math.abs(p[0]), r = m.f.back ? m.f.back(a, p[1], p[2]) : [a, p[1], p[2]], k = paint(r[0], r[1], r[2], q, a, p[1], p[2]); V.set([...p, ...q, k[3], k[4], k[0], k[1], k[2], .25 + .75 * ao / w], i * STRIDE); const o = (i + half) * STRIDE; V.copyWithin(o, i * STRIDE, (i + 1) * STRIDE); V[o] = -V[o]; V[o + 3] = -V[o + 3] }
   return { V, idx: m.idx }
 }
 /** Шум для рисунков */

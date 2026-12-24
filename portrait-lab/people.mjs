@@ -2,6 +2,7 @@
 import { rnd } from './grow.mjs'
 import { BEASTS } from './beasts.mjs'
 import { CREATURES } from './creatures.mjs'
+import { breed } from './breeds.mjs'
 const SKIN = { 'светлая': '#dcae92', 'смуглая': '#b07f5c', 'загорелая': '#c1906a', 'тёмная': '#60443a', 'бледная': '#d9b8a6', 'красноватая': '#cf937c', 'серая': '#83868d', 'пепельная': '#9b9a9a', 'бронзовая': '#a5714a', 'медная': '#a8663f', 'белая': '#dbe2e8', 'голубоватая': '#b4c8d8', 'голубая': '#6d9fbe', 'зеленоватая': '#93b79a', 'синяя': '#4a6ea3', 'чёрная': '#38363f', 'тёмно-серая': '#565761', 'тёмно-лиловая': '#4d3d5a', 'румяная': '#dc9e85', 'зелёная': '#6f8c4c', 'серо-зелёная': '#7c866c', 'оливковая': '#87864f', 'красная': '#a83a38', 'багровая': '#7c2b36', 'лиловая': '#83659c', 'угольно-чёрная': '#3a3231', 'буро-серая': '#8a7c70', 'жёлтая': '#b59a48', 'оранжевая': '#bd743c', 'бурая': '#7c5f43', 'золотистая': '#d9b67c', 'голубовато-серая': '#8d9dab', 'розоватая': '#d39c94', 'серебристая': '#b3bdc7' }
 const HAIR = { 'чёрные': '#1c181b', 'тёмные': '#2e221b', 'каштановые': '#54331f', 'русые': '#86663f', 'рыжие': '#87431f', 'светлые': '#c9a35e', 'белые': '#dedcd6', 'седые': '#a3a3a2', 'серебристые': '#bcc3cb', 'серые': '#86878a', 'зелёные': '#3d6b4c', 'синие': '#2e4f86', 'тёмно-синие': '#26305a', 'бордовые': '#5c1a29', 'розовые': '#c47a94', 'золотистые': '#cf9c43' }
 const EYES = { 'карие': '#6a4023', 'серые': '#7d8890', 'голубые': '#5487ab', 'зелёные': '#557d45', 'чёрные': '#1d1816', 'белёсые': '#c6ced2', 'красные': '#b8302a', 'золотые': '#c9982c', 'серебряные': '#b9c5d0', 'светлые': '#93b3c4', 'бирюзовые': '#35938c', 'лиловые': '#8359ad', 'жёлтые': '#cbae35', 'янтарные': '#b8761f', 'оранжевые': '#cf6a1c' }
@@ -111,8 +112,8 @@ function beast(d, t, F, r, gauss, pick) {
     for (const n in B.lm) { const [x, y, z] = B.lm[n]; d.lm[n] = /bridge|tip|alar|subn|lip|mouth|pad|sulc|chin/.test(n) ? [x, y + drop, z * len] : /jaw|cheek|corner/.test(n) ? [x * wide, y, z] : /crown|topS|fore/.test(n) ? [x, y + high, z] : [x, y, z] }
     return
   }
-  // свой череп: длина морды, ширина, высота темени, приоткрытый рот
-  d.shape = { snout: gauss() * 1.3, wide: gauss() * 1.3, crown: gauss() * 1.3, jaw: gauss() * 1.2, sac: t.throat ? 1 : 0 }; if (t.eyes !== 'белёсые') d.eyeWhite = mix(d.eyeColor, '#0c0806', .45); d.hair = d.beard = d.patch = undefined
+  // свой череп: порода и личные отличия внутри неё
+  const kin = breed(d.beast, t.scales || t.fur || t.skin || '', t.sex === 'f', r, t.breed), w = kin.own; d.breed = kin.n; d.shape = { ...kin.s, sac: t.throat ? 1 : 0 }; if (t.eyes !== 'белёсые') d.eyeWhite = mix(d.eyeColor, '#0c0806', .45); d.hair = d.beard = d.patch = undefined
   const c = t.scales || t.fur || t.skin || 'бурая', base = HIDE[c] || SKIN[c] || '#6b4a30', tone = mix(base, r() < .5 ? '#1c1410' : '#e8dcc0', r() * .16); d.skinColor = t.age === 'старый' ? mix(tone, '#8f8c88', .28) : tone
   d.belly = mix(tone, t.scales ? '#e2bf78' : '#e9dcbc', c === 'чёрная' ? .28 : .66); d.markColor = mix(tone, '#0c0806', .66); d.marking = F.marking || 0; if (F.scale) d.scale = F.scale[0] + r() * (F.scale[1] - F.scale[0])
   if (d.beast === 'cat') { d.marking = c === 'пятнистая' ? 2 : c === 'полосатая' ? 1 : /рыж|сер/.test(c) && r() < .6 ? 1 : 0; d.markColor = mix(tone, '#1a0e08', c === 'полосатая' || c === 'пятнистая' ? .8 : .5); d.belly = mix(tone, '#f0e8da', c === 'чёрная' ? .12 : .75) }
@@ -121,5 +122,11 @@ function beast(d, t, F, r, gauss, pick) {
   if (d.beast === 'mushroom') { const k = t.cap || ''; d.belly = mix(tone, '#ffffff', .15); if (t.eyes !== 'белёсые') d.eyeWhite = d.eyeColor = '#17120f'; d.capW = /широк/.test(k) ? 1.45 : 1.05 + r() * .2; d.capH = .9 + r() * .7; d.capColor = /красн/.test(k) ? '#a03324' : /свет/.test(k) ? '#35566e' : pick(['#7a5636', '#6a4a34', '#8a6a44']); d.capDots = /красн|свет/.test(k) ? 1 : 0; if (/свет/.test(k)) d.capSpots = '#8fe9ff', d.capGlow = 1.1 }
   if (t.crest) d.crest = /высок/.test(t.crest) ? 'high' : /облом/.test(t.crest) ? 'broken' : 'spiky'; else if (d.beast === 'lizard') d.crest = r() < .5 ? 'low' : undefined
   d.crestColor = d.beast === 'lizard' ? pick(['#8a4a2a', '#6a3a3a', '#7a7a34', d.markColor]) : mix(tone, '#1a0c08', .35); if (d.beast === 'dragon' && !d.horns && !t.crest) d.horns = pick(['back', 'short'])
+  // детали породы; что названо в тегах, важнее
+  for (const k in w) if (k === 'scale') d.scale *= w.scale; else if (k === 'horns') { if (!t.horns) d.horns = w.horns || undefined } else if (k === 'crest') { if (!t.crest) d.crest = w.crest || undefined } else if (!['plain', 'smooth', 'tone', 'pits'].includes(k)) d[k] = w[k]
+  if (w.plain && c !== 'полосатая' && c !== 'пятнистая') d.marking = 0; if (w.nape) d.mane = .45; d.fluff = (w.fluff || 1) * (.85 + .3 * r()); d.hornK = (w.hornK || 1) * (.8 + .4 * r()); if (d.ear) { const e = 1 + gauss() * .10; d.ear = { ...d.ear, t: d.ear.t.map((v, i) => { const b = (d.ear.b || CREATURES[d.beast].cup.b)[i]; return b + (v - b) * e }) } }
+  if (w.tone && !/чёрн|бел|сер/.test(c)) d.skinColor = mix(d.skinColor, w.tone, .75), d.belly = mix(w.tone, '#f3ece0', .8); if (d.mane && !w.nape) d.markColor = pick(['#3a2014', '#6a3a1c', '#8a5426']); if (w.nape) d.markColor = '#1c1412'
+  if (w.pits && !d.capGlow) d.capDots = 1, d.capSpots = '#33231a'
+  if (w.vivid) d.markColor = '#14110f', d.skinColor = pick([d.skinColor, '#c8a01e', '#b8401e', '#2f6fae']), d.belly = mix(d.skinColor, '#101010', .12)
   d.earIn = c === 'чёрная' ? '#5a4442' : '#b08074'
 }
