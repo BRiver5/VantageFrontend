@@ -135,9 +135,9 @@
 .gen-line.is-title dd { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; color: var(--gold-4); padding-top: 0; }
 .gen-reroll { width: 28px; height: 28px; }
 .gen-line-acts { display: inline-flex; }
-.gen-looks { max-height: min(360px, 50vh); overflow-y: auto; min-width: 240px; }
-.gen-looks [aria-checked='true'] { color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.14); }
-.gen-looks p { margin: 0; padding: 8px 12px; color: var(--text-muted); }
+.gen-types { max-height: min(360px, 50vh); overflow-y: auto; min-width: 240px; }
+.gen-types [aria-checked='true'] { color: var(--gold-4); background: rgb(var(--gold-2-rgb) / 0.14); }
+.gen-types p { margin: 0; padding: 8px 12px; color: var(--text-muted); }
 
 .gen-tavern-head { display: flex; align-items: center; justify-content: center; gap: var(--space-3); }
 .gen-tavern-name {

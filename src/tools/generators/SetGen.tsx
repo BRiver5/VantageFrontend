@@ -6,7 +6,7 @@ import { Check, Copy, Dices, Link2, Loader2, UserRound } from 'lucide-react'
 import { generateSet, rerollSet, type GeneratedSet, type SetPerson, type SetMeta, type ThemeMeta } from '../../api/namegen'
 import { CopiedNote, HistoryList, Seg, useRollHotkeys } from './kit'
 import { GoodsList } from './GoodsList'
-import { LookPicker } from './LookPicker'
+import { NpcTypePicker } from './NpcTypePicker'
 import { writeString } from '../../lib/storage'
 import { useCopy } from '../../hooks/useCopy'
 import { usePreset } from './state'
@@ -183,9 +183,9 @@ export function SetGen({ meta, themes }: { meta: SetMeta; themes: ThemeMeta[] })
                     </>
                   )}
                 </dd>
-                {f.key === 'appearance' && set.state.look ? (
+                {f.key === 'appearance' && set.state.type ? (
                   <span className="gen-line-acts">
-                    <LookPicker set={set} busy={!!p.busy} onPick={(id) => p.rerollField(f.key, (cur) => rerollSet(cur, f.key, id))} />
+                    <NpcTypePicker set={set} busy={!!p.busy} onPick={(id) => p.rerollField(f.key, (cur) => rerollSet(cur, f.key, id))} />
                     {rb(f.key, f.label)}
                   </span>
                 ) : (

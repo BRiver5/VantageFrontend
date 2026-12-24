@@ -210,6 +210,8 @@ export interface GeneratedSet {
   options: Record<string, string>
   /** служебное состояние сервера — вернуть как есть при перебросе */
   state: Record<string, string>
+  /** НИП: внешность тегами (eyes: «серые», left_eye: «слепой») — для портретов; нет у старого сервера */
+  look?: Record<string, string>
   fields: SetField[]
 }
 
@@ -222,19 +224,17 @@ export const generateSet = (
   opts: { seed?: number; theme?: ThemeChoice; options?: Record<string, string>; fixed?: Record<string, string>; state?: Record<string, string> } = {},
 ) => request<GeneratedSet>(`/namegen/set/${encodeURIComponent(kind)}`, { method: 'POST', body: opts })
 
-/** Типаж внешности народа: из него собираются сложение, лицо, одежда… */
-export interface NpcLook {
+/** Типаж НИП: от него занятие, характер, желание, тайна, голос и внешность */
+export interface NpcType {
   id: string
   label: string
-  image: string | null
 }
 
-/** Типажи народа; people — подпись из state набора НИП («дварф») */
-export const getLooks = (people: string, sex: string, age = '') =>
-  request<{ looks: NpcLook[] }>(`/namegen/looks?${new URLSearchParams({ people, sex, age })}`).then((r) => r.looks)
+export const getNpcTypes = (sex: string, age = '') =>
+  request<{ types: NpcType[] }>(`/namegen/npc-types?${new URLSearchParams({ sex, age })}`).then((r) => r.types)
 
-/** look — id типажа вместо случайного (поле appearance у НИП) */
-export const rerollSet = (set: GeneratedSet, field: string, look?: string) =>
+/** npcType — собрать НИП вокруг этого типажа (поле appearance) */
+export const rerollSet = (set: GeneratedSet, field: string, npcType?: string) =>
   request<GeneratedSet>(`/namegen/set/${encodeURIComponent(set.kind)}/reroll`, {
     method: 'POST',
     body: {
@@ -243,7 +243,7 @@ export const rerollSet = (set: GeneratedSet, field: string, look?: string) =>
       theme: set.theme ?? 'none',
       options: set.options,
       state: set.state,
-      look,
+      npc_type: npcType,
     },
   })
 
