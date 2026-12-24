@@ -7,6 +7,7 @@ import { crown } from './crown.mjs'
 import { cavity, Head, loadPack, fit, normals, mesh, eyeball, lids, UP } from './geom.mjs'
 import { browSeat } from './faces.mjs'
 import { Caliper } from './measure.mjs'
+import { browHairs, lashHairs } from './fuzz.mjs'
 import { flame, ss, tube } from './grow.mjs'
 import { CUTS, locks, plait as tress3, whiskers } from './locks.mjs'
 import { comb } from './strands.mjs'
@@ -122,7 +123,9 @@ export class Studio {
     const mane = (m, o, c) => own(...this.mane(m, seed, o, c))
     const hc = d.hairColor || '#3a281c', hair = { uHair: hc, uCol2: '#888888', uK: [1, 0, .45, 0] }
     if (d.brow && !d.brows) await wear(d.brow, { on: browSeat(P, A.pos, d.m), kind: 1, blend: true, noShadow: true, u: { ...hair, uHair: soften(d.browColor || hc), uK: [.85, 0, 0, 0], uK2: [0, 0, d.sex > .5 ? .8 : .45, 0] } })
-    if (d.lash) await wear(d.lash, { keep: y => y > 7.27, warp: Q => trim(Q, P, d.sex > .5 ? .4 : .55), kind: 1, blend: true, noShadow: true, u: { ...hair, uHair: '#1a100d', uK: [.7, 0, 0, 0], uK2: [0, 0, d.sex > .5 ? .2 : .6, 0] } })
+    const fine = { kind: 8, blend: true, noShadow: true }
+    if (d.brow && d.brows && !d.noBrow) parts.push({ buf: G.upload(browHairs(browSeat(P, A.pos, d.m), N, A, d, d.seed || 1)), ...fine, u: { uHair: soften(d.browColor || hc), uK: [d.grey ? d.grey * .5 : 0, 0, 0, 0] } })
+    parts.push({ buf: G.upload(lashHairs(P, A, d.seed || 1, d.lashes ?? (d.sex > .5 ? .35 : 1))), ...fine, u: { uHair: '#1c120e' } })
     for (const w of d.wear || []) await wear(w.name, { kind: 3, u: { uCol: w.color || '#ffffff', uK: [w.color ? 2.2 : 1, w.color ? .8 : 0, .06, 12], uK2: [0, 1, 0, 0] } })
     // одежда слоями: снизу вверх
     let under = P

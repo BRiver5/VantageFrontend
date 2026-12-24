@@ -1,6 +1,7 @@
 /** Роспись кожи, как на текстурах нулевых: складки, тени и линии нарисованы кистью прямо по лицу.
  *  Координаты — исходная голова спереди (x −1..1, y 6..8.6), поэтому рисунок сам едет за ползунками.
  *  Свет по объёму и цветовые зоны считает шейдер (gl.mjs, кожа). */
+import { browShape } from './fuzz.mjs'
 import { rnd } from './grow.mjs'
 
 export const SIZE = 1024
@@ -9,21 +10,12 @@ const X = x => (x / 2 + .5) * SIZE, Y = y => (8.6 - y) / 2.6 * SIZE, PX = SIZE /
 const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16))
 const rgba = (c, k, a) => `rgba(${c.map((v, i) => Math.max(0, Math.min(255, Math.round(v * k[i])))).join(',')},${a})`
 
-/** Плавная кривая по пяти опорным точкам, t 0..1 */
-const along = (l, t) => { if (!l) return 0; const k = Math.max(0, Math.min(.9999, t)) * 4, i = k | 0, u = k - i, w = u * u * (3 - 2 * u); return l[i] * (1 - w) + l[i + 1] * w }
-/** Брови по волоску. line — подъём линии в пяти местах от носа к виску; thick — толщина (1 обычная), gap — раздвинуть, tilt — внешний край выше, arch — излом, tail — длина хвоста */
-function brows(d, g, r) {
-  const b = d.brows, col = hex(d.browColor || d.hairColor || '#3a281c').map((v, i) => v * .72 + [52, 36, 28][i] * .22), f = d.sex < .5, x0 = .118 + (b.gap || 0), len = .400 * (b.tail ?? 1), ss = (a, c, v) => { const t = Math.max(0, Math.min(1, (v - a) / (c - a))); return t * t * (3 - 2 * t) }
-  const mid = t => 7.440 + (.026 + (b.arch || 0)) * Math.sin(Math.PI / 2 * Math.min(1, (t + .1) / .72)) - (.024 + (b.arch || 0) * .9) * ss(.50, 1.1, t) + (b.tilt || 0) * (t - .4) + along(b.line, t) - .030 * ss(.70, 1.05, t), half = t => (f ? .033 : .047) * (b.thick ?? 1) * (.70 + .30 * ss(0, .28, t)) * (1 - .80 * ss(.50, 1.03, t)) * ss(-.06, .06, t)
-  for (const s of [1, -1]) {
-    const P = (t, v) => [(x0 + len * t) * s, mid(t) + half(t) * v], dy = s > 0 ? 0 : (r() - .5) * .008
-    // мягкая тень под волосками, чтобы бровь не распадалась на штрихи
-    for (const [w, a] of [[1.2, .14], [.95, .26], [.65, .30]]) { const q = g.createLinearGradient(X(x0 * s), 0, X((x0 + len) * s), 0), C = k => `rgba(${col.map(Math.round).join(',')},${a * k})`; q.addColorStop(0, C(.25)); q.addColorStop(.16, C(1)); q.addColorStop(.62, C(1)); q.addColorStop(.98, C(0)); g.fillStyle = q; g.beginPath(); for (let i = 0; i <= 40; i++) { const [x, y] = P(i / 40, w); g.lineTo(X(x), Y(y + dy)) } for (let i = 40; i >= 0; i--) { const [x, y] = P(i / 40, -w); g.lineTo(X(x), Y(y + dy)) } g.fill() }
-    const n = Math.round(430 * (.55 + .45 * (b.thick ?? 1)))
-    for (let i = 0; i < n; i++) {
-      const t = r() ** .85, v = (r() + r() - 1) * 1.05, [x, y] = P(t, v), k = .75 + .55 * r(), L = (.030 + .018 * r()) * (1 - .35 * t) * (f ? .9 : 1.1), up = 1.25 * (1 - ss(.0, .38, t)) + .30 - .55 * ss(.4, .9, t) - v * .45 * ss(.1, .4, t) + (r() - .5) * .3
-      g.strokeStyle = `rgba(${col.map(q => Math.round(Math.min(255, q * k))).join(',')},${(.45 + .4 * r()) * (1 - .6 * ss(.7, 1, t)) * (b.dense ?? 1)})`; g.lineWidth = 1.1 + .9 * r(); g.beginPath(); g.moveTo(X(x), Y(y + dy - L * .3 * Math.sin(up))); g.quadraticCurveTo(X(x + s * L * .5 * Math.cos(up)), Y(y + dy + L * .35 * Math.sin(up)), X(x + s * L * Math.cos(up * .8)), Y(y + dy + L * .6 * Math.sin(up * .8))); g.stroke()
-    }
+/** Мягкая тень под волосками брови: сами волоски отдельно, fuzz.mjs */
+function browShade(d, g) {
+  const o = browShape(d), col = hex(d.browColor || d.hairColor || '#3a281c').map((v, i) => v * .72 + [52, 36, 28][i] * .22), full = Math.min(1.3, o.full ?? 1)
+  for (const s of [1, -1]) for (let i = 0; i <= 34; i++) {
+    const t = i / 34, k = Math.min(1, .25 + t * 5) * (1 - .55 * Math.max(0, (t - .6) / .4)), h = o.half(t) * 1.25, w = .034
+    g.save(); g.translate(X((o.x0 + o.len * t) * s), Y(o.mid(t))); g.scale(w * PX, h * SIZE / 2.6); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1), C = a => `rgba(${col.map(Math.round).join(',')},${a * k * full})`; q.addColorStop(0, C(.30)); q.addColorStop(.45, C(.20)); q.addColorStop(1, C(0)); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore()
   }
 }
 export function brush(d) {
@@ -45,15 +37,15 @@ export function brush(d) {
   soft(0, 6.80, .17, .06, SHADE, .22); soft(0, 6.40, .17, .06, SHADE, .36)
   // боковые плоскости носа
   for (const s of [1, -1]) { stroke([[.115 * s, 7.40], [.10 * s, 7.22], [.13 * s, 7.05]], .045, SHADE, f ? .06 : .11);}
-  stroke([[0, 7.46], [.004, 7.22], [0, 7.02]], .035, LITE, .16); soft(0, 6.975, .075, .055, LITE, .30); for (const s of [1, -1]) soft(.072 * s, 6.862, .032, .020, [.30, .14, .12], .55)
+  stroke([[0, 7.46], [.004, 7.22], [0, 7.02]], .035, LITE, .16); soft(0, 6.975, .075, .055, LITE, .30); for (const s of [1, -1]) soft(.080 * s, 6.858, .034, .022, [.30, .14, .12], .45)
   // крыло носа: ложбинка вокруг и мягкий блик на самом крыле
   for (const s of [1, -1]) { stroke([[.150 * s, 7.005], [.190 * s, 6.965], [.203 * s, 6.905], [.186 * s, 6.855]], .012, SHADE, .42, 1, CREASE); soft(.140 * s, 6.915, .038, .034, LITE, .22) }
   // веко: складка, тёмный край у ресниц
   const hood = Math.max(0, Math.min(1, d.m?.['v-hood'] || 0)) // нависшая складка сама даёт тень, линия нужна только открытому веку
   fold([[.17, 7.31], [.25, 7.385], [.36, 7.405], [.47, 7.36], [.53, 7.30]], .010, (.55 + .2 * ripe) * Math.max(0, 1 - hood * 1.8), [0, .028])
   for (const s of [1, -1]) stroke([[.19 * s, 7.315], [.26 * s, 7.362], [.35 * s, 7.374], [.45 * s, 7.345], [.52 * s, 7.29]], .012, SHADE, .55 * hood, 1, CREASE)
-  // край верхнего века у ресниц: при любом свете самая тёмная линия лица, к внешнему уголку толще
-  for (const s of [1, -1]) { const l = [[.185 * s, 7.285], [.235 * s, 7.318], [.31 * s, 7.338], [.38 * s, 7.334], [.43 * s, 7.312], [.465 * s, 7.285]]; stroke(l, f ? .017 : .012, [.20, .11, .09], f ? .95 : .7, .7); stroke([[.25 * s, 7.232], [.32 * s, 7.226], [.39 * s, 7.236], [.44 * s, 7.262]], .008, [.40, .22, .18], f ? .5 : .32) }
+  // нижнее веко: тонкая тень под ресницами
+  for (const s of [1, -1]) stroke([[.25 * s, 7.232], [.32 * s, 7.226], [.39 * s, 7.236], [.44 * s, 7.262]], .008, [.40, .22, .18], f ? .4 : .3)
   // рот: линия смыкания и уголки
   if (!d.smile) stroke([[-.262, 6.609], [-.15, 6.606], [-.06, 6.606], [0, 6.603], [.06, 6.606], [.15, 6.606], [.262, 6.609]], .008, dark ? [.22, .13, .12] : [.38, .16, .14], .55)
   for (const s of [1, -1]) soft(.278 * s, 6.606, .026, .030, SHADE, d.smile ? .20 : .40)
@@ -75,7 +67,7 @@ export function brush(d) {
     for (let i = 0; i < 3; i++) { const y = 7.67 + i * .085, a = Math.max(0, on('b-in', s)) * age, b = Math.max(0, on('b-mid', s)) * age; if (a > .15) stroke([[0, y - .005], [.10 * s, y + .012], [.22 * s, y - .004]], .010, SHADE, .60 * a * (1 - i * .2) * soften, 1, CREASE); if (b > .15) stroke([[.12 * s, y - .006], [.30 * s, y + .030], [.46 * s, y - .006]], .010, SHADE, .55 * b * (1 - i * .2) * soften, 1, CREASE) }
   }
   { const p = Math.max(0, M['b-proc'] || 0); if (p > .15) stroke([[-.10, 7.40], [0, 7.385], [.10, 7.40]], .012, SHADE, .5 * p * age, 1, CREASE) }
-  if (d.brows && d.brow && !d.noBrow) brows(d, g, r)
+  if (d.brows && d.brow && !d.noBrow) browShade(d, g)
   if (old > .4) for (let i = 0; i < 16; i++) soft((r() - .5) * 1.4, 7.0 + r(), .015 + .03 * r(), .012 + .02 * r(), [.72, .58, .48], .3 * r())
   return c
 }
