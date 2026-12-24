@@ -35,7 +35,7 @@ export class Head {
     const rs = d.race[0] + d.race[1] + d.race[2] || 1, race = { caucasian: d.race[0] / rs, african: d.race[1] / rs, asian: d.race[2] / rs }
     const three = x => ({ min: Math.max(0, 1 - x * 2), average: 1 - Math.abs(x - .5) * 2, max: Math.max(0, x * 2 - 1) }), mu = three(d.muscle ?? .5), we = three(d.weight ?? .5)
     for (const s in sex) for (const a in age) { const k = sex[s] * age[a]; if (!k) continue; for (const r in race) add(`${r}-${s}-${a}`, k * race[r]); const a2 = a === 'child' ? 'young' : a; for (const m in mu) for (const q in we) add(`${s}-${a2}-${m}m-${q}w`, k * mu[m] * we[q]) }
-    for (const [k, v] of Object.entries(d.m || {})) { const p = this.sl[k]; if (!p) { if (!k.startsWith('v-')) console.warn('нет ползунка', k); continue } if (v < 0 && p[0]) add(p[0], -v); else if (v > 0 || !p[0]) add(p[1], v) }
+    for (const [k, v] of Object.entries(d.m || {})) { const p = this.sl[k]; if (!p) { if (!/^[vb]-/.test(k)) console.warn('нет ползунка', k); continue } if (v < 0 && p[0]) add(p[0], -v); else if (v > 0 || !p[0]) add(p[1], v) }
     return w
   }
   shape(d) {

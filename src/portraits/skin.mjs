@@ -28,7 +28,7 @@ function brows(d, g, r) {
 }
 export function brush(d) {
   const c = new OffscreenCanvas(SIZE, SIZE), g = c.getContext('2d'), r = rnd((d.seed || 1) * 29 + 7), skin = hex(d.skinColor || '#d9a888'), f = d.sex < .5
-  const dark = (skin[0] + skin[1] + skin[2]) / 765 < .3, SHADE = dark ? [.35, .30, .32] : [.50, .27, .24], LITE = dark ? [1.7, 1.55, 1.45] : [1.16, 1.12, 1.06]
+  const dark = (skin[0] + skin[1] + skin[2]) / 765 < .3, SHADE = dark ? [.50, .43, .44] : [.50, .27, .24], LITE = dark ? [1.7, 1.55, 1.45] : [1.16, 1.12, 1.06]
   const old = Math.max(0, Math.min(1, (d.age - .62) / .3)), ripe = Math.max(0, Math.min(1, (d.age - .5) / .2))
   const soften = f ? .35 : 1 // у женщин складки мягче, пока не старость
   g.lineCap = g.lineJoin = 'round'
@@ -68,6 +68,13 @@ export function brush(d) {
   // живые неровности тона, родинки
   for (let i = 0; i < 60; i++) { const a = r() * 6.28, q = Math.sqrt(r()); soft(Math.cos(a) * q * .7, 7.05 + Math.sin(a) * q * .85, .03 + .07 * r(), .03 + .06 * r(), i % 2 ? [1.08, .92, .86] : [.88, .80, .76], .05 + .07 * r()) }
   if (r() < .45) for (let i = 0; i < 1 + r() * 2; i++) { const x = (r() - .5) * 1.1, y0 = 6.5 + r() * 1.2, y = Math.abs(x) < .34 && y0 < 6.78 ? y0 - .34 : y0; g.fillStyle = rgba(skin, [.32, .20, .18], .8); g.beginPath(); g.arc(X(x), Y(y), 2 + 2 * r(), 0, 7); g.fill() }
+  // кожа отвечает мышцам бровей: сведённые — бороздки у переносицы, поднятые — морщины лба над тем краем, который поднят
+  const M = d.m || {}, on = (k, s) => (M[k] || 0) + (M[k + (s > 0 ? ':l' : ':r')] || 0), age = .45 + .55 * Math.max(ripe, old)
+  for (const s of [1, -1]) {
+    const c = Math.max(0, on('b-corr', s)); if (c > .15) { stroke([[.070 * s, 7.60], [.058 * s, 7.53], [.074 * s, 7.45]], .016, SHADE, .85 * c * age * soften, 1, CREASE); stroke([[.046 * s, 7.58], [.034 * s, 7.52], [.045 * s, 7.46]], .012, LITE, .4 * c * age, 1, CREASE); soft(.12 * s, 7.43, .08, .06, SHADE, .16 * c) }
+    for (let i = 0; i < 3; i++) { const y = 7.67 + i * .085, a = Math.max(0, on('b-in', s)) * age, b = Math.max(0, on('b-mid', s)) * age; if (a > .15) stroke([[0, y - .005], [.10 * s, y + .012], [.22 * s, y - .004]], .010, SHADE, .60 * a * (1 - i * .2) * soften, 1, CREASE); if (b > .15) stroke([[.12 * s, y - .006], [.30 * s, y + .030], [.46 * s, y - .006]], .010, SHADE, .55 * b * (1 - i * .2) * soften, 1, CREASE) }
+  }
+  { const p = Math.max(0, M['b-proc'] || 0); if (p > .15) stroke([[-.10, 7.40], [0, 7.385], [.10, 7.40]], .012, SHADE, .5 * p * age, 1, CREASE) }
   if (d.brows && d.brow && !d.noBrow) brows(d, g, r)
   if (old > .4) for (let i = 0; i < 16; i++) soft((r() - .5) * 1.4, 7.0 + r(), .015 + .03 * r(), .012 + .02 * r(), [.72, .58, .48], .3 * r())
   return c

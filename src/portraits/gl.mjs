@@ -1,5 +1,6 @@
 /** WebGL-рисовальщик портретов: тень от ключевого света, кожа, волосы, ткань. Один холст на все портреты. */
 import { STRIDE } from './geom.mjs'
+import { HFS, HVS } from './strands.mjs'
 const COMMON = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DShadow;
 float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -75,11 +76,12 @@ void main(){
  }else if(uKind==7){ // крупные пряди: vUV.x — номер и поперёк, vUV.y — вдоль, vR — касательная
   float id=floor(vUV.x),k=fract(vUV.x)*2.-1.,v=vUV.y,rr=h(vec2(id*.37,3.7));id=floor(rr*61.);vec3 T=normalize(uM*vR);
   float s1=n2(vec2((k+3.)*7.+id*17.,v*1.6+id)),s2=n2(vec2((k+3.)*19.+id*7.,v*2.6)),s3=n2(vec2((k+3.)*42.+id,v*3.5));float s=s1*.45+s2*.35+s3*.20;
+  if(uK.w>0.&&(abs(k)>.80||v>.80-.12*rr||v<.05+.10*n2(vec2((k+3.)*6.+id*5.,3.))))discard; // подложка под волосками
   if(v>.5&&uPass==0){float e=n2(vec2((k+3.)*4.5+id*5.,1.))*.6+n2(vec2((k+3.)*11.+id*3.,2.))*.4;if(v>.58+.62*e)discard;} // концы расходятся на волоски
   vec3 hc=L(uHair);hc=mix(hc,vec3(dot(hc,vec3(.30,.55,.15))),.30*step(.001,uFill));if(uK2.x>0.)hc=mix(hc,L(uCol2),smoothstep(.22,1.,v+(rr-.5)*.22+(s2-.5)*.35));if(uK2.y>0.)hc=mix(hc,vec3(.42,.41,.40),uK2.y*smoothstep(.75-.6*uK2.y,1.-.4*uK2.y,s2*.6+rr*.5));float lum=dot(hc,vec3(.33));
   c=hc*mix(.42,1.62,smoothstep(.22,.80,s))*mix(.62,1.12,smoothstep(0.,.55,v))*(.86+.28*rr);c=mix(c,c*mix(vec3(1.05),vec3(1.18,1.04,.86),smoothstep(.08,.35,(hc.r-hc.b)/(hc.r+.02))),smoothstep(.55,1.,v)*.6);
   c*=1.-.38*(1.-uK.y)*smoothstep(.60,1.,abs(k));c*=mix(vec3(1.06),vec3(1.20,1.07,.90),smoothstep(.08,.35,(hc.r-hc.b)/(hc.r+.02)))*mix(1.,1.24,smoothstep(.12,.4,lum));if(back)c*=.35;
-  if(uK2.z>0.){float b=abs(fract(v*26.+abs(k)*.55)-.5)*2.;c*=mix(.35,1.15,smoothstep(.05,.45,b));}ao=vA;wrap=.30;tg=T;hs=s;spec=uK.z;sc=mix(hc/(lum+.02)*.5,vec3(.9),.35)*(.10+lum*1.3);
+  if(uK2.z>0.){float b=abs(fract(v*26.+abs(k)*.55)-.5)*2.;c*=mix(.35,1.15,smoothstep(.05,.45,b));}ao=vA;if(uK.w>0.){c=hc*.42*mix(.75,1.,s);ao*=.7;}wrap=.30;tg=T;hs=s;spec=uK.w>0.?.05:uK.z;sc=mix(hc/(lum+.02)*.5,vec3(.9),.35)*(.10+lum*1.3);
  }else if(uKind==6){ // шкура: uK.x 0 шерсть, 1 чешуя, 2 кожа черепахи, 3 лягушка, 4 гриб, 5 шляпка, 6 панцирь
   int ty=int(uK.x+.5);float hg=0.;bool head=ty<5||ty==7;float dk=vR.z,sp0=vUV.x;c=head?coat(vR):L(uCol);
   float soft=clamp(dk*1.6,0.,1.);
@@ -178,10 +180,11 @@ const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c
 const norm = v => { const l = Math.hypot(...v); return v.map(x => x / l) }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 const look = (e, t, u) => { const z = norm(e.map((x, i) => x - t[i])), x = norm(cross(u, z)), y = cross(z, x); return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]) }
 export class GL {
-  constructor(size = 768) {
-    const c = this.canvas = new OffscreenCanvas(size, size)
+  /** Рисует вдвое крупнее и уменьшает: иначе тонкие волоски рябят */
+  constructor(size = 768, fine = 2) {
+    const c = this.raw = new OffscreenCanvas(size * fine, size * fine); this.canvas = new OffscreenCanvas(size, size); this.out = this.canvas.getContext('2d', { alpha: false }); this.out.imageSmoothingQuality = 'high'
     const g = this.g = c.getContext('webgl2', { alpha: false, antialias: true, preserveDrawingBuffer: true }); if (!g) throw new Error('Нет WebGL2')
-    this.main = this.prog(VS, FS); this.shp = this.prog(SVS, SFS); this.bg = this.prog(BVS, BFS); this.evao = g.createVertexArray()
+    this.main = this.prog(VS, FS); this.shp = this.prog(SVS, SFS); this.hair = this.prog(COMMON + HVS(NOD), COMMON + HFS); this.bg = this.prog(BVS, BFS); this.evao = g.createVertexArray()
     const S = this.S = 1536, t = this.st = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texStorage2D(g.TEXTURE_2D, 1, g.DEPTH_COMPONENT24, S, S); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_COMPARE_MODE, g.COMPARE_REF_TO_TEXTURE], [g.TEXTURE_COMPARE_FUNC, g.LEQUAL], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v)
     this.sf = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, this.sf); g.framebufferTexture2D(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.TEXTURE_2D, t, 0); g.drawBuffers([g.NONE]); g.bindFramebuffer(g.FRAMEBUFFER, null)
     this.white = this.texture(null)
@@ -201,10 +204,15 @@ export class GL {
     const g = this.g, vao = g.createVertexArray(), b = g.createBuffer(), e = g.createBuffer(); g.bindVertexArray(vao); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, m.V, g.STATIC_DRAW); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, e); g.bufferData(g.ELEMENT_ARRAY_BUFFER, m.idx, g.STATIC_DRAW)
     let o = 0;[3, 3, 2, 3, 1].forEach((n, i) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, STRIDE * 4, o * 4); o += n }); g.bindVertexArray(null); return { vao, b, e, n: m.idx.length, type: m.idx instanceof Uint32Array ? g.UNSIGNED_INT : g.UNSIGNED_SHORT }
   }
-  free(parts) { const g = this.g; for (const p of parts) { g.deleteVertexArray(p.buf.vao); g.deleteBuffer(p.buf.b); g.deleteBuffer(p.buf.e); if (p.own) g.deleteTexture(p.own) } }
+  /** Волоски: оси прядей в текстуре, по экземпляру на волос */
+  strands(c) {
+    const g = this.g, vao = g.createVertexArray(), b = g.createBuffer(), t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, c.w, c.h, 0, g.RGBA, g.FLOAT, c.tex); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.NEAREST); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.NEAREST)
+    g.bindVertexArray(vao); g.bindBuffer(g.ARRAY_BUFFER, b); g.bufferData(g.ARRAY_BUFFER, c.inst, g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 4, g.FLOAT, false, 0, 0); g.vertexAttribDivisor(0, 1); g.bindVertexArray(null); return { vao, b, t, n: c.n, segs: c.segs }
+  }
+  free(parts) { const g = this.g; for (const p of parts) { g.deleteVertexArray(p.buf.vao); g.deleteBuffer(p.buf.b); g.deleteBuffer(p.buf.e); if (p.own) g.deleteTexture(p.own); if (p.hairs) { g.deleteVertexArray(p.hairs.vao); g.deleteBuffer(p.hairs.b); g.deleteTexture(p.hairs.t) } } }
   /** parts: [{buf, kind, tex, u:{}, blend, noShadow}] */
   draw(parts, { yaw = 0, pitch = 0, roll = 0, turn = 0, neck = 6.1, center = [0, 7.0, .2], height = 4.1, fill = 0, bg = ['#4a3b30', '#14110f'], scene = 0, seed = 1 } = {}) {
-    const g = this.g, W = this.canvas.width, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), M = new Float32Array([cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy])
+    const g = this.g, W = this.raw.width, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), M = new Float32Array([cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy])
     const dist = 13, f = dist / (height / 2), zn = 6, zf = 20, PM = new Float32Array([f, 0, 0, 0, 0, f, 0, 0, 0, 0, -(zf + zn) / (zf - zn), -1, 0, 0, -2 * zf * zn / (zf - zn), 0]), VP = mul(PM, look([0, 0, dist], [0, 0, 0], [0, 1, 0]))
     const soft = Math.min(1, fill * 1.25), kd = norm([-.68 + .30 * soft, .62 - .10 * soft, .66 + .30 * soft]), R = 3.1, LP = mul(new Float32Array([1 / R, 0, 0, 0, 0, 1 / R, 0, 0, 0, 0, -1 / 6, 0, 0, 0, -1, 1]), look(kd.map(x => x * 6), [0, 0, 0], [0, 1, 0]))
     g.enable(g.DEPTH_TEST); g.depthFunc(g.LEQUAL); g.disable(g.BLEND); g.disable(g.CULL_FACE)
@@ -215,10 +223,17 @@ export class GL {
     g.depthMask(false); g.useProgram(this.bg.p); g.uniform3fv(this.bg.u.uA, rgb(bg[0]));  g.uniform1f(this.bg.u.uS, seed % 91); g.uniform1i(this.bg.u.uW, scene); g.bindVertexArray(this.evao); g.drawArrays(g.TRIANGLES, 0, 3); g.depthMask(true)
     g.useProgram(this.main.p); u = this.main.u; g.uniformMatrix4fv(u.uVP, false, VP); g.uniformMatrix4fv(u.uLP, false, LP); g.uniformMatrix3fv(u.uM, false, M); g.uniform3fv(u.uC, center); g.uniform3f(u.uTilt, roll, turn, neck); g.uniform3f(u.uCam, 0, 0, dist); g.uniform1f(u.uFill, fill); g.uniform3fv(u.uKD, kd)
     g.uniform1i(u.uT, 0); g.uniform1i(u.uPaint, 1); g.uniform1i(u.uScalp, 2); g.uniform1i(u.uSh, 3); g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.st)
-    const Z = [0, 0, 0, 0], one = p => { g.uniform1i(u.uKind, p.kind); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, p.paint || this.none || (this.none = this.texture(null, { px: [0, 0, 0, 0] }))); g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, p.scalp || this.none); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, p.tex || this.white); for (const k of ['uCol', 'uCol2', 'uHair', 'uMean', 'uGaze']) g.uniform3fv(u[k], typeof p.u[k] === 'string' ? rgb(p.u[k]) : p.u[k] || [1, 1, 1]); for (const k of ['uK', 'uK2', 'uK3']) if (u[k]) g.uniform4fv(u[k], p.u[k] || Z); g.bindVertexArray(p.buf.vao); g.drawElements(g.TRIANGLES, p.buf.n, p.buf.type, 0) }
-    g.uniform1i(u.uPass, 0); g.enable(g.SAMPLE_ALPHA_TO_COVERAGE); for (const p of parts) if (!p.blend) one(p); g.disable(g.SAMPLE_ALPHA_TO_COVERAGE)
+    const Z = [0, 0, 0, 0], one = p => { const n = p.seen ?? p.buf.n; if (!n) return; g.uniform1i(u.uKind, p.kind); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, p.paint || this.none || (this.none = this.texture(null, { px: [0, 0, 0, 0] }))); g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, p.scalp || this.none); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, p.tex || this.white); for (const k of ['uCol', 'uCol2', 'uHair', 'uMean', 'uGaze']) g.uniform3fv(u[k], typeof p.u[k] === 'string' ? rgb(p.u[k]) : p.u[k] || [1, 1, 1]); for (const k of ['uK', 'uK2', 'uK3']) if (u[k]) g.uniform4fv(u[k], p.u[k] || Z); g.bindVertexArray(p.buf.vao); g.drawElements(g.TRIANGLES, n, p.buf.type, 0) }
+    g.uniform1i(u.uPass, 0); g.enable(g.SAMPLE_ALPHA_TO_COVERAGE); for (const p of parts) if (!p.blend) one(p)
+    if (parts.some(p => p.hairs)) {
+      const v = this.hair.u; g.useProgram(this.hair.p); g.uniformMatrix4fv(v.uVP, false, VP); g.uniformMatrix4fv(v.uLP, false, LP); g.uniformMatrix3fv(v.uM, false, M); g.uniform3fv(v.uC, center); g.uniform3f(v.uTilt, roll, turn, neck); g.uniform3f(v.uCam, 0, 0, dist); g.uniform1f(v.uFill, fill); g.uniform3fv(v.uKD, kd); g.uniform1f(v.uPx, height / W); g.uniform1i(v.uG, 0); g.uniform1i(v.uSh, 3); g.activeTexture(g.TEXTURE0)
+      for (const p of parts) if (p.hairs) { const q = p.hairs, o = p.hair; g.bindTexture(g.TEXTURE_2D, q.t); g.uniform3fv(v.uCol, rgb(o.color)); g.uniform3fv(v.uTip, rgb(o.tip || o.color)); g.uniform4f(v.uH, o.tip ? 1 : 0, o.grey || 0, o.shine ?? 1, 0); g.uniform4f(v.uS, q.segs, o.body ?? .34, o.whole || 0, o.frizz ?? .012); g.bindVertexArray(q.vao); g.drawArraysInstanced(g.TRIANGLE_STRIP, 0, (q.segs + 1) * 2, q.n) }
+      g.bindVertexArray(null); g.useProgram(this.main.p)
+    }
+    g.disable(g.SAMPLE_ALPHA_TO_COVERAGE)
     g.uniform1i(u.uPass, 1); g.enable(g.BLEND); g.blendFuncSeparate(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); g.depthMask(false); g.enable(g.POLYGON_OFFSET_FILL)
     for (const p of parts) if (p.blend || p.soft) { g.polygonOffset(p.blend ? -2 : 0, p.blend ? -4 : 0); one(p) }
     g.disable(g.POLYGON_OFFSET_FILL); g.depthMask(true); g.disable(g.BLEND)
+    this.out.drawImage(this.raw, 0, 0, this.canvas.width, this.canvas.height)
   }
 }

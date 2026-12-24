@@ -14,6 +14,8 @@ const lidAt = (up, c, w) => (x, y, z, v) => {
 /** Край губы на расстоянии c от середины: + полнее */
 const lipAt = (up, c, w) => (x, y, z, v) => { const k = bell(x, c, w) * S(.36, .27, x) * S(1.15, 1.35, z) * (up > 0 ? S(6.612, 6.675, y) * S(6.80, 6.72, y) : S(6.600, 6.535, y) * S(6.38, 6.47, y)); return [0, up * .034 * v * k, .006 * v * k] }
 const NIL = [0, 0, 0]
+/** Где кожа едет за бровью: веко внизу стоит на месте, лоб вверху растягивается */
+const lift = y => S(7.375, 7.47, y) * S(7.92, 7.56, y)
 /** Каждый: (исходное место, значение) → сдвиг [x, y, z]. x — модуль, сторона вернётся потом */
 const OWN = {
   'v-jaw': (x, y, z, v) => [x * .20 * v * S(7.15, 6.62, y) * S(5.75, 6.15, y) * S(-.55, .1, z), 0, 0],
@@ -71,16 +73,24 @@ const OWN = {
   'v-bow': (x, y, z, v) => { const k = bell(x, .085, .055) * bell(y, 6.70, .05) * S(1.2, 1.4, z); return [.030 * v * k, 0, 0] },
   'v-seam': (x, y, z, v) => { const k = (bell(x, 0, .07) - .8 * bell(x, .15, .06)) * bell(y, 6.605, .045) * S(1.1, 1.3, z); return [0, -.022 * v * k, 0] },
   'v-pout': (x, y, z, v) => { const k = S(.30, .10, x) * bell(y, 6.60, .11) * S(1.15, 1.4, z); return [0, 0, .07 * v * k] },
+  // мышцы бровей. Лобная тянет вверх: b-in — внутренний край, b-mid — излом, b-out — хвост. b-corr сводит брови и собирает кожу у переносицы,
+  // b-proc опускает середину лба к носу, b-orb прижимает всю бровь к глазу, хвост сильнее. Каждую можно включить с одной стороны: `b-mid:l`, `b-mid:r`
+  'b-in': (x, y, z, v) => { const k = bell(x, .15, .115) * lift(y) * S(.8, 1.1, z); return [0, .085 * v * k, .010 * v * k] },
+  'b-mid': (x, y, z, v) => { const k = bell(x, .36, .150) * lift(y) * S(.7, 1.0, z); return [0, .080 * v * k, .008 * v * k] },
+  'b-out': (x, y, z, v) => { const k = bell(x, .53, .100) * lift(y) * S(.5, .8, z); return [0, .075 * v * k, 0] },
+  'b-corr': (x, y, z, v) => { const k = bell(x, .17, .100) * lift(y) * S(.8, 1.1, z), m = bell(x, .11, .06) * bell(y, 7.47, .07) * S(1., 1.2, z); return [-.050 * v * k * S(.02, .12, x), -.045 * v * k, .030 * v * m] },
+  'b-proc': (x, y, z, v) => { const k = bell(x, 0, .13) * bell(y, 7.46, .11) * S(1.0, 1.25, z); return [0, -.050 * v * k, .012 * v * k] },
+  'b-orb': (x, y, z, v) => { const k = lift(y) * S(.08, .18, x) * S(.72, .52, x) * S(.6, .95, z); return [-.012 * v * k, -.050 * v * k * (.7 + .5 * S(.25, .5, x)), .012 * v * k] },
   'v-crown': (x, y, z, v) => [0, .16 * v * S(7.6, 8.5, y), 0],
 }
 export const OWN_SLIDERS = Object.keys(OWN)
 /** Сдвинуть вершины своими ползунками; R — исходные места */
 export function warp(P, R, m = {}) {
-  const on = OWN_SLIDERS.filter(k => m[k]); if (!on.length) return P
+  const on = [...OWN_SLIDERS.filter(k => m[k]).map(k => [OWN[k], m[k], 0]), ...Object.keys(m).filter(k => m[k] && /^b-\w+:[lr]$/.test(k)).map(k => [OWN[k.slice(0, -2)], m[k], k.endsWith('l') ? 1 : -1])]; if (!on.length) return P
   for (let i = 0; i < P.length; i += 3) {
     const X = R[i], y = R[i + 1], z = R[i + 2]; if (y < 5.5) continue
     const x = Math.abs(X), s = X < 0 ? -1 : 1
-    for (const k of on) { const d = OWN[k](x, y, z, m[k]); P[i] += d[0] * s; P[i + 1] += d[1]; P[i + 2] += d[2] }
+    for (const [f, v, side] of on) { if (side && side !== s) continue; const d = f(x, y, z, v); P[i] += d[0] * s; P[i + 1] += d[1]; P[i + 2] += d[2] }
   }
   return P
 }
@@ -124,22 +134,21 @@ export function faceOf(pick) {
 }
 
 const eyes = v => ({ 'x-eye-left-slit': v, 'x-eye-right-slit': v }), open = v => ({ 'x-eye-left-opened-up': v, 'x-eye-right-opened-up': v })
-const brows = v => ({ 'x-eyebrows-left:up': v, 'x-eyebrows-right:up': v }), inner = v => ({ 'x-eyebrows-left-inner-up': v, 'x-eyebrows-right-inner-up': v })
 /** Выражения: ползунки мимики, folds — какие складки рисовать на коже (smile, stern) */
 export const MOODS = {
   calm: { 'v-smile': .2, 'v-corner': .22 },
-  smile: { 'v-smile': .85, 'v-corner': .15, 'v-lid': .6, ...eyes(.05) },
+  smile: { 'b-orb': .12, 'v-smile': .85, 'v-corner': .15, 'v-lid': .6, ...eyes(.05) },
   grin: { 'v-smile': .9, 'v-corner': .85, 'x-mouth-parling': .85, 'x-mouth-elevation': .18, 'x-mouth-open': .09, 'mouth-scale-horiz': .2, 'v-lid': 1, ...eyes(.07) },
-  laugh: { 'v-smile': .9, 'v-laugh': .85, 'v-corner': .3, 'v-lower': -.35, 'x-mouth-parling': .95, 'x-mouth-elevation': .25, 'x-mouth-open': .24, 'v-lid': 1, ...eyes(.24), ...brows(.15), ...inner(.35) },
-  smirk: { 'v-smile': .55, 'a-asym-mouth-1-l': .2, 'x-eyebrows-left-extern-up': .4, ...eyes(.12) },
-  stern: { ...brows(-.4), 'eyebrows-angle:up': -.12, 'x-mouth-compression': .15 },
-  scowl: { ...brows(-.6), 'eyebrows-angle:up': -.25, 'x-mouth-depression': .3, ...eyes(.12) },
-  tired: { ...eyes(.3), ...inner(.2), 'eye-bag': .35, 'mouth-angles:up': -.15 },
-  sad: { ...inner(.6), 'x-mouth-depression': .22, ...eyes(.1) },
-  squint: { ...eyes(.35), ...brows(-.25), 'v-smile': .25 },
-  sneer: { 'v-smile': .4, 'x-nose-left-elevation': .5, 'x-eyebrows-left-extern-up': .35, ...eyes(.2) },
-  haughty: { ...brows(.25), 'mouth-angles:up': -.12, ...eyes(.25) },
-  wide: { ...open(.3), ...brows(.5), 'x-mouth-parling': .15 },
+  laugh: { 'v-smile': .75, 'v-laugh': .6, 'v-corner': .3, 'v-lower': -.35, 'x-mouth-parling': .95, 'x-mouth-elevation': .25, 'x-mouth-open': .20, 'v-lid': .8, ...eyes(.15), 'b-in': .3, 'b-mid': .35, 'b-out': .15 },
+  smirk: { 'v-smile': .55, 'a-asym-mouth-1-l': .2, 'b-mid:l': .55, 'b-out:l': .4, 'b-orb:r': .2, ...eyes(.10) },
+  stern: { 'b-corr': .45, 'b-orb': .35, 'x-mouth-compression': .12 },
+  scowl: { 'b-corr': .85, 'b-proc': .5, 'b-orb': .45, 'b-out': .2, 'x-mouth-depression': .2, ...eyes(.08) },
+  tired: { ...eyes(.22), 'b-in': .2, 'b-out': -.25, 'eye-bag': .35, 'mouth-angles:up': -.12 },
+  sad: { 'b-in': .75, 'b-corr': .35, 'b-out': -.25, 'x-mouth-depression': .15, ...eyes(.06) },
+  squint: { ...eyes(.22), 'b-orb': .45, 'b-corr': .25, 'v-smile': .25 },
+  sneer: { 'v-smile': .4, 'x-nose-left-elevation': .5, 'b-mid:l': .45, 'b-corr': .3, 'b-orb:r': .3, ...eyes(.14) },
+  haughty: { 'b-mid': .4, 'b-out': .3, 'mouth-angles:up': -.10, ...eyes(.18) },
+  wide: { ...open(.25), 'b-in': .6, 'b-mid': .65, 'b-out': .35, 'x-mouth-parling': .12 },
 }
 export const FOLDS = { smile: 'smile', grin: 'smile', laugh: 'smile', smirk: 'smile', stern: 'stern', scowl: 'stern', sneer: 'stern', squint: 'stern' }
 export const moodOf = (t, pick) => MOODS[t.mood] ? t.mood : pick(['calm', 'calm', 'calm', 'calm', 'smile', 'smile', 'smile', 'grin', 'laugh', 'smirk', 'smirk', 'stern', 'scowl', 'tired', 'sad', 'squint', 'haughty', 'wide'])
