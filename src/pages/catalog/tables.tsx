@@ -7,6 +7,7 @@ import { LayoutGrid, Rows3 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { formatCR, sizeRu } from '../../api'
 import type { BookMap, Creature, Spell } from '../../api'
+import { SpellIcon } from '../../spellIcon'
 import { creatureBaseType, dangerTier } from './creatures'
 import { Segmented } from '../../ui/kit'
 
@@ -77,7 +78,7 @@ const short = (s: string | null | undefined, max = 24) => (s && s.length > max ?
 
 export const spellColumns: TableColumn<Spell>[] = [
   { head: 'Круг', className: 'tbl-num', cell: (s) => (s.spell_level === 0 ? '◈' : s.spell_level) },
-  { head: 'Название', className: 'tbl-name', cell: (s) => s.spell_name },
+  { head: 'Название', className: 'tbl-name', cell: (s) => (s.icon_url ? <span className="tbl-spell"><SpellIcon spell={s} />{s.spell_name}</span> : s.spell_name) },
   { head: 'Школа', className: 'tbl-dim', cell: (s) => s.school },
   { head: 'Время', cell: (s) => short(s.casting_time, 20) },
   { head: 'Дистанция', cell: (s) => s.range },

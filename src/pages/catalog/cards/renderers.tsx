@@ -47,6 +47,7 @@ import { FeatCard } from './FeatParts'
 import { BackgroundCard } from './BackgroundParts'
 import { RatingMark } from '../../../reviews/Reviews'
 import { type ShortRating } from '../../../reviews/api'
+import { SpellIcon } from '../../../spellIcon'
 import { SpellSchoolMark } from '../../../spellSchools'
 import { TermDesc } from '../../../terms/terms'
 import { Chip, HexBadge, SourceBadge } from '../shared'
@@ -167,12 +168,18 @@ const shortCasting = (t: string) => (t.length > 26 ? '1 реакция' : t.repl
 /** «120 футов» → «120 фт» */
 const shortRange = (r: string) => r.replace(/\s*(футов|фута|фут)(?![а-яё])/gi, ' фт')
 
+/** Со значком круг написан рядом со школой; без значка (своё заклинание) — прежний знак школы и гекс круга */
 export function spellCard(s: Spell, bookMap: BookMap) {
+  const circle = s.spell_level === 0 ? 'заговор' : `${s.spell_level} круг`
   return (
-    <article className="card card--compact card--spell">
-      <SpellSchoolMark school={s.school} />
+    <article className={`card card--compact card--spell${s.icon_url ? ' has-icon' : ''}`}>
+      {!s.icon_url && <SpellSchoolMark school={s.school} />}
       <div className="card-head">
-        <HexBadge value={s.spell_level === 0 ? '◈' : String(s.spell_level)} label={s.spell_level === 0 ? 'заговор' : 'круг'} />
+        {s.icon_url ? (
+          <SpellIcon spell={s} className="card-spell-icon" />
+        ) : (
+          <HexBadge value={s.spell_level === 0 ? '◈' : String(s.spell_level)} label={s.spell_level === 0 ? 'заговор' : 'круг'} />
+        )}
         <div className="card-head-text">
           <h3 className="card-name">
             {s.spell_name}
@@ -183,7 +190,7 @@ export function spellCard(s: Spell, bookMap: BookMap) {
               </span>
             )}
           </h3>
-          {s.school && <span className="card-kicker">{s.school}</span>}
+          {(s.icon_url || s.school) && <span className="card-kicker">{s.icon_url ? [circle, s.school].filter(Boolean).join(' · ') : s.school}</span>}
           <RatingMark rating={(s as { rating?: ShortRating }).rating} />
         </div>
       </div>
