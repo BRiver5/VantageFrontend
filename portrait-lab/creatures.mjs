@@ -110,10 +110,10 @@ export const CREATURES = {
   mushroom: {
     hide: 4, neck: 1.10, view: [.05, .45], frame: [[0, 7.25, .2], 4.5], iris: 1.3, cap: 1,
     make(s) {
-      const W = 1 + S(s, 'wide', .14), q = .66 * (W - 1), stem = union(.35, rod([0, 7.80, .12], [0, 7.4, .16], .56 * W, .64 * W), rod([0, 7.4, .16], [0, 6.5, .14], .64 * W, .72 * W), rod([0, 6.5, .14], [0, 5.0, .05], .70 * W, .60)), fold = union(.12, rod([.04, 7.36, .80 + q], [.46, 7.42, .60 + q], .07, .10), ell([.28, 6.92, .66 + q], [.24, .10, .16], .2)), sock = ell([.26, 7.17, .86 + q], [.17, .135, .20]), mouth = path([[0, 6.70, .84 + q], [.16, 6.69, .82 + q], [.33, 6.61, .76 + q]], [.045, .038, .014]), rib = (x, y, z) => .012 * Math.sin(Math.atan2(x, z - .14) * 26 + noise(x * 2, y * 1.2, z * 2) * 5)
-      return Object.assign((x, y, z) => { let d = smin(stem(x, y, z), fold(x, y, z), .14); d = smax(d, -sock(x, y, z), .06); d = smax(d, -mouth(x, y, z), .05); return d + rib(x, y, z) }, { eye: { c: [.26, 7.17, .70 + q], r: .115, dir: [.15, 0, 1] }, mouth, sock })
+      const W = 1 + S(s, 'wide', .14), q = .66 * (W - 1), stem = union(.35, rod([0, 7.80, .12], [0, 7.4, .16], .56 * W, .64 * W), rod([0, 7.4, .16], [0, 6.5, .14], .64 * W, .72 * W), rod([0, 6.5, .14], [0, 5.0, .05], .70 * W, .60)), fold = union(.12, rod([.04, 7.36, .80 + q], [.46, 7.42, .60 + q], .07, .10), ell([.28, 6.92, .66 + q], [.24, .10, .16], .2)), sock = ell([.26, 7.17, .86 + q], [.17, .135, .20]), front = (x, y) => { let z = 1.6; for (let i = 0; i < 40; i++) z -= Math.max(.002, smin(stem(x, y, z), fold(x, y, z), .14) * .8); return [x, y, z] }, mouth = path([front(0, 6.70), front(.11, 6.695), front(.22, 6.67), front(.33, 6.61)], [.058, .054, .046, .022]), rib = (x, y, z) => .012 * Math.sin(Math.atan2(x, z - .14) * 26 + noise(x * 2, y * 1.2, z * 2) * 5)
+      return Object.assign((x, y, z) => { let d = smin(stem(x, y, z), fold(x, y, z), .14); d = smax(d, -sock(x, y, z), .06); const o = mouth(x, y, z); d = smax(d, -o, .025); return d + rib(x, y, z) * ss(.0, .09, o) }, { eye: { c: [.26, 7.17, .70 + q], r: .115, dir: [.15, 0, 1] }, mouth, sock })
     },
-    paint: f => (x, y, z) => [ss(7.6, 8.1, y) * .5, ss(.62, .8, noise(x * 4, y * 4, z * 4)) * .5, Math.max(ss(.03, .0, f.mouth(x, y, z)), ss(.05, -.04, f.sock(x, y, z)) * .9), 0, 0],
+    paint: f => (x, y, z) => [ss(7.6, 8.1, y) * .5, ss(.62, .8, noise(x * 4, y * 4, z * 4)) * .5, Math.max(ss(.045, .015, f.mouth(x, y, z)), ss(.05, -.04, f.sock(x, y, z)) * .9), 0, 0],
   },
 }
 /** Шерсть: короткие пряди от носа назад, длиннее на щеках и шее. V — готовый буфер черепа, окрас корня берётся из него */
