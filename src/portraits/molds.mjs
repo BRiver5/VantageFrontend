@@ -21,3 +21,11 @@ export const moldOf = (seed, name) => {
   for (const [i, w] of [[a, wa], [b, wb]]) for (const [k, v] of Object.entries(MOLDS[NAMES[i]][1])) m[k] = (m[k] || 0) + v * w
   return { m, thick: MOLDS[NAMES[a]][0] * wa + MOLDS[NAMES[b]][0] * wb }
 }
+/** Насколько открыто верхнее веко: 0 — спрятано под массой брови, 1 — видно целиком со складкой. Не зависит от формы лица: у любой бывают оба.
+ *  Форма только сдвигает шансы: глубоким глазам и тяжёлой брови чаще достаётся спрятанное. `t.lids` задаёт явно */
+const LIDS = { 'скрытые': 0, 'приоткрытые': .55, 'открытые': 1 }, HEAVY = { 'глубокие глаза': .20, 'обветренное': .10, 'массивное': .10, 'широкое': .05, 'ясное': -.20, 'скуластое': -.10, 'длинное': -.05 }
+export const lidOf = (seed, name, want) => {
+  if (want in LIDS) return LIDS[want]
+  const q = part(seed, .8812714) - (HEAVY[name || NAMES[Math.floor(part(seed, .5698403) * NAMES.length)]] || 0)
+  return q < .42 ? 0 : q < .62 ? .55 : 1
+}

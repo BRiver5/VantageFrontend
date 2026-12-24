@@ -1,5 +1,5 @@
 /** Теги НИП → ползунки портрета. Всё, что здесь выставлено, — обычные имена ползунков, их же сможет крутить редактор */
-import { moldOf } from './molds.mjs'
+import { lidOf, moldOf } from './molds.mjs'
 import { KEYS, STOCK } from './stock.mjs'
 import { rnd } from './grow.mjs'
 import { BUILD } from './body.mjs'
@@ -81,7 +81,8 @@ export function fromTags(t, seed = 1) {
   const race = F.race || (dark && !odd ? [.15, .85, .0] : mid ? pick([[.6, .3, .1], [.7, 0, .3], [.4, .5, .1], [.3, .1, .6]]) : pick([[1, 0, 0], [.8, .05, .15], [.7, .1, .2], [.6, 0, .4], [.35, 0, .65]]))
   let own = null
   if (!F.beast) {
-    own = blend(f, r, race); for (const k in own.m) add(k, own.m[k]); if (!f) { const M = moldOf(seed, t.mold), kin = t.people === 'человек' ? 1 : .5; for (const k in M.m) add(k, M.m[k] * kin); for (const k in LIMIT) if (m[k]) m[k] = Math.max(LIMIT[k][0], Math.min(LIMIT[k][1], m[k])); own.thick = Math.max(.74, own.thick + .12 + M.thick); add('v-cover', .10); add('b-orb', /squint|stern|scowl|sneer/.test(mood) ? 0 : .14); add('b-mid', -.10) } // у мужчин бровь густая и лежит низко: веко уходит под неё if (!F.race) for (let i = 0; i < 3; i++) race[i] = dark && !odd ? race[i] : own.race[i] * .6 + race[i] * .4
+    own = blend(f, r, race); for (const k in own.m) add(k, own.m[k]); if (!f) { const M = moldOf(seed, t.mold), kin = t.people === 'человек' ? 1 : .5; for (const k in M.m) add(k, M.m[k] * kin); for (const k in LIMIT) if (m[k]) m[k] = Math.max(LIMIT[k][0], Math.min(LIMIT[k][1], m[k])); own.thick = Math.max(.74, own.thick + .12 + M.thick); add('v-cover', .10); add('b-orb', /squint|stern|scowl|sneer/.test(mood) ? 0 : .14); add('b-mid', -.10) } // у мужчин бровь густая и лежит низко
+    if (!F.race) for (let i = 0; i < 3; i++) race[i] = dark && !odd ? race[i] : own.race[i] * .6 + race[i] * .4
     if (dark && !odd) add('nose-width3', .15), add('v-lips', f ? .2 : .12)
     if (old) add('v-lips', -.3), add('v-hood', .35), add('v-cover:out', .12), add('b-mid', .22), add('nose-scale-vert', .12), add('v-jaw', .08)
     add('neck-scale-horiz', f ? -.35 : -.05); if (mood === 'grin' || mood === 'laugh') for (const k in m) if (/^v-(dip|peak|up2|low|full|bow|seam|pout)$/.test(k)) m[k] *= .25 // улыбка растягивает губы, их рисунок почти пропадает
@@ -95,6 +96,14 @@ export function fromTags(t, seed = 1) {
   if (fair) {
     KEYS.forEach((k, i) => { const c = MEAN[f ? 'f' : 'm'][i] / 100; if (k in m) m[k] = c + (m[k] - c) * (1 - .32 * fair) }); for (const k of ASYM) if (m[k]) m[k] *= 1 - .75 * fair; for (const k in m) if (/^b-.*:[lr]$/.test(k)) m[k] *= 1 - .6 * fair; for (const k of ['eye-bag', 'v-hollow', 'v-hump', 'nose-hump', 'v-crook', 'v-askew']) if (m[k] > 0) m[k] *= 1 - .6 * fair
     const X = f ? { 'v-eyes': .42, 'v-lips': .22, 'v-jaw': -.42, 'v-face': -.18, 'v-bone': .22, 'v-nose': -.42, 'v-tip': .18, 'v-wing': .35, 'v-corner': .16, 'v-chin': -.12, 'b-mid': .10, 'b-out': .18, 'b-corr': -.25, 'b-in': -.10 } : { 'v-eyes': .12, 'v-lips': -.28, 'v-jaw': .06, 'v-chin': .16, 'v-ridge': .18, 'v-bone': .20, 'v-nose': -.24, 'v-corner': .12, 'b-corr': -.15, 'b-in': -.28, 'b-mid': -.08 }; for (const k in X) add(k, X[k] * fair)
+  }
+  // веко у каждой формы лица бывает и спрятанным под бровью, и открытым; старику масса брови ложится на глаз всё равно
+  if (!f && !F.beast) {
+    const o = lidOf(seed, t.mold, t.lids) * (old ? .55 : 1)
+    if (o) {
+      const k = m['v-cover'] || 0; m['v-cover'] = Math.max(0, k + ((k - 1.05) * .5 + .18 - k) * o); for (const q of ['v-cover:in', 'v-cover:out']) if (m[q] > 0) m[q] *= 1 - .8 * o
+      m['v-mass'] = (m['v-mass'] || 0) * (1 - .8 * o); m['v-crease'] = (m['v-crease'] || 0) * (1 - o) + .10 * o; add('b-orb', -.14 * o); add('b-mid', .08 * o); add('v-brow', .22 * o); for (const q of ['v-lid1', 'v-lid2', 'v-lid3']) add(q, -.30 * o) // край века опускается на радужку, иначе взгляд испуганный
+    }
   }
   // за широкой улыбкой брови не хмурятся, каким бы строгим ни было лицо. Само выражение (MOODS) прибавится ниже, рот здесь не трогать: улыбка сложится вдвое
   if (!F.beast && /grin|laugh/.test(mood)) {
