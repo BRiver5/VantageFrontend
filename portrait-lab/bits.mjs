@@ -1,0 +1,41 @@
+/** Общие детали лепных голов: уши-чаши, зубы и шипы, гребни, панцирь */
+import { STRIDE } from './geom.mjs'
+import { rnd, ribbon, ss, tube } from './grow.mjs'
+const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l) }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+/** Ухо-чаша: снаружи шкура, внутри розовая впадина */
+export function cup(at, c, s) {
+  const shape = t => c.w * (1 - Math.min(1, t) ** (c.e || 2.1)) ** (c.g || .85)
+  const b = [c.b[0] * s, c.b[1], c.b[2]], base = at(...b), e = c.t.map((v, i) => v * (i ? 1 : s) - b[i]), h = Math.hypot(...e), u = unit(e), fwd = unit([s * .38, .05, 1]), side = unit(cr(u, fwd)), nor = unit(cr(side, u)), make = inn => {
+    const V = [], I = [], nu = 18, nv = 14; for (let j = 0; j <= nu; j++) for (let i = 0; i <= nv; i++) { const t = j / nu, v = i / nv * 2 - 1, w = shape(t) * (1 + .25 * t * (1 - t) * 4 * .5), cv = (1 - v * v) * w, dp = -cv * (c.d / c.w * 2.4) * (inn ? .86 : 1.12) + (inn ? .0 : -.012); V.push(...base.map((o, k) => o + u[k] * (h * t - .10) + side[k] * v * w + nor[k] * (dp + .05 * t)), ...unit(nor.map((x, k) => (inn ? 1 : -1) * x + side[k] * v * (inn ? -1.1 : 1.1))), 0, 0, 0, 0, 0, inn ? .30 + .7 * Math.min(1, t * 1.2 + Math.abs(v) * .4) : 1); if (j < nu && i < nv) { const q = j * (nv + 1) + i; I.push(q, q + nv + 1, q + 1, q + 1, q + nv + 1, q + nv + 2) } }
+    return { V: new Float32Array(V), idx: new Uint16Array(I) } }
+  // пучки по краю чаши и снаружи
+  const m = { V: [], I: [] }, r = rnd(7 + s); for (let i = 0; i < 300; i++) { const out = i > 90, t = r() * (out ? .97 : .55), sd = r() < .5 ? -1 : 1, v = out ? r() * 2 - 1 : sd * (.75 + .25 * r()), w = shape(t) * (1 + .5 * t * (1 - t)), dp = -(1 - v * v) * w * (c.d / c.w * 2.4) * (out ? 1.14 : .9), p = base.map((o, k) => o + u[k] * (h * t - .10) + side[k] * v * w + nor[k] * (dp + .05 * t + (out ? -.01 : .01))), n = unit(nor.map((x, k) => (out ? -x : x) + side[k] * v * (out ? 1 : -.6))), d = out ? unit(u.map((x, k) => x + n[k] * .14 + side[k] * v * .3)) : unit(u.map((x, k) => x * .8 - side[k] * sd * .75 + nor[k] * .35)), L = (out ? .12 : .30) * (.7 + .6 * r()), a = r() * .86
+    ribbon(m, [0, .5, 1].map(q => p.map((x, k) => x + d[k] * L * q)), q => .055 * (1 + .2 * q - q * q), () => n, a, a + .07, .3, .965, () => .75 + .25 * r(), .1, out ? [0, 0, 0] : [1, 0, 0]) }
+  // кисточка на кончике, как у рыси
+  if (c.tuft) for (let i = 0; i < 70; i++) { const p = base.map((o, k) => o + u[k] * (h * (.90 + .09 * r()) - .10) + side[k] * (r() - .5) * c.w * .22), d = unit(u.map((x, k) => x + side[k] * (r() - .5) * .35 - nor[k] * .15 * r())), L = c.tuft * (.5 + .6 * r()), a = r() * .86; ribbon(m, [0, .5, 1].map(q => p.map((x, k) => x + d[k] * L * q)), q => .040 * (1 + .2 * q - q * q), () => nor.map(x => -x), a, a + .07, .3, .965, () => .75 + .25 * r(), .1, [0, 1, 0]) }
+  return { out: make(0), inn: make(1), fur: { V: new Float32Array(m.V), idx: new Uint16Array(m.I) } }
+}
+/** Голое ухо: раковина, завиток по краю, гребень внутри и мочка; спереди и сзади одна толстая поверхность. Возвращает и точку мочки */
+export function pinna(at, c, s, seed = 1) {
+  const b = [c.b[0] * s, c.b[1], c.b[2]], root = at(...b), e = c.t.map((v, i) => v * (i ? 1 : s) - b[i]), h = Math.hypot(...e), u = unit(e), fwd = unit([s * .34, .02, 1]), side0 = unit(cr(u, fwd)), side = side0[1] < 0 ? side0.map(v => -v) : side0, n0 = unit(cr(side, u)), nor = n0[2] < 0 ? n0.map(v => -v) : n0, r = rnd(seed * 7 + (s > 0 ? 1 : 2)), cut = r() < .4 ? .35 + r() * .4 : -1, thick = Math.min(.055, c.w * .17)
+  const upW = t => c.w * (.62 + .38 * ss(0, .22, t)) * Math.pow(Math.max(0, 1 - t ** 1.55), .92), loW = t => c.w * (.95 + .42 * Math.exp(-(((t - .10) / .13) ** 2))) * Math.pow(Math.max(0, 1 - t ** 1.15), 1.06) * (1 - (cut > 0 ? .55 * Math.exp(-(((t - cut) / .028) ** 2)) : 0))
+  const P = (t, v, back) => { const w = v > 0 ? upW(t) : loW(t), a = Math.abs(v), q = c.w * ss(1.0, .72, t), bowl = -c.d * 1.55 * (1 - v * v) * Math.exp(-(((t - .17) / .20) ** 2)) - c.d * .55 * (1 - v * v) * ss(1.02, .5, t), rim = .26 * q * ss(.66, .93, a) - .10 * q * ss(.93, 1, a), ridge = .30 * q * Math.exp(-(((v - .22 + .45 * t) / .17) ** 2)) * ss(.16, .34, t) * ss(.92, .6, t), z = back ? bowl * .9 - thick * (1 - a ** 6) + .20 * q * ss(.7, 1, a) * (a < 1 ? 1 : .8) : bowl + rim + ridge
+    return root.map((o, k) => o + u[k] * (h * t - .13) + side[k] * (v * w + h * .05 * Math.sin(t * 2.6)) + nor[k] * (z - .16 * h * t * t + .03)) }
+  const V = [], I = [], nu = 46, nv = 34; for (const back of [0, 1]) { const o = V.length / STRIDE; for (let j = 0; j <= nu; j++) for (let i = 0; i <= nv; i++) { const t = (j / nu) ** 1.05 * .995, v = Math.sin((i / nv * 2 - 1) * Math.PI / 2), p = P(t, v, back), d = .012, a = P(Math.min(.998, t + d), v, back), a0 = P(Math.max(0, t - d), v, back), q = P(t, Math.min(1, v + d * 2), back), q0 = P(t, Math.max(-1, v - d * 2), back); let n = unit(cr(a.map((x, k) => x - a0[k]), q.map((x, k) => x - q0[k]))); if ((n[0] * nor[0] + n[1] * nor[1] + n[2] * nor[2] < 0) !== !!back) n = n.map(x => -x); n = unit(n.map((x, k) => x + side[k] * v ** 7 * .9))
+        const inn = back ? 0 : ss(.98, .45, Math.abs(v)) * ss(0, .1, t), deep = back ? 0 : Math.exp(-(((t - .16) / .11) ** 2)) * ss(.75, .1, Math.abs(v + .1)); V.push(...p, ...n, .15 + .75 * inn, 0, 0, .18 * ss(.55, 1, t), .55 * deep, back ? .75 : .95 - .45 * deep - .15 * inn); if (j < nu && i < nv) { const k = o + j * (nv + 1) + i; I.push(k, k + nv + 1, k + 1, k + 1, k + nv + 1, k + nv + 2) } } }
+  return { V: new Float32Array(V), idx: new Uint16Array(I), lobe: P(.10, -.93, 0) }
+}
+/** Конус: зуб, шип */
+export const cone = (p, d, L, r, bend = [0, 0, 0], o) => tube([p.map((v, i) => v - d[i] * L * .3), p, p.map((v, i) => v + d[i] * L * .55 + bend[i] * L * .4), p.map((v, i) => v + d[i] * L + bend[i] * L)], t => r * Math.max(.02, 1.04 - Math.max(0, t - .25) ** 1.15 * 1.4), { n: 14, nu: 10, ...o })
+export const join = l => { const V = [], I = []; for (const m of l) { const b = V.length / STRIDE; for (const v of m.V) V.push(v); for (const i of m.idx) I.push(i + b) } return { V: new Float32Array(V), idx: new Uint32Array(I) } }
+/** Перепонка с лучами: гребень вдоль головы или веер у челюсти. pts — корни, dirs — концы лучей */
+export function web(pts, dirs) {
+  const V = [], I = [], nv = 6, n = pts.length, sub = 6, at = (l, t) => { const i = Math.min(n - 2, Math.floor(t)), u = t - i; return l[i].map((v, k) => v + (l[i + 1][k] - v) * u) }, nu = (n - 1) * sub
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const t = i / sub, v = j / nv, p = at(pts, t), d = at(dirs, t), sc = 1 - .22 * Math.sin((t % 1) * Math.PI) * v, a = at(pts, Math.min(n - 1, t + .1)), b = at(pts, Math.max(0, t - .1)), N = unit(cr(unit(a.map((x, k) => x - b[k])), unit(d))); V.push(...p.map((x, k) => x + d[k] * v * sc - (j ? 0 : d[k] * .15)), ...N, t / 5.4 * Math.PI * 5.4 / 17, v, ...p, .6 + .4 * v); if (j < nv && i < nu) { const q = j * (nu + 1) + i; I.push(q, q + nu + 1, q + 1, q + 1, q + nu + 1, q + nu + 2) } }
+  return { V: new Float32Array(V), idx: new Uint16Array(I) }
+}
+/** Тело вращения со сплющиванием: шляпка гриба, панцирь */
+export function lathe(c, prof, { nu = 72, sx = 1, sz = 1, wob = 0, seed = 0, tilt = 0 } = {}) {
+  const V = [], I = [], n = prof.length - 1; for (let j = 0; j <= n; j++) for (let i = 0; i <= nu; i++) { const a = i / nu * 6.28319, [R, y] = prof[j], w = 1 + wob * R * (Math.sin(a * 3 + seed) * .6 + Math.sin(a * 5 + seed * 2) * .4), p0 = prof[Math.max(0, j - 1)], p1 = prof[Math.min(n, j + 1)], tn = unit([p1[1] - p0[1], -(p1[0] - p0[0])]), x = Math.sin(a) * R * w * sx, z = Math.cos(a) * R * w * sz, yy = y + wob * R * .35 * Math.sin(a * 2 + seed); const N = unit([Math.sin(a) * -tn[0] / sx, -tn[1], Math.cos(a) * -tn[0] / sz]), T = (y1, z1) => [y1 * Math.cos(tilt) - z1 * Math.sin(tilt), y1 * Math.sin(tilt) + z1 * Math.cos(tilt)], [py, pz] = T(yy, z), [ny, nz] = T(N[1], N[2]); V.push(c[0] + x, c[1] + py, c[2] + pz, N[0], ny, nz, a, j / n, x, y, z, 1); if (j < n && i < nu) { const q = j * (nu + 1) + i; I.push(q, q + nu + 1, q + 1, q + 1, q + nu + 1, q + nu + 2) } }
+  return { V: new Float32Array(V), idx: new Uint16Array(I) }
+}

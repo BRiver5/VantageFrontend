@@ -53,12 +53,6 @@ export function normals(P, vi, idx) {
 }
 /** Чередующийся буфер: место 3, нормаль 3, uv 2, исходное место 3, затенение 1 */
 export const STRIDE = 12
-/** Сетка вчетверо гуще со скруглением по нормалям: для морд, где базовые грани сильно растянуты */
-export function refine(m, round = .75) {
-  const S = STRIDE, V = Array.from(m.V), I = [], md = new Map(), mid = (a, b) => { const k = a < b ? a * 1e6 + b : b * 1e6 + a; let i = md.get(k); if (i != null) return i; i = V.length / S; md.set(k, i); const A = a * S, B = b * S, o = Array.from({ length: S }, (_, j) => (V[A + j] + V[B + j]) / 2), da = [0, 1, 2].reduce((s, j) => s + (o[j] - V[A + j]) * V[A + 3 + j], 0), db = [0, 1, 2].reduce((s, j) => s + (o[j] - V[B + j]) * V[B + 3 + j], 0); for (let j = 0; j < 3; j++) o[j] -= round * (da * V[A + 3 + j] + db * V[B + 3 + j]) / 2; const l = Math.hypot(o[3], o[4], o[5]) || 1; o[3] /= l; o[4] /= l; o[5] /= l; V.push(...o); return i }
-  for (let t = 0; t < m.idx.length; t += 3) { const [a, b, c] = [m.idx[t], m.idx[t + 1], m.idx[t + 2]], x = mid(a, b), y = mid(b, c), z = mid(c, a); I.push(a, x, z, x, b, y, z, y, c, x, y, z) }
-  return { V: new Float32Array(V), idx: new Uint32Array(I) }
-}
 export function mesh(P, N, vi, uv, idx, rest, ao) {
   const V = new Float32Array(vi.length * STRIDE)
   for (let i = 0; i < vi.length; i++) { const j = vi[i] * 3, o = i * STRIDE; for (let k = 0; k < 3; k++) { V[o + k] = P[j + k]; V[o + 3 + k] = N[j + k]; V[o + 8 + k] = rest ? rest[j + k] : P[j + k] } V[o + 6] = uv[i * 2]; V[o + 7] = uv[i * 2 + 1]; V[o + 11] = ao ? ao[vi[i]] / 255 : 1 }

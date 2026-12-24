@@ -1,5 +1,25 @@
 /** Породы звериных народов: у каждой своё строение черепа. s — ползунки (form.mjs), own — детали, if — каким тегам подходит, q — как часто встречается */
 export const BREEDS = {
+  goblin: [
+    { n: 'крючконос', s: { noseL: .25, noseD: -.10, chin: .3 } },
+    { n: 'нетопырь', s: { noseL: -.62, noseD: .55, noseW: .35, eye: .16, lid: .20, wide: .05, len: -.05, chin: -.4, mouthW: .1, smile: .3 }, own: { ear: { t: [1.70, 8.28, -.10], w: .44, d: .15 }, body: { k: .92 } } },
+    { n: 'жаба', s: { wide: .24, crown: -.16, muz: .26, mouthW: .42, noseL: -.42, noseW: .45, eyeOut: .09, eye: .10, cheek: .35, jawd: .15, chin: -.5, nk: .30, eyeUp: .03 }, own: { ear: { t: [1.55, 7.20, -.10], w: .23 }, body: { k: 1.10, w: 1.05, slope: 1.2, lift: 1.25 } } },
+    { n: 'крыса', s: { len: .46, muz: -.22, wide: -.10, noseL: -.15, noseD: .10, crown: -.08, chin: -.3, mouthW: -.10, eye: -.10, jawd: -.3, eyeOut: .01 }, own: { ear: { t: [1.35, 8.10, -.05], w: .36 }, body: { k: .92, w: .94 }, fangK: 1.3 } },
+    { n: 'картошка', s: { noseL: .05, noseW: 1.05, noseD: .12, wide: .08, cheek: .3, smile: .6, eye: -.08, chin: -.2, brow: .3 }, own: { ear: { t: [1.52, 7.22, -.18], w: .32 }, body: { k: 1.06 } } },
+    { n: 'серп', s: { noseL: .55, noseD: -.42, chin: 1.5, chinUp: .26, wide: -.10, muz: -.08, cheek: .25, jawd: -.1, mouthW: -.08, eye: -.05 }, own: { ear: { t: [1.66, 7.92, -.34], w: .24 } } },
+    { n: 'мертвец', s: { wide: -.08, crown: .12, cheek: -.35, muz: -.12, eye: .10, eyeZ: -.05, lid: -.12, brow: .8, noseL: -.20, noseW: -.25, jawd: -.35, nk: -.12, mouthW: .06 }, own: { fangK: 1.5, body: { k: .93, w: .94 } } },
+    { n: 'зубастый', s: { jawd: .9, jawp: .10, muz: .20, mouthW: .24, smile: -.7, noseL: -.30, noseW: .2, brow: 1.0, eye: -.12, chin: .1, wide: .06, nk: .2 }, own: { tusks: .85, tuskAt: .5, fangK: 1.7, body: { k: 1.12, w: 1.06, slope: .7 } } },
+  ],
+  orc: [
+    { n: 'рубака', s: {} },
+    { n: 'кабан', s: { snout: 1, noseW: .15, len: .06, eye: -.10, eyeOut: .02, cheek: .2, mouthW: .06, brow: .2, smile: -.3 }, own: { tuskK: 1.35, tuskAt: .78, ear: { t: [1.12, 7.66, -.02], w: .25 } } },
+    { n: 'горилла', s: { crown: .0, brow: .30, muz: .24, len: .22, noseW: .45, noseL: -.7, noseD: .15, mouthY: -.04, mouthW: .28, jawd: .3, eye: -.10, eyeZ: .02, nk: .12 }, own: { tuskK: .8, body: { k: 1.05, w: 1.06 } } },
+    { n: 'полукровка', s: { wide: -.10, brow: -.45, cheek: -.05, jawd: -.35, muz: -.12, noseW: -.30, noseL: .25, eye: .08, lid: .22, nk: -.16, crown: .05, mouthW: -.08, lips: .1 }, own: { tuskK: .7, body: { k: .93, w: .95 } }, q: 1.3 },
+    { n: 'бульдог', s: { jawd: .85, jawp: .13, muz: .22, cheek: .4, noseL: -.55, noseW: .25, noseD: .22, wide: .08, smile: -.8, mouthW: .15, eye: -.05, nk: .15 }, own: { tuskK: 1.3, tuskAt: .72 } },
+    { n: 'скала', s: { chin: 1.6, jawd: .45, brow: .9, crown: .10, wide: -.02, noseL: .35, noseW: .05, cheek: .1, eye: -.10, mouthW: .02, nk: .1 }, own: { tuskK: .9, body: { k: 1.06, w: 1.05 } } },
+    { n: 'ястреб', s: { noseL: 1.0, noseD: -.55, noseW: -.22, wide: -.10, cheek: .25, muz: -.14, brow: .5, jawd: -.15, tilt: .12, crown: .06, nk: -.08 }, own: { ear: { t: [1.24, 7.56, -.26], w: .19 }, body: { k: .96, w: .96 } } },
+    { n: 'медведь', s: { wide: .17, muz: .20, crown: -.06, cheek: .45, noseW: .5, noseL: -.1, noseD: .1, eye: -.08, eyeOut: .03, jawd: .35, smile: .5, brow: .1, nk: .25 }, own: { tuskK: 1.0, ear: { t: [1.06, 7.30, -.12], w: .23 }, body: { k: 1.08, w: 1.04, slope: 1 } } },
+  ],
   dragon: [
     { n: 'обычный', s: {} },
     { n: 'бык', s: { len: -.24, muz: .24, depth: .20, jawd: .35, cheek: .22, brow: .5, nk: .12, eye: -.08, nose: .05 }, own: { noseHorns: [[2.02, .52], [1.62, .26]], hornK: 1.2 } },
@@ -77,10 +97,10 @@ export const BREEDS = {
   ],
 }
 /** Насколько ползунки гуляют внутри породы */
-const LOOSE = { len: .12, wide: .07, muz: .13, tip: .06, depth: .13, arch: .035, nose: .025, droop: .035, crown: .06, back: .10, jawd: .16, jawp: .035, open: .012, cheek: .16, brow: .40, eye: .09, eyeUp: .025, eyeOut: .015, look: .10, lid: .13, tilt: .09, nk: .06, belly: .10, top: .06, mouthW: .20, mouthY: .03, smile: .45, browUp: .04, lips: .2, casque: .25, ruff: .2, dewlap: .3, eyehorn: .3 }
-const SMALL = { frog: { eye: .6, crown: .7, open: .4, depth: .7 }, turtle: { len: .7, jawp: .3, open: .6 }, cat: { open: 0, jawp: 0, len: .8, back: .5, arch: .6 }, fox: { jawp: 0, open: 1 }, mushroom: { wide: 1.2, eyeUp: 2, eyeOut: 8 } }
+const LOOSE = { noseL: .22, noseW: .20, noseD: .14, chin: .30, wave: .5,  len: .12, wide: .07, muz: .13, tip: .06, depth: .13, arch: .035, nose: .025, droop: .035, crown: .06, back: .10, jawd: .16, jawp: .035, open: .012, cheek: .16, brow: .40, eye: .09, eyeUp: .025, eyeOut: .015, look: .10, lid: .13, tilt: .09, nk: .06, belly: .10, top: .06, mouthW: .20, mouthY: .03, smile: .45, browUp: .04, lips: .2, casque: .25, ruff: .2, dewlap: .3, eyehorn: .3 }
+const SMALL = { goblin: { jawp: .4, arch: 0, nose: 0, droop: .3, open: .8 }, orc: { jawp: .4, arch: 0, nose: 0, droop: .3, len: .6, open: .6 }, frog: { eye: .6, crown: .7, open: .4, depth: .7 }, turtle: { len: .7, jawp: .3, open: .6 }, cat: { open: 0, jawp: 0, len: .8, back: .5, arch: .6 }, fox: { jawp: 0, open: 1 }, mushroom: { wide: 1.2, eyeUp: 2, eyeOut: 8 } }
 export function breed(beast, tag, f, r, want) {
   const L = BREEDS[beast], ok = L.filter(b => !b.if || b.if.test(tag)); let k = r() * ok.reduce((a, b) => a + (b.q || 1), 0), b = ok.at(-1); for (const o of ok) { k -= o.q || 1; if (k < 0) { b = o; break } } if (want != null) b = L[want % L.length]
   const s = { ...b.s }, K = SMALL[beast] || {}; for (const q in LOOSE) { const g = (r() + r() + r() - 1.5) / 1.5 * LOOSE[q] * 1.35 * (K[q] ?? 1); if (['casque', 'dewlap', 'eyehorn'].includes(q)) { if (s[q]) s[q] *= 1 + g } else s[q] = (s[q] || 0) + g }
-  const own = { ...b.own, ...(f ? {} : b.own?.male) }; delete own.male; return { n: b.n, s, own }
+  const own = { ...b.own, ...(f ? {} : b.own?.male) }; delete own.male; if (f && /goblin|orc/.test(beast)) { s.brow -= .35; s.jawd -= .18; s.nk -= .14; s.lips += .18; s.lid += .06 } return { n: b.n, s, own }
 }
