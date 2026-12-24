@@ -15,31 +15,32 @@ export function brush(d) {
   const old = Math.max(0, Math.min(1, (d.age - .62) / .3)), ripe = Math.max(0, Math.min(1, (d.age - .5) / .2))
   const soften = f ? .35 : 1 // у женщин складки мягче, пока не старость
   g.lineCap = g.lineJoin = 'round'
+  const LINE = [[2.2, .22], [1.3, .34], [.6, .55]], CREASE = [[5, .07], [3.6, .10], [2.4, .13], [1.4, .15]] // линия и мягкая складка: без тонкой сердцевины, иначе похоже на царапину
   /** Мазок с мягким краем и сужением к концам; p — точки, w — ширина */
   const at = (p, t) => { const k = t * (p.length - 1), i = Math.min(p.length - 2, k | 0), u = k - i, A = p[Math.max(0, i - 1)], B = p[i], C = p[i + 1], D = p[Math.min(p.length - 1, i + 2)]; return [0, 1].map(j => .5 * (2 * B[j] + (C[j] - A[j]) * u + (2 * A[j] - 5 * B[j] + 4 * C[j] - D[j]) * u * u + (3 * B[j] - A[j] - 3 * C[j] + D[j]) * u * u * u)) }
-  const stroke = (p, w, k, a, taper = 1) => { if (a <= .01) return; for (const [m, q] of [[2.2, .22], [1.3, .34], [.6, .55]]) { g.strokeStyle = rgba(skin, k, a * q); const n = 14; for (let i = 0; i < n; i++) { const t = (i + .5) / n, A = at(p, i / n), B = at(p, (i + 1) / n); g.lineWidth = Math.max(.6, w * PX * m * (1 - taper + taper * Math.sin(Math.PI * (.08 + .84 * t)))); g.lineCap = 'butt'; g.beginPath(); g.moveTo(X(A[0]), Y(A[1])); g.lineTo(X(B[0]), Y(B[1])); g.stroke() } } }
+  const stroke = (p, w, k, a, taper = 1, pass = LINE) => { if (a <= .01) return; for (const [m, q] of pass) { g.strokeStyle = rgba(skin, k, a * q); const n = 14; for (let i = 0; i < n; i++) { const t = (i + .5) / n, A = at(p, i / n), B = at(p, (i + 1) / n); g.lineWidth = Math.max(.6, w * PX * m * (1 - taper + taper * Math.sin(Math.PI * (.08 + .84 * t)))); g.lineCap = 'butt'; g.beginPath(); g.moveTo(X(A[0]), Y(A[1])); g.lineTo(X(B[0]), Y(B[1])); g.stroke() } } }
   /** Складка: тёмная линия и светлый валик рядом; легкая дрожь, чтобы стороны не были зеркальны */
-  const fold = (p, w, a, off = [0, -.03]) => { for (const s of [1, -1]) { const q = p.map(([x, y]) => [(x + (r() - .5) * .012) * s, y + (r() - .5) * .012]); stroke(q.map(([x, y]) => [x + off[0] * s, y + off[1]]), w * 1.2, LITE, a * .55); stroke(q, w, SHADE, a) } }
+  const fold = (p, w, a, off = [0, -.03], soft1 = CREASE) => { for (const s of [1, -1]) { const q = p.map(([x, y]) => [(x + (r() - .5) * .012) * s, y + (r() - .5) * .012]); stroke(q.map(([x, y]) => [x + off[0] * s, y + off[1]]), w * 1.2, LITE, a * .5, 1, soft1); stroke(q, w, SHADE, a, 1, soft1) } }
   const soft = (x, y, rx, ry, k, a) => { g.save(); g.translate(X(x), Y(y)); g.scale(rx * PX, ry * SIZE / 2.6); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, rgba(skin, k, a)); q.addColorStop(.5, rgba(skin, k, a * .5)); q.addColorStop(1, rgba(skin, k, 0)); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore() }
 
   // глазницы, тень под носом и под губой, впадина щеки
   for (const s of [1, -1]) { soft(.17 * s, 7.36, .13, .17, SHADE, f ? .20 : .42); soft(.34 * s, 7.43, .24, .09, SHADE, f ? .30 : .38); soft(.33 * s, 7.13, .20, .07, SHADE, (f ? .06 : .16) + .30 * old); soft(.50 * s, 6.72, .15, .24, SHADE, (f ? .06 : .14) + .2 * old - .25 * Math.max(0, d.weight - .55)) }
   soft(0, 6.80, .17, .06, SHADE, .34); soft(0, 6.40, .17, .06, SHADE, .36)
   // боковые плоскости носа
-  for (const s of [1, -1]) { stroke([[.115 * s, 7.40], [.10 * s, 7.22], [.13 * s, 7.05]], .045, SHADE, .24); stroke([[.175 * s, 7.02], [.200 * s, 6.94], [.165 * s, 6.87]], .014, SHADE, .5) }
+  for (const s of [1, -1]) { stroke([[.115 * s, 7.40], [.10 * s, 7.22], [.13 * s, 7.05]], .045, SHADE, .24);}
   stroke([[0, 7.46], [.004, 7.22], [0, 7.02]], .035, LITE, .30)
   // веко: складка, тёмный край у ресниц
   fold([[.17, 7.31], [.25, 7.385], [.36, 7.405], [.47, 7.36], [.53, 7.30]], .010, .55 + .2 * ripe, [0, .028])
-  for (const s of [1, -1]) stroke([[.17 * s, 7.262], [.24 * s, 7.325], [.34 * s, 7.345], [.44 * s, 7.315], [.51 * s, 7.255]], f ? .013 : .010, [.12, .09, .09], f ? 1 : .7)
-  for (const s of [1, -1]) stroke([[.20 * s, 7.225], [.33 * s, 7.185], [.47 * s, 7.225]], .008, [.30, .18, .16], .40)
+  for (const s of [1, -1]) stroke([[.17 * s, 7.262], [.24 * s, 7.325], [.34 * s, 7.345], [.44 * s, 7.315], [.51 * s, 7.255]], f ? .013 : .010, [.30, .17, .14], f ? .8 : .5)
+  for (const s of [1, -1]) stroke([[.20 * s, 7.225], [.33 * s, 7.185], [.47 * s, 7.225]], .008, SHADE, .22)
   // рот: линия смыкания и уголки
-  stroke([[-.30, 6.595], [-.15, 6.592], [0, 6.580], [.15, 6.592], [.30, 6.595]], .011, dark ? [.16, .10, .10] : [.26, .10, .10], .80)
-  for (const s of [1, -1]) soft(.315 * s, 6.590, .045, .045, SHADE, .55)
+  stroke([[-.30, 6.595], [-.15, 6.592], [0, 6.580], [.15, 6.592], [.30, 6.595]], .011, dark ? [.22, .13, .12] : [.38, .16, .14], .6)
+  for (const s of [1, -1]) soft(.315 * s, 6.590, .045, .045, SHADE, .28)
   // носогубные складки, межбровье, лоб, мешки, «гусиные лапки», опущенные уголки
   for (const s of [1, -1]) soft(.31 * s, 6.84, .10, .17, SHADE, f ? .04 + .24 * old : .10 + .16 * ripe + .14 * old)
   fold([[.235, 6.93], [.30, 6.84], [.355, 6.72], [.375, 6.60]], .014 + .008 * old, (.03 + .24 * ripe) * soften + .40 * old + (d.folds === 'smile' ? f ? .05 : .10 : 0), [.022, .01])
   if (old > .1 || (!f && (ripe > .3 || d.folds === 'stern'))) fold([[.062, 7.565], [.050, 7.50], [.068, 7.44]], .018, .10 * ripe + .26 * old + (d.folds === 'stern' ? .16 : 0), [-.02, 0])
-  const lines = f ? old : Math.max(old, ripe * .45); if (lines > .05) for (let i = 0; i < 3; i++) { const y = 7.66 + i * .095, w = .40 - i * .05; stroke([[-w, y - .012], [-.18, y + .018 + r() * .01], [0, y + (r() - .5) * .02], [.18, y + .018 + r() * .01], [w, y - .012]], .010, SHADE, lines * .5); stroke([[-w, y - .035], [0, y - .022], [w, y - .035]], .016, LITE, lines * .3) }
+  const lines = f ? old : Math.max(old, ripe * .45); if (lines > .05) for (let i = 0; i < 3; i++) { const y = 7.66 + i * .095, w = .40 - i * .05; stroke([[-w, y - .012], [-.18, y + .018 + r() * .01], [0, y + (r() - .5) * .02], [.18, y + .018 + r() * .01], [w, y - .012]], .010, SHADE, lines * .6, 1, CREASE); stroke([[-w, y - .035], [0, y - .022], [w, y - .035]], .016, LITE, lines * .3, 1, CREASE) }
   fold([[.20, 7.17], [.30, 7.10], [.42, 7.115], [.50, 7.17]], .010, .14 * ripe * soften + .5 * old, [0, -.022])
   if (old > .1 || d.folds === 'smile') for (const y of [.05, .0, -.05]) fold([[.55, 7.27 + y * .5], [.61, 7.265 + y], [.66, 7.255 + y * 1.8]], .006, .12 + .42 * old, [0, -.014])
   if (old > .1) { fold([[.35, 6.53], [.375, 6.43], [.35, 6.33]], .012, .5 * old, [.02, 0]); fold([[.56, 6.88], [.52, 6.70], [.50, 6.52]], .012, .28 * old, [.02, 0]); for (let i = 0; i < 7; i++) stroke([[-.2 + i * .066, 6.70], [-.2 + i * .066 + .004, 6.76]], .005, SHADE, .35 * old) }

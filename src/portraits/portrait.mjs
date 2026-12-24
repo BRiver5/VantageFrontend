@@ -10,6 +10,10 @@ import { paint } from './paint.mjs'
 import { coverAt, garment, shag } from './cloth.mjs'
 import { GL } from './gl.mjs'
 const DATA = '/portraits/'
+/** Выше этой высоты — верхний ряд зубов: в улыбке видно только его */
+const TEETH = 6.58
+/** Брови никогда не чисто-чёрные */
+const soften = c => '#' + [1, 3, 5].map((i, k) => Math.round(parseInt(c.slice(i, i + 2), 16) * .8 + [74, 52, 40][k] * .3).toString(16).padStart(2, '0')).map(x => x.length > 2 ? 'ff' : x).join('')
 const image = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ': ' + r.status); const b = await r.blob(); return createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }
 const HORNS = { forward: [[[0, -.14, -.16], [.12, .22, -.10], [.24, .50, .22], [.20, .58, .66], [.10, .50, 1.02]], .14], back: [[[-.02, -.14, -.08], [.05, .22, .10], [.16, .55, -.10], [.24, .72, -.55], [.24, .66, -1.05]], .15], short: [[[0, -.12, -.06], [.04, .16, .08], [.07, .36, .06], [.05, .52, -.04]], .10], curled: [[[0, -.14, -.10], [.16, .16, .02], [.40, .22, -.30], [.55, -.10, -.62], [.58, -.52, -.55], [.62, -.72, -.18], [.72, -.60, .12]], .165], up: [[[0, -.14, -.08], [.12, .18, .08], [.22, .55, .06], [.16, .95, -.06], [.06, 1.2, -.02]], .13], cut: [[[0, -.12, -.06], [.05, .10, .08], [.08, .24, .10]], .14] }
 /** Шляпки грибов: [радиус, высота] от макушки к ножке */
@@ -92,18 +96,18 @@ export class Studio {
   async build(d) {
     if (CREATURES[d.beast]) return this.creature(d)
     const G = this.gl, A = this.head.a, idx = A.idx, P = this.head.shape(d); if (d.body) shapeBody(P, A, d.body); const N = normals(P, A.vi, idx), parts = []
-    const wear = async (name, o) => { const [it, tex] = await Promise.all([this.item(name), this.ix.items[name].tex ? this.texture(this.ix.items[name].tex) : null]), Q = fit(it, P); o.warp?.(Q); parts.push({ buf: G.upload(mesh(Q, o.round ? Q.map((v, i) => { const j = i - i % 3, a = Q[j], b = Q[j + 1] - o.round[1], c = Q[j + 2] - o.round[2]; return [a, b, c][i % 3] / (Math.hypot(a, b, c) || 1) }) : normals(Q, it.arrays.vi, it.arrays.idx), it.arrays.vi, it.arrays.uv, it.arrays.idx)), tex, ...o }) }
+    const wear = async (name, o) => { const [it, tex] = await Promise.all([this.item(name), this.ix.items[name].tex ? this.texture(this.ix.items[name].tex) : null]), Q = fit(it, P); let idx = it.arrays.idx; if (o.keep) { const R = fit(it, A.pos), v = it.arrays.vi; idx = idx.filter((_, i) => { const t = i - i % 3; return o.keep((R[v[idx[t]] * 3 + 1] + R[v[idx[t + 1]] * 3 + 1] + R[v[idx[t + 2]] * 3 + 1]) / 3) }) } o.warp?.(Q); parts.push({ buf: G.upload(mesh(Q, o.round ? Q.map((v, i) => { const j = i - i % 3, a = Q[j], b = Q[j + 1] - o.round[1], c = Q[j + 2] - o.round[2]; return [a, b, c][i % 3] / (Math.hypot(a, b, c) || 1) }) : normals(Q, it.arrays.vi, it.arrays.idx), it.arrays.vi, it.arrays.uv, idx)), tex, ...o }) }
     let top = -9, chin = 9; for (let i = 0; i < P.length; i += 3) { if (A.pos[i + 1] > 8.2 && Math.abs(A.pos[i]) < .4) top = Math.max(top, P[i + 1]); if (Math.hypot(A.pos[i], A.pos[i + 1] - 6.17, A.pos[i + 2] - 1.38) < .12) chin = Math.min(chin, P[i + 1]) }
     const hh = top - chin; parts.frame = { center: [0, chin + hh * .43, .25], height: hh * 1.46 }
     const skin = d.skin || 'light-female-young'
     const art = paint(d), decal = art && G.texture(art, { pre: true })
     parts.push({ kind: 0, paint: decal, own: decal, buf: G.upload(mesh(P, N, A.vi, A.uv, idx, A.pos, cavity(P, N, A))), tex: await this.texture('skin-' + skin), scalp: await this.scalp, u: { uCol: d.skinColor || '#d9a888', uMean: this.ix.skins[skin], uCol2: d.lipColor || '#a04a48', uHair: d.stubbleColor || d.hairColor || d.beardColor || '#3a281c', uK: [d.skinSat ?? 1, d.skinCon ?? 1, d.scalp ?? (d.hair === 'topknot' ? .75 : d.hair && !['mohawk', 'topknot', 'tonsure', 'fringe', 'fire'].includes(d.hair) ? 1.5 : 0), Math.max(d.stubble ?? 0, d.beard && d.beard !== 'moustache' && d.beard !== 'goatee' && d.beard !== 'chops' ? .8 : 0)], uK2: [d.lipstick ?? 0, 1, d.shine ?? 1, d.warts || 0], uK3: [d.glow || 0, d.grain ?? 1.6, d.flush ?? .6, 0] } })
-    for (const s of d.patch ? 'r' : 'lr') { const blind = d.blind === 'both' || d.blind === s, e = eyeball(P, A['eye_' + s]); parts.push({ kind: 2, buf: G.upload(e), noShadow: true, u: { uCol: blind ? '#aab3b6' : d.eyeColor || '#5a7d92', uCol2: d.eyeWhite || '#ddd4ca', uGaze: d.gaze || [Math.sin((d.cam?.yaw ?? -.38) * -.85), -.02, 1], uK: [d.iris ?? .46, d.slit || 0, blind ? .1 : d.pupil ?? 1, .40], uK2: [d.eyeGlow ? 3 : 0, 0, 0, 0] } }) }
-    await wear(d.teeth || 'teeth', { kind: 3, noShadow: true, u: { uCol: '#ffdfae', uK: [2.7, 1, .15, 40], uK2: [0, .95, 0, 0] } })
+    for (const s of d.patch ? 'r' : 'lr') { const blind = d.blind === 'both' || d.blind === s, e = eyeball(P, A['eye_' + s]); parts.push({ kind: 2, buf: G.upload(e), noShadow: true, u: { uCol: blind ? '#aab3b6' : d.eyeColor || '#5a7d92', uCol2: d.eyeWhite || '#b3a69b', uGaze: d.gaze || [Math.sin((d.cam?.yaw ?? -.38) * -.85), -.02, 1], uK: [d.iris ?? .46, d.slit || 0, blind ? .1 : d.pupil ?? 1, .40], uK2: [d.eyeGlow ? 3 : 0, 0, 0, 0] } }) }
+    if (d.smile) await wear(d.teeth || 'teeth', { keep: y => y > TEETH, kind: 3, noShadow: true, u: { uCol: '#ffdfae', uK: [2.7, 1, .15, 40], uK2: [0, .95, 0, 0] } })
     const seed = d.seed || 1; let peak = top; const tall = V => { for (let i = 0; i < V.length; i += 12) if (V[i + 1] > peak) peak = V[i + 1] }, own = (m, o) => { if (o.kind !== 4) tall(m.V); parts.push({ buf: G.upload(m), ...o }) }
     const hc = d.hairColor || '#3a281c', hair = { uHair: hc, uCol2: '#888888', uK: [1, 0, .45, 0] }
-    if (d.brow) await wear(d.brow, { kind: 1, blend: true, noShadow: true, u: { ...hair, uHair: d.browColor || hc, uK: [.55, 0, 0, 0], uK2: [0, 0, d.sex > .5 ? .9 : .5, 0] } })
-    if (d.lash) await wear(d.lash, { kind: 1, blend: true, noShadow: true, u: { ...hair, uHair: '#120c0a', uK: [.5, 0, 0, 0], uK2: [0, 0, .15, 0] } })
+    if (d.brow) await wear(d.brow, { kind: 1, blend: true, noShadow: true, u: { ...hair, uHair: soften(d.browColor || hc), uK: [.85, 0, 0, 0], uK2: [0, 0, d.sex > .5 ? .35 : 0, 0] } })
+    if (d.lash) await wear(d.lash, { keep: y => y > 7.27, kind: 1, blend: true, noShadow: true, u: { ...hair, uHair: '#2a1a14', uK: [.8, 0, 0, 0] } })
     for (const w of d.wear || []) await wear(w.name, { kind: 3, u: { uCol: w.color || '#ffffff', uK: [w.color ? 2.2 : 1, w.color ? .8 : 0, .06, 12], uK2: [0, 1, 0, 0] } })
     // одежда слоями: снизу вверх
     let under = P

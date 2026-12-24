@@ -62,15 +62,15 @@ export function fromTags(t, seed = 1) {
   const b = t.build || ''; let w = F.weight ?? .5, mu = F.muscle ?? .5
   if (/худ|тощ|поджар|жилист/.test(b)) w -= .25, add('cheek-inner', -.4); if (/истощ/.test(b)) w -= .4, add('m-elvs_sunken_cheeks_1', .7); if (/полн/.test(b)) w += .34, add('head-fat', .3), add('neck-double', .4); if (/широк|огром|мускул|крепк|статн/.test(b)) mu += .3; if (/огром/.test(b)) w += .15
   // нрав лица: ползунки мимики
-  const mood = moodOf(t, pick), X = MOODS[mood]; if (!F.beast) { for (let i = 0; i < 3; i++) add(pick(ASYM), .1 + .25 * r()); if (mood === 'grin') m['a-asym-mouth-1-l'] = m['a-asym-mouth-2-l'] = 0 }
+  const mood = /зуб/.test(t.teeth || '') ? 'grin' : moodOf(t, pick), X = MOODS[mood]; if (!F.beast) { for (let i = 0; i < 3; i++) add(pick(ASYM), .1 + .25 * r()); if (mood === 'grin') m['a-asym-mouth-1-l'] = m['a-asym-mouth-2-l'] = 0 }
   for (const k in X) add(k, X[k]); for (const k in m) m[k] = Math.max(k.startsWith('v-') ? -.7 : -1, Math.min(k === 'v-eyes' ? .4 : k.startsWith('v-') ? .7 : k.startsWith('ear-') ? 1.3 : k === 'eyebrows-trans:forward' ? .6 : 1.05, m[k]))
   const odd = !/светл|бледн|румян|загор|смугл|тёмная|бронз|медн|красноват/.test(t.skin || 'светлая')
   const race = F.race || (dark && !odd ? [.15, .85, .0] : mid ? pick([[.6, .3, .1], [.7, 0, .3], [.4, .5, .1], [.3, .1, .6]]) : pick([[1, 0, 0], [.8, .05, .15], [.7, .1, .2], [.6, 0, .4], [.35, 0, .65]]))
   const fam = dark && !odd ? 'dark' : race[2] > .5 ? 'asian' : 'light'
-  const d = { seed, sex: f ? 0 + r() * .08 : 1 - r() * .08, age: Math.max(.2, (old ? .84 + r() * .16 : young ? .46 + r() * .04 : .55 + r() * .16) - (F.child || 0) * (old ? .35 : .75)), race, face: face.name, folds: FOLDS[mood], muscle: Math.max(0, Math.min(1, mu + gauss() * .15 - (f ? .12 : 0))), weight: Math.max(0, Math.min(1, w + gauss() * .12)), m, mood, people: t.people }
+  const d = { seed, sex: f ? 0 + r() * .08 : 1 - r() * .08, age: Math.max(.2, (old ? .84 + r() * .16 : young ? .46 + r() * .04 : .55 + r() * .16) - (F.child || 0) * (old ? .35 : .75)), race, smile: mood === 'grin', face: face.name, folds: FOLDS[mood], muscle: Math.max(0, Math.min(1, mu + gauss() * .15 - (f ? .12 : 0))), weight: Math.max(0, Math.min(1, w + gauss() * .12)), m, mood, people: t.people }
   if (F.young && old) d.age = .66
   d.skin = `${fam}-${f ? 'female' : 'male'}-${old && !F.young ? 'old' : young || f ? 'young' : r() < .5 ? 'young' : 'middleage'}`; d.skinColor = t.people === 'серый дварф' ? { 'серая': '#5b5d66', 'пепельная': '#6d6b6e' }[t.skin] || '#5b5d66' : SKIN[t.skin] || '#d09a76'; d.skinSat = odd ? .55 : fam === 'dark' ? .45 : .85; d.skinCon = fam === 'dark' ? .8 : odd ? 1.1 : 1
-  if (!old) d.grain = f ? 1 : young ? 1.15 : 1.5, d.flush = f ? .42 : .5
+  if (!old) d.grain = f ? .7 : young ? .8 : 1.1, d.flush = f ? .42 : .5
   d.lipColor = odd ? undefined : '#9a4744'; d.lipstick = f && !odd ? .3 + r() * .3 : 0
   d.eyeColor = EYES[t.eyes] || '#6a4023'; if (t.eyes === 'белёсые' || (F.whole && r() < .6)) d.eyeWhite = d.eyeColor, d.pupil = F.whole ? 0 : .5; if (F.slit) d.slit = 1; if (t.eyes_note) d.eyeGlow = 1
   if (t.left_eye === 'слепой') d.blind = t.right_eye ? 'both' : 'l'; if (t.left_eye === 'повязка') d.patch = 1

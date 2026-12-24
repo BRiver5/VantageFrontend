@@ -69,7 +69,7 @@ const brows = v => ({ 'x-eyebrows-left:up': v, 'x-eyebrows-right:up': v }), inne
 export const MOODS = {
   calm: { 'x-mouth-corner-puller': .15 },
   smile: { 'x-mouth-corner-puller': .6, 'cheek-trans:up': .25, ...eyes(.18) },
-  grin: { 'x-mouth-corner-puller': .45, 'x-mouth-upward-retraction': .58, 'cheek-trans:up': .3, ...eyes(.25) },
+  grin: { 'x-mouth-corner-puller': .8, 'x-mouth-parling': .8, 'x-mouth-elevation': .12, 'cheek-trans:up': .3, ...eyes(.25) },
   smirk: { 'x-mouth-corner-puller': .4, 'a-asym-mouth-1-l': .35, 'x-eyebrows-left-extern-up': .4, ...eyes(.12) },
   stern: { ...brows(-.4), 'eyebrows-angle:up': -.12, 'x-mouth-compression': .15 },
   scowl: { ...brows(-.6), 'eyebrows-angle:up': -.25, 'x-mouth-depression': .3, ...eyes(.12) },
