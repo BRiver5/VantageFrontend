@@ -80,3 +80,12 @@ export function useEffectControl({ card, creature }: EffectTargetRef) {
 
   return { apply, remove, inCombat: !!(combat && unit) }
 }
+
+/** Снять состояние с героя по id: значок у портрета */
+export function useEffectRemover() {
+  const { roomId } = useRoom()
+  return (characterId: string, s: { id?: string }) => {
+    if (!s.id) return Promise.reject(new Error('Не нашли этот эффект в листе: обновите страницу'))
+    return removeEffect(roomId, { kind: 'character', id: characterId }, s.id)
+  }
+}

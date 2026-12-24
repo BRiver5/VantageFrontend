@@ -23,7 +23,7 @@ import { Button, CloseButton } from '../ui/kit'
 
 /** «Первый вход» предлагаем только недавно зарегистрированным (и гостям) */
 const NEW_USER_DAYS = 30
-const NO_OFFER_PATHS = /^\/(login|register|__cw-preview)/
+const NO_OFFER_PATHS = /^\/(login|register|__cw-preview|dev\/)/
 
 /** Туры отдельных страниц: предлагаются всем, один раз — когда на экране есть ready
  *  (например, кнопки отдыха есть только у владельца листа) */

@@ -1,0 +1,6 @@
+/* Страница источников: /credits */
+.cr-page { display: grid; gap: 10px; max-width: 760px; line-height: 1.55; }
+.cr-page h2 { margin: 18px 0 0; color: var(--gold-3); font-family: var(--font-display); font-size: 1.3rem; }
+.cr-page :is(p, ul) { margin: 0; }
+.cr-page ul { padding-left: 1.1em; }
+.cr-page a { color: var(--gold-3); }

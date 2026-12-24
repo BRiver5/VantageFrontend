@@ -14,15 +14,35 @@ export function drawReach(ctx: CanvasRenderingContext2D, g: MapGrid, reach: Map<
   }
 }
 
-/** путь под курсором */
-export function drawPath(ctx: CanvasRenderingContext2D, path: NonNullable<MapOverlays['path']>, v: View) {
+/** путь под курсором: линия, кольцо в конце и дистанция */
+export function drawPath(ctx: CanvasRenderingContext2D, path: NonNullable<MapOverlays['path']>, v: View, label?: MapOverlays['pathLabel']) {
+  const end = path[path.length - 1]
+  const tone = label?.over ? '#ff7d63' : '#ffeec2'
   ctx.save()
-  ctx.strokeStyle = 'rgba(245, 208, 106, 0.9)'
-  ctx.lineWidth = 3 / v.k
-  ctx.setLineDash([8 / v.k, 6 / v.k])
-  ctx.beginPath()
-  path.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
-  ctx.stroke()
+  ctx.lineCap = ctx.lineJoin = 'round'
+  const line = () => {
+    ctx.beginPath()
+    path.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
+    ctx.moveTo(end.x + 12 / v.k, end.y)
+    ctx.arc(end.x, end.y, 12 / v.k, 0, Math.PI * 2)
+    ctx.stroke()
+  }
+  ctx.strokeStyle = 'rgba(10, 6, 3, 0.55)'
+  ctx.lineWidth = 6 / v.k
+  line()
+  ctx.strokeStyle = tone
+  ctx.lineWidth = 2.5 / v.k
+  line()
+  if (label) {
+    ctx.font = `700 ${14 / v.k}px Inter, sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'bottom'
+    ctx.lineWidth = 4 / v.k
+    ctx.strokeStyle = 'rgba(8, 5, 2, 0.85)'
+    ctx.fillStyle = tone
+    ctx.strokeText(label.text, end.x, end.y - 17 / v.k)
+    ctx.fillText(label.text, end.x, end.y - 17 / v.k)
+  }
   ctx.restore()
 }
 
@@ -46,7 +66,7 @@ export function drawDraft(ctx: CanvasRenderingContext2D, draft: NonNullable<MapO
 /** чужие шаблоны */
 export function drawGhosts(ctx: CanvasRenderingContext2D, ghosts: NonNullable<MapOverlays['ghosts']>, v: View) {
   for (const gh of ghosts) {
-    if (!gh.polygon.length) continue
+    if (!gh.polygon.length || gh.volume) continue
     ctx.save()
     ctx.globalAlpha = 0.5
     ctx.fillStyle = `${gh.color}22`

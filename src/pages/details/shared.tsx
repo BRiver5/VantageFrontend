@@ -90,6 +90,7 @@ export function DetailShell({
   backdrop,
   heroDeco,
   bareCover,
+  coverArt,
   omitCover,
   heroNames,
   reviews,
@@ -124,6 +125,8 @@ export function DetailShell({
   heroDeco?: ReactNode
   /** обложка без бежевой пергаментной рамки (иконка школы и т.п.) */
   bareCover?: boolean
+  /** своя обложка вместо картинки (значок заклинания) */
+  coverArt?: ReactNode
   /** скрыть слот обложки целиком (заклинания без арта) */
   omitCover?: boolean
   /** общие view-transition-name для морфа из карточки каталога (арт + заголовок) */
@@ -186,7 +189,9 @@ export function DetailShell({
             data-rarity={!bareCover && rarity ? rarity : undefined}
           >
             {backdrop}
-            {image && !broken ? (
+            {coverArt ? (
+              coverArt
+            ) : image && !broken ? (
               <Img
                 src={image}
                 alt={title}

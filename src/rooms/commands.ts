@@ -14,7 +14,11 @@ export type RoomCommand =
   | { type: 'screen.leaf'; leaf: 'creatures' | 'maps' | 'sound' | 'screen' }
   /** панель справа: лента, люди или комната */
   | { type: 'panel.open'; tab: 'feed' | 'people' | 'room' }
+  /** справа открылась панель: остальные закрываются */
+  | { type: 'rail.opened'; by: 'top' | 'dm' }
   | { type: 'ruler.toggle' }
+  /** круговое меню времени и погоды посреди карты */
+  | { type: 'map.sky' }
   /** статья для чтения: общая заметка у игрока, страница кодекса у мастера */
   | { type: 'article.open'; id: string }
 

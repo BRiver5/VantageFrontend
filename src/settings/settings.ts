@@ -38,7 +38,6 @@ export type DeviceSettings = {
   /** звуки интерфейса: кубики */
   interfaceVolume: number
   /** панель партии в комнате развёрнута */
-  partyHudOpen: boolean
 }
 
 export const DEVICE_DEFAULTS: Readonly<DeviceSettings> = Object.freeze({
@@ -50,7 +49,6 @@ export const DEVICE_DEFAULTS: Readonly<DeviceSettings> = Object.freeze({
   sfxVolume: 0.8,
   ambienceVolume: 1,
   interfaceVolume: 0.5,
-  partyHudOpen: true,
 })
 
 export const FONT_SCALE_MIN = 0.85
@@ -114,7 +112,6 @@ export const LEGACY_KEYS = {
   musicVolume: 'vantage-room-volume',
   ambienceVolume: 'vantage-ambience-volume',
   interfaceVolume: 'vantage-dice-volume',
-  partyHudOpen: 'vantage.partyHud.open',
   pingCalm: 'vantage.pings.calm.v1',
 } as const
 
@@ -140,7 +137,6 @@ export function sanitizeDevice(raw: unknown): DeviceSettings {
     sfxVolume: num(o.sfxVolume, d.sfxVolume, 0, 1),
     ambienceVolume: num(o.ambienceVolume, d.ambienceVolume, 0, 1),
     interfaceVolume: num(o.interfaceVolume, d.interfaceVolume, 0, 1),
-    partyHudOpen: bool(o.partyHudOpen, d.partyHudOpen),
   }
 }
 
@@ -163,8 +159,6 @@ function legacyDevice(): Partial<DeviceSettings> {
     const raw = readString(LEGACY_KEYS[k])
     if (raw !== null && Number.isFinite(Number(raw)) && raw.trim() !== '') out[k] = Number(raw)
   }
-  const party = readString(LEGACY_KEYS.partyHudOpen)
-  if (party !== null) out.partyHudOpen = party !== '0'
   return out
 }
 

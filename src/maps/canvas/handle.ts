@@ -6,12 +6,21 @@
 import { ELEMENT } from '../render/constants'
 import { loadPresets, presetOf } from '../vfxPresets'
 import { isPingCalm, prefersReducedMotion } from '../pingSettings'
+import { tokenLevel } from '../levels'
+import { playSteps } from '../sounds/footsteps'
 import type { MapVfx, Pt } from '../types'
 import type { MapCanvasHandle } from '../render/types'
 import type { CanvasState } from './state'
 
 export function makeMapHandle(s: CanvasState): MapCanvasHandle {
-  const { canvas, cam, dirty, anim, pings, flight, fx, floats, props } = s
+  const { canvas, cam, dirty, anim, pings, flight, fx, floats, props, unseen } = s
+  const panTo = (p: Pt, zoom?: number | null) => {
+    const v = cam.current
+    const k = zoom ? Math.max(0.15, Math.min(6, zoom)) : v.k
+    v.touched = true
+    flight.current = { from: { x: v.x, y: v.y, k: v.k }, to: p, k, t0: prefersReducedMotion() ? -Infinity : performance.now() }
+    dirty.current = true
+  }
   return {
     toMap: (cx, cy) => {
       const c = canvas.current!
@@ -34,12 +43,16 @@ export function makeMapHandle(s: CanvasState): MapCanvasHandle {
       pings.current.push({ p, t0: performance.now(), color, kind })
       dirty.current = true
     },
-    panTo: (p, zoom) => {
+    panTo,
+    reveal: (p) => {
+      const c = canvas.current
+      if (!c) return
       const v = cam.current
-      const k = zoom ? Math.max(0.15, Math.min(6, zoom)) : v.k
-      v.touched = true
-      flight.current = { from: { x: v.x, y: v.y, k: v.k }, to: p, k, t0: prefersReducedMotion() ? -Infinity : performance.now() }
-      dirty.current = true
+      const x = (v.x + p.x * v.k) / c.clientWidth
+      const y = (v.y + p.y * v.k) / c.clientHeight
+      if (x > 0.12 && x < 0.88 && y > 0.16 && y < 0.66) return
+      // снизу панель действий: точку ставим чуть выше середины
+      panTo({ x: p.x, y: p.y + (c.clientHeight * 0.08) / v.k })
     },
     zoom: () => cam.current.k,
     center: () => {
@@ -51,8 +64,20 @@ export function makeMapHandle(s: CanvasState): MapCanvasHandle {
       const c = canvas.current
       return c ? Math.min(c.clientWidth, c.clientHeight) / 2 / cam.current.k : 0
     },
+    sees: (tokenId) => !unseen.current?.has(tokenId),
     walk: (tokenId, path) => {
-      if (path.length > 1) anim.current.set(tokenId, { path, t0: performance.now() })
+      if (path.length > 1) {
+        anim.current.set(tokenId, { path, t0: performance.now() })
+        // шаги слышно только у тех, кого видно; тише — к краю экрана
+        const c = canvas.current
+        const m = props.current.map
+        const t = m.tokens.find((x) => x.id === tokenId)
+        if (c && t && !unseen.current?.has(tokenId)) {
+          const { x, y, k } = cam.current
+          const at = { x: (c.clientWidth / 2 - x) / k, y: (c.clientHeight / 2 - y) / k }
+          playSteps(m, path, tokenLevel(m, t), { at, reach: (Math.max(c.clientWidth, c.clientHeight) / 2 / k) * 1.8 })
+        }
+      }
       dirty.current = true
     },
     attack: (plan, from, targets, palette) => {

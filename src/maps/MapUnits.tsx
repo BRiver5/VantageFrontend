@@ -1,8 +1,7 @@
 /**
  * «Мои существа» на карте: герой и призванные, которыми управляет игрок
- * (GET /my-units). Выбор юнита подсвечивает его ходы, рядом — что можно
- * поднять (пульсирует на карте), что он несёт, и как это бросить или
- * передать соседу. Экономию действий показываем тем, что сервер прислал.
+ * (GET /my-units). За кнопкой — что можно поднять (пульсирует на карте), что
+ * он несёт, как это бросить или передать соседу, полёт и зрение.
  */
 import { useEffect, useState } from 'react'
 import { ArrowDownToLine, Backpack, Hand, PawPrint, Send, UserRound } from 'lucide-react'
@@ -11,7 +10,7 @@ import type { InventoryItemInstance } from '../types/character'
 import { dropItem, handTo, patchToken, pickUp, tokenVision, type MyUnit } from './api'
 import type { BattleMap } from './types'
 import { errText } from './errText'
-import { Button, CloseButton, Segmented, Select, TextField } from '../ui/kit'
+import { Button, CloseButton, IconButton, Segmented, Select, TextField } from '../ui/kit'
 
 const VISION: Record<string, string> = { normal: 'обычное', darkvision: 'тёмное', blindsight: 'слепое', truesight: 'истинное', tremorsense: 'чувство вибрации' }
 const invName = (x: InventoryItemInstance) => x.equipment?.equipment_name ?? x.magic_item?.item_name ?? 'Предмет'
@@ -41,6 +40,7 @@ export function MapUnits({
 }) {
   const [bag, setBag] = useState<InventoryItemInstance[] | null>(null)
   const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState(false)
   const [giving, setGiving] = useState<{ instance_id?: string; map_item_id?: string; name: string } | null>(null)
   const [modes, setModes] = useState<string[] | null>(null)
   const unit = units.find((u) => u.token_id === selected) ?? null
@@ -78,11 +78,15 @@ export function MapUnits({
   const near = tok
     ? map.tokens.filter((t) => t.id !== tok.id && !t.hidden && Math.hypot(t.x - tok.x, t.y - tok.y) <= map.grid.cell_px * (1 + (t.size + tok.size) / 2 - 1) + 1)
     : []
-  const left = unit?.economy ? Math.max(0, unit.speed.walk - unit.economy.movement_used) : null
 
+  const reach = unit?.reach_items.length ?? 0
   return (
     <div className="mu-panel">
-      {units.length > 1 && (
+      <IconButton label="Руки, полёт и зрение" on={open} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        {units.length > 1 ? <PawPrint aria-hidden="true" /> : <Hand aria-hidden="true" />}
+        {reach > 0 && <em className="bh-rail-n">{reach}</em>}
+      </IconButton>
+      {open && units.length > 1 && (
         <div className="mu-chips" role="group" aria-label="Мои существа">
           {units.map((u) => (
             <Button
@@ -99,7 +103,7 @@ export function MapUnits({
           ))}
         </div>
       )}
-      {unit && (
+      {open && unit && (
         <div className="mu-card">
           <header>
             <b>{unit.label}</b>
@@ -109,12 +113,8 @@ export function MapUnits({
               </span>
             )}
             {unit.ac != null && <span className="mu-ac">КД {unit.ac}</span>}
-            <CloseButton size="sm" className="mu-x" onClick={() => onSelect(null)} label="Снять выбор" />
+            <CloseButton size="sm" className="mu-x" onClick={() => setOpen(false)} />
           </header>
-          <p className="mu-speed">
-            {left != null ? `Осталось ${left} из ${unit.speed.walk} фт.` : `Скорость ${unit.speed.walk} фт.`}
-            {unit.speed.fly > 0 && ` · полёт ${unit.speed.fly}`}
-          </p>
           {(unit.speed.fly > 0 || (modes?.length ?? 0) > 1) && (
             <div className="mu-row">
               {unit.speed.fly > 0 && (
@@ -158,13 +158,6 @@ export function MapUnits({
                 </span>
               )}
             </div>
-          )}
-          {unit.economy && (
-            <p className="mu-eco" aria-label="Что потрачено в этом ходу">
-              <span className={unit.economy.action_used ? 'is-used' : ''}>действие</span>
-              <span className={unit.economy.bonus_used ? 'is-used' : ''}>бонусное</span>
-              <span className={unit.economy.reaction_used ? 'is-used' : ''}>реакция</span>
-            </p>
           )}
           {unit.reach_items.length > 0 && (
             <ul className="mu-items">
@@ -266,7 +259,7 @@ export function MapUnits({
             </>
           )}
           {giving && (
-            <div className="mu-give" role="dialog" aria-label="Кому передать">
+            <div className="mu-give" role="group" aria-label="Кому передать">
               <span>«{giving.name}» —</span>
               {near
                 .filter((t) => giving.map_item_id || t.character_id)

@@ -52,10 +52,6 @@
 .mu-card header { display: flex; align-items: center; gap: 8px; }
 .mu-card header b { flex: 1; font-weight: 600; font-size: 13.5px; }
 .mu-hp, .mu-ac { font-variant-numeric: tabular-nums; opacity: 0.8; }
-.mu-speed { margin: 4px 0; opacity: 0.8; }
-.mu-eco { display: flex; gap: 4px; margin: 4px 0 6px; }
-.mu-eco span { padding: 1px 7px; border-radius: var(--radius-pill); background: rgba(111, 227, 154, 0.16); color: #9ff0bb; font-size: 11px; }
-.mu-eco span.is-used { background: rgba(255, 255, 255, 0.05); color: inherit; opacity: 0.4; text-decoration: line-through; }
 .mu-items { display: flex; flex-direction: column; gap: 3px; margin: 6px 0 0; padding: 0; list-style: none; }
 .mu-items li { display: flex; align-items: center; gap: 4px; }
 .mu-items li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

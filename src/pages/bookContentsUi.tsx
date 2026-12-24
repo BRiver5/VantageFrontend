@@ -9,6 +9,7 @@ import type { BookContents } from '../api'
 import { CONTENT_SECTIONS } from '../contentSections'
 import { Img } from '../media'
 import { spellSchoolIcon } from '../spellSchools'
+import { SpellIcon, type IconSpell } from '../spellIcon'
 
 type Entry = Record<string, unknown>
 
@@ -81,7 +82,7 @@ export function TomeSections({ contents }: { contents: BookContents }) {
                 const body = (
                   <>
                     <span className={`te-art${school ? ' is-school' : ''}`}>
-                      {school ? <img src={school} alt="" /> : art ? <Img src={art} alt="" loading="lazy" /> : <Icon aria-hidden="true" />}
+                      {school && str(entry.icon_url) ? <SpellIcon spell={entry as IconSpell} /> : school ? <img src={school} alt="" /> : art ? <Img src={art} alt="" loading="lazy" /> : <Icon aria-hidden="true" />}
                     </span>
                     <span className="te-text">
                       <b>{name}</b>

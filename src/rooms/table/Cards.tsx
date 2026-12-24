@@ -4,14 +4,13 @@
  * обороте) и найденный предмет (его поднимают к глазам, а потом кладут в мешок).
  */
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Check, Eye, EyeOff, Hand, Minus, Plus, RotateCw, Shield, Star, Trash2, Undo2 } from 'lucide-react'
 import { ApiError } from '../../api'
-import type { AnyCreature, CharacterCard, CreatureVisibility, HpVisibility, RoomCreature, RoomItem } from '../../types/rooms'
+import type { AnyCreature, CreatureVisibility, HpVisibility, RoomCreature, RoomItem } from '../../types/rooms'
 import { isFullCreature } from '../../types/rooms'
 import { useRoom } from '../RoomProvider'
 import { creatureVitals, patchRoomCreature, removeRoomCreature, revealCreature, takeBackItem } from '../roomsApi'
-import { cardRatio, creatureArt, creatureHp, creatureName, Emerge, errText, Hex, HpVessel, itemArt, itemName, itemSub, Silhouette, SIZE_RU, useEmergeClose, useHeroArt, type Origin } from './parts'
+import { creatureArt, creatureHp, creatureName, Emerge, errText, HpVessel, itemArt, itemName, itemSub, Silhouette, SIZE_RU, useEmergeClose, type Origin } from './parts'
 import { ConditionPicker, EffectList } from './effects'
 import { useEffectControl, useTargetEffects, type EffectTargetRef } from './useEffects'
 import { Img } from '../../media'
@@ -54,39 +53,6 @@ function CloseMark() {
 }
 
 /* ---------- лист напарника ---------- */
-
-export function HeroCard({ card, origin, online, player, rotate, onClose }: { card: CharacterCard; origin: Origin; online?: boolean; player?: string; rotate?: number; onClose: () => void }) {
-  const { isDm, roomId, data } = useRoom()
-  const ratio = cardRatio(card)
-  const art = useHeroArt(roomId, card.id, card.avatar_url, isDm || data?.me.room_character_id === card.id)
-  return (
-    <Emerge origin={origin} rotate={rotate} kind="paper" label={card.name} className="tb-herocard" onClose={onClose}>
-      <CloseMark />
-      <header>
-        <Hex raw={art} name={card.name} online={online} />
-        <div>
-          <h2>{card.name}</h2>
-          <p>
-            {card.level} уровень{player ? ` · ${player}` : ''}
-          </p>
-        </div>
-      </header>
-      <div className="tb-herocard-vitals">
-        <HpVessel ratio={ratio} current={card.hp.current} max={card.hp.max} temp={card.hp.temp} />
-        <span className="tb-ac" title="Класс доспеха">
-          <Shield aria-hidden="true" />
-          <b>{card.ac}</b>
-        </span>
-      </div>
-      <CardEffects target={{ card }} title={card.name} />
-      {isDm && (
-        <Link className="tb-inkbtn" to={`/rooms/${roomId}?hero=${card.id}`} onClick={onClose}>
-          Открыть лист целиком
-        </Link>
-      )}
-    </Emerge>
-  )
-}
 
 /* ---------- существо: лицо карты ---------- */
 
@@ -405,7 +371,7 @@ function LootBody({ item, canClaim, onClaim }: { item: RoomItem; canClaim: boole
               close()
             }}
           >
-            <Check aria-hidden="true" /> В мешок
+            <Check aria-hidden="true" /> В сумку
           </Button>
         )}
         {isDm && (

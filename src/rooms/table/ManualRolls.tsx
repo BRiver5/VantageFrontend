@@ -1,5 +1,5 @@
 /**
- * Сотворение заклинания (SpellCast): поля для живых кубиков.
+ * Сотворение заклинания: поля для живых кубиков.
  */
 import type { FixedRolls } from '../../types/rooms'
 import { TextField } from '../../ui/kit'

@@ -8,19 +8,12 @@ import { searchBothEditions, useOtherEdition } from '../../../search/otherEditio
 import { OtherEditionTag } from '../../../search/OtherEditionTag'
 import type { Edition } from '../../../editions/edition'
 import { useCallback, useMemo, useState } from 'react'
-import { BookOpen, Sparkles } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import type { Spell } from '../../../api'
 import { SpellDetails } from '../SpellsStep'
-import { spellSchoolIcon } from '../../../spellSchools'
-import { Img } from '../../../media'
+import { SpellIcon } from '../../../spellIcon'
 import { spellMeta } from './spellMeta'
 import { CloseButton, IconButton, Select } from '../../../ui/kit'
-
-/** Значок школы магии, без него — искра */
-function SchoolFace({ school }: { school: string | null }) {
-  const src = spellSchoolIcon(school)
-  return src ? <Img src={src} alt="" draggable={false} /> : <Sparkles aria-hidden="true" />
-}
 
 /**
  * Одно место под заклинание — Select кита, как выбор оружия в снаряжении:
@@ -76,7 +69,7 @@ function SpellSelect({
           value: s.id,
           label: s.spell_name,
           hint: spellMeta(s),
-          image: <SchoolFace school={s.school} />,
+          image: <SpellIcon spell={s} />,
           disabled: !!reason,
           title: reason ?? undefined,
           end: (
@@ -101,7 +94,7 @@ function SpellSelect({
         placeholder={placeholder}
         placeholderHint={loading ? 'загружаем список…' : `доступно: ${options.length}`}
         value={value?.id ?? ''}
-        options={value && !byId.has(value.id) ? [...items, { value: value.id, label: value.spell_name, hint: spellMeta(value), image: <SchoolFace school={value.school} /> }] : items}
+        options={value && !byId.has(value.id) ? [...items, { value: value.id, label: value.spell_name, hint: spellMeta(value), image: <SpellIcon spell={value} /> }] : items}
         onChange={(id) => {
           const s = byId.get(id)
           if (s) onChange(s)

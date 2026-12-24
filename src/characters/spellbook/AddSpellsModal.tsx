@@ -7,7 +7,7 @@ import { BookPlus, Coins, Search } from 'lucide-react'
 import type { Spell } from '../../api'
 import { normSpellName } from '../../spellIndex'
 import { SheetModal } from '../SheetModal'
-import { SchoolGlyph } from './SchoolGlyph'
+import { SpellIcon } from '../../spellIcon'
 import { ROMAN, circleName, type SpellPrep } from './spellModel'
 import { Button, Checkbox, TextField } from '../../ui/kit'
 
@@ -138,7 +138,7 @@ export function AddSpellsModal({
                 .filter((s) => s.spell_level === circle)
                 .map((s) => (
                   <Checkbox key={s.id} className={`cw-prep-row${picked.has(s.id) ? ' is-on' : ''}`} checked={picked.has(s.id)} onChange={() => toggle(s)}>
-                    <SchoolGlyph school={s.school} className="cw-prep-row-glyph" />
+                    <SpellIcon spell={s} className="cw-prep-row-glyph" />
                     <span>
                       <b>{s.spell_name}</b>
                       <i>{[s.school, s.casting_time, s.concentration && 'концентрация', s.ritual && 'ритуал'].filter(Boolean).join(' · ')}</i>

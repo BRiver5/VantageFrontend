@@ -193,6 +193,8 @@ export const rollInitiative = (id: string, combat: string, body: { combatant_ids
   post<CombatView>(cb(id, combat, '/initiative/roll'), body)
 export const setInitiative = (id: string, combat: string, values: Record<string, number>) =>
   patch<CombatView>(cb(id, combat, '/initiative'), { values })
+/** Порядок хода без правки чисел */
+export const setTurnOrder = (id: string, combat: string, order: string[]) => patch<CombatView>(cb(id, combat, '/initiative'), { order })
 export const beginCombat = (id: string, combat: string) => post<CombatView>(cb(id, combat, '/start'))
 export const nextTurn = (id: string, combat: string) => post<CombatView>(cb(id, combat, '/next-turn'))
 export const combatAction = (id: string, combat: string, body: CombatActionRequest) =>
@@ -437,3 +439,18 @@ export const patchMusic = (id: string, body: MusicPatch) => patch<MusicView | { 
 export const stopMusic = (id: string, fade_sec = 3) => post<MusicView>(r(id, '/music/stop'), { fade_sec })
 export const pauseMusic = (id: string) => post<MusicView>(r(id, '/music/pause'))
 export const resumeMusic = (id: string) => post<MusicView>(r(id, '/music/resume'))
+
+/* ---------- проверка по просьбе мастера, предмет из сумки ---------- */
+
+export interface CheckBody {
+  character_ids: string[]
+  /** skill:stealth, save:dex, ability:str */
+  check: string
+  label: string
+  dc?: number | null
+  hidden?: boolean
+}
+export const askCheck = (id: string, body: CheckBody) => post<{ id: string }>(r(id, '/checks'), body)
+/** Потратить один: зелье лечит, остальное просто убывает */
+export const consumeItem = (id: string, cid: string, inst: string) =>
+  post<{ name: string; healed?: number | null }>(r(id, `/characters/${cid}/inventory/${inst}/use`))

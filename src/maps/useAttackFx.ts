@@ -23,7 +23,7 @@ export function useAttackFx(canvas: RefObject<MapCanvasHandle | null>, map: Batt
       const c = canvas.current
       if (!m || !c) return
       const posOf = (cid: string): Pt | null => {
-        const t = m.tokens.find((x) => x.combatant_id === cid)
+        const t = m.tokens.find((x) => x.combatant_id === cid || x.id === cid)
         return t ? { x: t.x, y: t.y } : null
       }
       const from = posOf(r.actor_combatant_id)

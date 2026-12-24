@@ -22,7 +22,10 @@ describe('describeEffect', () => {
 describe('cardEffects', () => {
   it('uses detail with codes, else labels zipped with effect_codes', () => {
     expect(cardEffects({ effects: ['А'], effects_detail: [{ id: '1', label: 'А', code: 'prone', expires: 'never', rounds_left: null }] })[0].code).toBe('prone')
-    expect(cardEffects({ effects: ['А', 'Б'], effect_codes: ['dodge', null] })).toEqual([{ label: 'А', code: 'dodge' }, { label: 'Б', code: null }])
+    expect(cardEffects({ effects: ['А', 'Б'], effect_codes: ['dodge', null] })).toEqual([
+      { label: 'А', code: 'dodge' },
+      { label: 'Б', code: null },
+    ])
     expect(cardEffects({ effects: ['Отход'] })).toEqual([{ label: 'Отход', code: null }])
   })
 })

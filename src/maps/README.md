@@ -10,7 +10,7 @@
 
 | Что | Где используется |
 |---|---|
-| `MapField.tsx` — карта на столе: свой жетон, ход, двери, пинги, наведение, меню мастера | `rooms/table/TableScene.tsx`, `rooms/table/BattleScene.tsx` |
+| `MapField.tsx` — карта на столе: свой жетон, ход, двери, пинги, наведение, меню мастера | `rooms/table/RoomStage.tsx` |
 | `MapCanvas.tsx` — только холст: рисование и камера, без комнаты | `MapField`, `scene-editor/SceneEditor.tsx`, `scene/DemoScenePage.tsx` |
 | `MapsShelf.tsx` — раздел «Карты» колонки мастера | `rooms/table/dm/LeafMaps.tsx` |
 

@@ -12,10 +12,20 @@ import type { MapScene } from '../types'
 import type { SceneAssets } from './assets'
 import { hex, wallPieces, wallShadow } from './shapes'
 
+/** Крона дерева: по ней решают, над кем просвечивать */
+export type Crown = { node: Container; x: number; y: number; r: number }
+
+/** дерево, под которым можно пройти: растение от двух клеток; кусты и трава остаются под ногами */
+export const isCrown = (o: { name: string; biome_key?: string | null; w: number; h: number; scale?: number }, cell: number) =>
+  isPlant(`${o.name} ${o.biome_key ?? ''}`) && !/куст|bush|трав|grass|цвет|flower|папорот|fern/i.test(`${o.name} ${o.biome_key ?? ''}`) && Math.min(o.w, o.h) * (o.scale ?? 1) >= cell * 2
+
 /** Куда кладёт объекты buildObjects: слои и списки качающихся крон (их ведёт SceneRenderer). */
 export type ObjectTargets = {
   shadows: Container
   objects: Container
+  /** большие деревья: рисуются поверх жетонов, если карта это просит */
+  crowns: Container
+  crownList: Crown[]
   /** меши крон на ветру: время ставится в render() */
   swaying: Mesh<MeshGeometry, Shader>[]
   /** силуэты крон в покое для запекания теней */
@@ -168,7 +178,10 @@ export function buildObjects(to: ObjectTargets, assets: SceneAssets, map: Battle
     s.position.set(o.x, o.y)
     if (o.tint) s.tint = hex(o.tint)
     if (o.hidden) s.alpha = 0.5
-    to.objects.addChild(s)
+    if (isCrown(o, map.grid.cell_px)) {
+      to.crowns.addChild(s)
+      to.crownList.push({ node: s, x: o.x, y: o.y, r: Math.min(sw, sh) / 2 })
+    } else to.objects.addChild(s)
   }
   return w.wind_strength
 }

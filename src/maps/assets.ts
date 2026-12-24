@@ -40,6 +40,8 @@ export async function searchAssets(q: { kind?: string; q?: string; category?: st
   return { total: r?.total ?? 0, items: r?.items ?? [] }
 }
 
+export const getAsset = (id: string) => request<Asset>(`/assets/${encodeURIComponent(id)}`, { auth: 'optional' })
+
 export interface AssetCategory {
   kind: string
   category: string

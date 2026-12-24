@@ -5,10 +5,7 @@ import { type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { type Currency } from '../../../api'
-import type { RollPayload } from '../../../types/rooms'
-import { isEngineRoll } from '../../../types/rooms'
 import { type Origin } from '../parts'
-import type { Bubble } from './Seat'
 
 /* ---------- полёт предмета ---------- */
 
@@ -49,7 +46,7 @@ export function flyTo(from: Element, to: Element, onLanded: () => void) {
  * середину стола, лежит мгновение и уже оттуда улетает получателю.
  */
 export function relay(from: Element | null, content: ReactNode, onLand: (piece: HTMLElement) => void) {
-  const field = document.querySelector('.tb-field')
+  const field = document.querySelector('.bh-stage')
   if (!field) return
   const f = field.getBoundingClientRect()
   const node = document.createElement('div')
@@ -89,6 +86,10 @@ export function relay(from: Element | null, content: ReactNode, onLand: (piece: 
   }
 }
 
+/** Вещь легла в сумку или к портрету: цель вздрагивает */
+export const bump = (el: Element) =>
+  el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)', filter: 'brightness(1.5)', offset: 0.35 }, { transform: 'scale(1)' }], { duration: 460, easing: 'ease-out' })
+
 /** Предмет подъезжает к своему месту от того, кто его выложил */
 export function slideFrom(el: HTMLElement, origin: Origin) {
   const r = el.getBoundingClientRect()
@@ -102,10 +103,4 @@ export function slideFrom(el: HTMLElement, origin: Origin) {
     ],
     { duration: 760, easing: 'cubic-bezier(0.2, 0.75, 0.25, 1)' },
   )
-}
-
-export function bubbleOf(id: string, p: RollPayload): Bubble {
-  if (isEngineRoll(p)) return { id, total: p.engine.total, label: p.label, tone: '' }
-  const d20 = p.dice.length === 1 && p.dice[0].sides === 20 && p.dice[0].rolls.length === 1 ? p.dice[0].rolls[0] : null
-  return { id, total: p.total, label: p.label || p.expression, tone: d20 === 20 ? 'crit' : d20 === 1 ? 'fumble' : '' }
 }

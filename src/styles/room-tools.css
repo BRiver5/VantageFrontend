@@ -46,9 +46,7 @@
 
 /* ---------- часы: тонкие кольца без плашек ---------- */
 
-.ck-strip { position: fixed; top: calc(var(--tap, 40px) + var(--t) * 24); left: calc(var(--t) * 18); z-index: 60; display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--t) * 10); pointer-events: none; }
-/* в бою слева колонка кнопок мастера: часы — правее неё */
-[data-room-view='battle'] .ck-strip { left: calc(var(--t) * 28 + var(--tap, 40px)); }
+.ck-strip { position: fixed; top: calc(var(--t) * 10); left: calc(var(--t) * 24 + var(--tap, 40px)); z-index: 60; display: flex; align-items: flex-start; gap: calc(var(--t) * 10); pointer-events: none; }
 .ck-slot { position: relative; pointer-events: auto; }
 .ck-mark { display: flex; align-items: center; gap: calc(var(--t) * 9); padding: 0; border: none; background: none; color: var(--parchment); font: inherit; text-align: left; animation: ck-in 0.6s cubic-bezier(0.2, 1, 0.3, 1) backwards; }
 button.ck-mark { cursor: pointer; }
@@ -85,15 +83,12 @@ button.ck-mark:hover .ck-cap, .ck-mark.is-open .ck-cap { opacity: 1; }
 /* ---------- общие заметки ---------- */
 
 .tb-map-tabs { display: flex; justify-content: center; gap: calc(var(--t) * 4); }
-.tb-map-tabs button { position: relative; padding: calc(var(--t) * 2) calc(var(--t) * 10) calc(var(--t) * 5); border: none; border-bottom: 2px solid transparent; cursor: pointer; background: none; color: var(--ink-soft, var(--ink-faded)); font-family: var(--font-display); font-size: max(14px, calc(var(--t) * 19)); font-weight: 700; }
-.tb-map-tabs button.is-on { border-bottom-color: var(--ink, var(--ink-text)); color: var(--ink, var(--ink-text)); }
 .tb-map-tabs em { display: inline-block; min-width: 1.4em; margin-left: 3px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--ink-danger); color: #fff2dc; font-family: system-ui, sans-serif; font-size: 0.6em; font-style: normal; line-height: 1.5; vertical-align: 3px; }
 .tb-shared { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--t) * 12); margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
 .tb-shared li { padding-bottom: calc(var(--t) * 10); border-bottom: 1px dashed rgb(var(--ink-line-rgb) / 0.35); animation: ch-in 0.35s ease backwards; }
 .tb-shared h3 { margin: 0; color: var(--ink, var(--ink-text)); font-family: var(--font-display); font-size: max(14px, calc(var(--t) * 17)); }
 .tb-shared i { color: var(--ink-soft, var(--ink-faded)); font-size: 0.82em; }
 .tb-shared p { margin: 4px 0 0; color: var(--ink, var(--ink-text)); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
-.tb-mapcorner-seal { position: absolute; top: 14%; left: 22%; z-index: 2; display: grid; place-items: center; width: calc(var(--t) * 30); height: calc(var(--t) * 30); min-width: 22px; min-height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--seal), #6d1a10); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(255, 200, 170, 0.25); color: #ffe9d6; font-size: max(11px, calc(var(--t) * 13)); font-style: normal; font-weight: 800; transform: rotate(17deg); animation: ck-in 0.5s cubic-bezier(0.2, 1.15, 0.35, 1); }
 
 /* ---------- привал ---------- */
 
@@ -109,18 +104,13 @@ button.ck-mark:hover .ck-cap, .ck-mark.is-open .ck-cap { opacity: 1; }
 .bt-pips.is-resistance > b, .bt-pips.is-resistance > .bt-pip { border-color: #9fc4ff; }
 .bt-pips.is-resistance > .is-on { background: #9fc4ff; box-shadow: 0 0 6px rgba(150, 190, 255, 0.6); }
 .bt-pip { cursor: pointer; }
-.bt-scene .bt-fig-surprise { position: absolute; top: 4%; right: 8%; z-index: 4; display: grid; place-items: center; width: max(22px, calc(var(--t) * 26)); height: max(22px, calc(var(--t) * 26)); border-radius: 50%; background: rgb(var(--leather-0-rgb) / 0.85); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.5); color: var(--gold-3); font-family: var(--font-display); font-weight: 800; }
-.bt-scene .bt-fig-surprise.is-on { background: var(--ink-danger); box-shadow: 0 0 10px rgba(220, 90, 60, 0.6); color: #fff; }
+.bh-stage .bt-fig-surprise { position: absolute; top: 4%; right: 8%; z-index: 4; display: grid; place-items: center; width: max(22px, calc(var(--t) * 26)); height: max(22px, calc(var(--t) * 26)); border-radius: 50%; background: rgb(var(--leather-0-rgb) / 0.85); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.5); color: var(--gold-3); font-family: var(--font-display); font-weight: 800; }
+.bh-stage .bt-fig-surprise.is-on { background: var(--ink-danger); box-shadow: 0 0 10px rgba(220, 90, 60, 0.6); color: #fff; }
 
 /* «отложить ход» рядом с «конец хода» */
-.bt-endturn { position: relative; display: flex; flex-direction: column; }
-.bt-scene .bt-group { align-self: center; }
 
 /* спасбросок концентрации */
-.bt-concs { position: absolute; top: calc(var(--tap, 40px) + var(--t) * 92); left: 50%; z-index: 30; display: flex; flex-direction: column; gap: 6px; translate: -50% 0; }
-.bt-conc { display: flex; align-items: center; gap: 10px; padding: calc(var(--t) * 7) calc(var(--t) * 8) calc(var(--t) * 7) calc(var(--t) * 14); border-radius: var(--radius-pill); background: rgba(24, 34, 58, 0.95); box-shadow: inset 0 0 0 1px rgba(150, 200, 255, 0.6), 0 0 22px rgba(110, 160, 255, 0.4); color: #e3efff; font-size: max(11.5px, calc(var(--t) * 13)); animation: bt-conc-in 0.45s cubic-bezier(0.2, 1.15, 0.35, 1); }
 @keyframes bt-conc-in { from { opacity: 0; transform: translateY(-10px) scale(0.95); } }
-.bt-conc .tb-card-x { position: static; }
 
 /* панель действия: что тратит, эффект */
 .bt-effect { display: flex; flex-direction: column; gap: calc(var(--t) * 6); padding: calc(var(--t) * 8) calc(var(--t) * 10); border-radius: calc(var(--t) * 8); background: rgba(150, 200, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(150, 200, 255, 0.25); animation: tb-fade 0.25s ease; }
@@ -143,16 +133,11 @@ button.ck-mark:hover .ck-cap, .ck-mark.is-open .ck-cap { opacity: 1; }
 .sc-hb-text { display: flex; flex-direction: column; gap: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ch-line, .ck-mark, .ck-pop, .ck-seg.is-on, .tb-shared li, .tb-mapcorner-seal, .bt-conc { animation: none !important; }
+  .ch-line, .ck-mark, .ck-pop, .ck-seg.is-on, .tb-shared li { animation: none !important; }
 }
 
 /* низкий экран (телефон в горизонтали): колонка команд и так во всю высоту —
    созвездия встают левее колонки, а не под ней */
-@media (max-height: 520px) {
-  .bt-scene:has(.bt-sky) .bt-cmds { translate: 0 -46%; }
-  .bt-sky { right: calc(max(52px, var(--t) * 72) + max(28px, var(--t) * 34) + var(--t) * 30); }
-  .bt-sky-cell .cw-sky svg { width: 40px; }
-}
 
 /* окошко часов: размеры не зависят от масштаба сцены */
 .ck-strip .ck-pop .ck-step b { font-size: 18px; }
@@ -162,8 +147,6 @@ button.ck-mark:hover .ck-cap, .ck-mark.is-open .ck-cap { opacity: 1; }
 /* ---------- сотворение по механике сервера ---------- */
 
 .sp-card { gap: calc(var(--t) * 10); }
-.bt-presets.is-compact { max-height: calc(var(--t) * 150); overflow-y: auto; padding-bottom: 4px; border-bottom: 1px dashed rgb(var(--gold-2-rgb) / 0.3); scrollbar-width: thin; }
-.bt-presets.is-compact .bt-preset-art { width: max(24px, calc(var(--t) * 28)); height: max(24px, calc(var(--t) * 28)); }
 .sp-tags { display: flex; flex-wrap: wrap; gap: 5px; }
 .sp-tags span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: var(--radius-pill); background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.25); color: var(--text); font-size: max(10.5px, calc(var(--t) * 11.5)); }
 .sp-tags svg { width: 1.1em; height: 1.1em; color: var(--gold-3); }

@@ -5,74 +5,27 @@
   --bt-void: #050507;
   --bt-void-rgb: 5 5 7;
 }
-
-.bt-scene {
-  --tray: clamp(250px, calc(var(--t) * 340), 40vw);
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  overflow: clip;
-  color: var(--text);
-  font-size: calc(var(--t) * 14);
-  user-select: none;
-  background: var(--sunken);
-  animation: tb-fade 0.6s ease;
-}
-.bt-back { position: absolute; inset: -3%; background: url('/assets/covers/dnd_landskapes.jpg') center 28% / cover no-repeat; filter: brightness(0.3) contrast(1.15) saturate(0.85) blur(2.5px); }
-.bt-scene::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgb(var(--scrim-rgb) / 0.55) 0, transparent 26%, transparent 40%, rgba(24, 15, 8, 0.86) 58%, var(--leather-0) 100%),
-    radial-gradient(ellipse 80% 60% at 50% 62%, rgba(255, 170, 90, 0.12), transparent 72%),
-    radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.72) 100%);
-}
-.bt-fog { position: absolute; inset: 30% -20% 10%; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 30% 40% at 30% 60%, rgba(190, 190, 200, 0.08), transparent 70%), radial-gradient(ellipse 34% 40% at 72% 48%, rgba(190, 190, 200, 0.07), transparent 70%); animation: bt-fog 22s ease-in-out infinite alternate; }
 @keyframes bt-fog { to { transform: translateX(12%); } }
-.bt-embers { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
-.bt-embers i { position: absolute; bottom: -8px; left: var(--x); width: 3px; height: 3px; border-radius: 50%; background: #ffb066; box-shadow: 0 0 7px 2px rgba(255, 140, 60, 0.8); animation: bt-ember var(--d) linear var(--w) infinite; opacity: 0; }
 @keyframes bt-ember {
   0% { opacity: 0; transform: translate(0, 0); }
   12% { opacity: 1; }
   80% { opacity: 0.7; }
   100% { opacity: 0; transform: translate(40px, -86vh); }
 }
-.bt-scene .tb-top { z-index: 30; }
 
 /* очередь хода */
-.bt-strip {
-  position: absolute;
-  top: calc(var(--t) * 52);
-  left: 50%;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--t) * 4);
-  max-width: 68vw;
-  margin: 0;
-  padding: 0;
-  translate: -50% 0;
-  list-style: none;
-}
-.bt-strip li { position: relative; flex: none; --hex: calc(var(--t) * 40); transition: opacity 0.3s ease; }
-.bt-strip li i { position: absolute; right: -2px; bottom: -3px; min-width: 1.5em; padding: 0 3px; border-radius: var(--radius-ms); background: var(--leather-0); color: var(--gold-3); font-size: max(9px, calc(var(--t) * 10.5)); font-style: normal; font-weight: 700; line-height: 1.5; text-align: center; }
-.bt-strip li.is-now { --hex: calc(var(--t) * 56); margin-right: calc(var(--t) * 8); animation: bt-now 2s ease-in-out infinite; }
-.bt-strip li.is-defeated { opacity: 0.32; filter: grayscale(1); }
 @keyframes bt-now { 50% { filter: drop-shadow(0 0 9px rgba(246, 214, 130, 0.95)); } }
 
 /* поле */
 .bt-field {
   position: absolute;
-  inset: calc(var(--t) * 110) calc(var(--t) * 86) calc(var(--t) * 8);
+  /* снизу место под панель действий */
+  inset: calc(var(--t) * 130) calc(var(--t) * 86) calc(var(--t) * 200);
   z-index: 10;
   display: grid;
   grid-template-rows: minmax(0, 0.8fr) minmax(0, 1fr);
   transition: right 0.42s cubic-bezier(0.2, 1, 0.35, 1);
 }
-.bt-scene.has-tray .bt-field { right: calc(var(--tray) + var(--t) * 90); }
 .bt-row { display: flex; align-items: flex-end; justify-content: center; gap: clamp(0px, calc(var(--t) * 34 - var(--n) * var(--t) * 5), calc(var(--t) * 28)); min-width: 0; }
 .bt-row.is-enemies { --fig: calc(var(--t) * 128); animation: bt-in-top 0.8s cubic-bezier(0.2, 1, 0.35, 1) 0.15s backwards; }
 .bt-row.is-party { --fig: calc(var(--t) * 172); animation: bt-in-bottom 0.8s cubic-bezier(0.2, 1, 0.35, 1) 0.25s backwards; }
@@ -80,7 +33,7 @@
 @keyframes bt-in-bottom { from { opacity: 0; transform: translateY(calc(var(--t) * 80)) scale(1.06); } }
 
 .bt-fig { position: relative; display: flex; flex-direction: column; align-items: center; flex: 0 1 auto; min-width: 0; width: calc(var(--fig) * 0.92 * max(1, var(--k))); }
-.bt-scene .bt-fig-hit { position: relative; display: block; width: 100%; height: calc(var(--fig) * var(--k)); }
+.bh-stage .bt-fig-hit { position: relative; display: block; width: 100%; height: calc(var(--fig) * var(--k)); }
 .bt-fig-ground { position: absolute; left: 50%; bottom: -3%; width: 92%; height: 14%; translate: -50% 0; border-radius: 50%; background: radial-gradient(ellipse, rgba(0, 0, 0, 0.8), transparent 70%); }
 .bt-fig.is-current .bt-fig-ground { background: radial-gradient(ellipse, rgba(246, 214, 130, 0.72), rgb(var(--gold-2-rgb) / 0.22) 55%, transparent 72%); animation: bt-ground 1.7s ease-in-out infinite; }
 @keyframes bt-ground { 50% { transform: scale(1.14); opacity: 0.8; } }
@@ -201,8 +154,6 @@
 .bt-arc > b { margin-top: calc(var(--t) * -4); color: var(--arc-ink, var(--parchment)); font-family: var(--font-display); font-size: max(12px, calc(var(--t) * 17)); font-weight: 700; line-height: 1; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
 .bt-arc > b i { font-size: 0.72em; font-style: normal; opacity: 0.8; }
 .bt-arc > b.is-word { font-family: var(--font-body); font-size: max(10px, calc(var(--t) * 12)); font-weight: 600; }
-.tb-herocard .bt-arc > b { text-shadow: none; font-size: max(16px, calc(var(--t) * 22)); }
-.tb-herocard .bt-arc-track { stroke: rgb(var(--ink-shade-rgb) / 0.35); }
 
 .bt-fig-name { overflow: hidden; max-width: 100%; margin-top: 2px; color: var(--parchment); font-size: max(10px, calc(var(--t) * 12.5)); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px #000; }
 .bt-fig.is-mine .bt-fig-name { color: var(--gold-3); }
@@ -210,93 +161,18 @@
 .bt-fig-init::-webkit-inner-spin-button { appearance: none; }
 
 /* команды */
-.bt-cmds { position: absolute; top: 50%; right: calc(var(--t) * 12); z-index: 24; display: flex; flex-direction: column; gap: calc(var(--t) * 8); translate: 0 -46%; transition: right 0.42s cubic-bezier(0.2, 1, 0.35, 1); }
-.bt-scene.has-tray .bt-cmds { right: calc(var(--tray) + var(--t) * 8); }
 /* кнопки команд — кит (Button); здесь только появление по очереди */
-.bt-cmds .bt-cmd { animation: bt-cmd-in 0.5s var(--spring) backwards; }
 @keyframes bt-cmd-in { from { opacity: 0; transform: translateX(calc(var(--t) * 50)); } }
-.bt-cmd:nth-child(2) { animation-delay: 0.06s; }
-.bt-cmd:nth-child(3) { animation-delay: 0.12s; }
-.bt-cmd:nth-child(4) { animation-delay: 0.18s; }
-
-.bt-dmtools { position: absolute; top: calc(var(--t) * 66); left: calc(var(--t) * 14); z-index: 24; display: flex; flex-direction: column; gap: calc(var(--t) * 8); }
-.bt-note { position: absolute; left: 50%; bottom: calc(var(--t) * 10); z-index: 22; display: inline-flex; align-items: center; gap: 6px; margin: 0; translate: -50% 0; color: var(--parchment); font-size: max(11px, calc(var(--t) * 13)); font-style: italic; text-shadow: 0 1px 3px #000; }
-.bt-note svg { width: 1.2em; height: 1.2em; }
 
 /* панель команды */
-.bt-tray {
-  position: absolute;
-  top: calc(var(--tap) + var(--t) * 18);
-  right: 0;
-  bottom: 0;
-  z-index: 26;
-  display: flex;
-  flex-direction: column;
-  width: var(--tray);
-  border-top-left-radius: calc(var(--t) * 10);
-  background: var(--leather);
-  box-shadow: inset 2px 0 0 var(--gold-1), -12px 0 34px rgba(0, 0, 0, 0.65);
-  animation: tb-drawer-in 0.42s cubic-bezier(0.2, 1.05, 0.35, 1);
-}
-.bt-tray > header { position: relative; flex: none; padding: calc(var(--t) * 12) calc(var(--t) * 46) calc(var(--t) * 8) calc(var(--t) * 16); }
-.bt-tray > header b { display: block; color: var(--gold-3); font-family: var(--font-display); font-size: max(16px, calc(var(--t) * 22)); font-weight: 700; line-height: 1.1; }
-.bt-tray > header i { color: var(--text-dim); font-size: max(11px, calc(var(--t) * 12.5)); font-style: normal; }
-.bt-tray-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--t) * 8); padding: 0 calc(var(--t) * 16) calc(var(--t) * 10); overflow-y: auto; scrollbar-width: thin; }
-.bt-tray > footer { flex: none; display: flex; flex-direction: column; gap: calc(var(--t) * 6); padding: calc(var(--t) * 8) calc(var(--t) * 16) calc(var(--t) * 12); border-top: 1px dashed rgb(var(--gold-2-rgb) / 0.4); }
-.bt-tray > footer .ui-btn { width: 100%; }
-.bt-targets { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--alert-soft); font-size: max(11px, calc(var(--t) * 13)); }
-.bt-targets.is-set { color: var(--gold-4); }
 .bt-labeled { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--ctl-ink-dim); font-size: 0.88rem; }
 .bt-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--t) * 10); }
-.bt-presets { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.bt-presets li { position: relative; }
-.bt-preset-item { display: flex; align-items: center; gap: calc(var(--t) * 9); width: 100%; padding: calc(var(--t) * 5) calc(var(--t) * 4); border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.18); text-align: left; transition: background 0.15s ease, padding 0.15s ease; }
-.bt-preset-art { flex: none; display: grid; place-items: center; width: max(30px, calc(var(--t) * 38)); height: max(30px, calc(var(--t) * 38)); border-radius: calc(var(--t) * 6); background: radial-gradient(circle at 50% 40%, rgb(var(--gold-2-rgb) / 0.22), rgba(0, 0, 0, 0.35)); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.3); color: var(--gold-3); overflow: hidden; }
-.bt-preset-art img { width: 88%; height: 88%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }
-.bt-preset-art svg { width: 56%; height: 56%; }
-.bt-presets.is-spells .bt-preset-art { border-radius: 50%; }
-.bt-presets b { flex: 1; min-width: 0; }
-.bt-circle { display: inline-block; min-width: 2.1em; margin-right: 6px; padding: 0 4px; border-radius: var(--radius-xs); background: rgba(150, 120, 255, 0.18); color: var(--arcane-3); font-style: normal; font-weight: 700; text-align: center; }
-.bt-presets li:has(.bt-preset-x) > .bt-preset-item { padding-right: calc(var(--t) * 30); }
-.bt-scene .bt-preset-x { position: absolute; top: 50%; right: calc(var(--t) * 2); translate: 0 -50%; }
-.bt-empty { margin: 0; color: var(--text-dim); font-size: max(11px, calc(var(--t) * 12.5)); font-style: italic; }
 /* название + «в приёмы» */
-.bt-name { display: flex; align-items: flex-end; gap: calc(var(--t) * 8); }
-.bt-name .ui-field { flex: 1; }
-.bt-spellnote { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 0; color: var(--arcane-3); font-size: max(10.5px, calc(var(--t) * 12)); }
 /* быстрый выбор цели */
-.bt-aim { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--t) * 5); }
-.bt-slotline { display: flex; align-items: center; gap: 6px; color: var(--text-dim); font-size: max(11px, calc(var(--t) * 12.5)); }
-.bt-slotline.is-set { color: var(--arcane-3); }
-.bt-slotline svg { width: 1.1em; height: 1.1em; }
 
 /* ячейки — созвездия в правом нижнем углу */
-.bt-sky { position: absolute; right: calc(var(--t) * 10); bottom: calc(var(--t) * 10); z-index: 25; display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--t) * 3); padding: calc(var(--t) * 6) calc(var(--t) * 6) calc(var(--t) * 4); border-radius: calc(var(--t) * 12); background: radial-gradient(120% 120% at 100% 100%, rgba(26, 20, 54, 0.88), rgba(10, 10, 22, 0.6) 75%, rgba(10, 10, 22, 0)); transition: right 0.42s cubic-bezier(0.2, 1, 0.35, 1), box-shadow 0.3s ease; pointer-events: none; }
-.bt-scene.has-tray .bt-sky { right: calc(var(--tray) + var(--t) * 10); }
 /* с созвездиями внизу колонка команд встаёт чуть выше */
-.bt-scene:has(.bt-sky) .bt-cmds { translate: 0 -60%; }
-.bt-sky.is-picking { box-shadow: 0 0 0 1px rgba(170, 140, 255, 0.45), 0 0 24px rgba(130, 100, 255, 0.32); pointer-events: auto; }
-.bt-sky-hint { align-self: center; margin: 0; color: var(--arcane-3); font-size: max(10px, calc(var(--t) * 11)); animation: tb-fade 0.3s ease; }
-.bt-sky-grid { display: grid; grid-template-columns: repeat(3, auto); gap: 0 calc(var(--t) * 2); }
-.bt-scene .bt-sky-cell { display: flex; flex-direction: column; align-items: center; padding: calc(var(--t) * 1) calc(var(--t) * 3); border-radius: calc(var(--t) * 8); transition: background 0.2s ease, box-shadow 0.2s ease; }
-.bt-sky-cell .cw-sky { gap: 0; }
-.bt-sky-cell .cw-sky svg { width: max(44px, calc(var(--t) * 52)); height: auto; aspect-ratio: 100 / 60; }
-.bt-sky-cell .cw-sky-cap { gap: 3px; line-height: 1; }
-.bt-sky-cell .cw-sky-cap b { font-size: max(9px, calc(var(--t) * 10)); }
-.bt-sky-cell .cw-sky-cap i { font-size: max(8.5px, calc(var(--t) * 9)); }
-.bt-sky-cell > i { color: var(--arcane-3); font-size: max(8px, calc(var(--t) * 8.5)); font-style: normal; }
-.bt-sky.is-picking .bt-sky-cell:not(:disabled) { cursor: pointer; }
-.bt-sky.is-picking .bt-sky-cell:not(:disabled):hover { background: rgba(150, 120, 255, 0.16); }
-.bt-scene .bt-sky-cell.is-on { background: rgba(150, 120, 255, 0.24); box-shadow: inset 0 0 0 1px rgba(190, 165, 255, 0.8), 0 0 14px rgba(150, 120, 255, 0.45); }
-.bt-sky-cell.is-empty { opacity: 0.45; }
-.bt-scene .bt-sky-cell:disabled { cursor: default; }
 /* значок школы магии в кружке заготовки */
-.bt-preset-art .spell-school-mark { position: static; inset: auto; width: 74%; height: 74%; margin: 0; opacity: 1; transform: none; object-fit: contain; object-position: center; max-width: none; max-height: none; }
-.bt-preset-item:hover { padding-left: calc(var(--t) * 10); background: rgb(var(--gold-2-rgb) / 0.12); }
-.bt-preset-item.is-on { background: rgb(var(--gold-2-rgb) / 0.24); }
-.bt-presets b { overflow: hidden; color: var(--parchment); font-size: max(12px, calc(var(--t) * 13.5)); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.bt-presets i { flex: none; color: var(--gold-3); font-size: max(10.5px, calc(var(--t) * 12)); font-style: normal; }
-.bt-tray .bt-more { align-self: flex-start; }
 .bt-moreform { display: flex; flex-direction: column; gap: calc(var(--t) * 8); animation: tb-fade 0.3s ease; }
 
 .bt-addunits { position: absolute; top: calc(var(--t) * 66); left: calc(var(--t) * 70); z-index: 28; width: clamp(280px, calc(var(--t) * 400), 70vw); padding: calc(var(--t) * 12) calc(var(--t) * 14); border-radius: calc(var(--t) * 10); background: var(--leather); box-shadow: inset 0 0 0 1px var(--gold-1), 0 14px 40px rgba(0, 0, 0, 0.7); animation: tb-em-object 0.4s var(--spring); --ox: calc(var(--t) * -60); --oy: 0px; }

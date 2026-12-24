@@ -1,19 +1,19 @@
 /**
- * Колонка мастера (только компьютер): узкий столбец значков у левого края стола.
- * Раздел открывается панелью рядом, карта сдвигается вправо и остаётся видна.
+ * Разделы мастера (только компьютер) в столбце справа, под лентой и комнатой (TopBar).
+ * Раздел открывается панелью рядом, карта под ней остаётся живой.
  *
  * Разделы: существа (строку тащат на стол), заметки кампании, карты, карта мира с туманом (rooms/world), звуки и
  * ширма во весь стол (отряд, тайные проверки, справочник, имена, часы). Внизу — «В бой».
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { BookOpen, Globe2, LayoutList, Map as MapIcon, Music, Skull, Swords } from 'lucide-react'
+import { BookOpen, CloudSun, Dices, Globe2, LayoutList, Map as MapIcon, Music, Skull, Swords } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { KnowledgeProvider } from '../kb/KnowledgeProvider'
 import { useKnowledge } from '../kb/context'
 import { useRoom } from '../RoomProvider'
 import { useMusic } from '../audio/musicStore'
 import { ArticlePopouts } from '../article/ArticleView'
-import { useRoomCommand } from '../commands'
+import { emitRoomCommand, useRoomCommand } from '../commands'
 import { SoundPanel } from '../sound/SoundDeck'
 import { Panel } from './Panel'
 import { BattleSetup } from './dm/BattleSetup'
@@ -21,7 +21,7 @@ import { LeafCreatures } from './dm/LeafCreatures'
 import { LeafMaps } from './dm/LeafMaps'
 import { ScreenPanel } from './dm/LeafScreen'
 import { WorldLensHost } from '../world/WorldLens'
-import { IconButton } from '../../ui/kit'
+import { RailButton } from './RailButton'
 
 type Leaf = 'creatures' | 'notes' | 'maps' | 'world' | 'sound' | 'screen' | 'fight'
 
@@ -34,15 +34,15 @@ const LEAVES: { id: Exclude<Leaf, 'fight'>; label: string; icon: LucideIcon }[] 
   { id: 'screen', label: 'Ширма', icon: LayoutList },
 ]
 
-export function DmRail() {
+export function DmRail(p: { onAsk: () => void; asking: boolean }) {
   return (
     <KnowledgeProvider>
-      <DmRailIn />
+      <DmRailIn {...p} />
     </KnowledgeProvider>
   )
 }
 
-function DmRailIn() {
+function DmRailIn({ onAsk, asking }: { onAsk: () => void; asking: boolean }) {
   const { data, roomId } = useRoom()
   const kb = useKnowledge()
   const { view } = useMusic(roomId)
@@ -68,13 +68,13 @@ function DmRailIn() {
   useRoomCommand('article.open', (cmd) => (setLeaf(null), kb?.open(cmd.id)))
   useRoomCommand('screen.leaf', (cmd) => (kb?.close(), setLeaf(cmd.leaf)))
 
-  // поле стола сдвигается за открытую панель
+  useRoomCommand('rail.opened', (cmd) => {
+    if (cmd.by === 'dm') return
+    kb?.close()
+    setLeaf(null)
+  })
   useEffect(() => {
-    const root = document.documentElement
-    root.dataset.dmRail = active ? 'open' : 'closed'
-    return () => {
-      delete root.dataset.dmRail
-    }
+    if (active) emitRoomCommand({ type: 'rail.opened', by: 'dm' })
   }, [active])
   useEffect(() => {
     if (inCombat && leaf === 'fight') setLeaf(null)
@@ -89,31 +89,17 @@ function DmRailIn() {
 
   return (
     <>
-      <nav className="tp-rail" aria-label="Колонка мастера" data-tour="gm-screen">
-        {LEAVES.map(({ id, label, icon: Icon }) => (
-          <IconButton
-            key={id}
-            shape="hex"
-            className={id === 'sound' && playing ? 'is-live' : undefined}
-            on={active === id}
-            label={label}
-            data-tour={`gm-leaf-${id}`}
-            onClick={() => open(id)}
-          >
-            <Icon aria-hidden="true" />
-          </IconButton>
-        ))}
-        <span className="tp-rail-gap" />
-        {!inCombat && (
-          <IconButton shape="hex" danger on={active === 'fight'} label="В бой" data-tour="gm-fight" onClick={() => open('fight')}>
-            <Swords aria-hidden="true" />
-          </IconButton>
-        )}
-      </nav>
+      <span className="bh-rail-gap" data-tour="gm-screen" />
+      <RailButton icon={Dices} label="Проверка" on={asking} onClick={onAsk} />
+      {LEAVES.map(({ id, label, icon }) => (
+        <RailButton key={id} icon={icon} label={label} live={id === 'sound' && playing} on={active === id} tour={`gm-leaf-${id}`} onClick={() => open(id)} />
+      ))}
+      {data?.activeMap && <RailButton icon={CloudSun} label="Время и погода" onClick={() => emitRoomCommand({ type: 'map.sky' })} />}
+      {!inCombat && <RailButton icon={Swords} label="В бой" danger on={active === 'fight'} tour="gm-fight" onClick={() => open('fight')} />}
       {active === 'screen' && <ScreenPanel onClose={() => setLeaf(null)} />}
       {active === 'world' && <WorldLensHost onClose={() => setLeaf(null)} />}
       {active && active !== 'notes' && active !== 'screen' && active !== 'world' && (
-        <Panel side="left" title={body[active].title} onClose={() => setLeaf(null)} className={`is-${active}`}>
+        <Panel side="right" title={body[active].title} onClose={() => setLeaf(null)} className={`is-${active}`}>
           {body[active].node}
         </Panel>
       )}

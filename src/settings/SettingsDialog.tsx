@@ -175,13 +175,6 @@ function SettingsPanel({ room }: { room?: ReactNode }) {
       keywords: 'звук громкость кубики интерфейс',
       node: <Slider label="Звуки интерфейса" hint="Стук кубиков и итог броска" value={device.interfaceVolume} onChange={(v) => setDeviceSettings({ interfaceVolume: v })} />,
     },
-    {
-      key: 'party',
-      label: 'Панель отряда развёрнута',
-      hint: 'Полоска героев в углу экрана комнаты',
-      keywords: 'партия отряд панель',
-      node: <Toggle label="Панель отряда развёрнута" hint="Полоска героев в углу экрана комнаты" checked={device.partyHudOpen} onChange={(v) => setDeviceSettings({ partyHudOpen: v })} />,
-    },
   ].filter((r) => fits(query, r.label, r.hint ?? '', r.keywords ?? ''))
 
   const motionHint = osMotion ? 'Уже включено системой: в настройках устройства просили меньше движения' : 'Без анимаций и плавных переходов — вдобавок к настройке системы'
@@ -285,6 +278,11 @@ function SettingsPanel({ room }: { room?: ReactNode }) {
         <Section icon={Users} title="Эта комната" scope="Для всех участников, меняет мастер" rows={[]} tour="settings-room">
           {room ?? <p className="st-note">Настройки комнаты открываются из самой комнаты (шестерёнка в шапке), их меняет мастер.</p>}
         </Section>
+      )}
+      {!query && (
+        <a className="st-note" href="/credits" target="_blank" rel="noreferrer">
+          Источники значков и звуков
+        </a>
       )}
     </div>
   )

@@ -7,6 +7,7 @@ import { Expand, Eye, Hourglass, Shield, Sparkles, Star, Swords, Target, Venetia
 import { useState, type ReactNode } from 'react'
 import type { Spell, SpellMechanics } from '../../api'
 import { SourceBadge } from '../catalog/shared'
+import { SpellIcon } from '../../spellIcon'
 import { SpellSchoolMark, spellSchoolIcon } from '../../spellSchools'
 import { useAppShell } from '../../shell'
 import { Chip, DetailShell, HexBadge, Rich, type DetailFrame } from './shared'
@@ -234,7 +235,8 @@ export function SpellDetailPage({ record, frame }: { record?: Spell; frame?: Det
       title={s.spell_name}
       image={schoolSrc}
       imageIcon={Sparkles}
-      bareCover={!!schoolSrc}
+      bareCover={!!s.icon_url || !!schoolSrc}
+      coverArt={s.icon_url ? <SpellIcon spell={s} /> : undefined}
       badge={<HexBadge value={s.spell_level === 0 ? '◈' : String(s.spell_level)} label={s.spell_level === 0 ? 'заговор' : 'круг'} />}
       heroDeco={schoolSrc ? <SpellSchoolMark school={s.school} /> : undefined}
       chips={

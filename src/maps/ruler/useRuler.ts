@@ -92,7 +92,7 @@ export function useRuler({
 
   /* ---------- маршрут перетаскивания ---------- */
 
-  const token = drag && map ? map.tokens.find((t) => t.id === drag.tokenId) ?? null : null
+  const token = drag && map ? (map.tokens.find((t) => t.id === drag.tokenId) ?? null) : null
 
   /** запрос к серверу: точки + клетка под курсором, режим и высота */
   const bodyOf = useCallback(
@@ -260,12 +260,36 @@ export function useRuler({
   // p3/ux: «Линейка» из палитры Ctrl+K
   useRoomCommand('ruler.toggle', toggle, !!map && !drag)
   useKeybinding('ruler.waypoint', guard(placeWaypoint), keysOn)
-  useKeybinding('ruler.unwaypoint', guard(() => (drag ? setDrag({ ...drag, waypoints: drag.waypoints.slice(0, -1) }) : setPoints((l) => removeWaypoint(l)))), keysOn)
-  useKeybinding('ruler.up', guard(() => lift(1, false)), keysOn)
-  useKeybinding('ruler.down', guard(() => lift(-1, false)), keysOn)
-  useKeybinding('ruler.upFine', guard(() => lift(1, true)), keysOn)
-  useKeybinding('ruler.downFine', guard(() => lift(-1, true)), keysOn)
-  useKeybinding('ruler.cancel', guard(() => (points.length ? reset() : setActive(false))), active && !drag)
+  useKeybinding(
+    'ruler.unwaypoint',
+    guard(() => (drag ? setDrag({ ...drag, waypoints: drag.waypoints.slice(0, -1) }) : setPoints((l) => removeWaypoint(l)))),
+    keysOn,
+  )
+  useKeybinding(
+    'ruler.up',
+    guard(() => lift(1, false)),
+    keysOn,
+  )
+  useKeybinding(
+    'ruler.down',
+    guard(() => lift(-1, false)),
+    keysOn,
+  )
+  useKeybinding(
+    'ruler.upFine',
+    guard(() => lift(1, true)),
+    keysOn,
+  )
+  useKeybinding(
+    'ruler.downFine',
+    guard(() => lift(-1, true)),
+    keysOn,
+  )
+  useKeybinding(
+    'ruler.cancel',
+    guard(() => (points.length ? reset() : setActive(false))),
+    active && !drag,
+  )
 
   // Ctrl+колесо — высота; родной слушатель, чтобы не масштабировать страницу
   const liftRef = useRef(lift)
@@ -327,7 +351,12 @@ export function useRuler({
         .map((pv) => map.tokens.find((t) => t.id === pv.token_id))
         .filter((t): t is MapToken => !!t)
         .map((t) => ({ x: t.x, y: t.y, r: (t.size * g.cell_px) / 2 }))
-      const cost = route.cost != null ? `${feet(route.cost)} из ${feet(route.budget)}` : 'не пройти'
+      const cost =
+        route.cost != null // вне хода и у мастера предела нет: сервер отдаёт заведомо большое число
+          ? route.budget >= 1000
+            ? feet(route.cost)
+            : `${feet(route.cost)} из ${feet(route.budget)}`
+          : 'не пройти'
       const end = pts[pts.length - 1]
       const wps = (drag?.waypoints ?? []).map((w) => center(w.cell))
       return {

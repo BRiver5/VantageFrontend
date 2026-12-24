@@ -1,0 +1,24 @@
+/* Значки заклинаний, действий и состояний (src/spellIcon.tsx). Предмет без картинки — тот же силуэт. */
+/* значок: свет стихии изнутри, силуэт светлее фона */
+.gl-ico { --a: #cfc6b8; --b: #57504a; --c: #14110f; position: absolute; inset: 2px; background: radial-gradient(circle at 50% 42%, var(--b), var(--c) 78%); }
+.gl-ico::before, .gl-ico::after { /* файлы game-icons — белый силуэт на чёрном квадрате: маска по яркости */ content: ''; position: absolute; inset: 11%; background: linear-gradient(165deg, #fff 5%, var(--a) 45%, color-mix(in srgb, var(--a) 55%, var(--b))); mask: var(--glyph) center / contain no-repeat; mask-mode: luminance; }
+.gl-ico::before { background: var(--a); filter: blur(calc(var(--t, 1px) * 4)); opacity: 0.8; }
+.gl-ico.is-fire { --a: #ffc561; --b: #b23a10; --c: #2a0a03; }
+.gl-ico.is-cold { --a: #bfeaff; --b: #246a9c; --c: #061a2c; }
+.gl-ico.is-lightning { --a: #cfe0ff; --b: #3a4fc0; --c: #0a0e30; }
+.gl-ico.is-arcane { --a: #e3cbff; --b: #6c3bb5; --c: #180a30; }
+.gl-ico.is-nature { --a: #d3e6a4; --b: #4a6526; --c: #10180a; }
+.gl-ico.is-heal { --a: #ffb3a8; --b: #9c2430; --c: #26060a; }
+.gl-ico.is-shadow { --a: #c3c9dc; --b: #3d4460; --c: #0b0d16; }
+.gl-ico.is-radiant { --a: #fff0b8; --b: #a07a22; --c: #251a06; }
+.gl-box { position: relative; display: block; flex: none; aspect-ratio: 1; overflow: hidden; }
+.gl-box .gl-ico { inset: 0; }
+
+/* страница заклинания: крупный рисунок в тонкой бронзовой раме */
+.detail-school-cover .gl-box { width: 100%; box-shadow: 0 0 0 1px #0b0806, 0 0 0 3px #8d6b3a, 0 0 0 4px #1b120a, 0 10px 26px rgb(0 0 0 / 0.45); }
+/* книга заклинаний и подбор: значок занимает всё место школы */
+.cw-scard-glyph:has(.gl-box) { padding: 0; }
+.cw-scard-glyph .gl-box, .cw-smodal-glyph.gl-box { width: 100%; height: 100%; }
+.cw-prep-row-glyph.gl-box { width: 28px; height: 28px; }
+.cw-sp-hero.gl-box { width: 82%; filter: none; }
+.te-art .gl-box { width: 100%; height: 100%; aspect-ratio: auto; }

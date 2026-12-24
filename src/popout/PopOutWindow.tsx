@@ -3,6 +3,7 @@
  * окна, поэтому состояние комнаты, сокет и данные общие с главным окном.
  * Закрыли окно — содержимое возвращается на место.
  */
+import { IconButton } from '../ui/kit'
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ExternalLink, Undo2 } from 'lucide-react'
@@ -75,18 +76,25 @@ export function PopOutButton({
   className?: string
   compact?: boolean
 }) {
+  const open = () => {
+    if (openPopout(kind, id, title, onReturn)) onOpened?.()
+  }
+  if (compact)
+    return (
+      <IconButton label="Вынести в отдельное окно" className={className} onClick={open}>
+        <ExternalLink aria-hidden="true" />
+      </IconButton>
+    )
   return (
     <button
       type="button"
       className={className}
       title="Вынести в отдельное окно"
       aria-label="Вынести в отдельное окно"
-      onClick={() => {
-        if (openPopout(kind, id, title, onReturn)) onOpened?.()
-      }}
+      onClick={open}
     >
       <ExternalLink aria-hidden="true" />
-      {!compact && <span>вынести в окно</span>}
+      <span>вынести в окно</span>
     </button>
   )
 }

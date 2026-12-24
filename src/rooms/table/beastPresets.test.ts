@@ -24,7 +24,17 @@ const beholder2024 = {
   bonus_actions: [{ name: 'Конус антимагии', description: 'Центральный глаз создаёт волну антимагии.' }],
   legendary_actions: [{ name: 'Чавк-чавк', description: 'Бехолдер совершает две атаки Укусом.' }],
   attacks: [{ name: 'Укус', section: 'actions', attack_bonus: 8, damage: [{ dice: '3d6+3', damage_type: 'piercing' }] }],
-  save_effects: [{ name: 'Луч смерти', parent: 'eye-rays', section: 'actions', ability: 'dexterity', dc: 16, half_on_success: true, damage: [{ dice: '10d10', damage_type: 'necrotic' }] }],
+  save_effects: [
+    {
+      name: 'Луч смерти',
+      parent: 'eye-rays',
+      section: 'actions',
+      ability: 'dexterity',
+      dc: 16,
+      half_on_success: true,
+      damage: [{ dice: '10d10', damage_type: 'necrotic' }],
+    },
+  ],
 } as unknown as Creature
 
 describe('beastPresets', () => {
@@ -44,7 +54,12 @@ describe('beastPresets', () => {
   })
 
   it('reads the 2024 attack bonus from text when nothing is parsed', () => {
-    const p = beastPresets({ actions: [{ name: 'Коготь', description: 'Бросок рукопашной атаки: +6, досягаемость 5 фт. Попадание: 9 (2к6 + 2) Рубящего урона.' }] } as unknown as Creature, null)
+    const p = beastPresets(
+      {
+        actions: [{ name: 'Коготь', description: 'Бросок рукопашной атаки: +6, досягаемость 5 фт. Попадание: 9 (2к6 + 2) Рубящего урона.' }],
+      } as unknown as Creature,
+      null,
+    )
     expect(p[0]).toMatchObject({ name: 'Коготь', bonus: 6, dice: '2d6+2' })
   })
 })

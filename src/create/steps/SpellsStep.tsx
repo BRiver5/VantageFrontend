@@ -10,7 +10,7 @@ import { OtherEditionTag } from '../../search/OtherEditionTag'
 import { useCallback, useMemo, useState } from 'react'
 import { BookOpen, Check, Eye, Hourglass, Lock, Sparkles, Star, Target, X } from 'lucide-react'
 import type { Spell } from '../../api'
-import { spellSchoolIcon } from '../../spellSchools'
+import { SpellIcon } from '../../spellIcon'
 import { RichText } from '../../terms/terms'
 import { ABILITY_LABELS } from '../../types/character'
 import {
@@ -39,17 +39,11 @@ import {
   usePicker,
   type PickFilterGroup,
 } from './ui'
-import { Img } from '../../media'
 import { countLabel } from '../../lib/plural'
 import { Button, IconButton } from '../../ui/kit'
 
 const spellName = (s: Spell) => s.spell_name
 const circleLabel = (n: number) => (n === 0 ? 'заговор' : `${n} круг`)
-
-function SchoolIcon({ school }: { school: string | null }) {
-  const src = spellSchoolIcon(school)
-  return src ? <Img src={src} alt="" /> : <Sparkles aria-hidden="true" />
-}
 
 /** Карточка заклинания: круг, школа, время и дистанция, концентрация/ритуал */
 export function SpellCard({
@@ -68,7 +62,7 @@ export function SpellCard({
     <>
       <span className="cw-sp-circle">{spell.spell_level === 0 ? '◈' : spell.spell_level}</span>
       <span className="cw-sp-school">
-        <SchoolIcon school={spell.school} />
+        <SpellIcon spell={spell} />
       </span>
       <span className="cw-sp-body">
         <b>
@@ -115,11 +109,10 @@ export function SpellDetails({ spell, onClose }: { spell: Spell; onClose: () => 
   ]
     .filter(Boolean)
     .join(', ')
-  const icon = spellSchoolIcon(spell.school)
   return (
     <ChoiceModal
       title={spell.spell_name}
-      visual={icon ? <Img className="cw-sp-hero" src={icon} alt="" /> : undefined}
+      visual={<SpellIcon spell={spell} className="cw-sp-hero" />}
       icon={Sparkles}
       selected={false}
       chooseLabel="Закрыть"

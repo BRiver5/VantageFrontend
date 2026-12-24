@@ -6,6 +6,8 @@ import { join, resolve } from 'node:path'
 // Vantage API не отдаёт CORS-заголовки, поэтому в dev/preview ходим через прокси.
 // API_TARGET переопределяет адрес в dev (например, локальный мок-сервер для проверок)
 const API_TARGET = process.env.API_TARGET ?? 'https://vantage-api-production-0324.up.railway.app'
+// картинки можно брать с другого адреса: у локальной базы ссылки ведут на боевую медиатеку
+const MEDIA_TARGET = process.env.MEDIA_TARGET ?? API_TARGET
 
 const proxy = {
   '/api': {
@@ -16,7 +18,7 @@ const proxy = {
   },
   // картинки ассетов (/media/...) — тем же прокси: WebGL берёт их только с CORS, а с того же адреса CORS не нужен
   '/media': {
-    target: API_TARGET,
+    target: MEDIA_TARGET,
     changeOrigin: true,
   },
 }

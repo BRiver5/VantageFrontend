@@ -202,7 +202,7 @@ export function RadialMenu({ at, minute, period, onMinute, onCommit, weather, on
             {w.wind > 0 ? pct(w.wind) : 'штиль'}
           </text>
           <text className="rm-label" x={C} y={C + 44} textAnchor="middle">
-            {hotLabel ?? 'тяни — куда и как сильно'}
+            {hotLabel ?? 'Ветер'}
           </text>
           <circle className="rm-hit" cx={C} cy={C} r={R_IN - 4} {...grab} />
           <circle className="rm-knob" cx={tip.x} cy={tip.y} r={9} />

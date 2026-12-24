@@ -193,6 +193,8 @@ export interface Spell extends EditionFields {
   conditions?: string[] | null
   area_types?: string[] | null
   effect_tags?: string[] | null
+  /** рисунок заклинания: белый силуэт на чёрном; показывать через SpellIcon */
+  icon_url?: string | null
   /** что заклинание делает: сервер творит его по этим данным */
   mechanics?: SpellMechanics | null
 }

@@ -8,15 +8,10 @@
 .mp-field.is-aiming .mp-canvas { cursor: crosshair; }
 
 /* в бою карта занимает поле фигур */
-.bt-map { position: absolute; inset: calc(var(--t) * 110) calc(var(--t) * 86) calc(var(--t) * 8); z-index: 10; transition: right 0.42s cubic-bezier(0.2, 1, 0.35, 1); }
-.bt-scene.has-tray .bt-map { right: calc(var(--tray) + var(--t) * 90); }
 
 /* на столе вне боя */
-.tb-field.has-map { justify-content: flex-start; }
-.tb-map { position: relative; flex: 1 1 auto; width: 100%; min-height: 0; }
-.tb-field.has-map .tb-loots { position: absolute; left: 50%; bottom: calc(var(--t) * 10); translate: -50% 0; z-index: 2; pointer-events: auto; }
 
-.mp-cost, .mp-aimbar, .mp-note {
+.mp-note {
   position: absolute;
   z-index: 3;
   margin: 0;
@@ -28,23 +23,11 @@
   pointer-events: none;
   backdrop-filter: blur(4px);
 }
-.mp-cost { top: 10px; right: 44px; font-variant-numeric: tabular-nums; }
 .mp-note { left: 50%; bottom: 12px; translate: -50% 0; box-shadow: inset 0 0 0 1px rgb(var(--alert-rgb) / 0.5); animation: mp-rise 0.25s ease; }
 .mp-note.is-soft { box-shadow: none; opacity: 0.7; }
-.mp-aimbar { top: 10px; left: 50%; translate: -50% 0; display: flex; gap: 10px; align-items: baseline; border-radius: var(--radius-md); }
-.mp-aimbar b { color: var(--gold-2, var(--gold-bright)); font-weight: 600; }
-.mp-aimbar i { opacity: 0.7; font-style: normal; }
-.mp-aimbar em { color: #ffb4a8; font-style: normal; }
 @keyframes mp-rise { from { opacity: 0; transform: translateY(6px); } }
 
 /* джойстик: только на сенсорных экранах */
-.mp-joy { position: absolute; left: 14px; bottom: 14px; z-index: 4; display: none; width: 112px; height: 112px; border-radius: 50%; background: radial-gradient(circle, rgb(var(--gold-bright-rgb) / 0.08), rgb(var(--leather-panel-rgb) / 0.55) 70%); box-shadow: inset 0 0 0 1.5px rgb(var(--gold-bright-rgb) / 0.35); touch-action: none; }
-.mp-joy-knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff1c2, var(--gold-2) 70%); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); transition: transform 0.08s linear; pointer-events: none; }
-@media (pointer: coarse) { .mp-joy { display: block; } }
-@media (max-height: 520px) {
-  .mp-aimbar i { display: none; }
-  .mp-joy { width: 96px; height: 96px; }
-}
 
 /* формы свойств редактора карт (scene-editor): поля мастера */
 .me-props { grid-area: props; overflow-y: auto; padding: 10px 14px 24px; border-left: 1px solid rgb(var(--gold-2-rgb) / 0.15); }

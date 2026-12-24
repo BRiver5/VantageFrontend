@@ -1,24 +1,24 @@
 /**
- * Шапка сцены: слева шеврон с переходами, по центру название комнаты, справа —
- * лента и комната. Обе кнопки открывают одну панель с вкладками: лента (чат и
- * броски вместе), люди, комната. Всё организационное живёт там и не занимает стол.
+ * Углы экрана: слева шеврон с переходами, справа столбец разделов — лента, комната, заметки
+ * и у мастера всё остальное (children, DmRail). Разделы открываются панелью рядом со столбцом.
  */
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronRight, DoorOpen, Expand, Globe2, Home, Library, MessageCircle, Settings, SlidersHorizontal, UserRound, WifiOff } from 'lucide-react'
+import { BookOpen, ChevronLeft, DoorOpen, Expand, Globe2, Home, Library, MessageCircle, Settings, SlidersHorizontal, UserRound, WifiOff } from 'lucide-react'
 import { ChatPanel, useChatUnread } from '../Chat'
 import { InvitePanel, LeavePanel, PartyPanel, PartyRestPanel, RoomSettingsPanel } from '../Lobby'
 import { RollingNow } from '../RoomDice'
 import { useRoom } from '../RoomProvider'
 import { statusRu } from '../applyEvent'
-import { useRoomCommand } from '../commands'
-import { Round } from './parts'
+import { emitRoomCommand, useRoomCommand } from '../commands'
+import { originFromEvent, type Origin } from './parts'
 import { Panel } from './Panel'
 import { PingSettingsPanel } from './PingSettings'
 import { SettingsDialog } from '../../settings/SettingsDialog'
 import { WorldLens } from '../world/WorldLens'
 import { Button, IconButton } from '../../ui/kit'
 import { useWorldLens } from '../world/lensApi'
+import { RailButton } from './RailButton'
 
 type Tab = 'feed' | 'people' | 'room'
 
@@ -61,7 +61,7 @@ function NavMenu({ onClose, onPrefs }: { onClose: () => void; onPrefs: () => voi
   )
 }
 
-export function TopBar({ center, onSheet }: { center?: ReactNode; onSheet?: () => void }) {
+export function TopBar({ onNotes, children }: { onNotes?: (from: Origin) => void; children?: ReactNode }) {
   const { data, isDm, isOwner, link } = useRoom()
   const [menu, setMenu] = useState(false)
   const [tab, setTab] = useState<Tab | null>(null)
@@ -69,6 +69,11 @@ export function TopBar({ center, onSheet }: { center?: ReactNode; onSheet?: () =
   const [prefs, setPrefs] = useState(false)
   const unread = useChatUnread(tab === 'feed')
   useRoomCommand('panel.open', (cmd) => setTab(cmd.tab))
+  // справа помещается одна панель: раздел мастера закрывает ленту, и наоборот
+  useRoomCommand('rail.opened', (cmd) => cmd.by !== 'top' && setTab(null))
+  useEffect(() => {
+    if (tab) emitRoomCommand({ type: 'rail.opened', by: 'top' })
+  }, [tab])
   // карта мира: игроку кнопка появляется, когда мастер её показал (у мастера — в колонке слева)
   const world = useWorldLens()
   const [worldOpen, setWorldOpen] = useState(false)
@@ -81,40 +86,29 @@ export function TopBar({ center, onSheet }: { center?: ReactNode; onSheet?: () =
 
   return (
     <>
-      <header className="tb-top" data-tour="room-topbar">
-        <IconButton shape="hex" label="Меню: переходы" className="tb-chevron" onClick={() => setMenu((v) => !v)} aria-expanded={menu} title={undefined}>
-          <ChevronRight aria-hidden="true" />
-        </IconButton>
-        <div className="tb-title">
-          {center ?? (
-            <>
-              <h1>{data.room.name}</h1>
-              {data.room.status === 'closed' && <span>{statusRu(data.room.status)}</span>}
-            </>
-          )}
-          {offline ? (
-            <em className="tb-offline" role="status">
-              <WifiOff aria-hidden="true" /> связь потеряна, переподключаемся…
-            </em>
-          ) : (
-            <RollingNow />
-          )}
-        </div>
-        <div className="tb-rounds">
-          {onSheet && <Round icon={UserRound} label="Лист героя" onClick={onSheet} tour="room-sheet" />}
-          {worldShown && <Round icon={Globe2} label="Карта мира" on={worldOpen} onClick={() => setWorldOpen((v) => !v)} tour="room-world" />}
-          <Round icon={MessageCircle} label="Лента" badge={unread || undefined} on={tab === 'feed'} onClick={() => toggle('feed')} tour="room-chat" />
-          <Round
-            icon={Settings}
-            label="Комната"
-            badge={pending || undefined}
-            alert={pending > 0}
-            on={tab === 'people' || tab === 'room'}
-            onClick={() => setTab((cur) => (cur === 'people' || cur === 'room' ? null : pending ? 'people' : 'room'))}
-            tour="room-settings"
-          />
-        </div>
-      </header>
+      <IconButton label="Меню: переходы" className="bh-back" onClick={() => setMenu((v) => !v)} aria-expanded={menu} data-tour="room-topbar">
+        <ChevronLeft aria-hidden="true" />
+      </IconButton>
+      {(offline || data.room.status === 'closed') && (
+        <em className="bh-offline" role="status">
+          {offline ? <WifiOff aria-hidden="true" /> : null} {offline ? 'Связь потеряна' : statusRu(data.room.status)}
+        </em>
+      )}
+      <RollingNow />
+      <nav className="bh-rail" aria-label="Разделы">
+        <RailButton icon={MessageCircle} label="Лента" badge={unread} on={tab === 'feed'} onClick={() => toggle('feed')} tour="room-chat" />
+        <RailButton
+          icon={Settings}
+          label="Комната"
+          badge={pending}
+          on={tab === 'people' || tab === 'room'}
+          onClick={() => setTab((cur) => (cur === 'people' || cur === 'room' ? null : pending ? 'people' : 'room'))}
+          tour="room-settings"
+        />
+        {onNotes && <RailButton icon={BookOpen} label="Заметки" badge={data.sharedNotes.length} onClick={(e) => onNotes(originFromEvent(e))} />}
+        {worldShown && <RailButton icon={Globe2} label="Карта мира" on={worldOpen} onClick={() => setWorldOpen((v) => !v)} tour="room-world" />}
+        {children}
+      </nav>
 
       {tab && (
         <Panel<Tab>

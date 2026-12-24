@@ -39,6 +39,5 @@
 @keyframes tb-sheet-up { from { transform: translateY(100%); } }
 [data-room-view='sheet'] .ghud { animation: tb-sheet-up 0.46s cubic-bezier(0.2, 1, 0.35, 1); }
 /* сцена остаётся смонтированной и ловит события, но под экраном героя её не должно быть */
-[data-room-view='sheet'][data-shell='app'] .tb-scene,
-[data-room-view='sheet'][data-shell='app'] .bt-scene { visibility: hidden; }
+[data-room-view='sheet'][data-shell='app'] .bh-stage { visibility: hidden; }
 

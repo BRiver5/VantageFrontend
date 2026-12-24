@@ -7,35 +7,10 @@
    ============================================================ */
 
 :root[data-room] {
-  --rail-x: calc(var(--t) * 12);
-  --rail-w: calc(var(--tap) + var(--t) * 12);
+  /* ширина столбца разделов у правого края */
+  --rail-w: calc(max(34px, var(--t) * 38) + var(--t) * 18);
   --panel-w: clamp(300px, calc(var(--t) * 330), 34vw);
-  /* где начинается стол справа от колонки (и от панели, когда открыта) */
-  --dm-edge: calc(var(--rail-x) + var(--rail-w) + var(--t) * 10);
-  --dm-left: var(--dm-edge);
 }
-:root[data-room][data-dm-rail='open'] { --dm-left: calc(var(--dm-edge) + var(--panel-w) + var(--t) * 10); }
-
-/* ---------- колонка мастера ---------- */
-
-.tp-rail {
-  position: fixed;
-  top: 50%;
-  left: var(--rail-x);
-  z-index: 72;
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--t) * 4);
-  padding: calc(var(--t) * 6);
-  translate: 0 -50%;
-  border-radius: calc(var(--t) * 14);
-  background: var(--leather);
-  box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.3), 0 10px 30px rgba(0, 0, 0, 0.6);
-}
-/* кнопки колонки — шестигранник кита; пока играет музыка — значок светится */
-.tp-rail .is-live:not(.is-on) svg { filter: drop-shadow(0 0 6px rgb(var(--ctl-accent-hi-rgb) / 0.85)); animation: tp-live 2.4s ease-in-out infinite; }
-@keyframes tp-live { 50% { filter: drop-shadow(0 0 2px rgb(var(--ctl-accent-hi-rgb) / 0.4)); } }
-.tp-rail-gap { height: 1px; margin: calc(var(--t) * 4) calc(var(--t) * 8); background: rgb(var(--gold-2-rgb) / 0.25); }
 
 /* ---------- панель ---------- */
 
@@ -48,17 +23,15 @@
   flex-direction: column;
   width: var(--panel-w);
   overflow: hidden;
-  border-radius: var(--radius-ml);
-  background: var(--leather);
-  box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.32), 0 18px 50px rgba(0, 0, 0, 0.7);
+  background: var(--bh-stone);
+  box-shadow: var(--bh-frame), 0 18px 50px rgba(0, 0, 0, 0.7);
   color: var(--text);
   font-size: 14px;
   animation: tp-in-left 0.24s cubic-bezier(0.2, 1, 0.35, 1);
 }
 .tp-panel button { font: inherit; }
 .tp-panel.is-left { left: calc(var(--t) * 10); }
-:root[data-dm-rail] .tp-panel.is-left { left: var(--dm-edge); }
-.tp-panel.is-right { right: calc(var(--t) * 10); top: calc(var(--tap) + var(--t) * 20); animation-name: tp-in-right; }
+.tp-panel.is-right { right: calc(var(--rail-w) + var(--t) * 8); animation-name: tp-in-right; }
 .tp-panel.is-wide { width: clamp(340px, calc(var(--t) * 460), 46vw); }
 .tp-panel.is-menu { bottom: auto; width: 260px; }
 @keyframes tp-in-left { from { opacity: 0; transform: translateX(-14px); } }
@@ -254,9 +227,9 @@ body:has(.tp-panel.is-right) .tp-panel.is-screen { right: calc(var(--panel-w) + 
 .tp-panel .ch-list .rm-log-row time { margin-left: auto; }
 
 /* последние сообщения игрока: правый нижний угол, гаснут сами */
-.tp-toasts { position: fixed; right: calc(var(--t) * 14); bottom: calc(var(--t) * 14); z-index: 80; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: min(340px, 60vw); margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.tp-toasts { position: fixed; right: calc(var(--t) * 14); bottom: calc(max(32px, var(--t) * 34) * 2 + var(--t) * 34); z-index: 80; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; width: min(340px, 60vw); margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .tp-toasts li { max-width: 100%; pointer-events: auto; animation: tp-toast 6s ease forwards; }
-.tp-toast-item { display: block; max-width: 100%; padding: 7px 12px; overflow: hidden; border: none; border-radius: var(--radius-md); background: rgba(14, 9, 6, 0.88); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.25), 0 6px 18px rgba(0, 0, 0, 0.5); cursor: pointer; color: var(--text); font: inherit; font-size: 13px; line-height: 1.35; text-align: left; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.tp-toast-item { display: block; max-width: 100%; padding: 7px 12px; overflow: hidden; border: none; background: rgba(14, 9, 6, 0.88); box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.25), 0 6px 18px rgba(0, 0, 0, 0.5); cursor: pointer; color: var(--text); font: inherit; font-size: 13px; line-height: 1.35; text-align: left; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .tp-toasts b { color: var(--gold-3); font-weight: 600; }
 @keyframes tp-toast {
   0% { opacity: 0; transform: translateY(8px); }
@@ -266,18 +239,7 @@ body:has(.tp-panel.is-right) .tp-panel.is-screen { right: calc(var(--panel-w) + 
 body:has(.tp-panel.is-feed) .tp-toasts { display: none; }
 
 /* ---------- стол сдвигается за колонку и панель ---------- */
-
-:root[data-dm-rail] .tb-scene.is-dm .tb-seat.is-left { left: calc(var(--dm-edge) - var(--t) * 10); }
-:root[data-dm-rail] .tb-scene.is-dm .tb-field { left: max(19%, calc(var(--dm-edge) + var(--t) * 190)); transition: left 0.28s cubic-bezier(0.2, 1, 0.35, 1); }
-:root[data-dm-rail='open'] .tb-scene.is-dm .tb-field { left: var(--dm-left); }
-:root[data-dm-rail] .ck-strip { left: var(--dm-left); }
-:root[data-dm-rail] .bt-scene.is-dm .bt-dmtools { left: var(--dm-left); }
-:root[data-dm-rail] .bt-scene.is-dm .bt-addunits { left: calc(var(--dm-left) + var(--tap) + var(--t) * 10); }
-:root[data-dm-rail] .bt-scene.is-dm .bt-field, :root[data-dm-rail] .bt-scene.is-dm .bt-map { left: calc(var(--dm-left) + var(--tap) + var(--t) * 14); }
-:root[data-dm-rail][data-room-view='battle'] .ck-strip { left: calc(var(--dm-left) + var(--tap) + var(--t) * 14); }
 /* отряд — над кнопкой костей, а не под ней */
-:root[data-room]:not([data-hud]) .pt-hud { bottom: calc(var(--t) * 28 + max(40px, var(--t) * 46) * 1.1547); }
-:root[data-dm-rail='open'] .pt-hud { left: var(--dm-left); }
 
 /* ---------- заметки: дерево и шапка страницы ----------
    здесь, а не в kb.css: kb.css в слое legacy и проигрывает directory.css и .po-btn */
@@ -296,14 +258,13 @@ body:has(.tp-panel.is-feed) .tp-toasts { display: none; }
 .kb-nav .dir-btn { border-radius: var(--radius-ms); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tp-panel, .tp-toasts li, .tp-rail .is-live svg { animation: none !important; }
+  .tp-panel, .tp-toasts li { animation: none !important; }
   .tp-toasts li { opacity: 1; }
 }
 
 /* ---------- раскладка контролов кита на столе ----------
    Слой components идёт после kit.css: здесь — то, что спорит со свойствами кита (position, размеры).
    Цвета и формы — только в ките. */
-.bt-scene .bt-delay { position: absolute; top: 50%; right: calc(100% + var(--t) * 4); translate: 0 -50%; }
 
 .tp-names-head .tp-find { flex: 1; }
 .tp-rowmark { flex: none; display: grid; place-items: center; width: 32px; height: 32px; color: var(--text-dim); opacity: 0.45; }

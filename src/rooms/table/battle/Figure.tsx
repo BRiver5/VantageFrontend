@@ -3,18 +3,18 @@
  */
 import { useState, type CSSProperties } from 'react'
 import { ChevronsUp } from 'lucide-react'
-import { parsePortrait } from '../../../characters/portrait'
 import type { CombatantView } from '../../../types/rooms'
 import { useRoom } from '../../RoomProvider'
-import { cardRatio, creatureHp, HpArc, originFromEvent, seed, Silhouette, useHeroArt, type Origin } from '../parts'
+import { cardRatio, creatureHp, HpArc, originFromEvent, seed, Silhouette, type Origin } from '../parts'
 import { EffectSigils } from '../effects'
 import { auraClass, showEffect, SURPRISED } from '../effectDefs'
 import { Img } from '../../../media'
-import { type Floater, artOf, effectsOf, legendaryOf, nameOf, sizeK } from './combatMath'
+import { type Floater, effectsOf, legendaryOf, nameOf, sizeK } from './combatMath'
 import { Pips } from './Pips'
 
 export function Figure({
   c,
+  art,
   current,
   mine,
   targeting,
@@ -31,6 +31,8 @@ export function Figure({
   busy = false,
 }: {
   c: CombatantView
+  /** картинка: героя, расы или существа */
+  art: string | null
   current: boolean
   mine: boolean
   targeting: boolean
@@ -50,12 +52,9 @@ export function Figure({
   /** идёт запрос боя: кнопки мастера не жмутся второй раз */
   busy?: boolean
 }) {
-  const { roomId, data } = useRoom()
+  const { data } = useRoom()
   // внезапность действует только в первом раунде
   const surprised = !!c.surprised && (data?.combat?.round ?? 0) <= 1
-  // герой без своей картинки — с картинкой расы, как в листе
-  const heroArt = useHeroArt(roomId, c.card?.id, c.card?.avatar_url, isDm || mine)
-  const art = c.card ? parsePortrait(heroArt).src : artOf(c)
   const [broken, setBroken] = useState(false)
   const [initVal, setInitVal] = useState<string | null>(null)
   const hp = c.card ? { ratio: cardRatio(c.card), current: c.card.hp.current, max: c.card.hp.max, temp: c.card.hp.temp } : c.creature ? creatureHp(c.creature) : { ratio: null }

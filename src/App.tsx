@@ -25,6 +25,8 @@ const SpellCardsPage = lazy(() => import('./print/SpellCardsPage'))
 const DemoScenePage = import.meta.env.DEV ? lazy(() => import('./scene/DemoScenePage')) : null
 const DemoSoundPage = import.meta.env.DEV ? lazy(() => import('./rooms/audio/DemoSoundPage')) : null
 const UiLab = import.meta.env.DEV ? lazy(() => import('./dev/UiLab')) : null
+const SpellIcons = import.meta.env.DEV ? lazy(() => import('./dev/SpellIcons')) : null
+const CreditsPage = lazy(() => import('./pages/CreditsPage'))
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import { MeRedirect } from './users/OwnProfile'
@@ -124,6 +126,16 @@ export default function App() {
                     }
                   />
                 )}
+                {SpellIcons && (
+                  <Route
+                    path="/dev/spell-icons"
+                    element={
+                      <Suspense fallback={null}>
+                        <SpellIcons />
+                      </Suspense>
+                    }
+                  />
+                )}
                 {DemoScenePage && (
                   <Route
                     path="/demo/scene"
@@ -196,6 +208,14 @@ export default function App() {
                 />
                 <Route path="/homebrew/:id" element={<HomebrewViewPage />} />
                 <Route path="/posts/:id" element={<PostPage />} />
+                <Route
+                  path="/credits"
+                  element={
+                    <Suspense fallback={null}>
+                      <CreditsPage />
+                    </Suspense>
+                  }
+                />
                 <Route path="/terms" element={<TermsIndexPage />} />
                 <Route path="/terms/:slug" element={<TermDetailPage />} />
                 <Route path="/languages" element={<LanguagesIndexPage />} />

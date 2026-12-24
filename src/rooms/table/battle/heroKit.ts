@@ -3,7 +3,7 @@
  */
 import { useEffect, useState } from 'react'
 import { getCharacter, getSheet, roomCharacterRef, type Character } from '../../../api'
-import type { AttackEntry, GrantedSpell, NaturalAttack, SheetSlot, SpellKnown } from '../../../types/character'
+import type { AttackEntry, GrantedSpell, NaturalAttack, Sheet, SheetSlot, SpellKnown } from '../../../types/character'
 import type { StatKey } from '../../../types/rooms'
 import { useRoomEvents } from '../../RoomProvider'
 import { type CasterHints } from '../actionPresets'
@@ -32,24 +32,33 @@ export type SlotPick = { level: number; pool: 'spell' | 'pact' }
 /** Лист героя для боя: оружие, заклинания, ячейки и магические числа */
 export interface HeroKit {
   doc: Character | null
+  /** вычисленный лист: числа, заряды, действия умений */
+  sheet: Sheet | null
   slots: SheetSlot[]
+  /** оружие из сумки, посчитанное движком */
+  weapons: AttackEntry[]
   /** природные атаки и дарованные заклинания: их выдаёт вычисленный лист, как и в листе героя */
   natural: AttackEntry[]
   granted: SpellKnown[]
   hints: CasterHints & { dc?: number }
   setDoc: (c: Character) => void
+  reload: () => void
 }
 
 export function useHeroKit(roomId: string, heroId: string | null | undefined, level: number): HeroKit {
   const [doc, setDoc] = useState<Character | null>(null)
+  const [sheet, setSheet] = useState<Sheet | null>(null)
   const [slots, setSlots] = useState<SheetSlot[]>([])
+  const [weapons, setWeapons] = useState<AttackEntry[]>([])
   const [natural, setNatural] = useState<AttackEntry[]>([])
   const [granted, setGranted] = useState<SpellKnown[]>([])
   const [hints, setHints] = useState<CasterHints & { dc?: number }>({ level })
   const [tick, setTick] = useState(0)
   useEffect(() => {
     setDoc(null)
+    setSheet(null)
     setSlots([])
+    setWeapons([])
   }, [heroId])
   useAsync(
     [roomId, heroId, level, tick],
@@ -63,7 +72,10 @@ export function useHeroKit(roomId: string, heroId: string | null | undefined, le
       const attack = val(/^char\.class\.[^.]+\.spell_attack$/)
       const pb = val(/^char\.pb$/) ?? 2
       setHints({ dc: val(/^char\.class\.[^.]+\.spell_dc$/), attack, mod: attack != null ? attack - pb : undefined, level })
+      setSheet(s)
       setSlots(s.slots ?? [])
+      const armed = (s.values['char.attacks.weapons'] as (AttackEntry & { instance_id?: string })[] | undefined) ?? []
+      setWeapons(armed.filter((a) => a?.name).map((a) => ({ ...a, inventory_instance_id: a.instance_id ?? a.inventory_instance_id })))
       const mod = (ab?: string) => Number(s.values[`char.abilities.${ab ?? 'str'}.mod`] ?? 0) || 0
       const nat = ((s.values['char.attacks.natural'] as NaturalAttack[] | undefined) ?? []).filter((a) => a?.name)
       setNatural(
@@ -103,7 +115,7 @@ export function useHeroKit(roomId: string, heroId: string | null | undefined, le
       setTick((t) => t + 1)
     }
   })
-  return { doc, slots, natural, granted, hints, setDoc }
+  return { doc, sheet, slots, weapons, natural, granted, hints, setDoc, reload: () => setTick((t) => t + 1) }
 }
 
 /** Подходящая ячейка для круга заклинания: наименьшая свободная не ниже него */

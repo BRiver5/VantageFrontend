@@ -15,6 +15,7 @@
  */
 import { VfxEngine } from './vfx'
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, type PointerEvent as RPointerEvent, type WheelEvent as RWheelEvent } from 'react'
+import { stepMs } from './sounds/surface'
 import type { BattleMap, MapToken, Pt } from './types'
 import { getDeviceSettings, subscribeSettings } from '../settings/settings'
 import { createFrameCap } from '../lib/frame'
@@ -113,6 +114,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
   const pinch = useRef(new Map<number, Pt>())
   // где жетоны нарисованы в последнем кадре — по ним попадание курсором
   const drawnPos = useRef(new Map<string, Pt>())
+  const unseen = useRef<ReadonlySet<string> | null>(null)
 
   useEffect(() => {
     dirty.current = true
@@ -138,7 +140,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
     if (dr) return dr
     const a = anim.current.get(t.id)
     if (a) {
-      const per = 120
+      const per = stepMs(a.path.length - 1)
       const i = (now - a.t0) / per
       if (i >= a.path.length - 1) {
         anim.current.delete(t.id)
@@ -153,7 +155,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
     return { x: t.x, y: t.y }
   }, [])
 
-  const st: CanvasState = { canvas, dark, cam, dirty, anim, pings, flight, fx, weather, floats, scene, biome, props, drag, pinch, drawnPos, img, posOf }
+  const st: CanvasState = { canvas, dark, cam, dirty, anim, pings, flight, fx, weather, floats, scene, biome, props, drag, pinch, drawnPos, unseen, img, posOf }
 
   useImperativeHandle(ref, () => makeMapHandle(st))
 

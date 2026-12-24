@@ -1,7 +1,7 @@
 /**
  * Экран комнаты (/rooms/:id) — полноэкранная игровая сцена без обвязки сайта.
- * Главная страница — стол; когда мастер начинает бой, стол сменяется отдельной
- * сценой боя. Лист героя выезжает поверх (?hero=me или ?hero=<id> у мастера).
+ * Одна сцена на прогулку и бой (table/RoomStage): карта во всё окно, интерфейс поверх неё.
+ * Лист героя выезжает поверх (?hero=me или ?hero=<id> у мастера).
  * Мастер играет только с компьютера, игрок — с компьютера или телефона.
  */
 import { RoomAudioPlayer } from './RoomAudio'
@@ -13,15 +13,12 @@ import { buttonClass } from '../ui/kit'
 import { RotateGate } from '../characters/hud/HudChrome'
 import { useAppShell } from '../shell'
 import { ContentOverlay } from './Content'
-import { PartyHud } from './party/PartyHud'
 import { TurnCues } from './party/TurnCues'
 import { RoomHero } from './RoomCharacter'
 import { RoomDiceBridge } from './RoomDice'
 import { RoomProvider, useRoom, useRoomEvents } from './RoomProvider'
-import { BattleScene } from './table/BattleScene'
+import { RoomStage } from './table/RoomStage'
 import { BattleIntro, BattleOutro } from './table/battle/BattleCurtains'
-import { DmRail } from './table/DmRail'
-import { TableScene } from './table/TableScene'
 import { RoomUx } from './ux/RoomUx'
 
 const FATAL_TEXT: Record<string, string> = {
@@ -81,7 +78,6 @@ function Stage() {
   const { data, roomId, isDm, refresh } = useRoom()
   const { app, rotate, coarse } = useAppShell()
   const [params] = useSearchParams()
-  const navigate = useNavigate()
   const heroParam = params.get('hero')
   const mine = data?.me.room_character_id ?? null
   const heroId = heroParam === 'me' ? mine : heroParam
@@ -105,8 +101,6 @@ function Stage() {
   }, [inCombat])
   const clearFx = useCallback(() => setFx(null), [])
 
-  const openSheet = mine ? () => navigate(`/rooms/${roomId}?hero=me`) : undefined
-
   if (app && isDm) {
     return (
       <Notice
@@ -129,12 +123,10 @@ function Stage() {
 
   return (
     <>
-      {inCombat ? <BattleScene onSheet={openSheet} /> : <TableScene onSheet={openSheet} />}
+      <RoomStage />
       <RoomClocks />
       <RoomAudioPlayer />
-      {!validHero && <PartyHud />}
       <TurnCues />
-      {isDm && <DmRail />}
       {validHero && <SheetOver characterId={validHero} backTo={`/rooms/${roomId}`} />}
       {fx === 'intro' && <BattleIntro onDone={clearFx} />}
       {fx === 'outro' && <BattleOutro onDone={clearFx} />}

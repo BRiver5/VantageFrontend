@@ -1,4 +1,4 @@
-/** Готовые приёмы карточки действия (ActionTray): атаки героя из листа или действия существа, заклинания героя. */
+/** Готовые приёмы панели действий: атаки героя из листа или действия существа, заклинания героя. */
 import type { EngineDictionaries, Spell } from '../../../api'
 import type { CombatantView } from '../../../types/rooms'
 import { isFullCreature } from '../../../types/rooms'
@@ -10,6 +10,7 @@ export function trayPresets({
   cmd,
   hero,
   doc,
+  weapons,
   natural,
   granted,
   creature: c,
@@ -21,6 +22,7 @@ export function trayPresets({
   cmd: Cmd
   hero: boolean
   doc: HeroKit['doc']
+  weapons: HeroKit['weapons']
   natural: HeroKit['natural']
   granted: HeroKit['granted']
   creature: CombatantView['creature']
@@ -32,7 +34,13 @@ export function trayPresets({
 }): Preset[] {
   if (cmd === 'attack') {
     if (hero) {
-      const atk = [...(doc?.attacks ?? []), ...natural.filter((n) => !(doc?.attacks ?? []).some((a) => a.name === n.name))]
+      const own = doc?.attacks ?? []
+      const same = (a: { name: string; inventory_instance_id?: string | null }, b: { name: string; inventory_instance_id?: string | null }) =>
+        a.inventory_instance_id && b.inventory_instance_id ? a.inventory_instance_id === b.inventory_instance_id : a.name === b.name
+      // числа оружия — движка; вписанное вручную и свои приёмы остаются из документа; то, что в руках, — первым
+      const armed = weapons.filter((w) => !own.some((a) => same(a, w) && (a.manual || a.hidden))).sort((a, b) => Number(!!b.equipped) - Number(!!a.equipped))
+      const rest = [...own, ...natural].filter((a) => !a.hidden && !armed.some((w) => same(a, w)))
+      const atk = [...armed, ...rest]
       return attackPresets(atk, doc?.inventory, dict, new Set(atk.filter((a) => a.properties?.includes(CUSTOM_TAG)).map((a) => a.name)))
     }
     // у призванного игроку статблок открыт: действия есть и в его виде

@@ -1,13 +1,7 @@
 /**
- * Части карточки действия в бою (ActionTray): картинка приёма и раскрываемая форма «ещё» —
- * лечение, ячейка, спасбросок целей, эффект на целях и скрытое действие мастера.
+ * Раскрываемая часть своего действия (OwnDeed): лечение, ячейка, спасбросок целей, эффект на целях и скрытое действие мастера.
  */
-import { useState } from 'react'
-import { Crosshair, PawPrint, Sparkles, Swords } from 'lucide-react'
-import { SpellSchoolMark, spellSchoolIcon } from '../../../spellSchools'
 import type { EffectExpiry, StatKey } from '../../../types/rooms'
-import type { Preset } from '../actionPresets'
-import { Img } from '../../../media'
 import { ABILITIES, type SlotPick } from './heroKit'
 import { Checkbox, Select, TextField } from '../../../ui/kit'
 
@@ -27,15 +21,7 @@ const EXPIRY: { value: EffectExpiry; label: string }[] = [
   { value: 'long_rest', label: 'до долгого отдыха' },
 ]
 
-export function PresetArt({ p }: { p: Preset }) {
-  const [broken, setBroken] = useState(false)
-  if (p.image && !broken) return <Img src={p.image} alt="" draggable={false} onError={() => setBroken(true)} />
-  if (p.look === 'spell') return spellSchoolIcon(p.school) ? <SpellSchoolMark school={p.school} /> : <Sparkles aria-hidden="true" />
-  const Icon = p.look === 'ranged' ? Crosshair : p.look === 'beast' ? PawPrint : Swords
-  return <Icon aria-hidden="true" />
-}
-
-/** Форма «ещё»: значения и сеттеры — из состояния ActionTray */
+/** Форма «ещё»: значения и сеттеры — из состояния useDeed */
 export function MoreForm({
   heal,
   setHeal,

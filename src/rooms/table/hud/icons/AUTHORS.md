@@ -1,0 +1,62 @@
+Значки game-icons.net, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+
+- ability.svg — Sparkles, delapouite
+- backpack.svg — Backpack, delapouite
+- blessed.svg — Holy symbol, lorc
+- blinded.svg — Blindfold, delapouite
+- book.svg — Spell book, delapouite
+- boots.svg — Boots, lorc
+- bow.svg — Bow arrow, delapouite
+- broadsword.svg — Broadsword, lorc
+- burning.svg — Flame, carl-olsen
+- charmed.svg — Charm, lorc
+- claw.svg — Claw slashes, lorc
+- cloak.svg — Cloak, lucasms
+- concentration.svg — Meditation, lorc
+- crossbow.svg — Crossbow, carl-olsen
+- custom.svg — Quill ink, lorc
+- d20.svg — Dice twenty faces twenty, delapouite
+- dagger.svg — Daggers, lorc
+- dash.svg — Sprint, lorc
+- deafened.svg — Elf ear, delapouite
+- disengage.svg — Exit door, delapouite
+- dodge.svg — Dodging, lorc
+- exhaustion.svg — Empty hourglass, lorc
+- fist.svg — Fist, lorc
+- focus.svg — Concentration orb, lorc
+- frightened.svg — Terror, lorc
+- gems.svg — Gems, lorc
+- generic.svg — Aura, lorc
+- gloves.svg — Gloves, delapouite
+- grab.svg — Grab, lorc
+- grappled.svg — Grab, lorc
+- hasted.svg — Swords power, delapouite
+- healed.svg — Paw heart, lorc
+- helm.svg — Brutal helm, carl-olsen
+- help.svg — Help, sbed
+- incapacitated.svg — Tired eye, delapouite
+- inspire.svg — Rally the troops, lorc
+- invisible.svg — Invisible, delapouite
+- jump.svg — Jump across, delapouite
+- music.svg — Music spell, lorc
+- necklace.svg — Gem necklace, lorc
+- paralyzed.svg — Brain freeze, lorc
+- petrified.svg — Stone bust, delapouite
+- plate.svg — Breastplate, lorc
+- poisoned.svg — Poison, sbed
+- potion.svg — Health potion, delapouite
+- prone.svg — Falling, sbed
+- push.svg — Push, delapouite
+- rage.svg — Mailed fist, lorc
+- rally.svg — Rally the troops, lorc
+- restrained.svg — Crossed chains, lorc
+- ring.svg — Diamond ring, delapouite
+- roundshield.svg — Round shield, willdabeast
+- scroll.svg — Scroll unfurled, lorc
+- sheet.svg — Scroll quill, delapouite
+- stunned.svg — Knocked out stars, delapouite
+- surge.svg — Swords power, delapouite
+- surprised.svg — Surprised, lorc
+- torch.svg — Torch, delapouite
+- unconscious.svg — Death skull, sbed
+- wind.svg — Health increase, sbed

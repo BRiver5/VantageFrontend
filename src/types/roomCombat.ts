@@ -174,6 +174,8 @@ export interface Combatant {
   reaction_used?: boolean
   /** в футах */
   movement_used?: number
+  /** прибавка к скорости на этот ход: рывок */
+  movement_bonus?: number
   surprised?: boolean
   /** призванное существо: им управляет игрок заклинателя */
   controller_id?: string | null
@@ -256,6 +258,10 @@ export interface CombatActionRequest {
   as_reaction?: boolean
   /** что тратит действие; уже потрачено — у игрока 409 */
   uses?: 'action' | 'bonus' | 'reaction'
+  /** отметить потраченным, ничего не запрещая: вторая атака тем же действием пройдёт */
+  marks?: 'action' | 'bonus' | 'reaction'
+  /** рывок: движение на этот ход удваивается */
+  dash?: boolean
   /** ручной режим: что выпало на живых кубиках, модификаторы прибавит сервер */
   fixed?: FixedRolls | null
   /** только мастер */

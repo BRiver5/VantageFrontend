@@ -16,9 +16,24 @@ export interface MapOverlays {
   reach?: Map<string, number> | null
   /** путь под курсором: центры клеток */
   path?: Pt[] | null
+  /** подпись у конца пути: дистанция; over — не хватает движения */
+  pathLabel?: { text: string; over?: boolean } | null
   /** фигура наведения (от сервера или своя до ответа) */
   /** cells — клетки под шаблоном (квадраты или шестиугольники), подсветка до ответа сервера */
   aim?: { polygon: Pt[]; color: string; origin?: Pt; ok: boolean; cells?: [number, number][] } | null
+  /** объёмная область заклинания вместо плоской фигуры aim: пятно, кубики, контуры задетых (areaVolume) */
+  volume?: AreaVolume | null
+  /** имена под жетонами: hover — только под курсором и выбранным (hovered) */
+  labels?: 'all' | 'hover'
+  hovered?: string | null
+  /** кого заденет область: token_id → кем приходится наводящему */
+  struck?: Record<string, string>
+  /** досягаемость одним контуром, а не клетками */
+  reachOutline?: boolean
+  /** кроны деревьев поверх жетонов; fade — точки карты, над которыми крона просвечивает */
+  crowns?: { fade: readonly Pt[] } | null
+  /** значки состояний у жетона: token_id → картинки */
+  badges?: Record<string, string[]>
   /** отношение токенов под фигурой */
   relations?: Record<string, 'enemy' | 'ally' | 'self' | 'neutral'>
   /** шанс над целью */
@@ -38,7 +53,7 @@ export interface MapOverlays {
   /** предметы, до которых можно дотянуться: пульсируют */
   reachItems?: string[]
   /** чужие шаблоны наведения: бледно */
-  ghosts?: { polygon: Pt[]; color: string }[]
+  ghosts?: { polygon: Pt[]; color: string; volume?: AreaVolume | null }[]
   /** линейка или маршрут перетаскивания с ценой и атаками по возможности */
   ruler?: RulerOverlay | null
   /** p1/hud: мои цели (id жетонов) — прицел на жетоне */
@@ -67,6 +82,24 @@ export interface MapOverlays {
   listener?: Pt | null
   /** редактор сцены: выбранные сплайны, их точки и касательные, рамки объектов */
   sceneEdit?: SceneEditOverlay | null
+}
+
+/** Область заклинания в пикселях карты */
+export interface AreaVolume {
+  shape: string
+  polygon: Pt[]
+  cells: [number, number][]
+  origin: Pt
+  /** градусы, куда направлена */
+  angle: number
+  size: number
+  width?: number
+  /** стихия — ключ палитры ELEMENT */
+  element: string
+  /** в пределах дальности */
+  ok: boolean
+  /** когда появилась (performance.now) — от неё область вырастает */
+  t0: number
 }
 
 export interface SceneEditOverlay {
@@ -112,6 +145,8 @@ export interface MapCanvasHandle {
   ping: (p: Pt, color?: string, kind?: PingKind) => void
   /** плавно перевести камеру в точку; zoom — масштаб камеры (как у мастера) */
   panTo: (p: Pt, zoom?: number | null) => void
+  /** подвинуть камеру, если точка ушла за край или под панели */
+  reveal: (p: Pt) => void
   /** текущий масштаб камеры */
   zoom: () => number
   /** точка карты в центре экрана */
@@ -129,6 +164,8 @@ export interface MapCanvasHandle {
     palette: string[],
   ) => void
   /** анимировать ход по клеткам */
+  /** видит ли смотрящий этот жетон (туман, тьма, стены) */
+  sees: (tokenId: string) => boolean
   walk: (tokenId: string, path: Pt[]) => void
 }
 

@@ -1,10 +1,9 @@
 /**
- * Карта на столе и в бою. Свой жетон: выбрал — подсветились досягаемые
- * клетки (сервер считает стоимость), клик по клетке или перетаскивание —
- * ход, другие видят перетаскивание (map.drag). Двери — кликом. Пинг —
- * правой кнопкой или долгим нажатием. При наведении заклинания фигура едет
- * за мышью или джойстиком на телефоне; кто внутри и с каким шансом — от
- * сервера (cast/preview).
+ * Карта на весь экран комнаты. В свой ход жетон выбран сразу: контур показывает, докуда он дойдёт,
+ * под курсором — настоящий маршрут от сервера; клик или перетаскивание — ход (map.drag видят все).
+ * Двери — кликом. Пинг — долгим нажатием, у игрока и правой кнопкой. Наводят действие: область едет
+ * за мышью, нажатие подтверждает, правая кнопка отменяет; кто внутри и с каким шансом — от сервера.
+ * Участник (unit) в бою — это combatant, вне боя — сам жетон (rooms/table/units.ts).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { parsePortrait } from '../characters/portrait'
@@ -14,7 +13,7 @@ import { SceneLight } from './SceneLight'
 import { activateMap, doorAction, movePreview, pickUp } from './api'
 import type { MapObject } from './types'
 import { MapUnits } from './MapUnits'
-import { cellCenter, cellOf, dist, pxPerFt, angleTo } from './geometry'
+import { cellOf, dist, pathPoints } from './geometry'
 import { MapCanvas, type MapCanvasHandle } from './MapCanvas'
 import { pingColor, pingKindFor, userColor, type PingKind } from './pings'
 import { PAUSE_HINT, isPausedStatus } from '../rooms/pause'
@@ -27,7 +26,7 @@ import { onTokenFocus } from './focus'
 import { tokenHealth, turnTokenId } from './partyOverlays'
 import { isAnimated, tokenLooks } from './tokenLooks'
 import { useAttackFx } from './useAttackFx'
-import type { AimInfo, AimRequest, MapToken, Pt } from './types'
+import type { AimInfo, AimRequest, MapToken, MovePreview, Pt } from './types'
 import { useFieldLayers } from './layers/useFieldLayers'
 import { DrawBar } from './drawings/DrawBar'
 import { MapSoundsPlayer } from './sounds/MapSoundsPlayer'
@@ -36,12 +35,16 @@ import { mapOnLevel, tokenLevel, viewLevel } from './levels'
 import { LevelSwitcher } from './LevelSwitcher'
 import { DmRadial } from './radial/DmRadial'
 import { useDayWeather } from './radial/useDayWeather'
-import { aimOverlayOf, aimShape, type AimShape, type AimSpec } from './aimShape'
+import { aimMessage, aimOverlayOf, aimShape, aimVolumeOf, tokensIn, type AimShape, type AimSpec } from './aimShape'
 import { errText } from './errText'
 import { Button } from '../ui/kit'
-import { Credits, DmMapTools, Joystick, ObjectMenu } from './FieldParts'
+import { Credits, DmMapTools, ObjectMenu } from './FieldParts'
 import { useMapFeed } from './useMapFeed'
 import { useMyUnits } from './useMyUnits'
+import { useHoverRoute } from './useHoverRoute'
+import { feet } from './ruler/math'
+import { useRoomCommand } from '../rooms/commands'
+import { fieldMode, tokenOfUnit, unitOfToken } from '../rooms/table/units'
 
 export type { AimSpec } from './aimShape'
 
@@ -49,23 +52,46 @@ export function MapField({
   targeting,
   picked,
   chances,
+  struck,
+  badges,
   onTarget,
+  onHoverUnit,
+  onCancel,
+  onSelect,
+  onRoute,
   onOpen,
   aim,
   aimInfo,
   onAim,
+  onCommit,
+  faces,
 }: {
-  /** выбор целей кликом по жетонам (бой) */
+  /** выбор целей кликом по жетонам */
   targeting?: boolean
   picked?: string[]
-  /** combatant_id → шанс */
+  /** участник → шанс */
   chances?: Record<string, number>
-  onTarget?: (combatantId: string) => void
+  /** участник → кем приходится: обвести */
+  struck?: Record<string, string>
+  /** жетон → значки состояний */
+  badges?: Record<string, string[]>
+  onTarget?: (unit: string) => void
+  onHoverUnit?: (unit: string | null) => void
+  /** правая кнопка во время наведения */
+  onCancel?: () => void
+  /** выбран жетон, которым можно ходить */
+  onSelect?: (tokenId: string | null) => void
+  /** сколько футов уйдёт на путь под курсором */
+  onRoute?: (ft: number | null) => void
   /** клик по жетону вне наведения: открыть карточку */
   onOpen?: (t: MapToken) => void
   aim?: AimSpec | null
   aimInfo?: AimInfo | null
   onAim?: (req: AimRequest | null) => void
+  /** нажали по карте: сотворить сюда */
+  onCommit?: (req: AimRequest) => void
+  /** картинки героев, у которых своей нет: расы или класса, как в листе */
+  faces?: Record<string, string | null>
 }) {
   const { data, roomId, isDm, isOwner, sendEphemeral } = useRoom()
   // карта целиком; ниже map — этаж, который сейчас виден (без этажей — та же карта)
@@ -76,7 +102,9 @@ export function MapField({
   const [hover, setHover] = useState<Pt | null>(null)
   const [drags, setDrags] = useState<Record<string, Pt>>({})
   const [aimPt, setAimPt] = useState<Pt | null>(null)
-  const [locked, setLocked] = useState(false)
+  const [left, setLeft] = useState<number | null>(null)
+  const [over, setOver] = useState<string | null>(null)
+  const volumeAt = useRef(0)
   const [note, setNote] = useState<string | null>(null)
   const [objMenu, setObjMenu] = useState<MapObject | null>(null)
   const [moveMode, setMoveMode] = useState<'walk' | 'fly'>('walk')
@@ -88,6 +116,7 @@ export function MapField({
   const meUser = data?.me.user_id
   const mine = data?.me.room_character_id ?? null
   const combat = data?.combat
+  const mode = data ? fieldMode(data) : 'map'
   // пауза: игроку ход, двери и объекты закрыты (сервер всё равно ответит 423)
   const frozen = !isDm && isPausedStatus(data?.room.status)
   useEffect(() => {
@@ -171,7 +200,7 @@ export function MapField({
       if (t.image_url) return t.image_url
       if (t.character_id) {
         const card = data?.characters.find((c) => c.id === t.character_id)
-        return card?.avatar_url ? parsePortrait(card.avatar_url).src : null
+        return parsePortrait(card?.avatar_url || faces?.[t.character_id]).src
       }
       if (t.creature_id) {
         const cr = data?.creatures.find((c) => c.id === t.creature_id)
@@ -179,13 +208,13 @@ export function MapField({
       }
       return null
     },
-    [data?.characters, data?.creatures],
+    [data?.characters, data?.creatures, faces],
   )
 
   // события карты: шаги, чужое перетаскивание, пинги, эффекты, чужое наведение
   const { ghosts, messages, fired } = useMapFeed({ map, canvas, meUser, setDrags, setUnitsTick, flash })
 
-  const caster = aim && map ? (map.tokens.find((t) => t.combatant_id === aim.casterCombatantId) ?? null) : null
+  const caster = aim ? (tokenOfUnit(map, aim.casterCombatantId) ?? null) : null
 
   /** из положения мыши — запрос наведения и своя фигура до ответа сервера */
   const aimFrom = useCallback((p: Pt): AimShape | null => (aim && map && caster ? aimShape(aim, map, caster, p) : null), [aim, map, caster])
@@ -199,35 +228,28 @@ export function MapField({
       if (now - lastAim.current > 70) {
         lastAim.current = now
         onAim?.(a.req)
-        sendEphemeral({
-          type: 'map.aim',
-          map_id: map.id,
-          token_id: caster.id,
-          spell_name: aim.spell,
-          shape: aim.targeting.shape ?? 'line',
-          origin: [a.origin.x, a.origin.y],
-          angle_deg: a.req.angle_deg ?? angleTo(caster, a.origin),
-          size_ft: aim.targeting.size_ft ?? 5,
-          width_ft: aim.targeting.width_ft ?? 5,
-        })
+        sendEphemeral(aimMessage(aim, map, caster, a))
       }
     },
     [aimFrom, map, caster, aim, onAim, sendEphemeral],
   )
   useEffect(() => {
-    if (!aim) {
-      setAimPt(null)
-      setLocked(false)
-    }
+    volumeAt.current = performance.now()
+    if (!aim) setAimPt(null)
   }, [aim])
 
+  /** вне боя ход не ограничен — области нет, есть только маршрут */
+  const showReach = (pv: MovePreview) => {
+    setLeft(pv.left ?? null)
+    setReach(pv.left == null ? null : new Map(pv.cells.map((c) => [`${c.cell[0]},${c.cell[1]}`, c.cost])))
+  }
   const select = async (t: MapToken) => {
     if (!map) return
     setSelected(t.id)
     setReach(null)
     try {
       const pv = await movePreview(roomId, map.id, t.id, moveMode)
-      setReach(new Map(pv.cells.map((c) => [`${c.cell[0]},${c.cell[1]}`, c.cost])))
+      showReach(pv)
     } catch (e) {
       flash(errText(e))
     }
@@ -252,8 +274,75 @@ export function MapField({
     if (isDm && dmLevel && fullMap) setDmLevel(tokenLevel(fullMap, t))
     canvas.current?.centerOn({ x: t.x, y: t.y })
     canvas.current?.ping({ x: t.x, y: t.y })
-    if (canMove(t) && !aim && !targeting) void select(t)
+    // в бою мастер смотрит на героя, а не ведёт его вместо того, чей ход
+    if (canMove(t) && !aim && !targeting && !(isDm && mode === 'combat' && t.id !== turnToken)) void select(t)
   }
+  // свой ход — жетон уже выбран; вне боя игрок всегда ведёт своего героя. Шагнул — область пересчитывается
+  const autoId = frozen ? null : mode === 'combat' ? turnToken : isDm ? null : (myTokens.find((t) => t.character_id === mine)?.id ?? null)
+  const auto = autoId ? map?.tokens.find((t) => t.id === autoId) : undefined
+  const autoKey =
+    auto && canMove(auto) && !(isDm && auto.character_id) ? `${auto.id}:${Math.round(auto.x)}:${Math.round(auto.y)}:${combat?.revision ?? ''}` : null
+  const selectRef = useRef(select)
+  selectRef.current = select
+  useEffect(() => {
+    if (autoKey && auto) void selectRef.current(auto)
+    // ход, место и правки боя — всё в ключе
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoKey])
+  // герой шагнул, ход перешёл или началось наведение — жетон не прячется под панелью
+  const lead = (aim && map?.tokens.find((t) => t.combatant_id === aim.casterCombatantId)) || auto
+  const leadKey = lead ? `${lead.id}:${Math.round(lead.x)}:${Math.round(lead.y)}:${!!aim}` : null
+  const seenLead = useRef<string | null>(null)
+  useEffect(() => {
+    if (lead && seenLead.current && seenLead.current !== leadKey) canvas.current?.reveal({ x: lead.x, y: lead.y })
+    if (leadKey) seenLead.current = leadKey
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leadKey])
+  // ход перешёл — прежняя область больше ничья
+  useEffect(() => {
+    if (autoKey) return
+    setSelected(null)
+    setReach(null)
+    // только смена хода
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turnToken])
+  useEffect(() => onSelect?.(selected), [selected, onSelect])
+
+  // открыли карту — камера у отряда, а не над всей местностью
+  const mapId = map?.id
+  const homeRef = useRef<() => void>(() => undefined)
+  homeRef.current = () => {
+    const el = fieldRef.current
+    if (!map || !el) return
+    const own = myTokens.length ? myTokens : map.tokens.filter((t) => t.character_id || t.side === 'party')
+    if (!own.length) return
+    const at = { x: own.reduce((n, t) => n + t.x, 0) / own.length, y: own.reduce((n, t) => n + t.y, 0) / own.length }
+    const cell = map.grid.cell_px
+    canvas.current?.panTo(at, Math.max(el.clientWidth / (30 * cell), el.clientHeight / (18 * cell)))
+  }
+  useEffect(() => {
+    if (!mapId) return
+    const t = setTimeout(() => homeRef.current(), 80)
+    return () => clearTimeout(t)
+  }, [mapId])
+
+  useRoomCommand(
+    'map.sky',
+    () => {
+      const r = fieldRef.current?.getBoundingClientRect()
+      if (r) setRadial({ x: r.left + r.width / 2, y: r.top + r.height / 2, p: canvas.current?.center() ?? { x: 0, y: 0 } })
+    },
+    isDm,
+  )
+
+  const busy = !!aim || !!targeting
+  const walker = !busy && selected && (mode !== 'combat' || isDm || left != null) ? (map?.tokens.find((t) => t.id === selected) ?? null) : null
+  const route = useHoverRoute({ roomId, map, token: walker, hover: ruler.pending ? null : hover, mode: moveMode, height: flyHeight })
+  const routeCost = route?.cost ?? null
+  // шкала движения — про того, чей ход: чужой жетон её не трогает
+  const barCost = walker && turnToken && walker.id !== turnToken ? null : routeCost
+  useEffect(() => onRoute?.(barCost), [barCost, onRoute])
+
   // p2/layers: метки, звуки местности, рисунки
   const lay = useFieldLayers({ map, canvas, myTokens, selected, level, onError: flash })
 
@@ -267,16 +356,34 @@ export function MapField({
   }
 
   const tokenAt = (p: Pt) =>
-    map.tokens.filter((t) => (isDm || !t.hidden) && Math.hypot(t.x - p.x, t.y - p.y) <= (t.size * map.grid.cell_px) / 2).sort((a, b) => a.size - b.size)[0]
+    map.tokens
+      .filter((t) => (isDm || !t.hidden) && canvas.current?.sees(t.id) !== false && Math.hypot(t.x - p.x, t.y - p.y) <= (t.size * map.grid.cell_px) / 2)
+      .sort((a, b) => a.size - b.size)[0]
   const onPointer = (kind: 'down' | 'move' | 'up', p: Pt, e: RPointerEvent): boolean | void => {
+    if (busy && e.button === 2) {
+      if (kind === 'down') onCancel?.()
+      return true
+    }
     if (aim) {
-      if (kind === 'down') return true
-      if (kind === 'move' && !locked) pushAim(p)
+      if (kind === 'move') pushAim(p)
+      // пальцем область ведут и отпускают, подтверждает кнопка; мышью — само нажатие
       if (kind === 'up') {
         pushAim(p)
-        setLocked((v) => !v)
+        const a = aimFrom(p)
+        if (a && e.pointerType !== 'touch') {
+          onAim?.(a.req)
+          onCommit?.(a.req)
+        }
       }
       return true
+    }
+    if (kind === 'move') {
+      const id = tokenAt(p)?.id ?? null
+      if (id !== over) {
+        setOver(id)
+        const t = id ? map.tokens.find((x) => x.id === id) : null
+        onHoverUnit?.(t ? unitOfToken(t, mode) : null)
+      }
     }
     if (lay.pointer(kind, p, e, !!dragging.current)) return true
     if (ruler.pointer(kind, p, e)) return true
@@ -331,11 +438,12 @@ export function MapField({
         }
         return
       }
-      if (selected && reach) setHover(p)
+      if (walker) setHover(p)
       return
     }
     // up
     clearTimeout(press.current)
+    if (e.button === 2 || targeting) return
     const dg = dragging.current
     dragging.current = null
     if (dg) {
@@ -378,28 +486,44 @@ export function MapField({
         return
       }
     }
-    if (selected && reach) {
-      const t = map.tokens.find((x) => x.id === selected)
+    if (walker) {
       const [c, r] = cellOf(map.grid, p)
-      if (t && reach.has(`${c},${r}`)) void ruler.moveTo(t, [c, r])
-      else {
-        setSelected(null)
-        setReach(null)
+      // пальцем: первое касание показывает путь, второе в ту же клетку — идёт
+      if (e.pointerType === 'touch') {
+        const was = hover && cellOf(map.grid, hover)
+        setHover(p)
+        if (!was || was[0] !== c || was[1] !== r) return
       }
+      if (reach && !isDm && !reach.has(`${c},${r}`)) return
+      void ruler.moveTo(walker, [c, r])
     }
   }
 
-  const sel = selected ? map.tokens.find((t) => t.id === selected) : null
-  const hoverCell = hover && reach ? cellOf(map.grid, hover) : null
-  const pathLine =
-    sel && hoverCell && reach?.has(`${hoverCell[0]},${hoverCell[1]}`) ? [{ x: sel.x, y: sel.y }, cellCenter(map.grid, hoverCell[0], hoverCell[1])] : null
-  const hoverCost = hoverCell ? reach?.get(`${hoverCell[0]},${hoverCell[1]}`) : undefined
+  const routeOver = !!route && (!route.valid || (left != null && (routeCost ?? 0) > left))
+  const pathLine = route && routeCost != null && route.path.length > 1 && !ruler.dragging ? pathPoints(map.grid, route.path) : null
 
   // наведение: фигура от сервера, а до ответа — своя
   const local = aimPt ? aimFrom(aimPt) : null
-  const aimOverlay = aim ? aimOverlayOf(aim, aimInfo, local, map.grid) : null
-  const relations = Object.fromEntries((aimInfo?.tokens ?? []).map((t) => [t.token_id, t.relation]))
-  const byCombatant = (cid: string) => map.tokens.find((t) => t.combatant_id === cid)?.id
+  const isArea = aim?.targeting.mode === 'area_from_self' || aim?.targeting.mode === 'area_at_point'
+  const aimOverlay = aim && !isArea ? aimOverlayOf(aim, aimInfo, local, map.grid) : null
+  const volume = aim && isArea ? aimVolumeOf(aim, aimInfo, local, map, volumeAt.current) : null
+  const others = Object.values(ghosts)
+  const byCombatant = (cid: string) => tokenOfUnit(map, cid)?.id
+  // кого обвести: задетые своей и чужой областью, выбранные цели, враги с ударом по пути
+  const visible = map.tokens.filter((t) => isDm || !t.hidden)
+  const kin = (t: MapToken, side: string | null | undefined): string => ((t.side ?? 'neutral') === (side ?? 'party') ? 'ally' : 'enemy')
+  const outlined: Record<string, string> = {
+    ...Object.fromEntries(others.flatMap((g) => (g.volume ? tokensIn(g.volume.cells, visible, map.grid).map((t) => [t.id, kin(t, 'party')]) : []))),
+    ...(volume ? Object.fromEntries(tokensIn(volume.cells, visible, map.grid).map((t) => [t.id, t.id === caster?.id ? 'self' : kin(t, caster?.side)])) : {}),
+    ...(isArea && aimInfo ? Object.fromEntries(aimInfo.tokens.map((t) => [t.token_id, t.relation])) : {}),
+    ...Object.fromEntries(Object.entries(struck ?? {}).flatMap(([id, rel]) => (byCombatant(id) ? [[byCombatant(id)!, rel]] : []))),
+    ...(pathLine ? Object.fromEntries(route!.provokes.map((pv) => [pv.token_id, 'enemy'])) : {}),
+  }
+  // область от себя: эмблема заклинателя не горит, если его самого не заденет
+  if (isArea && aimInfo && caster && !aimInfo.tokens.some((t) => t.token_id === caster.id)) delete outlined[caster.id]
+  const relations = isArea ? {} : Object.fromEntries((aimInfo?.tokens ?? []).map((t) => [t.token_id, t.relation]))
+  // крона просвечивает над своими, выбранным и под курсором; в бою — над всеми, кого видно
+  const clear = mode === 'combat' ? visible : visible.filter((t) => t.side === 'party' || t.character_id || t.id === selected || t.id === over)
   const tokenChances = Object.fromEntries(
     Object.entries(chances ?? {})
       .map(([cid, ch]) => [byCombatant(cid), ch])
@@ -412,8 +536,13 @@ export function MapField({
     <div
       ref={fieldRef}
       data-tour="map-field"
-      className={`mp-field${aim ? ' is-aiming' : ''}${locked ? ' is-locked' : ''}${ruler.active ? ' is-measuring' : ''}`}
-      onPointerLeave={hud.leave}
+      className={`mp-field${busy ? ' is-aiming' : ''}${ruler.active ? ' is-measuring' : ''}`}
+      onPointerLeave={() => {
+        hud.leave()
+        setHover(null)
+        setOver(null)
+        onHoverUnit?.(null)
+      }}
       onDragOver={lay.dragOver}
       onDrop={lay.drop}
     >
@@ -424,7 +553,15 @@ export function MapField({
         viewer={{ isDm, eyes: myTokens.map((t) => t.id) }}
         artOf={artOf}
         overlays={{
-          reach,
+          reach: busy ? null : reach,
+          reachOutline: true,
+          pathLabel: routeCost != null ? { text: feet(routeCost), over: routeOver } : null,
+          labels: 'hover',
+          hovered: over,
+          volume,
+          struck: Object.keys(outlined).length ? outlined : undefined,
+          crowns: { fade: clear.map((t) => ({ x: t.x, y: t.y })) },
+          badges,
           reachItems: (selected ? units.filter((u) => u.token_id === selected) : units).flatMap((u) => u.reach_items),
           path: pathLine,
           selected,
@@ -433,7 +570,7 @@ export function MapField({
           relations,
           chances: tokenChances,
           picked: pickedTokens,
-          ghosts: Object.values(ghosts),
+          ghosts: others,
           ruler: ruler.overlay,
           targets: hud.targets,
           targetBox: hud.box,
@@ -446,7 +583,8 @@ export function MapField({
         onPointer={onPointer}
         onToken={(t) => {
           if (hud.tookTap()) return
-          if (targeting && t.combatant_id) return onTarget?.(t.combatant_id)
+          const unit = unitOfToken(t, mode)
+          if (targeting) return unit ? onTarget?.(unit) : undefined
           if (canMove(t)) return
           onOpen?.(t)
         }}
@@ -457,7 +595,6 @@ export function MapField({
           void doorAction(roomId, map.id, wallId, w?.door?.open ? 'close' : 'open', me?.id).catch((e) => flash(errText(e)))
         }}
       />
-      {hoverCost != null && sel && <span className="mp-cost">{hoverCost} фт.</span>}
       {!aim && (
         <RulerHud
           active={ruler.active}
@@ -480,26 +617,6 @@ export function MapField({
           targeted={hud.targets.includes(hudToken.id)}
           onClose={hud.closeHud}
           onOpenCard={onOpen}
-        />
-      )}
-      {aim && (
-        <div className="mp-aimbar">
-          <b>{aim.spell}</b>
-          <i>{locked ? 'фигура закреплена — нажмите на карту, чтобы двигать' : 'ведите по карте, нажатие закрепит'}</i>
-          {(aimInfo?.warnings ?? []).map((w) => (
-            <em key={w}>{w}</em>
-          ))}
-        </div>
-      )}
-      {aim && caster && (
-        <Joystick
-          onAim={(angle, mag) => {
-            const range = (aim.targeting.range_ft ?? 60) * pxPerFt(map.grid)
-            const reachPx = aim.targeting.mode === 'area_at_point' || aim.targeting.mode === 'point' ? mag * range : range
-            const a = (angle * Math.PI) / 180
-            setLocked(true)
-            pushAim({ x: caster.x + Math.cos(a) * Math.max(1, reachPx), y: caster.y + Math.sin(a) * Math.max(1, reachPx) })
-          }}
         />
       )}
       {note && (
@@ -533,10 +650,7 @@ export function MapField({
             const t = selected ? map.tokens.find((x) => x.id === selected) : null
             if (t) {
               setReach(null)
-              void movePreview(roomId, map.id, t.id, mode).then(
-                (pv) => setReach(new Map(pv.cells.map((c) => [`${c.cell[0]},${c.cell[1]}`, c.cost]))),
-                (e) => flash(errText(e)),
-              )
+              void movePreview(roomId, map.id, t.id, mode).then(showReach, (e) => flash(errText(e)))
             }
           }}
         />
@@ -551,7 +665,15 @@ export function MapField({
       <Credits map={fullMap ?? map} />
       {(fullMap?.levels?.length ?? 0) > 0 && <LevelSwitcher levels={fullMap?.levels ?? []} level={level} onLevel={isDm ? setDmLevel : undefined} />}
       {!aim && <DrawBar draw={lay.draw} playersCanDraw={lay.playersCanDraw} onPlayersCanDraw={isOwner ? lay.togglePlayersDraw : undefined} />}
-      <MapSoundsPlayer map={map} sounds={lay.sounds} listener={lay.listener} view={isDm && !lay.listening ? () => canvas.current?.seen() ?? null : undefined} isDm={isDm} listening={lay.listening} onListening={lay.setListening} />
+      <MapSoundsPlayer
+        map={map}
+        sounds={lay.sounds}
+        listener={lay.listener}
+        view={isDm && !lay.listening ? () => canvas.current?.seen() ?? null : undefined}
+        isDm={isDm}
+        listening={lay.listening}
+        onListening={lay.setListening}
+      />
       {lay.popup && <NotePopup key={lay.popup.id} note={lay.popup} onClose={lay.closePopup} />}
       {lay.placing && (
         <p className="mp-note is-soft ly-placing">

@@ -60,7 +60,7 @@
 Лист героя и его части берут отсюда каталог (`useCatalog`), правила (`dnd5e`), снаряжение (`startingGear`,
 `steps/InventoryManager`), схему мировоззрений (`steps/AlignmentChart`), подсказки (`flavor`) и кирпичики
 (`steps/ui`) — см. `src/characters/`. Ещё `useCatalog` нужен `src/pages/RoomsPage.tsx` и
-`src/rooms/table/battle/ActionTray.tsx`, `createEdition` — списку героев (`src/pages/CharactersPage.tsx`,
+`src/rooms/table/useDeed.ts`, `createEdition` — списку героев (`src/pages/CharactersPage.tsx`,
 `src/pages/heroes/useHeroFilters.ts`), `dnd5e` — `src/pages/CatalogPage.tsx`.
 
 ## Тесты

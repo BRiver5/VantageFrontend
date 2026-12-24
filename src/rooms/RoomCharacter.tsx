@@ -8,6 +8,10 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Hexagon, LogOut, Swords } from 'lucide-react'
 import { getCharacter, roomCharacterRef, type Currency } from '../api'
+import type { SheetPlay } from '../characters/sheetPlay'
+import type { Preset } from './table/actionPresets'
+import { targetingFor } from './table/deed'
+import { askSpell } from './table/useBar'
 import type { SheetTab } from '../characters/CharacterSheet'
 import type { HudExtra } from '../characters/GameHud'
 import { LiveCharacter } from '../pages/CharacterEditorPage'
@@ -65,6 +69,7 @@ export function RoomHero({ characterId, inWindow = false }: { characterId: strin
   // карточка обновляется раньше листа: пока лист не перечитан, картинка берётся из неё
   const avatarFallback = copyAvatar || original
   const hudExtra = useHudExtra()
+  const onMap = !!data?.activeMap?.tokens.some((t) => t.character_id === characterId || data.combat?.combatants.some((c) => c.id === t.combatant_id && c.ref_id === characterId))
   const [transfer, setTransfer] = useState<InventoryItemInstance | null>(null)
   const [coins, setCoins] = useState(false)
   const [dropError, setDropError] = useState<string | null>(null)
@@ -75,6 +80,13 @@ export function RoomHero({ characterId, inWindow = false }: { characterId: strin
       backTo: { to: `/rooms/${roomId}`, label: 'К столу' },
       avatarFallback,
       hudExtra,
+      // герой стоит на карте, заклинанию нужна цель — лист закрывается, цель выбирают на карте
+      cast: (plain: NonNullable<SheetPlay['cast']>): NonNullable<SheetPlay['cast']> => async (spell, how) => {
+        if (!onMap || !spell.mechanics || targetingFor({ mech: spell.mechanics, look: 'spell' } as Preset, true).kind === 'none') return plain(spell, how)
+        askSpell({ characterId, spell: spell.name, slot: typeof how === 'number' ? { level: how, pool: 'spell' } : null, ritual: how === 'ritual' })
+        navigate(`/rooms/${roomId}`)
+        return null
+      },
       items: {
         onTransfer: (item: InventoryItemInstance) => setTransfer(item),
         onDropToTable: (item: InventoryItemInstance) => {
@@ -84,7 +96,7 @@ export function RoomHero({ characterId, inWindow = false }: { characterId: strin
         onTransferCoins: () => setCoins(true),
       },
     }),
-    [roomId, isDm, hudExtra, characterId, avatarFallback],
+    [roomId, isDm, hudExtra, characterId, avatarFallback, onMap, navigate],
   )
   // лист вынесен в окно: здесь — только заглушка, чтобы не было двух листов сразу
   if (popped && !inWindow) {

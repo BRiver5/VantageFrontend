@@ -1,55 +1,14 @@
 /**
- * Мелкие части карты на столе (MapField): джойстик наведения, инструменты
+ * Мелкие части карты на столе (MapField): инструменты
  * мастера, «Авторы» ассетов и меню действий объекта.
  */
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { Clapperboard } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { editMap, fireTrigger, interactObject, patchMap, type MyUnit } from './api'
 import { getAttribution, type AssetCredit } from './assets'
 import { errText } from './errText'
-import type { BattleMap, MapObject, Pt } from './types'
+import type { BattleMap, MapObject } from './types'
 import { Button, CloseButton, IconButton } from '../ui/kit'
-
-/** Виртуальный джойстик: угол и отклонение 0..1 */
-export function Joystick({ onAim }: { onAim: (angle: number, magnitude: number) => void }) {
-  const base = useRef<HTMLDivElement>(null)
-  const [knob, setKnob] = useState<Pt>({ x: 0, y: 0 })
-  const active = useRef(false)
-  const move = (e: RPointerEvent) => {
-    const el = base.current
-    if (!el || !active.current) return
-    const r = el.getBoundingClientRect()
-    const R = r.width / 2
-    const dx = e.clientX - (r.left + R)
-    const dy = e.clientY - (r.top + R)
-    const m = Math.min(1, Math.hypot(dx, dy) / R)
-    const a = Math.atan2(dy, dx)
-    setKnob({ x: Math.cos(a) * m * R, y: Math.sin(a) * m * R })
-    const deg = ((a * 180) / Math.PI + 360) % 360
-    if (m > 0.12 && navigator.vibrate && Math.abs(m - 1) < 0.02) navigator.vibrate(5)
-    onAim(deg, m)
-  }
-  return (
-    <div
-      ref={base}
-      className="mp-joy"
-      onPointerDown={(e) => {
-        active.current = true
-        ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-        move(e)
-      }}
-      onPointerMove={move}
-      onPointerUp={() => {
-        active.current = false
-        setKnob({ x: 0, y: 0 })
-      }}
-      aria-label="Джойстик наведения"
-      role="slider"
-      aria-valuetext="направление"
-    >
-      <span className="mp-joy-knob" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
-    </div>
-  )
-}
 
 /** Мастер на столе: разбудить группу, запустить триггер, туман */
 export function DmMapTools({ map, roomId, onError, onDone }: { map: BattleMap; roomId: string; onError: (t: string) => void; onDone: (t: string) => void }) {
@@ -64,9 +23,9 @@ export function DmMapTools({ map, roomId, onError, onDone }: { map: BattleMap; r
   if (!groups.length && !triggers.length && map.fog.mode === 'off') return null
   return (
     <div className={`mp-dmtools${open ? ' is-open' : ''}`}>
-      <Button variant="quiet" className="mp-dmtools-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        Сценарий
-      </Button>
+      <IconButton label="Сценарий карты" on={open} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        <Clapperboard aria-hidden="true" />
+      </IconButton>
       {open && (
         <div className="mp-dmtools-pop">
           {groups.length > 0 && (

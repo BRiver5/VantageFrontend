@@ -33,6 +33,7 @@ import { useEngineLabels } from '../characters/live/useEngineLabels'
 import { syncRoomInventory } from '../rooms/inventorySync'
 import type { HudControls, HudExtra } from '../characters/GameHud'
 import { useAppShell } from '../shell'
+import type { SheetPlay } from '../characters/sheetPlay'
 import { useNames } from '../characters/useNames'
 import { WorldBackdrop } from '../creature/CreatureStage'
 import type { InventoryItemInstance, SheetView } from '../types/character'
@@ -53,6 +54,8 @@ export interface RoomLiveContext {
   avatarFallback?: string | null
   /** куда ведёт «назад» и как подписана ссылка */
   backTo: { to: string; label: string }
+  /** заклинание из книги: комната может забрать его и начать наводить на карте */
+  cast?: (plain: NonNullable<SheetPlay['cast']>) => NonNullable<SheetPlay['cast']>
   /** окна и пункты меню экрана героя на телефоне (партия, стол) */
   hudExtra?: HudExtra
   /** действия с предметами и монетами героя: диалоги открывает комната */
@@ -242,7 +245,8 @@ export const LiveCharacter = memo(function LiveCharacter({ characterRef, tab, on
   const play = sheetPlayFromServer(view, {
     master,
     // сотворение с листа: сервер тратит ячейку, ставит концентрацию, лечит и вешает эффект на себя
-    cast: owner || admin ? sheetCaster(characterRef, reload) : undefined,
+    // в комнате заклинание с целью сначала наводят на карте
+    cast: owner || admin ? (room?.cast?.(sheetCaster(characterRef, reload)) ?? sheetCaster(characterRef, reload)) : undefined,
     setSpent: owner
       ? (next) =>
           patchDoc((c) => ({

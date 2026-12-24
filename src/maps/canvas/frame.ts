@@ -19,6 +19,9 @@ import { allLights } from '../objectLight'
 import { drawFloats } from '../render/floats'
 import { drawCarriedItems, drawFloorItems } from '../render/items'
 import { drawLightMarkers } from '../render/lights'
+import { drawAreaGround, drawAreaVolume, drawStruck } from '../render/areaVolume'
+import { drawBadges } from '../render/badges'
+import { drawReachArea } from '../render/reachOutline'
 import { drawAim, drawDraft, drawGhosts, drawPath, drawReach } from '../render/overlays'
 import { drawSelection } from '../render/selection'
 import { drawSceneEdit } from '../render/sceneEdit'
@@ -41,7 +44,7 @@ import type { CanvasState } from './state'
 
 /** кадр в момент now (dt — с прошлого кадра); perf — режим производительности из настроек устройства */
 export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, dt: number, perf: boolean): void {
-  const { props, fx, anim, pings, flight, floats, scene, dirty, cam, biome, weather, dark, drawnPos, img, posOf } = s
+  const { props, fx, anim, pings, flight, floats, scene, dirty, cam, biome, weather, dark, drawnPos, unseen, img, posOf } = s
   const zoneFx = props.current.map.zones.some((z) => z.enabled && z.vfx_preset)
   const busy =
     (props.current.overlays?.ruler?.threats.length ?? 0) > 0 ||
@@ -63,6 +66,7 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
   const living =
     (!perf && WeatherGL.active(props.current.map)) ||
     (!!props.current.overlays?.looksLive && !isPingCalm()) ||
+    ((!!props.current.overlays?.volume || !!props.current.overlays?.struck || !!props.current.overlays?.ghosts?.length) && !isPingCalm()) ||
     (!perf && !lightsStill() && !!scene.current?.animating)
   if (!dirty.current && !busy && !flick && !turning && !living) return
   dirty.current = false
@@ -117,9 +121,11 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
   const sh = fx.current.shake()
   // живая сцена: кадр WebGL в экранных координатах, камера та же (с тряской)
   const sr = m.scene ? scene.current : null
+  // кроны поверх жетонов — вторым проходом; в режиме производительности остаются под ними
+  const crowns = sr && !perf ? ov.crowns : null
   if (sr) {
     sr.sync(m, biome.current, vw.isDm)
-    const frame = sr.render({ x: v.x + sh.x, y: v.y + sh.y, k: v.k }, W, H, dpr, now, perf || lightsStill())
+    const frame = sr.render({ x: v.x + sh.x, y: v.y + sh.y, k: v.k }, W, H, dpr, now, perf || lightsStill(), !!crowns)
     if (frame) ctx.drawImage(frame, 0, 0, W, H)
   }
   ctx.save()
@@ -145,8 +151,8 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
   if (ov.drawingDraft) drawDrawingDraft(ctx, ov.drawingDraft.drawing, v, ov.drawingDraft.open, ov.drawingDraft.cursor)
 
   // досягаемые клетки
-  if (ov.reach) drawReach(ctx, g, ov.reach)
-  if (ov.path && ov.path.length > 1) drawPath(ctx, ov.path, v)
+  if (ov.reach && !ov.reachOutline) drawReach(ctx, g, ov.reach)
+  if (!ov.reachOutline && ov.path && ov.path.length > 1) drawPath(ctx, ov.path, v, ov.pathLabel)
 
   // туман игрока: чужие жетоны и предметы вне обзора своих жетонов не рисуем
   const sights = eyeSights(m, vw, (t) => posOf(t, now))
@@ -167,10 +173,14 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
   if (ov.editor && (ov.multi?.length || ov.selectBox)) drawSelection(ctx, m, ov.multi ?? [], ov.selectBox, v)
   if (ov.sceneEdit) drawSceneEdit(ctx, ov.sceneEdit, v)
 
+  const volumes = [ov.volume, ...(ov.ghosts ?? []).map((gh) => gh.volume)].filter((x) => !!x)
+  for (const vol of volumes) drawAreaGround(ctx, vol, g, v, now)
+
   // жетоны
   const pos = new Map<string, Pt>()
   for (const t of tokens) pos.set(t.id, posOf(t, now))
   drawnPos.current = pos
+  unseen.current = seenIds && new Set(m.tokens.filter((t) => !seenIds.has(t.id)).map((t) => t.id))
   const turnTk = ov.turn ? seenTokens.find((t) => t.id === ov.turn) : undefined
   if (turnTk) drawTurnRing(ctx, turnTk, pos.get(turnTk.id)!, g, v, now, prefersReducedMotion())
   drawTokens(ctx, seenTokens, pos, g, ov, v, img, art, now, isPingCalm())
@@ -178,6 +188,15 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
   if (ov.targets?.length) drawTargets(ctx, seenTokens, pos, g, ov.targets, v)
   if (ov.targetBox) drawTargetBox(ctx, ov.targetBox, v)
   if (ov.health) drawHealth(ctx, seenTokens, pos, g, ov.health, v)
+  if (crowns) {
+    const frame = sr!.renderCrowns(sights ? crowns.fade.filter((p) => inSight(sights, p)) : crowns.fade)
+    if (frame) {
+      ctx.save()
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.drawImage(frame, 0, 0, W, H)
+      ctx.restore()
+    }
+  }
   // p2/layers: метки под темнотой; звуки — значками мастеру
   if (ov.notes?.length) drawNotes(ctx, ov.notes, v, { aboveFog: false, selected: ov.layerSelected, isDm: vw.isDm })
   if (ov.sounds?.length || ov.listener) drawSoundMarkers(ctx, ov.sounds ?? [], pxPerFt(g), v, ov.layerSelected, ov.listener)
@@ -190,6 +209,20 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
 
   // p2/layers: «видна всегда» — поверх тумана
   if (ov.notes?.length) drawNotes(ctx, ov.notes, v, { aboveFog: true, selected: ov.layerSelected, isDm: vw.isDm })
+  // ход и магия светятся сами: контур досягаемости, путь, кубики области и задетые — поверх темноты
+  if (ov.reachOutline) {
+    if (ov.reach) drawReachArea(ctx, g, ov.reach, v)
+    if (ov.path && ov.path.length > 1) drawPath(ctx, ov.path, v, ov.pathLabel)
+  }
+  if (volumes.length) {
+    const holes = seenTokens.flatMap((t) => {
+      const p = ov.struck?.[t.id] ? pos.get(t.id) : null
+      return p ? [{ x: p.x, y: p.y - Math.min(18, (t.elevation_ft ?? 0) / 2), r: (t.size * g.cell_px) / 2 }] : []
+    })
+    for (const vol of volumes) drawAreaVolume(ctx, vol, g, v, now, isPingCalm(), holes)
+  }
+  if (ov.badges) drawBadges(ctx, seenTokens, pos, g, ov.badges, v, img)
+  if (ov.struck) drawStruck(ctx, seenTokens, pos, g, ov.struck, ov.chances, v, now, isPingCalm())
   // чужие шаблоны
   drawGhosts(ctx, ov.ghosts ?? [], v)
   // наведение

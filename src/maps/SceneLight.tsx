@@ -5,7 +5,7 @@ import { resetFog, setDarkness } from './api'
 import { ambientLevel, darknessAt, darknessMoving, serverNow } from './render/lighting'
 import type { BattleMap } from './types'
 import { errText } from './errText'
-import { Button, Select, Slider } from '../ui/kit'
+import { Button, IconButton, Select, Slider } from '../ui/kit'
 
 const DURATIONS = [5, 10, 30, 60]
 const LEVEL_NAME = { bright: 'день', dim: 'сумерки', dark: 'ночь' } as const
@@ -49,15 +49,9 @@ export function SceneLight({ map, roomId, onError, onDone }: { map: BattleMap; r
   }
   return (
     <div className={`mp-scenelight${open ? ' is-open' : ''}`}>
-      <Button
-        variant="quiet"
-        className="mp-scenelight-btn"
-        icon={value >= 0.5 ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-      >
-        Свет
-      </Button>
+      <IconButton label="Свет" on={open} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        {value >= 0.5 ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
+      </IconButton>
       {open && (
         <div className="mp-scenelight-pop">
           <Slider

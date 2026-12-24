@@ -2,9 +2,9 @@
 import type { BattleMap, MapToken, Pt } from '../types'
 
 /** жетон под точкой: по нарисованному положению (шаг, чужое перетаскивание), меньший сверху */
-export function tokenAt(m: BattleMap, isDm: boolean, pos: Map<string, Pt>, p: Pt): MapToken | null {
+export function tokenAt(m: BattleMap, isDm: boolean, pos: Map<string, Pt>, p: Pt, unseen?: ReadonlySet<string> | null): MapToken | null {
   const hits = m.tokens.filter((t) => {
-    if (!isDm && t.hidden) return false
+    if ((!isDm && t.hidden) || unseen?.has(t.id)) return false
     const at = pos.get(t.id) ?? t
     return Math.hypot(at.x - p.x, at.y - p.y) <= (t.size * m.grid.cell_px) / 2
   })

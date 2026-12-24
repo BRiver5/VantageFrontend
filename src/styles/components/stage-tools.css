@@ -1,0 +1,61 @@
+/* ============================================================
+   КОМНАТА: МЕЛКИЕ ИНСТРУМЕНТЫ КАРТЫ
+   Линейка, рисунки, звук, свет, сценарий, авторы — сеткой в правом
+   нижнем углу; то, что они раскрывают, встаёт над сеткой.
+   ============================================================ */
+
+.bh-stage {
+  --mt: max(32px, calc(var(--t) * 34));
+  --mt-x: calc(var(--t) * 12);
+  --mt-y: calc(var(--t) * 14);
+}
+.bh-stage :is(.rl-toggle, .ly-toggle, .ly-sound, .mp-credits, .mp-scenelight, .mp-dmtools, .mu-panel) { position: absolute; inset: auto; right: var(--x); bottom: var(--y); z-index: 25; display: block; width: var(--mt); max-width: none; height: var(--mt); }
+.bh-stage :is(.rl-toggle, .ly-sound, .ly-toggle) { --y: var(--mt-y); }
+.bh-stage :is(.mp-credits, .mp-scenelight, .mp-dmtools, .mu-panel) { --y: calc(var(--mt-y) + var(--mt) + 2px); }
+.bh-stage :is(.ly-sound, .mp-credits) { --x: var(--mt-x); }
+.bh-stage :is(.ly-toggle, .mp-scenelight, .mu-panel) { --x: calc(var(--mt-x) + var(--mt) + 2px); }
+.bh-stage :is(.rl-toggle, .mp-dmtools) { --x: calc(var(--mt-x) + (var(--mt) + 2px) * 2); }
+.bh-stage :is(.rl-toggle, .ly-toggle, :is(.ly-sound, .mp-credits, .mp-scenelight, .mp-dmtools, .mu-panel) > .ui-icon-btn) {
+  width: var(--mt);
+  min-width: 0;
+  height: var(--mt);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: var(--bh-stone);
+  box-shadow: var(--bh-frame);
+  color: #b3915d;
+}
+.bh-stage :is(.rl-toggle, .ly-toggle, :is(.ly-sound, .mp-credits, .mp-scenelight, .mp-dmtools, .mu-panel) > .ui-icon-btn):is(:hover, .is-on) { color: #ffe9bd; filter: brightness(1.2); }
+
+/* раскрытое — над сеткой, у правого края */
+.bh-stage :is(.ly-bar, .ly-sound-pop, .mp-credits-pop, .mp-scenelight-pop, .mp-dmtools-pop, .mu-card, .mu-chips) {
+  position: fixed;
+  inset: auto;
+  right: var(--mt-x);
+  bottom: calc(var(--mt-y) + (var(--mt) + 2px) * 2 + var(--t) * 8);
+  z-index: 60;
+  width: max-content;
+  max-width: min(320px, 80vw);
+  max-height: calc(100dvh - var(--mt) * 2 - var(--t) * 60);
+  margin: 0;
+  padding: 12px 14px;
+  overflow-y: auto;
+  border-radius: 0;
+  background: var(--bh-stone);
+  box-shadow: var(--bh-frame), var(--bh-drop);
+  color: #d9c5a3;
+  backdrop-filter: none;
+}
+.bh-stage .mu-chips { max-width: 260px; }
+.bh-stage .mu-chips + .mu-card { right: calc(var(--mt-x) + 270px); }
+.bh-stage .mu-card { width: 270px; }
+
+/* строки над картой: предупреждения и подсказки не заходят под порядок хода */
+.bh-stage :is(.mp-note, .rl-bar, .rl-warn, .mp-messages p, .mp-levels, .mp-objmenu, .mp-fired li) { border-radius: 0; background: var(--bh-stone); box-shadow: var(--bh-frame), var(--bh-drop); color: #ecd9b6; }
+.bh-stage :is(.mp-note, .rl-bar, .rl-warn) { inset: calc(var(--t) * 104) auto auto 50%; z-index: 19; width: max-content; max-width: 60vw; padding: 7px 14px; font-size: 13px; }
+.bh-stage .mp-messages { top: calc(var(--t) * 150); z-index: 19; }
+.bh-stage .mp-fired { right: calc(var(--t) * 70); bottom: auto; top: calc(var(--t) * 14); }
+.bh-stage .mp-objmenu { bottom: calc(var(--t) * 158); z-index: 23; }
+.bh-stage .mp-levels { top: auto; right: var(--mt-x); bottom: calc(var(--mt-y) + (var(--mt) + 2px) * 2 + var(--t) * 6); left: auto; translate: none; }
+.bh-stage .ly-note { border-radius: 0; box-shadow: var(--bh-frame), var(--bh-drop); }

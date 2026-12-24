@@ -15,27 +15,34 @@ import { parsePortrait } from '../../characters/portrait'
 import type { AnyCreature, CharacterCard, HpBand, RoomItem } from '../../types/rooms'
 import { isFullCreature } from '../../types/rooms'
 import { Img } from '../../media'
-import { IconButton } from '../../ui/kit'
 import { BAND_LABEL, BAND_RATIO } from '../health'
 import { countLabel } from '../../lib/plural'
 import { hashString } from '../../lib/random'
 import { clamp01 } from '../../lib/math'
 import { useKeybinding } from '../../input/useKeybinding'
-import { useAsync } from '../../hooks/useAsync'
 
 /* ---------- данные ---------- */
 
 /** Состояние словом: Невредим / Ранен / При смерти / Повержен (rooms/health.ts) */
 export const BAND_RU: Record<HpBand, string> = BAND_LABEL
 
-export const SIZE_RU: Record<string, string> = { Tiny: 'крошечный', Small: 'маленький', Medium: 'средний', Large: 'большой', Huge: 'огромный', Gargantuan: 'громадный' }
+export const SIZE_RU: Record<string, string> = {
+  Tiny: 'крошечный',
+  Small: 'маленький',
+  Medium: 'средний',
+  Large: 'большой',
+  Huge: 'огромный',
+  Gargantuan: 'громадный',
+}
 
-export const creatureArt = (c: AnyCreature): string | null => (isFullCreature(c) ? (c.image_url ?? realImage(c.snapshot.image_gallery) ?? realImage(c.snapshot.image_url)) : c.image_url)
+export const creatureArt = (c: AnyCreature): string | null =>
+  isFullCreature(c) ? (c.image_url ?? realImage(c.snapshot.image_gallery) ?? realImage(c.snapshot.image_url)) : c.image_url
 export const creatureName = (c: AnyCreature): string => (isFullCreature(c) ? c.display_name : c.name)
 export const creatureSize = (c: AnyCreature): string | null | undefined => (isFullCreature(c) ? c.snapshot.size : c.size)
 
 export const itemName = (it: RoomItem) => it.equipment?.equipment_name ?? it.magic_item?.item_name ?? it.name ?? 'Предмет'
-export const itemArt = (it: RoomItem) => realImage(it.equipment?.equipment_image_gallery) ?? realImage(it.magic_item?.item_image_gallery) ?? (it.image_url || null)
+export const itemArt = (it: RoomItem) =>
+  realImage(it.equipment?.equipment_image_gallery) ?? realImage(it.magic_item?.item_image_gallery) ?? (it.image_url || null)
 
 /**
  * В событии передачи нет картинки предмета. Отправитель её знает, поэтому
@@ -94,6 +101,16 @@ async function findOriginalAvatar(name: string, raceId: string | null | undefine
 }
 
 /** Своя картинка героя, а без неё — картинка расы (или класса), как в листе */
+/** Портрет вида, а без него — класса */
+async function lookArt(look: { race_id?: string | null; subrace_id?: string | null; class_id?: string | null }): Promise<string | null> {
+  const subrace = look.subrace_id ? await getOne<Subrace>('subraces', look.subrace_id).catch(() => null) : null
+  const race = look.race_id && !realImage(subrace?.image_gallery) ? await getOne<Race>('races', look.race_id).catch(() => null) : null
+  const fromRace = originImage(race, subrace)
+  if (fromRace) return fromRace
+  const cls = look.class_id ? await getOne<GameClass>('classes', look.class_id).catch(() => null) : null
+  return realImage(cls?.image_gallery)
+}
+
 function loadHeroArt(roomId: string, characterId: string, own: boolean): Promise<string | null> {
   const key = `${roomId}/${characterId}/${own ? 'own' : ''}`
   const known = heroArtCache.get(key)
@@ -103,12 +120,7 @@ function loadHeroArt(roomId: string, characterId: string, own: boolean): Promise
       if (c.avatar_url) return c.avatar_url
       const original = own ? await avatarFromOriginal(roomId, characterId, c.character_name, c.race_id) : null
       if (original) return original
-      const subrace = c.subrace_id ? await getOne<Subrace>('subraces', c.subrace_id).catch(() => null) : null
-      const race = c.race_id && !realImage(subrace?.image_gallery) ? await getOne<Race>('races', c.race_id).catch(() => null) : null
-      const fromRace = originImage(race, subrace)
-      if (fromRace) return fromRace
-      const cls = c.classes[0]?.class_id ? await getOne<GameClass>('classes', c.classes[0].class_id).catch(() => null) : null
-      return realImage(cls?.image_gallery)
+      return lookArt({ race_id: c.race_id, subrace_id: c.subrace_id, class_id: c.classes[0]?.class_id })
     })
     .catch(() => null)
   heroArtCache.set(key, job)
@@ -137,21 +149,34 @@ export function useOriginalAvatar(roomId: string, characterId: string, copyAvata
 }
 
 /**
- * Картинка героя для стола: из карточки, а если там пусто — из листа. Чужой лист
- * игроку не открыт, поэтому догружаем только свой (мастеру — все).
+ * Картинки героев для экрана комнаты: из карточки, а если там пусто — из листа. Чужой лист
+ * игроку не открыт: у соратников берём портрет вида из карточки (look).
  */
-export function useHeroArt(roomId: string, characterId: string | null | undefined, cardAvatar: string | null | undefined, allowed: boolean): string | null {
-  const [art, setArt] = useState<string | null>(null)
-  const own = useRoom().data?.me.room_character_id === characterId
-  useAsync(
-    [roomId, characterId, cardAvatar, allowed, own],
-    () => {
-      if (cardAvatar || !characterId || !(allowed || own)) return
-      return loadHeroArt(roomId, characterId, own)
-    },
-    setArt,
-  )
-  return cardAvatar || art
+export function useHeroArts(roomId: string, cards: readonly CharacterCard[], mine: string | null, isDm: boolean): Record<string, string | null> {
+  const [arts, setArts] = useState<Record<string, string | null>>({})
+  const bare = cards.filter((c) => !c.avatar_url)
+  const key = bare
+    .filter((c) => isDm || c.id === mine)
+    .map((c) => c.id)
+    .join(',')
+  const mates = JSON.stringify(bare.filter((c) => !isDm && c.id !== mine && c.look).map((c) => [c.id, c.look]))
+  useEffect(() => {
+    let alive = true
+    for (const id of key ? key.split(',') : [])
+      void loadHeroArt(roomId, id, id === mine).then((a) => alive && a && setArts((m) => (m[id] === a ? m : { ...m, [id]: a })))
+    return () => {
+      alive = false
+    }
+  }, [roomId, key, mine])
+  useEffect(() => {
+    let alive = true
+    for (const [id, look] of JSON.parse(mates) as [string, NonNullable<CharacterCard['look']>][])
+      void lookArt(look).then((a) => alive && a && setArts((m) => (m[id] === a ? m : { ...m, [id]: a })))
+    return () => {
+      alive = false
+    }
+  }, [mates])
+  return arts
 }
 
 /* ---------- шестигранник ---------- */
@@ -219,13 +244,30 @@ const HEART = 'M12 21.3C5.2 15.6 1.5 12.2 1.5 7.9 1.5 4.6 4.1 2 7.3 2c1.9 0 3.6.
  * Сердце-склянка: жидкость стоит на уровне хитов и чуть колышется, рядом —
  * числа. Спидометр остаётся бою; здесь хиты читаются спокойно и сразу.
  */
-export function HpVessel({ ratio, current, max, temp, band, size = 'md' }: { ratio: number | null; current?: number; max?: number; temp?: number; band?: HpBand; size?: 'sm' | 'md' }) {
+export function HpVessel({
+  ratio,
+  current,
+  max,
+  temp,
+  band,
+  size = 'md',
+}: {
+  ratio: number | null
+  current?: number
+  max?: number
+  temp?: number
+  band?: HpBand
+  size?: 'sm' | 'md'
+}) {
   const id = useRef(`hv${Math.random().toString(36).slice(2, 8)}`).current
   const level = ratio == null ? 0 : clamp01(ratio)
   const tone = hpTone(ratio)
   const top = 21.5 - level * 20
   return (
-    <span className={`hp-vessel is-${tone} is-${size}${ratio == null ? ' is-hidden' : ''}`} title={ratio == null ? 'Хиты скрыты' : max != null ? `Хиты: ${current} из ${max}` : band ? BAND_WORD[band] : ''}>
+    <span
+      className={`hp-vessel is-${tone} is-${size}${ratio == null ? ' is-hidden' : ''}`}
+      title={ratio == null ? 'Хиты скрыты' : max != null ? `Хиты: ${current} из ${max}` : band ? BAND_WORD[band] : ''}
+    >
       <svg viewBox="0 0 24 23" aria-hidden="true">
         <defs>
           <clipPath id={id}>
@@ -271,19 +313,7 @@ const TICK = 0.7
  * зоны состояний: по ней нельзя вычислить ни запас хитов, ни сколько осталось.
  * Скрытые хиты — пунктир без всего.
  */
-export function HpArc({
-  ratio,
-  current,
-  max,
-  temp,
-  band,
-}: {
-  ratio: number | null
-  current?: number
-  max?: number
-  temp?: number
-  band?: HpBand
-}) {
+export function HpArc({ ratio, current, max, temp, band }: { ratio: number | null; current?: number; max?: number; temp?: number; band?: HpBand }) {
   const tone = hpTone(ratio)
   const known = ratio != null
   const exact = current != null && !!max
@@ -295,7 +325,12 @@ export function HpArc({
   const y = 8 + 44 * Math.sin(t)
   const label = exact ? `Хиты: ${current} из ${max}` : band ? `Состояние: ${BAND_RU[band]}` : 'Хиты неизвестны'
   return (
-    <span className={`bt-arc is-${tone}`} role="img" aria-label={label} title={exact && step > 1 ? `Одно деление: ${countLabel(step, ['хит', 'хита', 'хитов'])}` : undefined}>
+    <span
+      className={`bt-arc is-${tone}`}
+      role="img"
+      aria-label={label}
+      title={exact && step > 1 ? `Одно деление: ${countLabel(step, ['хит', 'хита', 'хитов'])}` : undefined}
+    >
       <svg viewBox="0 0 200 66" aria-hidden="true">
         <path className="bt-arc-track" d={ARC} pathLength={100} />
         {band && (
@@ -307,9 +342,25 @@ export function HpArc({
         )}
         {known && <path className="bt-arc-fill" d={ARC} pathLength={100} style={{ strokeDasharray: `${(ratio as number) * 100} 100` }} />}
         {exact && <path className="bt-arc-ticks" d={ARC} pathLength={100} style={{ strokeDasharray: `${TICK} ${seg - TICK}` }} />}
-        {exact && (max as number) / step > 5 && <path className="bt-arc-ticks is-major" d={ARC} pathLength={100} style={{ strokeDasharray: `${TICK * 1.8} ${seg * 5 - TICK * 1.8}` }} />}
-        {band && <path className="bt-arc-ticks is-major" d={ARC} pathLength={100} style={{ strokeDasharray: `0 25 ${TICK * 1.8} ${25 - TICK * 1.8} ${TICK * 1.8} ${50 - TICK * 1.8}` }} />}
-        {!!temp && exact && <path className="bt-arc-temp" d="M2 12 A 98 48 0 0 0 198 12" pathLength={100} style={{ strokeDasharray: `${Math.min(100, ((temp as number) / (max as number)) * 100)} 100` }} />}
+        {exact && (max as number) / step > 5 && (
+          <path className="bt-arc-ticks is-major" d={ARC} pathLength={100} style={{ strokeDasharray: `${TICK * 1.8} ${seg * 5 - TICK * 1.8}` }} />
+        )}
+        {band && (
+          <path
+            className="bt-arc-ticks is-major"
+            d={ARC}
+            pathLength={100}
+            style={{ strokeDasharray: `0 25 ${TICK * 1.8} ${25 - TICK * 1.8} ${TICK * 1.8} ${50 - TICK * 1.8}` }}
+          />
+        )}
+        {!!temp && exact && (
+          <path
+            className="bt-arc-temp"
+            d="M2 12 A 98 48 0 0 0 198 12"
+            pathLength={100}
+            style={{ strokeDasharray: `${Math.min(100, ((temp as number) / (max as number)) * 100)} 100` }}
+          />
+        )}
         {known && <path className="bt-arc-mark" d="M0 -6 L5 0 L0 6 L-5 0 Z" style={{ transform: `translate(${x}px, ${y}px)` }} />}
       </svg>
       {current != null ? (
@@ -395,22 +446,6 @@ export function Emerge({
 }
 
 /* ---------- кнопка шапки: шестигранник кита ---------- */
-
-export function Round({ icon: Icon, label, badge, on, alert, onClick, tour }: { icon: LucideIcon; label: string; badge?: number; on?: boolean; alert?: boolean; onClick: () => void; tour?: string }) {
-  return (
-    <IconButton
-      shape="hex"
-      label={label}
-      className={`tb-round${on ? ' is-on' : ''}${alert ? ' is-alert' : ''}`}
-      onClick={onClick}
-      aria-expanded={on}
-      data-tour={tour}
-    >
-      <Icon aria-hidden="true" />
-      {badge ? <em>{badge}</em> : null}
-    </IconButton>
-  )
-}
 
 /* ---------- силуэт для тех, у кого нет картинки ---------- */
 

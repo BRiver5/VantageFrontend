@@ -21,7 +21,7 @@ import { SceneAssets } from './render/assets'
 import { Terrain } from './render/terrain'
 import { buildFloors, buildGround, buildImages } from './render/groundLayer'
 import { buildCrossings, buildPath, isSplat } from './render/pathLayer'
-import { buildObjects } from './render/objectLayer'
+import { buildObjects, type Crown } from './render/objectLayer'
 import { buildWall } from './render/wallLayer'
 import { ShadowReadback } from './render/shadowReadback'
 import { mapSize } from './render/shapes'
@@ -58,6 +58,9 @@ export class SceneRenderer {
   private shadows = new Container()
   private objects = new Container()
   private walls = new Container()
+  /** большие деревья — выше стен; карта может нарисовать их вторым проходом поверх жетонов */
+  private crowns = new Container()
+  private crownList: Crown[] = []
   /** земля, вода, пути, рельеф, мосты, полы и тени — в пределах карты (за край не вылезают) */
   private clip = new Container()
   private clipMask = new Graphics()
@@ -106,7 +109,7 @@ export class SceneRenderer {
       app.ticker.stop()
       this.clip.addChild(this.ground, this.images, this.water, this.paths, this.relief, this.crossings, this.floors, this.shadows)
       this.clip.mask = this.clipMask
-      this.root.addChild(this.clip, this.objects, this.walls, this.clipMask)
+      this.root.addChild(this.clip, this.objects, this.walls, this.crowns, this.clipMask)
       this.shadows.visible = false
       app.stage.addChild(this.root)
       this.app = app
@@ -146,7 +149,7 @@ export class SceneRenderer {
     if (!force && same && k.scene && (k.scene === sc || onlyWorldChanged(k.scene, sc))) {
       this.key = { ...k, scene: sc, objects: map.objects }
       this.gen++
-      for (const c of [this.water, this.relief, this.crossings, this.shadows, this.objects]) for (const ch of c.removeChildren()) ch.destroy()
+      for (const c of [this.water, this.relief, this.crossings, this.shadows, this.objects, this.crowns]) for (const ch of c.removeChildren()) ch.destroy()
       this.dropSway()
       this.terrain.buildWater(app, this.water, map, sc)
       this.terrain.buildRelief(app, this.relief, map, sc)
@@ -160,7 +163,7 @@ export class SceneRenderer {
     this.gen++
     const bounds = mapSize(map)
     this.clipMask.clear().rect(0, 0, bounds.w, bounds.h).fill({ color: 0xffffff })
-    for (const c of [this.ground, this.images, this.water, this.paths, this.relief, this.crossings, this.floors, this.shadows, this.objects, this.walls])
+    for (const c of [this.ground, this.images, this.water, this.paths, this.relief, this.crossings, this.floors, this.shadows, this.objects, this.walls, this.crowns])
       for (const ch of c.removeChildren()) ch.destroy()
     this.dropSway()
     const paths = [...sc.paths].sort((a, b) => a.z - b.z)
@@ -185,7 +188,7 @@ export class SceneRenderer {
   }
 
   private objectTargets() {
-    return { shadows: this.shadows, objects: this.objects, swaying: this.swaying, swayRest: this.swayRest }
+    return { shadows: this.shadows, objects: this.objects, crowns: this.crowns, crownList: this.crownList, swaying: this.swaying, swayRest: this.swayRest }
   }
 
   /**
@@ -208,14 +211,15 @@ export class SceneRenderer {
     }
     const { w, h } = mapSize(map)
     const rt = RenderTexture.create({ width: w, height: h, resolution: Math.min(1, 1536 / Math.max(w, h)) })
-    const layers = [this.ground, this.images, this.water, this.paths, this.relief, this.crossings, this.floors, this.shadows, this.objects, this.walls]
+    const layers = [this.ground, this.images, this.water, this.paths, this.relief, this.crossings, this.floors, this.shadows, this.objects, this.walls, this.crowns]
     const vis = layers.map((c) => c.visible)
     const at = { x: this.root.position.x, y: this.root.position.y, k: this.root.scale.x }
-    for (const c of layers) c.visible = c === this.shadows || c === this.objects || c === this.walls
+    for (const c of layers) c.visible = c === this.shadows || c === this.objects || c === this.walls || c === this.crowns
     this.objects.blendMode = 'erase'
     for (const m of this.swaying) m.visible = false
     if (this.swayRest.length) this.objects.addChild(...this.swayRest)
     this.walls.blendMode = 'erase'
+    this.crowns.blendMode = 'erase'
     this.root.position.set(0, 0)
     this.root.scale.set(1)
     try {
@@ -237,6 +241,7 @@ export class SceneRenderer {
       for (const m of this.swaying) m.visible = true
       for (const r of this.swayRest) this.objects.removeChild(r)
       this.walls.blendMode = 'normal'
+      this.crowns.blendMode = 'normal'
       this.root.position.set(at.x, at.y)
       this.root.scale.set(at.k)
       rt.destroy(true)
@@ -244,6 +249,7 @@ export class SceneRenderer {
   }
 
   private dropSway() {
+    this.crownList = []
     this.swaying = []
     for (const r of this.swayRest) r.destroy()
     this.swayRest = []
@@ -255,7 +261,7 @@ export class SceneRenderer {
   }
 
   /** Нарисовать кадр с камерой view в холст W×H (CSS-пиксели) с плотностью dpr. */
-  render(view: SceneView, W: number, H: number, dpr: number, now: number, still = false): HTMLCanvasElement | null {
+  render(view: SceneView, W: number, H: number, dpr: number, now: number, still = false, withoutCrowns = false): HTMLCanvasElement | null {
     const app = this.app
     if (!app) return null
     const pw = Math.max(1, Math.round(W))
@@ -265,7 +271,27 @@ export class SceneRenderer {
     this.root.scale.set(view.k)
     if (!still && this.wind > 0) setSwayTime(now / 1000)
     if (!still) for (const m of this.terrain.live) setWaterTime(m, now / 1000)
+    this.crowns.visible = !withoutCrowns
     app.render()
+    this.crowns.visible = true
+    return app.canvas as HTMLCanvasElement
+  }
+
+  /**
+   * Второй проход того же кадра: только кроны, на прозрачном. fade — точки карты (жетоны), над которыми
+   * крона просвечивает. Деревьев нет — null, лишнего прохода не будет.
+   */
+  renderCrowns(fade: readonly { x: number; y: number }[]): HTMLCanvasElement | null {
+    const app = this.app
+    if (!app || !this.crownList.length) return null
+    for (const c of this.crownList) {
+      const want = fade.some((p) => Math.hypot(p.x - c.x, p.y - c.y) < c.r * 0.95) ? 0.3 : 1
+      c.node.alpha += (want - c.node.alpha) * 0.18
+    }
+    const below = [this.clip, this.objects, this.walls]
+    for (const c of below) c.visible = false
+    app.render()
+    for (const c of below) c.visible = true
     return app.canvas as HTMLCanvasElement
   }
 

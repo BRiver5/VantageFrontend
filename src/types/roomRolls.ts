@@ -7,6 +7,8 @@ export interface CharacterCard {
   user_id: string | null
   name: string
   avatar_url: string | null
+  /** чей портрет показать, если своей картинки нет */
+  look?: { race_id: string | null; subrace_id: string | null; class_id: string | null }
   level: number
   ac: number
   /** пассивная Внимательность; у старых карточек появится при первом изменении */
@@ -45,6 +47,8 @@ export interface RollRequest {
   character_id?: string | null
   /** что бросается: сервер прибавит кости эффектов (Благословение к атаке и спасброску) */
   kind?: 'attack' | 'save' | 'check'
+  /** ответ на просьбу мастера (check.requested) */
+  check_id?: string | null
 }
 
 export interface RolledDie {
@@ -88,6 +92,8 @@ export interface DiceRollEvent extends RolledDice {
   seq?: number | null
   /** у события dice.revealed: номер раскрытого броска */
   rolled_seq?: number
+  /** проверка по просьбе мастера; ok и dc нет, если Сл скрыта */
+  check?: { id: string; dc?: number | null; ok?: boolean | null } | null
 }
 
 /** Бросок способности движка: выглядит иначе, отличается полем engine */

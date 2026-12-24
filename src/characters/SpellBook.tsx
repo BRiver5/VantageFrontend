@@ -18,7 +18,7 @@ import type { Spellcasting } from '../types/character'
 import type { SheetPlay, SheetRoller } from './sheetPlay'
 import { AddSpellsModal } from './spellbook/AddSpellsModal'
 import { Constellation } from './spellbook/Constellation'
-import { SchoolGlyph } from './spellbook/SchoolGlyph'
+import { SpellIcon } from '../spellIcon'
 import { SpellModal } from './spellbook/SpellModal'
 import { ORIGIN_TAG, ROMAN, circleName, countsForPrep, grantNote, grantedOrigin, signed, type Known, type SpellPrep } from './spellbook/spellModel'
 
@@ -204,7 +204,7 @@ export function SpellBook({
           >
             <SpellSchoolMark school={data?.school} className="cw-scard-mark" />
             <span className="cw-scard-glyph">
-              <SchoolGlyph school={data?.school} />
+              <SpellIcon spell={data} />
             </span>
             <span className="cw-scard-body">
               <b>{sp.name}</b>

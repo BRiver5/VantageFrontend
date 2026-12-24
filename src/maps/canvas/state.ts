@@ -42,6 +42,8 @@ export interface CanvasState {
   pinch: RefObject<Map<number, Pt>>
   /** где жетоны нарисованы в последнем кадре — по ним попадание курсором */
   drawnPos: RefObject<Map<string, Pt>>
+  /** жетоны, которых смотрящий не видит: их нет ни под курсором, ни на слух */
+  unseen: RefObject<ReadonlySet<string> | null>
   img: ImgFn
   /** где жетон сейчас: с учётом анимации шага и чужого перетаскивания */
   posOf: (t: MapToken, now: number) => Pt

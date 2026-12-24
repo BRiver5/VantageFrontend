@@ -1,5 +1,6 @@
 /** Маршруты боевых карт комнаты */
 import { request } from '../api'
+import type { CastPreview, CastRequest, CombatActionRequest, CombatActionResult } from '../types/rooms'
 import type { AimRequest, BattleMap, EditBatch, MovePreview, MoveResult } from './types'
 
 const r = (id: string, path = '') => `/rooms/${id}/maps${path}`
@@ -109,6 +110,15 @@ export async function listScenes(q?: string): Promise<ScenePresetSummary[]> {
 export const loadScene = (roomId: string, presetId: string, activate = true) => post<BattleMap>(`/rooms/${roomId}/scenes/load`, { preset_id: presetId, activate })
 export const saveAsScene = (roomId: string, mapId: string, title: string) => post<ScenePresetSummary>(r(roomId, `/${mapId}/save-as-preset?title=${encodeURIComponent(title)}`))
 export const deleteScene = (id: string) => request<void>(`/scene-presets/${id}`, { method: 'DELETE', auth: true })
+
+/* ---------- вне боя: заклинание и действие по карте ---------- */
+
+type FromToken<T> = Omit<T, 'actor_combatant_id'> & { caster_token_id: string }
+/** Вне боя участники — сами жетоны: в target_ids их id */
+export const fieldCast = (roomId: string, mapId: string, body: FromToken<CastRequest>) => post<CombatActionResult>(r(roomId, `/${mapId}/cast`), body)
+export const fieldPreview = (roomId: string, mapId: string, body: FromToken<CastRequest>) => post<CastPreview>(r(roomId, `/${mapId}/cast/preview`), body)
+export const fieldAction = (roomId: string, mapId: string, body: FromToken<CombatActionRequest>) =>
+  post<CombatActionResult>(r(roomId, `/${mapId}/action`), body)
 
 /** Действие на объекте карты: проверка и сценарий объекта */
 export const interactObject = (roomId: string, mapId: string, objectId: string, interactionId: string, tokenId?: string) =>

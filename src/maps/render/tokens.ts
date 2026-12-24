@@ -85,8 +85,10 @@ export function drawTokens(ctx: CanvasRenderingContext2D, tokens: MapToken[], po
     ctx.lineWidth = 3
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)'
     ctx.fillStyle = '#f1e3c4'
-    ctx.strokeText(t.label, p.x, cy + r + 2)
-    ctx.fillText(t.label, p.x, cy + r + 2)
+    if (ov.labels !== 'hover' || ov.hovered === t.id || ov.selected === t.id) {
+      ctx.strokeText(t.label, p.x, cy + r + 2)
+      ctx.fillText(t.label, p.x, cy + r + 2)
+    }
     if (t.elevation_ft) {
       const tag = `${t.elevation_ft > 0 ? '▲' : '▼'}${Math.abs(t.elevation_ft)}`
       ctx.fillStyle = '#9fd0ff'
@@ -95,7 +97,7 @@ export function drawTokens(ctx: CanvasRenderingContext2D, tokens: MapToken[], po
     }
     // шанс над целью
     const ch = ov.chances?.[t.id]
-    if (ch != null) {
+    if (ch != null && !ov.struck) {
       ctx.fillStyle = 'rgba(12, 8, 5, 0.85)'
       ctx.beginPath()
       ctx.arc(p.x, cy - r - 14, 15, 0, Math.PI * 2)

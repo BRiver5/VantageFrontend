@@ -52,6 +52,7 @@
     padding: 14px;
   }
   .book-hero--deco .detail-school-cover { display: none; }
+  .book-hero--deco .detail-school-cover:has(.gl-box) { position: relative; z-index: 1; display: block; float: left; width: 64px; margin: 2px 14px 6px 4px; }
   .book-hero--deco .spell-school-mark {
     top: 50%;
     right: -4%;

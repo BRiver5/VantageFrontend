@@ -56,5 +56,5 @@
 /* полноэкранный показ и окна сайта поверх сцены */
 
 @media (prefers-reduced-motion: reduce) {
-  .tb-scene *, .bt-scene *, .tb-layer *, .tb-light, .bt-fog, .bt-embers i, .tb-drawer, .tb-menu, .tb-scroll { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .tb-layer * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

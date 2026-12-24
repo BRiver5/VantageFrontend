@@ -11,7 +11,7 @@ import { RichText } from '../../terms/terms'
 import type { Spellcasting } from '../../types/character'
 import { SheetModal } from '../SheetModal'
 import type { SheetRoller } from '../sheetPlay'
-import { SchoolGlyph } from './SchoolGlyph'
+import { SpellIcon } from '../../spellIcon'
 import { ROMAN, grantNote, grantedOrigin, signed, type Known } from './spellModel'
 import { Button } from '../../ui/kit'
 
@@ -139,7 +139,7 @@ export function SpellModal({
         .filter(Boolean)
         .join(' · ')}
       tone="magic"
-      visual={<SchoolGlyph school={data?.school} className="cw-smodal-glyph" />}
+      visual={<SpellIcon spell={data} className="cw-smodal-glyph" />}
       onClose={onClose}
       facts={
         data && (

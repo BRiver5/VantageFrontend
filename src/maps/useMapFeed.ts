@@ -6,7 +6,8 @@
 import { useState, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import { useRoomEvents } from '../rooms/RoomProvider'
 import { sfxFor } from './assets'
-import { areaPolygon, pathPoints, pxPerFt } from './geometry'
+import { areaCells, areaPolygon, pathPoints, pxPerFt } from './geometry'
+import type { AreaVolume } from './render/types'
 import type { MapCanvasHandle } from './MapCanvas'
 import { parsePing, pingColor, userColor } from './pings'
 import type { BattleMap, MapVfx, Pt } from './types'
@@ -16,6 +17,8 @@ export interface Ghost {
   polygon: Pt[]
   color: string
   at: number
+  /** та же объёмная область, что видит наводящий */
+  volume: AreaVolume | null
 }
 
 export function useMapFeed({
@@ -94,8 +97,23 @@ export function useMapFeed({
       const ppf = pxPerFt(map.grid)
       const poly = areaPolygon(String(p.shape ?? 'sphere'), { x: origin[0], y: origin[1] }, Number(p.size_ft ?? 5) * ppf, Number(p.angle_deg ?? 0), Number(p.width_ft ?? 5) * ppf)
       const uid = String(p.user_id)
-      setGhosts((g) => ({ ...g, [uid]: { polygon: poly, color: '#b48cff', at: Date.now() } }))
-      setTimeout(() => setGhosts((g) => (g[uid] && Date.now() - g[uid].at > 1400 ? Object.fromEntries(Object.entries(g).filter(([k]) => k !== uid)) : g)), 1600)
+      const shape = String(p.shape ?? 'sphere')
+      // color — стихия заклинания; у линии прицела объёма нет
+      const element = typeof p.color === 'string' ? p.color : 'arcane'
+      setGhosts((g) => ({
+        ...g,
+        [uid]: {
+          polygon: poly,
+          color: '#b48cff',
+          at: Date.now(),
+          volume: p.label === 'area' ? {
+            shape, polygon: poly, cells: areaCells(poly, map.grid, map.grid.area_rule), origin: { x: origin[0], y: origin[1] },
+            angle: Number(p.angle_deg ?? 0), size: Number(p.size_ft ?? 5) * ppf, width: Number(p.width_ft ?? 5) * ppf,
+            element, ok: true, t0: g[uid]?.volume?.t0 ?? performance.now(),
+          } : null,
+        },
+      }))
+      setTimeout(() => setGhosts((g) => (g[uid] && Date.now() - g[uid].at > 2400 ? Object.fromEntries(Object.entries(g).filter(([k]) => k !== uid)) : g)), 2600)
       return
     }
     if (msg.type === 'map.vfx') {
@@ -114,7 +132,7 @@ export function useMapFeed({
         })
       })
       canvas.current?.vfx(v, (cid) => {
-        const t = map.tokens.find((x) => x.combatant_id === cid)
+        const t = map.tokens.find((x) => x.combatant_id === cid || x.id === cid)
         return t ? { x: t.x, y: t.y } : null
       })
     }

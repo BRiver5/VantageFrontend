@@ -17,7 +17,7 @@ export type CanvasInputProps = {
 
 /** обработчики для <canvas>: собираются заново на каждый рендер, с текущими пропсами */
 export function canvasInput(s: CanvasState, { onPointer, onWheelTool, onToken, onDoor }: CanvasInputProps) {
-  const { canvas, cam, dirty, flight, drag, pinch, props, drawnPos } = s
+  const { canvas, cam, dirty, flight, drag, pinch, props, drawnPos, unseen } = s
   const toMap = (e: { clientX: number; clientY: number }) => {
     const r = canvas.current!.getBoundingClientRect()
     const v = cam.current
@@ -90,7 +90,7 @@ export function canvasInput(s: CanvasState, { onPointer, onWheelTool, onToken, o
         const { map: m, viewer: vw } = props.current
         const door = doorAt(m, vw.isDm, p)
         if (door && onDoor) return onDoor(door)
-        const t = tokenAt(m, vw.isDm, drawnPos.current, p)
+        const t = tokenAt(m, vw.isDm, drawnPos.current, p, unseen.current)
         if (t && onToken) return onToken(t, e)
       }
       if (!d?.pan) onPointer?.('up', p, e)

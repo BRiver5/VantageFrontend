@@ -50,19 +50,6 @@
 }
 
 /* лист напарника */
-.tb-herocard {
-  width: clamp(280px, calc(var(--t) * 400), 92vw);
-  padding: calc(var(--t) * 22);
-  overflow-y: auto;
-  box-shadow: 0 calc(var(--t) * 22) calc(var(--t) * 60) rgba(0, 0, 0, 0.75), inset 0 0 44px rgba(95, 60, 20, 0.4);
-}
-.tb-herocard header { display: flex; align-items: center; gap: calc(var(--t) * 14); --hex: calc(var(--t) * 92); }
-.tb-herocard h2 { margin: 0; color: var(--ink); font-family: var(--font-display); font-size: max(20px, calc(var(--t) * 30)); font-weight: 700; line-height: 1.05; }
-.tb-herocard header p { margin: 4px 0 0; color: var(--ink-soft); font-size: max(12px, calc(var(--t) * 13.5)); }
-.tb-herocard-vitals { position: relative; display: flex; align-items: center; justify-content: center; gap: calc(var(--t) * 16); margin-top: calc(var(--t) * 16); }
-.tb-herocard .bt-arc { --arc-ink: var(--ink); }
-.tb-herocard-vitals .bt-arc { width: calc(var(--t) * 250); }
-.tb-inkbtn { display: block; margin-top: calc(var(--t) * 16); color: var(--ink); font-family: var(--font-display); font-size: max(13px, calc(var(--t) * 15)); font-weight: 700; text-align: center; text-decoration: underline; text-underline-offset: 4px; }
 .tb-ac { position: relative; display: grid; place-items: center; width: max(40px, calc(var(--t) * 56)); height: max(40px, calc(var(--t) * 56)); color: var(--gold-2); flex: none; }
 .tb-ac svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgba(30, 18, 8, 0.85); stroke-width: 1.4; }
 .tb-ac b { position: relative; color: var(--gold-4); font-family: var(--font-display); font-size: max(14px, calc(var(--t) * 20)); font-weight: 700; }
@@ -83,9 +70,8 @@
   inset: 0;
   overflow: hidden;
   backface-visibility: hidden;
-  border-radius: calc(var(--t) * 14);
-  background: linear-gradient(180deg, #1f1610, #100a06);
-  box-shadow: inset 0 0 0 calc(var(--t) * 3) var(--gold-1), inset 0 0 0 calc(var(--t) * 5) #100a06, inset 0 0 0 calc(var(--t) * 6) rgb(var(--gold-2-rgb) / 0.45), 0 calc(var(--t) * 22) calc(var(--t) * 60) rgba(0, 0, 0, 0.8);
+  background: var(--bh-stone);
+  box-shadow: var(--bh-frame), 0 22px 60px rgba(0, 0, 0, 0.8);
 }
 .tb-tarot-side.is-rear { transform: rotateY(180deg); }
 .tb-tarot > .tb-card-x { z-index: 8; }
@@ -98,7 +84,7 @@
 .tb-tarot.is-simple .tb-face-text { overflow: visible; }
 
 .tb-face { display: flex; flex-direction: column; height: 100%; padding: calc(var(--t) * 8); color: var(--text); }
-.tb-face-art { position: relative; flex: 0 0 46%; min-height: 0; overflow: hidden; border-radius: calc(var(--t) * 8) calc(var(--t) * 8) 0 0; background: radial-gradient(circle at 50% 40%, #3a2518, var(--leather-0)); }
+.tb-face-art { position: relative; flex: 0 0 46%; min-height: 0; overflow: hidden; background: radial-gradient(circle at 50% 40%, #2c211a, #0c0907); }
 .tb-face-art img { width: 100%; height: 100%; object-fit: contain; }
 .tb-face-art .bt-sil { display: block; height: 100%; margin: auto; }
 .tb-face-shade { position: absolute; inset: 50% 0 0; background: linear-gradient(0deg, rgba(10, 6, 3, 0.95), transparent); }
@@ -138,9 +124,8 @@
   width: clamp(280px, calc(var(--t) * 420), 92vw);
   padding: calc(var(--t) * 18) calc(var(--t) * 24) calc(var(--t) * 22);
   overflow-y: auto;
-  border-radius: calc(var(--t) * 12);
-  background: radial-gradient(ellipse 80% 60% at 50% 20%, rgba(255, 196, 112, 0.2), transparent 70%), var(--leather);
-  box-shadow: inset 0 0 0 1px var(--gold-1), 0 calc(var(--t) * 22) calc(var(--t) * 60) rgba(0, 0, 0, 0.8);
+  background: radial-gradient(ellipse 80% 60% at 50% 20%, rgba(255, 196, 112, 0.14), transparent 70%), var(--bh-stone);
+  box-shadow: var(--bh-frame), 0 22px 60px rgba(0, 0, 0, 0.8);
   color: var(--text);
   text-align: center;
 }

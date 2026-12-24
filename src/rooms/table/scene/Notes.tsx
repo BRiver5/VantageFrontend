@@ -13,7 +13,7 @@ import { MarkdownBody, type PageLookup } from '../../kb/Markdown'
 import { parsePage } from '../../kb/mdparse'
 import { QuestLog, TypedPanel } from '../../kb/PageTypes'
 import { useAsync } from '../../../hooks/useAsync'
-import { Button, TextArea, CloseButton } from '../../../ui/kit'
+import { Button, TextArea, CloseButton, Tabs } from '../../../ui/kit'
 
 /* ---------- личные заметки: карта в углу ---------- */
 
@@ -28,7 +28,19 @@ export function NotesMapOpen({ characterId, origin, onClose }: { characterId: st
 type PageRef = { id: string; title: string; page_type?: SharedNote['page_type'] }
 
 /** Одна открытая страница: limited — только заголовок, owner — можно править */
-function SharedNoteItem({ n, lookup, onOpen, refs, onOpenPage }: { n: SharedNote; lookup: PageLookup; onOpen: (title: string) => void; refs: PageRef[]; onOpenPage: (id: string) => void }) {
+function SharedNoteItem({
+  n,
+  lookup,
+  onOpen,
+  refs,
+  onOpenPage,
+}: {
+  n: SharedNote
+  lookup: PageLookup
+  onOpen: (title: string) => void
+  refs: PageRef[]
+  onOpenPage: (id: string) => void
+}) {
   const { roomId } = useRoom()
   const [draft, setDraft] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -166,19 +178,35 @@ function NotesPaper({ characterId }: { characterId: string }) {
       <CloseButton className="tb-card-x" onClick={close} />
       <div className="tb-map-paper">
         {shared > 0 ? (
-          <div className="tb-map-tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'is-on' : ''} onClick={() => setTab('mine')}>
-              Мои заметки
-            </button>
-            <button type="button" role="tab" aria-selected={tab === 'shared'} className={tab === 'shared' ? 'is-on' : ''} onClick={() => setTab('shared')}>
-              От мастера <em>{shared}</em>
-            </button>
-            {questCount > 0 && (
-              <button type="button" role="tab" aria-selected={tab === 'quests'} className={tab === 'quests' ? 'is-on' : ''} onClick={() => setTab('quests')}>
-                Квесты <em>{questCount}</em>
-              </button>
-            )}
-          </div>
+          <Tabs
+            className="tb-map-tabs"
+            label="Заметки"
+            value={tab}
+            onChange={setTab}
+            options={[
+              { value: 'mine', label: 'Мои заметки' },
+              {
+                value: 'shared',
+                label: (
+                  <>
+                    От мастера <em>{shared}</em>
+                  </>
+                ),
+              },
+              ...(questCount > 0
+                ? [
+                    {
+                      value: 'quests' as const,
+                      label: (
+                        <>
+                          Квесты <em>{questCount}</em>
+                        </>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
         ) : (
           <h2>Мои заметки</h2>
         )}

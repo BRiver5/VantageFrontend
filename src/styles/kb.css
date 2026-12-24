@@ -12,11 +12,11 @@
 }
 
 /* лежит на месте панели колонки; со страницей — шире, карта видна справа */
-.kb-dock { position: fixed; top: calc(var(--t, 1px) * 10); bottom: calc(var(--t, 1px) * 10); left: var(--dm-edge, 10px); z-index: 90; display: flex; width: var(--panel-w, 330px); font-size: 14px; }
-.kb-dock.has-page { width: min(calc(var(--panel-w, 330px) + 760px), calc(100vw - var(--dm-edge, 10px) - 12px)); }
-.kb-dock .kb-shell { flex: 1; grid-template-columns: minmax(0, 1fr); border-radius: var(--radius-ml); animation: tp-in-left 0.24s cubic-bezier(0.2, 1, 0.35, 1); }
+.kb-dock { position: fixed; top: calc(var(--t, 1px) * 10); bottom: calc(var(--t, 1px) * 10); right: calc(var(--rail-w, 0px) + var(--t, 1px) * 8); z-index: 90; display: flex; width: var(--panel-w, 330px); font-size: 14px; }
+.kb-dock.has-page { width: min(calc(var(--panel-w, 330px) + 760px), calc(100vw - var(--t, 1px) * 160)); }
+.kb-dock .kb-shell { flex: 1; background: #14100d; box-shadow: var(--bh-frame), 0 18px 50px rgba(0, 0, 0, 0.7); grid-template-columns: minmax(0, 1fr); border-radius: 0; animation: tp-in-left 0.24s cubic-bezier(0.2, 1, 0.35, 1); }
 .kb-dock.has-page .kb-shell { grid-template-columns: var(--panel-w, 330px) minmax(0, 1fr); }
-.kb-dock .kb-nav { gap: 10px; padding: 0 14px 12px; background: var(--leather); box-shadow: inset -1px 0 0 rgb(var(--gold-2-rgb) / 0.22); }
+.kb-dock .kb-nav { gap: 10px; padding: 0 14px 12px; background: var(--bh-stone); box-shadow: inset -1px 0 0 rgb(var(--gold-2-rgb) / 0.22); }
 .kb-dock .kb-brand { min-height: 52px; margin: 0 -14px; padding: 0 10px 0 16px; border-bottom: 1px solid rgb(var(--gold-2-rgb) / 0.22); }
 .kb-dock .kb-brand b { flex: 1; font-size: 18px; letter-spacing: 0; }
 .kb-stage-x { position: sticky; top: 10px; z-index: 3; float: right; margin: 10px 10px -42px 0; }

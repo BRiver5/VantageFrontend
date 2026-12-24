@@ -34,7 +34,11 @@ export interface RouteBody {
 const base = (roomId: string, mapId: string, tokenId: string) => `/rooms/${roomId}/maps/${mapId}/tokens/${tokenId}/move`
 
 export const previewRoute = (roomId: string, mapId: string, tokenId: string, body: RouteBody) =>
-  request<{ speed: number; budget: number; route?: RoutePreview }>(`${base(roomId, mapId, tokenId)}/preview`, { method: 'POST', body: { mode: 'walk', ...body, cells: false }, auth: true })
+  request<{ speed: number; budget: number; route?: RoutePreview }>(`${base(roomId, mapId, tokenId)}/preview`, {
+    method: 'POST',
+    body: { mode: 'walk', ...body, cells: false },
+    auth: true,
+  })
 
 /** Ход ровно по клеткам маршрута */
 export const moveAlong = (roomId: string, mapId: string, tokenId: string, body: { path: [number, number][]; mode?: MoveMode; elevation_ft?: number }) =>

@@ -1,49 +1,10 @@
 /* ---------- ширма напротив ---------- */
-
-.tb-dmprop {
-  position: absolute;
-  top: calc(var(--t) * 12);
-  left: 50%;
-  z-index: 6;
-  width: calc(var(--t) * 340);
-  height: calc(var(--t) * 92);
-  translate: -50% 0;
-  filter: drop-shadow(0 calc(var(--t) * 10) calc(var(--t) * 12) rgba(0, 0, 0, 0.7));
-}
-.tb-dmprop svg { width: 100%; height: 100%; }
-.tb-dmprop-face { position: absolute; left: 50%; bottom: calc(var(--t) * -26); translate: -50% 0; --hex: calc(var(--t) * 62); }
-.tb-dmprop > b { display: none; }
-.tb-dmprop.is-away .tb-hex { filter: saturate(0.4) brightness(0.7); }
 /* название комнаты лежит на самой ширме */
-.tb-scene:not(.is-dm):has(.tb-dmprop) .tb-title { padding-top: calc(var(--t) * 22); position: relative; z-index: 7; }
-.tb-scene:not(.is-dm):has(.tb-dmprop) .tb-title h1 { font-size: max(12px, calc(var(--t) * 17)); max-width: calc(var(--t) * 200); }
 
 /* ---------- поле ---------- */
-
-.tb-field {
-  position: absolute;
-  inset: calc(var(--t) * 132) 20% calc(var(--t) * 158);
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--t) * 16);
-}
-.tb-scene.is-dm .tb-field { inset: calc(var(--t) * 74) 19% calc(var(--t) * 24); }
 .tb-tokens, .tb-loots { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--t) * 10) calc(var(--t) * 18); }
-.tb-carved {
-  margin: 0;
-  color: rgba(20, 10, 3, 0.68);
-  font-family: var(--font-display);
-  font-size: max(13px, calc(var(--t) * 21));
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-align: center;
-  text-shadow: 0 1px 0 rgba(255, 215, 160, 0.28), 0 -1px 1px rgba(0, 0, 0, 0.5);
-}
 
-.tb-scene .tb-token {
+.bh-stage .tb-token {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -55,8 +16,8 @@
   transition: transform 0.28s var(--spring);
   animation: tb-thunk 0.62s cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
 }
-.tb-scene .tb-token.is-small { --hex: calc(var(--t) * 60); width: calc(var(--t) * 76); }
-.tb-scene .tb-token:hover { transform: translate(calc(var(--dx) * var(--t)), calc((var(--dy) - 6) * var(--t))) rotate(0deg) scale(1.1); z-index: 2; }
+.bh-stage .tb-token.is-small { --hex: calc(var(--t) * 60); width: calc(var(--t) * 76); }
+.bh-stage .tb-token:hover { transform: translate(calc(var(--dx) * var(--t)), calc((var(--dy) - 6) * var(--t))) rotate(0deg) scale(1.1); z-index: 2; }
 .tb-token b { overflow: hidden; max-width: 100%; color: var(--parchment); font-size: max(9px, calc(var(--t) * 12)); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
 .tb-token.is-down .tb-hex { filter: grayscale(1) brightness(0.55) drop-shadow(0 2px 3px #000); }
 /* удар жетона о стол: пыль разлетается кольцом */
@@ -87,7 +48,7 @@
 }
 
 /* находка */
-.tb-scene .tb-loot {
+.bh-stage .tb-loot {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -96,7 +57,7 @@
   transform: translate(calc(var(--dx) * var(--t)), calc(var(--dy) * var(--t))) rotate(var(--r));
   transition: transform 0.28s var(--spring);
 }
-.tb-scene .tb-loot:hover { transform: translate(calc(var(--dx) * var(--t)), calc((var(--dy) - 8) * var(--t))) rotate(0deg) scale(1.12); z-index: 2; }
+.bh-stage .tb-loot:hover { transform: translate(calc(var(--dx) * var(--t)), calc((var(--dy) - 8) * var(--t))) rotate(0deg) scale(1.12); z-index: 2; }
 .tb-loot-art {
   display: grid;
   place-items: center;
@@ -144,20 +105,4 @@
 .tb-relay-coins .is-2 { left: 38%; top: 36%; z-index: 1; transform: rotate(12deg); }
 .tb-relay-tag { max-width: 100%; padding: calc(var(--t) * 2) calc(var(--t) * 8); border-radius: calc(var(--t) * 3); background: #e9d9b4; color: var(--ink); font-size: calc(var(--t) * 12); font-weight: 700; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 calc(var(--t) * 3) calc(var(--t) * 6) rgba(0, 0, 0, 0.5); }
 .tb-relay-tag em { font-style: normal; font-weight: 800; }
-
-.tb-claimerr {
-  position: absolute;
-  top: 44%;
-  left: 50%;
-  z-index: 40;
-  margin: 0;
-  translate: -50% 0;
-  color: #ffd2c9;
-  font-family: var(--font-display);
-  font-size: max(15px, calc(var(--t) * 24));
-  font-weight: 700;
-  text-align: center;
-  text-shadow: 0 2px 8px #000, 0 0 18px #000;
-  animation: tb-bubble 2.6s ease both;
-}
 

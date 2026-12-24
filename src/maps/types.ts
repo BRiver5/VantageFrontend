@@ -387,6 +387,8 @@ export type EditBatch = { revision?: number } & Partial<Record<EditKind, { add?:
 export interface MovePreview {
   speed: number
   budget: number
+  /** сколько движения осталось в этот ход; null — вне боя */
+  left?: number | null
   cells: { cell: [number, number]; cost: number; elevation_ft: number }[]
 }
 
