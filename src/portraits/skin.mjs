@@ -9,6 +9,21 @@ const X = x => (x / 2 + .5) * SIZE, Y = y => (8.6 - y) / 2.6 * SIZE, PX = SIZE /
 const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16))
 const rgba = (c, k, a) => `rgba(${c.map((v, i) => Math.max(0, Math.min(255, Math.round(v * k[i])))).join(',')},${a})`
 
+/** Брови по волоску. thick — толщина (1 обычная), gap — раздвинуть, tilt — внешний край выше, arch — излом, tail — длина хвоста */
+function brows(d, g, r) {
+  const b = d.brows, col = hex(d.browColor || d.hairColor || '#3a281c').map((v, i) => v * .72 + [52, 36, 28][i] * .22), f = d.sex < .5, x0 = .118 + (b.gap || 0), len = .400 * (b.tail ?? 1), ss = (a, c, v) => { const t = Math.max(0, Math.min(1, (v - a) / (c - a))); return t * t * (3 - 2 * t) }
+  const mid = t => 7.440 + (.026 + (b.arch || 0)) * Math.sin(Math.PI / 2 * Math.min(1, (t + .1) / .72)) - (.024 + (b.arch || 0) * .9) * ss(.50, 1.1, t) + (b.tilt || 0) * (t - .4), half = t => (f ? .033 : .047) * (b.thick ?? 1) * (.70 + .30 * ss(0, .28, t)) * (1 - .80 * ss(.50, 1.03, t)) * ss(-.06, .06, t)
+  for (const s of [1, -1]) {
+    const P = (t, v) => [(x0 + len * t) * s, mid(t) + half(t) * v], dy = s > 0 ? 0 : (r() - .5) * .008
+    // мягкая тень под волосками, чтобы бровь не распадалась на штрихи
+    for (const [w, a] of [[1.2, .14], [.95, .26], [.65, .30]]) { g.fillStyle = `rgba(${col.map(Math.round).join(',')},${a})`; g.beginPath(); for (let i = 0; i <= 40; i++) { const [x, y] = P(i / 40, w); g.lineTo(X(x), Y(y + dy)) } for (let i = 40; i >= 0; i--) { const [x, y] = P(i / 40, -w); g.lineTo(X(x), Y(y + dy)) } g.fill() }
+    const n = Math.round(430 * (.55 + .45 * (b.thick ?? 1)))
+    for (let i = 0; i < n; i++) {
+      const t = r() ** .85, v = (r() + r() - 1) * 1.05, [x, y] = P(t, v), k = .75 + .55 * r(), L = (.030 + .018 * r()) * (1 - .35 * t) * (f ? .9 : 1.1), up = 1.25 * (1 - ss(.0, .38, t)) + .30 - .55 * ss(.4, .9, t) - v * .45 * ss(.1, .4, t) + (r() - .5) * .3
+      g.strokeStyle = `rgba(${col.map(q => Math.round(Math.min(255, q * k))).join(',')},${.45 + .4 * r()})`; g.lineWidth = 1.1 + .9 * r(); g.beginPath(); g.moveTo(X(x), Y(y + dy - L * .3 * Math.sin(up))); g.quadraticCurveTo(X(x + s * L * .5 * Math.cos(up)), Y(y + dy + L * .35 * Math.sin(up)), X(x + s * L * Math.cos(up * .8)), Y(y + dy + L * .6 * Math.sin(up * .8))); g.stroke()
+    }
+  }
+}
 export function brush(d) {
   const c = new OffscreenCanvas(SIZE, SIZE), g = c.getContext('2d'), r = rnd((d.seed || 1) * 29 + 7), skin = hex(d.skinColor || '#d9a888'), f = d.sex < .5
   const dark = (skin[0] + skin[1] + skin[2]) / 765 < .3, SHADE = dark ? [.35, .30, .32] : [.50, .27, .24], LITE = dark ? [1.7, 1.55, 1.45] : [1.16, 1.12, 1.06]
@@ -37,7 +52,7 @@ export function brush(d) {
   for (const s of [1, -1]) { const l = [[.185 * s, 7.285], [.235 * s, 7.318], [.31 * s, 7.338], [.38 * s, 7.334], [.43 * s, 7.312], [.465 * s, 7.285]]; stroke(l, f ? .017 : .012, [.20, .11, .09], f ? .95 : .7, .7); stroke([[.25 * s, 7.232], [.32 * s, 7.226], [.39 * s, 7.236], [.44 * s, 7.262]], .008, [.40, .22, .18], f ? .5 : .32) }
   // рот: линия смыкания и уголки
   if (!d.smile) stroke([[-.30, 6.595], [-.15, 6.592], [0, 6.580], [.15, 6.592], [.30, 6.595]], .011, dark ? [.22, .13, .12] : [.38, .16, .14], .6)
-  for (const s of [1, -1]) soft(.315 * s, 6.590, .045, .045, SHADE, d.smile ? .12 : .28)
+  for (const s of [1, -1]) soft(.288 * s, 6.592, .034, .034, SHADE, d.smile ? .20 : .45)
   // носогубные складки, межбровье, лоб, мешки, «гусиные лапки», опущенные уголки
   for (const s of [1, -1]) soft(.31 * s, 6.84, .10, .17, SHADE, f ? .04 + .24 * old : .10 + .16 * ripe + .14 * old)
   fold([[.235, 6.93], [.30, 6.84], [.355, 6.72], [.375, 6.60]], .014 + .008 * old, (.03 + .24 * ripe) * soften + .40 * old + (d.folds === 'smile' ? f ? .05 : .10 : 0), [.022, .01])
@@ -49,6 +64,7 @@ export function brush(d) {
   // живые неровности тона, родинки
   for (let i = 0; i < 60; i++) { const a = r() * 6.28, q = Math.sqrt(r()); soft(Math.cos(a) * q * .7, 7.05 + Math.sin(a) * q * .85, .03 + .07 * r(), .03 + .06 * r(), i % 2 ? [1.08, .92, .86] : [.88, .80, .76], .05 + .07 * r()) }
   if (r() < .45) for (let i = 0; i < 1 + r() * 2; i++) { const x = (r() - .5) * 1.1, y = 6.5 + r() * 1.2; g.fillStyle = rgba(skin, [.32, .20, .18], .8); g.beginPath(); g.arc(X(x), Y(y), 2 + 2 * r(), 0, 7); g.fill() }
+  if (d.brows && d.brow && !d.noBrow) brows(d, g, r)
   if (old > .4) for (let i = 0; i < 16; i++) soft((r() - .5) * 1.4, 7.0 + r(), .015 + .03 * r(), .012 + .02 * r(), [.72, .58, .48], .3 * r())
   return c
 }

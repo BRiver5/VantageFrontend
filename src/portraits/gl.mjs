@@ -17,7 +17,7 @@ uniform mat4 uVP,uLP;uniform mat3 uM;uniform vec3 uC;out vec3 vN,vP,vR,vM,vO;out
 void main(){mat3 K=nod(aP.y);vec3 p=uM*(bow(aP)-uC);vP=p;vN=uM*(K*aN);vO=aN;vUV=aUV;vR=aR;vM=aP;vA=aA;vS=uLP*vec4(p+vN*.012,1);gl_Position=uVP*vec4(p,1);}`
 const FS = COMMON + `
 in vec3 vN,vP,vR,vM,vO;in vec2 vUV;in float vA;in vec4 vS;out vec4 o;
-uniform mat3 uM;uniform int uKind,uPass;uniform sampler2D uT,uPaint,uScalp;uniform sampler2DShadow uSh;uniform vec3 uCam,uCol,uMean,uCol2,uHair,uGaze;uniform vec4 uK,uK2,uK3;
+uniform mat3 uM;uniform int uKind,uPass;uniform sampler2D uT,uPaint,uScalp;uniform sampler2DShadow uSh;uniform vec3 uCam,uCol,uMean,uCol2,uHair,uGaze;uniform vec4 uK,uK2,uK3;uniform float uFill;
 const vec3 KD=normalize(vec3(-.68,.62,.66)),FD=normalize(vec3(.9,.05,.55)),RD=normalize(vec3(.75,.45,-.75));
 const vec3 KC=vec3(1.32,1.11,.86),FC=vec3(.07,.09,.15),RC=vec3(.42,.56,.90),AC=vec3(.150,.140,.165);
 float shadow(){vec3 s=vS.xyz/vS.w*.5+.5;float r=0.,a=h(gl_FragCoord.xy)*6.28;mat2 m=mat2(cos(a),sin(a),-sin(a),cos(a));
@@ -48,6 +48,7 @@ void main(){
   float lip=smoothstep(.33,.24,x)*smoothstep(6.43,6.50,y)*smoothstep(6.735-.06*smoothstep(.08,.3,x),6.68-.05*smoothstep(.08,.3,x),y)*smoothstep(1.30,1.42,z);
   lip*=smoothstep(.02,.16,(q.r-q.g)/max(q.r,.01)+.05);
   c=mix(c,L(uCol2)*(.55+.6*lum),lip*uK2.x);c*=1.+.75*lip*smoothstep(6.575,6.61,y);
+  float nook=exp(-pow((x-.275)/.028,2.)-pow((y-6.592)/.018,2.))*step(1.,z);c*=1.-.50*nook; // уголок рта — ямка, а не блик
   // щетина на черепе и лице
   float hl=7.98-.16*smoothstep(.25,.62,x)-.30*smoothstep(.56,.70,x)+.10*smoothstep(.10,.42,x)*smoothstep(.7,.42,x);float sm=max(texture(uScalp,vUV).r,smoothstep(-.03,.07,y-hl+(n2(vec2(vR.x*46.,y*7.))-.5)*.075+(n2(vR.xy*13.)-.5)*.05)*step(.6,z));float st=.62+.55*n2(vUV*vec2(1200,1500)*.9)-.15*n2(vUV*vec2(1200,1500)*.1);
   c=mix(c,L(uHair)*(uK.z>1.?.26:.8),clamp(sm*uK.z*st,0.,.97));
@@ -60,7 +61,7 @@ void main(){
   c=mix(c,L(pt.rgb/max(pt.a,.001)),pt.a*pf);em=L(pt.rgb/max(pt.a,.001))*pt.a*pf*uK3.x;
   float hd=smoothstep(5.8,6.2,y);
   float g=n2(vUV*vec2(1200,1500)*.8);float wh=0.;if(uK2.w>0.){vec3 e=cell(vM*6.5+2.);float wa=smoothstep(.34,.10,e.x)*step(.66,e.z)*(1.-lip);float cr=n3(vM*14.)*.6+n3(vM*30.)*.25;c*=mix(1.,.55+.8*n3(vM*4.5),uK2.w*.8);c=mix(c,c*vec3(1.25,.85,.7),wa*.7*uK2.w);c*=1.-.35*uK2.w*smoothstep(.17,.13,length(vec2(x-.31,(y-7.28)*1.2)))*step(1.,z);wh=uK2.w*(wa*.045+cr*.022*(1.-lip));}N=bump(N,(dot(t.rgb,vec3(.33))*.05+g*.0004)*uK2.y+wh,1.);
-  spec=.05+.16*lip+.15*face*smoothstep(.16,.02,x)*smoothstep(6.75,6.95,y)*smoothstep(7.50,7.25,y)+.07*face*smoothstep(7.5,7.7,y)*smoothstep(.6,.2,x)+.06*exp(-pow((x-.46)/.14,2.)-pow((y-7.12)/.10,2.));gl=mix(13.,34.,lip);spec*=uK2.z;sss=1.;ao=pow(vA,1.25);
+  spec=.05+.16*lip+.15*face*smoothstep(.16,.02,x)*smoothstep(6.75,6.95,y)*smoothstep(7.50,7.25,y)+.07*face*smoothstep(7.5,7.7,y)*smoothstep(.6,.2,x)+.06*exp(-pow((x-.46)/.14,2.)-pow((y-7.12)/.10,2.));gl=mix(13.,34.,lip);spec*=uK2.z*(1.-.9*nook);sss=1.;ao=pow(vA,1.25);
   // рот изнутри темнее
   if(vUV.x>.63&&vUV.y>.36&&vUV.y<.47){ao*=.35;sss=.2;}
  }else if(uKind==1){ // волосы, брови, ресницы
@@ -133,10 +134,13 @@ void main(){
  }else{ // ткань, кожа, металл, рог
   t=uK.x>0.?texture(uT,vUV):vec4(1);a=t.a;vec3 tc=L(t.rgb);
   c=uK.x>0.?mix(tc,L(uCol)*dot(tc,vec3(.33))*uK.x,uK.y):L(uCol);
-  spec=uK.z;gl=uK.w;ao=vA;if(uK2.x>0.)sc=c*3.;c*=uK2.y;
+  if(uK2.z>0.)c=mix(c,L(uCol)*.78,smoothstep(.62,.30,dot(c,vec3(.33)))*smoothstep(.02,.08,dot(tc,vec3(.33)))*.9); // корни и дёсны на рисунке тёмные: в улыбке зуб светлый до самой губы
+  spec=uK.z;gl=uK.w;ao=vA;if(uK2.x>0.)sc=c*3.;c*=uK2.y;if(uK2.z>0.)em=c*vec3(1.,.93,.86)*uK2.z*smoothstep(.55,.10,abs(vR.x)); // зубы просвечивают и в тени губы
+
  }
  if(uPass==0){if(uKind==1||uKind==3){float aa=clamp((a-.42)/max(fwidth(a),.0001)*.7+.5,0.,1.);if(aa<.05)discard;a=aa;}}
  else if(uPass==1){if(a<.02)discard;}
+ if(uKind==3&&uK2.z>0.)sh=max(sh,.80); // губа не режет зубы жёсткой тенью
  float nl=dot(N,KD);
  vec3 kd;if(sss>0.){float hl=nl*.5+.5;hl*=hl;hl=mix(max(0.,nl),hl,.80)*mix(.40,1.,sh);kd=hl*.86*mix(vec3(1.32,.72,.58),vec3(1),smoothstep(.02,.55,hl));}
  else kd=vec3(max(0.,(nl+wrap)/(1.+wrap))*mix(sh,1.,wrap*.25));
@@ -146,7 +150,7 @@ void main(){
   vec3 T1=normalize(tg+N*(.10+.30*(hs-.5))),T2=normalize(tg+N*(-.16+.45*(hs-.5)));float a1=dot(T1,H),a2=dot(T2,H);float lit=smoothstep(-.15,.55,nl)*sh;
   float p1=pow(max(0.,1.-a1*a1),70.),p2=pow(max(0.,1.-a2*a2),14.);sp=0.;em+=KC*(sc*p1*.85*smoothstep(.35,.7,hs)+c*p2*.95)*lit*spec*ao;
   kd*=mix(1.,sqrt(max(0.,1.-pow(dot(tg,KD),2.))),.35);}
- vec3 col=c*(AC*ao*(.8+.3*N.y)+KC*kd*mix(1.,ao,.45)+FC*max(0.,dot(N,FD))*ao)+sp*KC*sc*(uKind==0?.5:1.)+RC*(rim*.22+rim*fr*.9)*ao*(.06+c)*(uKind==2?.1:1.)+em;
+ vec3 col=c*(AC*ao*(.8+.3*N.y)+KC*kd*mix(1.,ao,.45)+FC*max(0.,dot(N,FD))*ao+uFill*vec3(.62,.58,.54)*pow(max(0.,dot(N,normalize(vec3(.25,.18,1.)))*.6+.4),1.6)*mix(1.,ao,.6))+sp*KC*sc*(uKind==0?.5:1.)+RC*(rim*.22+rim*fr*.9)*ao*(.06+c)*(uKind==2?.1:1.)+em;
  col*=1.20;col=col*(1.+col/3.2)/(1.+col*.62);
  col=pow(clamp(col,0.,1.),vec3(1./2.2));col=mix(col,col*col*(3.-2.*col),.28);col=max(vec3(0),mix(vec3(dot(col,vec3(.3,.59,.11))),col,sss>0.?.96:1.06));
  o=vec4(col,uPass==0?a:a);
@@ -195,7 +199,7 @@ export class GL {
   }
   free(parts) { const g = this.g; for (const p of parts) { g.deleteVertexArray(p.buf.vao); g.deleteBuffer(p.buf.b); g.deleteBuffer(p.buf.e); if (p.own) g.deleteTexture(p.own) } }
   /** parts: [{buf, kind, tex, u:{}, blend, noShadow}] */
-  draw(parts, { yaw = 0, pitch = 0, roll = 0, turn = 0, neck = 6.1, center = [0, 7.0, .2], height = 4.1, bg = ['#4a3b30', '#14110f'], scene = 0, seed = 1 } = {}) {
+  draw(parts, { yaw = 0, pitch = 0, roll = 0, turn = 0, neck = 6.1, center = [0, 7.0, .2], height = 4.1, fill = 0, bg = ['#4a3b30', '#14110f'], scene = 0, seed = 1 } = {}) {
     const g = this.g, W = this.canvas.width, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), M = new Float32Array([cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy])
     const dist = 13, f = dist / (height / 2), zn = 6, zf = 20, PM = new Float32Array([f, 0, 0, 0, 0, f, 0, 0, 0, 0, -(zf + zn) / (zf - zn), -1, 0, 0, -2 * zf * zn / (zf - zn), 0]), VP = mul(PM, look([0, 0, dist], [0, 0, 0], [0, 1, 0]))
     const kd = norm([-.68, .62, .66]), R = 3.1, LP = mul(new Float32Array([1 / R, 0, 0, 0, 0, 1 / R, 0, 0, 0, 0, -1 / 6, 0, 0, 0, -1, 1]), look(kd.map(x => x * 6), [0, 0, 0], [0, 1, 0]))
@@ -205,7 +209,7 @@ export class GL {
     g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, W, W); g.clear(g.DEPTH_BUFFER_BIT)
     const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16) / 255)
     g.depthMask(false); g.useProgram(this.bg.p); g.uniform3fv(this.bg.u.uA, rgb(bg[0]));  g.uniform1f(this.bg.u.uS, seed % 91); g.uniform1i(this.bg.u.uW, scene); g.bindVertexArray(this.evao); g.drawArrays(g.TRIANGLES, 0, 3); g.depthMask(true)
-    g.useProgram(this.main.p); u = this.main.u; g.uniformMatrix4fv(u.uVP, false, VP); g.uniformMatrix4fv(u.uLP, false, LP); g.uniformMatrix3fv(u.uM, false, M); g.uniform3fv(u.uC, center); g.uniform3f(u.uTilt, roll, turn, neck); g.uniform3f(u.uCam, 0, 0, dist)
+    g.useProgram(this.main.p); u = this.main.u; g.uniformMatrix4fv(u.uVP, false, VP); g.uniformMatrix4fv(u.uLP, false, LP); g.uniformMatrix3fv(u.uM, false, M); g.uniform3fv(u.uC, center); g.uniform3f(u.uTilt, roll, turn, neck); g.uniform3f(u.uCam, 0, 0, dist); g.uniform1f(u.uFill, fill)
     g.uniform1i(u.uT, 0); g.uniform1i(u.uPaint, 1); g.uniform1i(u.uScalp, 2); g.uniform1i(u.uSh, 3); g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.st)
     const Z = [0, 0, 0, 0], one = p => { g.uniform1i(u.uKind, p.kind); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, p.paint || this.none || (this.none = this.texture(null, { px: [0, 0, 0, 0] }))); g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, p.scalp || this.none); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, p.tex || this.white); for (const k of ['uCol', 'uCol2', 'uHair', 'uMean', 'uGaze']) g.uniform3fv(u[k], typeof p.u[k] === 'string' ? rgb(p.u[k]) : p.u[k] || [1, 1, 1]); for (const k of ['uK', 'uK2', 'uK3']) if (u[k]) g.uniform4fv(u[k], p.u[k] || Z); g.bindVertexArray(p.buf.vao); g.drawElements(g.TRIANGLES, p.buf.n, p.buf.type, 0) }
     g.uniform1i(u.uPass, 0); g.enable(g.SAMPLE_ALPHA_TO_COVERAGE); for (const p of parts) if (!p.blend) one(p); g.disable(g.SAMPLE_ALPHA_TO_COVERAGE)

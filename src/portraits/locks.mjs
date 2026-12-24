@@ -40,21 +40,22 @@ export const CUTS = {
   messy: { D: .105, W: .15, L: q => .42 + .24 * ss(7.6, 8.1, q[1]), flow: away([.12, .80, -.55]), h: [.03, .09, .12], grav: .12, stray: .50, fly: .10 },
   crop: { D: .062, W: .085, L: q => .30 + .10 * ss(7.6, 8.1, q[1]), flow: away([.10, .85, -.50]), h: [.010, .026, .018], grav: .06, stray: .30, body: .2, tip: .35 },
   shoulder: { D: .15, W: .27, L: () => 2.0, hem: -.22, flow: parted(.16), part: .16, h: [.03, .09, .10], grav: .75, wave: .035, open: .05 },
-  long: { D: .15, W: .29, L: () => 2.9, hem: -.95, flow: parted(0), h: [.03, .09, .10], grav: .75, wave: .03, open: .05 },
-  waves: { D: .16, W: .30, L: () => 2.9, hem: -.85, flow: parted(.20), part: .20, h: [.04, .13, .16], grav: .72, wave: .11, open: .05, vol: .06 },
-  bob: { D: .14, W: .27, L: () => 1.7, hem: .06, flow: parted(.22), h: [.03, .11, .09], grav: .75, tip: .72, open: .05, tuck: .5 },
+  long: { D: .15, W: .29, L: () => 2.9, hem: -.95, flow: parted(0), h: [.03, .10, .11], grav: .75, wave: .035, open: .05, vol: .10 },
+  waves: { D: .16, W: .30, L: () => 2.9, hem: -.85, flow: parted(.20), part: .20, h: [.04, .13, .16], grav: .72, wave: .16, open: .05, vol: .26 },
+  bob: { D: .14, W: .27, L: () => 1.7, hem: .06, flow: parted(.22), part: .22, h: [.03, .11, .09], grav: .75, tip: .72, open: .05, tuck: .5 },
   bangs: { D: .14, W: .27, L: () => 1.7, hem: .02, flow: parted(0), h: [.03, .11, .09], grav: .75, tip: .74, open: .05, tuck: .5, bang: { x: .50, hem: .535, sweep: .05 } },
-  swept: { D: .14, W: .27, L: () => 1.6, hem: .10, flow: parted(.34), h: [.03, .11, .09], grav: .75, tip: .68, open: .05, tuck: .4, bang: { x: .55, hem: .55, sweep: -.75 } },
+  swept: { D: .14, W: .27, L: () => 1.6, hem: .10, flow: parted(.34), part: .34, h: [.03, .11, .09], grav: .75, tip: .68, open: .05, tuck: .4, bang: { x: .55, hem: .55, sweep: -.75 } },
   mane: { D: .16, W: .29, L: () => 1.9, hem: -.40, flow: u => mix([u[0] * .8 * ss(.75, .2, u[2]), .1, -1], down(u), ss(.1, -.5, u[2])), h: [.02, .14, .14], grav: .45, wave: .07, stray: .2, open: .04 },
   curls: { D: .145, W: .15, L: q => .50 + .30 * ss(7.5, 8.1, q[1]), flow: away([.05, .85, -.45]), h: [.05, .12, .14], grav: .20, coil: .058, turns: 2.0, stray: .3, open: .15 },
-  ringlets: { D: .17, W: .21, L: () => 2.3, hem: -.45, flow: parted(.12), h: [.04, .13, .16], grav: .70, coil: .050, turns: 5, open: .05 },
+  ringlets: { D: .17, W: .21, L: () => 2.3, hem: -.45, flow: parted(.12), part: .12, h: [.04, .13, .16], grav: .70, coil: .050, turns: 5, open: .05 },
   afro: { D: .085, W: .085, L: () => .38, flow: null, h: [0, 0, 0], grav: 0, coil: .045, turns: 2.2 },
   cloud: { D: .125, W: .17, L: () => 2.1, hem: -.42, flow: parted(.10), h: [.08, .30, .34], grav: .55, coil: .075, turns: 5, open: .06, vol: .40, stray: .25 },
-  blown: { D: .15, W: .30, L: () => 2.9, hem: -.75, flow: parted(.10), h: [.05, .18, .20], grav: .70, wave: .13, open: .06, vol: .20, part: .10 },
+  blown: { D: .15, W: .30, L: () => 2.9, hem: -.75, flow: parted(.10), h: [.05, .18, .20], grav: .70, wave: .17, open: .06, vol: .40, part: .10 },
   trim: { D: .062, W: .11, L: q => .09 + .36 * ss(7.72, 8.10, q[1]) * ss(-.9, .2, q[2]), flow: (u, q) => mix([.75, .25, -.35], down(u), ss(8.0, 7.6, q[1])), h: [.012, .055, .035], grav: .05, stray: .22, body: .22, tip: .4, open: .02, hk: q => ss(7.66, 8.0, q[1]) },
   quiff: { D: .066, W: .12, L: q => .08 + .44 * ss(7.74, 8.10, q[1]) * ss(-.9, .5, q[2]), flow: (u, q) => mix([.12, 1.0 * ss(.2, .8, q[2]), -.75], down(u), ss(8.0, 7.6, q[1])), h: [.012, .15, .16], grav: .0, stray: .22, body: .24, tip: .4, open: .02, hk: q => ss(7.72, 8.05, q[1]) * ss(-.9, .2, q[2]) },
-  buzz: { D: .036, W: .026, L: () => .085, flow: away([.10, .85, -.40]), h: [.004, .014, .016], grav: .05, stray: .3, body: .1, tip: .2 },
-  rows: { D: .072, W: .062, L: () => 2.2, knot: [0, 7.45, -.95], h: [.022, .034, .034], open: .02, bun: .30, braid: 1 },
+  buzz: { D: .034, W: .018, L: () => .075, flow: away([.10, .85, -.40]), h: [.003, .010, .012], grav: .05, stray: .3, body: .1, tip: .2 },
+  rows: { D: .092, W: .070, L: () => 2.2, knot: [0, 7.45, -.95], h: [.022, .034, .034], open: .02, bun: .30, braid: 1, body: .75, stray: .01 },
+  braids: { D: .088, W: .072, L: () => 1.75, hem: -.02, flow: parted(.04), part: .04, h: [.022, .10, .12], grav: .80, open: .04, braid: 1, body: .70, tip: .93, vol: .10, stray: .03 },
   tail: { D: .13, W: .23, L: () => 2.2, knot: [0, 7.80, -.98], h: [.015, .035, .03], open: .02, tail: 1 },
   bun: { D: .13, W: .23, L: () => 2.2, knot: [0, 7.72, -.98], h: [.015, .035, .03], open: .02, bun: .33 },
   topknot: { D: .13, W: .22, L: () => 1.6, knot: [0, 8.62, -.50], h: [.015, .035, .03], open: .02, bun: .24 },
@@ -73,7 +74,7 @@ export function locks(P, N, A, kind, seed, f) {
   // длинные волосы ниже виска висят занавесом: корни спереди дают переднюю кромку у щеки, корни сзади — спину, без щелей и поверх ушей
   const vol = S.vol || 0, ear = f.ear || S.behind
   const curtain = (c, q, o) => {
-    const k = ss(H.C[1] + .55, H.C[1] + .05, c[1]); if (!k) return c
+    const k = ss(H.C[1] + .55, H.C[1] + .05, c[1]) * ss(.28, .52, Math.abs(c[0])); if (!k) return c
     const s = Math.sign(q[0] - (S.part || 0)) || 1, side = q[2] < -.2 ? Math.sign(q[0]) || 1 : s, a0 = ear ? 1.55 : .84, a = Math.min(3.1, a0 + (3.14 - a0) * ss(1.25, -.95, q[2]) * .95 + (Math.abs(q[0]) < .2 && q[2] < -.3 ? .3 * (1 - Math.abs(q[0]) / .2) : 0)), y = (c[1] - f.chin) / f.hh
     const fat = vol * ss(1.0, .35, y) * (.12 + .88 * ss(.84, 1.45, a)) + .06 * o.lay, rx = .90 + fat + .09 * Math.exp(-(((y - .40) / .22) ** 2)) * ss(2.2, 1.4, a) - .10 * ss(.25, -.05, y) * (vol ? 0 : 1), rz = .92 + fat * .7, x = side * Math.sin(a) * rx, z = Math.cos(a) * rz + (a < 1.6 ? .42 * ss(-.05, -.55, y) : -.05)
     return [c[0] + (x - c[0]) * k * .46, c[1], c[2] + (z - c[2]) * k * .46]
@@ -85,7 +86,7 @@ export function locks(P, N, A, kind, seed, f) {
       const t = i / K, u = nrm(add(c, H.C, -1)); let F = nrm(flow(u, q, c)); if (o.to && len(add(o.to, c, -1)) < .12) break
       if (turn) F = nrm(add(F, cross(u, F), turn))
       if (S.grav) F = nrm(add(F, [0, -1, 0], S.grav * (.15 + 1.5 * t) + (S.grav > .3 ? 1.6 * ss(H.neck + .7, H.neck, c[1]) : 0)))
-      const x = Math.abs(c[0]), sd = Math.sign(c[0]) || 1
+      const x = Math.abs(c[0]), sd = x < Math.abs(S.part || 0) + .05 ? Math.sign(q[0] - (S.part || 0)) || 1 : Math.sign(c[0]) || 1 // у пробора сторону решает корень, иначе прядь мечется и сбивается в ком
       // длинные волосы не падают на лицо
       if (S.grav > .3 && !o.bang && c[2] > .42 && x < (S.hem !== undefined && !ear ? .60 : .80) && c[1] < H.C[1] + .62) F = nrm(add(F, [sd * 1.4, -.5, -.08], ss(.82, .66, x)))
       d = d ? nrm(mix(d, F, .55)) : nrm(add(F, n, .25)); const e = add(c, d, ds)
@@ -99,7 +100,7 @@ export function locks(P, N, A, kind, seed, f) {
       if (c[1] < o.hem) { pts.push(c); nn.push(nrm(add(c, [0, c[1], .1], -1))); break }
       const low = ss(H.neck + .4, H.neck - .2, c[1]); pts.push(c); nn.push(nrm(mix(nrm(add(c, H.C, -1)), nrm([c[0], .12, c[2] + .05]), low)))
     }
-    if (pts.length < 3) return null
+    if (pts.length < 3 || (S.hem !== undefined && !S.coil && pts.length > 9 && len(add(pts[9], pts[0], -1)) < ds * 4)) return null // вторая часть: прядь топчется на месте и сбилась бы в ком
     if (S.coil) { const w = S.turns * 6.283, a0 = r() * 6.28; for (let i = 1; i < pts.length; i++) { const t = i / (pts.length - 1), T = nrm(add(pts[i], pts[i - 1], -1)), X = nrm(cross(T, nn[i])), a = a0 + t * w * (kind === 'afro' ? 1 : pts.length / K), e = S.coil * ss(0, .18, t); pts[i] = pts[i]; nn[i] = nrm(add(nn[i].map(v => v * Math.cos(a)), X, Math.sin(a) * .8)); pts[i] = add(pts[i], nn[i], e) } }
     return { pts, nn }
   }
@@ -117,7 +118,7 @@ export function locks(P, N, A, kind, seed, f) {
   // чёлка: растёт вперёд от темени и срезана над бровями
   if (S.bang) { const B = S.bang, hem = f.chin + f.hh * B.hem, area = c => c[2] > .52 && Math.abs(c[0]) < B.x && c[1] > 7.9 ? hairline(c) : 0, b = roots(P, N, A, area, 5 / .11 ** 2, r); for (const [D, W, lay, a0, a1] of [[.12, .24, .7, .35, .7], [.12, .19, 1.15, .5, 1]]) for (const R of spaced(b, D)) { const g = grow(R, { L: 1.05, flow: u => [B.sweep * (1 + u[2]) + u[0] * .35, -.55, 1.3 * ss(.92, .6, u[2])], lay: lay * (.9 + .2 * r()), lift: r(), hem: hem + (r() - .5) * .05 - (B.sweep ? .10 * R.r[0] * Math.sign(B.sweep) : 0), bang: 1 }); if (g) lock(m, g.pts, g.nn, W * (.85 + .3 * r()), { tip: .7, ao: t => a0 + (a1 - a0) * ss(0, .45, t) }) } }
   // короткие волоски по линии роста смягчают край
-  if (!S.bang) for (const R of spaced(roots(P, N, A, c => c[2] > .1 && c[1] > 7.3 && on([c[0], c[1] + .035, c[2]]) && !on([c[0], c[1] - .05, c[2]]) ? 1 : 0, 4200, r), .019)) { const k = flows(R.r), g = grow(R, { L: .13 + .12 * r(), flow: k, lay: .12, lift: r() * .5, hem: -9, bang: 1, to: null }); if (g) lock(m, g.pts, g.nn, .018 + .014 * r(), { tip: .1, root: .3, across: 2, body: .2, ao: t => .5 + .35 * t }) }
+  if (!S.bang) for (const R of spaced(roots(P, N, A, c => c[2] > .1 && c[1] > 7.3 && on([c[0], c[1] + .035, c[2]]) && !on([c[0], c[1] - .05, c[2]]) ? 1 : 0, 4200, r), .019)) { const k = flows(R.r), g = grow(R, { L: (.13 + .12 * r()) * (kind === 'buzz' ? .35 : 1), flow: k, lay: .12, lift: r() * .5, hem: -9, bang: 1, to: null }); if (g) lock(m, g.pts, g.nn, .018 + .014 * r(), { tip: .1, root: .3, across: 2, body: .2, ao: t => .5 + .35 * t }) }
   // выбившиеся волоски
   for (const R of spaced(all, S.D * 2.6)) { const k = flows(R.r), g = grow(R, { L: S.L(R.r) * .8, flow: (u, q, c) => add(k(u, q, c), cross(u, [0, 1, .3]), (r() - .5) * .5), lay: 1.7, lift: 2, hem: hemY, to: S.knot || S.knots ? k(null, null, [0, 0, 0]) : null }); if (g && !crossesFace(g, R.r, R.p)) lock(m, g.pts, g.nn, .035 + .02 * r(), { tip: .3, across: 2, ao: () => .95 }) }
   // у собранных волос — выпущенные пряди у висков

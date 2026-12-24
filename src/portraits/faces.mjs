@@ -32,6 +32,11 @@ const OWN = {
     const cheek = bell(x, .47, .17) * bell(y, 6.93, .16) * S(.45, .9, z)
     return [v * (x * .27 * g + .025 * cheek), v * (.034 * c - (y - 6.585) * .30 * lip + .045 * cheek), v * (-.030 * g - .034 * c + .075 * cheek)]
   },
+  // смех поверх улыбки: уголки шире и выше, верхняя губа поднята и подобрана, щёки яблоками, крылья носа чуть шире
+  'v-laugh': (x, y, z, v) => {
+    const g = S(.56, .30, x) * bell(y, 6.59, .19) * S(.75, 1.15, z), c = S(.10, .30, x) * S(.58, .33, x) * bell(y, 6.60, .16) * S(.75, 1.1, z), up = S(6.592, 6.612, y) * S(6.80, 6.70, y) * S(.34, .12, x) * S(1.1, 1.35, z), cheek = bell(x, .44, .20) * bell(y, 6.96, .19) * S(.45, .9, z), al = S(.07, .15, x) * S(.26, .19, x) * bell(y, 6.88, .09) * S(1.2, 1.4, z)
+    return [v * (x * .21 * g + .020 * cheek + .016 * al), v * (.050 * c + up * (.066 - .34 * (y - 6.60)) + .030 * cheek + .012 * al), v * (-.045 * g + .025 * cheek)]
+  },
   'v-corner': (x, y, z, v) => [0, .055 * v * S(.06, .31, x) * S(.52, .33, x) * bell(y, 6.59, .15) * S(.75, 1.1, z), 0],
   'v-brow': (x, y, z, v) => [0, .075 * v * bell(y, 7.50, .11) * S(.75, .5, x) * S(.6, 1., z), 0],
   // масса под бровью: складка кожи наплывает на веко, к внешнему краю сильнее; само веко уходит глубже
@@ -39,6 +44,11 @@ const OWN = {
     const t = y - lidFold(x), side = S(.10, .22, x) * S(.565, .43, x) * S(.85, 1.1, z), k = S(-.016, .018, t) * S(.080, .024, t) * side * (.8 + .35 * S(.30, .48, x)), lid = S(-.05, -.03, t) * S(.004, -.014, t) * side
     return [0, -.080 * v * k, .075 * v * k + .05 * v * S(-.01, .05, t) * S(.30, .10, t) * side - .018 * v * lid]
   },
+  // подгонка пропорций: бока лица без глаз, длина носа, каждая губа отдельно
+  'v-side': (x, y, z, v) => [.14 * v * S(.40, .64, x) * S(5.9, 6.7, y) + .14 * v * x * S(7.5, 7.95, y) * S(.64, .40, x), 0, 0],
+  'v-long': (x, y, z, v) => { const k = S(.42, .18, x) * S(1.0, 1.3, z); return [0, -.085 * v * k * S(7.30, 6.96, y) * S(6.66, 6.80, y), 0] },
+  'v-upper': (x, y, z, v) => { const k = S(.33, .12, x) * S(1.2, 1.4, z); return [0, .055 * v * k * S(6.605, 6.685, y) * S(6.79, 6.70, y), .012 * v * k * bell(y, 6.65, .05)] },
+  'v-lower': (x, y, z, v) => { const k = S(.33, .12, x) * S(1.2, 1.4, z); return [0, -.055 * v * k * S(6.60, 6.51, y) * S(6.36, 6.46, y), .012 * v * k * bell(y, 6.54, .05)] },
   'v-crown': (x, y, z, v) => [0, .16 * v * S(7.6, 8.5, y), 0],
 }
 export const OWN_SLIDERS = Object.keys(OWN)
@@ -95,9 +105,10 @@ const eyes = v => ({ 'x-eye-left-slit': v, 'x-eye-right-slit': v }), open = v =>
 const brows = v => ({ 'x-eyebrows-left:up': v, 'x-eyebrows-right:up': v }), inner = v => ({ 'x-eyebrows-left-inner-up': v, 'x-eyebrows-right-inner-up': v })
 /** Выражения: ползунки мимики, folds — какие складки рисовать на коже (smile, stern) */
 export const MOODS = {
-  calm: { 'v-smile': .15 },
+  calm: { 'v-smile': .2, 'v-corner': .22 },
   smile: { 'v-smile': .85, 'v-corner': .15, 'v-lid': .6, ...eyes(.05) },
   grin: { 'v-smile': .9, 'v-corner': .85, 'x-mouth-parling': .85, 'x-mouth-elevation': .18, 'x-mouth-open': .09, 'mouth-scale-horiz': .2, 'v-lid': 1, ...eyes(.07) },
+  laugh: { 'v-smile': .9, 'v-laugh': .85, 'v-corner': .3, 'v-lower': -.35, 'x-mouth-parling': .95, 'x-mouth-elevation': .25, 'x-mouth-open': .24, 'v-lid': 1, ...eyes(.24), ...brows(.15), ...inner(.35) },
   smirk: { 'v-smile': .55, 'a-asym-mouth-1-l': .2, 'x-eyebrows-left-extern-up': .4, ...eyes(.12) },
   stern: { ...brows(-.4), 'eyebrows-angle:up': -.12, 'x-mouth-compression': .15 },
   scowl: { ...brows(-.6), 'eyebrows-angle:up': -.25, 'x-mouth-depression': .3, ...eyes(.12) },
@@ -108,5 +119,5 @@ export const MOODS = {
   haughty: { ...brows(.25), 'mouth-angles:up': -.12, ...eyes(.25) },
   wide: { ...open(.3), ...brows(.5), 'x-mouth-parling': .15 },
 }
-export const FOLDS = { smile: 'smile', grin: 'smile', smirk: 'smile', stern: 'stern', scowl: 'stern', sneer: 'stern', squint: 'stern' }
-export const moodOf = (t, pick) => MOODS[t.mood] ? t.mood : pick(['calm', 'calm', 'smile', 'smile', 'grin', 'smirk', 'smirk', 'stern', 'stern', 'scowl', 'tired', 'sad', 'squint', 'haughty', 'wide'])
+export const FOLDS = { smile: 'smile', grin: 'smile', laugh: 'smile', smirk: 'smile', stern: 'stern', scowl: 'stern', sneer: 'stern', squint: 'stern' }
+export const moodOf = (t, pick) => MOODS[t.mood] ? t.mood : pick(['calm', 'calm', 'calm', 'calm', 'smile', 'smile', 'smile', 'grin', 'laugh', 'smirk', 'smirk', 'stern', 'scowl', 'tired', 'sad', 'squint', 'haughty', 'wide'])
