@@ -14,6 +14,10 @@ const D={
 'фирболг':{ears:'point',shape:{width:.4,jaw:.4,noseW:1.7,nose:.4,brow:.3},neck:1.3,shoulders:1.2},'сатир':{ears:'point',shape:{cheek:.4,chin:.2,smile:.5}},'фея':{ears:'point',shape:{width:-.4,jaw:-.8,noseW:-.5,nose:-.5,eyes:1,tilt:.6,chin:-.2},neck:.72,shoulders:.7},
 'тритон':{ears:'none',fins:1,shape:{width:-.2,cheek:.6,noseW:.1,nose:-.4,tilt:.3}},'генази огня':{shape:{cheek:.4,jaw:.1},noBrows:1}}
 for(const[k,p]of[['лесной эльф','эльф'],['снежный эльф','эльф'],['морской эльф','эльф'],['лесной гном','гном']])D[k]=D[p]
+/** Глаза народа: какие разрезы бывают, выкат (+) или глубокая посадка (−) */
+const EYE={'дварф':[['hooded','narrow','almond'],-.4],'серый дварф':[['hooded','narrow','droopy'],-.9],'эльф':[['almond','slanted','wide'],0],'дроу':[['slanted','narrow','almond'],-.2],'полурослик':[['round','wide','almond'],.25],'гном':[['round','wide','droopy'],.7],'глубинный гном':[['round','wide'],1],'полуорк':[['narrow','hooded','almond'],-.7],'тифлинг':[['slanted','almond','narrow'],0],'голиаф':[['hooded','narrow'],-.9],'гоблин':[['round','wide','slanted'],1.1],'фирболг':[['droopy','round','hooded'],.1],'сатир':[['slanted','almond'],.1],'фея':[['wide','round','slanted'],.6],'тритон':[['wide','mono','almond'],.5]}
+const ANY=['almond','almond','round','narrow','slanted','mono','mono','droopy','hooded','wide']
+for(const[k,p]of[['лесной эльф','эльф'],['снежный эльф','эльф'],['морской эльф','эльф'],['лесной гном','гном']])EYE[k]=EYE[p]
 export const drawable=t=>!!D[t.people]||t.people==='человек'
 const CL=[[/фартук/,'#8a7a62','#5d4630'],[/ряса|облачен|накидк/,'#6b5a48','#b79a5a'],[/чёрн/,'#26242a','#5a5560'],[/доспех|кольчуг|кираса/,'#5b6068','#8f7440'],[/кож/,'#4b3626','#7c5a34'],[/бархат|дорог|нарядн|наряд/,'#5a2440','#c79a3c'],[/плащ/,'#39423c','#6d5a3a'],[/зелён|трав|венок/,'#3f5238','#8b7a45'],[/матрос|просмол|сапоги и вяз/,'#2f4258','#c5b890'],[/ярк|пёстр|лоскут|трико/,'#8a3b2c','#d8a83c'],[/мант|сюртук|камзол|жилет/,'#343a52','#8f7a48']]
 const DUERGAR={'серая':'#4c4e57','пепельная':'#605f64'}
@@ -33,4 +37,9 @@ export function fromTags(t,seed=1){const r=rnd(seed),n=k=>(r()+r()-1)*k,f=t.sex=
  if(t.nose==='красный')o.blush='#d0302a';if(t.dirt==='сажа')o.soot=1;if(t.glasses)o.glasses=1;if(t.brows)o.noBrows=1;if(/лба|лбу/.test(t.tattoo||''))o.tattoo='chin';else if(/светящ/.test(t.tattoo||''))o.tattoo='lines',o.tattooColor='#7fe8ff'
  if(t.skin_marks)o.tattoo='lines',o.tattooColor='#2b2d38'
  if(t.horns)o.horns=/назад/.test(t.horns)?'back':/корот|козь|малень/.test(t.horns)?'short':/вит/.test(t.horns)?'curled':/слом/.test(t.horns)?'broken':'cut'
+ // глаза — своим потоком, чтобы остальное лицо от них не зависело
+ {const q=rnd(seed*7+3),[set,base]=EYE[t.people]||[ANY,0];o.eyeShape=set[Math.floor(q()*set.length)];const e=base+(q()+q()-1)*1.0;o.bulge=Math.max(0,e);o.deep=Math.max(0,-e);o.spacing=(q()+q()-1)*.9;o.eyeOpen=.9+q()*.2-(o.age==='old'?.08:0);if(o.age==='old'&&q()<.4)o.eyeShape='hooded';if(/сутул|истощ/.test(b))o.tired=1
+  o.collar=['none','band','band','roll'][Math.floor(q()*4)];if(/плащ|накидк/.test(t.clothes||''))o.collar='roll';if(/бархат|дорог|наряд|сюртук|мант/.test(t.clothes||''))o.collar='rich';if(!f&&!o.beard&&o.age!=='young'&&q()<.45&&!/эльф|дроу|гоблин|фея|тритон|голиаф|генази/.test(t.people))o.stubble=.4+q()*.5;if(t.people==='сатир')o.slit=1;o.freckles=t.face==='веснушки'}
+ if(t.face==='остатки грима')o.makeup='#7a2f6a',o.lip='#b02a3a';if(t.nose==='красный')o.redNose=1;if(t.burn==='половина лица')o.burn=1;if(t.eyes_note)o.eyeGlow=1;if(/светящ/.test(t.tattoo||''))o.tattooGlow=1;if(t.skin==='пятнистая')o.spots=1
+ if(/кож/.test(t.clothes||''))o.fabric='leather'
  if(t.wings)o.wings=p(['#8fd0c0','#c99ad8','#e0b45a']);return o}

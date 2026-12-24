@@ -6,8 +6,8 @@ crown:[0,1.06,-.1],foretop:[0,.93,.4],hairc:[0,.69,.66],forec:[0,.45,.78],glab:[
 foreA:[.27,.67,.62],foreB:[.33,.44,.72],tempU:[.57,.55,.36],temple:[.66,.22,.38],browI:[.12,.20,.85],browM:[.31,.265,.81],browO:[.52,.18,.63],eyeI:[.145,.03,.72],eyeT:[.31,.125,.72],eyeO:[.49,.03,.60],eyeB:[.31,-.055,.71],
 noseU:[.085,-.06,.80],noseS:[.12,-.23,.88],nost:[.165,-.32,.85],cheekI:[.25,-.17,.76],bone:[.49,-.15,.64],boneO:[.665,-.1,.36],cheekL:[.42,-.42,.62],naso:[.29,-.4,.76],lipU2:[.115,-.475,.90],corner:[.275,-.545,.765],lipL2:[.13,-.60,.87],chinS:[.19,-.86,.80],dipS:[.2,-.7,.78],jawF:[.40,-.76,.56],jawM:[.55,-.58,.34],angle:[.61,-.42,.04],jawU:[.28,-.95,.4],
 earF:[.71,.02,.05],sideU:[.73,.36,-.05],sideT:[.52,.84,0],topF:[.3,.95,.18],topB:[.3,.98,-.4],backU:[.5,.74,-.62],backS:[.7,.2,-.45],back:[.42,.2,-.86],backL:[.5,-.35,-.5],backC:[0,.72,-.82],backD:[0,.2,-.98],backN:[0,-.32,-.8],nape:[0,-.75,-.35],napeS:[.34,-.72,-.18]}
-const names=[],src=[];for(const[k,p]of Object.entries(L)){names.push([k,1]);src.push(p);if(p[0]>0){names.push([k,-1]);src.push([-p[0],p[1],p[2]])}}
-const FACES=hull(src.map((p,i)=>V.norm(V.add(V.sub(p,O),[Math.sin(i*7.1)*1e-4,Math.sin(i*3.7)*1e-4,0]))))
+export const names=[],src=[];for(const[k,p]of Object.entries(L)){names.push([k,1]);src.push(p);if(p[0]>0){names.push([k,-1]);src.push([-p[0],p[1],p[2]])}}
+export const FACES=hull(src.map((p,i)=>V.norm(V.add(V.sub(p,O),[Math.sin(i*7.1)*1e-4,Math.sin(i*3.7)*1e-4,0]))))
 const LIPS=new Set(['lipU','lipU2','mouth','corner','lipL','lipL2'])
 /** Параметры формы (0 — обычная): сдвигают опорные точки */
 export function shape(q={}){const g=k=>q[k]||0,o={}
