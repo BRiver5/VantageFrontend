@@ -3,6 +3,8 @@
  *  и полнота добавляются в people.mjs. Ползунки `v-…` — свои, плавные; значения −1..1, как у морфов MakeHuman. */
 const S = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const bell = (x, c, w) => Math.exp(-(((x - c) / w) ** 2))
+/** Высота складки верхнего века над точкой x, исходные места */
+export const lidFold = x => 7.386 - ((x - .345) / .19) ** 2 * .072
 /** Каждый: (исходное место, значение) → сдвиг [x, y, z]. x — модуль, сторона вернётся потом */
 const OWN = {
   'v-jaw': (x, y, z, v) => [x * .20 * v * S(7.15, 6.62, y) * S(5.75, 6.15, y) * S(-.55, .1, z), 0, 0],
@@ -26,6 +28,11 @@ const OWN = {
   },
   'v-corner': (x, y, z, v) => [0, .055 * v * S(.06, .31, x) * S(.52, .33, x) * bell(y, 6.59, .15) * S(.75, 1.1, z), 0],
   'v-brow': (x, y, z, v) => [0, .075 * v * bell(y, 7.50, .11) * S(.75, .5, x) * S(.6, 1., z), 0],
+  // масса под бровью: складка кожи наплывает на веко, к внешнему краю сильнее; само веко уходит глубже
+  'v-hood': (x, y, z, v) => {
+    const t = y - lidFold(x), side = S(.10, .22, x) * S(.565, .43, x) * S(.85, 1.1, z), k = S(-.016, .018, t) * S(.080, .024, t) * side * (.8 + .35 * S(.30, .48, x)), lid = S(-.05, -.03, t) * S(.004, -.014, t) * side
+    return [0, -.080 * v * k, .075 * v * k + .05 * v * S(-.01, .05, t) * S(.30, .10, t) * side - .018 * v * lid]
+  },
   'v-crown': (x, y, z, v) => [0, .16 * v * S(7.6, 8.5, y), 0],
 }
 export const OWN_SLIDERS = Object.keys(OWN)
@@ -40,6 +47,14 @@ export function warp(P, R, m = {}) {
   return P
 }
 
+/** Те же вершины, но складка века не тянет их вниз: по ним садятся брови */
+export function browSeat(P, R, m = {}) {
+  const v = m['v-hood']; if (!v) return P
+  const Q = new Float32Array(P)
+  for (let i = 0; i < P.length; i += 3) if (R[i + 1] > 7.3 && R[i + 1] < 7.6 && R[i + 2] > .8) { const h = OWN['v-hood'](Math.abs(R[i]), R[i + 1], R[i + 2], v); Q[i + 1] -= h[1]; Q[i + 2] += .016 * Math.min(1, Math.abs(h[1]) * 40 + h[2] * 20) }
+  return Q
+}
+
 /** Части лица. название → ползунки */
 export const PARTS = {
   // посадка бровей
@@ -49,7 +64,7 @@ export const PARTS = {
   },
   eyes: {
     'миндальные': { 'eye-corner2:up': .2 }, 'круглые': { 'eye-height1': .2, 'eye-height3': .2, 'v-eyes': .15 }, 'узкие': { 'eye-height2': -.35 }, 'лисьи': { 'eye-corner2:up': .45, 'eye-corner1:up': -.15 },
-    'опущенные': { 'eye-corner2:up': -.35 }, 'тяжёлые веки': { 'eye-eyefold:up': -.5, 'eye-eyefold': .35 }, 'глубокие': { 'eye-push1:out': -.35, 'v-ridge': .2 }, 'широко посаженные': { 'eye-trans:out': .3 }, 'близко посаженные': { 'eye-trans:out': -.3 },
+    'опущенные': { 'eye-corner2:up': -.35 }, 'тяжёлые веки': { 'v-hood': .3, 'eye-eyefold': .2 }, 'открытые веки': { 'v-hood': -.35 }, 'глубокие': { 'eye-push1:out': -.35, 'v-ridge': .2 }, 'широко посаженные': { 'eye-trans:out': .3 }, 'близко посаженные': { 'eye-trans:out': -.3 },
   },
   nose: {
     'прямой': { 'nose-greek': .2 }, 'длинный': { 'nose-scale-vert': .45 }, 'короткий': { 'nose-scale-vert': -.35, 'v-tip': .15 }, 'с горбинкой': { 'nose-hump': .4, 'v-bridge': .2 }, 'курносый': { 'v-tip': .4, 'nose-scale-vert': -.15 },

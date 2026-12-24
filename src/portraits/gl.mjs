@@ -84,7 +84,7 @@ void main(){
   float r0=length(e)/uK.x;if(man)e-=vec2(dot(VM,X),dot(VM,Y))*.16*uK.x*max(0.,1.-r0*r0); // радужка лежит глубже роговицы
   float r=dot(D,G)>0.?length(e)/uK.x:9.,an=atan(e.y,e.x),sd=uK3.w*3.;
   c=L(uCol2)*(1.-.12*fbm(D.xy*9.));float inn=-D.x*uK3.w;
-  if(man){c=mix(c,c*vec3(1.05,.66,.58),smoothstep(.30,.62,abs(D.x-.12*uK3.w))*.6);float ve=abs(n2(vec2(D.x*5.,D.y*26.+sd))-.5);c=mix(c,c*vec3(1.,.62,.55),smoothstep(.05,.0,ve)*smoothstep(.40,.62,abs(D.x))*.35);c=mix(c,vec3(.36,.13,.10),smoothstep(.44,.56,inn)*.8);}
+  if(man){c=mix(c,c*vec3(1.05,.66,.58),smoothstep(.30,.62,abs(D.x-.12*uK3.w))*.6);float ve=abs(n2(vec2(D.x*5.,D.y*26.+sd))-.5);c=mix(c,c*vec3(1.,.62,.55),smoothstep(.05,.0,ve)*smoothstep(.40,.62,abs(D.x))*.35);c=mix(c,L(uMean)*vec3(.75,.50,.46)+vec3(.10,.05,.045),smoothstep(.46,.56,inn)*.8);}
   else c=mix(c,c*vec3(1.,.55,.5),smoothstep(.45,.95,abs(D.x))*.55);
   float pu=uK.y>1.5?length(e/uK.x/vec2(.75,.30)):uK.y>0.?length(e/uK.x/vec2(.17,.80)):r/uK.w;
   float f1=n2(vec2(cos(an),sin(an))*9.+r*1.3+sd),f2=n2(vec2(an*21.,r*2.6+4.+sd)),f3=n2(vec2(an*46.,r*3.+9.)),f=man?f1*.50+f2*.38+f3*.12:f2*.6+f3*.4;
@@ -97,10 +97,10 @@ void main(){
   I=mix(I,vec3(.003),smoothstep(1.14,.90,pu)*uK.z);
   c=mix(I,c,smoothstep(man?.90:.93,man?1.10:1.06,r));em=I*uK2.x*smoothstep(1.1,.8,r);spec=.25;gl=90.;wrap=.35;
   if(man){ // тень века и ресниц сверху, шар темнеет к уголкам, у нижнего века тонкая влажная кромка
-   float d=mix(.10,1.,smoothstep(-.02,.25,up+.02*n2(vec2(D.x*40.,1.))))*mix(.62,1.,smoothstep(0.,.10,lo));d*=mix(1.,.42,smoothstep(.22,.66,abs(D.x-.06*uK3.w)));c*=d;em*=d;
+   float d=mix(.10,1.,smoothstep(-.02,.25,up+.02*n2(vec2(D.x*40.,1.))))*mix(.62,1.,smoothstep(0.,.10,lo));d=mix(d,max(d,.72),smoothstep(.40,.54,inn));d*=mix(1.,.45,smoothstep(.24,.66,-inn))*mix(1.,.80,smoothstep(.24,.44,inn));c*=d;em*=d;
    vec3 HM=normalize(LM+VM);vec2 hp=vec2(dot(HM,X),dot(HM,Y))*.52,e0=vec2(dot(D,X),dot(D,Y));hp.y=min(hp.y,uK2.y+uK2.z*D.x+uK2.w*D.x*D.x-dot(G,vec3(0,1,0))-.115);vec2 q=e0-hp;
    float px=fwidth(e0.x)+fwidth(e0.y);em+=(vec3(.85,.80,.70)*smoothstep(.044+px*.5,.026-px*.3,length(q*vec2(1.,.85)))+vec3(.030,.034,.042)*smoothstep(.18,.0,length(q+hp*1.9))*smoothstep(1.1,.7,r))*smoothstep(.0,.05,up)*step(.2,uK.z);
-   em+=L(uMean)*.22*smoothstep(.035,.0,abs(lo-.035))*smoothstep(.55,.2,abs(D.x))*(.4+.6*n2(vec2(D.x*14.,sd)));spec=.10;gl=40.;}
+   em+=vec3(.20,.17,.15)*smoothstep(.055,.02,length(vec2(D.x+.50*uK3.w,lo-.07)))*step(.2,uK.z);em+=L(uMean)*.22*smoothstep(.035,.0,abs(lo-.035))*smoothstep(.55,.2,abs(D.x))*(.4+.6*n2(vec2(D.x*14.,sd)));spec=.10;gl=40.;}
   else{c*=mix(.20,1.,smoothstep(.42,-.10,D.y))*mix(1.,.62,smoothstep(.25,.75,abs(D.x)));em+=vec3(.28)*smoothstep(.07,.02,length(e-vec2(-.10,.13)))*step(.2,uK.z);}
  }else if(uKind==5){ // крылья и плавники
   float ve=min(abs(sin(vUV.x*15.)),abs(sin(vUV.y*8.+vUV.x*5.)));if(uK.x>0.)ve=abs(sin(vUV.x*17.));c=L(uCol)*mix(.25,.95,smoothstep(.0,.25,ve))*(uK.x>0.?mix(.6,1.2,vUV.y):1.);em=uK.x>0.?vec3(0):c*.25;a=uK.x>0.?1.:mix(.92,.42,smoothstep(.0,.2,ve));c*=.55;spec=.25;gl=30.;wrap=.5;

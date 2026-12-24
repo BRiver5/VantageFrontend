@@ -5,6 +5,7 @@ import { cone, cup, join, lathe, pinna, web } from './bits.mjs'
 import { shapeBody } from './body.mjs'
 import { crown } from './crown.mjs'
 import { cavity, Head, loadPack, fit, normals, mesh, eyeball, lids } from './geom.mjs'
+import { browSeat } from './faces.mjs'
 import { beard, braid, hair as growHair, ss, STYLES, tube } from './grow.mjs'
 import { paint } from './paint.mjs'
 import { coverAt, garment, shag } from './cloth.mjs'
@@ -96,7 +97,7 @@ export class Studio {
   async build(d) {
     if (CREATURES[d.beast]) return this.creature(d)
     const G = this.gl, A = this.head.a, idx = A.idx, P = this.head.shape(d); if (d.body) shapeBody(P, A, d.body); const N = normals(P, A.vi, idx), parts = []
-    const wear = async (name, o) => { const [it, tex] = await Promise.all([this.item(name), this.ix.items[name].tex ? this.texture(this.ix.items[name].tex) : null]), Q = fit(it, P); let idx = it.arrays.idx; if (o.keep) { const R = fit(it, A.pos), v = it.arrays.vi; idx = idx.filter((_, i) => { const t = i - i % 3; return o.keep((R[v[idx[t]] * 3 + 1] + R[v[idx[t + 1]] * 3 + 1] + R[v[idx[t + 2]] * 3 + 1]) / 3, v[idx[t]]) }) } o.warp?.(Q); parts.push({ buf: G.upload(mesh(Q, o.round ? Q.map((v, i) => { const j = i - i % 3, a = Q[j], b = Q[j + 1] - o.round[1], c = Q[j + 2] - o.round[2]; return [a, b, c][i % 3] / (Math.hypot(a, b, c) || 1) }) : normals(Q, it.arrays.vi, it.arrays.idx), it.arrays.vi, it.arrays.uv, idx)), tex, ...o }) }
+    const wear = async (name, o) => { const [it, tex] = await Promise.all([this.item(name), this.ix.items[name].tex ? this.texture(this.ix.items[name].tex) : null]), Q = fit(it, o.on || P); let idx = it.arrays.idx; if (o.keep) { const R = fit(it, A.pos), v = it.arrays.vi; idx = idx.filter((_, i) => { const t = i - i % 3; return o.keep((R[v[idx[t]] * 3 + 1] + R[v[idx[t + 1]] * 3 + 1] + R[v[idx[t + 2]] * 3 + 1]) / 3, v[idx[t]]) }) } o.warp?.(Q); parts.push({ buf: G.upload(mesh(Q, o.round ? Q.map((v, i) => { const j = i - i % 3, a = Q[j], b = Q[j + 1] - o.round[1], c = Q[j + 2] - o.round[2]; return [a, b, c][i % 3] / (Math.hypot(a, b, c) || 1) }) : normals(Q, it.arrays.vi, it.arrays.idx), it.arrays.vi, it.arrays.uv, idx)), tex, ...o }) }
     let top = -9, chin = 9; for (let i = 0; i < P.length; i += 3) { if (A.pos[i + 1] > 8.2 && Math.abs(A.pos[i]) < .4) top = Math.max(top, P[i + 1]); if (Math.hypot(A.pos[i], A.pos[i + 1] - 6.17, A.pos[i + 2] - 1.38) < .12) chin = Math.min(chin, P[i + 1]) }
     const hh = top - chin; parts.frame = { center: [0, chin + hh * .43, .25], height: hh * 1.46 }
     const skin = d.skin || 'light-female-young'
@@ -106,7 +107,7 @@ export class Studio {
     if (d.smile) await wear(d.teeth || 'teeth', { keep: upper, warp: Q => { for (let i = 0; i < Q.length; i += 3) { Q[i] *= 1.10; Q[i + 1] -= .058 } }, kind: 3, noShadow: true, u: { uCol: '#f8e8d2', uK: [2.7, 1, .15, 40], uK2: [0, .95, 0, 0] } })
     const seed = d.seed || 1; let peak = top; const tall = V => { for (let i = 0; i < V.length; i += 12) if (V[i + 1] > peak) peak = V[i + 1] }, own = (m, o) => { if (o.kind !== 4) tall(m.V); parts.push({ buf: G.upload(m), ...o }) }
     const hc = d.hairColor || '#3a281c', hair = { uHair: hc, uCol2: '#888888', uK: [1, 0, .45, 0] }
-    if (d.brow) await wear(d.brow, { kind: 1, blend: true, noShadow: true, u: { ...hair, uHair: soften(d.browColor || hc), uK: [.85, 0, 0, 0], uK2: [0, 0, d.sex > .5 ? .35 : 0, 0] } })
+    if (d.brow) await wear(d.brow, { on: browSeat(P, A.pos, d.m), kind: 1, blend: true, noShadow: true, u: { ...hair, uHair: soften(d.browColor || hc), uK: [.85, 0, 0, 0], uK2: [0, 0, d.sex > .5 ? .35 : 0, 0] } })
     if (d.lash) await wear(d.lash, { keep: y => y > 7.27, kind: 1, blend: true, noShadow: true, u: { ...hair, uHair: '#2a1a14', uK: [.8, 0, 0, 0] } })
     for (const w of d.wear || []) await wear(w.name, { kind: 3, u: { uCol: w.color || '#ffffff', uK: [w.color ? 2.2 : 1, w.color ? .8 : 0, .06, 12], uK2: [0, 1, 0, 0] } })
     // одежда слоями: снизу вверх
