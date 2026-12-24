@@ -244,7 +244,6 @@ for f in extra:
 FB = np.array([[a for a, _ in t] for f in body for t in tri(f)])
 FN = np.vectorize(new.get)(FB)
 earw = np.zeros(len(P0))
-holes = []
 
 
 def quad(y, z):
@@ -280,52 +279,7 @@ for s in (1, -1):
                 todo.append(b)
     ear = np.array(sorted(ear))
     earw[ear] = np.clip(up[ear] / 0.07, 0.12, 1)
-    # край дырки по порядку
-    m = np.zeros(len(P0), bool)
-    m[ear] = True
-    edges = {}
-    for t in T[m[T].any(1)]:
-        for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])):
-            if (b, a) in edges:
-                del edges[(b, a)]
-            else:
-                edges[(a, b)] = 1
-    nxt = dict(edges.keys())
-    loop = [next(iter(nxt))]
-    while nxt[loop[-1]] != loop[0]:
-        loop.append(nxt[loop[-1]])
-    assert len(loop) == len(nxt), "край уха не замкнут"
-    holes.append((m, loop))
-
-
-def clip_ears(loop):
-    """Многоугольник → треугольники (отрезание ушек), плоскость виска z–y."""
-    L, out = list(loop), []
-    c = lambda a, b, d: (P0[b, 2] - P0[a, 2]) * (P0[d, 1] - P0[a, 1]) - (P0[b, 1] - P0[a, 1]) * (P0[d, 2] - P0[a, 2])
-    sg = np.sign(sum(P0[a, 2] * P0[b, 1] - P0[b, 2] * P0[a, 1] for a, b in zip(L, L[1:] + L[:1])))
-    while len(L) > 3:
-        best = None
-        for i in range(len(L)):
-            a, b, d = L[i - 1], L[i], L[(i + 1) % len(L)]
-            if c(a, b, d) * sg <= 0 or any(min(c(a, b, x) * sg, c(b, d, x) * sg, c(d, a, x) * sg) > 0 for x in L if x not in (a, b, d)):
-                continue
-            e = np.linalg.norm(P0[a] - P0[d])
-            if best is None or e < best[0]:
-                best = (e, i)
-        i = best[1]
-        out.append((L[i - 1], L[i], L[(i + 1) % len(L)]))
-        L.pop(i)
-    return out + [tuple(L)]
-
-
-gone = holes[0][0] | holes[1][0]
-F3 = idx.reshape(-1, 3)
-bare = F3[~gone[vi[F3]].any(1)]
-corner = {int(vi[k]): int(k) for k in np.unique(bare)}
-patch = [[corner[a] for a in t] for _, loop in holes for t in clip_ears(loop)]
-base.add("idx_noear", np.vstack([bare, np.array(patch)]).astype("uint16").ravel())
-base.add("ear", np.round(earw * 255).astype("uint8"))
-print("ухо:", int(gone.sum()), "вершин, край", [len(l) for _, l in holes])
+print("ухо:", int((earw > 0).sum()), "вершин")
 
 # формы уха: двигается только само ухо, череп на месте
 for name in ("ear-elf", "ear-goblin"):
