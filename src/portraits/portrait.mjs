@@ -99,11 +99,11 @@ export class Studio {
     const art = paint(d), decal = art && G.texture(art, { pre: true })
     parts.push({ kind: 0, paint: decal, own: decal, buf: G.upload(mesh(P, N, A.vi, A.uv, idx, A.pos, cavity(P, N, A))), tex: await this.texture('skin-' + skin), scalp: await this.scalp, u: { uCol: d.skinColor || '#d9a888', uMean: this.ix.skins[skin], uCol2: d.lipColor || '#a04a48', uHair: d.stubbleColor || d.hairColor || d.beardColor || '#3a281c', uK: [d.skinSat ?? 1, d.skinCon ?? 1, d.scalp ?? (d.hair === 'topknot' ? .75 : d.hair && !['mohawk', 'topknot', 'tonsure', 'fringe', 'fire'].includes(d.hair) ? 1.5 : 0), Math.max(d.stubble ?? 0, d.beard && d.beard !== 'moustache' && d.beard !== 'goatee' && d.beard !== 'chops' ? .8 : 0)], uK2: [d.lipstick ?? 0, 1, d.shine ?? 1, d.warts || 0], uK3: [d.glow || 0, d.grain ?? 1.6, d.flush ?? .6, 0] } })
     for (const s of d.patch ? 'r' : 'lr') { const blind = d.blind === 'both' || d.blind === s, e = eyeball(P, A['eye_' + s]); parts.push({ kind: 2, buf: G.upload(e), noShadow: true, u: { uCol: blind ? '#aab3b6' : d.eyeColor || '#5a7d92', uCol2: d.eyeWhite || '#ddd4ca', uGaze: d.gaze || [Math.sin((d.cam?.yaw ?? -.38) * -.85), -.02, 1], uK: [d.iris ?? .46, d.slit || 0, blind ? .1 : d.pupil ?? 1, .40], uK2: [d.eyeGlow ? 3 : 0, 0, 0, 0] } }) }
-    await wear(d.teeth || 'teeth', { kind: 3, noShadow: true, u: { uK: [1, 0, .5, 40], uK2: [0, .75, 0, 0] } })
+    await wear(d.teeth || 'teeth', { kind: 3, noShadow: true, u: { uCol: '#ffdfae', uK: [2.7, 1, .15, 40], uK2: [0, .95, 0, 0] } })
     const seed = d.seed || 1; let peak = top; const tall = V => { for (let i = 0; i < V.length; i += 12) if (V[i + 1] > peak) peak = V[i + 1] }, own = (m, o) => { if (o.kind !== 4) tall(m.V); parts.push({ buf: G.upload(m), ...o }) }
     const hc = d.hairColor || '#3a281c', hair = { uHair: hc, uCol2: '#888888', uK: [1, 0, .45, 0] }
-    if (d.brow) await wear(d.brow, { kind: 1, blend: true, noShadow: true, u: { ...hair, uHair: d.browColor || hc, uK: [.7, 0, 0, 0] } })
-    if (d.lash) await wear(d.lash, { kind: 1, blend: true, noShadow: true, u: { ...hair, uHair: '#120c0a', uK: [.6, 0, 0, 0] } })
+    if (d.brow) await wear(d.brow, { kind: 1, blend: true, noShadow: true, u: { ...hair, uHair: d.browColor || hc, uK: [.55, 0, 0, 0], uK2: [0, 0, d.sex > .5 ? .9 : .5, 0] } })
+    if (d.lash) await wear(d.lash, { kind: 1, blend: true, noShadow: true, u: { ...hair, uHair: '#120c0a', uK: [.5, 0, 0, 0], uK2: [0, 0, .15, 0] } })
     for (const w of d.wear || []) await wear(w.name, { kind: 3, u: { uCol: w.color || '#ffffff', uK: [w.color ? 2.2 : 1, w.color ? .8 : 0, .06, 12], uK2: [0, 1, 0, 0] } })
     // одежда слоями: снизу вверх
     let under = P

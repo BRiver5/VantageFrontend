@@ -60,7 +60,7 @@ void main(){
   // рот изнутри темнее
   if(vUV.x>.63&&vUV.y>.36&&vUV.y<.47){ao*=.35;sss=.2;}
  }else if(uKind==1){ // волосы, брови, ресницы
-  t=texture(uT,vUV);a=t.a;if(uK.w>0.)a*=1.;float g=mix(t.r,.12+.75*n2(vR.xy*30.+vR.z*17.)*(.5+.9*n2(vR.yz*13.+vR.x*9.)),uK.w);
+  t=texture(uT,vUV);a=min(1.,t.a*(1.+uK2.z));float g=mix(t.r,.12+.75*n2(vR.xy*30.+vR.z*17.)*(.5+.9*n2(vR.yz*13.+vR.x*9.)),uK.w);
   vec3 hc=uK3.y>0.?coat(vR):L(uHair);c=hc*mix(.25,1.9,g*g*1.1+.12*g)*uK.x;c=mix(c,L(uCol2)*mix(.4,1.6,g),uK.y);
   if(uK2.y>0.){float s=n2(vec2(vUV.x*220.,vUV.y*4.))*.6+n2(vec2(vUV.x*70.,vUV.y*2.))*.4;c*=mix(1.,.35+1.3*s,uK2.y);g*=.6+.8*s;}if(back&&uK.w<=0.&&uK3.y<=0.)c*=.45;spec=uK.z*g*g;gl=18.;wrap=.35;sc=normalize(hc+.15)*1.9;ao=mix(.55,1.,vA);if(uK2.x>0.){em=mix(vec3(1.,.55,.10),vec3(.75,.06,.01),smoothstep(.1,.9,vUV.y))*(.5+1.2*g);c*=.1;}
  }else if(uKind==6){ // шкура: uK.x 0 шерсть, 1 чешуя, 2 кожа черепахи, 3 лягушка, 4 гриб, 5 шляпка, 6 панцирь
@@ -85,7 +85,7 @@ void main(){
   vec3 I=mix(vec3(dot(L(uCol),vec3(.33))),L(uCol),.80)*(.22+.85*f)*(.75+.75*smoothstep(-.8,.9,-e.y/uK.x));I*=mix(1.,.16,smoothstep(.76,1.,r));
   float pu=uK.y>1.5?length(e/uK.x/vec2(.75,.30)):uK.y>0.?length(e/uK.x/vec2(.17,.80)):r/uK.w;I=mix(I,vec3(.003),smoothstep(1.12,.92,pu)*uK.z);
   c=mix(I,c,smoothstep(.93,1.06,r));em=I*uK2.x*smoothstep(1.1,.8,r);
-  c*=mix(.22,.92,smoothstep(.50,-.10,D.y));spec=1.6;gl=220.;wrap=.35;
+  c*=mix(.16,.95,smoothstep(.44,-.06,D.y));em+=vec3(.6)*smoothstep(.075,.035,length(e-vec2(-.10,.12)))*step(.2,uK.z);spec=1.2;gl=220.;wrap=.35;
   N=normalize(mix(N,uM2dummy(N),0.));
  }else if(uKind==5){ // крылья и плавники
   float ve=min(abs(sin(vUV.x*15.)),abs(sin(vUV.y*8.+vUV.x*5.)));if(uK.x>0.)ve=abs(sin(vUV.x*17.));c=L(uCol)*mix(.25,.95,smoothstep(.0,.25,ve))*(uK.x>0.?mix(.6,1.2,vUV.y):1.);em=uK.x>0.?vec3(0):c*.25;a=uK.x>0.?1.:mix(.92,.42,smoothstep(.0,.2,ve));c*=.55;spec=.25;gl=30.;wrap=.5;

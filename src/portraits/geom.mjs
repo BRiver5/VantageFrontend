@@ -1,3 +1,4 @@
+import { warp } from './faces.mjs'
 /** Голова из ползунков: морфы → вершины, вещи натягиваются по привязке */
 const TYPES = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array, uint8: Uint8Array }
 export async function loadPack(url) {
@@ -34,13 +35,13 @@ export class Head {
     const rs = d.race[0] + d.race[1] + d.race[2] || 1, race = { caucasian: d.race[0] / rs, african: d.race[1] / rs, asian: d.race[2] / rs }
     const three = x => ({ min: Math.max(0, 1 - x * 2), average: 1 - Math.abs(x - .5) * 2, max: Math.max(0, x * 2 - 1) }), mu = three(d.muscle ?? .5), we = three(d.weight ?? .5)
     for (const s in sex) for (const a in age) { const k = sex[s] * age[a]; if (!k) continue; for (const r in race) add(`${r}-${s}-${a}`, k * race[r]); const a2 = a === 'child' ? 'young' : a; for (const m in mu) for (const q in we) add(`${s}-${a2}-${m}m-${q}w`, k * mu[m] * we[q]) }
-    for (const [k, v] of Object.entries(d.m || {})) { const p = this.sl[k]; if (!p) { console.warn('нет ползунка', k); continue } if (v < 0 && p[0]) add(p[0], -v); else if (v > 0 || !p[0]) add(p[1], v) }
+    for (const [k, v] of Object.entries(d.m || {})) { const p = this.sl[k]; if (!p) { if (!k.startsWith('v-')) console.warn('нет ползунка', k); continue } if (v < 0 && p[0]) add(p[0], -v); else if (v > 0 || !p[0]) add(p[1], v) }
     return w
   }
   shape(d) {
     const P = new Float32Array(this.a.pos)
     for (const [k, v] of Object.entries(this.weights(d))) { const q = this.a['mi:' + k], e = this.a['md:' + k], s = this.b.morphs[k] * v; for (let i = 0; i < q.length; i++) { const j = q[i] * 3; P[j] += e[i * 3] * s; P[j + 1] += e[i * 3 + 1] * s; P[j + 2] += e[i * 3 + 2] * s } }
-    return P
+    return warp(P, this.a.pos, d.m)
   }
 }
 /** Вершины вещи по трём опорным точкам головы */
@@ -60,7 +61,7 @@ export function normals(P, vi, idx) {
 export function cavity(P, N, A) {
   const n = P.length / 3, S = new Float32Array(P.length), c = new Float32Array(n), F = A.idx, vi = A.vi
   for (let t = 0; t < F.length; t += 3) for (let e = 0; e < 3; e++) { const a = vi[F[t + e]], b = vi[F[t + (e + 1) % 3]]; for (let k = 0; k < 3; k++) { S[a * 3 + k] += P[b * 3 + k] - P[a * 3 + k]; S[b * 3 + k] += P[a * 3 + k] - P[b * 3 + k] } c[a]++; c[b]++ }
-  const o = new Uint8Array(n); for (let i = 0; i < n; i++) { const j = i * 3, q = c[i] ? (S[j] * N[j] + S[j + 1] * N[j + 1] + S[j + 2] * N[j + 2]) / c[i] : 0; o[i] = Math.max(0, Math.min(255, (A.ao ? A.ao[i] : 255) * (1 - Math.max(-.12, Math.min(.5, q * 26))) * .92)) }
+  const o = new Uint8Array(n); for (let i = 0; i < n; i++) { const j = i * 3, q = c[i] ? (S[j] * N[j] + S[j + 1] * N[j + 1] + S[j + 2] * N[j + 2]) / c[i] : 0; o[i] = Math.max(0, Math.min(255, (A.ao ? A.ao[i] : 255) * (1 - Math.max(-.12, Math.min(.30, q * 20))) * .92)) }
   return o
 }
 /** Чередующийся буфер: место 3, нормаль 3, uv 2, исходное место 3, затенение 1 */
