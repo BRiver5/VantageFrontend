@@ -2,7 +2,7 @@
  * Кампания: замысел и план злодея, акты с хронологией, сквозные люди, решения героев и эпилог.
  * Решения мастер отмечает по ходу игры, и поздние сцены показывают только то, что к ним относится.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Check, EyeOff, Link2, Printer } from 'lucide-react'
 import type { CampaignAct, QuestCampaign } from '../../api/questCampaigns'
@@ -27,7 +27,7 @@ const Paragraphs = ({ text }: { text: string }) =>
     </p>
   ))
 
-export function Campaign({ campaign: c, back, onHide }: { campaign: QuestCampaign; back: string; onHide: () => void }) {
+export function Campaign({ campaign: c, back, meta, onHide }: { campaign: QuestCampaign; back: string; meta: ReactNode; onHide: () => void }) {
   const [params, setParams] = useSearchParams()
   const { copied, copy } = useCopy()
   const [chosen, setChosen] = useState<Chosen>(() => cleanChosen(readJson(choiceKey(c.id)), c.decisions))
@@ -62,7 +62,6 @@ export function Campaign({ campaign: c, back, onHide }: { campaign: QuestCampaig
     const m = new Map(c.acts.flatMap((a) => a.timeline.scenes.map((s) => [s.id, `${a.n}. ${s.title}`] as const)))
     return (id: string) => m.get(id) ?? ''
   }, [c])
-  const meta = [`уровни ${c.level}–${c.level_to}`, `героев: ${c.size}`, c.theme ? c.theme_label : null, `правила ${c.edition}`].filter(Boolean)
 
   return (
     <div className="qb-dossier" ref={root}>
@@ -87,7 +86,7 @@ export function Campaign({ campaign: c, back, onHide }: { campaign: QuestCampaig
         </p>
       )}
       <h1 className="qb-title">{c.title}</h1>
-      <p className="qb-meta">{meta.join(' · ')}</p>
+      <p className="qb-meta">{meta}</p>
       <p className="qb-synopsis">{c.pitch}</p>
 
       <div className="qb-camp-tabbar">
@@ -131,6 +130,7 @@ export function Campaign({ campaign: c, back, onHide }: { campaign: QuestCampaig
 /* ---------- замысел ---------- */
 
 function Plan({ c, onAct }: { c: QuestCampaign; onAct: (a: string, scene?: string) => void }) {
+  const clues = cluesOf(c)
   return (
     <>
       <section className="qb-section qb-section-open">
@@ -176,7 +176,7 @@ function Plan({ c, onAct }: { c: QuestCampaign; onAct: (a: string, scene?: strin
                       {a.n}. {a.title}
                     </Button>
                   </td>
-                  <td data-label="Уровень">{a.level}</td>
+                  <td data-label="Уровень">{a.levels ?? a.level}</td>
                   <td data-label="Что он делает">{a.move}</td>
                   <td data-label="Если герои медлят">{a.delay}</td>
                 </tr>
@@ -186,36 +186,38 @@ function Plan({ c, onAct }: { c: QuestCampaign; onAct: (a: string, scene?: strin
         </div>
       </section>
 
-      <section className="qb-section">
-        <h2 className="qb-h">Улики</h2>
-        <div className="qb-table-wrap">
-          <table className="qb-table qb-camp-table">
-            <thead>
-              <tr>
-                <th>Сцена</th>
-                <th>На кого указывает</th>
-                <th>Что видно</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cluesOf(c).map((x, i) => (
-                <tr key={i}>
-                  <td>
-                    <Button variant="link" onClick={() => onAct(String(x.act), x.scene)}>
-                      {x.act}. {x.title}
-                    </Button>
-                  </td>
-                  <td data-label="На кого указывает">
-                    {x.clue.points}
-                    {x.clue.kind === 'herring' ? ', ложный след' : ''}
-                  </td>
-                  <td data-label="Что видно">{x.clue.text}</td>
+      {clues.length > 0 && (
+        <section className="qb-section">
+          <h2 className="qb-h">Улики</h2>
+          <div className="qb-table-wrap">
+            <table className="qb-table qb-camp-table">
+              <thead>
+                <tr>
+                  <th>Сцена</th>
+                  <th>На кого указывает</th>
+                  <th>Что видно</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+              <tbody>
+                {clues.map((x, i) => (
+                  <tr key={i}>
+                    <td>
+                      <Button variant="link" onClick={() => onAct(String(x.act), x.scene)}>
+                        {x.act}. {x.title}
+                      </Button>
+                    </td>
+                    <td data-label="На кого указывает">
+                      {x.clue.points}
+                      {x.clue.kind === 'herring' ? ', ложный след' : ''}
+                    </td>
+                    <td data-label="Что видно">{x.clue.text}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </>
   )
 }
@@ -248,7 +250,7 @@ function Act({
     <>
       <section className="qb-section">
         <h2 className="qb-h">
-          {act.title}, {act.level} уровень
+          {act.title}, {act.levels ? `уровни ${act.levels}` : `${act.level} уровень`}
         </h2>
         <p className="qb-synopsis">
           <b>Цель.</b> {act.goal}
@@ -278,6 +280,43 @@ function Act({
         </div>
       </section>
 
+      {act.jobs && (
+        <section className="qb-section">
+          <h2 className="qb-h">Поручения</h2>
+          <div className="qb-table-wrap">
+            <table className="qb-table qb-camp-table">
+              <thead>
+                <tr>
+                  <th>Кто просит</th>
+                  <th>Что сделать</th>
+                  <th>Награда</th>
+                </tr>
+              </thead>
+              <tbody>
+                {act.jobs.map((j) => (
+                  <tr key={j.task}>
+                    <td>{j.who}</td>
+                    <td data-label="Что сделать">{j.task}</td>
+                    <td data-label="Награда">{j.pay}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {act.events && (
+        <section className="qb-section">
+          <h2 className="qb-h">Случайные встречи</h2>
+          <ul className="qb-list">
+            {act.events.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {n && (
         <section className="qb-section">
           <h2 className="qb-h">Побочное дело</h2>
@@ -294,14 +333,16 @@ function Act({
         </section>
       )}
 
-      <section className="qb-section">
-        <h2 className="qb-h">Бои</h2>
-        <ul className="qb-cards is-wide">
-          {act.fights.map((f) => (
-            <FightCard key={f.scene} f={f} place={c.places.find((p) => p.key === f.at)?.name ?? ''} edition={c.edition} />
-          ))}
-        </ul>
-      </section>
+      {act.fights.length > 0 && (
+        <section className="qb-section">
+          <h2 className="qb-h">Бои</h2>
+          <ul className="qb-cards is-wide">
+            {act.fights.map((f, i) => (
+              <FightCard key={`${f.scene}-${i}`} f={f} place={c.places.find((p) => p.key === f.at)?.name ?? ''} edition={c.edition} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {puzzles.length > 0 && (
         <section className="qb-section">
@@ -325,10 +366,12 @@ function Act({
         </ul>
       </section>
 
-      <section className="qb-section">
-        <h2 className="qb-h">Награда за акт</h2>
-        <RewardCards r={act.reward} />
-      </section>
+      {act.reward && (
+        <section className="qb-section">
+          <h2 className="qb-h">Награда за акт</h2>
+          <RewardCards r={act.reward} />
+        </section>
+      )}
     </>
   )
 }

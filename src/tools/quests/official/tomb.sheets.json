@@ -1,0 +1,57 @@
+{
+  "Азака Буреклык": {
+    "id": "4364142d-f4c6-4523-9a13-9c451a82a4e2",
+    "cr": 4,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/7d1ccd393ddc4c9190fc1245291a632a.png"
+  },
+  "Ацерерак": {
+    "id": "5495b2d9-d561-4740-9a16-9eb6ed2210c9",
+    "cr": 23,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/d6bd53aaf8624aff8be8eb25f5412e46.png"
+  },
+  "Ашара": {
+    "id": "38bda103-6ff1-446d-acd9-3c60baf53043",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/ee27c7fc95464cc0ab74f506b60d2a55.png"
+  },
+  "Ваканга О’таму": {
+    "id": "39e258ef-875f-45e4-bb1e-30f89cfcb4a2",
+    "cr": 6
+  },
+  "Валиндра Теневая Мантия": {
+    "id": "dc9f0439-6a4b-4a56-9473-0b50a5f448c9",
+    "cr": 21
+  },
+  "Витерс": {
+    "id": "d974b5bf-338f-4fee-a3c6-52cb378af9e3",
+    "cr": 4
+  },
+  "Ику": {
+    "id": "59c9e971-054e-4494-b3f9-b5972fc2c13e",
+    "cr": 4
+  },
+  "Мваксанаре": {
+    "id": "47dac23a-6582-4ca8-8a99-a32b3fa570fa",
+    "cr": 0.125
+  },
+  "Мешок Гвоздей": {
+    "id": "d90496ed-3401-42dd-af7b-e351823dcf86",
+    "cr": 8
+  },
+  "Рас Нси": {
+    "id": "e8c0c90e-8eb3-4b15-a8c9-9d346750f865",
+    "cr": 7
+  },
+  "Салида": {
+    "id": "8aeb4bec-43b0-489d-a178-0756fbf7db32",
+    "cr": 1
+  },
+  "Синдра Сильван": {
+    "id": "2e90779b-a266-4cba-85db-db070b3481d8",
+    "cr": 12
+  },
+  "Юань-ти священник": {
+    "id": "88c6c590-4db5-4d47-92ae-3324a6aacd7c",
+    "cr": 3
+  }
+}

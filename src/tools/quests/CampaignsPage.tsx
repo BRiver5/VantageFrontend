@@ -1,8 +1,9 @@
 /**
  * Кампании доски заданий (/tools/quests/campaigns): выбор заготовки и сама кампания по ссылке
- * (/tools/quests/campaigns/:campaign-:seed). Кампанию собирает сервер по зерну.
+ * (/tools/quests/campaigns/:campaign-:seed). Кампанию собирает сервер по зерну. Ниже — официальные
+ * кампании (official/): готовый пересказ, адрес без зерна.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Dices, Eye, Link2 } from 'lucide-react'
 import { getCampaign, getCampaigns, type CampaignInfo, type QuestCampaign } from '../../api/questCampaigns'
@@ -11,6 +12,7 @@ import { useCopy } from '../../hooks/useCopy'
 import { countLabel } from '../../lib/plural'
 import { Button, buttonClass } from '../../ui/kit'
 import { Campaign } from './Campaign'
+import { loadOfficial, OFFICIAL, officialOf, type OfficialInfo } from './official'
 import { useSpoiler } from './spoiler'
 import { PartyBar, partyOf, partyQuery, QuestsHead, rememberParty, type Party } from './PartyBar'
 
@@ -19,7 +21,12 @@ const SEED_MAX = 2 ** 31
 
 export default function CampaignsPage() {
   const { campaignId } = useParams()
-  return <section className="qb-page">{campaignId ? <CampaignView key={campaignId} id={campaignId} /> : <CampaignList />}</section>
+  const official = campaignId ? officialOf(campaignId) : undefined
+  return (
+    <section className="qb-page">
+      {official ? <OfficialView key={official.id} info={official} /> : campaignId ? <CampaignView key={campaignId} id={campaignId} /> : <CampaignList />}
+    </section>
+  )
 }
 
 function CampaignList() {
@@ -67,6 +74,23 @@ function CampaignList() {
           </li>
         ))}
       </ul>
+      <h2 className="qb-h qb-camps-h">Официальные кампании</h2>
+      <ul className="qb-camps">
+        {OFFICIAL.map((o) => (
+          <li key={o.id}>
+            <div>
+              <h3>{o.label}</h3>
+              <p>{o.about}</p>
+              <small>
+                Краткий пересказ для мастера · {countLabel(o.acts, ['акт', 'акта', 'актов'])} · уровни {o.levels[0]}–{o.levels[1]}
+              </small>
+            </div>
+            <Link className={buttonClass({ variant: 'frame' })} to={`${HUB}/${o.id}`}>
+              Открыть
+            </Link>
+          </li>
+        ))}
+      </ul>
     </>
   )
 }
@@ -78,8 +102,6 @@ function CampaignView({ id }: { id: string }) {
   const { level, size, theme, edition } = partyOf(params, globalEdition)
   const [campaign, setCampaign] = useState<QuestCampaign | null>(null)
   const [failed, setFailed] = useState(false)
-  const [open, setOpen] = useSpoiler(id)
-  const { copied, copy } = useCopy()
   useEffect(() => {
     if (!m) return
     let live = true
@@ -97,14 +119,45 @@ function CampaignView({ id }: { id: string }) {
   if (!m) return <p className="qb-board-msg">Такой кампании нет.</p>
   if (!campaign) return <p className="qb-board-msg">{failed ? 'Не удалось связаться с сервером.' : 'Собираем кампанию…'}</p>
   const query = partyQuery({ level, size, theme, edition })
-  const back = `${HUB}?${query}`
-  if (open) return <Campaign campaign={campaign} back={back} onHide={() => setOpen(false)} />
   const meta = [
     `уровни ${campaign.level}–${campaign.level_to}`,
     `героев: ${campaign.size}`,
     campaign.theme ? campaign.theme_label : null,
     `правила ${campaign.edition}`,
   ]
+  return <CampaignScreen campaign={campaign} back={`${HUB}?${query}`} link={`${HUB}/${id}?${query}`} meta={meta.filter(Boolean).join(' · ')} />
+}
+
+function OfficialView({ info }: { info: OfficialInfo }) {
+  const [campaign, setCampaign] = useState<QuestCampaign | null>(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let live = true
+    loadOfficial(info).then(
+      (c) => live && setCampaign(c),
+      () => live && setFailed(true),
+    )
+    return () => {
+      live = false
+    }
+  }, [info])
+  if (!campaign) return <p className="qb-board-msg">{failed ? 'Не удалось загрузить кампанию.' : 'Загружаем кампанию…'}</p>
+  const meta = (
+    <>
+      Официальная кампания · уровни {info.levels[0]}–{info.levels[1]} · правила {campaign.edition} ·{' '}
+      <Link className={buttonClass({ variant: 'link' })} to={`/books/${info.book}`}>
+        Страница книги
+      </Link>
+    </>
+  )
+  return <CampaignScreen campaign={campaign} back={HUB} link={`${HUB}/${info.id}`} meta={meta} />
+}
+
+/** Сначала то, что можно видеть игрокам, сюжет — по кнопке */
+function CampaignScreen({ campaign, back, link, meta }: { campaign: QuestCampaign; back: string; link: string; meta: ReactNode }) {
+  const [open, setOpen] = useSpoiler(campaign.id)
+  const { copied, copy } = useCopy()
+  if (open) return <Campaign campaign={campaign} back={back} meta={meta} onHide={() => setOpen(false)} />
   return (
     <div className="qb-dossier">
       <nav className="qb-nav">
@@ -118,10 +171,10 @@ function CampaignView({ id }: { id: string }) {
         </p>
       )}
       <h1 className="qb-title">{campaign.title}</h1>
-      <p className="qb-meta">{meta.filter(Boolean).join(' · ')}</p>
+      <p className="qb-meta">{meta}</p>
       <p className="qb-synopsis">{campaign.pitch}</p>
       <div className="qb-teaser-actions">
-        <Button variant="frame" onClick={() => copy(`${window.location.origin}${HUB}/${id}?${query}`, 'Ссылка скопирована')}>
+        <Button variant="frame" onClick={() => copy(`${window.location.origin}${link}`, 'Ссылка скопирована')}>
           <Link2 aria-hidden="true" /> Скопировать ссылку для мастера
         </Button>
         <Button variant="flat" onClick={() => setOpen(true)}>

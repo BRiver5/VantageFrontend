@@ -10,7 +10,7 @@
 | `/tools/encounter/how` | `EncounterGuidePage.tsx` | статья «Как считается сложность боя» |
 | `/tools/generators`, `/tools/generators/:genId` | `GeneratorsPage.tsx` | каталог генераторов и страница одного генератора |
 | `/tools/quests`, `/tools/quests/:questId` | `quests/QuestBoardPage.tsx` | доска заданий и досье квеста |
-| `/tools/quests/campaigns`, `/tools/quests/campaigns/:campaignId` | `quests/CampaignsPage.tsx` | кампании: замысел, акты, люди, решения |
+| `/tools/quests/campaigns`, `/tools/quests/campaigns/:campaignId` | `quests/CampaignsPage.tsx` | кампании: замысел, акты, люди, решения; официальные — в `quests/official/`, как писать новую — в README там же |
 | `/tools/puzzles` | `quests/PuzzlesPage.tsx` | шифры и головоломки |
 
 ## Сложность боя

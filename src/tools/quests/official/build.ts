@@ -1,0 +1,224 @@
+/**
+ * Официальные кампании: пересказ своими словами, разложенный по той же схеме, что и собранные кампании.
+ * Заготовка пишется коротко, buildOfficial превращает её в QuestCampaign, и экран у всех кампаний один.
+ */
+import type { CampaignAxis, CampaignPerson, QuestCampaign } from '../../../api/questCampaigns'
+import type { EndingReward, QuestFight, QuestPlace, SceneKind, Sex, StatblockRef, TimelineEdge, TimelineScene } from '../../../api/quests'
+import { rateEncounter, xpForCr } from '../../../rooms/gm/encounter'
+
+const REWARD_LABEL: Record<EndingReward, string> = { full: 'Лучший исход', half: 'Исход с потерями', none: 'Худший исход', alt: 'Другой путь' }
+
+export type Foes = [name: string, count: number][]
+type Check = [skill: string, dc: number, text: string]
+
+export interface OfficialRoom {
+  /** номер на плане: 7, 'K84', 'C3a' или сразу несколько, 'K31–K33' */
+  n?: number | string
+  name: string
+  text: string
+  /** номера соседних комнат этого же места; проход должен быть записан у обеих */
+  to?: (number | string)[]
+  foes?: Foes
+  checks?: Check[]
+  loot?: string[]
+}
+
+export interface OfficialScene {
+  id: string
+  kind: SceneKind
+  at: string
+  title: string
+  text: string
+  people?: string[]
+  gm?: string
+  /** бои места: название и противники по именам из бестиария */
+  fights?: [title: string, foes: Foes][]
+  /** сложность 0 — встречная проверка, против чего она, сказано в самом навыке */
+  checks?: Check[]
+  rooms?: ([name: string, text: string] | OfficialRoom)[]
+  loot?: string[]
+  /** «решение:ответ» → что изменилось */
+  echoes?: Record<string, string>
+}
+
+export interface OfficialAct {
+  title: string
+  levels: string
+  goal: string
+  synopsis: string
+  opening: string
+  move: string
+  delay: string
+  signs: string[]
+  jobs?: [who: string, task: string, pay: string][]
+  events?: string[]
+  scenes: OfficialScene[]
+  /** «откуда > куда | выбор» */
+  edges: string[]
+  endings: { id: string; title: string; text: string; then: string; reward: EndingReward }[]
+}
+
+export type Sheets = Record<string, { id: string; cr: number; image?: string }>
+
+export interface OfficialSource {
+  id: string
+  title: string
+  pitch: string
+  premise: string
+  truth: string
+  axes: Omit<CampaignAxis, 'option'>[]
+  acts: OfficialAct[]
+  /** name — для людей и чудовищ, у которых есть лист в бестиарии, как в нём; sheet — если лист зовётся иначе */
+  people: {
+    key: string
+    label: string
+    name: string
+    title: string
+    people: string
+    sex: Sex
+    want: string
+    secret: string
+    arcs: Record<number, string>
+    sheet?: string
+  }[]
+  places: Record<string, [name: string, what: string]>
+  /** планы подземелий: место → номера, которые есть на карте книги ('1–8', 'K1–K88, N1–N4'). Тест сверяет их с комнатами */
+  plans?: Record<string, string>
+  /** листы чудовищ, файл собирает scripts/official/sheets.mjs */
+  sheets: Sheets
+  decisions: { id: string; act: number; question: string; options: Record<string, string> }[]
+  /** needs — «решение:ответ» */
+  epilogue: { needs?: string; text: string }[]
+}
+
+const PARTY = 4
+
+/** Номера через запятую и тире: '1–3, K7' → ['1', '2', '3', 'K7'] */
+export const roomCodes = (raw: number | string): string[] =>
+  String(raw)
+    .split(/,\s*/)
+    .flatMap((x) => {
+      const m = x.match(/^(\D*)(\d+)[–-]\1(\d+)$/)
+      return m ? Array.from({ length: Number(m[3]) - Number(m[2]) + 1 }, (_, i) => `${m[1]}${Number(m[2]) + i}`) : [x]
+    })
+
+function edge(raw: string): TimelineEdge {
+  const [way, choice = ''] = raw.split(' | ')
+  const [from, to] = way.split(' > ')
+  return { from, to, choice, sets: [], requires: [], twist: false }
+}
+
+const checksOf = (checks?: Check[]) => checks?.map(([skill, dc, text]) => ({ skill, dc, text }))
+
+const roomsOf = (s: OfficialScene): OfficialRoom[] => (s.rooms ?? []).map((r) => (Array.isArray(r) ? { name: r[0], text: r[1] } : r))
+
+const fightsOf = (sheets: Sheets, s: OfficialScene, level: number): QuestFight[] => [
+  ...(s.fights ?? []).map(([title, foes]) => fightOf(sheets, s, title, foes, level)),
+  ...roomsOf(s).flatMap((r) => (r.foes ? [{ ...fightOf(sheets, s, r.name, r.foes, level), room: r.n }] : [])),
+]
+
+/** Бой для четырёх героев начального уровня акта */
+function fightOf(sheets: Sheets, s: OfficialScene, title: string, foes: Foes, level: number): QuestFight {
+  const creatures = foes.map(([name, count]) => {
+    const sheet = sheets[name]
+    if (!sheet) throw new Error(`Нет листа: ${name}. Запусти scripts/official/sheets.mjs`)
+    return { ...sheet, slug: '', name, count, xp: xpForCr(sheet.cr) }
+  })
+  const r = rateEncounter(
+    Array.from({ length: PARTY }, () => level),
+    creatures.flatMap((c) => Array.from({ length: c.count }, () => c.cr)),
+  )
+  const { easy, medium, hard, deadly } = r.thresholds
+  return {
+    scene: s.id,
+    title,
+    at: s.at,
+    difficulty: 'moderate',
+    rating: r.difficulty,
+    target: medium,
+    xp: r.baseXp,
+    adjusted: r.adjustedXp,
+    scale: Object.entries({ easy, medium, hard, deadly }).map(([key, xp]) => ({ key, xp })),
+    creatures,
+  }
+}
+
+const splitFlag = (flag: string) => flag.split(':') as [string, string]
+
+export function buildOfficial(src: OfficialSource, levels: [number, number]): QuestCampaign {
+  const flag = (raw: string) => {
+    const [decision, option] = splitFlag(raw)
+    const d = src.decisions.find((x) => x.id === decision)
+    return { decision, option, act: d?.act ?? 0, label: d?.options[option] ?? '' }
+  }
+  const scenes = src.acts.flatMap((a) => a.scenes)
+  const sheet = (name: string): StatblockRef | null => (src.sheets[name] ? { ...src.sheets[name], name } : null)
+  const people: CampaignPerson[] = src.people.map(({ arcs, sheet: sheetName, ...p }) => ({
+    ...p,
+    arcs: Object.entries(arcs).map(([act, text]) => ({ act: Number(act), text })),
+    statblock: sheet(sheetName ?? p.name),
+    scenes: scenes.filter((s) => s.people?.includes(p.key)).map((s) => s.id),
+  }))
+  const places: QuestPlace[] = Object.entries(src.places).map(([key, [name, what]]) => ({
+    key,
+    kind: 'place',
+    name,
+    what,
+    set: null,
+    scenes: scenes.filter((s) => s.at === key).map((s) => s.id),
+  }))
+  return {
+    id: src.id,
+    seed: 0,
+    campaign: src.id,
+    level: levels[0],
+    level_to: levels[1],
+    size: PARTY,
+    theme: null,
+    theme_label: '',
+    edition: '2014',
+    title: src.title,
+    pitch: src.pitch,
+    premise: src.premise,
+    truth: src.truth,
+    axes: src.axes.map((a) => ({ ...a, option: a.id })),
+    decisions: src.decisions.map((d) => ({ ...d, options: Object.entries(d.options).map(([id, label]) => ({ id, label })) })),
+    epilogue: src.epilogue.map((e) => ({ needs: e.needs ? flag(e.needs) : null, text: e.text })),
+    people,
+    places,
+    acts: src.acts.map((a, i) => ({
+      n: i + 1,
+      level: Number.parseInt(a.levels, 10),
+      levels: a.levels,
+      title: a.title,
+      goal: a.goal,
+      synopsis: a.synopsis,
+      opening: a.opening,
+      move: a.move,
+      delay: a.delay,
+      signs: a.signs,
+      side: null,
+      reward: null,
+      jobs: a.jobs?.map(([who, task, pay]) => ({ who, task, pay })),
+      events: a.events,
+      fights: a.scenes.flatMap((s) => fightsOf(src.sheets, s, Number.parseInt(a.levels, 10))),
+      timeline: {
+        start: a.scenes[0].id,
+        scenes: a.scenes.map((full): TimelineScene => {
+          const { fights, checks, rooms, ...s } = full
+          return {
+            ...s,
+            checks: checksOf(checks),
+            rooms: rooms && roomsOf(full).map(({ foes: _, checks, ...r }) => ({ ...r, checks: checksOf(checks) })),
+            people: s.people ?? [],
+            echoes: Object.entries(s.echoes ?? {}).map(([f, text]) => ({ ...flag(f), text })),
+            fight: !!fights?.length || roomsOf(full).some((r) => r.foes),
+            twist: false,
+          }
+        }),
+        edges: a.edges.map(edge),
+        endings: a.endings.map((e) => ({ ...e, reward_label: REWARD_LABEL[e.reward], twist: false })),
+      },
+    })),
+  }
+}

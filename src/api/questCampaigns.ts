@@ -34,6 +34,8 @@ export interface CampaignDecision {
 export interface CampaignAct {
   n: number
   level: number
+  /** у официальных кампаний акт длится несколько уровней: «3–5» */
+  levels?: string
   title: string
   goal: string
   synopsis: string
@@ -42,9 +44,13 @@ export interface CampaignAct {
   move: string
   delay: string
   signs: string[]
+  /** поручения жителей и случаи в пути: у официальных кампаний */
+  jobs?: { who: string; task: string; pay: string }[]
+  events?: string[]
   /** обычный квест с доски и чем он связан с историей */
   side: { hook: string; notice: QuestNotice } | null
-  reward: QuestReward
+  /** у официальных кампаний наград и боёв нет: они в книге */
+  reward: QuestReward | null
   fights: QuestFight[]
   timeline: Quest['timeline']
 }

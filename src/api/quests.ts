@@ -152,6 +152,8 @@ export interface FightCreature {
 }
 
 export interface QuestFight {
+  /** номер комнаты, если бой привязан к плану места */
+  room?: number | string
   scene: string
   title: string
   at: string
@@ -275,6 +277,18 @@ export interface SceneEcho {
   text: string
 }
 
+/** Комната на плане места: куда из неё ведут проходы, что проверять и что лежит */
+export interface SceneRoom {
+  /** номер на плане: 7, «K84», «C3a» или сразу несколько, «K31–K33» */
+  n?: number | string
+  name: string
+  text: string
+  /** номера соседних комнат */
+  to?: (number | string)[]
+  checks?: SceneCheck[]
+  loot?: string[]
+}
+
 export interface TimelineScene {
   id: string
   kind: SceneKind
@@ -288,6 +302,10 @@ export interface TimelineScene {
   checks?: SceneCheck[]
   puzzle?: Puzzle | null
   clues?: Clue[]
+  /** комнаты и участки места: что где находится */
+  rooms?: SceneRoom[]
+  /** что здесь можно найти */
+  loot?: string[]
   /** в кампании: как сцена отвечает на решения прошлых актов */
   echoes?: SceneEcho[]
   people: string[]

@@ -1,0 +1,66 @@
+/** Список официальных кампаний: карточки грузятся сразу, сам сюжет — когда кампанию открыли */
+import type { QuestCampaign } from '../../../api/questCampaigns'
+import { buildOfficial, type OfficialSource } from './build'
+
+export interface OfficialInfo {
+  id: string
+  label: string
+  about: string
+  levels: [number, number]
+  acts: number
+  /** запись книги на сайте */
+  book: string
+  load: () => Promise<{ default: OfficialSource }>
+}
+
+export const OFFICIAL: OfficialInfo[] = [
+  {
+    id: 'strahd',
+    label: 'Проклятие Страда',
+    about: 'Туман уводит героев в долину, откуда нет дороги назад. Хозяин долины знает их по именам и зовёт на ужин.',
+    levels: [1, 10],
+    acts: 5,
+    book: 'f30e3d07-baa1-47ed-9392-90ee57f85d13',
+    load: () => import('./strahd'),
+  },
+  {
+    id: 'tomb',
+    label: 'Гробница Аннигиляции',
+    about: 'Мёртвых больше нельзя вернуть, а те, кого возвращали раньше, медленно гниют. След ведёт в джунгли Чульта.',
+    levels: [1, 11],
+    acts: 5,
+    book: '0138ec81-8292-4b27-b455-4909b6013a6f',
+    load: () => import('./tomb'),
+  },
+  {
+    id: 'phandelver',
+    label: 'Затерянные рудники Фанделвера',
+    about: 'Простая работа, довезти телегу до городка. На дороге лежат две мёртвые лошади, и заказчика нигде нет.',
+    levels: [1, 5],
+    acts: 4,
+    book: '5790183e-25e5-4fc6-8de0-5e6c43d71998',
+    load: () => import('./phandelver'),
+  },
+  {
+    id: 'avernus',
+    label: 'Врата Балдура: Нисхождение в Авернус',
+    about: 'Целый город исчез, и на его месте осталась воронка. Он висит на цепях над первым кругом Ада.',
+    levels: [1, 13],
+    acts: 5,
+    book: 'cd81d4e2-f09e-4db4-a9fb-169211fafde4',
+    load: () => import('./avernus'),
+  },
+  {
+    id: 'princes',
+    label: 'Принцы Апокалипсиса',
+    about: 'Четыре культа стихий делят одну долину и ненавидят друг друга почти так же сильно, как всех остальных.',
+    levels: [1, 15],
+    acts: 5,
+    book: 'aa2829df-7c0e-4edb-af04-ec8cc3e5f3d9',
+    load: () => import('./princes'),
+  },
+]
+
+export const officialOf = (id: string) => OFFICIAL.find((o) => o.id === id)
+
+export const loadOfficial = (o: OfficialInfo): Promise<QuestCampaign> => o.load().then((m) => buildOfficial(m.default, o.levels))

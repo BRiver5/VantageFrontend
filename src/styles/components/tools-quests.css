@@ -178,7 +178,7 @@
 .qb-foe-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
 .qb-foe-art > svg { width: 34px; height: 34px; color: var(--text-muted); }
 .qb-foe-count { position: absolute; right: 6px; bottom: 6px; padding: 1px 7px; background: rgb(0 0 0 / 0.75); color: var(--gold-3); font: 700 1rem var(--font-display); }
-.qb-foe-name { padding: 0 10px; font-weight: 600; font-size: 0.9rem; }
+.qb-foe-name { padding: 0 10px; font-weight: 600; font-size: 0.9rem; overflow-wrap: anywhere; }
 .qb-foe small { padding: 0 10px; color: var(--text-muted); font-size: 0.78rem; }
 .qb-fight-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; color: var(--text-muted); font-size: 0.84rem; }
 
@@ -283,7 +283,8 @@
 .qb-head .ui-tabs { margin-top: 10px; }
 .qb-camps { display: grid; margin: 0; padding: 0; list-style: none; }
 .qb-camps li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 18px 0; border-bottom: 1px solid var(--qb-rule); }
-.qb-camps h2 { margin: 0 0 4px; font: 700 1.35rem/1.2 var(--font-display); color: var(--gold-3); }
+.qb-camps-h { margin-top: 44px; }
+.qb-camps :is(h2, h3) { margin: 0 0 4px; font: 700 1.35rem/1.2 var(--font-display); color: var(--gold-3); }
 .qb-camps p { margin: 0 0 6px; line-height: 1.55; }
 .qb-camps small { color: var(--text-muted); font-size: 0.84rem; }
 .qb-camp-tabbar { margin: 0 0 24px; border-bottom: 1px solid var(--qb-rule-strong); }
@@ -374,6 +375,10 @@
 .qb-checks li { display: grid; gap: 1px; }
 .qb-checks b { color: var(--gold-3); font-weight: 600; }
 .qb-checks span { color: var(--text-muted); }
+.qb-checks em { color: var(--text); font-style: normal; }
+.qb-checks.qb-rooms { gap: 12px; }
+.qb-checks .qb-room-foes { color: var(--danger); }
+.qb-checks .qb-room-to { font-size: 0.82rem; }
 .qb-clues { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .qb-clues li { display: grid; gap: 2px; padding-left: 10px; border-left: 2px solid var(--qb-rule-strong); font-size: 0.9rem; line-height: 1.5; }
 .qb-clues li.is-physical { border-left-color: #b98a4a; }
