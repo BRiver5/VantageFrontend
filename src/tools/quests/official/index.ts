@@ -77,6 +77,15 @@ export const OFFICIAL: OfficialInfo[] = [
     book: 'aa2829df-7c0e-4edb-af04-ec8cc3e5f3d9',
     load: () => import('./princes'),
   },
+  {
+    id: 'frost',
+    label: 'Долина Ледяного Ветра: Иней Морозной Девы',
+    about: 'Больше двух лет над севером не встаёт солнце. Дварфы куют чёрного дракона, а под ледником спит город волшебников.',
+    levels: [1, 12],
+    acts: 11,
+    book: 'fd148a65-5429-4b9a-bd83-58bc9a17e099',
+    load: () => import('./frost'),
+  },
 ]
 
 export const officialOf = (id: string) => OFFICIAL.find((o) => o.id === id)
