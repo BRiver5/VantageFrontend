@@ -5,6 +5,8 @@
  *
  * Акт всегда берётся из коммита (по умолчанию HEAD) и переписывается целиком: правь файл добавок и запускай снова.
  * Уже закоммиченный подробный акт обогащать второй раз нельзя, укажи коммит до добавок. Потом прогони prettier.
+ * Вместо номера акта можно назвать файл рядом (maps, spring): в нём сценой считается и общий план `export const имя = [комнаты]`,
+ * а для withSeason(план, { K1: {…} }) комната без записи сезона её получит.
  * Формат добавок описан в src/tools/quests/official/README.md.
  */
 import fs from 'node:fs'
@@ -15,7 +17,7 @@ import MS from 'magic-string'
 
 const [id, act, overlay, book, base = 'HEAD'] = process.argv.slice(2)
 if (!book) throw new Error('Нужны: id кампании, акт, файл добавок, папка книги')
-const rel = `src/tools/quests/official/${id}/act${act}.ts`
+const rel = `src/tools/quests/official/${id}/${/^\d+$/.test(act) ? `act${act}` : act}.ts`
 const src = execFileSync('git', ['show', `${base}:${rel}`], { encoding: 'utf8', maxBuffer: 1e8 }).replace(/\r\n/g, '\n')
 const pg = (p) => {
   const f = path.join(book, `p${String(p).padStart(3, '0')}.txt`)
@@ -96,7 +98,74 @@ const find = (code, a, b) => {
   // oxlint-disable-next-line no-control-regex
   for (let p = a; p <= b; p++) if (re.test(pg(p).replace(/[\uE000-\uF8FF\u0000-\u0009]/g, ''))) return p
 }
+/** Комнаты сцены: список, общий план или withSeason(план, { номер: добавки сезона }) */
+const doRooms = (rooms, o, i) => {
+  const left = new Set(o.rooms)
+  if (rooms && ts.isCallExpression(rooms)) {
+    const season = rooms.arguments[1]
+    for (const x of o.rooms) {
+      left.delete(x)
+      const r = season.properties.find((p) => p.name.getText().replace(/'/g, '') === x.key)?.initializer
+      const page = x.page || (o.page && find(x.key, o.page, o.to)) || 0
+      const add = props({ ...x, page }, true)
+      if (page) stat.pages++
+      if (x.R.length) stat.read++
+      if (x.X.length) stat.tac++
+      if (!r) ms.appendLeft(season.getStart() + 1, `${x.key}: {${add}${x.more.length ? `text: ${q(x.more.join('|'))},` : ''}},`)
+      else {
+        ms.appendLeft(r.getStart() + 1, add)
+        if (x.more.length && get(r, 'text')) addText(r, x.more)
+        else if (x.more.length) ms.appendLeft(r.getStart() + 1, `text: ${q(x.more.join('|'))},`)
+      }
+    }
+    for (const p of season.properties) {
+      const foes = get(p.initializer, 'foes')
+      if (foes && ts.isArrayLiteralExpression(foes) && !o.rooms.some((x) => x.key === p.name.getText() && x.X.length))
+        err.push(`бой без тактики: ${i} ${p.name.getText()}`)
+    }
+    return
+  }
+  for (const r of rooms?.elements ?? []) {
+    if (ts.isSpreadElement(r)) continue
+    const tup = ts.isArrayLiteralExpression(r)
+    const name = tup ? val(r.elements[0]) : val(get(r, 'name')),
+      num = tup ? undefined : val(get(r, 'n'))
+    const x = o.rooms.find((z) => (z.byName ? z.key === name : z.key === num))
+    left.delete(x)
+    let page = x?.page
+    if (!page && num !== undefined && o.page) {
+      page = find(num, o.page, o.to)
+      if (!page) stat.nopage.push(num)
+    }
+    const e = { R: [], T: [], I: [], A: [], F: [], P: [], X: [], more: [], ...x, page }
+    if (e.T.length) err.push('разговор у комнаты ' + name)
+    if (page) stat.pages++
+    if (e.R.length) stat.read++
+    if (e.X.length) stat.tac++
+    const add = props(e, true)
+    if (tup) {
+      if (add || e.more.length) {
+        ms.overwrite(
+          r.getStart(),
+          r.end,
+          `{name: ${r.elements[0].getText()}, ${add} text: ${r.elements[1].getText().slice(0, -1) + e.more.map((m) => '\\n\\n' + q(m).slice(1, -1)).join('') + r.elements[1].getText().slice(-1)}}`,
+        )
+      }
+    } else {
+      const nm = n2(r, 'name')
+      if (add) ms.appendLeft(nm.end, ',' + add.replace(/,$/, ''))
+      addText(r, e.more)
+      if (get(r, 'foes') && !e.X.length) err.push(`бой без тактики: ${i} ${num ?? name}`)
+    }
+  }
+  for (const z of left) err.push(`нет комнаты ${z.key} в ${i}`)
+}
 const visit = (n) => {
+  if (ts.isVariableDeclaration(n) && scenes.has(n.name.getText()) && n.initializer && ts.isArrayLiteralExpression(n.initializer)) {
+    used.add(n.name.getText())
+    doRooms(n.initializer, scenes.get(n.name.getText()), n.name.getText())
+    return
+  }
   if (ts.isObjectLiteralExpression(n)) {
     const i = val(get(n, 'id'))
     if (i && get(n, 'kind')) {
@@ -122,41 +191,7 @@ const visit = (n) => {
         if (p) ms.appendLeft(p.elements.end, ',' + k)
         else ms.appendLeft(t.end, `,people: [${k}]`)
       }
-      const left = new Set(o.rooms)
-      const rooms = get(n, 'rooms')
-      for (const r of rooms?.elements ?? []) {
-        const tup = ts.isArrayLiteralExpression(r)
-        const name = tup ? val(r.elements[0]) : val(get(r, 'name')),
-          num = tup ? undefined : val(get(r, 'n'))
-        const x = o.rooms.find((z) => (z.byName ? z.key === name : z.key === num))
-        left.delete(x)
-        let page = x?.page
-        if (!page && num !== undefined && o.page) {
-          page = find(num, o.page, o.to)
-          if (!page) stat.nopage.push(num)
-        }
-        const e = { R: [], T: [], I: [], A: [], F: [], P: [], X: [], more: [], ...x, page }
-        if (e.T.length) err.push('разговор у комнаты ' + name)
-        if (page) stat.pages++
-        if (e.R.length) stat.read++
-        if (e.X.length) stat.tac++
-        const add = props(e, true)
-        if (tup) {
-          if (add || e.more.length) {
-            ms.overwrite(
-              r.getStart(),
-              r.end,
-              `{name: ${r.elements[0].getText()}, ${add} text: ${r.elements[1].getText().slice(0, -1) + e.more.map((m) => '\\n\\n' + q(m).slice(1, -1)).join('') + r.elements[1].getText().slice(-1)}}`,
-            )
-          }
-        } else {
-          const nm = n2(r, 'name')
-          if (add) ms.appendLeft(nm.end, ',' + add.replace(/,$/, ''))
-          addText(r, e.more)
-          if (get(r, 'foes') && !e.X.length) err.push(`бой без тактики: ${i} ${num ?? name}`)
-        }
-      }
-      for (const z of left) err.push(`нет комнаты ${z.key} в ${i}`)
+      doRooms(get(n, 'rooms'), o, i)
       const fs_ = get(n, 'fights')
       for (const f of fs_?.elements ?? []) {
         const t = val(f.elements[0])
@@ -177,5 +212,5 @@ const n2 = (o, k) => o.properties.find((p) => p.name?.getText() === k)
 visit(sf)
 for (const k of scenes.keys()) if (!used.has(k)) err.push('нет сцены ' + k)
 fs.writeFileSync(rel, ms.toString())
-console.log(`act${act}`, JSON.stringify(stat))
+console.log(act, JSON.stringify(stat))
 for (const e of err) console.log('  !', e)
