@@ -19,7 +19,7 @@ export const OFFICIAL: OfficialInfo[] = [
     label: 'Проклятие Страда',
     about: 'Туман уводит героев в долину, откуда нет дороги назад. Хозяин долины знает их по именам и зовёт на ужин.',
     levels: [1, 10],
-    acts: 5,
+    acts: 11,
     book: 'f30e3d07-baa1-47ed-9392-90ee57f85d13',
     load: () => import('./strahd'),
   },
