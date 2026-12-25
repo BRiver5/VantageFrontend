@@ -1,5 +1,6 @@
 /** Теги НИП → ползунки портрета. Всё, что здесь выставлено, — обычные имена ползунков, их же сможет крутить редактор */
 import { lidOf, moldOf } from './molds.mjs'
+import { skullOf } from './skulls.mjs'
 import { kinFace, kinLook, kinOf } from './kin.mjs'
 import { orcLook } from './orcs.mjs'
 import { drakeLook } from './drakes.mjs'
@@ -122,6 +123,7 @@ export function fromTags(t, seed = 1) {
     }
   }
   const kin = kinOf(t.people); if (kin) kinFace(m, kin, f, seed, old)
+  if (!F.beast) { const K = skullOf(seed, f, t.skull), w = kin && kin !== 'half' ? .7 : 1; for (const k in K) add(k, K[k] * w) } // череп сам по себе, лицо само по себе
   // за широкой улыбкой брови не хмурятся, каким бы строгим ни было лицо. Само выражение (MOODS) прибавится ниже, рот здесь не трогать: улыбка сложится вдвое
   if (!F.beast && /grin|laugh/.test(mood)) {
     const hold = (k, a, b) => { m[k] = Math.max(a, Math.min(b, m[k] || 0)) }

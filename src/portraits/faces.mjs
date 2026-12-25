@@ -123,12 +123,23 @@ const OWN = {
   'v-eyex': (x, y, z, v) => [.06 * v * S(.34, .19, Math.hypot(x - .335, (y - 7.285) * 1.15)) * S(.5, .9, z), 0, 0],
   'v-eyey': (x, y, z, v) => [0, .06 * v * S(.34, .19, Math.hypot(x - .335, (y - 7.285) * 1.15)) * S(.5, .9, z), 0],
   'v-neck': (x, y, z, v) => [x * .30 * v * S(6.35, 6.05, y) * S(5.45, 5.75, y), 0, 0], // шея столбом
+  // череп: лоб положе или отвеснее, бугор лба, высота и место темени, плоское темя или конус, затылок назад, внизу и вверху, ширина черепа и лба
+  'k-slope': (x, y, z, v) => [0, 0, .135 * v * S(7.50, 8.38, y) * S(-.10, 1.05, z)],
+  'k-boss': (x, y, z, v) => [0, 0, .060 * v * bell(y, 7.90, .25) * S(.5, 1.2, z) * S(.74, .20, x)],
+  'k-top': (x, y, z, v) => [0, .15 * v * S(7.62, 8.50, y), 0],
+  'k-fore': (x, y, z, v) => [0, .075 * v * S(7.80, 8.45, y) * Math.tanh((z - .45) / .55), 0],
+  'k-flat': (x, y, z, v) => [0, -.085 * v * S(8.05, 8.50, y) * bell(z, .50, .48) * bell(x, 0, .46), 0],
+  'k-back': (x, y, z, v) => [0, 0, -.19 * v * S(.60, -.36, z) * S(6.70, 7.32, y)],
+  'k-bun': (x, y, z, v) => [0, 0, -.085 * v * bell(y, 7.32, .24) * S(.22, -.30, z)],
+  'k-high': (x, y, z, v) => [0, 0, -.095 * v * bell(y, 7.95, .26) * S(.50, -.22, z)],
+  'k-wide': (x, y, z, v) => [x * .11 * v * S(7.20, 7.66, y) * S(1.25, .55, z), 0, 0],
+  'k-front': (x, y, z, v) => [x * .11 * v * bell(y, 7.86, .27) * S(.40, .95, z), 0, 0],
   'v-crown': (x, y, z, v) => [0, .16 * v * S(7.6, 8.5, y), 0],
 }
 export const OWN_SLIDERS = Object.keys(OWN)
 /** Сдвинуть вершины своими ползунками; R — исходные места */
 export function warp(P, R, m = {}) {
-  const on = [...OWN_SLIDERS.filter(k => m[k]).map(k => [OWN[k], m[k], 0]), ...Object.keys(m).filter(k => m[k] && /^[bv]-\w+:[lr]$/.test(k)).map(k => [OWN[k.slice(0, -2)], m[k], k.endsWith('l') ? 1 : -1])]; if (!on.length) return P
+  const on = [...OWN_SLIDERS.filter(k => m[k]).map(k => [OWN[k], m[k], 0]), ...Object.keys(m).filter(k => m[k] && /^[bkv]-\w+:[lr]$/.test(k)).map(k => [OWN[k.slice(0, -2)], m[k], k.endsWith('l') ? 1 : -1])]; if (!on.length) return P
   for (let i = 0; i < P.length; i += 3) {
     const X = R[i], y = R[i + 1], z = R[i + 2]; if (y < 5.5) continue
     const x = Math.abs(X), s = X < 0 ? -1 : 1
