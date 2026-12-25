@@ -182,13 +182,15 @@ void main(){
   if(ty==5){bool gill=vUV.y>.64;float a=vUV.x;if(gill){float g=abs(sin(a*46.));c=L(uCol2)*(.35+.75*smoothstep(.1,.7,g))*(1.15-.6*smoothstep(.70,1.,vUV.y));hg=g*.03;em=c*uK2.y*1.5;}else{vec3 e=cell(vec3(vR.x,0.,vR.z)*2.3);float sp=smoothstep(.36,.30,e.x+(n2(vR.xz*9.)-.5)*.12)*step(.35,e.z);c*=.62+.55*fbm(vR.xz*2.5);c*=mix(1.,.55,smoothstep(.42,.64,vUV.y));c=mix(c,L(uCol2),sp*uK2.x);em=mix(vec3(0),L(uCol2),sp)*uK2.y;hg=sp*.05+fbm(vR.xz*6.)*.03;spec=.30;gl=26.;}wrap=.2;}
   if(ty==6){vec3 e=cell(vec3(vR.x,vR.y,vR.z)*1.35+4.);float ed=smoothstep(.0,.10,e.y);float rg=.5+.5*sin(e.x*46.);c*=mix(.35,1.,ed)*(.75+.35*rg)*(.8+.4*e.z);c=mix(c,L(uCol2),smoothstep(.35,.1,e.x)*.45);c=mix(c,vec3(.10,.16,.05),uK2.z*smoothstep(.5,.65,fbm(vR.xy*3.)));hg=ed*.10+rg*.008;spec=.35;gl=22.;if(vR.y>8.){}}
   if(ty==7){float q=n3(vM*3.2),po=n3(vM*46.);vec3 e=cell(vM*34.);c*=.82+.30*q+.10*(po-.5);c=mix(c,L(uGaze),sp0*.55);hg=((po-.5)*.0022+smoothstep(.0,.25,e.y)*.0012)*(1.-soft);spec=.20+.16*sp0;gl=17.;wrap=.35;}
-  if(ty==8){ // орк: vR — [складка, краснота, рот], vUV — [губы, щетина]; uGaze — цвет крови под кожей
-   float q=fbm(vec2(vM.x*1.9+vM.z*1.3,vM.y*1.8)+uK2.w),q2=n3(vM*6.5+uK2.w),po=n3(vM*52.),wr=n3(vM*vec3(9.,30.,9.)+q2*2.);vec3 e=cell(vM*62.);float bare=1.-vUV.x;
-   c=L(uCol)*(.66+.62*q);c=mix(c,L(uCol2)*(.8+.4*q),smoothstep(.42,.72,q2)*.42);c=mix(c,L(uMean),clamp(smoothstep(.56,.78,q)*.22+vR.x*.62,0.,1.));
-   c=mix(c,L(uGaze)*(.7+.5*q2),clamp(vR.y,0.,1.)*.46);c=mix(c,L(uGaze)*(.55+.5*wr),vUV.x*.38);
+  if(ty==8){ // орк: vR — [складка, краснота, рот], vUV — [губы, щетина]; uGaze — цвет крови под кожей, uK2.z — насколько красны губы
+   float q=fbm(vec2(vM.x*1.5+vM.z*1.1,vM.y*1.5)+uK2.w),q2=n3(vM*5.+uK2.w),po=n3(vM*64.),wr=n3(vM*vec3(11.,34.,11.)+q2*2.);
+   float mid=smoothstep(.62,.18,abs(vM.x))*smoothstep(6.55,6.9,vM.y)*smoothstep(7.75,7.35,vM.y)*smoothstep(.45,.75,vM.z);
+   c=L(uCol)*(.86+.30*q);c=mix(c,L(uCol2)*(.92+.2*q),clamp(smoothstep(.40,.75,q2)*.35+mid*.38,0.,1.));
+   c=mix(c,L(uGaze)*(.8+.4*q2),clamp(vR.y*.55+mid*.10*q2,0.,.8));c=mix(c,L(uGaze)*vec3(1.15,.95,.95)*(.7+.35*wr),vUV.x*uK2.z);
+   c=mix(c,L(uMean)*.8,clamp(vR.x*.80,0.,.92));
    float st=clamp(vUV.y,0.,1.);c=mix(c,mix(L(uHair),L(uCol),.12)*(.35+.5*po),clamp(st*1.35-(1.-st)*po*.9,0.,.94));
-   c*=.90+.20*po;c=mix(c,vec3(.016,.005,.004),clamp(dk,0.,1.));
-   hg=((po-.5)*.0026+smoothstep(.0,.35,e.y)*.0008*bare+(n3(vM*24.)-.5)*.0040+(wr-.5)*.0050*(.4+uK2.y)+vUV.x*n3(vM*vec3(60.,14.,40.))*.006)*(1.-soft);spec=(.13+.24*vUV.x+.08*vR.y)*(1.-.7*st)*(1.-dk);gl=18.+14.*vUV.x;wrap=.28;}
+   c*=.95+.10*po;c=mix(c,vec3(.016,.005,.004),clamp(dk,0.,1.));
+   hg=((po-.5)*.0020+(n3(vM*30.)-.5)*.0016+(wr-.5)*.0022*(.3+uK2.y)+vUV.x*n3(vM*vec3(60.,14.,40.))*.003)*(1.-soft);spec=(.17+.16*vUV.x+.10*vR.y+.06*mid)*(1.-.7*st)*(1.-dk)*(1.-.8*vR.x);gl=16.+12.*vUV.x;wrap=.24;}
   if(head){c*=1.-.80*clamp(dk,0.,1.);spec*=1.-.8*clamp(dk,0.,1.);if(uK2.x>0.){c=mix(c,L(uGaze)*(.7+.5*n3(vM*40.)),sp0);spec=mix(spec,.55,sp0);gl=mix(gl,34.,sp0);hg+=sp0*n3(vM*55.)*.004;}
   }
   sss=ty==3||ty==4||ty==7||ty==8?.7:.25;N=bump(N,hg,1.);
