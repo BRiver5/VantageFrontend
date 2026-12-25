@@ -48,12 +48,35 @@ export class Head {
     for (const [k, v] of Object.entries(d.m || {})) { const p = this.sl[k]; if (!p) { if (!/^[vb]-/.test(k)) console.warn('нет ползунка', k); continue } if (v < 0 && p[0]) add(p[0], -v); else if (v > 0 || !p[0]) add(p[1], v) }
     return w
   }
+  /** Сгладить нормали лица: тени на нём уже нарисованы, мелкая рябь сетки дала бы лишние складки */
+  even(N, times) {
+    const { vi, idx, pos: R } = this.a; if (!this.near) { this.near = new Map(); const on = i => i < 5235 && Math.abs(R[i * 3]) < .70 && R[i * 3 + 1] > 5.9 && R[i * 3 + 2] > .35; for (let t = 0; t < idx.length; t += 3) { const v = [vi[idx[t]], vi[idx[t + 1]], vi[idx[t + 2]]]; for (const a of v) if (on(a)) for (const b of v) if (a !== b && b < 5235) this.near.has(a) ? this.near.get(a).add(b) : this.near.set(a, new Set([b])) } }
+    for (; times--;) { const W = N.slice(); for (const [i, S] of this.near) { const v = [0, 0, 0]; for (const j of S) for (let k = 0; k < 3; k++) v[k] += W[j * 3 + k] / S.size; for (let k = 0; k < 3; k++) v[k] = v[k] * .6 + W[i * 3 + k] * .4; const l = Math.hypot(...v) || 1; for (let k = 0; k < 3; k++) N[i * 3 + k] = v[k] / l } }
+  }
+  /** Под готовой росписью впадины не темним второй раз */
+  lit(o, on) { if (on) for (const i of this.near.keys()) o[i] = Math.max(o[i], 235); return o }
   shape(d) {
     const P = new Float32Array(this.a.pos)
     for (const [k, v] of Object.entries(this.weights(d))) { const q = this.a['mi:' + k], e = this.a['md:' + k], s = this.b.morphs[k] * v; for (let i = 0; i < q.length; i++) { const j = q[i] * 3; P[j] += e[i * 3] * s; P[j + 1] += e[i * 3 + 1] * s; P[j + 2] += e[i * 3 + 2] * s } }
     if (d.ear) point(P, this.a, d.ear)
-    return drape(warp(P, this.a.pos, d.m), this.a.pos, d.m, this.out)
+    drape(warp(P, this.a.pos, d.m), this.a.pos, d.m, this.out); return d.mold ? mold(P, d.mold, [this.a.eye_l, this.a.eye_r], this.out) : P
   }
+}
+/** Лепка по точкам: каждая точка лица тянет кожу вокруг себя, между точками сдвиг плавный. o: { p: [x, y, dx, dy, dz, …] в местах готовой головы, w: веса решения }.
+ *  Сдвиг зависит только от места спереди и гаснет к затылку и к плечам, поэтому виски и челюсть едут вместе с контуром */
+const rbf = q => q > 0 ? Math.sqrt(q + .0016) : .04
+export function mold(P, { p, w, back = [-1.1, -.1], low = [5.35, 5.95] }, eyes = [], skin) {
+  const n = p.length / 2, ball = ids => { const { c, r } = eyeball(P, ids); return { c, r } }, was = eyes.map(ball), hug = []
+  was.forEach(({ c, r }, e) => { for (let i = 0; i < 5235 * 3; i += 3) { if (skin && !skin[i / 3]) continue; const q = Math.hypot(P[i] - c[0], P[i + 1] - c[1], P[i + 2] - c[2]) / r; if (q > .97 && q < 1.8 && P[i + 2] > c[2]) hug.push([e, i, Math.min(q, 1.12)]) } })
+  for (let i = 0; i < P.length; i += 3) {
+    const x = P[i], y = P[i + 1], z = P[i + 2]; if (y < low[0] || z < back[0]) continue
+    const t = clamp((z - back[0]) / (back[1] - back[0]), 0, 1), u = clamp((y - low[0]) / (low[1] - low[0]), 0, 1), k = t * t * (3 - 2 * t) * u * u * (3 - 2 * u), o = [0, 0, 0]
+    for (let j = 0; j < n; j++) { const a = x - p[j * 2], b = y - p[j * 2 + 1], f = rbf(a * a + b * b); for (let c = 0; c < 3; c++) o[c] += f * w[j * 3 + c] }
+    for (let c = 0; c < 3; c++) P[i + c] += k * (o[c] + w[n * 3 + c] + w[n * 3 + 3 + c] * x + w[n * 3 + 6 + c] * y)
+  }
+  // веко остаётся лежать на глазном яблоке, куда бы его ни потянули
+  const now = eyes.map(ball); for (const [e, i, q] of hug) { const { c, r } = now[e], a = (q * r) ** 2 - (P[i] - c[0]) ** 2 - (P[i + 1] - c[1]) ** 2; if (a > 0) P[i + 2] = Math.max(P[i + 2], c[2] + Math.sqrt(a)) }
+  return P
 }
 /** Вершины вещи по трём опорным точкам головы */
 export function fit(item, P, rest) {
@@ -83,9 +106,9 @@ export function mesh(P, N, vi, uv, idx, rest, ao) {
   return { V, idx }
 }
 /** Глаз: шар по опорным точкам века; uv — направление от центра */
-export function eyeball(P, ids) {
+export function eyeball(P, ids, out = 0) {
   const lo = [9, 9, 9], hi = [-9, -9, -9]; for (const i of ids) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], P[i * 3 + k]); hi[k] = Math.max(hi[k], P[i * 3 + k]) }
-  const c = lo.map((x, k) => (x + hi[k]) / 2), r = (hi[0] - lo[0] + hi[1] - lo[1]) / 4, nu = 32, nv = 20, V = [], idx = []
+  const c = lo.map((x, k) => (x + hi[k]) / 2 + (k > 1 ? out : 0)), r = (hi[0] - lo[0] + hi[1] - lo[1]) / 4, nu = 32, nv = 20, V = [], idx = []
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = i / nu * 6.28319, b = j / nv * 2.2, n = [Math.cos(a) * Math.sin(b), Math.sin(a) * Math.sin(b), Math.cos(b)]; V.push(c[0] + n[0] * r, c[1] + n[1] * r, c[2] + n[2] * r, ...n, 0, 0, ...n, 1); if (j < nv && i < nu) { const q = j * (nu + 1) + i; idx.push(q, q + nu + 1, q + 1, q + 1, q + nu + 1, q + nu + 2) } }
   return { V: new Float32Array(V), idx: new Uint16Array(idx), c, r }
 }

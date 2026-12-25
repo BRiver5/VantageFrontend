@@ -15,10 +15,12 @@ export const CUTS = {
   stand: (x, y, z) => 5.98 - y - (z > .3 ? .5 * Math.max(0, 1 - Math.abs(x) / .16) : 0),
   mantle: (x, y, z) => fromNeck(x, y, z) - .80,
 }
-export const coverAt = (o, x, y, z) => { const g = CUTS[o.cut || 'crew'](x, y, z); return /high|stand/.test(o.cut) ? g : Math.min(g, (6.12 - y) * 1.5) }
+/** ease — насколько ворот свободнее выкройки: [спереди, с боков] */
+const loose = (e, x) => e ? e[0] + (e[1] - e[0]) * ss(.15, .60, Math.abs(x)) : 0
+export const coverAt = (o, x, y, z) => { const g = CUTS[o.cut || 'crew'](x, y, z) - loose(o.ease, x); return /high|stand/.test(o.cut) ? g : Math.min(g, (6.12 - y) * 1.5) }
 /** under — поверхность слоя ниже: верхний слой всегда лежит поверх неё */
-export function garment(P, N, A, { cut = 'crew', t = .05, puff = 0, smooth = 6, flare = 0, thick = .028, collar = 0 }, under = P) {
-  const g0 = CUTS[cut], f = (x, y, z) => cut === 'high' || cut === 'stand' ? g0(x, y, z) : Math.min(g0(x, y, z), (6.12 - y) * 1.5), nv = P.length / 3, sd = new Float32Array(nv), Q = new Float32Array(P), F = A.idx, vi = A.vi, nb = Array.from({ length: nv }, () => null), T = []
+export function garment(P, N, A, { cut = 'crew', t = .05, puff = 0, smooth = 6, flare = 0, thick = .028, collar = 0, ease = 0 }, under = P) {
+  const cl = CUTS[cut], g0 = ease ? (x, y, z) => cl(x, y, z) - loose(ease, x) : cl, f = (x, y, z) => cut === 'high' || cut === 'stand' ? g0(x, y, z) : Math.min(g0(x, y, z), (6.12 - y) * 1.5), nv = P.length / 3, sd = new Float32Array(nv), Q = new Float32Array(P), F = A.idx, vi = A.vi, nb = Array.from({ length: nv }, () => null), T = []
   for (let i = 0; i < nv; i++) sd[i] = f(A.pos[i * 3], A.pos[i * 3 + 1], A.pos[i * 3 + 2])
   for (let k = 0; k < F.length; k += 3) { const a = vi[F[k]], b = vi[F[k + 1]], c = vi[F[k + 2]]; if (Math.max(sd[a], sd[b], sd[c]) < -.25 || A.pos[a * 3 + 1] > 6.7) continue; T.push([a, b, c]); for (const [i, j, l] of [[a, b, c], [b, c, a], [c, a, b]]) (nb[i] ||= new Set()).add(j).add(l) }
   const on = []; for (let i = 0; i < nv; i++) if (nb[i]) { on.push(i); nb[i] = [...nb[i]] }

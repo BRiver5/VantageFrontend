@@ -118,7 +118,9 @@ export function oil(d) {
     const C = t < 0 ? SH : LT, rs = q.rosy * (G((a - .43) / .17) * G((y - 7.0 - q.rosyY * .10) / .13) + .35 * G(a / .30) * G((y - 7.80) / .10) * q.blot) + q.nose * .9 * G(a / .12) * G((y - 6.95) / .10), rg = q.ring * (G((a - .29) / .15) * G((y - 7.165) / .055) + .7 * G((a - .17) / .06) * G((y - 7.33) / .08) + .45 * G((a - .36) / .18) * G((y - 7.42) / .05)) * (1 - .6 * eye)
     const lip = ss(.30, .24, a) * ss(6.47, 6.50, y) * ss(6.72, 6.69, y), jaw = 6.55 + .36 * ss(.36, .66, a), b = f ? 0 : q.stub * (Math.max(ss(jaw + .10, jaw - .10, y), ss(.31, .24, a) * ss(6.64, 6.70, y) * ss(6.86, 6.78, y)) * (1 - lip) * ss(6.05, 6.22, y))
     for (let c = 0; c < 3; c++) T[o * 3 + c] = t * C[c] + rs * ro[c] + rg * ring[c] * 1.5 + b * stub[c] * .85 } }
-  { const C = new Float32Array(n); for (let c = 0; c < 3; c++) { for (let i = 0; i < n; i++) C[i] = T[i * 3 + c]; const B = box(C, 3); for (let i = 0; i < n; i++) T[i * 3 + c] = B[i] } }
+  if (d.canvas) { const { w, h, t } = d.canvas; sx.fill(0); sy.fill(0) // готовый холст: тон, снятый с картины, логарифм множителя ×100
+    for (let j = 0; j < OH; j++) for (let i = 0; i < OW; i++) { const u = clamp((i + .5) / OW * w - .5, 0, w - 1.001), v = clamp((j + .5) / OH * h - .5, 0, h - 1.001), a = u | 0, b = v | 0, p = u - a, q = v - b; for (let c = 0; c < 3; c++) { const g = (x, y) => t[(y * w + x) * 3 + c]; T[(j * OW + i) * 3 + c] = ((g(a, b) * (1 - p) + g(a + 1, b) * p) * (1 - q) + (g(a, b + 1) * (1 - p) + g(a + 1, b + 1) * p) * q) / 100 } } }
+  else { const C = new Float32Array(n); for (let c = 0; c < 3; c++) { for (let i = 0; i < n; i++) C[i] = T[i * 3 + c]; const B = box(C, 3); for (let i = 0; i < n; i++) T[i * 3 + c] = B[i] } }
   // мазки: от крупных к мелким; мелкие ложатся только там, где крупные промахнулись мимо рисунка
   const P = new Float32Array(n * 3)
   const br = new Float32Array(64 * 16); for (let i = 0; i < br.length; i++) br[i] = r()

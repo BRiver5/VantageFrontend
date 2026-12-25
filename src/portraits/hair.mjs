@@ -102,6 +102,12 @@ export function hair(P, Nn, A, S, seed, f) {
   /** — прядь, выпавшая у лица: az — угол от лица, y — [откуда, докуда] — */
   const hang = B => s => { const az = B.az + (s - .5) * (B.wide ?? .08), p = [on(at(az, Y(B.y[0]), .03), .03)]; for (let i = 1; i <= 4; i++) p.push(on(at(az, Y(B.y[0] - .02 * i), .05), .05)); drop(p, az, Y(B.y[1]), .05, { out: B.out ?? .02 }); return done(p, 2) }
 
+  /** — нарисованный локон: lines — направляющие от корня к концу, готовыми точками; между ними пряди ложатся сами, fat — выпуклость поперёк — */
+  const drawn = B => {
+    const K = 26, G = B.lines.map(l => { const d = [0]; for (let i = 1; i < l.length; i++) d.push(d[i - 1] + len(add(l[i], l[i - 1], -1))); return Array.from({ length: K + 1 }, (_, i) => { const q = d.at(-1) * i / K; let j = 0; while (j < l.length - 2 && d[j + 1] < q) j++; return bow(l, j, (q - d[j]) / (d[j + 1] - d[j] || 1)) }) })
+    return s => { const q = Math.max(0, Math.min(1, s)) * (G.length - 1), i = Math.min(G.length - 2, q | 0), u = q - i, o = done(G[i].map((_, k) => bow(G.map(g => g[k]), i, u)), 1), h = (B.fat || 0) * (1 - (2 * s - 1) ** 2); if (h) o.p = o.p.map((p, k) => add(p, o.n[k], h * ss(0, .3, k / N))); return o }
+  }
+
   /** Чёлка: s от −1 до 1; y(s) — срез, x — разлёт, h — над лбом */
   const bang = B => s => {
     const a = nrm([s * (B.root ?? .34) + (B.from || 0), 1, B.z ?? .42]), K = 22, p = [], x = s * (B.x ?? .56) + (B.sweep || 0), y = Y(curve(B.y, B.lean ? s : Math.abs(s))); let z = 1.1, d; for (let i = 0; i < 6; i++) { d = nrm([x - C[0], y - C[1], z - C[2]]); z = C[2] + d[2] * H.at(d) }
@@ -135,7 +141,7 @@ export function hair(P, Nn, A, S, seed, f) {
   /** Подложка и тонкие пряди по одному полю линий */
   const fine = (line, o, G) => {
     const { s0, s1 } = o, wrap = /fall|knot|ball|stream/.test(o.kind) && s1 - s0 > 1.95, F = field(line, s0, s1, wrap ? 96 : 72, N, wrap), k = seed % 89 + (o.side || 0) * 5 + (o.salt || 0)
-    if (!o.bare) layer(mass, F, o.kind === 'ridge' ? s0 + .05 : s0, s1, r, { n: Math.max(4, Math.round(F.arc / (o.fold ?? .085))), b: (o.end ?? 1) * ((o.kind === 'fall' ? .92 : .96) - .7 * (o.rag ?? .06)), relief: o.relief ?? .015, sway: o.sway ?? .06, rag: .05, taperAt: .8, tip: .86, both: !wrap, lap: .04, dim: o.under ?? .74, wrap, seed: k, loose: 0 })
+    if (!o.bare) layer(mass, F, o.kind === 'ridge' ? s0 + .05 : s0, s1, r, { n: Math.max(4, Math.round(F.arc / (o.fold ?? .085))), b: (o.end ?? 1) * ((o.kind === 'fall' ? .92 : .96) - .7 * (o.rag ?? .06)), relief: o.relief ?? .015, sway: o.sway ?? .06, rag: .05, h: -(o.sunk || 0), taperAt: .8, tip: .86, both: !wrap, lap: .04, dim: o.under ?? .74, wrap, seed: k, loose: 0 })
     wisps(mass, F, s0, s1, r, { ...o, n: Math.round(F.arc * (o.dens ?? 90)), wrap, seed: k })
     if (G.hem && Math.min(...G.hem.map(q => q[1])) < .05) wisps(mass, F, s0, s1, r, { ...o, n: Math.round(F.arc * (o.dens ?? 90) * .5), a: [.45, .6], inner: 1, dim: .85, wrap, seed: k + 3 }) // изнанка длинных волос видна у лица
   }
@@ -150,7 +156,9 @@ export function hair(P, Nn, A, S, seed, f) {
     else if (g.kind === 'ball') fine(ball(g), { s0: -1, s1: 1, ...o }, {})
     else if (g.kind === 'stream') fine(stream(g), { s0: -1, s1: 1, ...o }, {})
     else if (g.kind === 'fore') fine(fore(g), { s0: 0, s1: 1, bare: 1, ...o }, {})
+    else if (g.kind === 'drawn') fine(drawn(g), { s0: 0, s1: 1, ...o }, {})
     else if (g.kind === 'hang') fine(hang(g), { s0: 0, s1: 1, bare: 1, ...o }, {})
+    else if (g.kind === 'strand') free(Array.from({ length: 48 }, (_, i) => { const q = i / 47 * (g.pts.length - 1), j = Math.min(g.pts.length - 2, q | 0); return bow(g.pts, j, q - j) }), g.w, { tip: g.tip ?? .7, body: .5, seg: 60, ao: () => g.dim ?? .8 })
     else if (g.kind === 'back') lay(back(G), { s0: -1, s1: 1, ...o })
     else if (g.kind === 'crown') { // волосы от макушки лежат на голове: подъём линии, ступени слоёв и загиб складываются, поэтому прижаты все вместе
       const puff = g.puff ?? S.puff ?? (g.coil && !g.layers ? 1 : .5); lay(crown({ ...G, puff }), { s0: -1, s1: 1, ...o, puff })
