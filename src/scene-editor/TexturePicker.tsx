@@ -7,6 +7,7 @@ import { assetThumb, assetTitle, searchAssets, type Asset } from '../maps/assets
 import { isCliffStrip, type BiomeSet } from '../scene/biome'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
 import { Button, TextField } from '../ui/kit'
+import { focusSearch } from '../input/touch'
 
 /** path — земля тропы или полоса; span — полоса моста/лестницы */
 export type TextureUse = 'path' | 'span' | 'wall' | 'ground' | 'decor'
@@ -101,7 +102,7 @@ export function TexturePicker({ use, value, biome, onChange, label, allowNone = 
             value={q}
             onChange={(e) => setQ(e.target.value)}
             aria-label="Поиск текстуры"
-            autoFocus
+            autoFocus={focusSearch()}
           />
           <div className="se-tex-grid">
             {allowNone && (

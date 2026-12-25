@@ -69,34 +69,10 @@ export interface CityProfile {
   theme: string | null
   /** местное для наборов (настройка local): занятия города и что рядом — задания и жители под них */
   local: string[]
-  /** тропы доски заданий, уместные месту: выпадают чаще */
-  tropes: string[]
 }
 
-/** Тропы доски заданий (/api/quests) по занятиям города и соседству */
-const TROPES: Record<CityTrade | NearKind, string[]> = {
-  fishing: ['smugglers', 'blackwater'],
-  harbor: ['smugglers', 'heist', 'blackwater'],
-  mining: ['expedition', 'monster', 'cult'],
-  farming: ['siege', 'monster', 'fey'],
-  herding: ['siege', 'monster', 'escort'],
-  timber: ['monster', 'fey', 'commission'],
-  hunting: ['monster', 'fey', 'commission'],
-  trade: ['escort', 'heist', 'racket'],
-  crafts: ['commission', 'seal', 'racket'],
-  garrison: ['siege', 'infiltration'],
-  court: ['wedding', 'seal', 'infiltration', 'murder', 'manor'],
-  faith: ['cult', 'curse', 'ghost'],
-  ruin: ['expedition', 'ghost', 'curse'],
-  dungeon: ['monster', 'expedition', 'cult'],
-  castle: ['manor', 'siege', 'infiltration'],
-}
-
-/** Местное и тропы по занятиям и соседству: сначала то, что рядом (руины — самое заметное) */
-export function localOf(trades: CityTrade[], near: NearKind[] = []): { local: string[]; tropes: string[] } {
-  const local = [...near, ...trades]
-  return { local, tropes: [...new Set(local.flatMap((k) => TROPES[k as CityTrade | NearKind] ?? []))] }
-}
+/** Местное по занятиям и соседству: сначала то, что рядом (руины — самое заметное). По нему же сервер подбирает задания доски */
+export const localOf = (trades: CityTrade[], near: NearKind[] = []): string[] => [...near, ...trades]
 
 const SIZE_RANK: Record<CitySize, number> = { village: 0, town: 1, city: 2, capital: 3 }
 
@@ -126,7 +102,7 @@ export function cityProfile(ctx: CityContext, seed: number, own?: { trades?: Cit
   const rich = trades.filter((t) => t === 'trade' || t === 'harbor' || t === 'court' || t === 'mining').length
   const w = rank * 0.45 + rich * 0.45 - (ctx.people === 'nomad' || ctx.people === 'hunter' ? 0.25 : 0) + (r() - 0.5) * 0.5
   const wealth: CityWealth = own?.wealth ?? (w < 0.45 ? 'poor' : w < 1.35 ? 'modest' : 'rich')
-  return { trades, wealth, theme: themeOf(ctx, L, trades), ...localOf(trades, ctx.near) }
+  return { trades, wealth, theme: themeOf(ctx, L, trades), local: localOf(trades, ctx.near) }
 }
 
 /** Тема наборов: сначала край (пустыня, болота, север, облик народа), потом главное занятие */

@@ -1,12 +1,14 @@
 /**
  * Выпадающий список в тёмной теме вместо системного <select>: кнопка со значением и меню под ней.
  * Длинный список — с поиском. Стрелки ходят по пунктам, Enter выбирает, Escape закрывает.
+ * На телефоне поиск ждёт касания: клавиатура поднимается только по нему, а список встаёт в то, что она оставила.
  * Пункт может нести картинку, вторую строку и что-то справа (цену, метки) — тогда и кнопка
  * показывает картинку и вторую строку выбранного.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useCallback, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, Search } from 'lucide-react'
+import { focusSearch, isTouch } from '../input/touch'
 import { useDismiss } from '../input/useDismiss'
 import { skinAt } from './kit/skin'
 import { TextField } from './kit/Inputs'
@@ -68,7 +70,7 @@ export function Dropdown<T extends string>({
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
-  const [pos, setPos] = useState<{ left: number; top: number; minWidth: number } | null>(null)
+  const [pos, setPos] = useState<{ left: number; top: number; minWidth: number; maxHeight: number } | null>(null)
   // список в body: шкурку (styles/ui/skins.css) берёт у кнопки
   const [skin, setSkin] = useState<string>()
   const btn = useRef<HTMLButtonElement>(null)
@@ -86,22 +88,62 @@ export function Dropdown<T extends string>({
     [options, q, onSearch],
   )
 
-  useDismiss([btn, pop], () => setOpen(false), { enabled: open, scroll: 'outside' })
+  // в поиск коснулись: дальше экран двигает клавиатура, а не читатель
+  const typing = useRef(false)
+
+  const place = useCallback(() => {
+    if (!btn.current || !pop.current) return
+    const r = btn.current.getBoundingClientRect()
+    // видимая часть экрана: без клавиатуры
+    const vv = window.visualViewport
+    const top = (vv?.offsetTop ?? 0) + 8
+    const bottom = (vv ? vv.offsetTop + vv.height : window.innerHeight) - 8
+    const room = document.documentElement.clientWidth - 16
+    const minWidth = Math.min(room, Math.max(r.width, rich ? 320 : 200))
+    const width = Math.min(room, Math.max(pop.current.offsetWidth, minWidth))
+    const left = Math.max(8, Math.min(r.left, room + 8 - width))
+    // полная высота, даже если сейчас список ужат
+    const full = Math.min(pop.current.scrollHeight + 2, 360, window.innerHeight * 0.6)
+    const under = bottom - r.bottom - 6
+    const over = r.top - 6 - top
+    if (full <= under) setPos({ left, top: r.bottom + 6, minWidth, maxHeight: full })
+    else if (full <= over) setPos({ left, top: r.top - 6 - full, minWidth, maxHeight: full })
+    else {
+      // целиком не встаёт ни под кнопкой, ни над ней: прижимаем к краю видимого, кнопку можно закрыть
+      const maxHeight = Math.min(full, bottom - top)
+      setPos({ left, top: under >= over ? bottom - maxHeight : top, minWidth, maxHeight })
+    }
+  }, [rich])
+
+  useDismiss(
+    [btn, pop],
+    (why) => {
+      if (why === 'scroll' && typing.current && isTouch()) place()
+      else setOpen(false)
+    },
+    { enabled: open, scroll: 'outside' },
+  )
 
   useLayoutEffect(() => {
-    if (!open || !btn.current) return
-    const r = btn.current.getBoundingClientRect()
-    const h = pop.current?.offsetHeight ?? 300
-    const below = r.bottom + 6 + h < window.innerHeight
-    const minWidth = Math.max(r.width, rich ? 320 : 200)
-    const left = rich ? Math.max(8, Math.min(r.left, window.innerWidth - Math.min(minWidth, window.innerWidth - 16) - 8)) : Math.min(r.left, window.innerWidth - 260)
-    setPos({ left, top: below ? r.bottom + 6 : Math.max(8, r.top - h - 6), minWidth })
-  }, [open, shown.length, rich])
+    if (open) place()
+  }, [open, shown.length, place])
 
-  // поиск получает фокус, когда список встал на место
+  // клавиатура меняет только видимую часть: resize окна при этом не приходит
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!open || !vv) return
+    vv.addEventListener('resize', place)
+    vv.addEventListener('scroll', place)
+    return () => {
+      vv.removeEventListener('resize', place)
+      vv.removeEventListener('scroll', place)
+    }
+  }, [open, place])
+
+  // поиск получает фокус, когда список встал на место; на телефоне — только по касанию
   const placed = !!pos
   useEffect(() => {
-    if (open && placed) search.current?.focus()
+    if (open && placed && focusSearch()) search.current?.focus()
   }, [open, placed])
 
   const setQuery = (s: string) => {
@@ -110,6 +152,7 @@ export function Dropdown<T extends string>({
     onSearch?.(s)
   }
   const show = () => {
+    typing.current = false
     setSkin(skinAt(btn.current))
     if (q) setQuery('')
     setActive(Math.max(0, options.findIndex((o) => o.value === value)))
@@ -189,6 +232,7 @@ export function Dropdown<T extends string>({
                 value={q}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
+                onFocus={() => (typing.current = true)}
                 onChange={(e) => setQuery(e.target.value)}
               />
             )}

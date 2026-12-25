@@ -71,7 +71,7 @@
 .hb-box.is-wide,
 .hb-grid > .is-wide { grid-column: 1 / -1; }
 /* выпадающий список формы — во всю ячейку, как поле */
-.hb-form .ui-dd--field { width: 100%; }
+.hb-form .ui-dd--field { width: 100%; min-width: 0; }
 .hb-box > legend {
   padding: 0 8px;
   margin-left: -4px;

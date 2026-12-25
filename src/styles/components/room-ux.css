@@ -86,3 +86,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ar-layer { animation: none; }
 }
+
+/* глазок «кто увидит бросок» над костью: по значку, а не широкой плашкой */
+.dq-vis.ui-btn { min-width: 0; padding: 0 10px; }

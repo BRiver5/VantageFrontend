@@ -1,5 +1,6 @@
 /** Мастерская: свои записи. */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../../auth/AuthContext'
 import { copyHomebrew, deleteHomebrew, listHomebrew, updateHomebrew, type Homebrew } from '../../api'
@@ -8,16 +9,39 @@ import type { CardActions } from '../browse'
 import { ShareDialog } from '../posts'
 import { homebrewLink } from '../model'
 import { PublishDialog } from '../publish'
-import { Workbench } from '../Workbench'
+import { LastWork, Workbench } from '../Workbench'
 import { copyText } from '../../lib/clipboard'
 import { useAsync } from '../../hooks/useAsync'
 import { UNDO_MS, errorText, type SectionId, type Status, type Toast } from './model'
 import { Failed, Loading } from './Grid'
+import { Tabs, type TabOption } from '../../ui/kit'
 import { useTakeAndTrack } from './useTakeAndTrack'
 
 /* ---------- моё ---------- */
 
-export function MyLibrary({ q, section, status, onToast }: { q: string; section: SectionId; status: Status; onToast: (t: Toast) => void }) {
+const STATUS_OPTIONS: TabOption<Status>[] = [
+  { value: 'all', label: 'Все' },
+  { value: 'draft', label: 'Черновики' },
+  { value: 'pub', label: 'Опубликованные' },
+]
+
+export function MyLibrary({
+  q,
+  section,
+  status,
+  onStatus,
+  onCounts,
+  onToast,
+}: {
+  q: string
+  section: SectionId
+  status: Status
+  onStatus: (s: Status) => void
+  /** сколько записей в каждом разделе — числа в списке разделов */
+  onCounts: (n: Partial<Record<SectionId, number>>) => void
+  onToast: (t: Toast) => void
+}) {
+  const navigate = useNavigate()
   const { user } = useAuth()
   const [items, setItems] = useState<Homebrew[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -60,6 +84,12 @@ export function MyLibrary({ q, section, status, onToast }: { q: string; section:
     )
   }, [items, status, q, section])
 
+  useEffect(() => {
+    const n: Partial<Record<SectionId, number>> = { feed: items?.length ?? 0 }
+    for (const h of items ?? []) n[h.kind] = (n[h.kind] ?? 0) + 1
+    onCounts(n)
+  }, [items, onCounts])
+
   const replace = (next: Homebrew) =>
     setItems(
       (list) =>
@@ -67,6 +97,7 @@ export function MyLibrary({ q, section, status, onToast }: { q: string; section:
     )
 
   const actions: CardActions = {
+    onOpen: (h) => navigate(`/homebrew/${h.id}`),
     onTracker: track.onTracker,
     onPublish: (h) => setPublishing(h),
     onShare: (h) => setSharing(h),
@@ -126,8 +157,11 @@ export function MyLibrary({ q, section, status, onToast }: { q: string; section:
       </div>
     )
 
+  const everything = section === 'feed' && status === 'all' && !q.trim()
   return (
     <>
+      {everything && items.length > 1 && <LastWork h={items[0]} />}
+      <Tabs className="wb-tabs" data-tour="ws-status" label="Состояние" value={status} options={STATUS_OPTIONS} onChange={onStatus} />
       {!shown.length ? (
         <p className="cmty-empty">{q.trim() ? `По запросу «${q.trim()}» ничего нет.` : 'Здесь пока пусто.'}</p>
       ) : (

@@ -9,6 +9,9 @@
 }
 .cw-spells-top .cw-magic-stats { margin: 0; min-width: min(100%, 460px); }
 .cw-spells-top .cw-slots { margin: 0; }
+@media (max-width: 560px) {
+  .cw-spells-top .cw-magic-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 100%; }
+}
 .cw-spells-section { display: flex; flex-direction: column; gap: 10px; }
 .cw-sp-picked { display: flex; flex-wrap: wrap; gap: 6px; }
 .cw-sp-picked svg { width: 12px; height: 12px; }

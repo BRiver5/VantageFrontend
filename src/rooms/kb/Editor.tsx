@@ -26,6 +26,7 @@ import { embedText, newSecretId } from './mdparse'
 import { CatalogPicker } from './CatalogPicker'
 import { HomebrewPickList } from '../../homebrew/HomebrewPickList'
 import { ENTITY_EMBED } from './pageKinds'
+import { focusSearch } from '../../input/touch'
 
 type PickTab = 'pages' | 'homebrew' | 'items' | 'equipment' | 'creatures' | 'spells'
 const PICK_TABS: { id: PickTab; label: string }[] = [
@@ -57,7 +58,7 @@ function EmbedPicker({ pages, onInsert }: { pages: { id: string; title: string }
       </div>
       {tab === 'pages' ? (
         <div className="kb-picker">
-          <input type="search" value={q} placeholder="Название страницы" onChange={(e) => setQ(e.target.value)} autoFocus />
+          <input type="search" value={q} placeholder="Название страницы" onChange={(e) => setQ(e.target.value)} autoFocus={focusSearch()} />
           <ul className="kb-picker-list">
             {shown.map((p) => (
               <li key={p.id}>

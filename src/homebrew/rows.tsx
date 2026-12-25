@@ -13,10 +13,10 @@ import { Img } from '../media'
 import { spellSchoolIcon } from '../spellSchools'
 import { UserLink } from '../users/UserLink'
 import { ActionsMenu, type CardActions } from './browse'
-import { count, excerptOf, worldStats } from './browseText'
+import { excerptOf, worldStats } from './browseText'
 import { useClassIndex } from './classIndex'
+import { factsOf } from './facts'
 import { KIND_ICON, KIND_SHORT } from './kinds'
-import { SIZE_LABEL, crLabel, skillLabel } from './model'
 import { LikeButton } from './publish'
 import { ago, DATE_TIME_LONG, formatServer } from '../lib/time'
 import { IconButton, buttonClass } from '../ui/kit'
@@ -53,7 +53,7 @@ export function HbRow({ h, actions, author, pinned, extra }: { h: Homebrew } & R
   const when = h.published_at ?? h.created_at
   return (
     <article className={`rec is-${h.kind}`}>
-      <RecordAtt h={h} />
+      <RecordAtt h={h} showcase={!author} />
       <footer className="rec-meta">
         {author && (
           <UserLink nickname={h.owner_nickname} className="rec-by">
@@ -68,7 +68,7 @@ export function HbRow({ h, actions, author, pinned, extra }: { h: Homebrew } & R
         <span className="rec-acts">
           <LikeButton h={h} compact />
           {h.visibility === 'public' && (
-            <Link to={`${href(h)}#comments`} className={buttonClass({ variant: 'quiet' })} title="Обсуждение" aria-label={`Обсуждение: ${h.comments ?? 0}`}>
+            <Link to={`${href(h)}#comments`} className={buttonClass({ variant: 'bare' })} title="Обсуждение" aria-label={`Обсуждение: ${h.comments ?? 0}`}>
               <MessageCircle aria-hidden="true" />
               <span>{h.comments ?? 0}</span>
             </Link>
@@ -98,6 +98,7 @@ export function SaveButton({ h }: { h: Homebrew }) {
   return (
     <IconButton
       className="post-save"
+      shape="bare"
       on={on}
       label={on ? 'Сохранено' : 'Сохранить'}
       onClick={(e) => {
@@ -112,9 +113,9 @@ export function SaveButton({ h }: { h: Homebrew }) {
 
 /* ---------- вложение: сам объект ---------- */
 
-/** Запись ссылкой на её страницу: мир — широким баннером, остальное — картинка и строка чисел */
-export function RecordAtt({ h }: { h: Homebrew }) {
-  return h.kind === 'setting' ? <WorldAtt h={h} /> : <StatAtt h={h} />
+/** Запись ссылкой на её страницу: картинка, название, вид и ключевые числа. showcase — витрина профиля: мир баннером, у остального начало описания */
+export function RecordAtt({ h, showcase = false }: { h: Homebrew; showcase?: boolean }) {
+  return showcase && h.kind === 'setting' ? <WorldAtt h={h} /> : <StatAtt h={h} showcase={showcase} />
 }
 
 function WorldAtt({ h }: { h: HomebrewOf<'setting'> }) {
@@ -134,80 +135,13 @@ function WorldAtt({ h }: { h: HomebrewOf<'setting'> }) {
   )
 }
 
-/** Ключевые числа записи одной строкой: «Средний нежить · ПО 5 · КД 14 · 58 хитов» */
-function factsOf(h: Homebrew): string[] {
-  const out: unknown[] = []
-  switch (h.kind) {
-    case 'creature': {
-      const d = h.data
-      out.push(
-        [SIZE_LABEL[d.size] ?? d.size, d.creature_type].filter(Boolean).join(' '),
-        `ПО ${crLabel(d.challenge_rating)}`,
-        d.ac != null && `КД ${d.ac}`,
-        d.hp != null && count(Number(d.hp), ['хит', 'хита', 'хитов']),
-        d.speed != null && `скорость ${d.speed} фт.`,
-      )
-      break
-    }
-    case 'spell': {
-      const d = h.data
-      out.push(
-        d.spell_level === 0 ? 'заговор' : `${d.spell_level} круг`,
-        d.school,
-        d.casting_time,
-        d.range,
-        d.concentration && 'концентрация',
-        d.ritual && 'ритуал',
-      )
-      break
-    }
-    case 'item': {
-      const d = h.data
-      out.push(d.item_type, d.rarity, d.attunement_required && 'требует настройки')
-      break
-    }
-    case 'race': {
-      const d = h.data
-      out.push(SIZE_LABEL[d.size] ?? d.size, `скорость ${d.speed} фт.`, d.darkvision && `тёмное зрение ${d.darkvision} фт.`)
-      break
-    }
-    case 'feat': {
-      const d = h.data
-      out.push(d.category === 'origin' ? 'черта происхождения' : 'общая черта', d.prerequisite && `условие: ${d.prerequisite}`)
-      break
-    }
-    case 'background': {
-      const d = h.data
-      out.push(d.skill_proficiencies?.length ? d.skill_proficiencies.map(skillLabel).join(', ') : null, d.feature_name)
-      break
-    }
-    case 'subclass': {
-      const d = h.data
-      out.push(d.parent_class_name, `с ${d.level_available} уровня`, d.spell_count ? count(d.spell_count, ['заклинание', 'заклинания', 'заклинаний']) : null)
-      break
-    }
-    case 'book': {
-      const d = h.data
-      const n = d.chapter_count ?? d.chapters?.length ?? 0
-      out.push(d.level_range && `уровни ${d.level_range}`, n > 0 && count(n, ['глава', 'главы', 'глав']), d.setting_name)
-      break
-    }
-    case 'quest': {
-      const d = h.data
-      out.push(d.trope_label, `уровень ${d.level}`, `героев: ${d.size}`)
-      break
-    }
-  }
-  return out.filter((x): x is string => typeof x === 'string' && x.trim() !== '')
-}
-
-function StatAtt({ h }: { h: Homebrew }) {
+function StatAtt({ h, showcase }: { h: Homebrew; showcase: boolean }) {
   const Icon = KIND_ICON[h.kind]
   const classes = useClassIndex(h.kind === 'subclass')
   const image = h.data.image || (h.kind === 'subclass' ? classes.of(h.data)?.image : null)
   const school = h.kind === 'spell' ? spellSchoolIcon(h.data.school) : null
   const facts = factsOf(h)
-  const excerpt = excerptOf(h)
+  const excerpt = showcase ? excerptOf(h) : null
   return (
     <Link to={href(h)} className={`att att--stat is-${h.kind}`}>
       <span className="att-pic" aria-hidden="true">
@@ -220,9 +154,8 @@ function StatAtt({ h }: { h: Homebrew }) {
         )}
       </span>
       <span className="att-body">
-        <small className="att-kind">{KIND_SHORT[h.kind]}</small>
         <b className="att-name">{h.name}</b>
-        {facts.length > 0 && <span className="att-line">{facts.join(' · ')}</span>}
+        <span className="att-line">{[KIND_SHORT[h.kind], ...facts].join(' · ')}</span>
         {excerpt && <span className="att-excerpt">{excerpt}</span>}
       </span>
     </Link>

@@ -54,6 +54,7 @@ describe('worldAt / mapAtTime', () => {
 })
 
 describe('onlyWorldChanged', () => {
+  // первый импорт SceneRenderer тянет весь движок сцены: в полном прогоне это дольше обычных 5 секунд
   it('время суток меняет только мир — землю не пересобирать', async () => {
     const { onlyWorldChanged } = await import('./SceneRenderer')
     const { emptyScene } = await import('./types')
@@ -61,7 +62,7 @@ describe('onlyWorldChanged', () => {
     expect(onlyWorldChanged(a, { ...a, world: worldAt(a.world, 600) })).toBe(true)
     expect(onlyWorldChanged(a, { ...a, paths: [] })).toBe(false)
     expect(onlyWorldChanged(a, { ...a, world: worldAt(a.world, 600), paths: [] })).toBe(false)
-  })
+  }, 30_000)
 })
 
 describe('wallShadow', () => {

@@ -4,6 +4,7 @@ import { Search } from 'lucide-react'
 import { searchCatalog } from '../../api/catalog'
 import type { SearchHit } from '../../api/types'
 import { TextField } from '../../ui/kit'
+import { focusSearch } from '../../input/touch'
 
 export function CatalogPicker({
   entities,
@@ -57,7 +58,7 @@ export function CatalogPicker({
         type="search"
         value={q}
         placeholder={placeholder}
-        autoFocus={autoFocus}
+        autoFocus={autoFocus && focusSearch()}
         onChange={(e) => setQ(e.target.value)}
       />
       {state === 'error' && <p className="tb-err">Каталог не ответил</p>}

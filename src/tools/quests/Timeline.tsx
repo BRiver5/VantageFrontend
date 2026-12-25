@@ -5,7 +5,8 @@
 import { useMemo, useState } from 'react'
 import { Compass, Crown, Flag, MessageCircle, Swords } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { Quest, SceneKind, TimelineEnding, TimelineScene } from '../../api/quests'
+import type { SceneKind, TimelineEnding, TimelineScene } from '../../api/quests'
+import type { QuestGraph } from './NodeDetail'
 import { ancestors, layoutTimeline, type Pt } from './timelineLayout'
 
 const NODE_W = 172
@@ -44,7 +45,7 @@ function labelPoint(pts: Pt[], pad: number): [number, number] {
 
 type Node = { kind: 'scene'; s: TimelineScene } | { kind: 'end'; e: TimelineEnding }
 
-export function Timeline({ quest, selected, onSelect }: { quest: Quest; selected: string; onSelect: (id: string) => void }) {
+export function Timeline({ quest, selected, onSelect }: { quest: Pick<QuestGraph, 'timeline' | 'places'>; selected: string; onSelect: (id: string) => void }) {
   const { scenes, endings, edges, start } = quest.timeline
   const [hover, setHover] = useState<string | null>(null)
   const layout = useMemo(
@@ -117,7 +118,7 @@ export function Timeline({ quest, selected, onSelect }: { quest: Quest; selected
               key={i}
               className={`qb-tl-choice${e.twist ? ' is-twist' : ''}${on ? ' is-on' : ''}${lit && !on ? ' is-dim' : ''}`}
               style={{ left: x, top: y }}
-              title={e.requires.length ? `Только если раньше: ${e.requires.join(', ')}` : undefined}
+              title={e.requires.length ? `Только если раньше: ${(e.needs?.length ? e.needs.map((n) => n.label) : e.requires).join(', ')}` : undefined}
             >
               {e.choice}
             </span>

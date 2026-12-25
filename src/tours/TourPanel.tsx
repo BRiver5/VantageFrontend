@@ -10,6 +10,7 @@ import type { TourAudience } from './types'
 import { formatKeys } from './keys'
 import { countLabel } from '../lib/plural'
 import { Button, IconButton, Modal, Segmented, TextField } from '../ui/kit'
+import { focusSearch } from '../input/touch'
 
 type Filter = 'any' | Exclude<TourAudience, 'all'>
 
@@ -28,7 +29,7 @@ export function TourPanel() {
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
-    search.current?.focus()
+    if (focusSearch()) search.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       e.preventDefault()

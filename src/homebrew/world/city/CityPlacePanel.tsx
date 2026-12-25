@@ -4,12 +4,15 @@ import { Link } from 'react-router-dom'
 import { Dices, ExternalLink, Loader2 } from 'lucide-react'
 
 import { generateSet, rerollSet, type GeneratedSet } from '../../../api/namegen'
-import { getQuestBoard, type QuestBoard } from '../../../api/quests'
+import { getQuestBoard, getQuestMeta, type QuestBoard, type QuestLocal, type QuestNotice } from '../../../api/quests'
 import type { CityPlace } from '../../../api/worldCities'
 import { useGlobalEdition } from '../../../editions/useEdition'
 import { clampInt } from '../../../lib/math'
 import { readJson } from '../../../lib/storage'
-import { Button, IconButton, NumberStepper, TextArea, TextField } from '../../../ui/kit'
+import { HARD, HUB, questQuery } from '../../../tools/quests/link'
+import { wishOf, wishQuery } from '../../../tools/quests/wish'
+import { WishBar, type TagGroup } from '../../../tools/quests/WishBar'
+import { Button, IconButton, NumberStepper, Segmented, TextArea, TextField } from '../../../ui/kit'
 import { DeleteBtn } from '../map/PanelParts'
 import { SET_OF } from './populate'
 import type { CityProfile } from './profile'
@@ -19,6 +22,7 @@ export function PlacePanel({
   place,
   editable,
   profile,
+  local,
   patch,
   onNamed,
   remove,
@@ -26,6 +30,8 @@ export function PlacePanel({
   place: CityPlace
   editable: boolean
   profile: CityProfile
+  /** город и округа — для доски объявлений */
+  local: QuestLocal | undefined
   patch: (p: Partial<CityPlace>, key?: string) => void
   /** имя пришло с набором: это не правка мастера */
   onNamed: (name: string) => void
@@ -91,7 +97,7 @@ export function PlacePanel({
           <Dices aria-hidden="true" /> Другой вариант
         </Button>
       )}
-      {place.kind === 'board' && <BoardQuests place={place} profile={profile} editable={editable} patch={patch} />}
+      {place.kind === 'board' && <BoardQuests place={place} profile={profile} local={local} editable={editable} patch={patch} />}
       {place.kind === 'board' && editable && (
         <Button variant="flat" size="sm" onClick={() => patch({ seed: Math.floor(Math.random() * 2 ** 31) })} title="Другие объявления">
           <Dices aria-hidden="true" /> Сменить объявления
@@ -135,18 +141,25 @@ export function PlacePanel({
   )
 }
 
+const LEVELS = [
+  { value: 'plain', label: 'Обычные' },
+  { value: HARD, label: 'Сложные' },
+] as const
+
 /**
- * Доска объявлений: задания из генератора квестов (/api/quests) — тема города (пустыня, побережье…) и тропы,
- * уместные месту (рыбаки — контрабанда, руины рядом — экспедиция). Объявление ведёт на полный квест.
+ * Доска объявлений: задания из генератора квестов (/api/quests) в духе города. Названия — с карты: сам город, его
+ * таверны и лавки, соседи и руины. Отбор мастера хранится у доски (fixed). Объявление ведёт на полный квест.
  */
 function BoardQuests({
   place,
   profile,
+  local,
   editable,
   patch,
 }: {
   place: CityPlace
   profile: CityProfile
+  local: QuestLocal | undefined
   editable: boolean
   patch: (p: Partial<CityPlace>) => void
 }) {
@@ -156,24 +169,48 @@ function BoardQuests({
   const size = clampInt(Number(place.fixed?.size ?? party?.size ?? 4), 1, 8)
   const theme = place.theme && place.theme !== 'none' ? place.theme : (profile.theme ?? 'none')
   const seed = place.seed ?? 1
-  const prefer = profile.tropes
-  const [board, setBoard] = useState<QuestBoard | null>(null)
-  const [state, setState] = useState<'busy' | 'ok' | 'error'>('busy')
-  const preferKey = prefer.join()
+  const hard = place.fixed?.k === HARD
+  const wish = wishOf(new URLSearchParams(place.fixed ?? {}))
+  const [groups, setGroups] = useState<TagGroup[]>([])
   useEffect(() => {
+    if (!editable) return
     let live = true
-    setState('busy')
-    getQuestBoard({ level, size, theme, edition: globalEdition, seed, prefer: preferKey ? preferKey.split(',') : [] }).then(
-      (b) => live && (setBoard(b), setState('ok')),
-      () => live && setState('error'),
+    getQuestMeta().then(
+      (m) => live && setGroups(m.tags ?? []),
+      () => {},
     )
     return () => {
       live = false
     }
-  }, [level, size, theme, globalEdition, seed, preferKey])
-  const link = (id: string) =>
-    `/tools/quests/${id}?${new URLSearchParams({ l: String(level), n: String(size), t: board?.theme ?? 'none', ed: board?.edition ?? globalEdition })}`
-  const setNum = (key: 'level' | 'size', v: number) => patch({ fixed: { ...(place.fixed ?? {}), [key]: String(v) } })
+  }, [editable])
+  const ask = { level, size, theme, edition: globalEdition, seed, spirit: profile.local, hard, ...wish, local }
+  const key = JSON.stringify(ask)
+  const [board, setBoard] = useState<QuestBoard | null>(null)
+  const [state, setState] = useState<'busy' | 'ok' | 'error'>('busy')
+  useEffect(() => {
+    let live = true
+    setState('busy')
+    // название города или таверны правят по букве: ждём, пока допишут
+    const t = setTimeout(
+      () =>
+        getQuestBoard(ask).then(
+          (b) => live && (setBoard(b), setState('ok')),
+          () => live && setState('error'),
+        ),
+      board ? 300 : 0,
+    )
+    return () => {
+      live = false
+      clearTimeout(t)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  const link = (n: QuestNotice) => `${HUB}/${n.id}?${questQuery({ ...n, local }, { hard })}`
+  /** Отбор и партия — в fixed доски; обычное не храним */
+  const setFixed = (next: Record<string, string | null>) => {
+    const all = Object.entries({ ...place.fixed, ...next }).filter((x): x is [string, string] => x[1] !== null)
+    patch({ fixed: Object.fromEntries(all) })
+  }
   return (
     <div className="wc-board">
       <div className="wc-board-party">
@@ -186,19 +223,30 @@ function BoardQuests({
             max={20}
             editable
             disabled={!editable}
-            onChange={(v) => setNum('level', clampInt(v, 1, 20))}
+            onChange={(v) => setFixed({ level: String(clampInt(v, 1, 20)) })}
           />
         </div>
         <div className="wm-field">
           <span>Героев</span>
-          <NumberStepper label="Героев" value={size} min={1} max={8} editable disabled={!editable} onChange={(v) => setNum('size', clampInt(v, 1, 8))} />
+          <NumberStepper
+            label="Героев"
+            value={size}
+            min={1}
+            max={8}
+            editable
+            disabled={!editable}
+            onChange={(v) => setFixed({ size: String(clampInt(v, 1, 8)) })}
+          />
         </div>
       </div>
+      {editable && <Segmented label="Сложность" value={hard ? HARD : 'plain'} options={LEVELS} onChange={(v) => setFixed({ k: v === HARD ? HARD : null })} />}
+      {editable && groups.length > 0 && <WishBar wish={wish} groups={groups} onChange={(w) => setFixed({ g: null, f: null, r: null, ...wishQuery(w) })} />}
       {state === 'busy' && <Loader2 className="spin" aria-hidden="true" />}
       {state === 'error' && <span className="wc-dim">Объявления не загрузились</span>}
       {board && (
         <>
           {board.theme_label && <span className="wc-dim">Край: {board.theme_label}</span>}
+          {board.notices.length === 0 && <span className="wc-dim">Под этот отбор заданий нет</span>}
           <ul className="wc-notices">
             {board.notices.map((n) => (
               <li key={n.id}>
@@ -209,7 +257,8 @@ function BoardQuests({
                   {n.reward.text}
                   {n.deadline ? ` · ${n.deadline}` : ''}
                 </span>
-                <Link to={link(n.id)} target="_blank" rel="noopener">
+                {!!n.tags?.length && <span className="wc-dim">{n.tags.map((t) => t.label).join(' · ')}</span>}
+                <Link to={link(n)} target="_blank" rel="noopener">
                   <ExternalLink aria-hidden="true" /> Полный квест
                 </Link>
               </li>

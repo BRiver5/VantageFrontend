@@ -7,6 +7,7 @@ import type { Homebrew } from '../api'
 import { myHomebrewCards as mine } from './pickCache'
 import { KIND_ICON } from './kinds'
 import { KIND_LABEL } from './model'
+import { focusSearch } from '../input/touch'
 
 const norm = (s: string) => s.toLowerCase().replace(/ё/g, 'е').trim()
 
@@ -32,7 +33,7 @@ export function HomebrewPickList({ onPick, dragText }: { onPick: (h: Homebrew) =
   const shown = (items ?? []).filter((h) => norm(h.name).includes(norm(q))).slice(0, 40)
   return (
     <div className="kb-picker">
-      <input type="search" value={q} placeholder="Монстр, предмет, заклинание из Мастерской" onChange={(e) => setQ(e.target.value)} autoFocus />
+      <input type="search" value={q} placeholder="Монстр, предмет, заклинание из Мастерской" onChange={(e) => setQ(e.target.value)} autoFocus={focusSearch()} />
       {error && <p className="kb-hint">Не удалось открыть Мастерскую — войдите в аккаунт.</p>}
       {items && !items.length && <p className="kb-hint">В Мастерской пока пусто: создайте монстра или предмет — и вставляйте сюда.</p>}
       <ul className="kb-picker-list">

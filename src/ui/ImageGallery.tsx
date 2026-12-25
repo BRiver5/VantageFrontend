@@ -11,6 +11,7 @@ import { galleryImages, imageVariant, myUploads, uploadMedia, type GalleryEntity
 import { useAuth } from '../auth/AuthContext'
 import { Button, Modal } from './kit'
 import { useDelayedEffect } from '../hooks/useDelayedEffect'
+import { focusSearch } from '../input/touch'
 
 type Tab = GalleryEntity | 'all' | 'mine'
 
@@ -178,7 +179,7 @@ export function ImageGallery({
           <label className="ig-search">
             <Search aria-hidden="true" />
             <input
-              autoFocus
+              autoFocus={focusSearch()}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={tab === 'mine' ? 'Мои загрузки' : 'Найти: тролль, меч, Невервинтер…'}

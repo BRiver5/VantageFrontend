@@ -213,7 +213,7 @@ export function HeartToggle({
   }
   return (
     <Button
-      variant="quiet"
+      variant={compact ? 'bare' : 'quiet'}
       className={`hb-like${compact ? ' is-compact' : ''}`}
       on={liked}
       icon={<Heart aria-hidden="true" />}

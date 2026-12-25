@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { assetThumb, assetTitle, searchAssets, type Asset } from '../maps/assets'
 import { DockSlider } from './dockParts'
 import { Button, TextField } from '../ui/kit'
+import { focusSearch } from '../input/touch'
 
 const QUICK = ['доски', 'паркет', 'ёлочка', 'плитка', 'камень', 'булыжник', 'пещера пол', 'ковёр']
 
@@ -63,7 +64,7 @@ export function FloorPicker({ at, value, tile, onPick, onTile, onClose, onRadial
           placeholder="Поиск текстуры"
           aria-label="Поиск текстуры пола"
           onChange={(e) => setQ(e.target.value)}
-          autoFocus
+          autoFocus={focusSearch()}
         />
         <div className="se-chips">
           {QUICK.map((x) => (

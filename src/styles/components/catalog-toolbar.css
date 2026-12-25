@@ -179,6 +179,8 @@
     gap: 8px;
   }
   .ct-search { grid-column: 1 / -1; }
+  /* переключатель вида — по своей ширине, а не на полряда */
+  .ct-row > .ui-tabs { justify-self: start; }
   .ct-search .ui-field-box {
     height: 46px;
     padding: 0 14px;

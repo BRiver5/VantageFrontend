@@ -5,7 +5,7 @@
  */
 import { Suspense, lazy, useState, type ComponentProps } from 'react'
 import { Link } from 'react-router-dom'
-import { Loader2, MessageCircle, MoreHorizontal } from 'lucide-react'
+import { ImagePlus, Library, Loader2, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { deletePost, likePost, type Homebrew, type Post } from '../api'
 import { useAuth } from '../auth/AuthContext'
 import { imageVariant } from '../api/media'
@@ -18,6 +18,12 @@ import { HeartToggle } from './publish'
 import { HexAva, RecordAtt } from './rows'
 
 /* ---------- пост ---------- */
+
+/** Одна вертикальная картинка при тексте встаёт сбоку, а не полотном под ним */
+function sidePicture(p: Post): boolean {
+  const m = p.media?.length === 1 ? p.media[0] : null
+  return !!p.text && m?.kind === 'image' && !!m.width && !!m.height && m.height > m.width * 1.05
+}
 
 export function PostItem({
   p,
@@ -36,17 +42,17 @@ export function PostItem({
   const [editing, setEditing] = useState(false)
   const name = p.author.display_name || p.author.nickname || 'Автор удалён'
   return (
-    <article className={`post${author ? '' : ' no-author'}`}>
-      {author && (
-        <UserLink nickname={p.author.nickname} className="post-ava" decorative>
-          {p.author.avatar_url ? <Img src={imageVariant(p.author.avatar_url, 'low')} alt="" /> : <b>{name.charAt(0).toUpperCase()}</b>}
-        </UserLink>
-      )}
+    <article className={`post${sidePicture(p) ? ' has-side' : ''}`}>
       <header className="post-head">
         {author && (
-          <UserLink nickname={p.author.nickname} className="post-by">
-            {name}
-          </UserLink>
+          <>
+            <UserLink nickname={p.author.nickname} className="post-ava" decorative>
+              {p.author.avatar_url ? <Img src={imageVariant(p.author.avatar_url, 'low')} alt="" /> : <b>{name.charAt(0).toUpperCase()}</b>}
+            </UserLink>
+            <UserLink nickname={p.author.nickname} className="post-by">
+              {name}
+            </UserLink>
+          </>
         )}
         <Link to={`/posts/${p.id}`} className="post-when">
           <time dateTime={p.created_at} title={formatServer(p.created_at, DATE_TIME_LONG)}>
@@ -82,7 +88,7 @@ export function PostItem({
       ) : null}
       <footer className="post-bar">
         <HeartToggle liked={p.liked_by_me} likes={p.likes} send={(on) => likePost(p.id, on)} compact />
-        <Link to={`/posts/${p.id}#comments`} className={buttonClass({ variant: 'quiet' })} title="Обсуждение" aria-label={`Обсуждение: ${p.comments}`}>
+        <Link to={`/posts/${p.id}#comments`} className={buttonClass({ variant: 'bare' })} title="Обсуждение" aria-label={`Обсуждение: ${p.comments}`}>
           <MessageCircle aria-hidden="true" />
           <span>{p.comments}</span>
         </Link>
@@ -97,7 +103,7 @@ function PostMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete?: () => v
       label="Действия"
       align="end"
       trigger={({ open, toggle }) => (
-        <IconButton label="Действия" aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
+        <IconButton shape="bare" label="Действия" aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
           <MoreHorizontal aria-hidden="true" />
         </IconButton>
       )}
@@ -124,12 +130,12 @@ const EditFormLazy = lazy(() => loadComposer().then((m) => ({ default: m.PostEdi
  */
 export function PostComposer(props: ComponentProps<typeof ComposerLazy>) {
   const { user } = useAuth()
-  const [armed, setArmed] = useState(!!props.autoFocus || !!props.attach)
+  const [armed, setArmed] = useState<true | 'files' | 'card' | false>(!!props.autoFocus || !!props.attach)
   if (!user) return null
   const stub = (
     <div className="post-new">
       <HexAva name={user.display_name || user.nickname} avatar={user.avatar_url} />
-      <div className="post-new-body">
+      <div className="post-new-body is-stub">
         <p
           className="pe-wait"
           role="textbox"
@@ -141,13 +147,19 @@ export function PostComposer(props: ComponentProps<typeof ComposerLazy>) {
         >
           Написать пост
         </p>
+        <IconButton shape="bare" label="Фото или видео" onPointerEnter={() => void loadComposer()} onClick={() => setArmed('files')}>
+          <ImagePlus aria-hidden="true" />
+        </IconButton>
+        <IconButton shape="bare" label="Карточка" onPointerEnter={() => void loadComposer()} onClick={() => setArmed('card')}>
+          <Library aria-hidden="true" />
+        </IconButton>
       </div>
     </div>
   )
   if (!armed) return stub
   return (
     <Suspense fallback={stub}>
-      <ComposerLazy {...props} autoFocus={props.autoFocus ?? true} />
+      <ComposerLazy {...props} autoFocus={props.autoFocus ?? armed === true} start={typeof armed === 'string' ? armed : undefined} />
     </Suspense>
   )
 }

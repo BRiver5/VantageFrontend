@@ -12,9 +12,10 @@ import { Plugin } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, useEditorState, type Editor, type NodeViewProps } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { Bold, Heading2, Italic, Link2, List, ListOrdered, Quote, X } from 'lucide-react'
-import { UrlCard, cardUrl, normalizeLink, splitPost } from './postBody'
-import { Button, IconButton, TextField } from '../ui/kit'
+import { Bold, Heading2, Italic, Link2, List, ListOrdered, Quote } from 'lucide-react'
+import { UrlCard } from './postBody'
+import { cardUrl, normalizeLink, splitPost } from './postText'
+import { Button, CloseButton, IconButton, TextField } from '../ui/kit'
 
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
 export const MOD = MAC ? '⌘' : 'Ctrl+'
@@ -30,9 +31,7 @@ function CardView({ node, deleteNode, selected }: NodeViewProps) {
   return (
     <NodeViewWrapper className={`pe-card${selected ? ' is-selected' : ''}`} contentEditable={false} data-drag-handle onClickCapture={stop}>
       <UrlCard url={url} />
-      <button type="button" className="post-act" onClick={deleteNode} aria-label="Убрать карточку">
-        <X aria-hidden="true" />
-      </button>
+      <CloseButton size="sm" onClick={deleteNode} label="Убрать карточку" />
     </NodeViewWrapper>
   )
 }

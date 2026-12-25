@@ -8,11 +8,14 @@ import type { Edition } from '../editions/edition'
 export type Sex = 'm' | 'f'
 export type FightDiff = 'low' | 'moderate' | 'high'
 export type EndingReward = 'full' | 'half' | 'none' | 'alt'
+/** Сила врагов и вид награды, которые попросили на доске */
+export type QuestFoes = 'weak' | 'normal' | 'strong'
+export type QuestLoot = 'any' | 'coins' | 'item' | 'potion' | 'scroll' | 'favor' | 'rich'
 export type SceneKind = 'social' | 'explore' | 'combat' | 'finale'
 
-/** Вещь в награду: магический предмет (сокровищница) или снаряжение (кузница) */
+/** Вещь в награду: магический предмет, снаряжение или свиток (id — заклинание) */
 export interface RewardItem {
-  kind: 'item' | 'equipment'
+  kind: 'item' | 'equipment' | 'scroll'
   id: string
   name: string
   rarity: string | null
@@ -25,11 +28,19 @@ export interface RewardItem {
   stats?: string[]
   /** цена снаряжения: «75 зм» */
   cost?: string
+  /** сколько штук: зелья */
+  count?: number
+  /** откуда вещь и чем странная */
+  story?: string
+  /** добыча: вещь у главаря, в объявлении её не называют */
+  trophy?: boolean
 }
 
 export interface QuestReward {
   coins: number
   item: RewardItem | null
+  /** остальные вещи: второй свиток */
+  more?: RewardItem[]
   document: string | null
   favor: string | null
   text: string
@@ -40,6 +51,22 @@ export interface QuestClient {
   title: string
   people: string
   sex: Sex
+}
+
+/** Метка задания: чем заняты герои и настроение. Разгадку не выдаёт — её видят игроки */
+export interface QuestTag {
+  id: string
+  label: string
+}
+
+/** Город доски и его округа с карты мира: места задания берут названия оттуда */
+export interface QuestLocal {
+  home: { kind: 'village' | 'town' | 'city' | 'capital'; name: string }
+  taverns: string[]
+  spots: { kind: 'shop' | 'temple' | 'library'; name: string }[]
+  /** достаток города: в бедном меньше монет, зато зелья, вещи и услуги */
+  wealth?: 'poor' | 'modest' | 'rich'
+  near: { kind: 'village' | 'town' | 'city' | 'capital' | 'ruin' | 'dungeon' | 'castle'; name: string }[]
 }
 
 /** Объявление на доске: то, что видят игроки */
@@ -63,6 +90,9 @@ export interface QuestNotice {
   reward: QuestReward
   deadline: string
   paper?: Paper | null
+  tags?: QuestTag[]
+  foes?: QuestFoes
+  loot?: QuestLoot
 }
 
 export interface StatblockRef {
@@ -194,7 +224,8 @@ export interface SceneCheck {
   text: string
 }
 
-export type ClueKind = 'physical' | 'document' | 'testimony' | 'puzzle' | 'herring'
+/** hint — намёк на правду или осложнение в сложном ваншоте */
+export type ClueKind = 'physical' | 'document' | 'testimony' | 'puzzle' | 'herring' | 'hint'
 
 export interface Clue {
   text: string
@@ -235,6 +266,15 @@ export interface Investigation {
   night: { time: string; text: string }[]
 }
 
+/** Ответ сцены на решение героев: «Казначей жив» → что изменилось */
+export interface SceneEcho {
+  decision: string
+  option: string
+  act: number
+  label: string
+  text: string
+}
+
 export interface TimelineScene {
   id: string
   kind: SceneKind
@@ -248,6 +288,8 @@ export interface TimelineScene {
   checks?: SceneCheck[]
   puzzle?: Puzzle | null
   clues?: Clue[]
+  /** в кампании: как сцена отвечает на решения прошлых актов */
+  echoes?: SceneEcho[]
   people: string[]
   fight: boolean
   twist: boolean
@@ -259,6 +301,8 @@ export interface TimelineEdge {
   choice: string
   sets: string[]
   requires: string[]
+  /** в кампании: решения, без которых пути нет */
+  needs?: { decision: string; option: string; label: string }[]
   twist: boolean
 }
 
@@ -288,8 +332,27 @@ export interface Quest {
   faction: { id: string; label: string; name: string }
   notice: Omit<
     QuestNotice,
-    'id' | 'seed' | 'trope' | 'trope_label' | 'level' | 'size' | 'tier' | 'theme' | 'theme_label' | 'edition' | 'terrain' | 'terrain_label'
+    | 'id'
+    | 'seed'
+    | 'trope'
+    | 'trope_label'
+    | 'level'
+    | 'size'
+    | 'tier'
+    | 'theme'
+    | 'theme_label'
+    | 'edition'
+    | 'terrain'
+    | 'terrain_label'
+    | 'tags'
+    | 'foes'
+    | 'loot'
   >
+  /** у заданий, сохранённых раньше, меток нет */
+  tags?: QuestTag[]
+  foes?: QuestFoes
+  loot?: QuestLoot
+  local?: QuestLocal
   synopsis: string
   /** холодное начало: сцена посреди действия, с которой стартует вечер */
   opening?: string
@@ -304,6 +367,11 @@ export interface Quest {
   investigation?: Investigation | null
   /** вид листка на доске */
   paper?: Paper | null
+  /** сложный ваншот: правило игры (расписание дня, счёт огня) и осложнения этой сборки */
+  hard?: boolean
+  pitch?: string
+  rule?: { title: string; text: string; rows: { label: string; text: string }[] }
+  events?: { id: string; label: string; scene: string }[]
 }
 
 export type Paper = 'parchment' | 'wanted' | 'letter' | 'decree' | 'scrap'
@@ -323,12 +391,18 @@ export interface QuestParams {
   size: number
   theme: string
   edition: Edition
+  foes?: QuestFoes
+  loot?: QuestLoot
+  local?: QuestLocal
 }
 
-/** prefer — тропы, уместные месту доски (город у моря, руины рядом): выпадают чаще */
-export const getQuestBoard = (p: QuestParams & { seed?: number; prefer?: string[] }) => request<QuestBoard>('/quests/board', { method: 'POST', body: p })
+/** spirit — занятия города доски и что рядом: задания в его духе; hard — сложные ваншоты вместо обычных заданий; tags — метки из getQuestMeta */
+export const getQuestBoard = (p: QuestParams & { seed?: number; spirit?: string[]; hard?: boolean; tags?: string[] }) =>
+  request<QuestBoard>('/quests/board', { method: 'POST', body: p })
 
 export const getQuest = (p: QuestParams & { seed: number; trope: string }) => request<Quest>('/quests/quest', { method: 'POST', body: p })
+
+export const getQuestMeta = () => request<{ themes: { id: string; label: string }[]; tags?: { id: string; label: string; tags: QuestTag[] }[] }>('/quests/meta')
 
 export const getPuzzleKinds = () => request<{ kinds: PuzzleKind[]; scripts: { id: string; font: string; label: string }[] }>('/quests/puzzles')
 

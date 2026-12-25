@@ -159,6 +159,6 @@ button.cw-feat-card:hover { transform: translateY(-2px); filter: brightness(1.14
 body:has(.cw-foot) .footer { padding-bottom: 84px; }
 /* кнопка и лоток кубиков поднимаются над закреплённой панелью шагов */
 body:has(.cw-foot) .dice-dock { bottom: 94px; }
-.cw-next { margin-left: auto; }
-.cw-create { margin-top: 0; }
+.cw-next,
+.cw-create { margin-left: auto; }
 

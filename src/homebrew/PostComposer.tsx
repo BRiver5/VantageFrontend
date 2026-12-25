@@ -6,17 +6,16 @@
  */
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useEditorState } from '@tiptap/react'
-import { Film, ImagePlus, Library, Loader2, Search, X } from 'lucide-react'
+import { Film, ImagePlus, Library, Loader2, Search } from 'lucide-react'
 import { createPost, homebrewFeed, searchCatalog, updatePost, type Homebrew, type Post, type PostMedia, type SearchHit } from '../api'
 import { uploadMedia, uploadVideo } from '../api/media'
 import { useAuth } from '../auth/AuthContext'
 import { Img } from '../media'
-import { Button, MenuItem, TextField } from '../ui/kit'
+import { Button, CloseButton, MenuItem, TextField } from '../ui/kit'
 import { KIND_SHORT } from './kinds'
 import { FormatTools, LinkInput, MOD, PostEditorContent, insertCard, postMarkdown, usePostEditor } from './postEditor'
 import { HexAva, RecordAtt } from './rows'
 import { useDismiss } from '../input/useDismiss'
-import { CloseButton } from '../ui/kit'
 
 const TEXT_MAX = 8000
 const MEDIA_MAX = 10
@@ -50,17 +49,20 @@ export function PostComposer({
   onPosted,
   onCancel,
   autoFocus,
+  start,
 }: {
   attach?: Homebrew | null
   onPosted: (p: Post) => void
   onCancel?: () => void
   autoFocus?: boolean
+  /** с чего начали: выбор файлов или карточки — значками свёрнутого поля */
+  start?: 'files' | 'card'
 }) {
   const { user } = useAuth()
   const files = useRef<HTMLInputElement>(null)
   const [record, setRecord] = useState<Homebrew | null>(attach ?? null)
   const [media, setMedia] = useState<Upload[]>([])
-  const [picker, setPicker] = useState(false)
+  const [picker, setPicker] = useState(start === 'card')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [drag, setDrag] = useState(false)
@@ -75,6 +77,13 @@ export function PostComposer({
   // превью из памяти браузера освобождаем, когда поле уходит
   const previews = useRef<string[]>([])
   useEffect(() => () => previews.current.forEach((u) => URL.revokeObjectURL(u)), [])
+
+  const asked = useRef(false)
+  useEffect(() => {
+    if (start !== 'files' || asked.current) return
+    asked.current = true
+    files.current?.click()
+  }, [start])
 
   const addFiles = (list: FileList | File[]) => {
     const room = MEDIA_MAX - media.length
@@ -158,9 +167,7 @@ export function PostComposer({
           <div className="post-new-att">
             <RecordAtt h={record} />
             {!attach && (
-              <button type="button" className="post-act" onClick={() => setRecord(null)} aria-label="Убрать вложение">
-                <X aria-hidden="true" />
-              </button>
+              <CloseButton size="sm" onClick={() => setRecord(null)} label="Убрать вложение" />
             )}
           </div>
         )}

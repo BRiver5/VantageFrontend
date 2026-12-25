@@ -11,6 +11,7 @@ import { useAuth } from '../auth/AuthContext'
 import { Img } from '../media'
 import { toCreature } from '../homebrew/model'
 import { NumberStepper, TextField } from '../ui/kit'
+import { focusSearch } from '../input/touch'
 
 export function CreaturePicker({ onPick, options, status }: { onPick: (c: Creature, count: number) => void; options?: ReactNode; status?: ReactNode }) {
   const { user } = useAuth()
@@ -94,7 +95,7 @@ export function CreaturePicker({ onPick, options, status }: { onPick: (c: Creatu
         value={q}
         onChange={(e) => setQ(e.target.value)}
         aria-label="Поиск существ"
-        autoFocus
+        autoFocus={focusSearch()}
       />
 
       <div className="it-opts">

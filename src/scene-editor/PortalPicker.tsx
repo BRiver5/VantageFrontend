@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { assetThumb, assetTitle, type Asset } from '../maps/assets'
 import { PORTAL_TABS, portalAssets } from './portals'
 import { Button, Tabs, TextField } from '../ui/kit'
+import { focusSearch } from '../input/touch'
 
 type Props = {
   at: { x: number; y: number }
@@ -57,7 +58,7 @@ export function PortalPicker({ at, kind, value, onPick, onClose, onBack }: Props
           placeholder="Поиск"
           aria-label="Поиск по библиотеке"
           onChange={(e) => setQ(e.target.value)}
-          autoFocus
+          autoFocus={focusSearch()}
         />
         {tabs.length > 1 && <Tabs label="Раздел библиотеки" value={tab} onChange={setTab} options={tabs.map(([label, cat]) => ({ value: cat, label }))} />}
         <div className="se-floor-grid se-portal-grid" role="radiogroup" aria-label={title}>

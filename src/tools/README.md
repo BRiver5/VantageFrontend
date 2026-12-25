@@ -10,6 +10,7 @@
 | `/tools/encounter/how` | `EncounterGuidePage.tsx` | статья «Как считается сложность боя» |
 | `/tools/generators`, `/tools/generators/:genId` | `GeneratorsPage.tsx` | каталог генераторов и страница одного генератора |
 | `/tools/quests`, `/tools/quests/:questId` | `quests/QuestBoardPage.tsx` | доска заданий и досье квеста |
+| `/tools/quests/campaigns`, `/tools/quests/campaigns/:campaignId` | `quests/CampaignsPage.tsx` | кампании: замысел, акты, люди, решения |
 | `/tools/puzzles` | `quests/PuzzlesPage.tsx` | шифры и головоломки |
 
 ## Сложность боя
@@ -64,6 +65,10 @@
 - `quests/Dossier.tsx` — досье квеста: хронология, выбранный шаг, люди, места, награды, печатная версия.
   Разделы карточками — `DossierParts.tsx`, детектив — `Investigation.tsx`, статблок прямо в досье —
   `Statblock.tsx`.
+- `quests/NodeDetail.tsx` — карточка выбранной сцены и сцены для печати: общая у квеста и акта кампании.
+- `quests/Campaign.tsx` — кампания (`src/api/questCampaigns.ts`, `/quests/campaigns`, `/quests/campaign`); решения героев
+  лежат в браузере (`choices.ts`), поздние сцены и эпилог показывают только подходящее.
+- `quests/PartyBar.tsx` — вкладки доски и настройки партии.
 - `quests/Timeline.tsx` — граф сцен с развилками и финалами; раскладка по слоям — `timelineLayout.ts`.
 - `quests/PuzzlesPage.tsx` и `Puzzle.tsx` — раздатка для игроков и карточка мастера с подсказками и решением.
 
