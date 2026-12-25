@@ -89,7 +89,7 @@ if (cmd === 'text') {
       seen.set(size, [...(seen.get(size) ?? []), p])
   }
   // один размер на многих страницах — фон и рамки, мелочь — узоры
-  const rows = [...seen].flatMap(([size, on]) => (on.length > 3 || Math.min(...size.split(', ').map(Number)) < 250 ? [] : on.map((p) => [p, size])))
+  const rows = [...seen].flatMap(([size, on]) => (on.length > 20 || Math.min(...size.split(', ').map(Number)) < 250 ? [] : on.map((p) => [p, size])))
   for (const [p, size] of rows.sort((a, b) => a[0] - b[0])) console.log(`[${p}, ${size}, '']`)
 } else if (cmd === 'copied') {
   const N = 7
