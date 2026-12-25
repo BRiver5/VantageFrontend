@@ -186,21 +186,24 @@ void main(){
    float q=fbm(vec2(vM.x*1.5+vM.z*1.1,vM.y*1.5)+uK2.w),q2=n3(vM*5.+uK2.w),po=n3(vM*64.),wr=n3(vM*vec3(11.,34.,11.)+q2*2.);
    float mid=smoothstep(.62,.18,abs(vM.x))*smoothstep(6.55,6.9,vM.y)*smoothstep(7.75,7.35,vM.y)*smoothstep(.45,.75,vM.z);
    c=L(uCol)*(.86+.30*q);c=mix(c,L(uCol2)*(.92+.2*q),clamp(smoothstep(.40,.75,q2)*.35+mid*.38,0.,1.));
-   c=mix(c,L(uGaze)*(.8+.4*q2),clamp(vR.y*.55+mid*.10*q2,0.,.8));c=mix(c,L(uGaze)*vec3(1.15,.95,.95)*(.7+.35*wr),vUV.x*uK2.z);
+   c=mix(c,L(uGaze)*(.8+.4*q2),clamp(vR.y*.55+mid*.10*q2,0.,.8));c=mix(c,L(uGaze)*vec3(1.15,.95,.95)*(.7+.35*wr),vUV.x*uK2.z);c*=1.-.62*uK.y*vUV.x;
    c=mix(c,L(uMean)*.8,clamp(vR.x*.80,0.,.92));
    float st=clamp(vUV.y,0.,1.);c=mix(c,mix(L(uHair),L(uCol),.12)*(.35+.5*po),clamp(st*1.35-(1.-st)*po*.9,0.,.94));
    // пятна, поры и сетка мелких морщин: кожа матовая и неровная по цвету
    vec3 wq=vM+vec3(n3(vM*7.),n3(vM*7.+9.),n3(vM*7.+17.))*.10,sk=cell(wq*vec3(58.,64.,58.)),fr=cell(wq*10.+uK2.w);float ms=n3(vM*13.+uK2.w)*.6+n3(vM*27.)*.4,thick=smoothstep(.35,.75,n3(vM*2.6+uK2.w*1.3)),crk=smoothstep(.0,.30,sk.y);
    c*=mix(1.,(.78+.44*ms)*mix(.95-.07*thick,1.02,crk),.35+.65*uK.w);c=mix(c,L(uMean)*1.6,smoothstep(.32,.10,fr.x)*step(.58,fr.z)*.26*uK.w);c*=.95+.10*po;
-   if(uK3.x>.5&&vM.y>5.95){ // боевая раскраска: 1 — глазницы, 2 — полоса через глаз, 3 — низ лица, 4 — мазки на скулах
+   if(uK3.x>.5&&vM.y>5.95){ // боевая раскраска: 1 — глазницы, 2 — полоса через глаз, 3 — низ лица, 4 — мазки на скулах, 5 — уголок на лбу, дуги под глазами и полоса на губах, 6 — рваные пятна над бровью и на щеке и крапинки
     vec2 q0=vec2(abs(vM.x),vM.y);float ed=(n3(vM*vec3(16.,9.,16.))-.5)*.10+(n3(vM*48.)-.5)*.07,pa=0.,fz=smoothstep(.20,.50,vM.z+ed*2.)*smoothstep(.0,.12,vM.z-.95+(vM.y-5.98)*3.);
     if(uK3.x<1.5){pa=smoothstep(.015,-.015,max(abs(q0.x-.37)-.20,abs(q0.y-7.42)-.115)+ed)+smoothstep(.02,-.02,length((q0-vec2(.40,7.04))/vec2(1.25,.80))-.155+ed);pa*=1.-smoothstep(.012,.0,abs(q0.x-.235-ed*.3)-.004)*.9;}
     else if(uK3.x<2.5){float cx=.27+.10*smoothstep(7.1,6.75,q0.y);pa=smoothstep(.015,-.015,abs(q0.x-cx)-.075+ed*.8)*smoothstep(6.66,6.74,q0.y+ed)*smoothstep(7.80,7.72,q0.y+ed);pa*=vM.x*uK3.z>0.||uK3.z==0.?1.:0.;}
     else if(uK3.x<3.5)pa=smoothstep(.03,-.03,q0.y-6.93-.10*q0.x+ed*1.4);
+    else if(uK3.x>5.5){vec2 g=q0+vec2(n3(vM*9.)-.5,n3(vM*9.+7.)-.5)*.16;float s=vM.x*(uK3.z<0.?-1.:1.)>0.?1.:0.;pa=smoothstep(.02,-.02,length((g-vec2(.27,7.44+.05*s))/vec2(.62+.1*s,1.1+.5*s))-.115+ed*.9)+smoothstep(.02,-.02,length((g-vec2(.44-.02*s,6.99))/vec2(.62,1.25))-.115+ed*.9);
+     vec3 fr2=cell(vM*vec3(17.,17.,11.)+uK2.w);c=mix(c,L(uMean)*.7,smoothstep(.24,.16,fr2.x)*step(.22,fr2.z)*smoothstep(6.75,6.95,vM.y)*smoothstep(.62,.45,q0.x)*.75*fz);}
+    else if(uK3.x>4.5){float v=abs(q0.y-7.235-q0.x*1.25)*.62,a=(q0.x-.34)/.26,k=abs(q0.y-7.005-.085*a*a);pa=smoothstep(.012,-.012,v-.030+ed*.35)*smoothstep(.185,.165,q0.x+ed*.3)*step(7.20,q0.y);pa+=smoothstep(.012,-.012,k-.034+.014*a+ed*.35)*smoothstep(.10,.13,q0.x)*smoothstep(.62,.58,q0.x+ed*.4);pa+=smoothstep(.040,.030,q0.x+ed*.2)*smoothstep(6.70,6.66,q0.y)*smoothstep(6.36,6.40,q0.y+ed*.5);}
     else{float k=q0.y-7.02-(q0.x-.42)*.35;pa=smoothstep(.012,-.012,min(min(abs(k),abs(k+.085)),abs(k+.17))-.026+ed*.5)*smoothstep(.24,.30,q0.x)*smoothstep(.66,.60,q0.x+ed);}
     pa=clamp(pa,0.,1.)*fz*smoothstep(.22,.48,n3(vM*21.)*.55+n3(vM*52.)*.25+.22-vR.x*.12+.08*crk)*uK3.w;c=mix(c,L(uBeard)*(.75+.4*ms),pa*.93);soft=max(soft,pa*.35);}
    c=mix(c,vec3(.016,.005,.004),clamp(dk,0.,1.));
-   hg=(uK.w*(crk*(.0010+.0008*thick)-smoothstep(.34,.10,sk.x)*step(.62,sk.z)*.0016)+(po-.5)*.0016+(n3(vM*30.)-.5)*.0016+(wr-.5)*.0022*(.3+uK2.y)+vUV.x*n3(vM*vec3(60.,14.,40.))*.003)*(1.-soft);spec=(.10+.18*vUV.x+.08*vR.y+.05*mid)*(.55+.75*ms)*(1.-.7*st)*(1.-dk)*(1.-.8*vR.x);gl=16.+12.*vUV.x;wrap=.24;}
+   hg=(uK.w*(crk*(.0010+.0008*thick)-smoothstep(.34,.10,sk.x)*step(.62,sk.z)*.0016)+(po-.5)*.0016+(n3(vM*30.)-.5)*.0016+(wr-.5)*.0022*(.3+uK2.y)+vUV.x*n3(vM*vec3(60.,14.,40.))*.003)*(1.-soft);spec=(.10+.18*vUV.x*(1.-.6*uK.y)+.08*vR.y+.05*mid)*(.55+.75*ms)*(1.-.7*st)*(1.-dk)*(1.-.8*vR.x);gl=16.+12.*vUV.x;wrap=.24;}
   if(head){c*=1.-.80*clamp(dk,0.,1.);spec*=1.-.8*clamp(dk,0.,1.);if(uK2.x>0.){c=mix(c,L(uGaze)*(.7+.5*n3(vM*40.)),sp0);spec=mix(spec,.55,sp0);gl=mix(gl,34.,sp0);hg+=sp0*n3(vM*55.)*.004;}
   }
   sss=ty==3||ty==4||ty==7||ty==8?.7:.25;N=bump(N,hg,1.);

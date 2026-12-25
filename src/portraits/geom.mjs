@@ -92,12 +92,13 @@ export function eyeball(P, ids) {
 /** Края век как параболы y = a + bx + cx² в долях радиуса глаза: по ним ложится тень и кромка. Номера вершин — ободок левого глаза, у правого те же минус 2596 */
 export const UP = [3671, 3670, 3669, 3652, 3651, 3653, 3654, 3655]
 export const LOW = [3661, 3662, 3663, 3664, 3665, 3666, 3667, 3668]
-export function lids(P, e, side) {
-  const arc = ids => {
+export function lids(P, e, side) { const at = ids => ids.map(i => { const j = (side > 0 ? i : i - 2596) * 3; return [P[j], P[j + 1], P[j + 2]] }); return arcs(e, at(UP), at(LOW)) }
+export function arcs(e, up, low) {
+  const arc = l => {
     const M = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
-    for (const i of ids) { const j = (side > 0 ? i : i - 2596) * 3, q = [0, 1, 2].map(k => P[j + k] - e.c[k]), l = Math.hypot(...q), x = q[0] / l, v = [1, x, x * x, q[1] / l]; for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) M[a][b] += v[a] * v[b] }
+    for (const p of l) { const q = p.map((v, k) => v - e.c[k]), n = Math.hypot(...q), x = q[0] / n, v = [1, x, x * x, q[1] / n]; for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) M[a][b] += v[a] * v[b] }
     for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (a !== b) { const k = M[b][a] / M[a][a]; for (let c = a; c < 4; c++) M[b][c] -= M[a][c] * k }
     return M.map((r, a) => r[3] / r[a])
   }
-  return [arc(UP), arc(LOW)]
+  return [arc(up), arc(low)]
 }

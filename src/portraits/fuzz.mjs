@@ -51,10 +51,12 @@ export function browHairs(P, N, A, d, seed) {
   return done(B)
 }
 /** Ресницы и тёмный край века. k — длина и густота верхних, 1 — обычные женские; cover — насколько веко спрятано: под складкой наружных ресниц не видно */
-export function lashHairs(P, A, seed, k = 1, cover = 0) {
+export function lashHairs(P, A, seed, k = 1, cover = 0) { return lashesOn(s => { const v = i => { const j = (s > 0 ? i : i - 2596) * 3; return [P[j], P[j + 1], P[j + 2]] }; return [UP.map(v), LOW.map(v).reverse()] }, seed, k, cover) }
+/** edges(сторона) → [край верхнего века, край нижнего], по 8 точек от носа к виску */
+export function lashesOn(edges, seed, k = 1, cover = 0) {
   const r = rnd(seed * 37 + 11), B = { V: [], I: [] }
   for (const s of [1, -1]) {
-    const v = i => { const j = (s > 0 ? i : i - 2596) * 3; return [P[j], P[j + 1], P[j + 2]] }, up = UP.map(v), low = LOW.map(v).reverse(), end = up[7].map((x, j) => (x + low[7][j]) / 2 + [.010 * s, .002, -.010][j]); up.push(end); low.push(end)
+    const [up, low] = edges(s), end = up[7].map((x, j) => (x + low[7][j]) / 2 + [.010 * s, .002, -.010][j]); up.push(end); low.push(end)
     const c = [0, 1, 2].map(j => [...up, ...low].reduce((q, p) => q + p[j], 0) / 18); c[2] -= .20
     const on = (l, u) => { const q = Math.max(0, Math.min(.9999, u)) * (l.length - 1), i = q | 0, f = q - i, a = l[Math.max(0, i - 1)], b = l[i], e = l[i + 1], g = l[Math.min(l.length - 1, i + 2)]; return b.map((_, j) => .5 * (2 * b[j] + (e[j] - a[j]) * f + (2 * a[j] - 5 * b[j] + 4 * e[j] - g[j]) * f * f + (3 * b[j] - a[j] - 3 * e[j] + g[j]) * f * f * f)) }
     // край века: корни ресниц сливаются в мягкую тёмную линию, к внешнему уголку толще

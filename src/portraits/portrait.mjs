@@ -6,10 +6,10 @@ import { browHair, collar, fang, maw, whiskers as orcBeard } from './orc.mjs'
 import { cone, cup, join, lathe, pinna, web } from './bits.mjs'
 import { shapeBody } from './body.mjs'
 import { crown } from './crown.mjs'
-import { cavity, Head, loadPack, fit, normals, mesh, eyeball, lids, UP } from './geom.mjs'
+import { arcs, cavity, Head, loadPack, fit, normals, mesh, eyeball, lids, UP } from './geom.mjs'
 import { browSeat } from './faces.mjs'
 import { Caliper } from './measure.mjs'
-import { browHairs, lashHairs } from './fuzz.mjs'
+import { browHairs, lashesOn, lashHairs } from './fuzz.mjs'
 import { teeth } from './teeth.mjs'
 import { horn, ROOT, seat } from './horns.mjs'
 import { depth, hair as cutHair } from './hair.mjs'
@@ -21,6 +21,7 @@ import { CUTS, locks, plait as tress3, whiskers } from './locks.mjs'
 import { paint } from './paint.mjs'
 import { orcEar } from './ear.mjs'
 import { bust } from './bust.mjs'
+import { charms } from './charms.mjs'
 import { coverAt, garment, shag } from './cloth.mjs'
 import { GL } from './gl.mjs'
 const DATA = '/portraits/', PLAIT = { cell: .021, min: .030, thick: .030, soft: .003, blur: 0 } // у косы мелкий рисунок: сетка чаще, пряди почти не сплавляются
@@ -89,35 +90,36 @@ export class Studio {
   /** Человеческая голова, натянутая на чужой череп: по ней ложатся обычные причёски. Возвращает и долю волос на коже */
   wrap(f, A, d) {
     const Q = new Float32Array(A.pos), c = [0, 7.45, .20]; for (let i = 0; i < Q.length; i += 3) { if (A.pos[i + 1] < 6.4) continue; const w = unit([0, 1, 2].map(k => A.pos[i + k] - c[k])); let l = 1.5; for (let n = 0; n < 12; n++) { const v = f(Math.abs(w[0] * l), c[1] + w[1] * l, c[2] + w[2] * l); if (v < .004) break; l -= v * .92 } for (let k = 0; k < 3; k++) Q[i + k] = c[k] + w[k] * l }
-    const S = tribal(d.hair, d.line); if (S) { const H = skull(Q, A, 1), F = S.fade || [6.4, 6.8]; f.scalp = (x, y, z) => { if (y < 6.7) return 0; const R = H.rest(unit([x, y - H.C[1], z - H.C[2]])); return ss(0, .28, depth(R, d.temples, S.line)) * ss(F[0], F[1], R[1]) } }
+    const S = tribal(d.hair, d.line); if (S) { const H = skull(Q, A, 1), F = S.fade || [6.4, 6.8]; f.scalp = (x, y, z) => { if (y < 6.7) return 0; const R = H.rest(unit([x, y - H.C[1], z - H.C[2]])); return ss(0, .28, depth(R, d.temples, S.line)) * ss(F[0], F[1], R[1]) * (S.bare && f.q.fem ? Math.max(ss(.50, .20, z), ss(7.90, 8.02, R[1])) : 1) } }
     return Q
   }
   /** Волосы, брови и борода орка */
   dress(d, f, m, M, A, Q, own, seed, strands) {
     const S = tribal(d.hair, d.line), hc = d.hairColor || '#2e221b', q = f.q
     if (S) { let top = 0;  for (let i = 1; i < Q.length; i += 3) if (Q[i] > top) top = Q[i]; const h = cutHair(Q, normals(Q, A.vi, A.idx), A, S, seed, { chin: f.chin, hh: top - f.chin, burn: d.temples, ear: 1, wide: 1.12 * q.nk, side: d.cam?.yaw > 0 ? -1 : 1 }), u = { uHair: hc, uCol2: hc, uK: [17, S.gloss || .30, .42, 0], uK2: [0, d.grey || 0, 0, 0] }
-      if (h.block.idx.length) own(h.block, { kind: 10, u: { ...u, uK: [17, 1, .5, 0] } }); if (h.mass) own(h.mass, { kind: 11, u }); if (h.L.length) own(tress(h.L), { kind: 7, u }) }
+      if (h.block.idx.length) own(h.block, { kind: 10, u: { ...u, uK: [17, 1, .5, 0] } }); if (h.mass) own(h.mass, { kind: 11, u }); if (h.L.length) own(tress(h.L), { kind: 7, u }); for (const c of h.cuffs) own(tube([-.5, -.42, -.36, 0, .36, .42, .5].map(t => c.p.map((v, i) => v + c.d[i] * t * c.L)), t => c.r * (c.cloth ? 1 + .06 * Math.sin(t * 40) : t < .16 || t > .84 ? 1.12 : 1), { n: c.cloth ? 26 : 18, nu: 16 }), { kind: 3, u: c.cloth ? { uCol: d.wrapColor || '#6e1f1a', uK: [0, 0, .08, 10], uK2: [0, 1, 0, 0] } : { uCol: d.ringColor === '#a98238' ? '#71522a' : d.ringColor || '#8d8a86', uK: [0, 0, .9, 26], uK2: [1, 1, 0, 0] } }) }
     if (!d.noBrow && f.browK > .25) own(browHair(f, seed), { kind: 1, tex: strands, soft: true, u: { uHair: d.browColor || mix3(hc, d.skinColor, .42), uCol2: '#888888', uK: [1.1, 0, .10, 0] } })
     if (d.beard) own(orcBeard(f, d.beard, seed), { kind: 11, u: { uHair: d.beardColor || hc, uCol2: d.beardColor || hc, uK: [17, .15, .42, 0], uK2: [0, d.grey || 0, 0, 0] } })
     if (S?.ring3) { const e = unit(S.knot), c = [0, 7.45, .20]; let l = 1.6; for (let i = 0; i < 14; i++) { const v = f(Math.abs(e[0] * l), c[1] + e[1] * l, c[2] + e[2] * l); if (v < .004) break; l -= v * .9 } const X = [1, 0, 0], Y = [0, e[2], -e[1]], R = S.ring3, pt = (a, h) => c.map((v, k) => v + e[k] * (l + h) + (X[k] * Math.cos(a) + Y[k] * Math.sin(a)) * R); for (const [h, w] of [[.10, .030], [.155, .040], [.21, .030]]) own(tube(Array.from({ length: 25 }, (_, i) => pt(i / 24 * 6.2832, h)), () => w, { nu: 10, n: 48 }), { kind: 3, u: { uCol: '#6f6a62', uK: [0, 0, 1.0, 34], uK2: [1, 1, 0, 0] } }) }
   }
   /** Звериный народ: тело от человека только ниже ворота, голова и шея вылеплены отдельно */
   async creature(d) {
-    await CREATURES[d.beast].load?.(DATA)
+    await CREATURES[d.beast].load?.(DATA, d)
     const G = this.gl, A = this.head.a, C = CREATURES[d.beast], parts = [], seen = [], own = (m, o) => { if (o.kind !== 4 && !o.far) seen.push(m.V); parts.push({ buf: G.upload(m), ...o }) }, seed = d.seed || 1, P = this.head.shape(d), wide = y => 1 + (C.neck - 1) * ss(5.35, 5.95, y), strands = await this.texture('strands')
     // плечи у всех на своей высоте: подводим тело к шее зверя
     let my = 0, mz = 0, mn = 0; for (let i = 0; i < P.length; i += 3) if (A.pos[i + 1] > 5.6 && A.pos[i + 1] < 6 && Math.abs(A.pos[i]) < .7) { my += P[i + 1] - A.pos[i + 1]; mz += P[i + 2] - A.pos[i + 2]; mn++ } my = my / mn + (C.drop || 0); mz /= mn; for (let i = 0; i < P.length; i += 3) { P[i + 1] -= my; P[i + 2] -= mz }
     for (let i = 0; i < P.length; i += 3) { const k = wide(A.pos[i + 1]); P[i] *= k; P[i + 2] = .1 + (P[i + 2] - .1) * k }
     const unbody = shapeBody(P, A, d.body || C.body), bk = (d.body || C.body || {}).k || 1
     const f = Object.assign(C.make(d.shape || {}), { fluff: d.fluff, mane: d.mane, nape: d.nape }), at = f.at || (p => p), m = C.own ? f.m : carve(f, [[0, 5.2, -1.45], [1.85, 8.8, Math.max(2.4, f.z ? f.z(C.end) + .45 : 0)]], C.fur ? .044 : C.skin ? .032 : .038), wrap = C.own && this.wrap(f, A, d), torso = C.own && bust(P, A, f, (x, y, z) => Math.max(0, ...(d.cloth || []).map(o => coverAt(o, x, y, z))), f.q?.fem ? .6 : 1); if (torso) torso.head(f.grid); const M = C.own ? C.mesh(f, d) : toMesh(m, C.paint(f, d)), N = normals(P, A.vi, A.idx), E = f.eye
-    const hide = { uCol: d.skinColor, uCol2: d.belly || '#d8c8a8', uMean: d.markColor || '#2a2018', uGaze: C.nose || d.nose || d.beak || '#4a4030', uK: [C.hide, 0, d.scale || 9, C.own ? f.q.fem ? .30 : 1 : 0], uK2: [C.nose ? 1 : 0, C.own ? d.shape?.fold || 0 : 0, C.own ? f.lipRed : 0, C.own ? seed % 17 : 0], uK3: [C.own && d.paint || 0, 1, d.paintSide || 0, 1], ...(C.own ? { uBeard: d.paintColor || '#15161a', uHair: d.hairColor || '#2e221b' } : {}) }, plain = { ...hide, uK2: [0, 0, 0, 0] }
+    const hide = { uCol: d.skinColor, uCol2: d.belly || '#d8c8a8', uMean: d.markColor || '#2a2018', uGaze: C.nose || d.nose || d.beak || '#4a4030', uK: [C.hide, C.own ? f.lipDark : 0, d.scale || 9, C.own ? f.q.fem ? .30 : 1 : 0], uK2: [C.nose ? 1 : 0, C.own ? d.shape?.fold || 0 : 0, C.own ? f.lipRed : 0, C.own ? seed % 17 : 0], uK3: [C.own && d.paint || 0, 1, d.paintSide || 0, 1], ...(C.own ? { uBeard: d.paintColor || '#15161a', uHair: d.hairColor || '#2e221b' } : {}) }, plain = { ...hide, uK2: [0, 0, 0, 0] }
     own(M, { kind: 6, u: hide })
     if (torso) own(torso, { kind: 6, far: 1, u: hide })
     else { // край тела плавно заходит под лепную шею
       const Q = new Float32Array(P); for (let i = 0; i < P.length; i += 3) { const k = ss(5.45, 6.0, A.pos[i + 1]); if (k && A.pos[i + 1] < 6.4) { const t = Q[i + 1] - .12 * k, F = f.throat || f, o = [Q[i], t, Q[i + 2]], v = F(Math.abs(o[0]), t, o[2]) + .03; if (v > 0) { const e = .01, q = (a, b) => F(Math.abs(a), t, b), g = [(q(o[0] + e, o[2]) - q(o[0] - e, o[2])) / e, 0, (q(o[0], o[2] + e) - q(o[0], o[2] - e)) / e], l = Math.hypot(g[0], g[2]) || 1; Q[i] -= g[0] / l * v * k; Q[i + 2] -= g[2] / l * v * k } Q[i + 1] = t } }
       const body = mesh(Q, normals(Q, A.vi, A.idx), A.vi, A.uv, A.idx.filter((_, i) => { const t = i - i % 3; return [0, 1, 2].every(k => A.pos[A.vi[A.idx[t + k]] * 3 + 1] < 6.15) })), Z = body.V; for (let i = 0; i < Z.length; i += 12) { const x = Math.abs(Z[i]), z = Z[i + 2]; Z[i + 6] = 0; Z[i + 7] = .9; Z[i + 8] = ss(.75, .35, x) * ss(.1, .5, z) * (C.skin ? .45 : 1); Z[i + 9] = Z[i + 10] = 0; Z[i + 11] = 1 } own(body, { kind: 6, far: 1, u: hide })
     }
-    const yaw = d.cam?.yaw ?? -.6; for (const s of [1, -1]) { const c = [E.c[0] * s, E.c[1], E.c[2]], lat = Math.abs(E.dir[0]), g = lat > .5 ? [E.dir[0] * s, E.dir[1] * .6, E.dir[2] + .12] : unit([E.dir[0] * s * .35 + Math.sin(-yaw) * .55, -.02, 1]); own(ball(c, E.r * 1.004), { kind: 2, noShadow: true, u: { uCol: d.blind === 'both' || d.blind === (s > 0 ? 'l' : 'r') ? '#aab3b6' : d.eyeColor, uCol2: d.eyeWhite || '#2a1a0c', uGaze: g, uK: [C.iris * (d.irisK || 1) * (f.irisK || 1), d.round ? 0 : C.slit || 0, 1, .42], uK2: [d.eyeGlow ? 3 : 0, 0, 0, 0] } }) }
+    const yaw = d.cam?.yaw ?? -.6; for (const s of [1, -1]) { const c = [E.c[0] * s, E.c[1], E.c[2]], lat = Math.abs(E.dir[0]), g = lat > .5 ? [E.dir[0] * s, E.dir[1] * .6, E.dir[2] + .12] : unit([E.dir[0] * s * .35 + Math.sin(-yaw) * .55, -.02, 1]); const L = f.lid && f.lid(s), [hi, lo] = L ? arcs({ c }, ...L) : []; own(ball(c, E.r * 1.004), { kind: 2, noShadow: true, u: { uMean: d.skinColor, uCol: d.blind === 'both' || d.blind === (s > 0 ? 'l' : 'r') ? '#aab3b6' : d.eyeColor, uCol2: d.eyeWhite || '#2a1a0c', uGaze: g, uK: [C.iris * (d.irisK || 1) * (f.irisK || 1), d.round ? 0 : C.slit || 0, 1, .42], uK2: [d.eyeGlow ? 3 : 0, ...(L ? hi : [0, 0, 0])], ...(L ? { uK3: [...lo, s] } : {}) } }) }
+    if (f.lid) parts.push({ buf: G.upload(lashesOn(f.lid, seed, d.lashes ?? .8)), kind: 8, blend: true, noShadow: true, u: { uHair: '#1c120e' } })
     let under = P; for (const c of d.cloth || []) { const g = garment(P, N, A, c, under); under = g.top; own(g, { kind: 4, u: { uCol: c.color, uCol2: c.color2 || '#b89a5a', uHair: c.color3 || '#2a1c14', uK: [c.mat || 0, c.trim || 0, c.zig || 3.2, c.zig ? 1 : 0], uK2: [c.lace ? 1 : 0, c.lace || 5.4, c.flowers || 0, seed % 13] } }); if (c.mat === 5) own(shag(g, seed), { kind: 1, tex: await this.texture('strands'), soft: true, u: { uHair: c.color, uCol2: '#888888', uK: [1.25, 0, .10, 0] } }) }
     if (C.own) for (const t of f.teeth) if (t.ring === 1) for (const s of [1, -1]) own(collar(t, s), { kind: 6, u: hide })
     const horny = (l, c, k = .3) => l.length && own(join(l), { kind: 3, u: { uCol: c, uK: [0, 0, k, 30], uK2: [0, 1, 0, 0] } }), hc = d.hornColor || '#4a3d34'
@@ -129,6 +131,7 @@ export class Studio {
     if (C.whiskers) { const W = []; for (const s of [1, -1]) for (let i = 0; i < 7; i++) { const { p } = snap(m, [s * (f.pad[0] + .05 * (i % 3)), f.pad[1] - .05 + .028 * i, f.pad[2] - .06 * (i % 3)]), L = (.62 + .1 * (i % 2)) * C.whiskers + .22, a = (i - 3) * .13; W.push(tube([p, [p[0] + s * L * .5, p[1] + a * L * .5 + .03, p[2] + L * .02], [p[0] + s * L, p[1] + a * L - .07, p[2] - L * .28]], t => .0052 * (1.05 - t), { n: 12, nu: 5 })) } horny(W, '#d8d2c6', .1) }
     if (C.own) for (const m of maw(f)) own(m, { kind: 3, u: { uCol: m.tongue ? '#74383b' : '#7a4442', uK: [0, 0, .26, 18], uK2: [0, 1, 0, 0] } })
     if (d.tuskRing) for (const t of f.teeth) if (t.main === 1 && (!t.one || t.one === d.tuskRing)) own(collar(t, d.tuskRing, 1), metal)
+    if (torso && d.charm) for (const [g, c] of charms(d.charm, torso.both, torso.cover, seed)) own(g, { kind: 3, u: { uCol: c, uK: [0, 0, .25, 18], uK2: [0, 1, 0, 0] } })
     if (d.septum) own(f.septum(), metal)
     if (C.own) { const root = mix3(d.toothColor || '#b9a577', '#4a3520', .45); for (const t of f.teeth) for (const s of t.one ? [t.one] : t.p[0] ? [1, -1] : [1]) { const cut = t.main === 1 && d.tuskCut === s ? .42 : 0, one = fang(t, s, cut, seed); own(one, { kind: 12, u: { uCol: t.main === 1 && d.goldTooth === s ? '#6e4a1c' : t.main ? root : mix3(d.toothColor || '#d8cba6', '#6a4a2c', .30), uCol2: t.main === 1 && d.goldTooth === s ? '#b98d42' : d.toothColor || '#d8cba6', uMean: t.flat ? '#6a5236' : '#5a2620', uHair: t.flat ? '#6a5236' : '#7a3a30', uGaze: [t.p[0] * s, t.p[1], t.p[2]], uK: [t.main ? .34 : .18, 1, 0, 0] } }) } }
     else if (C.skin) { const T = C.teeth(f, d), mk = ([p, v, L, r]) => cone(p, unit(v), L, r, [0, 0, -.10]), tc = d.toothColor || '#d3c39a'; horny(T.map(mk), tc, .5); if (d.goldTooth && T.length) horny([[T[0][0], T[0][1], T[0][2] * 1.06, T[0][3] * 1.12]].map(mk), '#c8962e', 1.2) }

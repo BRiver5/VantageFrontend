@@ -45,13 +45,15 @@ def solve(n,log=True):
     r=least_squares(res,np.zeros(6+3*N),jac=jac,method='trf',max_nfev=40);cam,Q=unpack(r.x);e=r.fun[:2*len(A)].reshape(-1,2)/w*cam[2];er=np.hypot(*e.T);bad=sorted({(round(float(q)),k) for q,k in zip(er,lab)},reverse=True)[:7]
     out={k:[tuple(Q[ix[k,i]]) for i in range(len(d[k]))] for k in keys}
     for k,v in m.get('dz',{}).items(): out[k]=[(x,y,z+v) for x,y,z in out[k]]
+    for k,v in m.get('sx',{}).items(): out[k]=[(x*v,y,z) for x,y,z in out[k]]
+    if m['base']=='she': soft_face(out,m.get('wing',1.))
     # темя: силуэт черепа на той же высоте, что на картинке
     Rm=rot(*cam[3:]);up=[k for k in('crown','top','back','hind') if k in out];hy=lambda y:max((((np.array(q)*[g,1,1]-CEN)@Rm.T)[1] for k in up for q in [(a[0],y(a[1]),a[2]) for a in out[k]] for g in(1,-1)));want=(cam[1]-m['sky'])/cam[2]
     k0=1.;y0=7.45
     for _ in range(12): k0*=(want-hy(lambda y:y0))/(hy(lambda y:y0+(y-y0)*k0 if y>y0 else y)-hy(lambda y:y0))
     for k in up: out[k]=[(x,y0+(y-y0)*k0 if y>y0 else y,z) for x,y,z in out[k]]
     # виски шире лобной кости, лоб целиком лежит в яйце черепа — иначе он торчит козырьком
-    sd=np.array(out['side']);rx=max(max(p[0] for k in('temple','browTop','rim') for p in out[k])+.05,sd[1:4,0].max(),.585);sd[:4,0]=np.maximum(sd[:4,0],[rx-.05,rx-.015,rx,rx]);end=np.array(out['jaw'][5]);w=np.linspace(0,1,8)[:,None]**2;sd+=(end-sd[7])*w;out['side']=[tuple(q) for q in sd]
+    sd=np.array(out['side']);rx=max(max(p[0] for k in('temple','browTop','rim') for p in out[k])+.05,sd[1:4,0].max(),m.get('rx',.585));sd[:4,0]=np.maximum(sd[:4,0],[rx-.05,rx-.015,rx,rx]);end=np.array(out['jaw'][5]);w=np.linspace(0,1,8)[:,None]**2;sd+=(end-sd[7])*w;out['side']=[tuple(q) for q in sd]
     top=max(q[1] for q in out['top']);cb=np.array([p if len(p)==3 else p[2:] for p in d['crown']],float);co=np.array(out['crown']);co[:,0]=cb[:,0]*rx*.80/cb[:,0].max();co[:,2]=cb[:,2]+(co[:,2]-cb[:,2]).mean();co[:,1]=top-.02-(top-7.45)*.42*(co[:,0]/rx)**2-.05*np.abs(co[:,2]-.1);out['crown']=[tuple(q) for q in co] # темя — ровный обод: провалы обводки сюда не едут
     for k in('hair','temple','foreV','fore'):
         o=[]
@@ -65,6 +67,21 @@ def solve(n,log=True):
     for k,a_ in(('lidU',lu),('lidL',ll)): out[k]=[(x,y,cz+h) for (x,y,_),h in zip(a_,rise(a_))]
     if log: print(n,'камера',np.round(cam,3),'ошибка px сред/макс',er.mean().round(2),er.max().round(2),'смещение',np.abs(Q-P).mean(0).round(3),'глаз',np.round(eye[0],3),round(rr,3),bad)
     return out,eye,cam
+def soft_face(out,wing=1.):
+    """Женское лицо: складка у носа, щека и скула лежат на гладкой плёнке, без полок; спинка носа круглая"""
+    from scipy.interpolate import RBFInterpolator as F
+    sd=np.array(out['side']);a=np.array(out['bagC']+out['nbase']+out['alaR'][:4]+out['muz'][3:]+out['lipUt'][3:]+out['lipLu'][3:]+out['chinC'][2:]+out['jaw'][2:]+out['side'][2:]);A=lambda p:np.stack([np.arctan2(p[:,0],p[:,2]+.1),p[:,1]*1.2],1);f=F(A(a),np.hypot(a[:,0],a[:,2]+.1),kernel='thin_plate_spline',smoothing=1e-3) # радиус вокруг оси головы
+    # точки щеки и складки стоят там же, где их ждёт сетка: под мешком глаза и вровень с углом рта, иначе плёнка складывается гармошкой
+    yc=out['lipU'][4][1];b=np.array(out['bagC']);ub=(.135,.205,.29,.385,.47)
+    for k in('naso','nasoU'):
+        c=np.array(out[k]);xs=lambda y:float(np.interp(-y,-c[:,1],c[:,0]));y4=max(c[4,1],yc+.05);out[k]=out[k][:4]+[(xs(y),y,0.) for y in(y4,yc+(y4-yc)*.47,yc-.025)]
+    out['cheek']=[(max(x,float(np.interp(u,ub,b[:,0]))+.0) if i<2 else x,min(y,float(np.interp(u,ub,b[:,1]))-g) if i<2 else y,z) for i,((x,y,z),u,g) in enumerate(zip(out['cheek'],(.36,.46,.53),(.045,.06,0)))]
+    for k,h in(('naso',-.012),('nasoU',.014),('cheek',.020),('jawM',.0)): 
+        o=[]
+        for x,y,_ in out[k]:
+            x=min(x,np.interp(-y,-sd[:,1],sd[:,0])-dict(naso=.10,nasoU=.055,cheek=.03,jawM=.05)[k]);t=np.linspace(0,1.5,151);r=f(np.stack([t,np.full(151,y*1.2)],1));q=r*np.sin(t);i=int(np.argmax(q>=x)) if (q>=x).any() else int(np.argmax(q));o.append((x,y,float(r[i]*np.cos(t[i])-.1+h*(len(o)>0 if k in('cheek','jawM') else (0,.4,1,1,1,.8,.4)[len(o)]))))
+        out[k]=o
+    out['dors']=[(x,y,z-q) for (x,y,z),q in zip(out['dors'],(.006,.020,.024,.020,.004))];out['groove']=[(x,y,z+q) for (x,y,z),q in zip(out['groove'],(.0,.020,.025,.015))];out['ala']=[(x,y,z+q*wing) for (x,y,z),q in zip(out['ala'],(.0,.030,.035,.030))];x,y,z=out['tipF'][2];out['tipF'][2]=(x,y,z-.020);out['browTop']=[(x,y,z-.012) for x,y,z in out['browTop']]
 def lift(P,cam,pts,s):
     """Пиксели → точки лица: ближайший видимый узел сетки"""
     Rm=rot(*cam[3:]);q=P.reshape(-1,3);n=normals(P).reshape(-1,3)*[s,1,1]@Rm.T;t=(q*[s,1,1]-CEN)@Rm.T;X=cam[0]+t[:,0]*cam[2];Y=cam[1]-t[:,1]*cam[2];ok=(n[:,2]>.05)&(q[:,2]>.0);o=[]
@@ -87,10 +104,18 @@ def tooth(t,out,cam,near):
         if k in t: r[k]=t[k]
     if 'one' in t: r['one']=int(s)
     return r
+def longer(r,s):
+    """Низ лица длиннее: решение тянет пропорции к лицу-основе, здесь они возвращаются к обводке"""
+    f=lambda y:y if y>7.15 else round(y+(y-7.15)*s*float(np.clip((y-5.85)/.25,0,1)),4)
+    r['d']={k:[[x,f(y),z] for x,y,z in l] for k,l in r['d'].items()};r['folds']=[[[(x,f(y)) for x,y in p],w,d] for p,w,d in r['folds']];r['nos'][0]=[(x,f(y)) for x,y in r['nos'][0]]
+    for q in('mass','soft'): r[q]=[(x,f(y),*z) for x,y,*z in r[q]]
+    for t in r['teeth']: t['p']=[[x,f(y),z] for x,y,z in t['p']]
+    return r
 def save(n):
     import build,relief,contours
     out,eye,cam=solve(n);m=M[n];near=-np.sign(m['cam'][3]);P=build.sculpt_of(build.layout(),n,out,eye)
-    return n,dict(d={k:[[round(float(v),4) for v in p] for p in l] for k,l in out.items()},eye=[[round(float(v),4) for v in eye[0]],round(float(eye[1]),4)],cam=[round(float(v),4) for v in cam],mass=m.get('mass',[]),folds=[[[(0. if len(q)>2 else a,b) for q,(a,b) in zip(p,lift(P,cam,[q[:2] for q in p],near))],w,d] for p,w,d in m['folds']],nos=[lift(P,cam,m['nos'][0],near),*m['nos'][1:]],soft=m['soft'],teeth=[tooth(t,out,cam,near) for t in m['teeth']])
+    r=dict(d={k:[[round(float(v),4) for v in p] for p in l] for k,l in out.items()},eye=[[round(float(v),4) for v in eye[0]],round(float(eye[1]),4)],cam=[round(float(v),4) for v in cam],mass=m.get('mass',[]),folds=[[[(0. if len(q)>2 else a,b) for q,(a,b) in zip(p,lift(P,cam,[q[:2] for q in p],near))],w,d] for p,w,d in m['folds']],nos=[lift(P,cam,m['nos'][0],near),*m['nos'][1:]],soft=m['soft'],teeth=[tooth(t,out,cam,near) for t in m['teeth']])
+    return n,longer(r,m['long']) if m.get('long') else r
 if __name__=='__main__':
     import json,os,multiprocessing as mp;F=os.path.join(os.path.dirname(os.path.abspath(__file__)),'solved.json');J=json.load(open(F)) if os.path.exists(F) else {}
     with mp.get_context('spawn').Pool(3) as pool: J.update(pool.map(save,sys.argv[1:] or list(M)))

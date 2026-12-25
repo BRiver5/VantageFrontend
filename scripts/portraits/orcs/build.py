@@ -1,6 +1,7 @@
 """Лицо орка целиком: контуры → упругая плёнка → свод черепа → мягкие швы → ноздри → складки"""
 import numpy as np
 import relief as R, contours as K, others as O, wrinkles as WR
+from marks import WOMEN
 def full(d,ball):
     o={}
     for k,l in d.items():
@@ -52,7 +53,20 @@ def swell(P,l):
     N=R.normals(P);h=sum(a*np.exp(-((R.U[None]-u)/w)**2-((R.V[:,None]-v)/t)**2)+(a*np.exp(-((R.U[None]+u)/w)**2-((R.V[:,None]-v)/t)**2) if u>0 else 0) for u,v,w,t,a in l);return P+N*h[...,None]
 def sculpt(S,n): return sculpt_of(S,n,O.skull(n),O.EYE[n])
 def sculpt_of(S,n,d,eye):
-    P=vault(dome(seams(soften(S.solve(full(d,eye))),n,full(d,eye))));P=region(P,WR.SOFT.get(n,[])+[(.13,6.42 if n!='fighter' else 6.1,.16,.17,6)]);P=lids(swell(P,WR.MASS.get(n)),eye);return WR.nostrils(P,n) if n in WR.NOSTRIL else P
+    F=S.solve(full(d,eye));P=vault(dome(seams(soften(untangle(F) if n in WOMEN else F),n,full(d,eye))));P=region(P,WR.SOFT.get(n,[])+[(.13,6.42 if n!='fighter' else 6.1,.16,.17,6)]);P=lids(swell(P,WR.MASS.get(n)),eye);return WR.nostrils(P,n) if n in WR.NOSTRIL else P
+def untangle(P):
+    """Там, где плёнка сложилась гармошкой (щека под глазом, угол рта), клетки разводятся сглаживанием, пока все не смотрят наружу"""
+    u,v=R.U[None],R.V[:,None];zone=((v>6.80)&(v<7.135)&(u>.24+.9*np.maximum(0,v-7.06)))|((v>6.36)&(v<=6.80)&(u>.412))|((v>6.36)&(v<6.44)&(u>.24));zone&=u<.95
+    for k in range(260):
+        N=R.normals(P);M=N.copy()
+        for _ in range(6): M[1:-1,1:-1]=(M[1:-1,1:-1]*2+M[2:,1:-1]+M[:-2,1:-1]+M[1:-1,2:]+M[1:-1,:-2])/6
+        bad=(((N*M).sum(-1)<.75*np.linalg.norm(M,axis=-1))|(np.linalg.norm(M,axis=-1)<.8)|(N[...,2]*P[...,2]+N[...,0]*P[...,0]<0))&zone
+        if not bad.any(): break
+        w=bad.astype(float)
+        for _ in range(3+k//20): w[1:-1,1:-1]=np.maximum.reduce([w[1:-1,1:-1],w[2:,1:-1]*.85,w[:-2,1:-1]*.85,w[1:-1,2:]*.85,w[1:-1,:-2]*.85])
+        w*=zone
+        for _ in range(4): A=(np.concatenate([P[:,:1],P[:,:-1]],1)+np.concatenate([P[:,1:],P[:,-1:]],1))/2;B=(np.concatenate([P[:1],P[:-1]])+np.concatenate([P[1:],P[-1:]]))/2;P=P+((A+B)/2-P)*(w*.7)[...,None]
+    return P
 def region(P,l):
     for x,y,a,b,n,*z0 in l:
         w=np.exp(-(((P[...,0]-x)/a)**2+((P[...,1]-y)/b)**2)**2)*(P[...,2]>(z0[0] if z0 else .4))

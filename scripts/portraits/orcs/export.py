@@ -1,5 +1,5 @@
-"""Орки: контуры → сетки. python export.py ../../../public/portraits/orcs.pack; нужны numpy и scipy. RAYS=24 — быстрая черновая тень. Пишет orcs.pack (scripts/portraits/squeeze.py: байты по разрядам + gzip)."""
-import sys,json,struct,gzip,time,numpy as np
+"""Орки: контуры → сетки. python export.py ../../../public/portraits/orcs.pack; нужны numpy и scipy. RAYS=24 — быстрая черновая тень. Пишет orcs.pack (мужчины) и orcs-f.pack (женщины) (scripts/portraits/squeeze.py: байты по разрядам + gzip)."""
+import os,sys,json,struct,gzip,time,numpy as np
 import relief as R,others as O,wrinkles as WR,build
 from concurrent.futures import ProcessPoolExecutor
 NAMES=['chief','fighter','boulder','elder','grunt','ogre','raider','warlord',*O.TRACED,'she'];U,V=R.U,R.V
@@ -44,10 +44,14 @@ if __name__=='__main__':
     fold=np.maximum(0,1-near('naso',uu,vv)/.022)*.7;stub=ss(6.90,6.78,vv-.22*ss(.40,.56,uu))*ss(6.0,6.1,vv)*(1-lips)*(1-inn)*ss(1.1,.8,uu)
     for k,v in dict(mBrow=brow,mNose=nose,mMouth=mouth,lips=lips,inn=inn,sock=np.maximum(sock,lid*.0),lid=lid,noseR=noseR,fold=fold,stub=stub).items(): arr[k]=(np.clip(v,0,1)*255).astype('u1')
     import contours as K
-    head=dict(nu=int(R.nu),nv=int(R.nv),names=NAMES,eye={n:[*O.EYE[n][0],O.EYE[n][1]] for n in NAMES},teeth={n:t['teeth'] for n,t in O.TRACED.items()},rim=[list(p[:2]) for p in K.CH['rim'][1]],arrays={});body=b'';TY={'f':'float32','i':'int16','u':'uint8'}
-    for k,v in arr.items():
-        v=v.ravel()
-        if v.dtype.kind=='i': # предсказание по соседям слева, снизу и наискосок: хранится только ошибка, оси по отдельности
-            q=v.reshape(int(R.nv),int(R.nu),-1).astype('i4');g=np.pad(q,((1,0),(1,0),(0,0)));v=(q-g[:-1,1:]-g[1:,:-1]+g[:-1,:-1]).transpose(2,0,1).astype('i2').ravel()
-        w=v.itemsize;raw=v.tobytes();body+=b'\0'*(-len(body)%4);head['arrays'][k]=[TY[v.dtype.kind],len(body),v.size];body+=b''.join(raw[i::w] for i in range(w))
-    j=json.dumps(head).encode();j+=b' '*(-len(j)%4);z=gzip.compress(struct.pack('<I',len(j))+j+body,9,mtime=0);open(sys.argv[1],'wb').write(z);print('файл',len(z)//1024,'КБ',round(time.time()-t,1),'с')
+    W=[n for n in NAMES if n=='she' or n in build.WOMEN] # женщины — отдельным файлом: каждому портрету грузится только своё
+    for file,names in((sys.argv[1],[n for n in NAMES if n not in W]),(sys.argv[1].replace('.pack','-f.pack'),W)):
+        head=dict(nu=int(R.nu),nv=int(R.nv),names=names,eye={n:[*O.EYE[n][0],O.EYE[n][1]] for n in names},teeth={n:t['teeth'] for n,t in O.TRACED.items() if n in names},rim=[list(p[:2]) for p in K.CH['rim'][1]],arrays={});body=b'';TY={'f':'float32','i':'int16','u':'uint8'}
+        for k,v in arr.items():
+            if k[2:] in NAMES and k[1]=='_' and k[2:] not in names: continue
+            v=v.ravel()
+            if v.dtype.kind=='i': # предсказание по соседям слева, снизу и наискосок: хранится только ошибка, оси по отдельности
+                q=v.reshape(int(R.nv),int(R.nu),-1).astype('i4');g=np.pad(q,((1,0),(1,0),(0,0)));v=(q-g[:-1,1:]-g[1:,:-1]+g[:-1,:-1]).transpose(2,0,1).astype('i2').ravel()
+            w=v.itemsize;raw=v.tobytes();body+=b'\0'*(-len(body)%4);head['arrays'][k]=[TY[v.dtype.kind],len(body),v.size];body+=b''.join(raw[i::w] for i in range(w))
+        j=json.dumps(head).encode();j+=b' '*(-len(j)%4);z=gzip.compress(struct.pack('<I',len(j))+j+body,9,mtime=0);open(file,'wb').write(z);print(os.path.basename(file),len(z)//1024,'КБ')
+    print(round(time.time()-t,1),'с')

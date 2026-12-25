@@ -3,7 +3,7 @@ import sys,inspect,numpy as np
 from PIL import Image,ImageDraw
 import build,relief as R,solve as V,others as O
 from marks import M
-BOX=dict(titan=(330,10,700,600),painted=(195,30,660,810),sage=(195,0,605,520),tusker=(265,60,505,400),roarer=(180,60,610,740),brave=(140,110,310,350))
+BOX=dict(huntress=(200,90,720,790),matron=(350,30,620,440),ember=(140,120,700,860),widow=(180,90,540,650),titan=(330,10,700,600),painted=(195,30,660,810),sage=(195,0,605,520),tusker=(265,60,505,400),roarer=(180,60,610,740),brave=(140,110,310,350))
 def go(D,n,f,W=640):
     out,eye,c=V.solve(n);P=build.sculpt_of(build.LAY(),n,out,eye) if hasattr(build,'sculpt_of') else None
     a=Image.open(f'{D}/{n}.png').convert('RGB');b=BOX[n];z=W/(b[2]-b[0]);H=int((b[3]-b[1])*z);a=a.transform((W,H),Image.EXTENT,b,Image.BICUBIC);o=a.copy();d=ImageDraw.Draw(o);Rm=V.rot(*c[3:]);s=-np.sign(M[n]['cam'][3])
