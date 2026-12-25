@@ -182,9 +182,16 @@ void main(){
   if(ty==5){bool gill=vUV.y>.64;float a=vUV.x;if(gill){float g=abs(sin(a*46.));c=L(uCol2)*(.35+.75*smoothstep(.1,.7,g))*(1.15-.6*smoothstep(.70,1.,vUV.y));hg=g*.03;em=c*uK2.y*1.5;}else{vec3 e=cell(vec3(vR.x,0.,vR.z)*2.3);float sp=smoothstep(.36,.30,e.x+(n2(vR.xz*9.)-.5)*.12)*step(.35,e.z);c*=.62+.55*fbm(vR.xz*2.5);c*=mix(1.,.55,smoothstep(.42,.64,vUV.y));c=mix(c,L(uCol2),sp*uK2.x);em=mix(vec3(0),L(uCol2),sp)*uK2.y;hg=sp*.05+fbm(vR.xz*6.)*.03;spec=.30;gl=26.;}wrap=.2;}
   if(ty==6){vec3 e=cell(vec3(vR.x,vR.y,vR.z)*1.35+4.);float ed=smoothstep(.0,.10,e.y);float rg=.5+.5*sin(e.x*46.);c*=mix(.35,1.,ed)*(.75+.35*rg)*(.8+.4*e.z);c=mix(c,L(uCol2),smoothstep(.35,.1,e.x)*.45);c=mix(c,vec3(.10,.16,.05),uK2.z*smoothstep(.5,.65,fbm(vR.xy*3.)));hg=ed*.10+rg*.008;spec=.35;gl=22.;if(vR.y>8.){}}
   if(ty==7){float q=n3(vM*3.2),po=n3(vM*46.);vec3 e=cell(vM*34.);c*=.82+.30*q+.10*(po-.5);c=mix(c,L(uGaze),sp0*.55);hg=((po-.5)*.0022+smoothstep(.0,.25,e.y)*.0012)*(1.-soft);spec=.20+.16*sp0;gl=17.;wrap=.35;}
+  if(ty==8){ // орк: vR — [складка, краснота, рот], vUV — [губы, щетина]; uGaze — цвет крови под кожей
+   float q=fbm(vec2(vM.x*1.9+vM.z*1.3,vM.y*1.8)+uK2.w),q2=n3(vM*6.5+uK2.w),po=n3(vM*52.),wr=n3(vM*vec3(9.,30.,9.)+q2*2.);vec3 e=cell(vM*62.);float bare=1.-vUV.x;
+   c=L(uCol)*(.66+.62*q);c=mix(c,L(uCol2)*(.8+.4*q),smoothstep(.42,.72,q2)*.42);c=mix(c,L(uMean),clamp(smoothstep(.56,.78,q)*.22+vR.x*.62,0.,1.));
+   c=mix(c,L(uGaze)*(.7+.5*q2),clamp(vR.y,0.,1.)*.46);c=mix(c,L(uGaze)*(.55+.5*wr),vUV.x*.38);
+   float st=clamp(vUV.y,0.,1.);c=mix(c,mix(L(uHair),L(uCol),.12)*(.35+.5*po),clamp(st*1.35-(1.-st)*po*.9,0.,.94));
+   c*=.90+.20*po;c=mix(c,vec3(.016,.005,.004),clamp(dk,0.,1.));
+   hg=((po-.5)*.0026+smoothstep(.0,.35,e.y)*.0008*bare+(n3(vM*24.)-.5)*.0040+(wr-.5)*.0050*(.4+uK2.y)+vUV.x*n3(vM*vec3(60.,14.,40.))*.006)*(1.-soft);spec=(.13+.24*vUV.x+.08*vR.y)*(1.-.7*st)*(1.-dk);gl=18.+14.*vUV.x;wrap=.28;}
   if(head){c*=1.-.80*clamp(dk,0.,1.);spec*=1.-.8*clamp(dk,0.,1.);if(uK2.x>0.){c=mix(c,L(uGaze)*(.7+.5*n3(vM*40.)),sp0);spec=mix(spec,.55,sp0);gl=mix(gl,34.,sp0);hg+=sp0*n3(vM*55.)*.004;}
   }
-  sss=ty==3||ty==4||ty==7?.7:.25;N=bump(N,hg,1.);
+  sss=ty==3||ty==4||ty==7||ty==8?.7:.25;N=bump(N,hg,1.);
  }else if(uKind==2){ // глаз; uK2.yzw и uK3.xyz — края верхнего и нижнего века (парабола по x), uK3.w — сторона лица, 0 у чудищ
   bool man=uK3.w!=0.;vec3 G=normalize(uGaze),X=normalize(cross(vec3(0,1,0),G)),Y=cross(G,X),D=normalize(vR),VM=V*uM,LM=KD*uM;vec2 e=vec2(dot(D,X),dot(D,Y)),lt=normalize(vec2(dot(LM,X),dot(LM,Y)));
   float up=man?uK2.y+uK2.z*D.x+uK2.w*D.x*D.x-D.y:.45-D.y,lo=man?D.y-uK3.x-uK3.y*D.x-uK3.z*D.x*D.x:.5+D.y;
@@ -211,10 +218,10 @@ void main(){
   else{c*=mix(.20,1.,smoothstep(.42,-.10,D.y))*mix(1.,.62,smoothstep(.25,.75,abs(D.x)));em+=vec3(.28)*smoothstep(.07,.02,length(e-vec2(-.10,.13)))*step(.2,uK.z);}
  }else if(uKind==12){ // рог: vUV — по кругу и вдоль, vR — [гребень кольца, торец, доля радиуса]; uCol2 — кончик, uMean — кожа у корня
   float t0=vUV.y,an=vUV.x*6.283,w1=n2(vec2(cos(an)*9.+t0*2.,sin(an)*9.+t0*5.)),w2=n2(vec2(vUV.x*70.,t0*7.)),w3=n2(vec2(vUV.x*26.,t0*34.));
-  c=mix(L(uCol),L(uCol2),smoothstep(.30,1.,t0+(w1-.5)*.25));c*=.62+.42*w1+.34*w2;c*=mix(.42,1.12,smoothstep(.10,.85,vR.x))*(1.-.22*smoothstep(.62,.80,w3)*smoothstep(1.,.4,t0));
+  c=mix(L(uCol),L(uCol2),smoothstep(.30,1.,t0+(w1-.5)*.25));c*=mix(.62+.42*w1+.34*w2,.80+.26*w1+.10*w2,uK.y);c*=mix(.42,1.12,smoothstep(.10,.85,vR.x))*(1.-.22*smoothstep(.62,.80,w3)*smoothstep(1.,.4,t0));
   c=mix(c,c*1.25+vec3(.018,.015,.012),smoothstep(.78,1.,vR.x)*w2*smoothstep(1.,.3,t0));float rt=length(vM-uGaze);c=mix(c,mix(L(uMean),L(uHair),.30)*(.75+.5*w1),smoothstep(.27*uK.x,.13*uK.x,rt+(w2-.5)*.07+(w1-.5)*.05)*(1.-vR.y));
   if(vR.y>.5){float q=n3(vM*22.);c=mix(L(uCol),L(uCol2),.5)*1.15*(.80+.22*sin(vR.z*30.+q*3.)+.4*(q-.5));c*=mix(.55,1.,smoothstep(.0,.30,vR.z))*mix(1.,.72,smoothstep(.88,1.,vR.z));}
-  spec=.16+.22*smoothstep(.4,1.,t0);gl=mix(14.,34.,t0);wrap=.15;spec*=smoothstep(.12,.30,rt);N=bump(N,(w2*.6+w1*.5)*.006*(1.-vR.y),1.);
+  spec=.16+.22*smoothstep(.4,1.,t0);gl=mix(14.,34.,t0);wrap=.15;spec*=smoothstep(.12,.30,rt);N=bump(N,(w2*.6+w1*.5)*.006*(1.-vR.y)*(1.-.75*uK.y),1.);spec*=1.+.8*uK.y;
  }else if(uKind==8){ // брови и ресницы: vUV.x — оттенок волоса, vR.x — плотность, vR.y — поперёк
   c=L(uHair)*mix(.40,1.25,vUV.x*vUV.x);c=mix(c,vec3(.36,.35,.34),step(1.-uK.x,fract(vUV.x*7.3)));a=vR.x*smoothstep(1.,.25,abs(vR.y));wrap=.6;spec=.04;sh=max(sh,.6);
  }else if(uKind==9){ // зубы: vR.x — место на дуге, vR.y < 0 — десна; vUV — поперёк и вдоль зуба

@@ -1,6 +1,7 @@
 /** Восемь нечеловеческих народов: у каждого свой череп. s — личные отличия (ползунки, 0 — как у вида в среднем) */
 import { mould } from './form.mjs'
 import { GOBLINOIDS } from './goblinoid.mjs'
+import { ORC } from './orc.mjs'
 import { ell, noise, path, rod, smax, smin, spots } from './sculpt.mjs'
 import { ribbon, rnd, ss } from './grow.mjs'
 import { STRIDE } from './geom.mjs'
@@ -123,7 +124,7 @@ export const CREATURES = {
     paint: f => (x, y, z, n, X, Y, Z) => [ss(7.6, 8.1, y) * .5, ss(.62, .8, noise(x * 4, y * 4, z * 4)) * .5, Math.max(ss(.045, .015, f.mouth(X, Y, Z)), ss(.05, -.04, f.sock(X, Y, Z)) * .9), 0, 0],
   },
 }
-Object.assign(CREATURES, GOBLINOIDS)
+Object.assign(CREATURES, GOBLINOIDS, { orc: ORC })
 const nz = p => noise(p[0] * 3, p[1] * 3, p[2] * 3)
 /** Шерсть: короткие пряди от носа назад, длиннее на щеках и шее. V — готовый буфер черепа, окрас корня берётся из него */
 export function pelt(M, C, f, seed, covered) {

@@ -17,9 +17,9 @@ const KINDS = {
   full: { on: (x, y, z, Y, m) => m < 0 && y < 6.85 && y > 6.16 && z > .22 ? 1 : 0, dir: x => [x * .15, -1, .25], L: .70, lift: .08, n: 800 },
   goatee: { on: (x, y, z, Y, m) => m < 0 && x < .20 && y < 6.56 && y > 6.16 && z > .6 ? 1 : 0, dir: x => [-x * .6, -1, .3], L: .48, lift: .07, n: 1300 },
 }
-export function crown(M, m, f, kind, seed, browY = 7.47) {
-  const K = KINDS[kind] || KINDS.short, r = rnd(seed * 37 + kind.length), o = { V: [], I: [], G: [] }, V = M.V, S = STRIDE, to = K.to && f.at(K.to), at = i => [V[i * S], V[i * S + 1], V[i * S + 2]]; let carry = r()
-  const grows = p => { const b = f.back(Math.abs(p[0]), p[1], p[2]), below = p[1] - f.mouth.y(Math.min(1, Math.abs(p[0]) / f.mouth.w)) + (Math.abs(p[0]) < f.mouth.w * 1.05 ? .085 : -.10); return K.on(b[0], b[1], b[2], b[1] - browY, below) }
+export function crown(M, m, f, kind, seed, browY = 7.47, thin = 0) {
+  const K = thin ? { ...KINDS.brow, on: (x, y, z, Y) => Y > -.016 && Y < .022 - .03 * ss(.3, .5, x) && x > .13 && x < .47 && z > .5 ? 1 : 0, L: .085, lift: .012, n: 2100, w: .30 } : KINDS[kind] || KINDS.short, r = rnd(seed * 37 + kind.length), o = { V: [], I: [], G: [] }, V = M.V, S = STRIDE, to = K.to && f.at(K.to), at = i => [V[i * S], V[i * S + 1], V[i * S + 2]]; let carry = r()
+  const grows = p => { const b = f.back(Math.abs(p[0]), p[1], p[2]), below = p[1] - f.mouth.y(Math.min(1, Math.abs(p[0]) / f.mouth.w)) + (Math.abs(p[0]) < f.mouth.w * 1.05 ? .085 : -.10); return K.on(b[0], b[1], b[2], b[1] - (browY.call ? browY(b[0]) : browY), below) }
   for (let t = 0; t < M.idx.length; t += 3) {
     const A = at(M.idx[t]), B = at(M.idx[t + 1]), C = at(M.idx[t + 2]); if (A[1] < 6 || !(grows(A) || grows(B) || grows(C))) continue
     const e = B.map((v, i) => v - A[i]), h = C.map((v, i) => v - A[i]); carry += Math.hypot(e[1] * h[2] - e[2] * h[1], e[2] * h[0] - e[0] * h[2], e[0] * h[1] - e[1] * h[0]) / 2 * K.n

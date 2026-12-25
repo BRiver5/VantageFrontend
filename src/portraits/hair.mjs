@@ -19,7 +19,7 @@ export const depth = (c, burn = 7.2, line) => {
 }
 
 export function hair(P, Nn, A, S, seed, f) {
-  const r = rnd(seed * 131 + 17), H = skull(P, A, 1), C = H.C, Y = q => f.chin + f.hh * q, fr = y => (y - f.chin) / f.hh, on = (d, h) => add(C, d, H.at(d) + h), burn = S.burn ?? f.burn ?? 7.25, dep = d => depth(H.rest(d), burn, S.line), L = [], blocks = []
+  const r = rnd(seed * 131 + 17), H = skull(P, A, 1, f.wide), C = H.C, Y = q => f.chin + f.hh * q, fr = y => (y - f.chin) / f.hh, on = (d, h) => add(C, d, H.at(d) + h), burn = S.burn ?? f.burn ?? 7.25, dep = d => depth(H.rest(d), burn, S.line), L = [], blocks = []
   // линия не должна заходить на лоб: поднимаем её до края роста
   const keep = (d, m) => { for (let i = 0; i < 14 && d[2] > .1 && dep(d) < m; i++) d = nrm(add(d, [0, 1, -.15], .045)); return d }
   const calm = (p, n) => { for (; n--;) for (let i = 1, a = p[0]; i < p.length - 1; i++) { const b = p[i]; p[i] = [0, 1, 2].map(j => (a[j] + 2 * b[j] + p[i + 1][j]) / 4); a = b } return p }

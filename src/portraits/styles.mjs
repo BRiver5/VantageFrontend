@@ -107,4 +107,14 @@ Object.assign(STYLES, {
   elfCrop: { ...E0, part: .40, sweep: -.85, lift: [[0, .02], [.14, .16], [.4, .14], [.8, .05], [1, .015]], slim: .85, low: [-.62, -.60], lay: [{ kind: 'comb', dens: 220, w: [.024, .06], lock: .18, wave: [.02, 1.2, .3, .1], hook: .3, flip: 0, up: .035, rag: .08, stray: .05 }, { kind: 'fore', x: [-.10, .34], to: [-.52, -.16], y: [.68, .74], h: [.08, .15, .04], back: .28, dens: 200, w: [.022, .05], lock: .10, clump: .7, hook: .5, up: .02, rag: .18 }] },
   elfBob: { ...BACK, part: .30, sweep: -.70, split: .14, lift: [[0, .015], [.14, .14], [.4, .16], [.8, .14], [1, .12]], hem: [[1.6, .12], [2.2, .04], [3.14, .0]], nape: .5, lay: [{ kind: 'comb', ...E1, w: [.024, .06], lock: .2, clump: .45, hook: .3, flip: -.15, up: .028, rag: .05 }, face(1, .30, { w: [.02, .04] })] },
 })
+/** Орочьи: хвост на темени в кольце, щётка с выбритыми боками, косы за ушами */
+const sash = (sd, x, z, y1, w = .15) => ({ kind: 'plait', w, salt: sd * 5 + z * 9, path: (Y, on) => [on([.93 * sd, .05, -.36 + z], .04), on([.93 * sd, -.28, -.30 + z], .06), [(x - .02) * sd, Y(.12), -.10 + z], [x * sd, Y(-.08), .22 + z], [(x - .10) * sd, Y(y1), .52 + z]] })
+Object.assign(STYLES, {
+  orcTail: { ...E0, knot: [0, .93, -.36], ring3: .115, lay: [{ kind: 'knot', ...E1, dens: 210, lock: .2, clump: .3, hook: .1, up: .018, rag: .01, mess: .010, lift: [[0, .010], [.3, .05], [.8, .06], [1, .08]] }, { kind: 'stream', y1: -.05, rise: .42, out: .62, fat: .15, root: .16, dens: 300, w: [.025, .06], lock: .20, clump: .5, wave: [.04, 1.2, .5, .2], hook: .4, up: .035, rag: .14, stray: .04 }] },
+  orcLow: { ...STYLES.elfTail, lay: STYLES.elfTail.lay.slice(0, 2) },
+  orcPlait: { ...STYLES.elfPlait, lay: STYLES.elfPlait.lay.slice(0, 2) },
+  orcBun: { ...STYLES.topBun, lay: STYLES.topBun.lay.slice(0, 2) },
+  orcCrest: { fade: [7.62, 7.92], burn: 7.32, line: [-.02, -.05, 0], lift: [[0, .06], [.12, .22], [.4, .30], [.8, .20], [1, .08]], slim: 1, low: [-.42, -.42], lay: [{ kind: 'comb', s0: -.24, s1: .24, dens: 420, w: [.018, .045], lock: .10, clump: .8, len: [.22, .4], hook: .5, flip: .9, up: .07, rag: .16, stray: .14, mess: .04 }] },
+  orcBraids: { fade: [7.42, 7.72], burn: 7.32, to: [3.14, 2.5], lift: [[0, .012], [.14, .09], [.4, .11], [.8, .10], [1, .08]], hem: [[2.3, .10], [3.14, -.10]], slim: .8, lay: [{ kind: 'comb', s0: -.62, s1: .62, ...E1, lock: .20, clump: .5, hook: .2, up: .030, rag: .07 }, sash(1, .84, 0, -.34), sash(1, .92, -.16, -.26, .13), sash(-1, .84, 0, -.34), sash(-1, .92, -.16, -.26, .13)] },
+})
 export const MEN = 'wolf mop combOver backNape wavesBack curlLong sweepFringe lobMen curlBack longStraight messyBack waveShag curlCrop fringeCrop shortWave crew curtain waveTop elder choppy sleekPart coilShort wetPart lineup waveMane topBun slickWet tieBack sideWave sweptLight splitFringe sweptGold neatPart softCrop brushUp thinBack wispyShort'.split(' ')

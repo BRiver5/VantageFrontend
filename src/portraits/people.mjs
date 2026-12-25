@@ -1,6 +1,7 @@
 /** Теги НИП → ползунки портрета. Всё, что здесь выставлено, — обычные имена ползунков, их же сможет крутить редактор */
 import { lidOf, moldOf } from './molds.mjs'
 import { kinFace, kinLook, kinOf } from './kin.mjs'
+import { orcLook } from './orcs.mjs'
 import { KEYS, STOCK } from './stock.mjs'
 import { rnd } from './grow.mjs'
 import { BUILD } from './body.mjs'
@@ -192,12 +193,12 @@ function beast(d, t, F, r, gauss, pick) {
   if (C.skin) { // гоблин, полуорк: кожа, волосы, зубы
     d.eyeWhite = t.eyes === 'белёсые' ? '#c8c4b4' : pick(['#cfc49c', '#d6c98f', '#c9b98a']); d.belly = mix(tone, '#e6cfa0', .35); d.markColor = mix(tone, '#1c120e', .62); d.nose = mix(tone, pick(['#a8483a', '#8f3f4a', '#9a5a3a']), .55); d.earIn = mix(tone, '#a8584a', .35); d.toothColor = pick(['#cdbb93', '#bfa878', '#d8ccae']); d.scarColor = mix(tone, '#f0d8c4', .5)
     d.shape.fold = (t.age === 'старый' ? 1.05 : t.age === 'зрелый' ? .55 : .18) * (.8 + .5 * r()); d.shape.warts = (d.beast === 'goblin' ? .75 : .22) * r() * 1.4; d.noBrow = d.beast === 'goblin' && r() < .6 ? 1 : 0
-    if (d.beast === 'orc') { d.tusks = /выступ/.test(t.tusks || '') ? 1.6 : (t.sex === 'f' ? .62 : .95) + r() * .35; if (t.beard) d.beard = pick(['short', 'full', 'goatee']) } if (/слом/.test(t.tusk || '')) d.tuskCut = 1; if (/золот/.test(t.teeth || '')) d.goldTooth = 1
+    if (d.beast === 'orc') orcLook(d, t, r, pick); else if (/слом/.test(t.tusk || '')) d.tuskCut = 1; if (/золот/.test(t.teeth || '')) d.goldTooth = 1
     if (d.hair === undefined && d.stubble) d.stubble = 0; if (d.beast === 'goblin' && d.hair === 'curly') d.hair = 'crop'
   }
   // детали породы; что названо в тегах, важнее
   for (const k in w) if (k === 'scale') d.scale *= w.scale; else if (k === 'horns') { if (!t.horns) d.horns = w.horns || undefined } else if (k === 'crest') { if (!t.crest) d.crest = w.crest || undefined } else if (k === 'tuskK') d.tusks *= w.tuskK; else if (!['plain', 'smooth', 'tone', 'pits', 'body'].includes(k)) d[k] = w[k]
-  d.breedBody = w.body; if (w.plain && c !== 'полосатая' && c !== 'пятнистая') d.marking = 0; if (w.nape) d.mane = .45; d.fluff = (w.fluff || 1) * (.85 + .3 * r()); d.hornK = (w.hornK || 1) * (.8 + .4 * r()); if (d.ear) { const e = 1 + gauss() * .10; d.ear = { ...d.ear, t: d.ear.t.map((v, i) => { const b = (d.ear.b || CREATURES[d.beast].cup.b)[i]; return b + (v - b) * e }) } }
+  d.breedBody = w.body || d.breedBody; if (w.plain && c !== 'полосатая' && c !== 'пятнистая') d.marking = 0; if (w.nape) d.mane = .45; d.fluff = (w.fluff || 1) * (.85 + .3 * r()); d.hornK = (w.hornK || 1) * (.8 + .4 * r()); if (d.ear) { const e = 1 + gauss() * .10; d.ear = { ...d.ear, t: d.ear.t.map((v, i) => { const b = (d.ear.b || CREATURES[d.beast].cup.b)[i]; return b + (v - b) * e }) } }
   if (w.tone && !/чёрн|бел|сер/.test(c)) d.skinColor = mix(d.skinColor, w.tone, .75), d.belly = mix(w.tone, '#f3ece0', .8); if (d.mane && !w.nape) d.markColor = pick(['#3a2014', '#6a3a1c', '#8a5426']); if (w.nape) d.markColor = '#1c1412'
   if (w.pits && !d.capGlow) d.capDots = 1, d.capSpots = '#33231a'
   if (w.vivid) d.markColor = '#14110f', d.skinColor = pick([d.skinColor, '#c8a01e', '#b8401e', '#2f6fae']), d.belly = mix(d.skinColor, '#101010', .12)

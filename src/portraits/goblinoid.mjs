@@ -1,4 +1,4 @@
-/** Гоблин и полуорк: лица без человеческой основы. Череп, надбровья, скулы, челюсть и нос — отдельные объёмы, рот режется по готовой поверхности */
+/** Гоблин: лицо без человеческой основы. Череп, надбровья, скулы, челюсть и нос — отдельные объёмы, рот режется по готовой поверхности */
 import { mould } from './form.mjs'
 import { ell, noise, path, rod, smax, smin, spots } from './sculpt.mjs'
 import { ss } from './grow.mjs'
@@ -25,7 +25,7 @@ const paint = k => (f, d) => (x, y, z, n, X, Y, Z) => {
 }
 const teeth = (f, d, kind) => { // [место, направление, длина, толщина]
   const l = [], M = f.mouth, r = d.fangK || 1; if (kind === 'goblin') { const n = 7; for (let i = 0; i < n; i++) for (const s of [1, -1]) { const t = (i + .5) / n * .86, k = Math.sin((i * 2.3 + d.seed % 7) * 1.7 + s) * .5 + .5; for (const up of [1, 0]) { if ((k > .72) === !!up || (i + up + d.seed) % 3 === 0) continue; const p = M.front(M.w * t, M.y(t) + (up ? .012 : -.012), -.030); l.push([[p[0] * s, p[1], p[2]], [s * .06, up ? -1 : 1, .10], (.045 + .055 * k) * r, .020 + .008 * k]) } } }
-  const T = d.tusks ?? (kind === 'orc' ? 1 : 0); if (T) for (const s of [1, -1]) { const t = d.tuskAt || .62, p = M.front(M.w * t, M.y(t) - .03, -.015); l.push([[p[0] * s, p[1], p[2]], [s * .20, 1, .16], .20 * T * (d.tuskCut && s > 0 ? .35 : 1), .042 + .020 * T]) }
+  const T = d.tusks ?? 0; if (T) for (const s of [1, -1]) { const t = d.tuskAt || .62, p = M.front(M.w * t, M.y(t) - .03, -.015); l.push([[p[0] * s, p[1], p[2]], [s * .20, 1, .16], .20 * T * (d.tuskCut && s > 0 ? .35 : 1), .042 + .020 * T]) }
   return l
 }
 export const GOBLINOIDS = {
@@ -45,18 +45,5 @@ export const GOBLINOIDS = {
       })
     },
     paint: paint(1), teeth: (f, d) => teeth(f, d, 'goblin'), cup: { b: [.60, 7.08, .10], t: [1.62, 7.56, -.20], w: .27, d: .11, skin: 1 },
-  },
-  orc: {
-    hide: 7, neck: 1.22, view: [.12, .62], frame: [[0, 7.0, .40], 4.15], iris: .56, end: 1.3, skin: 1, body: { k: 1.10, w: 1.06, slope: -.02, lift: .14, back: .06 },
-    make(s) {
-      const F = mould([.70, 1.3, 6.66], s), g = F.g, nw = 1 + g('noseW'), nl = g('noseL'), nd = g('noseD'), sn = Math.max(0, g('snout')), cl = g('chin')
-      return face(F, {
-        k: .29, browY: 7.46, base: [F.ell([0, 7.50, .12], [.66, .58, .74]), F.ell([.46, 6.99, .56], [.23, .17, .28], 0, 1 + g('cheek')), F.ell([0, 6.92, .74], [.42, .32, .42]), F.path([[.58, 6.94, .16], [.52, 6.52, .44], [.24, 6.38, .88], [0, 6.36, .96 + .10 * cl]], [.16, .19, .18, .18], 1 + g('jawd') * .45), F.path([[0, 7.42, .90], [.26, 7.47, .84], [.54, 7.44, .56]], [.10, .125, .09], 1 + g('brow')), ...(sn ? [rod([0, 7.0, .8], [0, 6.93, 1.06 + .22 * sn], .26, .19)] : [])],
-        nose: z => { const c = z(7.02), k = sn ? 0 : c - 1.08, on = f => f.map(q => (x, y, z) => q(x, y, z - k)); return { nose: on(sn ? [rod([0, 7.30, .92], [0, 7.02, 1.16 + .26 * sn], .09, .13), ell([0, 6.97, 1.24 + .28 * sn], [.20 * nw, .165, .075], -.25)] : [rod([0, 7.36, .92], [0, 7.04, 1.19 + .10 * nl], .080 * nw, .105 * nw), ell([0, 6.98 + nd * .10, 1.25 + .16 * nl], [.115 * nw, .095, .115]), ell([.135 * nw, 6.945 + nd * .06, 1.16 + .06 * nl], [.095 * nw, .078, .11])]), holes: on([sn ? ell([.085 * nw, 6.96, 1.32 + .28 * sn], [.038, .052, .06]) : ell([.085 * nw, 6.885 + nd * .10, 1.25 + .12 * nl], [.042 * nw, .032, .06])]) } },
-        eye: { c: [.285, 7.225, .70], r: .160, dir: [.20, .0, 1], w: 1.0, h: .52, tilt: .12, lid: .26, k: .11, sharp: .5 }, mouth: { y: 6.66, w: .37, corner: -.05 },
-        neck: [rod([0, 6.80, -.06], [0, 5.9, .0], .54 * F.nk, .62 * F.nk), rod([0, 5.9, .0], [0, 5.0, -.05], .62, .66), rod([.20, 6.25, -.22], [.95, 5.78, -.24], .30, .20)],
-      })
-    },
-    paint: paint(.8), teeth: (f, d) => teeth(f, d, 'orc'), cup: { b: [.63, 7.08, .06], t: [1.10, 7.44, -.14], w: .21, d: .08, skin: 1 },
   },
 }
