@@ -23,7 +23,7 @@ export default function CampaignsPage() {
   const { campaignId } = useParams()
   const official = campaignId ? officialOf(campaignId) : undefined
   return (
-    <section className="qb-page">
+    <section className="qb-page is-camps">
       {official ? <OfficialView key={official.id} info={official} /> : campaignId ? <CampaignView key={campaignId} id={campaignId} /> : <CampaignList />}
     </section>
   )

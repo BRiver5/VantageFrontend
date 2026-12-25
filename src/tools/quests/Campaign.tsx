@@ -4,7 +4,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, EyeOff, Link2, Printer } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, EyeOff, Link2, Printer } from 'lucide-react'
 import type { CampaignAct, QuestCampaign } from '../../api/questCampaigns'
 import { useCopy } from '../../hooks/useCopy'
 import { readJson, writeJson } from '../../lib/storage'
@@ -42,6 +42,13 @@ export function Campaign({ campaign: c, back, meta, onHide }: { campaign: QuestC
     if (bar && on) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2
   }, [tab])
 
+  // перелистнули внизу страницы: следующий раздел открывается с начала
+  const turned = useRef(false)
+  useEffect(() => {
+    if (turned.current) root.current?.querySelector('.qb-camp-tabbar')?.scrollIntoView({ behavior: 'instant', block: 'start' })
+    turned.current = false
+  }, [tab])
+
   const go = (a: string, scene?: string) => {
     const p = new URLSearchParams(params)
     p.set('a', a)
@@ -56,6 +63,16 @@ export function Campaign({ campaign: c, back, meta, onHide }: { campaign: QuestC
   const openPerson = (key: string) => {
     setPerson(key)
     go(PEOPLE)
+  }
+  const pages = [
+    { value: PLAN, label: 'Замысел' },
+    ...c.acts.map((a) => ({ value: String(a.n), label: `Акт ${a.n}. ${a.title}` })),
+    { value: CHOICES, label: 'Решения и эпилог' },
+  ]
+  const at = pages.findIndex((p) => p.value === tab)
+  const turn = (a: string) => {
+    turned.current = true
+    go(a)
   }
   const sceneTitle = useMemo(() => {
     const m = new Map(c.acts.flatMap((a) => a.timeline.scenes.map((s) => [s.id, `${a.n}. ${s.title}`] as const)))
@@ -119,6 +136,21 @@ export function Campaign({ campaign: c, back, meta, onHide }: { campaign: QuestC
           </ul>
         )}
         {tab === CHOICES && <Choices c={c} chosen={chosen} onChange={choose} />}
+        {at >= 0 && (
+          <nav className="qb-camp-turn" aria-label="Соседние разделы">
+            {pages[at - 1] && (
+              <Button variant="flat" onClick={() => turn(pages[at - 1].value)}>
+                <ArrowLeft aria-hidden="true" /> {pages[at - 1].label}
+              </Button>
+            )}
+            <span className="qb-bar-gap" />
+            {pages[at + 1] && (
+              <Button variant="frame" onClick={() => turn(pages[at + 1].value)}>
+                {pages[at + 1].label} <ArrowRight aria-hidden="true" />
+              </Button>
+            )}
+          </nav>
+        )}
       </div>
 
       <PrintCampaign c={c} />
@@ -132,7 +164,7 @@ function Plan({ c, onAct }: { c: QuestCampaign; onAct: (a: string, scene?: strin
   const clues = cluesOf(c)
   return (
     <>
-      <section className="qb-section qb-section-open">
+      <section className="qb-section qb-section-open is-flow">
         <div>
           <h2 className="qb-h">Что знают все</h2>
           <Paragraphs text={c.premise} />
