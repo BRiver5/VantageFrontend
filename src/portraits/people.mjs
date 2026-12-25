@@ -67,6 +67,8 @@ function blend(f, r, race) {
 const ASYM = ['a-asym-eye-1-l', 'a-asym-eye-4-l', 'a-asym-brown-1-l', 'a-asym-brown-2-l', 'a-asym-mouth-1-l', 'a-asym-mouth-2-l', 'a-asym-nose-2-l', 'a-asym-nose-4-l', 'a-asym-jaw-1-l', 'a-asym-jaw-2-l', 'a-asym-cheek-1-l']
 /** Пределы для мужских лиц после добавки формы */
 export const LIMIT = { 'v-long': [-.6, .55], 'nose-scale-vert': [-.3, .50], 'v-hollow': [-.6, .55], 'v-bone': [-.5, .60], 'v-jaw': [-.55, .85], 'v-side': [-.70, .35], 'head-scale-vert': [-.9, .40], 'chin-width': [-.45, .60], 'v-mid': [-.6, .5], 'v-chin': [-.38, .5], 'v-raise': [-.4, .38], 'cheek-inner': [-.42, 1], 'head-invertedtriangular': [-.6, .62], 'chin-bones': [-.3, .5], 'v-eyes': [.10, 1.0], 'nose-scale-horiz': [-.35, .35] } // дальше начинается карикатура
+/** Поправка всем людям, замерена по портретам */
+const SETTLE = { 'v-brow': -.22, 'nose-scale-vert': -.14, 'chin-height': .22, 'mouth-scale-horiz': .10, 'eye-scale': .10 }
 /** Разрез глаз: наборы ползунков */
 export const EYE_SHAPES = { almond: {}, round: { 'eye-height1': .4, 'eye-height3': .4, 'eye-scale': .15 }, narrow: { 'eye-height1': -.5, 'eye-height2': -.4 }, slanted: { 'eye-corner2:up': .7, 'eye-corner1:up': -.3 }, mono: { 'eye-epicanthus:out': -.8, 'eye-eyefold:up': -.6 }, droopy: { 'eye-corner2:up': -.6 }, hooded: { 'eye-eyefold:up': -1, 'eye-eyefold': .7, 'eye-height3': -.4 } }
 /** Фон по краю НИП; без края — таверна или улица */
@@ -126,6 +128,8 @@ export function fromTags(t, seed = 1) {
   }
   const kin = kinOf(t.people); if (kin) kinFace(m, kin, f, seed, old)
   if (!F.beast) { const K = skullOf(seed, f, t.skull), w = kin && kin !== 'half' ? .7 : 1; for (const k in K) add(k, K[k] * w) } // череп сам по себе, лицо само по себе
+  // лица с портретов: бровь лежит ниже, нос короче, подбородок длиннее, а главная разница между людьми — в глазах и ширине рта
+  if (t.people === 'человек') { for (const k in SETTLE) add(k, SETTLE[k]); const g = rnd(seed * 97 + 41), n = () => g() + g() + g() - 1.5; add('mouth-scale-horiz', n() * .30); add('eye-scale', n() * .26); add('v-lid3', n() * .22); add('v-lips', n() * .22) }
   // за широкой улыбкой брови не хмурятся, каким бы строгим ни было лицо. Само выражение (MOODS) прибавится ниже, рот здесь не трогать: улыбка сложится вдвое
   if (!F.beast && /grin|laugh/.test(mood)) {
     const hold = (k, a, b) => { m[k] = Math.max(a, Math.min(b, m[k] || 0)) }
