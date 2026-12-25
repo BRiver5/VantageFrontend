@@ -3,7 +3,7 @@
 import { rnd, ss } from './grow.mjs'
 import { loadPack, STRIDE } from './geom.mjs'
 import { grid, hollows, restore, sampler, volume } from './relief.mjs'
-import { bones } from './bones.mjs'
+import { bones, plan, raise } from './bones.mjs'
 export const DRAKES = ['pearl', 'ram', 'moss', 'ember', 'thorn', 'blaze', 'ivory', 'brute', 'mage']
 /** У женщин чаще узкие и гладкие морды, у мужчин — тяжёлые */
 const POOL = { f: ['ivory', 'ivory', 'pearl', 'thorn', 'ember', 'mage', 'blaze'], m: ['pearl', 'ram', 'moss', 'ember', 'thorn', 'blaze', 'brute', 'mage'] }
@@ -22,6 +22,28 @@ export function drakeShape(seed, f, who) {
   q.nk = f ? .82 : .92; return q
 }
 const blur = (P, nu, nv, n) => { let A = P; for (let k = 0; k < n; k++) { const B = new Float32Array(A.length); for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) for (let c = 0; c < 3; c++) { const l = Math.max(0, i - 3), r = Math.min(nu - 1, i + 3), a = Math.max(0, j - 3), b = Math.min(nv - 1, j + 3), at = (x, y) => A[(y * nu + x) * 3 + c]; B[(j * nu + i) * 3 + c] = (at(i, j) * 2 + at(l, j) + at(r, j) + at(i, a) + at(i, b)) / 6 } A = B } return A }
+/** Линия затылка по середине: [высота, глубина]. Темя покатое, самое дальнее место — вверху затылка, дальше плавно в загривок */
+const NAPE = [[5.6, .66], [6.0, .70], [6.3, .75], [6.6, .84], [6.9, .95], [7.2, 1.04], [7.45, 1.05], [7.65, .97], [7.85, .80], [8.1, .5]]
+const curve = (T, y) => { let k = 0; while (k < T.length - 2 && y > T[k + 1][0]) k++; const p = T[Math.max(0, k - 1)][1], a = T[k][1], b = T[k + 1][1], c = T[Math.min(T.length - 1, k + 2)][1], t = Math.max(0, Math.min(1, (y - T[k][0]) / (T[k + 1][0] - T[k][0]))); return .5 * (2 * a + (b - p) * t + (2 * p - 5 * a + 4 * b - c) * t * t + (3 * a - p - 3 * b + c) * t ** 3) }
+/** Затылок и темя. Обводка кончается у висков; дальше каждая высота — четверть овала от виска до линии затылка, темя — купол до макушки. Поверху гребни от надбровья к затылку и киль */
+function occiput(P, A, nu, nv, q) {
+  const U = A.U, Vs = A.V, i0 = U.findIndex(u => u >= .90), j0 = Vs.findIndex(v => v > 5.6), j1 = Vs.findIndex(v => v > 7.68), at = (i, j) => (j * nu + i) * 3, um = U[nu - 1], vm = Vs[nv - 1], w = new Float32Array(nu * nv), D = 1 + (q.occ || 0)
+  let top = 0; for (let j = j1; j < nv; j++) top = Math.max(top, P[at(0, j) + 1])
+  for (let j = j0; j < j1; j++) { const o = at(i0, j), x0 = P[o], y0 = P[o + 1], z0 = P[o + 2], y1 = y0 - .05 * ss(6.4, 7.2, y0), zb = curve(NAPE, y1) * (1 + (D - 1) * ss(6.4, 7.1, y1))
+    for (let i = i0 + 1; i < nu; i++) { const p = at(i, j), t = (U[i] - U[i0]) / (um - U[i0]), a = t * Math.PI / 2; P[p] = x0 * Math.cos(a) ** .92 * (1 - .20 * ss(7.0, 7.75, y0) * ss(0, .5, t)); P[p + 1] = y0 + (y1 - y0) * ss(0, 1, t); P[p + 2] = z0 - (zb + z0) * Math.sin(a); w[j * nu + i] = ss(0, .25, t) } }
+  const pole = [0, top + .01, -.02]; for (let i = 0; i < nu; i++) { const o = at(i, j1 - 1), b = at(i, j1 - 7), p = [P[o], P[o + 1], P[o + 2]], m = unit(p.map((v, c) => v - P[b + c])), L = Math.hypot(...p.map((v, c) => v - pole[c])), n = unit([-p[0], 0, pole[2] - p[2]])
+    for (let j = j1; j < nv; j++) { const t = (Vs[j] - Vs[j1 - 1]) / (vm - Vs[j1 - 1]), t2 = t * t, t3 = t2 * t, e = at(i, j); for (let c = 0; c < 3; c++) P[e + c] = (2 * t3 - 3 * t2 + 1) * p[c] + (t3 - 2 * t2 + t) * m[c] * L * (.62 - .12 * Math.cos(Math.PI * U[i] / um)) + (3 * t2 - 2 * t3) * pole[c] + (t3 - t2) * n[c] * L * 1.25; w[j * nu + i] = 1 } }
+  for (let i = 0; i <= i0; i++) for (let j = j1 - 12; j < j1; j++) w[j * nu + i] = Math.max(w[j * nu + i], ss(j1 - 12, j1, j))
+  const relax = n => { for (; n--;) { const S = P.slice(); for (let j = j0 + 1; j < nv - 1; j++) for (let i = 0; i < nu; i++) { const k = w[j * nu + i] * .6; if (!k) continue; const o = at(i, j), l = i ? o - 3 : o + 3, r = i < nu - 1 ? o + 3 : o - 3, a = o - nu * 3, b = o + nu * 3; for (let c = 0; c < 3; c++) { const m = c ? 1 : -1; P[o + c] += ((S[l + c] * (i ? 1 : m) + S[r + c] * (i < nu - 1 ? 1 : m) + S[a + c] + S[b + c]) / 4 - S[o + c]) * k } } } }
+  relax(16)
+  for (let j = j0; j < nv; j++) for (let i = 0; i < nu; i++) { const o = at(i, j), x = P[o], y = P[o + 1] - 7.12, z = P[o + 2], a = Math.atan2(y, x), m = ss(.55, .05, z) * ss(-1.0, -.55, z) * ss(6.9, 7.2, P[o + 1]), h = m * (.030 * Math.exp(-(((a - .95) / .16) ** 2)) - .035 * Math.exp(-(((a - .42) / .22) ** 2))) + ss(.1, -.35, z) * ss(6.3, 6.8, P[o + 1]) * .030 * Math.exp(-((x / .07) ** 2)), l = Math.hypot(x, y, z * .8) || 1; P[o] += x / l * h; P[o + 1] += y / l * h; P[o + 2] += z * .8 / l * h }
+  relax(2)
+  for (let j = j0; j < nv; j++) P[at(0, j)] = P[at(nu - 1, j)] = 0
+  let y = 0, z = 0; for (let i = 0; i < nu; i++) y += P[at(i, nv - 2) + 1] / nu, z += P[at(i, nv - 2) + 2] / nu; for (let i = 0; i < nu; i++) P[at(i, nv - 1)] = 0, P[at(i, nv - 1) + 1] = y + .002, P[at(i, nv - 1) + 2] = z
+  return w
+}
+/** Нормали: у середины затылка зеркально, на макушке — вверх */
+function normals(P, nu, nv) { const N = grid(P, nu, nv); for (let j = 1; j < nv; j++) { const o = (j * nu + nu - 1) * 3, a = o - nu * 3, b = j < nv - 1 ? o + nu * 3 : o, y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], l = Math.hypot(y, z) || 1; N[o] = 0; N[o + 1] = z / l; N[o + 2] = -y / l } for (let i = 0; i < nu; i++) { const o = ((nv - 1) * nu + i) * 3; N[o] = 0; N[o + 1] = 1; N[o + 2] = 0 } return N }
 function build(q) {
   const A = D.arrays, { nu, nv } = D, n = nu * nv, P = new Float32Array(n * 3), ao = new Float32Array(n)
   for (const k of DRAKES) { const w = PARTS.map(p => q[p][k] || 0); if (!w.some(Boolean)) continue; const p = A['p_' + k], a = A['a_' + k]
@@ -32,21 +54,25 @@ function build(q) {
     z += q.len * ss(.85, 1.55, z) * ss(7.35, 7.0, y) + q.chin * face * ss(6.6, 6.3, y); y += q.crown * ss(7.4, 7.9, y) + (y - 6.6) * q.deep * face * ss(6.6, 6.2, y)
     const u = A.U[i % nu], v = A.V[i / nu | 0]; y += (.018 + q.eye * .10) * Math.exp(-(((u - .42) / .15) ** 2)) * ss(7.19, 7.255, v) * ss(7.46, 7.31, v) // разрез глаза чуть шире
     y -= q.grim * ss(.28, .56, u) * ss(.92, .70, u) * ss(6.34, 6.56, v) * ss(7.0, 6.80, v) // уголок рта ниже: не каждый дракон улыбается
-    const hump = ss(-.10, -.85, z) * ss(6.7, 7.3, y); z *= 1 - .17 * hump; y -= .13 * hump
     const tuck = 1 - (q.fem ? .17 : .13) * ss(6.42, 5.95, y); P[o] = i % nu ? x * tuck : 0; P[o + 1] = y; P[o + 2] = .05 + (z - .05) * tuck; ao[i] /= 255 }
+  const back = occiput(P, A, nu, nv, q); for (let i = 0; i < n; i++) ao[i] += (1 - ao[i]) * back[i] * ss(6.5, 6.9, P[i * 3 + 1])
+  // рога и шипы намечены на голом черепе, кожа поднимается к ним
+  const N0 = normals(P, nu, nv), at0 = sampler(P, N0, A, nu), bare = volume(P, nu, nv, A.V, [0, 7.0, .25]), G = plan(q.bones || {}, q.seed || 1, at0), calm = i => { const u = A.U[i % nu], v = A.V[i / nu | 0]; return u > .78 ? 1 : Math.max(ss(7.36, 7.60, v + u * .06), ss(.68, .78, u)) }, fix = raise(G, P, N0, n, calm); // над глазом кожа остаётся на месте
+  for (let j = 0; j < nv; j++) P[j * nu * 3] = P[(j * nu + nu - 1) * 3] = 0
   // место на поверхности: сколько идти по коже вбок от середины и вверх от переносицы — по нему ложится чешуя
   const Q = blur(P, nu, nv, 3), S = new Float32Array(n), T = new Float32Array(n), j0 = A.V.findIndex(v => v > 7.1), d = (a, b) => Math.hypot(Q[a * 3] - Q[b * 3], Q[a * 3 + 1] - Q[b * 3 + 1], Q[a * 3 + 2] - Q[b * 3 + 2])
   for (let j = 0; j < nv; j++) for (let i = 1; i < nu; i++) { const k = j * nu + i; S[k] = S[k - 1] + d(k, k - 1) }
   for (let i = 0; i < nu; i++) { for (let j = j0 + 1; j < nv; j++) { const k = j * nu + i; T[k] = T[k - nu] + d(k, k - nu) } for (let j = j0 - 1; j >= 0; j--) { const k = j * nu + i; T[k] = T[k + nu] - d(k, k + nu) } }
-  const N = grid(P, nu, nv); return { P, N, ao, nu, S, T, cav: hollows(P, N, nu, nv) }
+  const N = normals(P, nu, nv); for (let i = 0; i < n; i++) { const k = fix[i * 4 + 3]; if (!k) continue; const o = i * 3, e = i % nu % (nu - 1) ? 1 : 0, m = unit([(N[o] * (1 - k) + fix[i * 4] * k) * e, N[o + 1] * (1 - k) + fix[i * 4 + 1] * k, N[o + 2] * (1 - k) + fix[i * 4 + 2] * k]); N[o] = m[0]; N[o + 1] = m[1]; N[o + 2] = m[2] }
+  return { P, N, ao, nu, S, T, cav: hollows(P, N, nu, nv), bare, G }
 }
 export const DRAKE = {
   hide: 9, neck: 1.22, view: [.10, .62], frame: [[0, 6.86, .55], 3.35], iris: .70, slit: 1, glow: 1.1, end: 1.6, own: 1, load: loadDrakes, body: { k: 1.10, w: 1.06, slope: .04, lift: .36, back: .14, hunch: .30 },
   make(s) {
-    const q = s.brow ? s : { ...drakeShape(1), ...s }, { nu, nv } = D, A = D.arrays, B = build(q), { P, N } = B, at = sampler(P, N, A, nu), { f, grad, throat } = volume(P, nu, nv, A.V, [0, 7.0, .25])
+    const q = s.brow ? s : { ...drakeShape(1), ...s }, { nu, nv } = D, A = D.arrays, B = build(q), { P, N } = B, at = sampler(P, N, A, nu), { f, grad, throat } = B.bare, skin = Object.assign((x, y, z) => f(x, y, z), { m: { f, grad } })
     const E = [0, 0, 0, 0]; for (const k in q.brow) D.eye[k].forEach((v, i) => { E[i] += v * q.brow[k] }); E[0] *= 1 + q.temple * ss(7.15, 7.5, E[1])
     const lid = s => [LIDU, LIDL].map(l => Array.from({ length: 8 }, (_, i) => { const t = i / 7 * 3.999, k = t | 0, a = t - k, p = at(...[0, 1].map(c => l[k][c] * (1 - a) + l[k + 1][c] * a)).p; return [p[0] * s, p[1], p[2]] }))
-    return Object.assign(f, { set: D, at2: at, lipDark: 0, lipRed: 0, browK: 0, lid, irisK: 1, eye: { c: E.slice(0, 3), r: E[3], dir: unit([.22, -.02, 1]) }, throat, back: (x, y, z) => [x, y, z], teeth: (q.teeth || []).map(([m, v, L, r]) => { const { p, n } = at(...m), e = unit(v); return { p: [[-.03, -.05], [L * .45, .055], [L, .045 - L * .10]].map(([a, b]) => p.map((o, c) => o + e[c] * a + n[c] * b)), r } }), grid: B, m: { f, grad }, septum: () => null, chin: at(0, 6.225).p[1], q })
+    return Object.assign(f, { set: D, at2: at, lipDark: 0, lipRed: 0, browK: 0, lid, irisK: 1, eye: { c: E.slice(0, 3), r: E[3], dir: unit([.22, -.02, 1]) }, throat, back: (x, y, z) => [x, y, z], teeth: (q.teeth || []).map(([m, v, L, r]) => { const { p, n } = at(...m), e = unit(v); return { p: [[-.03, -.05], [L * .45, .055], [L, .045 - L * .10]].map(([a, b]) => p.map((o, c) => o + e[c] * a + n[c] * b)), r } }), grid: B, bones: B.G, bare: skin, m: { f, grad }, septum: () => null, chin: at(0, 6.225).p[1], q })
   },
   /** Готовый буфер головы: место на раскладке, [вбок по коже, вверх по коже, темнота рта и ноздри (> 0) или край века (< 0)], затенение */
   mesh(f) {

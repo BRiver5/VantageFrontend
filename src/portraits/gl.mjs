@@ -214,11 +214,11 @@ void main(){
    vec2 wq=q+(vec2(n2(q*5.+sd),n2(q*5.+7.))-.5)*.05;
    if(!face){vec3 e=cell(vM*D0*uWb.x*.17);ed=mix(.35,1.,smoothstep(.0,.16,e.y));hh=1.-e.x*.8;id=.3+.4*e.z;sz=.8;}
    else if(fig>1.5&&fig<2.5&&(v>6.98||u>.40)&&eye>.135){ // острые листья: ряды идут от морды к затылку
-    vec2 o=q-vec2(0.,-.42);float r=length(o),a=atan(o.x,o.y)/3.1416,K=D0*.62,rk=pow(r,.62)*K;vec3 e=vec3(0.,1.,.5);for(int k=2;k>=0;k--){float i=floor(rk)-float(k),t=(rk-i)/2.7;if(t<0.||t>1.)continue;float ri=pow(max(i,1.)/K,1./.62),n=max(3.,floor(3.1416*ri/(1.45*pow(ri,.38)/K))),g=a*n+.5*mod(i,2.),c=floor(g),j=h(vec2(c,i)+sd),f=g-c-.5+(j-.5)*.10,w=.57*pow(1.-t,.85)*(.92+.16*j)-abs(f);if(w>0.){e=vec3(w,t,j);break;}}ed=smoothstep(.0,.05,e.x);hh=.25+.9*e.y+.3*smoothstep(.10,.0,abs(e.x-.30));id=e.z;e2=smoothstep(.45,1.,e.y);sz=2.6*ed;}
+    float ax=vM.z>0.?1.5-vM.z:1.5+1.15*asin(clamp(-vM.z/1.15,0.,1.)),a=atan(x,vM.y-mix(6.80,7.50,smoothstep(1.2,-.9,vM.z)))/3.1416,K=D0*.34,rk=ax*K;vec3 e=vec3(0.,1.,.5);for(int k=2;k>=0;k--){float i=floor(rk)-float(k),t=(rk-i)/2.7;if(t<0.||t>1.)continue;float si=i/K-1.5,R=.86*sqrt(max(.03,1.-(si>0.?pow(sin(min(si/1.15,1.57)),2.):pow(si*.42,2.)))),n=max(2.,floor(3.1416*R*K*.62)),g=a*n+.5*mod(i,2.),c=floor(g),j=h(vec2(c,i)+sd),f=g-c-.5+(j-.5)*.10,w=.57*pow(1.-t,.85)*(.92+.16*j)-abs(f);if(w>0.){e=vec3(w,t,j);break;}}ed=smoothstep(.0,.05,e.x);hh=.25+.9*e.y+.3*smoothstep(.10,.0,abs(e.x-.30));id=e.z;e2=smoothstep(.45,1.,e.y);sz=2.6*ed;}
    else if(fig>2.5&&top>.5){vec3 e=shing(vec2(q.x*2.7+.5,-q.y*2.9+q.x*1.5+20.),sd);ed=smoothstep(.0,.045,e.x);hh=.2+1.1*e.y;id=e.z;e2=smoothstep(.25,.95,e.y);sz=3.6;hh+=.12*n2(vec2(q.x*50.,q.y*7.));}
    else if(fig>.5&&fig<1.5&&top>.5){vec3 e=cel(wq*vec2(3.4,2.9)+sd,.75);float r=smoothstep(.10,.16,e.y);vec3 b=cel(wq*D0*1.5,.6);ed=mix(smoothstep(.0,.12,b.y),1.,r)*smoothstep(.02,.05,abs(e.y-.13));hh=mix(1.-b.x,1.25,r);id=mix(b.z,e.z,r);e2=1.-r;sz=1.6;}
    else{float kd=eye<.15+.02*nq?2.3:mouth<.075+.02*nq&&u<.62?1.9:u<.16&&v<7.0?1.8:v>7.42&&u<.62?.80:1.15;if(fig>.5&&fig<1.5)kd*=1.45;if(fig>2.5)kd*=1.7;
-    vec3 e=u>.92||v>7.80?cell(vM*D0*kd*.92):cel(wq*D0*kd+sd,fig>.5&&fig<1.5?.55:.72);ed=smoothstep(.0,.13,e.y);hh=1.-e.x*(fig>.5&&fig<1.5?1.2:.5);id=e.z;sz=1./kd;}
+    vec3 e=u>.74||v>7.45?cell(vM*D0*kd*.92):cel(wq*D0*kd+sd,fig>.5&&fig<1.5?.55:.72);ed=smoothstep(.0,.13,e.y);hh=1.-e.x*(fig>.5&&fig<1.5?1.2:.5);id=e.z;sz=1./kd;}
    // щиты по переносице: дуги от киля, посередине ребро
    float kw=.050+.055*smoothstep(7.05,7.40,v)*(1.-smoothstep(7.75,8.0,v)),kl=uWr.x*step(.05,uWr.x)*smoothstep(6.98,7.04,v)*smoothstep(8.1,7.8,v);if(face&&kl>.05&&fig<1.5&&q.x<kw+.015*nq){float w=q.y*11.-q.x*5.5,f=fract(w);id=h(vec2(floor(w),sd));ed=mix(1.,smoothstep(.0,.12,min(f,1.-f))*smoothstep(.0,.012,kw+.015*nq-q.x),kl);hh=1.-.5*f+smoothstep(.022,.0,q.x)*.8;sz=1.5*kl;}
    float fine=n2(q*90.+vM.xy*30.)*.5+n3(vM*60.)*.5,rough=fbm(vM.xy*4.+vM.z*3.+sd);
@@ -254,6 +254,19 @@ void main(){
    float da=clamp(dk,0.,1.);c=mix(c,vec3(.016,.005,.004),da);
    hg=(ed*(.45+.55*hh)*.0135*sz+(fine-.5)*.0014+(rough-.5)*.004+uK2.y*n3(vM*vec3(14.,30.,14.))*.004+(lip9*.010-cut*.024))*(1.-da)*(1.-.6*rim);
    spec=(.10+.42*uWr.y*ed*(.6+.6*id)*mix(.45,1.,clamp(sz-.2,0.,1.)))*(1.-da)*(1.-.75*step(.5,pa))+rim*.35;gl=16.+22.*uWr.y;wrap=.20;}
+  if(ty==10){ // рог, шип или щиток дракона: у корня та же чешуя, что на голове, выше — внахлёст, к концу кольца. vUV — [по кругу, вдоль; > 1 — слом], vR — [номер кольца или ребро, путь от корня, толщина у корня]; uGaze — рог, uBeard — кончик, uK — [10, докуда заходит кожа, чешуя, 0 рог / 1 шип]
+   float sd=uK2.w,D0=uK.z,t0=vUV.y,an=vUV.x,far=vR.y/vR.z,nz=n3(vM*3.2+sd),nq=n3(vM*9.+sd),fig=uK2.x,kd=fig>.5&&fig<1.5?1.67:fig>2.5?1.96:1.15,ed=1.,hh=.5,id=.5,e2=0.;bool thorn=uK.w>.5;
+   vec3 e=cell(vM*D0*kd*.92);ed=smoothstep(.0,.13,e.y);hh=1.-e.x*.5;id=e.z;float fine=n3(vM*60.),fib=n2(vec2(an*60.,t0*7.)),rough=fbm(vM.xy*4.+vM.z*3.+sd),ring=0.,bo=1./kd;
+   if(thorn){float k=smoothstep(.30,.95,far+(id-.5)*.7);ed=mix(ed,1.,k);hh=mix(hh,.5+.35*fib+.4*smoothstep(.75,1.,vR.x),k);id=mix(id,.55,k);e2=smoothstep(.35,.95,t0);bo=mix(bo,.5,k);}
+   else{vec3 s=shing(vec2(an*8.,vR.x*1.15+40.),sd);float a=smoothstep(.55,1.15,far+(id-.5)*.6),b=smoothstep(.22,.55,t0+(s.z-.5)*.16);ed=mix(ed,smoothstep(.0,.07,s.x),a);hh=mix(hh,.15+1.1*s.y,a);id=mix(id,s.z,a);e2=smoothstep(.5,1.,s.y)*a;bo=mix(bo,2.0,a);
+    float f=fract(vR.x);ring=f<.72?f/.72:1.-(f-.72)/.28;ed=mix(ed,.45+.55*smoothstep(.0,.40,ring),b);hh=mix(hh,ring*.55+.5*fib,b);id=mix(id,h(vec2(floor(vR.x),sd)),b*.45);e2*=1.-b;}
+   vec3 sk=L(uCol),two=L(uCol2),mk=L(uMean);c=sk*(.80+.42*rough)*mix(1.,.80+.40*id,.75);
+   float mm=uWr.z;if(mm>.5){float w=mm<1.5?smoothstep(.52,.66,n2(vec2(vM.y*7.+abs(vM.x)*3.*sign(vM.z-.2)+(nz-.5)*2.,sd))+.12*(nq-.5)):mm<2.5?smoothstep(.36,.26,cell(vM*4.2+sd).x+(nq-.5)*.14):mm<3.5?0.:1.;c=mix(c,mk*(.8+.4*id),clamp(w,0.,1.)*uWr.w);}
+   float up=smoothstep(-.5,.5,far-uK.y*(.85+1.*id)),md=uK2.z;vec3 hc=mix(L(uGaze),L(uBeard),smoothstep(.28,.95,t0+(fib-.5)*.18))*(.66+.30*fib+.22*rough);if(thorn&&uK.y>5.){up=0.;c=mix(c,L(uBeard)*(.70+.40*fib),smoothstep(.40,1.,t0+(fib-.5)*.2));}
+   float rz=md<.5?0.:md<1.5?smoothstep(.55,.75,nz)*(1.-ed)*.7:md<2.5?(1.-ed)*1.15*smoothstep(.20,.5,nz+.15):md<3.5?smoothstep(.45,.6,nz)*(1.-up):e2*.7;c=mix(c,hc,up);c=mix(c,two*(.75+.4*id),clamp(rz,0.,1.)*(1.-.45*up));
+   c*=mix(md>1.5&&md<2.5?.80:mix(.42,.62,smoothstep(.05,.45,dot(sk,vec3(.33)))),1.,ed)*mix(.94,1.06,fine);
+   if(t0>1.){float q=n3(vM*22.),w=t0-1.;c=mix(L(uGaze),L(uBeard),.5)*1.15*(.80+.22*sin(w*30.+q*3.)+.4*(q-.5));c*=mix(.55,1.,smoothstep(.0,.30,w))*mix(1.,.72,smoothstep(.88,1.,w));ed=.5;hh=q;}
+   hg=(ed*(.45+.55*hh)*.0135*bo+(fine-.5)*.0014+(rough-.5)*.004+fib*.003)*(1.-.5*smoothstep(.6,1.,min(t0,1.)));spec=.10+.42*uWr.y*ed*(.6+.6*id)+.10*smoothstep(.5,1.,t0);gl=16.+22.*uWr.y;wrap=.20;}
   if(head){c*=1.-.80*clamp(dk,0.,1.);spec*=1.-.8*clamp(dk,0.,1.);if(uK2.x>0.){c=mix(c,L(uGaze)*(.7+.5*n3(vM*40.)),sp0);spec=mix(spec,.55,sp0);gl=mix(gl,34.,sp0);hg+=sp0*n3(vM*55.)*.004;}
   }
   sss=ty==3||ty==4||ty==7||ty==8?.7:.25;N=bump(N,hg,1.);

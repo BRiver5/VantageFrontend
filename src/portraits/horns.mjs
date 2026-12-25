@@ -19,15 +19,15 @@ export const SHAPES = {
 }
 export const KINDS = { back: ['back', 'sweep', 'lyre', 'back'], short: ['short', 'knobs', 'goat'], curled: ['curled', 'helix', 'curled'], broken: ['back', 'sweep', 'lyre'], cut: ['cut'] }
 const at = (p, t) => { const k = Math.min(.9999, Math.max(0, t)) * (p.length - 1), i = k | 0, u = k - i, a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)]; return [0, 1, 2].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u)) }
-/** root — место на лице, s — сторона, h — { shape, size, thick, snap } или свой путь { path, r, k, rings, flat, flare } ; snap — на какой доле обломан */
+/** root — место на лице, s — сторона, h — { shape, size, thick, snap } ; snap — на какой доле обломан */
 export function horn(root, s, h, seed) {
-  const S = h.path ? h : SHAPES[h.shape], r = rnd(seed * 17 + 5), size = h.size ?? 1, V = [], I = [], nu = 28, stop = h.snap ?? 1, n = Math.round(110 * Math.max(.35, stop)), P = S.path.map(([x, y, z]) => [root[0] + s * x * size, root[1] + y * size, root[2] + z * size]), R0 = S.r * (h.thick ?? 1) * (.6 + .4 * size), flat = S.end === 'flat' || stop < 1, jag = Array.from({ length: nu }, (_, j) => stop < 1 ? .05 * Math.sin(j / nu * 6.283 + 1) + .07 * r() : .008 * r()), ph = r()
+  const S = SHAPES[h.shape], r = rnd(seed * 17 + 5), size = h.size ?? 1, V = [], I = [], nu = 28, stop = h.snap ?? 1, n = Math.round(110 * Math.max(.35, stop)), P = S.path.map(([x, y, z]) => [root[0] + s * x * size, root[1] + y * size, root[2] + z * size]), R0 = S.r * (h.thick ?? 1) * (.6 + .4 * size), flat = S.end === 'flat' || stop < 1, jag = Array.from({ length: nu }, (_, j) => stop < 1 ? .05 * Math.sin(j / nu * 6.283 + 1) + .07 * r() : .008 * r()), ph = r()
   const push = (p, N, u, t, a, b, c, ao) => V.push(...p, ...N, u, t, a, b, c, ao)
   let X = null
   for (let i = 0; i <= n; i++) {
     const q = i / n, t = q * stop, p = at(P, t), D = nrm(add(at(P, t + .012), at(P, t - .012), -1)); X = nrm(X ? add(X, D, -dot(X, D)) : cross(D, [0, 0, 1])); const Y = cross(D, X)
-    const f = t * S.rings + ph, c = f - Math.floor(f), ridge = c < .72 ? c / .72 : 1 - (c - .72) / .28, fade = Math.max(0, 1 - t * 1.05), R = R0 * (S.end === 'flat' ? 1 - .16 * t : Math.max(.02, 1.02 - t ** S.k)) * (1 + (S.flare || .10) * Math.exp(-(((t) / .10) ** 2))) * (1 + (.10 * ridge - .05) * fade)
-    for (let j = 0; j <= nu; j++) { const a = j / nu * 6.28319, ca = Math.cos(a), sa = Math.sin(a) * (S.flat || 1), k = 1 + .07 * Math.cos(a * 2) + .025 * Math.sin(a * 5 + seed), N = nrm(add([X[0] * ca, X[1] * ca, X[2] * ca], Y, sa)), e = flat ? jag[j % nu] * Math.max(0, (q - .8) / .2) : 0; push(add(add(p, N, R * k), D, e), N, j / nu, t, .15 + .85 * (ridge * fade + (1 - fade)), 0, 1, 1 - .30 * (1 - ridge) * fade) }
+    const f = t * S.rings + ph, c = f - Math.floor(f), ridge = c < .72 ? c / .72 : 1 - (c - .72) / .28, fade = Math.max(0, 1 - t * 1.05), R = R0 * (S.end === 'flat' ? 1 - .16 * t : Math.max(.02, 1.02 - t ** S.k)) * (1 + .10 * Math.exp(-(((t) / .10) ** 2))) * (1 + (.10 * ridge - .05) * fade)
+    for (let j = 0; j <= nu; j++) { const a = j / nu * 6.28319, ca = Math.cos(a), sa = Math.sin(a), k = 1 + .07 * Math.cos(a * 2) + .025 * Math.sin(a * 5 + seed), N = nrm(add([X[0] * ca, X[1] * ca, X[2] * ca], Y, sa)), e = flat ? jag[j % nu] * Math.max(0, (q - .8) / .2) : 0; push(add(add(p, N, R * k), D, e), N, j / nu, t, .15 + .85 * (ridge * fade + (1 - fade)), 0, 1, 1 - .30 * (1 - ridge) * fade) }
     if (i < n) for (let j = 0; j < nu; j++) { const b = i * (nu + 1) + j; I.push(b, b + 1, b + nu + 1, b + 1, b + nu + 2, b + nu + 1) }
   }
   if (flat) { // торец: кольца среза, у слома — рваный

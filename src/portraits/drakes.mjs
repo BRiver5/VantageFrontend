@@ -46,8 +46,9 @@ export function drakeLook(d, t) {
     if (!B.broken && g() < .10) B.broken = g() < .5 ? 1 : -1; B.k *= (f ? .78 : .90) + .28 * g(); B.rings = .6 + .9 * g(); B.thick = (f ? .85 : .92) + .2 * g(); if (g() < .16) B.minor = 0
   }
   d.leafTip = d.edge ? mix(d.skinColor, d.edgeColor, d.edge === 1 ? .45 : .8) : mix(d.skinColor, d.markColor, .35); d.gemColor = who === 'ember' ? '#c23a22' : one([d.edgeColor, '#b8402a', '#5aa8c8', '#c89a3a', '#5a9a5a']); d.finColor = mix(d.skinColor, d.edgeColor, d.edge ? .45 : .12); d.lockTip = mix(d.skinColor, d.edgeColor, .6)
-  if (S[6] && !who) d.edge = S[6]; d.lockColor = who === 'blaze' ? '#a8a6a6' : B.locks?.includes('nape') && g() < .5 ? mix(d.belly, '#e0dcd4', .5) : undefined; if (d.lockColor) d.lockTip = '#e8e6e2'
+  if (S[6] && !who) d.edge = S[6]; d.lockColor = who === 'blaze' ? '#8b8686' : B.locks?.includes('nape') && g() < .5 ? mix(d.belly, '#e0dcd4', .5) : undefined; if (d.lockColor) d.lockTip = '#cfcac4'
   const F = who ? FANGS[who] : g() < (f ? .10 : .30) ? FANGS[one(['blaze', 'brute'])] : null; q.teeth = F || undefined
+  if (!who && g() < .45 && B.crown !== 'sail' || who === 'thorn' || who === 'ram') B.spine = 1; q.bones = B; q.seed = d.seed
   // раскраска; метка на лбу и светящиеся знаки — по раскладке морды
   if (!who && g() < .24) { d.paint = one([1, 2, 3, 4, 5, 6]); d.paintColor = one(['#15161a', '#d9d5c8', '#7a1f18', '#2c4a78', '#d9d5c8']); d.paintSide = g() < .5 ? 1 : -1 } else if (!who && g() < .12) { d.paint = one([7, 8]); d.paintColor = one(['#121318', '#d9d5c8', '#7a1f18']) }
   if (d.tattoo) { d.paint = d.tattoo === 'runes' ? 7 : 8; d.paintColor = d.tattooColor || '#14151a'; d.paintGlow = d.tattoo === 'runes' ? 1.1 : 0; d.tattoo = undefined }
