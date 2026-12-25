@@ -5,6 +5,7 @@
  *   node scripts/official/book.mjs pages <книга> <папка> 9,21,37 [точек на дюйм]   страницы картинками (карты): <папка>/page-009.jpg …
  *   node scripts/official/book.mjs thumbs <книга> <папка> 5-60                      мелкие картинки, чтобы найти карты
  *   node scripts/official/book.mjs art <книга> <папка> 5-60                         рисунки страниц с размерами: строки для поля art
+ *   node scripts/official/book.mjs heads <папка> 5-60 [знаков]                    заголовки и начало текста под ними: быстро увидеть комнаты
  *   node scripts/official/book.mjs copied <папка> <исходник.ts…>                    места, где в пересказ попал текст книги дословно
  *
  * Часть имени ищется среди PDF в BOOKS (по умолчанию D:/Programering/Vantage). Нужны pdftotext и Ghostscript (GS=<путь>).
@@ -91,6 +92,23 @@ if (cmd === 'text') {
   // один размер на многих страницах — фон и рамки, мелочь — узоры
   const rows = [...seen].flatMap(([size, on]) => (on.length > 20 || Math.min(...size.split(', ').map(Number)) < 250 ? [] : on.map((p) => [p, size])))
   for (const [p, size] of rows.sort((a, b) => a[0] - b[0])) console.log(`[${p}, ${size}, '']`)
+} else if (cmd === 'heads') {
+  const [dir, list, len = 420] = args
+  for (const p of pagesOf(list)) {
+    console.log(`== ${p}`)
+    let left = 0
+    for (const raw of fs.readFileSync(path.join(dir, `p${pad(p)}.txt`), 'utf8').split('\n')) {
+      const l = raw.replace(/[\uE000-\uF8FF]/g, '').trim()
+      if (!l) continue
+      if (l.length < 60 && !/[.,;]$/.test(l)) {
+        console.log(`# ${l}`)
+        left = +len
+      } else if (left > 0) {
+        console.log(l.slice(0, left))
+        left -= l.length
+      }
+    }
+  }
 } else if (cmd === 'copied') {
   const N = 7
   const [dir, ...files] = args
@@ -111,6 +129,6 @@ if (cmd === 'text') {
     }
   console.log(`совпадений от ${N} слов подряд: ${bad}`)
 } else {
-  console.log('Команды: text, pages, thumbs, art, copied. Примеры — в начале файла.')
+  console.log('Команды: text, pages, thumbs, art, heads, copied. Примеры — в начале файла.')
   process.exitCode = 1
 }
