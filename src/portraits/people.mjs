@@ -7,6 +7,7 @@ import { drakeLook } from './drakes.mjs'
 import { KEYS, STOCK } from './stock.mjs'
 import { rnd } from './grow.mjs'
 import { lips, paintOf, tint } from './oil.mjs'
+import { browOf, faceOf, FACES, lipsOf } from './paints.mjs'
 import { BUILD } from './body.mjs'
 import { CREATURES } from './creatures.mjs'
 import { breed } from './breeds.mjs'
@@ -73,10 +74,11 @@ const SCENES = { city: 1, forest: 2, elven: 2, swamp: 2, mountain: 3, north: 3, 
 export const sceneOf = (theme, seed = 1) => SCENES[theme] ?? seed % 2
 /** Человек маслом: своя роспись, тон кожи и губ, мягкий боковой свет */
 function oilLook(d, t, seed, f, old, mood) {
-  const q = d.oils = paintOf(seed, f, t.paint), skin = t.skin || ''
+  const name = faceOf(seed, f, t.paint, t.age === 'молодой'), face = d.face = { ...FACES[f ? 'f' : 'm'][name], name }, q = d.oils = paintOf(seed, f, face.skin), skin = t.skin || ''
   if (/красн|румян/.test(skin)) q.rosy *= .5, q.warm = Math.min(old ? -.35 : .2, q.warm)
   if (/бледн/.test(skin)) q.stub *= .7, q.gold = Math.max(.1, q.gold)
-  d.skinColor = tint(d.skinColor, q); d.lipColor = lips(d.skinColor, d.lipColor || '#9a4744', q); d.lipstick = Math.max(d.lipstick || 0, .55)
+  if (d.brows) d.brows = browOf(face, d.brows, /grin|laugh|smile/.test(mood) ? 1 : 0, f)
+  d.skinColor = tint(d.skinColor, q); d.lipColor = lipsOf(face, d.skinColor, lips(d.skinColor, d.lipColor || '#9a4744', q), f); d.lipstick = .8; q.rosy *= .55; q.nose *= .6; q.ring *= .5; d.brush = .36
   if (!f && !t.beard && t.age !== 'молодой' && !/брит/.test(t.face || '')) d.stubble = Math.max(d.stubble || 0, Math.min(1, q.stub * 1.25)) // у кого в росписи тень на челюсти, у того и щетина
   d.cam.dusk = .65 + .35 * q.sun[0]; d.cam.fill = .30 + .42 * q.sun[1]
   if (!old) d.browColor = mix(d.browColor || d.hairColor, '#1f150f', (f ? .25 : .30) + .45 * q.brow2)

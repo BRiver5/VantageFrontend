@@ -105,7 +105,7 @@ export function oil(d) {
   const dk = dark(d.skinColor || '#d09a76'); q.rosy *= (1 - .45 * old) * (1 - .55 * dk); q.nose *= (1 - .3 * old) * (1 - .5 * dk)
   up('hollow', thin * .5); up('bone', thin * .25); up('jowl', -thin * .4); up('fold', .30 * smile); up('apple', .40 * smile); up('dimple', .25 * smile); if (d.folds === 'stern') up('frown', .5), up('brow', .15)
   if (d.brows && (d.m?.['v-cover'] || 0) > .5) q.socket *= .7 // под глазом-щёлкой с тяжёлой бровью впадины нет
-  const sides = [form(q, r), form(q, r)]
+  const flat = () => 0, sides = d.canvas ? [flat, flat] : [form(q, r), form(q, r)]
   for (let j = 0; j < OH; j++) { const y = 8.6 - (j + .5) / OH * 2.6; if (y < 6.02 || y > 8.15) continue; for (let i = 0; i < OW; i++) { const x = (i + .5) / PX - 1, a = Math.abs(x); if (a > .92) continue; const e = ss(.95, .72, a) * ss(6.02, 6.16, y) * ss(8.14, 7.95, y), m = .5 + .5 * clamp(x / .04, -1, 1); H[j * OW + i] = e * (sides[0](a, y) * m + (m < 1 ? sides[1](a, y) * (1 - m) : 0)) } }
   const box = (A, R) => { const B = new Float32Array(n), C = new Float32Array(n), w = 1 / (2 * R + 1); for (let j = 0; j < OH; j++) { let s = 0; const o = j * OW; for (let i = -R; i <= R; i++) s += A[o + clamp(i, 0, OW - 1)]; for (let i = 0; i < OW; i++) { B[o + i] = s * w; s += A[o + Math.min(OW - 1, i + R + 1)] - A[o + Math.max(0, i - R)] } } for (let i = 0; i < OW; i++) { let s = 0; for (let j = -R; j <= R; j++) s += B[clamp(j, 0, OH - 1) * OW + i]; for (let j = 0; j < OH; j++) { C[j * OW + i] = s * w; s += B[Math.min(OH - 1, j + R + 1) * OW + i] - B[Math.max(0, j - R) * OW + i] } } return C }
   const wide = box(box(H, 16), 16), T = new Float32Array(n * 3), sx = new Float32Array(n), sy = new Float32Array(n)
@@ -119,7 +119,7 @@ export function oil(d) {
     const lip = ss(.30, .24, a) * ss(6.47, 6.50, y) * ss(6.72, 6.69, y), jaw = 6.55 + .36 * ss(.36, .66, a), b = f ? 0 : q.stub * (Math.max(ss(jaw + .10, jaw - .10, y), ss(.31, .24, a) * ss(6.64, 6.70, y) * ss(6.86, 6.78, y)) * (1 - lip) * ss(6.05, 6.22, y))
     for (let c = 0; c < 3; c++) T[o * 3 + c] = t * C[c] + rs * ro[c] + rg * ring[c] * 1.5 + b * stub[c] * .85 } }
   if (d.canvas) { const { w, h, t } = d.canvas; sx.fill(0); sy.fill(0) // готовый холст: тон, снятый с картины, логарифм множителя ×100
-    for (let j = 0; j < OH; j++) for (let i = 0; i < OW; i++) { const u = clamp((i + .5) / OW * w - .5, 0, w - 1.001), v = clamp((j + .5) / OH * h - .5, 0, h - 1.001), a = u | 0, b = v | 0, p = u - a, q = v - b; for (let c = 0; c < 3; c++) { const g = (x, y) => t[(y * w + x) * 3 + c]; T[(j * OW + i) * 3 + c] = ((g(a, b) * (1 - p) + g(a + 1, b) * p) * (1 - q) + (g(a, b + 1) * (1 - p) + g(a + 1, b + 1) * p) * q) / 100 } } }
+    for (let j = 0; j < OH; j++) for (let i = 0; i < OW; i++) { const u = clamp((i + .5) / OW * w - .5, 0, w - 1.001), v = clamp((j + .5) / OH * h - .5, 0, h - 1.001), a = u | 0, b = v | 0, p = u - a, q = v - b; for (let c = 0; c < 3; c++) { const g = (x, y) => t[(y * w + x) * 3 + c]; const o = (j * OW + i) * 3 + c; T[o] = (d.face ? T[o] : 0) + ((g(a, b) * (1 - p) + g(a + 1, b) * p) * (1 - q) + (g(a, b + 1) * (1 - p) + g(a + 1, b + 1) * p) * q) / 100 } } }
   else { const C = new Float32Array(n); for (let c = 0; c < 3; c++) { for (let i = 0; i < n; i++) C[i] = T[i * 3 + c]; const B = box(C, 3); for (let i = 0; i < n; i++) T[i * 3 + c] = B[i] } }
   // мазки: от крупных к мелким; мелкие ложатся только там, где крупные промахнулись мимо рисунка
   const P = new Float32Array(n * 3)

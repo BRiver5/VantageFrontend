@@ -7,11 +7,12 @@ const unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l) },
 /** Плавная кривая по пяти опорным точкам, t 0..1 */
 const along = (l, t) => { if (!l) return 0; const k = Math.max(0, Math.min(.9999, t)) * 4, i = k | 0, u = k - i, w = u * u * (3 - 2 * u); return l[i] * (1 - w) + l[i + 1] * w }
 /** Форма брови, исходные места. line — подъём линии в пяти местах от носа к виску; thick — толщина (1 обычная), gap — раздвинуть,
- *  tilt — внешний край выше, arch — излом, tail — длина хвоста */
+ *  tilt — внешний край выше, arch — излом, tail — длина хвоста. y и w — готовая форма из paints.mjs: высота и полутолщина в пяти местах */
 export function browShape(d) {
   const b = d.brows, f = d.sex < .5, x0 = .118 + (b.gap || 0), len = .400 * (b.tail ?? 1), sink = b.line ? Math.max(0, -.026 - Math.min(...b.line)) : 0 // ниже начинается складка века: кожа там тянется, и бровь расплывается
   const mid = t => 7.440 + (.019 + (b.arch || 0)) * Math.sin(Math.PI / 2 * Math.min(1, (t + .1) / .72)) - (.024 + (b.arch || 0) * .9) * ss(.50, 1.1, t) + (b.tilt || 0) * (t - .4) + along(b.line, t) + sink - .026 * ss(.72, 1.05, t)
   const half = t => (f ? .033 : .047) * (b.thick ?? 1) * (.90 + .10 * ss(0, .28, t)) * (1 - .72 * ss(.52, 1.03, t))
+  if (b.y) return { ...b, x0: .112 + (b.gap || 0), len: .425 * (b.tail ?? 1), f, mid: t => 7.412 + (f ? .010 : 0) + along(b.y, t) / 100 + (b.tilt || 0) * .5 * (t - .4), half: t => along(b.w, t) / 1000 * (f ? .92 : 1.08) * (.55 + .45 * (b.thick ?? 1)) }
   return { x0, len, mid, half, f, ...b }
 }
 /** Точка исходного лица → место и нормаль на этом лице; ищем треугольник спереди */
@@ -46,7 +47,7 @@ export function browHairs(P, N, A, d, seed) {
       const slope = Math.atan2(o.mid(Math.min(1, t + .08)) - o.mid(Math.max(0, t - .08)), .16 * o.len), lean = 1.12 * (1 - ss(0, .30, t)) + .30 * ss(0, .30, t) - .20 * ss(.6, 1, t), meet = -v * .42 * ss(.06, .36, t), ang = slope + lean + meet + (r() - .5) * (.24 + .8 * (o.wild || 0)), L = (.044 + .026 * r()) * (.72 + .28 * head) * (1 - .55 * ss(.55, 1, t)) * (o.f ? .84 : 1.02) * (.72 + .28 * th)
       const x = o.x0 + .012 + (o.len - .016) * t - Math.cos(ang) * L * .5, y = o.mid(t) + o.half(t) * v * .86 / tall + off - Math.sin(ang) * L * .5; hair(x, y, ang, L, (o.f ? .0040 : .0046) * (.7 + .6 * r()), (.56 + .38 * r()) * (.45 + .55 * head) * (1 - .35 * Math.abs(v)), s)
     }
-    for (let i = 0; i < 90 * (o.mono || 0); i++) { const x = r() * (o.x0 + .02), y = o.mid(0) + (r() - .55) * o.half(.2) * 1.7; hair(x, y, 1.1 + (r() - .5) * .7, .034 + .022 * r(), .0065, .35 + .4 * r(), s) }
+    for (let i = 0; i < 90 * (o.mono || 0); i++) { const x = r() * (o.x0 + .02), y = o.mid(0) + (r() - .55) * o.half(.2) * 1.7; hair(x, y, (o.y ? .30 : 1.1) + (r() - .5) * .7, .034 + .022 * r(), o.y ? .0042 : .0065, (.35 + .4 * r()) * (o.y ? .75 : 1), s) }
   }
   return done(B)
 }
