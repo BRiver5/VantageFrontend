@@ -1,5 +1,6 @@
 /** WebGL-рисовальщик портретов: тень от ключевого света, кожа, волосы, ткань. Один холст на все портреты. */
 import { STRIDE } from './geom.mjs'
+import { EDGE, glsl, TOP } from './beard.mjs'
 import { Glow, lamps, LIVE, rig } from './glow.mjs'
 const COMMON = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2DShadow;
@@ -132,10 +133,15 @@ void main(){
   float um=x<.25?y-le.x:length(vec2(x-.25,(y-6.61)*.85)),wm=mix(.150,.095,smoothstep(.02,.27,x))*max(1.,uBd.w);
   float mus=man?smoothstep(-.006,.010,um)*smoothstep(wm,wm*.60,um)*smoothstep(uBd.w>1.?6.40:6.50,uBd.w>1.?6.50:6.60,y)*mix(.70,1.,smoothstep(.0,.035,x))*smoothstep(1.0,1.12,z):smoothstep(.40,.30,x)*smoothstep(6.67,6.72,y)*smoothstep(6.87,6.80,y)*smoothstep(1.2,1.4,z);
   float ld=max(max(y-le.x,le.y-y),x-.262);float bm=man?max(jaw,mus)*smoothstep(.0,.045,ld+(n2(vR.xy*40.)-.5)*.02):max(jaw*(1.-smoothstep(.34,.24,x)*smoothstep(6.43,6.47,y)*smoothstep(6.74,6.70,y)*step(1.2,z)),mus);
-  if(man&&uBd.w>0.){ // какая борода нарисована: uBd — [челюсть, усы, подбородок, есть ли]; у рта и на щеках край мягкий
+  float under=0.;if(uBd.w<0.){ // борода пластинами: по тому же краю на коже видны корни волос, к краю они редеют до щетины
+   float k=abs(atan(vR.x,z-.30)),wob=(n2(vec2(vR.x*22.,y*22.+z*9.))-.5)*.05,tp=${glsl(TOP)}-uBd.z*smoothstep(1.0,.5,k),eg=${glsl(EDGE)};if(uBd.y<1.)eg=mix(tp-.04,eg,.82-.60*smoothstep(uBd.y*.30,uBd.y,k))+.03+9.*step(length(vR.xz-vec2(0.,.3)),.90);
+   under=smoothstep(tp+.045,tp-.055,y+wob)*smoothstep(eg-.16,eg+.02,y+wob)*smoothstep(uBd.y+.02,uBd.y-.05,k+wob)*(uBd.x>0.?smoothstep(uBd.x+.02,uBd.x+.13,k+wob):1.)*step(.2,z)*step(.01,uBd.y)*smoothstep(.0,.045,ld+wob);
+   if(uBd.w<-2.5)under=max(under,smoothstep(.006,.020,um)*smoothstep(.058,.040,um)*smoothstep(.31,.26,x)*step(1.,z)*.9);else if(uBd.w<-1.5)under=max(under,mus*smoothstep(.0,.03,ld+wob*.5)*.85);hairy=max(hairy,under);bm=under;}
+  else if(man&&uBd.w>0.){ // какая борода нарисована: uBd — [челюсть, усы, подбородок, есть ли; меньше нуля — борода пластинами, на коже только щетина]; у рта и на щеках край мягкий
    float lo=smoothstep(.0,.045,ld+(n2(vR.xy*40.)-.5)*.02),chinA=smoothstep(.36,.26,x+max(0.,y-6.46)*.1)*smoothstep(6.0,6.12,y)*smoothstep(6.56,6.44,y)*step(.9,z),brid=smoothstep(.25,.275,x)*smoothstep(.355,.305,x+(6.6-y)*.12)*smoothstep(6.36,6.42,y)*smoothstep(6.64,6.58,y)*step(1.,z);
    jaw*=1.-smoothstep(.685,.70,x)*step(z,.78);
    bm=max(max(jaw*uBd.x,0.),chinA*uBd.z)*lo;bm=max(bm,max(mus*uBd.y,brid*step(.01,uBd.y)*uBd.z));hairy=max(hairy,bm);}
+  if(uBd.w<0.&&under>0.){float q=lic(vR,normalize(vec3(vR.x*.35,-1.,.25)),52.,.014,3.8);float lb=smoothstep(.02,.16,dot(L(uBeard),vec3(.33)));c=mix(c,L(uBeard)*mix(mix(.16,.42,lb),mix(.40,.72,lb),q),smoothstep(.45,1.05,under*(.72+.55*q))*.93);}
   if(live&&bm>0.&&uBd.w<=0.){float w=bm*uK.w*(.65+.7*n2(vec2(vR.x*8.,y*6.)))*(1.-smoothstep(.675,.695,x)*step(z,.78));vec2 bs=vec2(atan(vR.x,z-.35)*1.05,y+.75*(z-1.45)*smoothstep(6.26,6.12,y)*smoothstep(.62,.80,z));c=whisk(c,bs*1.75,w,L(uBeard),1.05,.30*sign(vR.x));}
   else if(man&&uRl.x>0.&&bm>0.&&uBd.w<=0.){float dt=smoothstep(.50,.78,n2(vec2(vR.x*150.,y*105.+z*60.)))*.75+smoothstep(.45,.8,n2(vec2(vR.x*70.,y*46.+z*30.)))*.35,w=bm*uK.w*(.8+.5*n2(vec2(vR.x*9.,y*7.)))*(1.-smoothstep(.675,.695,x)*step(z,.78));c=mix(c,mix(c*vec3(.52,.55,.60),L(uBeard)*.35,.30),clamp(w*(.34+.62*dt),0.,.86));} // у людей маслом: холодная тень и тёмные точки волосков
   else if(man&&bm>0.&&uBd.w<=0.)c=mix(c,c*mix(vec3(.62),L(uBeard)/(dot(L(uBeard),vec3(.33))+.03)*.30,.4),clamp(bm*uK.w*(.25+.75*st),0.,.80)); // щетина — ровная тень с мелкой точкой
@@ -189,11 +195,11 @@ void main(){
   a=uK3.x>0.?(uK3.y<.5?1.:step((.004+.045*h(vec2(floor(x*95.),2.))*n2(vec2(x*14.,1.)))*uK3.z,v)):smoothstep(.0,.07,v+(w2-.5)*.07+(w3-.5)*.04);N=bump(N,w1*.012,1.);
  }else if(uKind==13){ // пластина с волосками: vUV — [номер*2 + поперёк, вдоль], vR — [место поперёк, вдоль линии, плотность]
   float id=floor(vUV.x*.5),u=clamp(vUV.x-id*2.,0.,1.),v=vUV.y,x=vR.x+(n2(vec2(vR.x*5.+id,v*2.6))-.5)*.030,dn=vR.z,kd0=h(vec2(id,5.));vec3 T=normalize(vT+1e-5);a=0.;float s=0.,sw=0.;
-  for(int k=0;k<3;k++){float f=k==0?58.:k==1?104.:170.,q=x*f+float(k)*17.3,i=floor(q),c0=fract(q)-.5,h1=h(vec2(i,id+float(k)*9.)),h2=h(vec2(i+31.,id*1.7)),e=mix(.70,1.,h1)*mix(1.,.86,abs(u-.5)*2.),px=fwidth(q),wd=(k==0?.44:k==1?.34:.26)*mix(1.,.35,smoothstep(e-.35,e,v)),on=step(h2,(k==0?dn:dn*.85)*mix(.12,1.,smoothstep(.02,.30,min(u,1.-u))))*smoothstep(e,e-.05,v)*step(.045*uK3.z*h(vec2(i+7.,id*3.1+float(k))),vR.y);
+  for(int k=0;k<3;k++){float f=k==0?58.:k==1?104.:170.,q=x*f+float(k)*17.3,i=floor(q),c0=fract(q)-.5,h1=h(vec2(i,id+float(k)*9.)),h2=h(vec2(i+31.,id*1.7)),e=mix(.70,1.,h1)*mix(1.,.86,abs(u-.5)*2.),px=fwidth(q),wd=(k==0?.44:k==1?.34:.26)*mix(1.,.35,smoothstep(e-.35,e,v)),on=step(h2,(k==0?dn:dn*.85)*mix(.12,1.,smoothstep(.02,.30,min(u,1.-u))))*smoothstep(e,e-.05,v)*step(.045*uK3.z*h(vec2(i+7.,id*3.1+float(k))),vR.y)*step(uK3.y*h(vec2(i+13.,id*2.3+float(k))),v);
    float g=mix(clamp((wd-abs(c0+(h2-.5)*.2))/max(px,.02)+.5,0.,1.),wd*1.7,smoothstep(.55,1.3,px))*on;a=max(a,g);s+=g*h1;sw+=g;}
   s=sw>0.?s/sw:.5;a*=smoothstep(0.,.012+.020*h(vec2(floor(x*104.),3.)),v+.004)*smoothstep(0.,.10,min(u,1.-u)+.02+.05*step(.9,dn));float w1=n2(vec2(x*13.,vR.y*2.4)),w2=n2(vec2(x*34.+4.,vR.y*3.6));
   vec3 hc=L(uHair);if(uK2.x>0.)hc=mix(hc,L(uCol2),smoothstep(.22,1.,vR.y+(w1-.5)*.4));if(uK2.y>0.)hc=mix(hc,vec3(.34,.335,.325)*(.85+.3*w2),clamp(uK2.y*.62+uK2.y*.55*smoothstep(.35,.85,s),0.,1.));float lum=dot(hc,vec3(.33));
-  float tn=clamp(.18+.50*s+(w1-.5)*.42+(w2-.5)*.38+(kd0-.5)*.10,0.,1.);c=strand(hc,tn)*mix(.78,1.05,smoothstep(0.,.10,vR.y))*mix(.80,.92,kd0);if(back)c*=.55;ao=vA;wrap=.34;tg=T;hs=clamp(s*.7+w2*.3,0.,1.);spec=uK.z*1.55;sc=mix(hc/(lum+.02)*.5,vec3(1.,.88,.72),.40)*(.12+lum*1.9);
+  float tn=clamp((uK3.y>0.?.30+.28*s:.18+.50*s)+(w1-.5)*.42+(w2-.5)*.38+(kd0-.5)*.10,0.,1.);c=strand(hc,tn)*mix(.78,1.05,smoothstep(0.,.10,vR.y))*mix(.80,.92,kd0);if(back&&uK3.y<=0.)c*=.55;ao=vA;wrap=.34;tg=T;hs=clamp(s*.7+w2*.3,0.,1.);spec=uK.z*1.55;sc=mix(hc/(lum+.02)*.5,vec3(1.,.88,.72),.40)*(.12+lum*1.9);
  }else if(uKind==10){ // волосы единой массой: vUV.x — глубина от края роста, vUV.y — вдоль, vT — направление роста
   vec3 T=normalize(vT+1e-5);float e=vUV.x,v=clamp(vUV.y,0.,1.);
   // штрихи: шум усреднён вдоль роста, а поперёк остаётся резким — крупные пряди, прядки и волоски

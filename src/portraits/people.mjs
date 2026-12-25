@@ -90,6 +90,16 @@ function oilLook(d, t, seed, f, old, mood) {
 export function fromTags(t, seed = 1) {
   const r = rnd(seed * 2654435761 | 0), pick = a => a[Math.floor(r() * a.length)], gauss = () => (r() + r() + r() - 1.5) / 1.5, f = t.sex === 'f', F = folk(t.people), m = {}
   const old = t.age === 'старый', young = t.age === 'молодой', add = (k, v) => { m[k] = (m[k] || 0) + v }, dark = /тёмная|чёрная|угольно/.test(t.skin || ''), wool = dark && !/эльф|дроу|тифлинг|генази|тритон/.test(t.people), mid = /смугл|бронз|медн|загор/.test(t.skin || '')
+/** Форма бороды и усов. Свой счётчик случайного: остальное лицо от выбора бороды не меняется */
+const BEARD = {
+  'щетина': ['trim'], 'короткая': ['trim', 'short', 'boxed'], 'окладистая': ['full', 'garibaldi', 'square'], 'длинная': ['long', 'wizard', 'long'], 'растрёпанная': ['wild'], 'раздвоенная': ['fork'], 'с косой': ['braid', 'braids'], 'эспаньолка': ['goatee', 'vandyke', 'circle'], 'бакенбарды': ['chops'], 'без усов': ['strap'], 'усы': ['moustache'],
+}
+const beardOf = (seed, dwarf, f, old, style) => {
+  const q = rnd(seed * 31 + 17), one = L => L[Math.floor(q() * L.length)], beard = one(BEARD[style] || (dwarf ? f ? ['short', 'trim', 'boxed'] : ['long', 'long', 'garibaldi', 'square', 'wizard', 'fork', 'braid', 'braids', 'full', 'wild']
+    : old ? ['full', 'boxed', 'long', 'wizard', 'garibaldi', 'chops', 'strap', 'moustache', 'moustache', 'circle', 'short', 'wild'] : ['trim', 'trim', 'short', 'short', 'boxed', 'boxed', 'full', 'full', 'garibaldi', 'goatee', 'vandyke', 'circle', 'chops', 'strap', 'moustache', 'moustache', 'wild', 'fork']))
+  const mous = beard === 'moustache' ? one(['natural', 'chevron', 'walrus', 'pencil', 'handlebar', 'droop', 'horseshoe']) : f ? null : /^(full|garibaldi|long|square|wild|fork)$/.test(beard) && q() < .5 ? one(['natural', 'chevron', 'walrus', 'handlebar', 'droop']) : undefined
+  return { beard, ...(mous === undefined ? {} : { mous }), beardLen: .8 + .4 * q() }
+}
   for (const k in VARY) if (!F.beast || k !== 'eye-height3') { const v = gauss() * VARY[k]; if (F.beast) add(k, v * (k === 'eye-height2' ? .35 : .75)); else if (DEEP.test(k)) add(k, v * (/^(ear|chin-cleft)/.test(k) ? .9 : .3)) }
   if (F.beast) { for (let i = 0; i < 6; i++) r(); const e = EYE_SHAPES[pick(Object.keys(EYE_SHAPES))]; for (const k in e) add(k, e[k] * (.3 + .5 * r())) }
   for (const k in F.m) add(k, F.m[k] * (.8 + .4 * r()) * (F.beast || /^(ear|neck)-/.test(k) ? 1 : .95) * (f && /chin-(width|bones)|neck-scale-horiz|eyebrows-trans|square|nose-(vol|scale-h|width|fl)|m-/.test(k) ? .55 : 1))
@@ -162,7 +172,7 @@ export function fromTags(t, seed = 1) {
   if (f && r() < .75) d.loose = r() < .6 ? 2 : 1
   d.earTuck = !!kin || (m['ear-elf'] || 0) > .3 || (m['ear-goblin'] || 0) > .3 || (m['ear-wing'] || 0) < -.3
   if (F.beast && d.hair && d.hair !== 'fire') d.hair = t.hair_style === 'коса' ? 'topknot' : t.hair_style === 'длинные' ? pick(['mane', 'mane', 'slick']) : t.hair_style === 'кудри' ? 'curly' : pick(['crop', 'crop', 'mohawk', 'curly']) // причёски лепных голов — в crown.mjs
-  if (t.beard) { const c = { 'рыжая': 'рыжие', 'седая': 'седые', 'белая': 'белые' }[t.beard] || t.beard.replace(/яя$/, 'ие').replace(/ая$/, 'ые'); d.beardColor = HAIR[c] || d.hairColor; const dw = /дварф/.test(t.people); d.beard = dw ? (f ? 'short' : pick(['long', 'long', 'full'])) : pick(['short', 'full', 'goatee', 'trim', 'trim', 'moustache', 'full']); if (!d.hair) d.browColor = d.beardColor } else if (!f && !young && !/эльф|дроу|гоблин|фея|тритон|голиаф|генази/.test(t.people) && r() < .45) d.stubble = .35 + r() * .4
+  if (t.beard) { const c = { 'рыжая': 'рыжие', 'седая': 'седые', 'белая': 'белые' }[t.beard] || t.beard.replace(/яя$/, 'ие').replace(/ая$/, 'ые'); d.beardColor = HAIR[c] || d.hairColor; const dw = /дварф/.test(t.people); d.beard = dw ? (f ? 'short' : pick(['long', 'long', 'full'])) : pick(['short', 'full', 'goatee', 'trim', 'trim', 'moustache', 'full']); if (!F.beast && !/орк/.test(t.people)) Object.assign(d, beardOf(seed, dw, f, old, t.beard_style)); if (!d.hair) d.browColor = d.beardColor } else if (!f && !young && !/эльф|дроу|гоблин|фея|тритон|голиаф|генази/.test(t.people) && r() < .45) d.stubble = .35 + r() * .4
   if (!d.noBrow && !t.brows) d.brow = f ? pick(['brow01', 'brow01', 'brow08', 'brow04']) : pick(['brow09', 'brow08', 'brow12', 'brow08', 'brow01']); if (!F.beast) d.brows = { thick: Math.max(.45, Math.min(f ? 1.05 : 1.2, own.thick * (f ? 1 : .88) + gauss() * .18 + (f ? .10 : .30) * fair)), gap: gauss() * .014 + .003, tilt: gauss() * .025, arch: gauss() * .015, tail: 1 + gauss() * .14, line: own.line }, d.iris = Math.max(.30, Math.min(.36, own.iris)); if (f) d.lash = pick(['lash1', 'lash1', 'lash3']); else d.lash = r() < .4 ? 'lash1' : undefined
   // седина среди своих волос, выгоревшие концы
   if (!F.beast && !old && !young && r() < .3) d.grey = .12 + .38 * r()
