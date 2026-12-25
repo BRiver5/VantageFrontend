@@ -231,7 +231,7 @@ void main(){
    float md=uK2.z,rz=0.;if(md>.5){if(md<1.5)rz=face?smoothstep(.030,.004,q.x+(nq-.5)*.02)*kl*.9+smoothstep(.55,.75,nz)*(1.-ed)*.7:0.;else if(md<2.5)rz=(1.-ed)*1.15*smoothstep(.20,.5,nz+.15);else if(md<3.5){rz=face?smoothstep(.36,.12,eye+(nq-.5)*.16)+smoothstep(.26,.10,length((vec2(u,v)-vec2(.10,6.93))/vec2(1.2,1.))+(nq-.5)*.12)+smoothstep(.42,.62,nz)*smoothstep(6.72,6.45,v)*.8+smoothstep(.6,.85,u)*smoothstep(.45,.6,nz):smoothstep(.52,.68,nz)*.6;}else rz=e2*(md<4.5?.8:.95)*(.6+.6*nq);c=mix(c,two*(.75+.4*id),clamp(rz,0.,1.));}
    c*=mix(md>1.5&&md<2.5?.80:mix(.42,.62,smoothstep(.05,.45,dot(sk,vec3(.33)))),1.,ed)*mix(.94,1.06,fine);if(face)c*=mix(vec3(.42,.34,.32),vec3(1.),smoothstep(.22,.86,vA));c*=1.-.30*smoothstep(.20,.09,eye)*step(.0,v-6.2);
    c=mix(c,L(uGaze)*(.7+.5*id),smoothstep(.11,.05,length((vec2(u,v)-vec2(.150,6.90))/vec2(1.2,.8)))*.35*(face?1.:0.));
-   float rim=clamp(-dk,0.,1.);c=mix(c,mk*.35,rim*.85);
+   float rim=clamp(-dk,0.,1.)*(face&&v<7.165+(u-.30)*.40?.55:1.);c=mix(c,mk*.35,rim*.85);em+=uHr.xyz*(smoothstep(.12,.05,eye)*.022+rim*.10)*(face?1.:0.);
    float pa=0.;if(uK3.x>.5&&face){ // раскраска и татуировки — по раскладке, поэтому не ползут при любой морде
     float pt=uK3.x,sg=vM.x*uK3.z,r=(n2(q*vec2(26.,18.)+sd)-.5)*.045+(n2(q*70.)-.5)*.02;vec2 g=vec2(u,v);
     if(pt<1.5)pa=smoothstep(.012,-.012,abs(v-7.215-.12*(u-.4))-.100+r)*smoothstep(.95,.85,u+r*2.);
@@ -254,15 +254,15 @@ void main(){
    float da=clamp(dk,0.,1.);c=mix(c,vec3(.016,.005,.004),da);
    hg=(ed*(.45+.55*hh)*.0135*sz+(fine-.5)*.0014+(rough-.5)*.004+uK2.y*n3(vM*vec3(14.,30.,14.))*.004+(lip9*.010-cut*.024))*(1.-da)*(1.-.6*rim);
    spec=(.10+.42*uWr.y*ed*(.6+.6*id)*mix(.45,1.,clamp(sz-.2,0.,1.)))*(1.-da)*(1.-.75*step(.5,pa))+rim*.35;gl=16.+22.*uWr.y;wrap=.20;}
-  if(ty==10){ // рог, шип или щиток дракона: у корня та же чешуя, что на голове, выше — внахлёст, к концу кольца. vUV — [по кругу, вдоль; > 1 — слом], vR — [номер кольца или ребро, путь от корня, толщина у корня]; uGaze — рог, uBeard — кончик, uK — [10, докуда заходит кожа, чешуя, 0 рог / 1 шип]
-   float sd=uK2.w,D0=uK.z,t0=vUV.y,an=vUV.x,far=vR.y/vR.z,nz=n3(vM*3.2+sd),nq=n3(vM*9.+sd),fig=uK2.x,kd=fig>.5&&fig<1.5?1.67:fig>2.5?1.96:1.15,ed=1.,hh=.5,id=.5,e2=0.;bool thorn=uK.w>.5;
+  if(ty==10){ // рог, шип или щиток дракона: у корня та же чешуя, что на голове, выше — внахлёст, к концу кольца. vUV — [по кругу, вдоль; > 1 — слом], vR — [номер кольца или ребро, путь от корня для цвета и путь для рисунка, в толщинах корня]; uGaze — рог, uBeard — кончик, uK — [10, докуда заходит кожа, чешуя, 0 рог / 1 шип]
+   float sd=uK2.w,D0=uK.z,t0=vUV.y,an=vUV.x,far=vR.z,lift=vR.y,nz=n3(vM*3.2+sd),nq=n3(vM*9.+sd),fig=uK2.x,kd=fig>.5&&fig<1.5?1.67:fig>2.5?1.96:1.15,ed=1.,hh=.5,id=.5,e2=0.;bool thorn=uK.w>.5;
    vec3 e=cell(vM*D0*kd*.92);ed=smoothstep(.0,.13,e.y);hh=1.-e.x*.5;id=e.z;float fine=n3(vM*60.),fib=n2(vec2(an*60.,t0*7.)),rough=fbm(vM.xy*4.+vM.z*3.+sd),ring=0.,bo=1./kd;
    if(thorn){float k=smoothstep(.30,.95,far+(id-.5)*.7);ed=mix(ed,1.,k);hh=mix(hh,.5+.35*fib+.4*smoothstep(.75,1.,vR.x),k);id=mix(id,.55,k);e2=smoothstep(.35,.95,t0);bo=mix(bo,.5,k);}
-   else{vec3 s=shing(vec2(an*8.,vR.x*1.15+40.),sd);float a=smoothstep(.55,1.15,far+(id-.5)*.6),b=smoothstep(.22,.55,t0+(s.z-.5)*.16);ed=mix(ed,smoothstep(.0,.07,s.x),a);hh=mix(hh,.15+1.1*s.y,a);id=mix(id,s.z,a);e2=smoothstep(.5,1.,s.y)*a;bo=mix(bo,2.0,a);
+   else{vec3 s=shing(vec2(an*8.,vR.x*1.15+40.),sd);float a=smoothstep(.55,1.15,far+(id-.5)*.6),b=uHr.x>.5?smoothstep(.9,1.9,far+(s.z-.5)*.7):uHr.x<-.5?0.:smoothstep(.22,.55,t0+(s.z-.5)*.16);ed=mix(ed,smoothstep(.0,.07,s.x),a);hh=mix(hh,.15+1.1*s.y,a);id=mix(id,s.z,a);e2=smoothstep(.5,1.,s.y)*a;bo=mix(bo,2.0,a);
     float f=fract(vR.x);ring=f<.72?f/.72:1.-(f-.72)/.28;ed=mix(ed,.45+.55*smoothstep(.0,.40,ring),b);hh=mix(hh,ring*.55+.5*fib,b);id=mix(id,h(vec2(floor(vR.x),sd)),b*.45);e2*=1.-b;}
    vec3 sk=L(uCol),two=L(uCol2),mk=L(uMean);c=sk*(.80+.42*rough)*mix(1.,.80+.40*id,.75);
    float mm=uWr.z;if(mm>.5){float w=mm<1.5?smoothstep(.52,.66,n2(vec2(vM.y*7.+abs(vM.x)*3.*sign(vM.z-.2)+(nz-.5)*2.,sd))+.12*(nq-.5)):mm<2.5?smoothstep(.36,.26,cell(vM*4.2+sd).x+(nq-.5)*.14):mm<3.5?0.:1.;c=mix(c,mk*(.8+.4*id),clamp(w,0.,1.)*uWr.w);}
-   float up=smoothstep(-.5,.5,far-uK.y*(.85+1.*id)),md=uK2.z;vec3 hc=mix(L(uGaze),L(uBeard),smoothstep(.28,.95,t0+(fib-.5)*.18))*(.66+.30*fib+.22*rough);if(thorn&&uK.y>5.){up=0.;c=mix(c,L(uBeard)*(.70+.40*fib),smoothstep(.40,1.,t0+(fib-.5)*.2));}
+   float up=smoothstep(-.5,.5,lift-uK.y*(.85+1.*id)),md=uK2.z;vec3 hc=mix(L(uGaze),L(uBeard),smoothstep(.28,.95,t0+(fib-.5)*.18))*(.66+.30*fib+.22*rough);if(thorn&&uK.y>5.){up=0.;c=mix(c,L(uBeard)*(.70+.40*fib),smoothstep(.40,1.,t0+(fib-.5)*.2));}
    float rz=md<.5?0.:md<1.5?smoothstep(.55,.75,nz)*(1.-ed)*.7:md<2.5?(1.-ed)*1.15*smoothstep(.20,.5,nz+.15):md<3.5?smoothstep(.45,.6,nz)*(1.-up):e2*.7;c=mix(c,hc,up);c=mix(c,two*(.75+.4*id),clamp(rz,0.,1.)*(1.-.45*up));
    c*=mix(md>1.5&&md<2.5?.80:mix(.42,.62,smoothstep(.05,.45,dot(sk,vec3(.33)))),1.,ed)*mix(.94,1.06,fine);
    if(t0>1.){float q=n3(vM*22.),w=t0-1.;c=mix(L(uGaze),L(uBeard),.5)*1.15*(.80+.22*sin(w*30.+q*3.)+.4*(q-.5));c*=mix(.55,1.,smoothstep(.0,.30,w))*mix(1.,.72,smoothstep(.88,1.,w));ed=.5;hh=q;}
@@ -274,22 +274,25 @@ void main(){
   bool man=uK3.w!=0.;vec3 G=normalize(uGaze),X=normalize(cross(vec3(0,1,0),G)),Y=cross(G,X),D=normalize(vR),VM=V*uM,LM=KD*uM;vec2 e=vec2(dot(D,X),dot(D,Y)),lt=normalize(vec2(dot(LM,X),dot(LM,Y)));
   float up=man?uK2.y+uK2.z*D.x+uK2.w*D.x*D.x-D.y:.45-D.y,lo=man?D.y-uK3.x-uK3.y*D.x-uK3.z*D.x*D.x:.5+D.y;
   float r0=length(e)/uK.x;if(man)e-=vec2(dot(VM,X),dot(VM,Y))*.16*uK.x*max(0.,1.-r0*r0); // радужка лежит глубже роговицы
-  float r=dot(D,G)>0.?length(e)/uK.x:9.,an=atan(e.y,e.x),sd=uK3.w*3.;
+  bool drk=uK.y>1.1&&uK.y<1.5;float r=dot(D,G)>0.?length(e)/uK.x:9.,an=atan(e.y,e.x),sd=uK3.w*3.;
   c=L(uCol2)*(1.-.12*fbm(D.xy*9.));float inn=-D.x*uK3.w;
   if(man){c=mix(c,c*vec3(1.05,.66,.58),smoothstep(.30,.62,abs(D.x-.12*uK3.w))*.6);float ve=abs(n2(vec2(D.x*5.,D.y*26.+sd))-.5);c=mix(c,c*vec3(1.,.62,.55),smoothstep(.05,.0,ve)*smoothstep(.40,.62,abs(D.x))*.35);c=mix(c,L(uMean)*vec3(.75,.50,.46)+vec3(.10,.05,.045),smoothstep(.46,.56,inn)*.8);}
   else c=mix(c,c*vec3(1.,.55,.5),smoothstep(.45,.95,abs(D.x))*.55);
-  float pu=uK.y>1.5?length(e/uK.x/vec2(.75,.30)):uK.y>0.?length(e/uK.x/vec2(.17,.80)):r/uK.w;
+  float pu=drk?length(e/uK.x/vec2(.125,.64)):uK.y>1.5?length(e/uK.x/vec2(.75,.30)):uK.y>0.?length(e/uK.x/vec2(.17,.80)):r/uK.w;
   float f1=n2(vec2(cos(an),sin(an))*9.+r*1.3+sd),f2=n2(vec2(an*21.,r*2.6+4.+sd)),f3=n2(vec2(an*46.,r*3.+9.)),f=man?f1*.50+f2*.38+f3*.12:f2*.6+f3*.4;
   vec3 B=mix(vec3(dot(L(uCol),vec3(.33))),L(uCol),man?1.:.62),I;
   if(man){B=mix(B,vec3(dot(B,vec3(.33))),.38*smoothstep(.02,.12,B.b))*mix(1.,.86,smoothstep(.05,.25,dot(B,vec3(.33))));float bowl=dot(e/uK.x,-lt); // свет проходит роговицу и собирается на дальней от него стороне
    B+=.030*vec3(1.,.55,.25)*smoothstep(.10,.03,dot(B,vec3(.33)));
    B*=mix(1.,.62,smoothstep(.12,.40,dot(B,vec3(.33))));I=B*(.30+.80*f)*mix(.24,1.40,smoothstep(-.70,.95,bowl))*mix(.52,.76,smoothstep(.04,.16,dot(B,vec3(.33))));
    I=mix(I,I*vec3(1.35,1.02,.70)+B*.10,smoothstep(.72,.46,r+.12*(f1-.5))*.7);I*=mix(1.,.18,smoothstep(.70,1.02,r+.08*(f2-.5)));}
-  else{I=B*(.30+.60*f)*(.75+.75*smoothstep(-.8,.9,-e.y/uK.x));I*=mix(1.,.16,smoothstep(.76,1.,r));}
+  if(drk){ // драконий: лучи от зрачка, низ светлее, край тонкий и тёмный; светится сам
+   vec3 Q=L(uCol);float lum=dot(Q,vec3(.33)),ray=pow(clamp(f2*.60+f3*.70-.06,0.,1.),2.2),lowr=smoothstep(.34,-.52,e.y/uK.x),cen=smoothstep(.60,.16,r);
+   I=Q*(.10+1.25*ray+.22*f1)*mix(.28,1.45,lowr)+mix(Q,vec3(lum*1.5),.45)*(.42*cen*(.4+ray)+.45*lowr*ray);I*=mix(1.,.30,smoothstep(.42,.86,r+.10*(f2-.5)));I=I/(1.+I*.35);}
+  else if(!man){I=B*(.30+.60*f)*(.75+.75*smoothstep(-.8,.9,-e.y/uK.x));I*=mix(1.,.16,smoothstep(.76,1.,r));}
   I=mix(I,vec3(.003),smoothstep(1.14,.90,pu)*uK.z);
   c=mix(I,c,smoothstep(man?.90:.93,man?1.10:1.06,r));em=I*uK2.x*smoothstep(1.1,.8,r);spec=.25;gl=90.;wrap=.35;
   if(man)c*=mix(1.,.78,uFill);if(man){ // тень века и ресниц сверху, шар темнеет к уголкам, у нижнего века тонкая влажная кромка
-   float d=mix(.06,1.,smoothstep(-.02,.33,up+.02*n2(vec2(D.x*40.,1.))))*mix(.62,1.,smoothstep(0.,.10,lo));d=mix(d,max(d,.72),smoothstep(.40,.54,inn));d*=mix(1.,.45,smoothstep(.24,.66,-inn))*mix(1.,.80,smoothstep(.24,.44,inn));c*=d;em*=d;
+   float d=mix(.06,1.,smoothstep(-.02,.33,up+.02*n2(vec2(D.x*40.,1.))))*mix(.62,1.,smoothstep(0.,.10,lo));d=mix(d,max(d,.72),smoothstep(.40,.54,inn));d*=drk?1.:mix(1.,.45,smoothstep(.24,.66,-inn))*mix(1.,.80,smoothstep(.24,.44,inn));c*=d;em*=drk?mix(d,1.,.35):d;
    vec3 HM=normalize(LM+VM);vec2 hp=vec2(dot(HM,X),dot(HM,Y))*.52,e0=vec2(dot(D,X),dot(D,Y));hp.y=min(hp.y,uK2.y+uK2.z*D.x+uK2.w*D.x*D.x-dot(G,vec3(0,1,0))-.115);vec2 q=e0-hp;
    float px=fwidth(e0.x)+fwidth(e0.y);em+=(vec3(.85,.80,.70)*smoothstep(.044+px*.5,.026-px*.3,length(q*vec2(1.,.85)))+vec3(.030,.034,.042)*smoothstep(.18,.0,length(q+hp*1.9))*(man?.10:1.)*smoothstep(1.1,.7,r))*smoothstep(.0,.05,up)*step(.2,uK.z);
    em+=vec3(.20,.17,.15)*smoothstep(.055,.02,length(vec2(D.x+.50*uK3.w,lo-.07)))*step(.2,uK.z);em+=L(uMean)*.22*smoothstep(.035,.0,abs(lo-.035))*smoothstep(.55,.2,abs(D.x))*(.4+.6*n2(vec2(D.x*14.,sd)));spec=mix(.012,.10,smoothstep(.8,1.2,r));gl=40.;}

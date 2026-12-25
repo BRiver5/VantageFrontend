@@ -42,6 +42,19 @@ function occiput(P, A, nu, nv, q) {
   let y = 0, z = 0; for (let i = 0; i < nu; i++) y += P[at(i, nv - 2) + 1] / nu, z += P[at(i, nv - 2) + 2] / nu; for (let i = 0; i < nu; i++) P[at(i, nv - 1)] = 0, P[at(i, nv - 1) + 1] = y + .002, P[at(i, nv - 1) + 2] = z
   return w
 }
+/** Середина и радиус глаза у смеси */
+function ball(q) { const E = [0, 0, 0, 0]; for (const k in q.brow) D.eye[k].forEach((v, i) => { E[i] += v * q.brow[k] }); E[0] *= 1 + q.temple * ss(7.15, 7.5, E[1]); return E }
+const along = (L, u) => { let k = 0; while (k < L.length - 2 && u > L[k + 1][0]) k++; const t = Math.max(0, Math.min(1, (u - L[k][0]) / (L[k + 1][0] - L[k][0]))); return L[k][1] + (L[k + 1][1] - L[k][1]) * t }
+/** Веки: верхнее тяжёлое, почти прямое и нависает, нижнее висит дугой и открывает низ радужки. Кожа поворачивается вокруг глаза, поэтому от него не отходит */
+function eyelids(P, A, nu, nv, q) {
+  const [cx, cy, cz, R] = ball(q)
+  for (let j = 0; j < nv; j++) { const v = A.V[j]; if (v < 6.9 || v > 7.62) continue; for (let i = 0; i < nu; i++) { const u = A.U[i]; if (u < .22 || u > .68) continue
+    const o = (j * nu + i) * 3, hi = along(LIDU, u), lo = along(LIDL, u), t = (u - .30) / .242, arc = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI) ** .8, side = ss(.24, .32, u) * ss(.64, .55, u)
+    const up = -(.024 - q.eye * .12) * arc * ss(hi + .24, hi, v), down = -(.052 + q.eye * .10) * arc * ss(lo - .24, lo, v), m = Math.max(0, Math.min(1, (v - lo) / Math.max(.004, hi - lo))), a = (down * (1 - m) + up * m) / R
+    const y = P[o + 1] - cy, z = P[o + 2] - cz, c = Math.cos(a), s = Math.sin(a), Y = y * c + z * s, Z = z * c - y * s, X = P[o] - cx, l = Math.hypot(X, Y, Z) || 1, b = v - hi, e = lo - v
+    const h = side * (b > -.004 ? .040 * Math.exp(-(((b - .045) / .040) ** 2)) * ss(-.004, .010, b) - .024 * Math.exp(-(((b - .135) / .024) ** 2)) : e > -.004 ? .010 * Math.exp(-(((e - .012) / .014) ** 2)) - .010 * Math.exp(-(((e - .050) / .016) ** 2)) + .012 * Math.exp(-(((e - .095) / .030) ** 2)) : 0)
+    P[o] = cx + X * (1 + h / l); P[o + 1] = cy + Y * (1 + h / l); P[o + 2] = cz + Z * (1 + h / l) } }
+}
 /** Нормали: у середины затылка зеркально, на макушке — вверх */
 function normals(P, nu, nv) { const N = grid(P, nu, nv); for (let j = 1; j < nv; j++) { const o = (j * nu + nu - 1) * 3, a = o - nu * 3, b = j < nv - 1 ? o + nu * 3 : o, y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], l = Math.hypot(y, z) || 1; N[o] = 0; N[o + 1] = z / l; N[o + 2] = -y / l } for (let i = 0; i < nu; i++) { const o = ((nv - 1) * nu + i) * 3; N[o] = 0; N[o + 1] = 1; N[o + 2] = 0 } return N }
 function build(q) {
@@ -52,12 +65,13 @@ function build(q) {
     const face = ss(.55, 1.0, z), low = ss(7.05, 6.55, y) * ss(5.7, 6.2, y)
     x *= 1 + q.muzW * face * ss(7.2, 6.9, y) + q.jaw * low * (1 - face) + q.temple * ss(7.15, 7.5, y)
     z += q.len * ss(.85, 1.55, z) * ss(7.35, 7.0, y) + q.chin * face * ss(6.6, 6.3, y); y += q.crown * ss(7.4, 7.9, y) + (y - 6.6) * q.deep * face * ss(6.6, 6.2, y)
-    const u = A.U[i % nu], v = A.V[i / nu | 0]; y += (.018 + q.eye * .10) * Math.exp(-(((u - .42) / .15) ** 2)) * ss(7.19, 7.255, v) * ss(7.46, 7.31, v) // разрез глаза чуть шире
+    const u = A.U[i % nu], v = A.V[i / nu | 0]; 
     y -= q.grim * ss(.28, .56, u) * ss(.92, .70, u) * ss(6.34, 6.56, v) * ss(7.0, 6.80, v) // уголок рта ниже: не каждый дракон улыбается
     const tuck = 1 - (q.fem ? .17 : .13) * ss(6.42, 5.95, y); P[o] = i % nu ? x * tuck : 0; P[o + 1] = y; P[o + 2] = .05 + (z - .05) * tuck; ao[i] /= 255 }
+  eyelids(P, A, nu, nv, q)
   const back = occiput(P, A, nu, nv, q); for (let i = 0; i < n; i++) ao[i] += (1 - ao[i]) * back[i] * ss(6.5, 6.9, P[i * 3 + 1])
   // рога и шипы намечены на голом черепе, кожа поднимается к ним
-  const N0 = normals(P, nu, nv), at0 = sampler(P, N0, A, nu), bare = volume(P, nu, nv, A.V, [0, 7.0, .25]), G = plan(q.bones || {}, q.seed || 1, at0), calm = i => { const u = A.U[i % nu], v = A.V[i / nu | 0]; return u > .78 ? 1 : Math.max(ss(7.36, 7.60, v + u * .06), ss(.68, .78, u)) }, fix = raise(G, P, N0, n, calm); // над глазом кожа остаётся на месте
+  const N0 = normals(P, nu, nv), at0 = sampler(P, N0, A, nu), bare = volume(P, nu, nv, A.V, [0, 7.0, .25]), G = plan(q.bones || {}, q.seed || 1, at0), calm = i => { const u = A.U[i % nu], v = A.V[i / nu | 0]; return u > .78 ? 1 : Math.max(ss(7.36, 7.52, v + u * .06), ss(.68, .78, u)) }, fix = raise(G, P, N0, n, calm, at0); // над глазом кожа остаётся на месте
   for (let j = 0; j < nv; j++) P[j * nu * 3] = P[(j * nu + nu - 1) * 3] = 0
   // место на поверхности: сколько идти по коже вбок от середины и вверх от переносицы — по нему ложится чешуя
   const Q = blur(P, nu, nv, 3), S = new Float32Array(n), T = new Float32Array(n), j0 = A.V.findIndex(v => v > 7.1), d = (a, b) => Math.hypot(Q[a * 3] - Q[b * 3], Q[a * 3 + 1] - Q[b * 3 + 1], Q[a * 3 + 2] - Q[b * 3 + 2])
@@ -67,10 +81,10 @@ function build(q) {
   return { P, N, ao, nu, S, T, cav: hollows(P, N, nu, nv), bare, G }
 }
 export const DRAKE = {
-  hide: 9, neck: 1.22, view: [.10, .62], frame: [[0, 6.86, .55], 3.35], iris: .70, slit: 1, glow: 1.1, end: 1.6, own: 1, load: loadDrakes, body: { k: 1.10, w: 1.06, slope: .04, lift: .36, back: .14, hunch: .30 },
+  hide: 9, neck: 1.22, view: [.10, .62], frame: [[0, 6.86, .55], 3.35], iris: .96, slit: 1.25, glow: .85, end: 1.6, own: 1, load: loadDrakes, body: { k: 1.10, w: 1.06, slope: .04, lift: .36, back: .14, hunch: .30 },
   make(s) {
     const q = s.brow ? s : { ...drakeShape(1), ...s }, { nu, nv } = D, A = D.arrays, B = build(q), { P, N } = B, at = sampler(P, N, A, nu), { f, grad, throat } = B.bare, skin = Object.assign((x, y, z) => f(x, y, z), { m: { f, grad } })
-    const E = [0, 0, 0, 0]; for (const k in q.brow) D.eye[k].forEach((v, i) => { E[i] += v * q.brow[k] }); E[0] *= 1 + q.temple * ss(7.15, 7.5, E[1])
+    const E = ball(q)
     const lid = s => [LIDU, LIDL].map(l => Array.from({ length: 8 }, (_, i) => { const t = i / 7 * 3.999, k = t | 0, a = t - k, p = at(...[0, 1].map(c => l[k][c] * (1 - a) + l[k + 1][c] * a)).p; return [p[0] * s, p[1], p[2]] }))
     return Object.assign(f, { set: D, at2: at, lipDark: 0, lipRed: 0, browK: 0, lid, irisK: 1, eye: { c: E.slice(0, 3), r: E[3], dir: unit([.22, -.02, 1]) }, throat, back: (x, y, z) => [x, y, z], teeth: (q.teeth || []).map(([m, v, L, r]) => { const { p, n } = at(...m), e = unit(v); return { p: [[-.03, -.05], [L * .45, .055], [L, .045 - L * .10]].map(([a, b]) => p.map((o, c) => o + e[c] * a + n[c] * b)), r } }), grid: B, bones: B.G, bare: skin, m: { f, grad }, septum: () => null, chin: at(0, 6.225).p[1], q })
   },
@@ -83,6 +97,6 @@ export const DRAKE = {
     return { V, idx: new Uint32Array(I) }
   },
   /** Чешуя: какой рисунок, куда идёт второй цвет, щиты, узор */
-  coat: (f, d, seed) => ({ uCol: d.skinColor, uCol2: d.edgeColor || d.belly, uHair: d.belly, uMean: d.markColor, uGaze: d.nose || '#3a1c18', uBeard: d.paintColor || '#15161a', uK: [9, 0, d.scale || 15, 1], uK2: [d.scales || 0, d.shape?.fold || 0, d.edge || 0, seed % 17], uK3: [d.paint || 0, d.paintGlow || 0, d.paintSide || 0, 1], uWr: [d.plates ?? .6, d.gloss ?? .5, d.mark || 0, d.markK ?? .7], uDeep: d.scarColor || '#c79a86', uWb: [d.bodyScale || 6, { eye: 1, cheek: 2, claw: 3 }[d.scar] || 0, d.cam?.yaw > 0 ? -1 : 1, 0] }),
+  coat: (f, d, seed) => ({ uHr: [1, 3, 5].map(i => (parseInt((d.eyeColor || '#000000').slice(i, i + 2), 16) / 255) ** 2.2).concat(0), uCol: d.skinColor, uCol2: d.edgeColor || d.belly, uHair: d.belly, uMean: d.markColor, uGaze: d.nose || '#3a1c18', uBeard: d.paintColor || '#15161a', uK: [9, 0, d.scale || 15, 1], uK2: [d.scales || 0, d.shape?.fold || 0, d.edge || 0, seed % 17], uK3: [d.paint || 0, d.paintGlow || 0, d.paintSide || 0, 1], uWr: [d.plates ?? .6, d.gloss ?? .5, d.mark || 0, d.markK ?? .7], uDeep: d.scarColor || '#c79a86', uWb: [d.bodyScale || 6, { eye: 1, cheek: 2, claw: 3 }[d.scar] || 0, d.cam?.yaw > 0 ? -1 : 1, 0] }),
   grow: bones,
 }
