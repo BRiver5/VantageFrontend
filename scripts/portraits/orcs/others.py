@@ -123,3 +123,8 @@ def skull(name): return {**_s('chief'),**SH} if name=='she' else _s(name)
 from more import MORE,EYES
 EYE={**{k:v for k,v in EYE.items() if k!='she'},**EYES,'she':EYE['she']};_t=skull
 def skull(name): return {**_t('chief'),**MORE[name]} if name in MORE else _t(name)
+# шесть лиц, снятых обводкой (marks.py → solve.py → solved.json)
+import json as _j,os as _o
+_f=_o.path.join(_o.path.dirname(_o.path.abspath(__file__)),'solved.json');TRACED=_j.load(open(_f)) if _o.path.exists(_f) else {}
+EYE={**{k:v for k,v in EYE.items() if k!='she'},**{n:(tuple(t['eye'][0]),t['eye'][1]) for n,t in TRACED.items()},'she':EYE['she']};_q=skull
+def skull(name): return {**_q('chief'),**{k:[tuple(p) for p in l] for k,l in TRACED[name]['d'].items()}} if name in TRACED else _q(name)

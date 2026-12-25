@@ -2,9 +2,10 @@
  *  Сетка половины головы (u, v) у всех одна, поэтому бровь, нос и рот берутся от разных лиц и смешиваются. Данные — orcs.pack, сборка — scripts/portraits/orcs. Ось x — вбок (≥ 0), y — вверх, z — вперёд */
 import { rnd, ribbon, ss, tube } from './grow.mjs'
 import { loadPack, STRIDE } from './geom.mjs'
+import { EARS } from './ear.mjs'
 import { field, heap, layer, packed, wisps } from './folds.mjs'
-/** Восемь мужских лиц и женское */
-export const ORCS = ['chief', 'fighter', 'boulder', 'elder', 'grunt', 'ogre', 'raider', 'warlord']
+/** Четырнадцать мужских лиц и женское; у последних шести зубы лежат в orcs.pack */
+export const ORCS = ['chief', 'fighter', 'boulder', 'elder', 'grunt', 'ogre', 'raider', 'warlord', 'titan', 'painted', 'sage', 'tusker', 'roarer', 'brave']
 const ALL = [...ORCS, 'she'], PARTS = ['brow', 'nose', 'mouth', 'skull'], unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l) }
 /** Клыки и зубы каждого рта: корень, середина, конец, толщина. main — клык, который бывает сломан или золотой; flat — резец */
 const TEETH = {
@@ -18,18 +19,21 @@ const TEETH = {
   warlord: [{ p: [[.405, 6.525, .915], [.432, 6.73, 1.01], [.408, 6.965, 1.02]], r: .084, main: 1 }, { p: [[.245, 6.615, 1.04], [.252, 6.69, 1.075], [.250, 6.785, 1.07]], r: .030 }],
   she: [{ p: [[.215, 6.665, .925], [.240, 6.73, .975], [.236, 6.805, .975]], r: .027, main: 1 }],
 }
-/** Уши каждого лица: куда смотрит кончик, ширина, глубина чаши */
-const EARS = { chief: [.50, .30, -.20, .19, .09], fighter: [.46, .44, -.22, .20, .10], boulder: [.44, .26, -.20, .19, .09], elder: [.46, .36, -.20, .19, .09], grunt: [.30, .42, -.24, .155, .08], ogre: [.36, .22, -.20, .235, .13], raider: [.24, 1.02, -.12, .25, .13], warlord: [.42, .84, -.30, .28, .14], she: [.48, .40, -.20, .165, .08] }
 /** Сколько щетины в брови: у лысых черепов её почти нет */
-const BROWS = { chief: .75, fighter: 0, boulder: .85, elder: .8, grunt: 0, ogre: 1.25, raider: 0, warlord: 0, she: .7 }
+const BROWS = { chief: .75, fighter: 0, boulder: .85, elder: .8, grunt: 0, ogre: 1.25, raider: 0, warlord: 0, titan: 0, painted: 0, sage: .45, tusker: 0, roarer: .45, brave: .3, she: .7 }
 /** Череп шире человеческого: общий множитель, скулам и челюсти сверху ещё немного */
 const WIDE = 1.08
 let D, wait
-export const loadOrcs = data => wait ||= loadPack(data + 'orcs.pack').then(d => { D = d; return d })
+export const loadOrcs = data => wait ||= loadPack(data + 'orcs.pack').then(d => {
+  // в файле лежат ошибки предсказания по соседям, оси по отдельности: собрать точки обратно
+  const { nu, nv, arrays: A } = d, n = nu * nv
+  for (const k in A) if (A[k] instanceof Int16Array) { const q = A[k], m = q.length / n, o = new Int16Array(q.length); for (let c = 0; c < m; c++) for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const b = j * nu + i, at = (x, y) => x < 0 || y < 0 ? 0 : o[(y * nu + x) * m + c]; o[b * m + c] = q[c * n + b] + at(i - 1, j) + at(i, j - 1) - at(i - 1, j - 1) } A[k] = o }
+  Object.assign(TEETH, d.teeth); D = d; return d
+})
 /** Внешность одного орка: у каждой части лица главное лицо и немного второго, плюс личные размеры (доли, 0 — как в образце). who — одно лицо целиком */
 export function orcShape(seed, f, who) {
   const r = rnd(seed * 73 + 11), pick = () => ORCS[Math.floor(r() * ORCS.length)], main = who || pick(), g = () => (r() + r() + r() - 1.5) / 1.5, q = { kind: main, fem: f ? 1 : 0 }
-  for (const k of PARTS) { const a = who || (r() < .5 ? main : pick()), b = pick(), t = who ? 0 : r() * .35, w = { [a]: 1 - t }; w[b] = (w[b] || 0) + t; if (f) { const s = k === 'mouth' ? .86 : k === 'skull' ? .80 : k === 'nose' ? .62 : .66, e = s + (1 - s) * .5 * r(); for (const i in w) w[i] *= 1 - e; w.she = e } q[k] = w }
+  for (const k of PARTS) { const a = who || (r() < .5 ? main : pick()), b = pick(), t = who ? 0 : r() * .35, w = { [a]: 1 - t }; w[b] = (w[b] || 0) + t; if (f) { const s = k === 'mouth' ? .86 : k === 'skull' ? .80 : k === 'nose' ? .62 : .66, e = s + (1 - s) * .5 * r(); for (const i in w) w[i] *= 1 - e; w.she = (w.she || 0) + e } q[k] = w }
   const n = who ? .25 : 1; for (const [k, v] of Object.entries({ jaw: .055, cheek: .035, temple: .03, noseW: .10, noseZ: .035, chin: .035, mouthW: .05, long: .020 })) q[k] = g() * v * n
   q.tk = (1 + g() * .14 * n) * (f ? .85 : 1); q.nk = f ? .80 : 1
   return q
@@ -45,7 +49,9 @@ function build(q) {
     z += q.noseZ * nose * ss(.90, 1.1, z) + q.chin * Math.exp(-(((x / .3) ** 2 + ((y - 6.3) / .2) ** 2))) * face; y += (y - 7.1) * q.long * ss(5.6, 6.2, y)
     const tuck = 1 - .24 * ss(5.95, 5.5, y); /* низ шеи уходит внутрь поднятых плеч */ P[o] = x * tuck; P[o + 1] = y; P[o + 2] = .05 + (z - .05) * tuck; H[i] *= 1e-5 * old; ao[i] /= 255; cut[i] *= Math.min(1, old) / 255 }
   const N = grid(P, nu, nv); for (let i = 0; i < n; i++) { const o = i * 3; for (let c = 0; c < 3; c++) P[o + c] += N[o + c] * H[i]; if (i % nu === 0) P[o] = 0 }
-  return { P, N: grid(P, nu, nv), ao, cut }
+  // впадины темнее, рёбра светлее: насколько соседи выше или ниже точки
+  const F = grid(P, nu, nv), cav = new Float32Array(n); for (const [d, w] of [[2, .55], [5, .45]]) for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const o = (j * nu + i) * 3, l = Math.abs(i - d), r = Math.min(nu - 1, i + d), a = Math.max(0, j - d), b = Math.min(nv - 1, j + d); let v = 0, L = 0; for (const [q, m] of [[j * nu + l, i - d < 0 ? -1 : 1], [j * nu + r, 1], [a * nu + i, 1], [b * nu + i, 1]]) { const e = [P[q * 3] * m - P[o], P[q * 3 + 1] - P[o + 1], P[q * 3 + 2] - P[o + 2]]; v += e[0] * F[o] + e[1] * F[o + 1] + e[2] * F[o + 2]; L += Math.hypot(...e) } cav[j * nu + i] += v / (L + 1e-4) * w }
+  return { P, N: F, ao, cut, nu, cav }
 }
 /** Нормали сетки; у оси головы — зеркально */
 function grid(P, nu, nv) {
@@ -55,7 +61,7 @@ function grid(P, nu, nv) {
 }
 const find = (T, x) => { let a = 0, b = T.length - 1; while (b - a > 1) { const m = (a + b) >> 1; T[m] <= x ? a = m : b = m } return [a, Math.max(0, Math.min(1, (x - T[a]) / (T[b] - T[a])))] }
 export const ORC = {
-  hide: 8, neck: 1.22, view: [.14, .62], frame: [[0, 6.90, .45], 3.30], iris: .36, end: 1.4, skin: 1, own: 1, load: loadOrcs, cup: { b: [.60, 7.08, .02], t: [1.10, 7.40, -.18], w: .185, d: .09, skin: 1 }, body: { k: 1.14, w: 1.10, slope: .02, lift: .50, back: .26, hump: .20 },
+  hide: 8, neck: 1.22, view: [.14, .62], frame: [[0, 6.72, .45], 3.45], iris: .36, end: 1.4, skin: 1, own: 1, load: loadOrcs, cup: { b: [.60, 7.08, .02], t: [1.10, 7.40, -.18], w: .185, d: .09, skin: 1 }, body: { k: 1.14, w: 1.10, slope: .02, lift: .50, back: .34, hunch: 1 },
   make(s) {
     const q = s.brow ? s : { ...orcShape(1), ...s }, { nu, nv } = D, A = D.arrays, B = build(q), { P, N } = B, main = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0][0]
     /** Точка и нормаль на лице по раскладке */
@@ -69,18 +75,18 @@ export const ORC = {
     const throat = (x, y, z) => { const a = Math.atan2(Math.abs(x), z), t = Math.min(1.2, (y - n0.y) / (n1.y - n0.y)), r0 = rad(n0, a), r1 = rad(n1, a); return Math.hypot(x, z) - (r0 + (r1 - r0) * t) }
     const f = (x, y, z) => { const [a, e, l] = dir(x, y - C[1], z - C[2]), i = Math.min(na - 2, a | 0), j = Math.min(ne - 2, e | 0), u = a - i, v = e - j, r = (R[j * na + i] * (1 - u) + R[j * na + i + 1] * u) * (1 - v) + (R[(j + 1) * na + i] * (1 - u) + R[(j + 1) * na + i + 1] * u) * v, d = (l - r) * .85; return y < 6.3 ? Math.min(d, throat(x, y, z)) : d }
     const grad = (x, y, z, e = .02) => { const g = (a, b, c) => f(Math.abs(a), b, c); return [g(x + e, y, z) - g(x - e, y, z), g(x, y + e, z) - g(x, y - e, z), g(x, y, z + e) - g(x, y, z - e)].map(v => v / (2 * e)) }
-    const E = [0, 0, 0, 0]; let sum = 0; for (const k in q.brow) { sum += q.brow[k]; D.eye[k].forEach((v, i) => { E[i] += v * q.brow[k] }) } for (let i = 0; i < 4; i++) E[i] /= sum; E[0] *= WIDE; E[3] *= 1.02; E[1] += (E[1] - 7.1) * q.long
+    const E = [0, 0, 0, 0]; let sum = 0; for (const k in q.brow) { sum += q.brow[k]; D.eye[k].forEach((v, i) => { E[i] += v * q.brow[k] }) } for (let i = 0; i < 4; i++) E[i] /= sum; E[0] *= WIDE; E[3] *= 1.02; const irisK = Math.min(1, .125 / E[3]); E[1] += (E[1] - 7.1) * q.long
     // зубы: берутся у главного рта и едут вместе с губой
     const mouth = main(q.mouth), src = A['p_' + mouth], teeth = TEETH[mouth].map(t => { const [x, y, z] = t.p[0]; let b = 9, k = 0; for (let i = 0; i < nu * nv; i++) { const d = (src[i * 3] * 1e-4 - x) ** 2 + (src[i * 3 + 1] * 1e-4 + 6.8 - y) ** 2 * 2 + (src[i * 3 + 2] * 1e-4 - z) ** 2 * .3; if (d < b) b = d, k = i } const m = [P[k * 3] - src[k * 3] * 1e-4, P[k * 3 + 1] - src[k * 3 + 1] * 1e-4 - 6.8, P[k * 3 + 2] - src[k * 3 + 2] * 1e-4], L = (t.main ? q.tk : 1); return { ...t, r: t.r * (t.main ? Math.sqrt(L) : 1), p: t.p.map(p => p.map((v, i) => t.p[0][i] + (v - t.p[0][i]) * L + m[i])) } })
     const c = v => at(0, v).p
     const share = (o, k) => (o[k] || 0) / Object.values(o).reduce((a, b) => a + b)
-    return Object.assign(f, { at2: at, lipRed: .12 + .45 * share(q.mouth, 'fighter') + .42 * share(q.mouth, 'boulder') + .22 * share(q.mouth, 'elder') + .10 * share(q.mouth, 'grunt') + .15 * share(q.mouth, 'ogre') + .36 * share(q.mouth, 'she'), browK: ALL.reduce((a, k) => a + BROWS[k] * share(q.brow, k), 0), ear: (e => ({ b: [.66, 7.08, .02], t: [.66 + e[0], 7.08 + e[1], .02 + e[2]], w: e[3], d: e[4], lob: .55 }))(EARS.chief.map((_, i) => ALL.reduce((a, k) => a + EARS[k][i] * share(q.skull, k), 0))), eye: { c: E.slice(0, 3), r: E[3], dir: unit([.10, -.02, 1]) }, throat, back: (x, y, z) => [x, y, z], teeth, grid: B, m: { f, grad }, chin: c(6.205)[1], lipLow: c(6.53)[1], mouth: { w: at(.392, 6.572).p[0], y: () => (c(6.70)[1] + c(6.638)[1]) / 2 }, q })
+    return Object.assign(f, { at2: at, lipRed: .12 + .45 * share(q.mouth, 'fighter') + .42 * share(q.mouth, 'boulder') + .22 * share(q.mouth, 'elder') + .10 * share(q.mouth, 'grunt') + .15 * share(q.mouth, 'ogre') + .34 * share(q.mouth, 'roarer') + .30 * share(q.mouth, 'brave') + .10 * share(q.mouth, 'painted') + .36 * share(q.mouth, 'she'), browK: ALL.reduce((a, k) => a + BROWS[k] * share(q.brow, k), 0), ear: { shape: EARS.chief.map((_, i) => ALL.reduce((a, k) => a + EARS[k][i] * share(q.skull, k), 0)) }, irisK, eye: { c: E.slice(0, 3), r: E[3], dir: unit([.10, -.02, 1]) }, throat, back: (x, y, z) => [x, y, z], teeth, grid: B, m: { f, grad }, septum: () => { const p = c(6.885), R = .095; return tube(Array.from({ length: 29 }, (_, i) => { const a = (-.42 + i / 28 * 5.45 + .02) + 0; return [Math.sin(a - 2.31 + Math.PI) * R, p[1] - .055 + Math.cos(a - 2.31 + Math.PI) * R, p[2] + .012 + .02 * Math.cos(a - 2.31 + Math.PI)] }), () => .017, { nu: 10, n: 60 }) }, chin: c(6.205)[1], lipLow: c(6.53)[1], mouth: { w: at(.392, 6.572).p[0], y: () => (c(6.70)[1] + c(6.638)[1]) / 2 }, q })
   },
   /** Готовый буфер головы: [губы, щетина], [складки, краснота, провал рта], затенение */
   mesh(f, d) {
     const { nu, nv } = D, A = D.arrays, { P, N, ao, cut } = f.grid, n = nu * nv, V = new Float32Array(n * 2 * STRIDE), I = [], fem = f.q.fem
     for (let i = 0; i < n; i++) { const o = i * 3, b = i * STRIDE, c = k => A[k][i] / 255, z = P[o + 2], s = f.scalp && z > -9 ? f.scalp(P[o], P[o + 1], z) : 0, inn = c('inn'), stub = (d.stubble || 0) * c('stub')
-      V.set([P[o], P[o + 1], P[o + 2], N[o], N[o + 1], N[o + 2], c('lips'), Math.max(s, stub * (d.beard && d.beard !== 'goatee' ? 1.1 : .45)), Math.min(1, cut[i] * .85 + c('fold') * (fem ? .10 : .28) + c('sock') * (fem ? .30 : .80)), Math.min(1, c('lid') * .9 + c('noseR') * .5 + c('sock') * .45), inn, .16 + .84 * (ao[i] + (1 - ao[i]) * .9 * ss(6.40, 5.90, P[o + 1])) ** 1.6], b); V.copyWithin(b + n * STRIDE, b, b + STRIDE); V[b + n * STRIDE] *= -1; V[b + n * STRIDE + 3] *= -1 }
+      V.set([P[o], P[o + 1], P[o + 2], N[o], N[o + 1], N[o + 2], c('lips'), Math.max(s, stub * (d.beard && d.beard !== 'goatee' ? 1.1 : .45)), Math.min(1, cut[i] * .85 + c('fold') * (fem ? .10 : .28) + c('sock') * (fem ? .30 : .80)), Math.min(1, c('lid') * .9 + c('noseR') * .5 + c('sock') * .45), inn, Math.max(.35, 1 - 1.5 * Math.max(-.10, f.grid.cav[i])) * (.10 + .90 * (ao[i] + (1 - ao[i]) * Math.max(.9 * ss(6.40, 5.90, P[o + 1]), f.grid.join?.[i] || 0)) ** 1.6) * (f.grid.nook?.[i] ?? 1)], b); V.copyWithin(b + n * STRIDE, b, b + STRIDE); V[b + n * STRIDE] *= -1; V[b + n * STRIDE + 3] *= -1 }
     for (let j = 0; j < nv - 1; j++) for (let i = 0; i < nu - 1; i++) { const a = j * nu + i, b = a + 1, c = a + nu, e = c + 1; I.push(a, b, e, a, e, c, a + n, e + n, b + n, a + n, c + n, e + n) }
     return { V, idx: new Uint32Array(I) }
   },
@@ -93,10 +99,19 @@ export function fang(t, s, cut, seed = 0) {
   for (let i = 0; i < n; i++) { const v = m.V, j = i * STRIDE, k = Math.floor(i / nu) / Math.max(1, Math.floor((n - 1) / nu)); v[j + 6] = (i % nu) / (nu - 1); v[j + 7] = k; v[j + 8] = .8; v[j + 9] = 0; v[j + 10] = 0; v[j + 11] = .40 + .60 * ss(.25, .50, k) }
   return m
 }
-/** Валики кожи вокруг клыка, растущего из щеки */
-export function collar(t, s) {
+/** Язык и дёсны раскрытого рта; у сомкнутого их не видно */
+export function maw(f) {
+  const lo = f.at2(0, 6.638).p, hi = f.at2(0, 6.70).p, gap = hi[1] - lo[1]; if (gap < .10) return []
+  const w = f.mouth.w, n = 17, row = (v, dy, dz, r) => tube(Array.from({ length: n }, (_, i) => { const u = (i / (n - 1) * 2 - 1) * .34, p = f.at2(u, v).p; return [p[0] * .96, p[1] + dy, p[2] - dz] }), t => r * Math.sin(Math.PI * Math.min(1, Math.max(0, t * .9 + .05))) ** .4, { n: 60, nu: 12 }), k = Math.min(1, gap / .4), out = [row(6.638, .012 * k, .075, .042), row(6.70, -.010 * k, .085, .040)]
+  // язык: приплюснутый, с ложбинкой посередине
+  const V = [], I = [], a = 28, b = 18, R = [w * .62, gap * .20 + .03, .15], c = [0, lo[1] + gap * .16, lo[2] - .20]
+  for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) { const p = i / a * 6.28319, q = j / b * Math.PI, d = [Math.cos(p) * Math.sin(q), Math.cos(q), Math.sin(p) * Math.sin(q)], g = .30 * Math.exp(-((d[0] / .22) ** 2)) * Math.max(0, d[1]); V.push(c[0] + d[0] * R[0], c[1] + d[1] * R[1] * (1 - g) + .05 * d[0] * d[0], c[2] + d[2] * R[2], ...unit([d[0] / R[0] + g * Math.sign(d[0]) * -4 * Math.min(1, Math.abs(d[0]) * 4), d[1] / R[1], d[2] / R[2]]), i / a, j / b, 0, 0, 0, .75); if (j < b && i < a) { const o = j * (a + 1) + i; I.push(o, o + a + 1, o + 1, o + 1, o + a + 1, o + a + 2) } }
+  out.push({ V: new Float32Array(V), idx: new Uint32Array(I), tongue: 1 }); return out
+}
+/** Валики кожи вокруг клыка, растущего из щеки; hoop — вместо них железное кольцо на самом клыке */
+export function collar(t, s, hoop) {
   const [a, b] = t.p.map(p => [p[0] * s, p[1], p[2]]), d = unit(b.map((v, i) => v - a[i])), X = unit([d[1], -d[0], 0]), Y = [d[1] * X[2] - d[2] * X[1], d[2] * X[0] - d[0] * X[2], d[0] * X[1] - d[1] * X[0]], V = [], I = []
-  for (const [h, R, w] of [[.045, 1.02, .022], [.005, 1.28, .030]]) { const m = tube(Array.from({ length: 29 }, (_, i) => { const e = i / 28 * 6.28319; return a.map((v, k) => v + d[k] * h + (X[k] * Math.cos(e) + Y[k] * Math.sin(e)) * t.r * R) }), () => w, { nu: 12, n: 56 }), o = V.length / STRIDE; for (let i = 0; i < m.V.length; i += STRIDE) { const v = Array.from(m.V.subarray(i, i + STRIDE)); v[6] = v[7] = 0; v[8] = .25; v[9] = .5; v[10] = 0; v[11] = .8; V.push(...v) } for (const i of m.idx) I.push(i + o) }
+  for (const [h, R, w] of hoop ? [[.075, .96, .014], [.098, .97, .018], [.121, .93, .014]] : [[.045, 1.02, .022], [.005, 1.28, .030]]) { const m = tube(Array.from({ length: 29 }, (_, i) => { const e = i / 28 * 6.28319; return a.map((v, k) => v + d[k] * h + (X[k] * Math.cos(e) + Y[k] * Math.sin(e)) * t.r * R) }), () => w, { nu: 12, n: 56 }), o = V.length / STRIDE; for (let i = 0; i < m.V.length; i += STRIDE) { const v = Array.from(m.V.subarray(i, i + STRIDE)); v[6] = v[7] = 0; v[8] = .25; v[9] = .5; v[10] = 0; v[11] = .8; V.push(...v) } for (const i of m.idx) I.push(i + o) }
   return { V: new Float32Array(V), idx: new Uint32Array(I) }
 }
 /** Бровь: щетина растёт с нависшего края и ложится к виску; у орка она торчит пучками */

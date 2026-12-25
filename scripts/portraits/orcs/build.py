@@ -11,6 +11,7 @@ def full(d,ball):
             q.append((x,y,z))
         o[k]=q
     return o
+def LAY(): return layout()
 def layout(): return R.Relief({k:(v[0],[p[:2] for p in v[1]]) for k,v in K.CH.items()},{k:[p[:2] for p in v] for k,v in K.CHP.items()})
 def soften(P,n=2,k=.5):
     """Рёбра чуть скруглить: у живой кожи нет бритвенных граней. У оси — зеркально"""
@@ -20,7 +21,7 @@ def soften(P,n=2,k=.5):
     return P
 def dome(P,v0=7.84):
     """Темя: от верхней линии к макушке по гладкой дуге, без гребня и конуса"""
-    j=int(np.argmin(abs(R.V-v0)));Q=P.copy();a=P[j];m=(P[j]-P[j-3])/(R.V[j]-R.V[j-3]);H=P[-1,:,1].max()-.06;c=np.array([0,H,-.10]);t=((R.V[j:]-R.V[j])/(R.V[-1]-R.V[j]))[:,None,None]
+    j=int(np.argmin(abs(R.V-v0)));Q=P.copy();a=P[j];m=(P[j]-P[j-3])/(R.V[j]-R.V[j-3]);H=max(P[-1,:,1].max()-.06,P[j,:,1].max()+.06);c=np.array([0,H,-.10]);t=((R.V[j:]-R.V[j])/(R.V[-1]-R.V[j]))[:,None,None]
     d=np.linalg.norm(c-a,axis=1)[:,None];m=m/np.maximum(np.linalg.norm(m,axis=1),1e-6)[:,None]*d*1.35;e=(c-a)*[1,0,1];e=e/np.maximum(np.linalg.norm(e,axis=1),1e-6)[:,None]*d*1.6
     Q[j:]=(2*t**3-3*t**2+1)*a+(t**3-2*t**2+t)*m+(3*t**2-2*t**3)*c+(t**3-t**2)*e;Q[:,0,0]=0;return Q
 def vault(P):
@@ -30,19 +31,31 @@ def vault(P):
     return P*(1-w[...,None])+(c+d*k[...,None])*w[...,None]
 def R_top(P):
     t=lambda a,b,x:np.clip((x-a)/(b-a),0,1);return t(7.25,7.5,R.V[:,None])*t(.30,.55,R.U[None])*(R.V[:,None]<7.99)
-def seams(P,n):
+def seams(P,n,D):
     """Граница лба и вал носогубной складки у живых мягкие: сглаживаем вдоль линий"""
-    D=O.skull(n);X,Y=P[...,0],P[...,1];f=(P[...,2]>.35)
-    def near(k): return WR.dist(X,Y,[(p[0],p[1]) for p in full(D,O.EYE[n])[k]])[0]
-    a=np.exp(-(np.minimum(near('hair'),near('temple'))/.09)**2)*f;m=(np.minimum(near('naso'),near('nasoU'))/.040);b=np.exp(-m**2)*f*(Y<6.98)*(.9 if n in('raider','ogre','warlord','grunt') else .45);out=np.exp(-((X-.42)/.3)**2-((Y-7.72)/.22)**2)*(P[...,2]>.2);out=np.maximum(out,R_top(P))
-    for k in range(34):
+    X,Y=P[...,0],P[...,1];f=(P[...,2]>.35)
+    def near(k): return WR.dist(X,Y,[(p[0],p[1]) for p in D[k]])[0]
+    a=np.exp(-(np.minimum(near('hair'),near('temple'))/.09)**2)*f;m=(np.minimum(near('naso'),near('nasoU'))/.040);b=np.exp(-m**2)*f*(Y<6.98)*(.9 if n in('raider','ogre','warlord','grunt') else .45);out=np.exp(-((X-.42)/.3)**2-((Y-7.72)/.22)**2)*(P[...,2]>.2);out=np.maximum(out,R_top(P));tr=n in O.TRACED
+    if tr: out=np.maximum(out,1.25*np.exp(-(((X-.48)/.24)**2+((Y-7.74)/.24)**2)**2))
+    for k in range(90 if tr else 34):
+        if k==34: a=a*0
         w=np.maximum(np.maximum(a,out*.8)*.8,b*(k<10)*.7);L=np.concatenate([P[:,1:2]*[-1,1,1],P,P[:,-1:]],1);A=(L[:,:-2]+L[:,2:])/2;Q=np.concatenate([P[:1],P,P[-1:]]);B=(Q[:-2]+Q[2:])/2;P=P+((A+B)/2-P)*w[...,None];P[:,0,0]=0
     return P
-def sculpt(S,n):
-    P=vault(dome(seams(soften(S.solve(full(O.skull(n),O.EYE[n]))),n)));P=region(P,WR.SOFT[n]+[(.13,6.42 if n!='fighter' else 6.1,.16,.17,6)]);return WR.nostrils(P,n)
+def line(k,x):
+    p=np.array([q[:2] for q in K.CH[k][1]],float);p=R.spline(p,np.linspace(0,len(p)-1,200));return np.interp(x,p[:,0],p[:,1],left=9.,right=9.)
+def lids(P,eye):
+    """Кожа вокруг глаза не проваливается в глазное яблоко"""
+    c=np.array(eye[0]);r=eye[1]+.013;lo,hi=line('lidL',R.U),line('lidU',R.U);op=(R.V[:,None]>lo[None]+.002)&(R.V[:,None]<hi[None]-.002)&(lo[None]<9);d=P-c;l=np.linalg.norm(d,axis=-1);m=(l<r)&(d[...,2]>-.2*r)&~op;return np.where(m[...,None],c+d*(r/np.maximum(l,1e-6))[...,None],P)
+def swell(P,l):
+    """Мясо и кость под кожей: бугор по раскладке (u, v, полуширина, полувысота, высота)"""
+    if not l: return P
+    N=R.normals(P);h=sum(a*np.exp(-((R.U[None]-u)/w)**2-((R.V[:,None]-v)/t)**2)+(a*np.exp(-((R.U[None]+u)/w)**2-((R.V[:,None]-v)/t)**2) if u>0 else 0) for u,v,w,t,a in l);return P+N*h[...,None]
+def sculpt(S,n): return sculpt_of(S,n,O.skull(n),O.EYE[n])
+def sculpt_of(S,n,d,eye):
+    P=vault(dome(seams(soften(S.solve(full(d,eye))),n,full(d,eye))));P=region(P,WR.SOFT.get(n,[])+[(.13,6.42 if n!='fighter' else 6.1,.16,.17,6)]);P=lids(swell(P,WR.MASS.get(n)),eye);return WR.nostrils(P,n) if n in WR.NOSTRIL else P
 def region(P,l):
-    for x,y,a,b,n in l:
-        w=np.exp(-(((P[...,0]-x)/a)**2+((P[...,1]-y)/b)**2)**2)*(P[...,2]>.4)
+    for x,y,a,b,n,*z0 in l:
+        w=np.exp(-(((P[...,0]-x)/a)**2+((P[...,1]-y)/b)**2)**2)*(P[...,2]>(z0[0] if z0 else .4))
         for _ in range(n):
             L=np.concatenate([P[:,1:2]*[-1,1,1],P,P[:,-1:]],1);A=(L[:,:-2]+L[:,2:])/2;Q=np.concatenate([P[:1],P,P[-1:]]);B=(Q[:-2]+Q[2:])/2;P=P+((A+B)/2-P)*(w*.6)[...,None];P[:,0,0]=0
     return P

@@ -17,8 +17,12 @@ export function orcLook(d, t, r, pick) {
   const f = t.sex === 'f', old = t.age === 'старый', g = rnd(d.seed * 41 + 7), one = l => l[Math.floor(g() * l.length)], fold = d.shape.fold
   d.shape = { ...orcShape(d.seed, f, t.skull), fold: old ? 1.15 : t.age === 'зрелый' ? f ? .22 : .55 : f ? 0 : .12 }; if (/выступ/.test(t.tusks || '')) d.shape.tk *= 1.22
   const S = one(SKINS[t.skin] || SKINS['зелёная']), k = g() * .22, dark = g() < .5 ? '#14140c' : '#c8b890', tint = c => mix(c, dark, dark === '#14140c' ? k : k * .5); d.skinColor = tint(S[0]); d.belly = tint(S[1]); d.markColor = S[2]; d.nose = S[3]; if (old) d.skinColor = mix(d.skinColor, '#8a867a', .18)
-  d.eyeWhite = one(['#655a47', '#6c604b', '#5a503f']); d.toothColor = one(['#d6ccb2', '#c9bc9a', '#e0d9c6']); d.stubble = f ? 0 : .7 * g(); d.noBrow = !f && g() < .18 ? 1 : 0
+  d.eyeWhite = one(['#83765e', '#8a7c62', '#766a54']); d.toothColor = one(['#d6ccb2', '#c9bc9a', '#e0d9c6']); d.stubble = f ? 0 : .7 * g(); d.noBrow = !f && g() < .18 ? 1 : 0
   if (/слом/.test(t.tusk || '')) d.tuskCut = g() < .5 ? 1 : -1; if (/золот/.test(t.teeth || '')) d.goldTooth = g() < .5 ? 1 : -1
   const H = f ? HAIR.f : HAIR, h = `${t.hair || ''} ${t.hair_style || ''}`; d.hair = /лыс|брит/.test(h) ? undefined : one(/кос/.test(h) ? H.braid : /длин/.test(h) ? H.long : /кудр/.test(h) ? H.curl : H.short); d.temples = 7.32; d.line = [.10 * g() * g() - .03, .05 * g()]; if (d.cam) d.cam.pitch = PITCH + (g() - .5) * .08
-  d.beard = t.beard && !f ? one(['short', 'full', 'goatee']) : undefined; if (f) d.breedBody = { k: .93, w: .90, lift: .9 }
+  // кольца и раскраска: у каждого третьего
+  if (t.skull !== undefined || g() < .38) d.rings = [0, 1].map(() => Array.from({ length: Math.floor(g() * 3.4) }, (_, i) => i ? [.30 + .22 * i + .05 * g(), .045] : [1, .05 + .05 * g()]))
+  if (!f && g() < .30) { d.paint = one([1, 2, 3, 4]); d.paintColor = one(['#15161a', '#d9d5c8', '#7a1f18', '#15161a']); d.paintSide = d.paint === 2 && g() < .4 ? 1 : 0 }
+  if (!f && g() < .16) d.septum = 1; if (!f && g() < .18) d.tuskRing = g() < .5 ? 1 : -1; d.ringColor = one(['#8d8a86', '#8d8a86', '#a98238'])
+  d.beard = t.beard && !f ? one(['short', 'full', 'goatee']) : undefined; if (f) d.breedBody = { k: .93, w: .90, lift: .9, hunch: .35 }
 }

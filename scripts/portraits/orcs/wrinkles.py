@@ -31,7 +31,8 @@ def nostrils(P,name):
     from relief import normals
     pts,w,d=NOSTRIL[name];D,A=dist(P[...,0],P[...,1],pts);e=np.clip(np.minimum(A,1-A)*6+.35,0,1);h=d*e*np.exp(-(D/w)**2)*(P[...,2]>.85);Q=P.copy();Q[...,2]-=h*.8;Q[...,1]+=h*.6;return Q
 # валики над глазом скруглить сильнее: (x, y, полуширина, полувысота, проходов)
-SOFT=dict(chief=[(.27,7.33,.26,.10,3)],fighter=[(.25,7.27,.30,.17,22),(.10,7.03,.16,.10,7),(.25,6.28,.35,.09,10),(.2,6.68,.35,.07,4)],boulder=[(.35,7.33,.32,.12,5),(.17,6.52,.25,.08,6),(.15,6.68,.22,.05,5)],elder=[(.25,7.30,.30,.17,16),(.2,6.52,.35,.10,10),(.13,6.99,.12,.08,4)],she=[(.27,7.30,.35,.18,16),(.2,6.6,.3,.14,8),(.1,7.0,.2,.13,5)])
+SOFT=dict(chief=[(.27,7.33,.26,.10,3)],fighter=[(.25,7.27,.30,.17,22),(.10,7.03,.16,.10,7),(.25,6.28,.35,.09,10),(.2,6.68,.35,.07,4)],boulder=[(.35,7.33,.32,.12,5),(.17,6.52,.25,.08,6),(.15,6.68,.22,.05,5)],elder=[(.25,7.30,.30,.17,16),(.2,6.52,.35,.10,10),(.13,6.99,.12,.08,4)],she=[(.27,7.30,.35,.18,16),(.42,6.98,.22,.18,22),(.2,6.6,.3,.14,8),(.1,7.0,.2,.13,5)])
+MASS={}
 def dist(X,Y,pts):
     p=np.array(pts,float);t=np.linspace(0,len(p)-1,len(p)*14)
     from relief import spline
@@ -50,3 +51,5 @@ def apply(P,name,amount=1.,seed=3):
 
 import more as _m
 W.update(_m.WR);NOSTRIL.update(_m.NOS);SOFT.update(_m.SOF)
+from others import TRACED as _t
+for _n,_v in _t.items(): W[_n]=[(p,w,d) for p,w,d in _v['folds'] if len(p)>1];NOSTRIL[_n]=tuple(_v['nos']);SOFT[_n]=[tuple(q) for q in _v['soft']];MASS[_n]=[tuple(q) for q in _v.get('mass',[])]
