@@ -55,7 +55,7 @@ export const OFFICIAL: OfficialInfo[] = [
     label: 'Врата Балдура: Нисхождение в Авернус',
     about: 'Целый город исчез, и на его месте осталась воронка. Он висит на цепях над первым кругом Ада.',
     levels: [1, 13],
-    acts: 5,
+    acts: 14,
     book: 'cd81d4e2-f09e-4db4-a9fb-169211fafde4',
     load: () => import('./avernus'),
   },
