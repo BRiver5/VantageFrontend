@@ -55,7 +55,7 @@ export class Caliper {
     if (!d.goal && !d.act) return d
     let m = { ...d.m }; if (d.goal) { const k = d.kin ? this.kin(d, d.kin) : {}, goal = {}; for (const q in d.goal) goal[q] = d.goal[q] * (k[q] || 1); m = this.solve(d, goal, d.posed ? d.act : {}) }
     for (const k in d.act) m[k] = (m[k] || 0) + d.act[k]
-    return { ...d, m, goal: undefined, act: undefined }
+    return { ...d, m, goal: undefined, act: undefined, acted: d.act }
   }
   /** goal — доли; act — ползунки мимики, если цель снята с улыбающегося лица. Возвращает ползунки d.m с правками */
   solve(d, goal, act = {}) {

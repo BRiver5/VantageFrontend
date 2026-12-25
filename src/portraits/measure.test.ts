@@ -40,7 +40,8 @@ const TAGS = {
 }
 
 test('подгонка выводит лицо на заданные пропорции', () => {
-  const d = fromTags(TAGS, 7),
+  // лицо среднее: проверяется подгонка, а не то, кто попался из библиотеки
+  const d = { ...fromTags(TAGS, 7), m: {} },
     goal = { ...d.goal, gap: 0.36, nose: 0.38, jaw: 1.34, tall: 1.28 }
   const got = caliper.measure({ ...d, m: caliper.solve(d, goal) })
   for (const k of ['gap', 'nose', 'jaw', 'tall']) expect(Math.abs(got[k] / goal[k] - 1)).toBeLessThan(0.05)

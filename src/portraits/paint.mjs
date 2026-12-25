@@ -4,10 +4,12 @@ import { brush, SIZE } from './skin.mjs'
 const W = 512, X = x => (x / 2 + .5) * W, Y = y => (8.6 - y) / 2.6 * W
 /** Всё, что нарисовано на коже: роспись, а поверх неё приметы */
 export function paint(d) {
+  if (d.flesh) return marks(d) // живая кожа сама даёт складки и тени (flesh.mjs): кисть поверх неё только мылит
   const base = brush(d), over = marks(d); if (over) base.getContext('2d').drawImage(over, 0, 0, SIZE, SIZE); return base
 }
 function marks(d) {
-  if (!(d.scar || d.tattoo || d.freckles || d.dirt || d.burn || d.redNose || d.makeup || d.blush || d.marks)) return null
+  if (!(d.scar || d.tattoo || d.freckles || d.dirt || d.burn || d.redNose || d.makeup || d.blush || d.marks)) // d.makeup строкой — остатки грима, набором — настоящий макияж, см. lines.mjs
+    return null
   const c = new OffscreenCanvas(W, W); const g = c.getContext('2d'), r = rnd((d.seed || 1) * 17)
   const line = (p, w, col, a = 1) => { g.globalAlpha = a; g.fillStyle = col; const n = 40, at = t => { const k = t * (p.length - 1), i = Math.min(p.length - 2, k | 0), u = k - i, A = p[Math.max(0, i - 1)], B = p[i], C = p[i + 1], D = p[Math.min(p.length - 1, i + 2)]; return [0, 1].map(j => .5 * (2 * B[j] + (C[j] - A[j]) * u + (2 * A[j] - 5 * B[j] + 4 * C[j] - D[j]) * u * u + (3 * B[j] - A[j] - 3 * C[j] + D[j]) * u * u * u)) }; for (let i = 0; i <= n * 3; i++) { const t = i / n / 3, [x, y] = at(t); g.beginPath(); g.arc(X(x), Y(y), w * 256 * (.25 + .75 * Math.sin(Math.PI * Math.min(1, t * .92 + .04))), 0, 7); g.fill() } g.globalAlpha = 1 }
   const soft = (x, y, rx, ry, col, a) => { g.save(); g.translate(X(x), Y(y)); g.scale(rx * 256, ry * 197); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, col); q.addColorStop(1, col + '00'); g.globalAlpha = a; g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore() }
@@ -15,7 +17,9 @@ function marks(d) {
   // на тёмной коже краснота глуше
   const lum = [1, 3, 5].reduce((q, i) => q + parseInt((d.skinColor || '#d9a888').slice(i, i + 2), 16), 0) / 765, red = lum < .3 ? .4 : lum < .5 ? .65 : 1
   if (d.redNose) { soft(0, 6.96, .20, .20, red < 1 ? '#8a3226' : '#b03024', .75 * red); for (const s of [1, -1]) soft(.42 * s, 6.98, .28, .22, red < 1 ? '#8a3226' : '#b03024', .4 * red) }
-  if (d.makeup) for (const s of [1, -1]) { soft(.33 * s, 7.38, .25, .14, d.makeup, .75); line([[.16 * s, 7.25], [.33 * s, 7.375], [.56 * s, 7.33]], .010, '#1a0f12', .8) }
+  const M = typeof d.makeup === 'object' && d.makeup
+  if (M?.blush) for (const s of [1, -1]) for (const [x, y, k] of [[.44, 7.00, .5], [.53, 7.08, .5], [.60, 7.15, .35]]) soft(x * s, y, .17, .14, M.blushColor || '#b8564a', M.blush * k)
+  if (d.makeup && !M) for (const s of [1, -1]) { soft(.33 * s, 7.38, .25, .14, d.makeup, .75); line([[.16 * s, 7.25], [.33 * s, 7.375], [.56 * s, 7.33]], .010, '#1a0f12', .8) }
   if (d.freckles) { const many = d.freckles; for (let i = 0; i < 330 * many; i++) { const a = r() * 6.28, q = r() ** .62, wide = many > 1 && i % 2, x = Math.cos(a) * q * (wide ? .72 : .60), y = (wide ? 7.12 : 7.03) + Math.sin(a) * q * (wide ? .75 : .28); if (Math.hypot(Math.abs(x) - .31, (y - 7.29) * 1.6) < .13 || (Math.abs(x) < .3 && Math.abs(y - 6.6) < .11)) continue; g.globalAlpha = .14 + .36 * r() ** 1.5; g.fillStyle = i % 3 ? '#7a3d20' : '#8f5030'; g.beginPath(); g.arc(X(x), Y(y), .45 + 1.35 * r() ** 2.2 * (many > 1 ? 1.35 : 1), 0, 7); g.fill() } } g.globalAlpha = 1
   if (d.burn) { g.save(); g.filter = 'blur(3px)'; for (let i = 0; i < 90; i++) { const x = .18 + r() * .75, y = 6.35 + r() * 1.35; g.globalAlpha = .16; g.fillStyle = ['#a03a30', '#c46a58', '#7d2a26'][i % 3]; g.beginPath(); g.ellipse(X(x), Y(y), 8 + 22 * r(), 6 + 16 * r(), r() * 3, 0, 7); g.fill() } g.restore() }
   if (d.dirt) { g.save(); g.filter = 'blur(5px)'; for (let i = 0; i < 26; i++) { const a = r() * 6.28; g.globalAlpha = .10 + .14 * r(); g.fillStyle = '#15100c'; g.beginPath(); g.ellipse(X(Math.cos(a) * .7 * r()), Y(6.4 + 1.6 * r()), 10 + 34 * r(), 6 + 18 * r(), r() * 3, 0, 7); g.fill() } g.restore() }
