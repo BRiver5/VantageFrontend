@@ -93,3 +93,26 @@ def clay(P,eye,yaw=0,pitch=0,W=600,H=700,win=(-.85,.85,6.0,8.0),light=(-.45,.75,
     im=np.zeros((W*H,3));wt=np.zeros(W*H);n=(np.round(Y).astype(int)*W+np.round(X).astype(int))[vis];np.add.at(im,n,C[vis]);np.add.at(wt,n,1);im/=np.maximum(wt,1)[:,None];im[wt==0]=.09;im=im.reshape(H,W,3)
     De=np.where(D<-8,-1,D).reshape(H,W);ao=sum(np.clip(gaussian_filter(De,q)-De,0,.12)*k for q,k in((4,2.2),(12,1.6),(28,.9)));im*=np.clip(1-ao*2.4,.12,1)[...,None]
     return (np.clip(im,0,1)**(1/2.2)*255).astype(np.uint8)
+def occl(P,eye,n=int(__import__('os').environ.get('RAYS','54'))):
+    """Какая доля неба видна из точки: карты глубины с n сторон"""
+    N=normals(P);nv,nu=P.shape[:2]
+    j,i=np.meshgrid(np.linspace(0,nv-1,(nv-1)*3+1),np.linspace(0,nu-1,(nu-1)*3+1),indexing='ij');a,b=j.astype(int).clip(0,nv-2),i.astype(int).clip(0,nu-2);f,g=(j-a)[...,None],(i-b)[...,None]
+    Q=((P[a,b]*(1-f)+P[a+1,b]*f)*(1-g)+(P[a,b+1]*(1-f)+P[a+1,b+1]*f)*g).reshape(-1,3);t=np.random.default_rng(1).normal(size=(9000,3));t/=np.linalg.norm(t,axis=1,keepdims=True)
+    Q=np.concatenate([Q,Q*[-1,1,1],np.array(eye[0])+t*eye[1],np.array(eye[0])*[-1,1,1]+t*eye[1]]);p=P.reshape(-1,3);m=N.reshape(-1,3);S=np.zeros(len(p));W=np.zeros(len(p));sz=230
+    for k in range(n):
+        y=1-2*(k+.5)/n;r=np.sqrt(1-y*y);L=np.array([r*np.cos(k*2.39996),y,r*np.sin(k*2.39996)]);c=np.maximum(m@L,0)
+        if L[1]<-.75: continue
+        e1=np.cross([0,.3,1],L);e1/=np.linalg.norm(e1);e2=np.cross(L,e1);f=lambda q:(((q-[0,6.8,0])@e1/3.4+.5)*sz,((q-[0,6.8,0])@e2/3.4+.5)*sz)
+        x,y2=f(Q);D=np.full(sz*sz,-9.);np.maximum.at(D,np.clip(np.round(y2),0,sz-1).astype(int)*sz+np.clip(np.round(x),0,sz-1).astype(int),Q@L)
+        x,y2=f(p);v=np.clip(1-(D[np.clip(np.round(y2),0,sz-1).astype(int)*sz+np.clip(np.round(x),0,sz-1).astype(int)]-p@L-.030)/.05,0,1);S+=c*v;W+=c
+    return (S/np.maximum(W,1e-6)).reshape(nv,nu)
+def write(file,arr,all_,names,extra):
+    """Файл лиц: у чисел хранится ошибка предсказания по соседям (слева, снизу, наискосок), байты по разрядам, gzip. all_ — все имена, names — какие лица класть"""
+    import os,json,struct,gzip
+    head=dict(nu=int(nu),nv=int(nv),names=names,**extra,arrays={});body=b'';TY={'f':'float32','i':'int16','u':'uint8'}
+    for k,v in arr.items():
+        if k[2:] in all_ and k[1]=='_' and k[2:] not in names: continue
+        v=v.ravel()
+        if v.dtype.kind=='i': q=v.reshape(int(nv),int(nu),-1).astype('i4');g=np.pad(q,((1,0),(1,0),(0,0)));v=(q-g[:-1,1:]-g[1:,:-1]+g[:-1,:-1]).transpose(2,0,1).astype('i2').ravel()
+        t=v.itemsize;raw=v.tobytes();body+=b'\0'*(-len(body)%4);head['arrays'][k]=[TY[v.dtype.kind],len(body),v.size];body+=b''.join(raw[i::t] for i in range(t))
+    j=json.dumps(head).encode();j+=b' '*(-len(j)%4);z=gzip.compress(struct.pack('<I',len(j))+j+body,9,mtime=0);open(file,'wb').write(z);print(os.path.basename(file),len(z)//1024,'КБ')

@@ -2,6 +2,7 @@
 import { lidOf, moldOf } from './molds.mjs'
 import { kinFace, kinLook, kinOf } from './kin.mjs'
 import { orcLook } from './orcs.mjs'
+import { drakeLook } from './drakes.mjs'
 import { KEYS, STOCK } from './stock.mjs'
 import { rnd } from './grow.mjs'
 import { BUILD } from './body.mjs'
@@ -33,7 +34,7 @@ const P = {
   'сатир': { muscle: .5, weight: .4, horns: 'short', m: { 'ear-goblin': .55, 'm-culturalibre_faun_face': .5, 'cheek-bones': .5, 'mouth-angles:up': .5, 'nose-point:up': .3, 'chin-triangle': .3, 'eyebrows-angle:up': .4 }, slit: 1 },
   'фея': { child: .14, muscle: .3, weight: .3, young: 1, m: { 'ear-elf': .55, 'eye-scale': .9, 'eye-corner2:up': .5, 'nose-scale-vert': -.5, 'nose-scale-horiz': -.5, 'nose-point:up': .4, 'chin-triangle': .5, 'head-invertedtriangular': .6, 'mouth-scale-horiz': -.2 } },
   'тритон': { muscle: .55, weight: .35, young: 1, m: { 'ear-scale': -.6, 'ear-wing': -.6, 'cheek-bones': .7, 'nose-scale-depth': -.5, 'nose-flaring': -.5, 'eye-scale': .5, 'eye-trans:out': .3, 'forehead-scale-vert': .3 }, fins: 1 },
-  'драконорождённый': { beast: 'dragon', muscle: .9, weight: .55, marking: 6, scale: [7.5, 10], m: { 'neck-scale-horiz': .8 } },
+  'драконорождённый': { beast: 'dragon', muscle: .9, weight: .55, m: {} },
   'кобольд': { beast: 'kobold', child: .10, muscle: .4, weight: .3, marking: 6, scale: [11, 14], horns: 'short', m: { 'neck-scale-horiz': -.4 } },
   'ящеролюд': { beast: 'lizard', muscle: .9, weight: .55, marking: 6, scale: [7, 9], m: { 'neck-scale-horiz': 1 } },
   'лягушачий народ': { beast: 'frog', muscle: .4, weight: .6, marking: 5, m: { 'neck-scale-horiz': .8, 'neck-scale-vert': -.5 } },
@@ -189,7 +190,7 @@ function beast(d, t, F, r, gauss, pick) {
   if (d.beast === 'turtle') d.markColor = pick(['#c8b84c', '#b86a3a', '#c9c08a']), d.beak = pick(['#4a4030', '#6b5a38', '#2f2b26']), d.shellColor = pick(['#5a4a2c', '#4a4a30', '#6a4a30']), d.moss = /мшел/.test(t.shell || '') ? 1 : 0, d.shellPaint = /распис/.test(t.shell || '') ? '#c4502c' : '#a08a4a'
   if (d.beast === 'mushroom') { const k = t.cap || ''; d.belly = mix(tone, '#ffffff', .15); if (t.eyes !== 'белёсые') d.eyeWhite = d.eyeColor = '#17120f'; d.capW = /широк/.test(k) ? 1.45 : 1.05 + r() * .2; d.capH = .9 + r() * .7; d.capColor = /красн/.test(k) ? '#a03324' : /свет/.test(k) ? '#35566e' : pick(['#7a5636', '#6a4a34', '#8a6a44']); d.capDots = /красн|свет/.test(k) ? 1 : 0; if (/свет/.test(k)) d.capSpots = '#8fe9ff', d.capGlow = 1.1 }
   if (t.crest) d.crest = /высок/.test(t.crest) ? 'high' : /облом/.test(t.crest) ? 'broken' : 'spiky'; else if (d.beast === 'lizard') d.crest = r() < .5 ? 'low' : undefined
-  d.crestColor = d.beast === 'lizard' ? pick(['#8a4a2a', '#6a3a3a', '#7a7a34', d.markColor]) : mix(tone, '#1a0c08', .35); if (d.beast === 'dragon' && !d.horns && !t.crest) d.horns = pick(['back', 'short'])
+  d.crestColor = d.beast === 'lizard' ? pick(['#8a4a2a', '#6a3a3a', '#7a7a34', d.markColor]) : mix(tone, '#1a0c08', .35)
   if (C.skin) { // гоблин, полуорк: кожа, волосы, зубы
     d.eyeWhite = t.eyes === 'белёсые' ? '#c8c4b4' : pick(['#cfc49c', '#d6c98f', '#c9b98a']); d.belly = mix(tone, '#e6cfa0', .35); d.markColor = mix(tone, '#1c120e', .62); d.nose = mix(tone, pick(['#a8483a', '#8f3f4a', '#9a5a3a']), .55); d.earIn = mix(tone, '#a8584a', .35); d.toothColor = pick(['#cdbb93', '#bfa878', '#d8ccae']); d.scarColor = mix(tone, '#f0d8c4', .5)
     d.shape.fold = (t.age === 'старый' ? 1.05 : t.age === 'зрелый' ? .55 : .18) * (.8 + .5 * r()); d.shape.warts = (d.beast === 'goblin' ? .75 : .22) * r() * 1.4; d.noBrow = d.beast === 'goblin' && r() < .6 ? 1 : 0
@@ -203,4 +204,5 @@ function beast(d, t, F, r, gauss, pick) {
   if (w.pits && !d.capGlow) d.capDots = 1, d.capSpots = '#33231a'
   if (w.vivid) d.markColor = '#14110f', d.skinColor = pick([d.skinColor, '#c8a01e', '#b8401e', '#2f6fae']), d.belly = mix(d.skinColor, '#101010', .12)
   if (!C.skin) d.earIn = c === 'чёрная' ? '#5a4442' : '#b08074'
+  if (d.beast === 'dragon') drakeLook(d, t)
 }

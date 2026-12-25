@@ -2,6 +2,7 @@
  *  Сетка половины головы (u, v) у всех одна, поэтому бровь, нос и рот берутся от разных лиц и смешиваются. Данные — orcs.pack (мужчины) и orcs-f.pack (женщины), сборка — scripts/portraits/orcs. Ось x — вбок (≥ 0), y — вверх, z — вперёд */
 import { rnd, ribbon, ss, tube } from './grow.mjs'
 import { loadPack, STRIDE } from './geom.mjs'
+import { grid, hollows, restore, sampler, volume } from './relief.mjs'
 import { EARS } from './ear.mjs'
 import { field, heap, layer, packed, wisps } from './folds.mjs'
 /** Четырнадцать мужских лиц и четыре женских; зубы обведённых лежат в тех же файлах. she — прежнее общее женское лицо, теперь только примесь */
@@ -29,9 +30,7 @@ const sets = {}, waits = {}
 /** Края век на раскладке, от носа к виску */
 const LIDU = [[.155, 7.163], [.205, 7.200], [.275, 7.219], [.34, 7.210], [.392, 7.185]], LIDL = [[.155, 7.163], [.205, 7.150], [.275, 7.146], [.34, 7.158], [.392, 7.185]]
 export const loadOrcs = (data, look) => { const s = look?.shape?.fem ? '-f' : ''; return waits[s] ||= loadPack(`${data}orcs${s}.pack`).then(d => {
-  // в файле лежат ошибки предсказания по соседям, оси по отдельности: собрать точки обратно
-  const { nu, nv, arrays: A } = d, n = nu * nv
-  for (const k in A) if (A[k] instanceof Int16Array) { const q = A[k], m = q.length / n, o = new Int16Array(q.length); for (let c = 0; c < m; c++) for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const b = j * nu + i, at = (x, y) => x < 0 || y < 0 ? 0 : o[(y * nu + x) * m + c]; o[b * m + c] = q[c * n + b] + at(i - 1, j) + at(i, j - 1) - at(i - 1, j - 1) } A[k] = o }
+  restore(d)
   Object.assign(TEETH, d.teeth); sets[s] = d; return d
 }) }
 /** Внешность одного орка: у каждой части лица главное лицо и немного второго, плюс личные размеры (доли, 0 — как в образце). who — одно лицо целиком */
@@ -53,32 +52,15 @@ function build(q) {
     z += q.noseZ * nose * ss(.90, 1.1, z) + q.chin * Math.exp(-(((x / .3) ** 2 + ((y - 6.3) / .2) ** 2))) * face; y += (y - 7.1) * q.long * ss(5.6, 6.2, y)
     const tuck = 1 - .24 * ss(5.95, 5.5, y) - (q.fem ? .17 * ss(6.42, 6.0, y) : 0); /* низ шеи уходит внутрь поднятых плеч */ P[o] = x * tuck; P[o + 1] = y; P[o + 2] = .05 + (z - .05) * tuck; H[i] *= 1e-5 * old; ao[i] /= 255; cut[i] *= Math.min(1, old) / 255 }
   const N = grid(P, nu, nv); for (let i = 0; i < n; i++) { const o = i * 3; for (let c = 0; c < 3; c++) P[o + c] += N[o + c] * H[i]; if (i % nu === 0) P[o] = 0 }
-  // впадины темнее, рёбра светлее: насколько соседи выше или ниже точки
-  const F = grid(P, nu, nv), cav = new Float32Array(n); for (const [d, w] of [[2, .55], [5, .45]]) for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const o = (j * nu + i) * 3, l = Math.abs(i - d), r = Math.min(nu - 1, i + d), a = Math.max(0, j - d), b = Math.min(nv - 1, j + d); let v = 0, L = 0; for (const [q, m] of [[j * nu + l, i - d < 0 ? -1 : 1], [j * nu + r, 1], [a * nu + i, 1], [b * nu + i, 1]]) { const e = [P[q * 3] * m - P[o], P[q * 3 + 1] - P[o + 1], P[q * 3 + 2] - P[o + 2]]; v += e[0] * F[o] + e[1] * F[o + 1] + e[2] * F[o + 2]; L += Math.hypot(...e) } cav[j * nu + i] += v / (L + 1e-4) * w }
+  const F = grid(P, nu, nv), cav = hollows(P, F, nu, nv)
   return { P, N: F, ao, cut, nu, cav }
 }
-/** Нормали сетки; у оси головы — зеркально */
-function grid(P, nu, nv) {
-  const N = new Float32Array(P.length)
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const o = (j * nu + i) * 3, l = i ? o - 3 : o + 3, r = i < nu - 1 ? o + 3 : o - 3, d = j ? o - nu * 3 : o, u = j < nv - 1 ? o + nu * 3 : o, a = [P[r] - (i ? P[l] : -P[l]), P[r + 1] - P[l + 1], P[r + 2] - P[l + 2]], b = [P[u] - P[d], P[u + 1] - P[d + 1], P[u + 2] - P[d + 2]]; let x = a[1] * b[2] - a[2] * b[1], y = a[2] * b[0] - a[0] * b[2], z = a[0] * b[1] - a[1] * b[0]; if (!i) x = 0; const L = Math.hypot(x, y, z) || 1; N[o] = x / L; N[o + 1] = y / L; N[o + 2] = z / L }
-  return N
-}
-const find = (T, x) => { let a = 0, b = T.length - 1; while (b - a > 1) { const m = (a + b) >> 1; T[m] <= x ? a = m : b = m } return [a, Math.max(0, Math.min(1, (x - T[a]) / (T[b] - T[a])))] }
 export const ORC = {
   hide: 8, neck: 1.22, view: [.14, .62], frame: [[0, 6.72, .45], 3.45], iris: .36, end: 1.4, skin: 1, own: 1, load: loadOrcs, cup: { b: [.60, 7.08, .02], t: [1.10, 7.40, -.18], w: .185, d: .09, skin: 1 }, body: { k: 1.14, w: 1.10, slope: .02, lift: .50, back: .34, hunch: 1 },
   make(s) {
     const q = s.brow ? s : { ...orcShape(1), ...s }; D = sets[q.fem ? '-f' : '']; const { nu, nv } = D, A = D.arrays, B = build(q), { P, N } = B, main = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0][0]
-    /** Точка и нормаль на лице по раскладке */
-    const at = (u, v) => { const [i, a] = find(A.U, Math.abs(u)), [j, b] = find(A.V, v), o = [j * nu + i, j * nu + i + 1, (j + 1) * nu + i, (j + 1) * nu + i + 1], w = [(1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b], g = T => [0, 1, 2].map(c => o.reduce((e, k, m) => e + T[k * 3 + c] * w[m], 0)), p = g(P), n = unit(g(N)); if (u < 0) p[0] = -p[0], n[0] = -n[0]; return { p, n } }
-    // голова как «расстояние до поверхности» для волос, бороды, очков и ушей: дальность по направлению от середины
-    const na = 72, ne = 96, C = [0, 7.05, .05], R = new Float32Array(na * ne), dir = (x, y, z) => { const l = Math.hypot(x, y, z) || 1e-6; return [Math.atan2(Math.abs(x), z) / Math.PI * (na - 1), (Math.asin(y / l) / Math.PI + .5) * (ne - 1), l] }
-    for (let i = 0; i < nu * nv; i++) { const y = P[i * 3 + 1]; if (y < 6.0 && P[i * 3 + 2] < .5) continue; const [a, e, l] = dir(P[i * 3], y - C[1], P[i * 3 + 2] - C[2]), k = Math.round(e) * na + Math.round(a); if (l > R[k]) R[k] = l }
-    for (let it = 0; it < 40; it++) { let left = 0; const S = R.slice(); for (let e = 0; e < ne; e++) for (let a = 0; a < na; a++) if (!S[e * na + a]) { let t = 0, m = 0; for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const b = e + y, c = a + x; if (b >= 0 && b < ne && c >= 0 && c < na && S[b * na + c]) t += S[b * na + c], m++ } if (m) R[e * na + a] = t / m; else left++ } if (!left) break }
-    // шея: радиус по кругу на двух высотах
-    const ring = v => { const [j] = find(A.V, v), T = new Float32Array(64); let y = 0; for (let k = 0; k < 64; k++) { const a = k / 63 * Math.PI; let b = 9; for (let i = 0; i < nu; i++) { const o = (j * nu + i) * 3, d = Math.abs(Math.atan2(P[o], P[o + 2]) - a); if (d < b) b = d, T[k] = Math.hypot(P[o], P[o + 2]) } } for (let i = 0; i < nu; i++) y += P[(j * nu + i) * 3 + 1] / nu; return { T, y } }, n0 = ring(5.6), n1 = ring(5.85), rad = (o, a) => { const t = a / Math.PI * 63, i = Math.min(62, t | 0); return o.T[i] + (o.T[i + 1] - o.T[i]) * (t - i) }
-    const throat = (x, y, z) => { const a = Math.atan2(Math.abs(x), z), t = Math.min(1.2, (y - n0.y) / (n1.y - n0.y)), r0 = rad(n0, a), r1 = rad(n1, a); return Math.hypot(x, z) - (r0 + (r1 - r0) * t) }
-    const f = (x, y, z) => { const [a, e, l] = dir(x, y - C[1], z - C[2]), i = Math.min(na - 2, a | 0), j = Math.min(ne - 2, e | 0), u = a - i, v = e - j, r = (R[j * na + i] * (1 - u) + R[j * na + i + 1] * u) * (1 - v) + (R[(j + 1) * na + i] * (1 - u) + R[(j + 1) * na + i + 1] * u) * v, d = (l - r) * .85; return y < 6.3 ? Math.min(d, throat(x, y, z)) : d }
-    const grad = (x, y, z, e = .02) => { const g = (a, b, c) => f(Math.abs(a), b, c); return [g(x + e, y, z) - g(x - e, y, z), g(x, y + e, z) - g(x, y - e, z), g(x, y, z + e) - g(x, y, z - e)].map(v => v / (2 * e)) }
+    const at = sampler(P, N, A, nu)
+    const { f, grad, throat } = volume(P, nu, nv, A.V)
     const E = [0, 0, 0, 0]; let sum = 0; for (const k in q.brow) { sum += q.brow[k]; D.eye[k].forEach((v, i) => { E[i] += v * q.brow[k] }) } for (let i = 0; i < 4; i++) E[i] /= sum; if (!q.fem) E[0] *= WIDE; E[3] *= 1.02; const irisK = q.fem ? 1.22 * .125 / E[3] : Math.min(1, .125 / E[3]); E[1] += (E[1] - 7.1) * q.long
     // зубы: берутся у главного рта и едут вместе с губой
     const mouth = main(q.mouth), src = A['p_' + mouth], teeth = TEETH[mouth].map(t => { const [x, y, z] = t.p[0]; let b = 9, k = 0; for (let i = 0; i < nu * nv; i++) { const d = (src[i * 3] * 1e-4 - x) ** 2 + (src[i * 3 + 1] * 1e-4 + 6.8 - y) ** 2 * 2 + (src[i * 3 + 2] * 1e-4 - z) ** 2 * .3; if (d < b) b = d, k = i } const m = [P[k * 3] - src[k * 3] * 1e-4, P[k * 3 + 1] - src[k * 3 + 1] * 1e-4 - 6.8, P[k * 3 + 2] - src[k * 3 + 2] * 1e-4], L = (t.main ? q.tk : 1); return { ...t, r: t.r * (t.main ? Math.sqrt(L) : 1), p: t.p.map(p => p.map((v, i) => t.p[0][i] + (v - t.p[0][i]) * L + m[i])) } })

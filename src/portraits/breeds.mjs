@@ -11,15 +11,7 @@ export const BREEDS = {
     { n: 'зубастый', s: { jawd: .9, jawp: .10, muz: .20, mouthW: .24, smile: -.7, noseL: -.30, noseW: .2, brow: 1.0, eye: -.12, chin: .1, wide: .06, nk: .2 }, own: { tusks: .85, tuskAt: .5, fangK: 1.7, body: { k: 1.12, w: 1.06, slope: .7 } } },
   ],
   orc: [{ n: 'орк', s: {} }], // черепа — в orc.mjs
-  dragon: [
-    { n: 'обычный', s: {} },
-    { n: 'бык', s: { len: -.24, muz: .24, depth: .20, jawd: .35, cheek: .22, brow: .5, nk: .12, eye: -.08, nose: .05 }, own: { noseHorns: [[2.02, .52], [1.62, .26]], hornK: 1.2 } },
-    { n: 'гадюка', s: { len: .24, muz: -.26, depth: -.18, crown: -.16, jawd: -.22, wide: -.04, brow: .3, tilt: .12, eye: .05 }, own: { frill: .62, spikeK: .5, fang: 1.25 } },
-    { n: 'череп', s: { len: -.04, muz: -.16, depth: -.10, crown: .08, arch: -.08, cheek: -.28, brow: 1.1, jawp: .10, jawd: -.05, eye: .06, lid: .12 }, own: { horns: 'forward', fang: 1.35 } },
-    { n: 'клюв', s: { len: -.34, muz: -.16, depth: .28, arch: .12, droop: -.13, crown: .04, jawd: -.05, brow: -.2 }, own: { crest: 'high', horns: null, spikeK: .6, fang: .7 } },
-    { n: 'мудрец', s: { len: .16, arch: -.07, nose: .10, tip: .08, muz: -.04, brow: .4, crown: .05 }, own: { barbels: 1, chin: .24, frill: .40, horns: 'up' } },
-    { n: 'латник', s: { len: -.10, wide: .13, muz: .26, depth: -.16, crown: -.16, tip: .10, brow: .7, cheek: .15, jawd: .12, nk: .1 }, own: { chin: .30, spikeK: 1.5, horns: 'curled', horn2: 'short' } },
-  ],
+  dragon: [{ n: 'драконорождённый', s: {} }], // морды — в drake.mjs
   kobold: [
     { n: 'обычный', s: {} },
     { n: 'геккон', s: { len: -.46, muz: .42, eye: .26, eyeOut: .03, crown: .05, depth: .15, jawd: .1, brow: -.6 }, own: { spikeK: .4, fang: .5, horns: 'cut' } },

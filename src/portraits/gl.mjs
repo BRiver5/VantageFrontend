@@ -28,6 +28,10 @@ vec3 bump(vec3 N,float hgt,float k){vec3 dx=dFdx(vP),dy=dFdy(vP);float hx=dFdx(h
 vec3 h3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float o=0.;for(int k=0;k<8;k++){vec3 g=vec3(k&1,(k>>1)&1,k>>2),w=mix(1.-f,f,g);o+=w.x*w.y*w.z*h3(i+g).x;}return o;}
 // ячейки чешуи: x — до центра, y — до границы, z — номер
+// плоские ячейки: ближайшая, расстояние до границы, номер
+vec3 cel(vec2 p,float j){vec2 i=floor(p),f=p-i;float a=9.,b=9.,k=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),o=vec2(h(i+g),h(i+g+37.))-.5;o.x=o.x*j+(mod(i.y+g.y,2.)-.5)*.5;o.y*=j;vec2 r=g+.5+o-f;float q=dot(r,r);if(q<a){b=a;a=q;k=h(i+g+11.);}else if(q<b)b=q;}return vec3(sqrt(a),sqrt(b)-sqrt(a),k);}
+// внахлёст, острым концом вверх по y: [до края, вдоль чешуи, номер]
+vec3 shing(vec2 p,float n0){float r=floor(p.y);for(int k=2;k>=0;k--){float i=r-float(k),t=(p.y-i)/2.4;if(t<0.||t>1.)continue;float q=p.x+.5*mod(i,2.),c=floor(q),j=h(vec2(c,i)+n0),f=q-c-.5+(j-.5)*.10,w=.56*pow(1.-t,.62)*(.92+.16*j),e=w-abs(f);if(e>0.)return vec3(e,t,j);}return vec3(0.,1.,.5);}
 vec3 cell(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.,id=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 g=vec3(x,y,z),q=h3(i+g),r=g+q*.8+.1-f;float d=dot(r,r);if(d<a){b=a;a=d;id=q.x+q.y;}else if(d<b)b=d;}return vec3(sqrt(a),sqrt(b)-sqrt(a),fract(id*7.3));}
 // шум, усреднённый вдоль T
 float lic(vec3 p,vec3 T,float f,float st,float gain){float r=0.;for(int i=-7;i<=7;i++)r+=texture(uN,(p+T*st*float(i))*f/32.).r*(.5+.5*cos(float(i)*.3927));return clamp((r/8.-.5)*gain*.86+.5,0.,1.);}
@@ -204,6 +208,52 @@ void main(){
     pa=clamp(pa,0.,1.)*fz*smoothstep(.22,.48,n3(vM*21.)*.55+n3(vM*52.)*.25+.22-vR.x*.12+.08*crk)*uK3.w;c=mix(c,L(uBeard)*(.75+.4*ms),pa*.93);soft=max(soft,pa*.35);}
    c=mix(c,vec3(.016,.005,.004),clamp(dk,0.,1.));
    hg=(uK.w*(crk*(.0010+.0008*thick)-smoothstep(.34,.10,sk.x)*step(.62,sk.z)*.0016)+(po-.5)*.0016+(n3(vM*30.)-.5)*.0016+(wr-.5)*.0022*(.3+uK2.y)+vUV.x*n3(vM*vec3(60.,14.,40.))*.003)*(1.-soft);spec=(.10+.18*vUV.x*(1.-.6*uK.y)+.08*vR.y+.05*mid)*(.55+.75*ms)*(1.-.7*st)*(1.-dk)*(1.-.8*vR.x);gl=16.+12.*vUV.x;wrap=.24;}
+  if(ty==9){ // драконорождённый: vUV — раскладка (u, v), vR — [вбок по коже, вверх по коже, рот > 0 / край века < 0]. uK2 — [рисунок чешуи, складки, куда идёт второй цвет, случайное], uWr — [щиты, блеск, узор, его сила]
+   float sd=uK2.w,D0=uK.z,x=abs(vM.x),u=vUV.x,v=vUV.y,nz=n3(vM*3.2+sd),nq=n3(vM*9.+sd),fig=uK2.x,ed=1.,hh=.5,id=.5,sz=1.,e2=0.;vec2 q=vR.xy;bool face=v>6.22;
+   float eye=length((vec2(u,v)-vec2(.42,7.21))/vec2(1.45,1.)),mouth=abs(v-6.60-.5*max(0.,u-.22)*max(0.,u-.22)*2.4),front=smoothstep(.62,.30,u),top=smoothstep(7.30,7.42,v+(nq-.5)*.06)*smoothstep(.70,.55,u);
+   vec2 wq=q+(vec2(n2(q*5.+sd),n2(q*5.+7.))-.5)*.05;
+   if(!face){vec3 e=cell(vM*D0*uWb.x*.17);ed=mix(.35,1.,smoothstep(.0,.16,e.y));hh=1.-e.x*.8;id=.3+.4*e.z;sz=.8;}
+   else if(fig>1.5&&fig<2.5&&(v>6.98||u>.40)&&eye>.135){ // острые листья: ряды идут от морды к затылку
+    vec2 o=q-vec2(0.,-.42);float r=length(o),a=atan(o.x,o.y)/3.1416,K=D0*.62,rk=pow(r,.62)*K;vec3 e=vec3(0.,1.,.5);for(int k=2;k>=0;k--){float i=floor(rk)-float(k),t=(rk-i)/2.7;if(t<0.||t>1.)continue;float ri=pow(max(i,1.)/K,1./.62),n=max(3.,floor(3.1416*ri/(1.45*pow(ri,.38)/K))),g=a*n+.5*mod(i,2.),c=floor(g),j=h(vec2(c,i)+sd),f=g-c-.5+(j-.5)*.10,w=.57*pow(1.-t,.85)*(.92+.16*j)-abs(f);if(w>0.){e=vec3(w,t,j);break;}}ed=smoothstep(.0,.05,e.x);hh=.25+.9*e.y+.3*smoothstep(.10,.0,abs(e.x-.30));id=e.z;e2=smoothstep(.45,1.,e.y);sz=2.6*ed;}
+   else if(fig>2.5&&top>.5){vec3 e=shing(vec2(q.x*2.7+.5,-q.y*2.9+q.x*1.5+20.),sd);ed=smoothstep(.0,.045,e.x);hh=.2+1.1*e.y;id=e.z;e2=smoothstep(.25,.95,e.y);sz=3.6;hh+=.12*n2(vec2(q.x*50.,q.y*7.));}
+   else if(fig>.5&&fig<1.5&&top>.5){vec3 e=cel(wq*vec2(3.4,2.9)+sd,.75);float r=smoothstep(.10,.16,e.y);vec3 b=cel(wq*D0*1.5,.6);ed=mix(smoothstep(.0,.12,b.y),1.,r)*smoothstep(.02,.05,abs(e.y-.13));hh=mix(1.-b.x,1.25,r);id=mix(b.z,e.z,r);e2=1.-r;sz=1.6;}
+   else{float kd=eye<.15+.02*nq?2.3:mouth<.075+.02*nq&&u<.62?1.9:u<.16&&v<7.0?1.8:v>7.42&&u<.62?.80:1.15;if(fig>.5&&fig<1.5)kd*=1.45;if(fig>2.5)kd*=1.7;
+    vec3 e=u>.92||v>7.80?cell(vM*D0*kd*.92):cel(wq*D0*kd+sd,fig>.5&&fig<1.5?.55:.72);ed=smoothstep(.0,.13,e.y);hh=1.-e.x*(fig>.5&&fig<1.5?1.2:.5);id=e.z;sz=1./kd;}
+   // щиты по переносице: дуги от киля, посередине ребро
+   float kw=.050+.055*smoothstep(7.05,7.40,v)*(1.-smoothstep(7.75,8.0,v)),kl=uWr.x*step(.05,uWr.x)*smoothstep(6.98,7.04,v)*smoothstep(8.1,7.8,v);if(face&&kl>.05&&fig<1.5&&q.x<kw+.015*nq){float w=q.y*11.-q.x*5.5,f=fract(w);id=h(vec2(floor(w),sd));ed=mix(1.,smoothstep(.0,.12,min(f,1.-f))*smoothstep(.0,.012,kw+.015*nq-q.x),kl);hh=1.-.5*f+smoothstep(.022,.0,q.x)*.8;sz=1.5*kl;}
+   float fine=n2(q*90.+vM.xy*30.)*.5+n3(vM*60.)*.5,rough=fbm(vM.xy*4.+vM.z*3.+sd);
+   vec3 sk=L(uCol),two=L(uCol2),bl=L(uHair),mk=L(uMean);
+   float under=face?smoothstep(6.50,6.34,v+(nq-.5)*.08)*smoothstep(.80,.55,u):0.,chest=smoothstep(.42,.24,x+(nz-.5)*.1)*smoothstep(.0,.35,vM.z)*(face?0.:1.);under=max(under,chest);
+   c=sk*(.80+.42*rough)*mix(1.,.80+.40*id,.75);c=mix(c,bl*(.85+.3*id),under*.8);
+   // узор: 1 — полосы, 2 — пятна, 3 — маска вокруг глаз, 4 — тёмная спина
+   float mm=uWr.z;if(mm>.5){float w=0.;if(mm<1.5)w=smoothstep(.52,.66,n2(vec2(vM.y*7.+x*3.*sign(vM.z-.2)+(nz-.5)*2.,sd))+.12*(nq-.5))*smoothstep(.10,.30,face?u:1.);else if(mm<2.5){vec3 e=cell(vM*4.2+sd);w=smoothstep(.36,.26,e.x+(nq-.5)*.14)*step(.35,e.z);}else if(mm<3.5)w=face?smoothstep(.30,.16,eye+(nq-.5)*.10)+smoothstep(.10,.03,u)*smoothstep(7.1,7.3,v):0.;else w=face?smoothstep(7.25,7.65,v+(nz-.5)*.3):smoothstep(.3,-.3,vM.z);c=mix(c,mk*(.8+.4*id),clamp(w,0.,1.)*uWr.w*(1.-under*.7));}
+   // второй цвет: 1 — рёбра и щиты, 2 — бороздки, 3 — пятна у глаз, носа и щёк, 4 — концы чешуй, 5 — лобные щиты
+   float md=uK2.z,rz=0.;if(md>.5){if(md<1.5)rz=face?smoothstep(.030,.004,q.x+(nq-.5)*.02)*kl*.9+smoothstep(.55,.75,nz)*(1.-ed)*.7:0.;else if(md<2.5)rz=(1.-ed)*1.15*smoothstep(.20,.5,nz+.15);else if(md<3.5){rz=face?smoothstep(.36,.12,eye+(nq-.5)*.16)+smoothstep(.26,.10,length((vec2(u,v)-vec2(.10,6.93))/vec2(1.2,1.))+(nq-.5)*.12)+smoothstep(.42,.62,nz)*smoothstep(6.72,6.45,v)*.8+smoothstep(.6,.85,u)*smoothstep(.45,.6,nz):smoothstep(.52,.68,nz)*.6;}else rz=e2*(md<4.5?.8:.95)*(.6+.6*nq);c=mix(c,two*(.75+.4*id),clamp(rz,0.,1.));}
+   c*=mix(md>1.5&&md<2.5?.80:mix(.42,.62,smoothstep(.05,.45,dot(sk,vec3(.33)))),1.,ed)*mix(.94,1.06,fine);if(face)c*=mix(vec3(.42,.34,.32),vec3(1.),smoothstep(.22,.86,vA));c*=1.-.30*smoothstep(.20,.09,eye)*step(.0,v-6.2);
+   c=mix(c,L(uGaze)*(.7+.5*id),smoothstep(.11,.05,length((vec2(u,v)-vec2(.150,6.90))/vec2(1.2,.8)))*.35*(face?1.:0.));
+   float rim=clamp(-dk,0.,1.);c=mix(c,mk*.35,rim*.85);
+   float pa=0.;if(uK3.x>.5&&face){ // раскраска и татуировки — по раскладке, поэтому не ползут при любой морде
+    float pt=uK3.x,sg=vM.x*uK3.z,r=(n2(q*vec2(26.,18.)+sd)-.5)*.045+(n2(q*70.)-.5)*.02;vec2 g=vec2(u,v);
+    if(pt<1.5)pa=smoothstep(.012,-.012,abs(v-7.215-.12*(u-.4))-.100+r)*smoothstep(.95,.85,u+r*2.);
+    else if(pt<2.5)pa=smoothstep(.012,-.012,abs(u-.40-.10*(v-7.2))-.062+r)*smoothstep(6.80,6.86,v+r)*smoothstep(7.85,7.78,v+r)*(uK3.z==0.||sg>0.?1.:0.);
+    else if(pt<3.5)pa=smoothstep(.02,-.02,v-6.80-.22*u+r*1.5);
+    else if(pt<4.5){float k=v-7.00+(u-.5)*.30;pa=smoothstep(.010,-.010,min(min(abs(k),abs(k+.10)),abs(k+.20))-.026+r*.7)*smoothstep(.38,.42,u+r)*smoothstep(.84,.80,u+r);}
+    else if(pt<5.5){float k=abs(fract((v-7.30-u*.9)*5.5)-.5)*2.;pa=smoothstep(.40,.30,k+r*3.)*smoothstep(.40,.35,u+r)*smoothstep(7.36,7.40,v-u*.35)*smoothstep(7.98,7.92,v);pa=max(pa,smoothstep(.034,.022,u+r*.4)*smoothstep(6.98,7.02,v)*smoothstep(7.42,7.38,v));}
+    else if(pt<6.5){vec2 e=(g-vec2(.62,6.98))*vec2(9.,11.);vec3 b=cel(e+3.,.35);pa=smoothstep(.30,.22,b.x+r*2.)*smoothstep(.34,.28,length((g-vec2(.60,7.0))*vec2(1.,1.3)));}
+    else if(pt<7.5){ // руны: столбики чёрточек на щеке и над бровью
+     vec2 e=vec2((u-.66)*13.,(v-6.72)*11.),i=floor(e),f=fract(e)-.5;float a=h(i+sd),b=h(i+sd+5.),l=min(abs(f.x+.14),a<.5?abs(f.y-f.x*.9-.08):abs(f.y+f.x*.9+.05));l=min(l,b<.5?abs(f.x-.16)+step(.28,abs(f.y))*.5:9.);pa=smoothstep(.085,.045,l)*step(abs(f.x),.36)*step(abs(f.y),.38)*step(-1.,e.x)*step(e.x,1.)*step(0.,e.y)*step(e.y,6.);
+     vec2 k=vec2((u-.10)*12.,(v-7.50)*11.);vec2 j=floor(k),t=fract(k)-.5;float w=h(j+sd+9.),l2=min(abs(t.x),w<.5?abs(t.y-t.x*.8):abs(t.y+abs(t.x)*.9-.1));pa=max(pa,smoothstep(.085,.045,l2)*step(abs(t.x),.34)*step(abs(t.y),.38)*step(0.,k.x)*step(k.x,3.)*step(0.,k.y)*step(k.y,1.));}
+    else{ // плетёные линии от переносицы за глаз и вниз по щеке
+     float a=.030*sin(u*17.+sd),l=min(abs(v-7.43-.35*u*u-a),abs(v-7.43-.35*u*u+a));l=min(l,abs(v-7.02+.42*(u-.3)-a*.8)+step(u,.34));l=min(l,abs(v-7.02+.42*(u-.3)+a*.8)+step(u,.34));l=min(l,abs(length(g-vec2(.42,7.21)*vec2(1.,1.))-.205)+step(7.2,v));pa=smoothstep(.017,.009,l)*smoothstep(.95,.85,u);}
+    pa=clamp(pa,0.,1.)*(pt>6.5?.92:smoothstep(.20,.42,n3(vM*20.)*.5+n3(vM*50.)*.25+.25+.10*ed));c=mix(c,L(uBeard)*(pt>6.5?.9:.70+.35*fine),pa*.92);em=L(uBeard)*pa*uK3.y;}
+   // шрамы: 1 — через глаз, 2 — на щеке, 3 — следы когтей. Борозда светлее чешуи, края вздуты
+   float cut=0.,lip9=0.;if(uWb.y>.5&&face&&vM.x*uWb.z>0.){float wb=(n2(vec2(u*30.+v*22.,sd))-.5)*.030,m=9.,tp=0.;vec2 g=vec2(u,v);
+    if(uWb.y<1.5){float t=(v-6.86)/.74;m=abs(u-.33-.16*(1.-t)-wb);tp=smoothstep(0.,.16,t)*smoothstep(1.,.84,t)*smoothstep(.055,.085,eye);}
+    else for(int i=0;i<(uWb.y<2.5?1:3);i++){float k=float(i),t=(u-.40-.03*k)/.46,y=abs(v-(uWb.y<2.5?7.06:7.13)+.15*k+.34*(u-.4)+.05*sin(t*3.)-wb),z1=smoothstep(0.,.18,t)*smoothstep(1.,.75,t);if(t>0.&&t<1.&&y/max(z1,.05)<m/max(tp,.05)){m=y;tp=z1;}}
+    cut=smoothstep(.022,.007,m/max(tp,.2))*step(.02,tp);lip9=smoothstep(.052,.016,m/max(tp,.2))*step(.02,tp);c=mix(c,L(uDeep)*(.65+.5*fine),lip9*.45);c=mix(c,L(uDeep)*(.9+.4*fine),cut*.9);ed=mix(ed,1.,lip9);}
+   float da=clamp(dk,0.,1.);c=mix(c,vec3(.016,.005,.004),da);
+   hg=(ed*(.45+.55*hh)*.0135*sz+(fine-.5)*.0014+(rough-.5)*.004+uK2.y*n3(vM*vec3(14.,30.,14.))*.004+(lip9*.010-cut*.024))*(1.-da)*(1.-.6*rim);
+   spec=(.10+.42*uWr.y*ed*(.6+.6*id)*mix(.45,1.,clamp(sz-.2,0.,1.)))*(1.-da)*(1.-.75*step(.5,pa))+rim*.35;gl=16.+22.*uWr.y;wrap=.20;}
   if(head){c*=1.-.80*clamp(dk,0.,1.);spec*=1.-.8*clamp(dk,0.,1.);if(uK2.x>0.){c=mix(c,L(uGaze)*(.7+.5*n3(vM*40.)),sp0);spec=mix(spec,.55,sp0);gl=mix(gl,34.,sp0);hg+=sp0*n3(vM*55.)*.004;}
   }
   sss=ty==3||ty==4||ty==7||ty==8?.7:.25;N=bump(N,hg,1.);
@@ -235,6 +285,7 @@ void main(){
   float t0=vUV.y,an=vUV.x*6.283,w1=n2(vec2(cos(an)*9.+t0*2.,sin(an)*9.+t0*5.)),w2=n2(vec2(vUV.x*70.,t0*7.)),w3=n2(vec2(vUV.x*26.,t0*34.));
   c=mix(L(uCol),L(uCol2),smoothstep(.30,1.,t0+(w1-.5)*.25));c*=mix(.62+.42*w1+.34*w2,.80+.26*w1+.10*w2,uK.y);c*=mix(.42,1.12,smoothstep(.10,.85,vR.x))*(1.-.22*smoothstep(.62,.80,w3)*smoothstep(1.,.4,t0));
   c=mix(c,c*1.25+vec3(.018,.015,.012),smoothstep(.78,1.,vR.x)*w2*smoothstep(1.,.3,t0));float rt=length(vM-uGaze);c=mix(c,mix(L(uMean),L(uHair),.30)*(.75+.5*w1),smoothstep(.27*uK.x,.13*uK.x,rt+(w2-.5)*.07+(w1-.5)*.05)*(1.-vR.y));
+  if(uK.z>0.)c=mix(c,L(uHair)*(.55+.5*w1),smoothstep(uK.z,0.,t0+(w1-.5)*.2*uK.z)); // мелкие шипы: кожа сходит на нет от корня
   if(vR.y>.5){float q=n3(vM*22.);c=mix(L(uCol),L(uCol2),.5)*1.15*(.80+.22*sin(vR.z*30.+q*3.)+.4*(q-.5));c*=mix(.55,1.,smoothstep(.0,.30,vR.z))*mix(1.,.72,smoothstep(.88,1.,vR.z));}
   spec=.16+.22*smoothstep(.4,1.,t0);gl=mix(14.,34.,t0);wrap=.15;spec*=smoothstep(.12,.30,rt);N=bump(N,(w2*.6+w1*.5)*.006*(1.-vR.y)*(1.-.75*uK.y),1.);spec*=1.+.8*uK.y;
  }else if(uKind==8){ // брови и ресницы: vUV.x — оттенок волоса, vR.x — плотность, vR.y — поперёк
@@ -244,7 +295,7 @@ void main(){
   else{c=L(uCol)*mix(vec3(.90,.80,.66),vec3(1.),smoothstep(.0,.45,v))*mix(vec3(1.),vec3(.93,.96,1.),smoothstep(.80,1.,v)*.6);c*=1.-.50*smoothstep(.80,1.,abs(u));float id=h(vec2(vR.z*3.+floor(vR.x*7.),sign(vM.x)+5.));c*=mix(vec3(.86,.80,.71),vec3(1.04,1.02,.99),id);c*=.88+.20*n2(vec2(u*5.+vR.z*9.,v*3.));spec=.10;gl=30.;}
   float dk=mix(1.,.07,smoothstep(.18,.84,abs(vM.x)/uK.x));c*=dk;em*=dk;spec*=dk;c*=mix(.30,1.,smoothstep(-.02,.62,vR.y<0.?v*.3-.05:v));ao=.62;sh=max(sh,.55);wrap=.35;
  }else if(uKind==5){ // крылья и плавники
-  float ve=min(abs(sin(vUV.x*15.)),abs(sin(vUV.y*8.+vUV.x*5.)));if(uK.x>0.)ve=abs(sin(vUV.x*17.));c=L(uCol)*mix(.25,.95,smoothstep(.0,.25,ve))*(uK.x>0.?mix(.6,1.2,vUV.y):1.);em=uK.x>0.?vec3(0):c*.25;a=uK.x>0.?1.:mix(.92,.42,smoothstep(.0,.2,ve));c*=.55;spec=.25;gl=30.;wrap=.5;
+  float ve=min(abs(sin(vUV.x*15.)),abs(sin(vUV.y*8.+vUV.x*5.)));if(uK.x>0.)ve=abs(sin(vUV.x*17.));c=L(uCol)*mix(.25,.95,smoothstep(.0,.25,ve))*(uK.x>0.?mix(.6,1.2,vUV.y):1.);em=uK.x>0.?vec3(0):c*.25;a=uK.x>0.?1.:mix(.92,.42,smoothstep(.0,.2,ve));c*=.55;spec=.25;gl=30.;wrap=.5;if(uK.x>1.5){float w=n2(vec2(vUV.x*60.,vUV.y*5.)),r=smoothstep(.0,.35,ve);c=mix(L(uCol)*.75,L(uCol)*mix(.55,.95,w),r)*mix(1.1,.6,vUV.y);c=mix(c,L(uCol2),.45*r*smoothstep(.2,1.,vUV.y));em=c*.20*(1.-shadow());spec=.12;}
  }else if(uKind==4){ // одежда по телу: узор по исходным местам, vUV.x — расстояние от ворота
   int m=int(uK.x+.5);vec3 r=vR;float d=vUV.x;vec2 q=abs(vN.y)>.75&&r.y>5.2?vec2(r.x,r.z):vec2(r.x*1.02+r.z*.35*sign(r.x),r.y);
   float big=fbm(vec2(r.x*2.1+r.z,r.y*1.6)+uK2.w);float hgt=0.;float an0=atan(r.x,r.z-.1);float fo=n2(vec2(an0*7.+uK2.w,d*1.1))*.6+n2(vec2(an0*15.+big*2.,d*2.3))*.4;if(m!=2&&m!=4&&m!=3)hgt+=fo*.10*smoothstep(.05,.5,d);c=L(uCol)*(.62+.72*big)*mix(1.,.62+.76*fo,smoothstep(.05,.5,d)*(m==3||m==4?.2:.8));spec=.03;gl=8.;
