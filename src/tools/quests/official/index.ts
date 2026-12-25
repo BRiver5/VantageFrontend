@@ -68,6 +68,15 @@ export const OFFICIAL: OfficialInfo[] = [
     book: 'aa2829df-7c0e-4edb-af04-ec8cc3e5f3d9',
     load: () => import('./princes'),
   },
+  {
+    id: 'storm',
+    label: 'Гром Короля Бурь',
+    about: 'Гиганты вышли из крепостей и ищут каждый своё. Их король пропал, и кто-то при дворе этому очень рад.',
+    levels: [1, 11],
+    acts: 15,
+    book: 'a8fcd717-b77a-4128-90ee-1e3d06f72f1b',
+    load: () => import('./storm'),
+  },
 ]
 
 export const officialOf = (id: string) => OFFICIAL.find((o) => o.id === id)
