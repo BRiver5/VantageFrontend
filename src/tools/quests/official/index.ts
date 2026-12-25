@@ -68,6 +68,15 @@ export const OFFICIAL: OfficialInfo[] = [
     book: 'aa2829df-7c0e-4edb-af04-ec8cc3e5f3d9',
     load: () => import('./princes'),
   },
+  {
+    id: 'abyss',
+    label: 'Из Бездны',
+    about: 'Герои сидят в клетке у дроу глубоко под землёй. Наверху ждёт солнце, а внизу по тоннелям бродят повелители демонов.',
+    levels: [1, 15],
+    acts: 16,
+    book: 'feb12648-dc15-4bef-a9fd-dde46209fe9c',
+    load: () => import('./abyss'),
+  },
 ]
 
 export const officialOf = (id: string) => OFFICIAL.find((o) => o.id === id)
