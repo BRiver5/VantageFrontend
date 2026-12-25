@@ -45,15 +45,30 @@ function occiput(P, A, nu, nv, q) {
 /** Середина и радиус глаза у смеси */
 function ball(q) { const E = [0, 0, 0, 0]; for (const k in q.brow) D.eye[k].forEach((v, i) => { E[i] += v * q.brow[k] }); E[0] *= 1 + q.temple * ss(7.15, 7.5, E[1]); return E }
 const along = (L, u) => { let k = 0; while (k < L.length - 2 && u > L[k + 1][0]) k++; const t = Math.max(0, Math.min(1, (u - L[k][0]) / (L[k + 1][0] - L[k][0]))); return L[k][1] + (L[k + 1][1] - L[k][1]) * t }
-/** Веки: верхнее тяжёлое, почти прямое и нависает, нижнее висит дугой и открывает низ радужки. Кожа поворачивается вокруг глаза, поэтому от него не отходит */
+/** Глаз: миндалина на шаре. Вдоль щели t от носа к виску; верхний край почти прямой, от носа к виску поднимается; нижний у виска сразу уходит вниз и висит широкой дугой — если он там поднят, глаз выходит косым треугольником.
+ *  Глазное яблоко больше, чем в обводке: иначе щель не длиннее радужки. s — наклон щели, z — насколько она раскрыта */
+const SLIT = { w: .80, turn: .20, up: .13, low: .55 }
+function socket(P, A, nu, q) {
+  const [x, y, z, r] = ball(q), R = .047 + r * .85, c0 = Math.cos(SLIT.turn), s0 = Math.sin(SLIT.turn), c = [x - (R - r) * s0, y, z - (R - r) * c0], e = sampler(P, P, A, nu), a = e(...LIDU[0]).p, b = e(...LIDU[4]).p
+  const tilt = .09 + .62 * Math.max(.3, Math.min(1.3, (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[2] - a[2]))), k = 1 + q.eye * 1.6
+  const dir = (X, Y) => { const Z = Math.sqrt(Math.max(.05, 1 - X * X - Y * Y)); return [X * c0 + Z * s0, Y, Z * c0 - X * s0] }
+  const rim = t => { const X = (t * 2 - 1) * SLIT.w, m = X * tilt; return [X, m + SLIT.up * k * Math.sin(t * Math.PI) ** .8, m - SLIT.low * k * (ss(0, .62, t) * (1 - ss(.66, 1, t) ** 2.2))] }
+  return { c, R, dir, rim, at: (t, m) => { const [X, h, l] = rim(t); return dir(X, l + (h - l) * m) } }
+}
+/** Кожа вокруг глаза: край каждого века ставится на миндалину, соседняя кожа тянется следом и не проваливается в глаз. Верхнее веко толстое, со складкой, нижнее тонкое */
 function eyelids(P, A, nu, nv, q) {
-  const [cx, cy, cz, R] = ball(q)
-  for (let j = 0; j < nv; j++) { const v = A.V[j]; if (v < 6.9 || v > 7.62) continue; for (let i = 0; i < nu; i++) { const u = A.U[i]; if (u < .22 || u > .68) continue
-    const o = (j * nu + i) * 3, hi = along(LIDU, u), lo = along(LIDL, u), t = (u - .30) / .242, arc = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI) ** .8, side = ss(.24, .32, u) * ss(.64, .55, u)
-    const up = -(.024 - q.eye * .12) * arc * ss(hi + .24, hi, v), down = -(.052 + q.eye * .10) * arc * ss(lo - .24, lo, v), m = Math.max(0, Math.min(1, (v - lo) / Math.max(.004, hi - lo))), a = (down * (1 - m) + up * m) / R
-    const y = P[o + 1] - cy, z = P[o + 2] - cz, c = Math.cos(a), s = Math.sin(a), Y = y * c + z * s, Z = z * c - y * s, X = P[o] - cx, l = Math.hypot(X, Y, Z) || 1, b = v - hi, e = lo - v
-    const h = side * (b > -.004 ? .040 * Math.exp(-(((b - .045) / .040) ** 2)) * ss(-.004, .010, b) - .024 * Math.exp(-(((b - .135) / .024) ** 2)) : e > -.004 ? .010 * Math.exp(-(((e - .012) / .014) ** 2)) - .010 * Math.exp(-(((e - .050) / .016) ** 2)) + .012 * Math.exp(-(((e - .095) / .030) ** 2)) : 0)
-    P[o] = cx + X * (1 + h / l); P[o + 1] = cy + Y * (1 + h / l); P[o + 2] = cz + Z * (1 + h / l) } }
+  const E = socket(P, A, nu, q), { c, R } = E, e0 = sampler(P.slice(), P, A, nu), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
+  for (let i = 0; i < nu; i++) { const u = A.U[i]; if (u < .16 || u > .74) continue
+    const t = Math.max(0, Math.min(1, (u - .30) / .242)), uc = Math.max(.30, Math.min(.542, u)), hi = along(LIDU, uc), lo = along(LIDL, uc), side = ss(.16, .30, u) * ss(.74, .542, u), in_ = ss(.0, .10, t) * ss(1, .90, t)
+    const top = E.at(t, 1).map((v, k) => c[k] + v * R), low = E.at(t, 0).map((v, k) => c[k] + v * R), dh = top.map((v, k) => v - e0(uc, hi).p[k]), dl = low.map((v, k) => v - e0(uc, lo).p[k])
+    for (let j = 0; j < nv; j++) { const v = A.V[j]; if (v < 6.85 || v > 7.66) continue
+      const o = (j * nu + i) * 3, m = (v - lo) / Math.max(.004, hi - lo), b = v - hi, e = lo - v, inside = u > .30 && u < .542 && b < 0 && e < 0
+      if (inside) { const d = E.at(t, m), h = 1 - .22 * Math.sin(m * Math.PI) ** .6 * in_; for (let k = 0; k < 3; k++) P[o + k] = c[k] + d[k] * R * h; continue }
+      const w = side * (b >= 0 ? ss(.30, 0, b) : ss(.30, 0, e)), d = b >= 0 ? dh : dl; for (let k = 0; k < 3; k++) P[o + k] += d[k] * w
+      const X = P[o] - c[0], Y = P[o + 1] - c[1], Z = P[o + 2] - c[2], l = Math.hypot(X, Y, Z) || 1, near = ss(.24, .30, u) * ss(.62, .542, u)
+      const bump = near * (b >= 0 ? .040 * Math.exp(-(((b - .045) / .040) ** 2)) * ss(0, .012, b) - .024 * Math.exp(-(((b - .135) / .024) ** 2)) : .012 * Math.exp(-(((e - .014) / .014) ** 2)) - .008 * Math.exp(-(((e - .050) / .016) ** 2)) + .010 * Math.exp(-(((e - .095) / .030) ** 2)))
+      const g = R * (1 + .06 * ss(0, .03, Math.max(b, e))), L = Math.max(Math.max(l, Z > -R * .3 ? g : 0) + bump, Z > -R * .3 ? R * (1 + .045 * ss(0, .03, Math.max(b, e))) : 0); P[o] = c[0] + X * L / l; P[o + 1] = c[1] + Y * L / l; P[o + 2] = c[2] + Z * L / l } }
+  return E
 }
 /** Нормали: у середины затылка зеркально, на макушке — вверх */
 function normals(P, nu, nv) { const N = grid(P, nu, nv); for (let j = 1; j < nv; j++) { const o = (j * nu + nu - 1) * 3, a = o - nu * 3, b = j < nv - 1 ? o + nu * 3 : o, y = P[b + 1] - P[a + 1], z = P[b + 2] - P[a + 2], l = Math.hypot(y, z) || 1; N[o] = 0; N[o + 1] = z / l; N[o + 2] = -y / l } for (let i = 0; i < nu; i++) { const o = ((nv - 1) * nu + i) * 3; N[o] = 0; N[o + 1] = 1; N[o + 2] = 0 } return N }
@@ -68,7 +83,7 @@ function build(q) {
     const u = A.U[i % nu], v = A.V[i / nu | 0]; 
     y -= q.grim * ss(.28, .56, u) * ss(.92, .70, u) * ss(6.34, 6.56, v) * ss(7.0, 6.80, v) // уголок рта ниже: не каждый дракон улыбается
     const tuck = 1 - (q.fem ? .17 : .13) * ss(6.42, 5.95, y); P[o] = i % nu ? x * tuck : 0; P[o + 1] = y; P[o + 2] = .05 + (z - .05) * tuck; ao[i] /= 255 }
-  eyelids(P, A, nu, nv, q)
+  const eye = eyelids(P, A, nu, nv, q)
   const back = occiput(P, A, nu, nv, q); for (let i = 0; i < n; i++) ao[i] += (1 - ao[i]) * back[i] * ss(6.5, 6.9, P[i * 3 + 1])
   // рога и шипы намечены на голом черепе, кожа поднимается к ним
   const N0 = normals(P, nu, nv), at0 = sampler(P, N0, A, nu), bare = volume(P, nu, nv, A.V, [0, 7.0, .25]), G = plan(q.bones || {}, q.seed || 1, at0), calm = i => { const u = A.U[i % nu], v = A.V[i / nu | 0]; return u > .78 ? 1 : Math.max(ss(7.36, 7.52, v + u * .06), ss(.68, .78, u)) }, fix = raise(G, P, N0, n, calm, at0); // над глазом кожа остаётся на месте
@@ -78,15 +93,14 @@ function build(q) {
   for (let j = 0; j < nv; j++) for (let i = 1; i < nu; i++) { const k = j * nu + i; S[k] = S[k - 1] + d(k, k - 1) }
   for (let i = 0; i < nu; i++) { for (let j = j0 + 1; j < nv; j++) { const k = j * nu + i; T[k] = T[k - nu] + d(k, k - nu) } for (let j = j0 - 1; j >= 0; j--) { const k = j * nu + i; T[k] = T[k + nu] - d(k, k + nu) } }
   const N = normals(P, nu, nv); for (let i = 0; i < n; i++) { const k = fix[i * 4 + 3]; if (!k) continue; const o = i * 3, e = i % nu % (nu - 1) ? 1 : 0, m = unit([(N[o] * (1 - k) + fix[i * 4] * k) * e, N[o + 1] * (1 - k) + fix[i * 4 + 1] * k, N[o + 2] * (1 - k) + fix[i * 4 + 2] * k]); N[o] = m[0]; N[o + 1] = m[1]; N[o + 2] = m[2] }
-  return { P, N, ao, nu, S, T, cav: hollows(P, N, nu, nv), bare, G }
+  return { P, N, ao, nu, S, T, cav: hollows(P, N, nu, nv), bare, G, eye }
 }
 export const DRAKE = {
-  hide: 9, neck: 1.22, view: [.10, .62], frame: [[0, 6.86, .55], 3.35], iris: .96, slit: 1.25, glow: .85, end: 1.6, own: 1, load: loadDrakes, body: { k: 1.10, w: 1.06, slope: .04, lift: .36, back: .14, hunch: .30 },
+  hide: 9, neck: 1.22, view: [.10, .62], frame: [[0, 6.86, .55], 3.35], iris: .66, gaze: [.62, .34, .62], slit: 1.25, glow: .85, end: 1.6, own: 1, load: loadDrakes, body: { k: 1.10, w: 1.06, slope: .04, lift: .36, back: .14, hunch: .30 },
   make(s) {
     const q = s.brow ? s : { ...drakeShape(1), ...s }, { nu, nv } = D, A = D.arrays, B = build(q), { P, N } = B, at = sampler(P, N, A, nu), { f, grad, throat } = B.bare, skin = Object.assign((x, y, z) => f(x, y, z), { m: { f, grad } })
-    const E = ball(q)
-    const lid = s => [LIDU, LIDL].map(l => Array.from({ length: 8 }, (_, i) => { const t = i / 7 * 3.999, k = t | 0, a = t - k, p = at(...[0, 1].map(c => l[k][c] * (1 - a) + l[k + 1][c] * a)).p; return [p[0] * s, p[1], p[2]] }))
-    return Object.assign(f, { set: D, at2: at, lipDark: 0, lipRed: 0, browK: 0, lid, irisK: 1, eye: { c: E.slice(0, 3), r: E[3], dir: unit([.22, -.02, 1]) }, throat, back: (x, y, z) => [x, y, z], teeth: (q.teeth || []).map(([m, v, L, r]) => { const { p, n } = at(...m), e = unit(v); return { p: [[-.03, -.05], [L * .45, .055], [L, .045 - L * .10]].map(([a, b]) => p.map((o, c) => o + e[c] * a + n[c] * b)), r } }), grid: B, bones: B.G, bare: skin, m: { f, grad }, septum: () => null, chin: at(0, 6.225).p[1], q })
+    const { eye: E } = B, lid = s => [1, 0].map(m => Array.from({ length: 8 }, (_, i) => E.at(.03 + i / 7 * .94, m).map((v, k) => (E.c[k] + v * E.R * 1.01) * (k ? 1 : s))))
+    return Object.assign(f, { set: D, at2: at, lipDark: 0, lipRed: 0, browK: 0, lid, irisK: 1, eye: { c: E.c, r: E.R, dir: unit([.22, -.02, 1]) }, throat, back: (x, y, z) => [x, y, z], teeth: (q.teeth || []).map(([m, v, L, r]) => { const { p, n } = at(...m), e = unit(v); return { p: [[-.03, -.05], [L * .45, .055], [L, .045 - L * .10]].map(([a, b]) => p.map((o, c) => o + e[c] * a + n[c] * b)), r } }), grid: B, bones: B.G, bare: skin, m: { f, grad }, septum: () => null, chin: at(0, 6.225).p[1], q })
   },
   /** Готовый буфер головы: место на раскладке, [вбок по коже, вверх по коже, темнота рта и ноздри (> 0) или край века (< 0)], затенение */
   mesh(f) {
