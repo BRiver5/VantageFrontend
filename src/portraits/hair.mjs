@@ -5,6 +5,7 @@ import { edge, rnd, skull, ss } from './grow.mjs'
 import { knot, plait } from './locks.mjs'
 import { field, heap, layer, packed, wisps } from './folds.mjs'
 import { bend } from './tress.mjs'
+import { cards } from './cards.mjs'
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = v => Math.sqrt(dot(v, v)), nrm = v => { const l = len(v) || 1; return [v[0] / l, v[1] / l, v[2] / l] }
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], mix = (a, b, t) => a + (b - a) * t, dir = (az, el) => [Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)]
 const slerp = (a, b, t) => { const o = Math.acos(Math.max(-1, Math.min(1, dot(a, b)))); if (o < 1e-3) return a; const s = Math.sin(o), x = Math.sin((1 - t) * o) / s, y = Math.sin(t * o) / s; return [a[0] * x + b[0] * y, a[1] * x + b[1] * y, a[2] * x + b[2] * y] }
@@ -14,13 +15,13 @@ const N = 30
 const bow = (p, i, u) => { const a = p[Math.max(0, i - 1)], b = p[i], c = p[Math.min(p.length - 1, i + 1)], d = p[Math.min(p.length - 1, i + 2)]; return [0, 1, 2].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u)) }
 
 /** Насколько точка исходной головы выше края роста волос: + внутри, − снаружи */
-export const depth = (c, burn = 7.2, line) => {
-  const x = Math.abs(c[0]), [, y, z] = c, front = edge(Math.min(x, .66)) + (line ? line[1] + line[0] * ss(.08, .32, x) * ss(.64, .48, x) : 0), side = mix(6.60, burn, ss(0, .60, z)), g = y - mix(side, front, x < .5 ? ss(.4, .7, z) : ss(.76, .92, z))
+export const depth = (c, burn = 7.2, line, round = 0) => {
+  const x = Math.abs(c[0]), [, y, z] = c, front0 = edge(Math.min(x, .66)) + (line ? line[1] + line[0] * ss(.08, .32, x) * ss(.64, .48, x) : 0), front = round ? mix(front0, 7.955 + (line?.[1] || 0) - 1.05 * x ** 2.6, round) : front0, side = mix(6.60, burn, ss(0, .60, z)), g = y - mix(side, front, x < .5 ? ss(.4, .7, z) : ss(.76, .92, z))
   return Math.min(g, Math.hypot((y - 7.10) / 1.08, (z - .36) * (z < .36 ? 1.35 : 1.02)) - .305 * ss(.46, .60, x)) // вокруг уха — дуга
 }
 
 export function hair(P, Nn, A, S, seed, f) {
-  const r = rnd(seed * 131 + 17), H = skull(P, A, 1, f.wide), C = H.C, Y = q => f.chin + f.hh * q, fr = y => (y - f.chin) / f.hh, on = (d, h) => add(C, d, H.at(d) + h), burn = S.burn ?? f.burn ?? 7.25, dep = d => depth(H.rest(d), burn, S.line), L = [], blocks = [], cuffs = []
+  const r = rnd(seed * 131 + 17), H = skull(P, A, 1, f.wide), C = H.C, Y = q => f.chin + f.hh * q, fr = y => (y - f.chin) / f.hh, on = (d, h) => add(C, d, H.at(d) + h), burn = S.burn ?? f.burn ?? 7.25, dep = d => depth(H.rest(d), burn, S.line, S.round), L = [], blocks = [], cuffs = []
   if (S.lean) S = { ...S, part: S.part * (f.side || 1) } // пробор сдвинут к зрителю, волосы падают на дальнюю сторону
   /** Кольца и обмотка на косе: g.cuff — [место, толщина, длина, обмотка тканью] */
   const cuff = (p, g) => { for (const [t, w = 1, L = .10, cloth] of g.cuff || []) { const at = t => { const k = Math.min(.999, t) * (p.length - 1), i = k | 0; return bow(p, i, k - i) }, c = at(t), d = nrm(add(at(t + .03), at(t - .03), -1)); cuffs.push({ p: c, d, r: g.w * .60 * w, L, cloth }) } }
@@ -77,9 +78,21 @@ export function hair(P, Nn, A, S, seed, f) {
   }
   /** — от линии пробора в стороны и вниз; s от 0 у лба до 1 на затылке, open — где у лица падает первая прядь — */
   const ridge = (S, side) => s => {
-    const px = S.part || 0, th = mix(front(px) + (S.back || 0), 2.35, s ** .85), O = nrm([px / 1.05, Math.sin(th), Math.cos(th)]), one = side === (px > 0 ? -1 : 1), az = side * mix(S.open?.[one ? 1 : 0] ?? S.open ?? .6, 3.12, s ** .9), k = Math.abs(az), y1 = Y(curve(S.hem, k)), ring = on(dir(az, S.ring ?? .05), 0)[1], hh = [mix(S.h[0], S.h[1] * .8, ss(0, .25, s)), S.h[1], S.h[2]], end = at(az, Math.max(ring, y1), hh[2]), p = [], K = 22
-    for (let i = 0; i <= K; i++) { const t = i / K; let d = slerp(O, end, t); if (s < .35) d = keep(d, (S.edge ?? .015) * (one || S.back ? 1 : 0) + .10 * s); p.push(on(d, mix(mix(hh[0], hh[1], ss(0, .40, t)), hh[2], ss(.5, 1, t)) * mix(.55, 1, ss(0, .25, s)))) }
+    const px = S.part || 0, th = mix(front(px) + (S.back || 0), 2.35, s ** .85), O = nrm([px / 1.05, Math.sin(th), Math.cos(th)]), one = side === (px > 0 ? -1 : 1), az = side * mix(S.open?.[one ? 1 : 0] ?? S.open ?? .6, 3.12, s ** .9), k = Math.abs(az), y1 = Y(curve(S.hem, k)), ring = on(dir(az, S.ring ?? .05), 0)[1], dip = S.cards ? mix(S.dip ?? .035, S.h[1] * .8, ss(.45, .85, s)) : 0, hh = [dip || mix(S.h[0], S.h[1] * .8, ss(0, .25, s)), S.h[1], S.h[2]], end = at(az, Math.max(ring, y1), hh[2]), p = [], K = 22
+    for (let i = 0; i <= K; i++) { const t = i / K; let d = slerp(O, end, t); if (s < .35) d = keep(d, (S.edge ?? .015) * (one || S.back ? 1 : 0) + .10 * s); p.push(on(d, mix(mix(hh[0], hh[1], dip ? ss(-.05, .30, t) : ss(0, .40, t)), hh[2], ss(.5, 1, t)) * mix(.55, 1, ss(0, .25, s)))) }
     drop(p, az, y1, hh[2], S); return done(p, 3)
+  }
+  /** — от пробора к узлу за ухом: две косы или два хвоста; s от 0 у лба до 1 на затылке — */
+  const split = (S, side) => s => {
+    const px = S.part || 0, th = mix(front(px) - .03, 2.9, s), O = nrm([px / 1.05, Math.sin(th), Math.cos(th)]), k = nrm([Math.abs(S.knot[0]) * side, S.knot[1], S.knot[2]]), p = []
+    for (let i = 0; i <= 24; i++) { const t = i / 24, d = keep(slerp(O, k, t), .012); p.push(on(d, curve(S.lift || [[0, .015], [.35, .075], [1, .07]], t))) } return done(p, 2)
+  }
+  /** — корни вдоль самого края роста, от пробора (s = 0) до уха (1): уходят назад под основную массу и свисают с ней. Без них виден голый висок с щетиной — */
+  const rim = (S, side) => s => {
+    const px = S.part || 0, one = side === (px > 0 ? -1 : 1), a0 = Math.asin(Math.max(-.9, Math.min(.9, px / 1.05))), az = mix(a0, side * (S.ear ?? 1.20), s ** .9), e0 = S.open?.[one ? 1 : 0] ?? S.open ?? .6, az1 = side * mix(e0, S.tail ?? 1.9, s), y1 = Y(curve(S.hem, Math.abs(az1))); let el = -.25; while (el < 1.2 && dep(dir(az, el)) < .010) el += .015
+    const a = dir(az, el), ring = on(dir(az1, S.ring ?? .05), 0)[1], hh = [.004, S.h[1] * mix(.45, .62, s), S.h[2] * .72], e = at(az1, Math.max(ring - .10 * s, y1), hh[2]), mid = nrm(add([(a[0] + e[0]) / 2, (a[1] + e[1]) / 2, (a[2] + e[2]) / 2], [0, 1, -.45], S.back ?? .16)), p = [], K = 22
+    for (let i = 0; i <= K; i++) { const t = i / K, d = keep(slerp(slerp(a, mid, t), slerp(mid, e, t), t), .006 + .05 * ss(0, .35, t) * ss(1, .6, t)); p.push(on(d, mix(mix(hh[0], hh[1], ss(0, .55, t)), hh[2], ss(.5, 1, t)))) }
+    drop(p, az1, y1, hh[2], S); return done(p, 2)
   }
   /** — ото лба и висков назад одним полем; s от −1 (висок) через 0 (середина лба) до 1. to — куда приходят [затылок, висок], lift — подъём вдоль линии, hem — срез, если свисают,
    *  part — где верх расходится, sweep — насколько верх переброшен на другую сторону, split — расходится от пробора в обе стороны — */
@@ -116,7 +129,7 @@ export function hair(P, Nn, A, S, seed, f) {
 
   /** Слои по семейству линий: верхние короче и лежат на нижних. [конец, подъём, доля свободных прядей] */
   const LAYERS = { part: [[1.02, .0, .10], [.80, .035, .06], [.58, .065, 0]], crown: [[1.02, .0, .16], [.84, .028, .10], [.64, .052, .06], [.42, .07, 0]], back: [[1.02, 0, .12], [.74, .03, .10], [.46, .055, 0]], gather: [[1.02, 0, 0]], bang: [[1.03, .0, .10], [.84, .03, 0]] }
-  const mass = heap()
+  const mass = heap(), deck = heap(), cast = []
   /** Короткие волосы не отходят от головы дальше max, у концов дальше end. Прижим плавный: порядок слоёв и рельеф сохраняются */
   const hugged = (max, end = .055) => (p, t) => { const o = H.over(p), q = mix(max, end, ss(.45, 1, t)); if (o <= .02 || p[1] < H.neck) return p; const k = .02 + (q - .02) * (1 - Math.exp(-(o - .02) / (q - .02))) - o, d = nrm(add(p, C, -1)); return add(p, d, k) }
   const lay = (line, o) => {
@@ -141,7 +154,9 @@ export function hair(P, Nn, A, S, seed, f) {
   /** Подложка и тонкие пряди по одному полю линий */
   const fine = (line, o, G) => {
     const { s0, s1 } = o, wrap = /fall|knot|ball|stream/.test(o.kind) && s1 - s0 > 1.95, F = field(line, s0, s1, wrap ? 96 : 72, N, wrap), k = seed % 89 + (o.side || 0) * 5 + (o.salt || 0)
-    if (!o.bare) layer(mass, F, o.kind === 'ridge' ? s0 + .05 : s0, s1, r, { n: Math.max(4, Math.round(F.arc / (o.fold ?? .085))), b: (o.end ?? 1) * ((o.kind === 'fall' ? .92 : .96) - .7 * (o.rag ?? .06)), relief: o.relief ?? .015, sway: o.sway ?? .06, rag: .05, h: -(o.sunk || 0), taperAt: .8, tip: .86, both: !wrap, lap: .04, dim: o.under ?? .74, wrap, seed: k, loose: 0 })
+    if (!o.bare) layer(mass, F, o.kind === 'ridge' ? s0 + .05 : s0, s1, r, { n: Math.max(4, Math.round(F.arc / (o.fold ?? .085))), b: (o.cards && G.hem ? .80 : 1) * (o.end ?? 1) * ((o.kind === 'fall' ? .92 : .96) - .7 * (o.rag ?? .06)), relief: o.relief ?? (o.cards ? .010 : .015), sway: o.sway ?? .06, rag: .05, h: -(o.sunk ?? (o.cards ? .026 : 0)), taperAt: .8, tip: .86, both: !wrap, lap: .04, dim: o.under ?? .74, wrap, seed: k, loose: 0 })
+    if (o.cards && !o.bare && G.hem) cards(deck, F, s0, s1, r, { ...o, dens: 1, wrap, seed: k + 3, dim: .42, shade: 1, body: 0, rows: [{ n: 13, w: [.12, .20], a: [.38, .46], len: [.88, 1], up: -.03, fill: .9 }] }) // изнанка: видна у шеи
+    if (o.cards) return cards(deck, F, s0, s1, r, { ...o, dens: o.cards, wrap, seed: k, cut: o.kind === 'fringe' ? .74 : .42, cast: o.kind === 'fringe' || o.kind === 'rim' ? cast : null })
     wisps(mass, F, s0, s1, r, { ...o, n: Math.round(F.arc * (o.dens ?? 90)), wrap, seed: k })
     if (G.hem && Math.min(...G.hem.map(q => q[1])) < .05) wisps(mass, F, s0, s1, r, { ...o, n: Math.round(F.arc * (o.dens ?? 90) * .5), a: [.45, .6], inner: 1, dim: .85, wrap, seed: k + 3 }) // изнанка длинных волос видна у лица
   }
@@ -151,6 +166,8 @@ export function hair(P, Nn, A, S, seed, f) {
     if (g.kind === 'part') for (const side of g.side ? [g.side] : [1, -1]) lay(parted(G, side), { ...o, side })
     else if (g.kind === 'fall') fine(fall(G), { s0: -1, s1: 1, ...o }, G)
     else if (g.kind === 'ridge') for (const side of S.lean ? [-(f.side || 1)] : [1, -1]) fine(ridge(G, side), { s0: 0, s1: 1, ...o, side }, G)
+    else if (g.kind === 'rim') for (const side of [1, -1]) fine(rim(G, side), { s0: 0, s1: 1, bare: 1, ...o, side: side * 1.5 }, G)
+    else if (g.kind === 'split') for (const side of [1, -1]) fine(split(G, side), { s0: 0, s1: 1, ...o, side }, {})
     else if (g.kind === 'comb') fine(comb(G), { s0: -1, s1: 1, ...o }, G)
     else if (g.kind === 'knot') fine(gather(G), { s0: -1, s1: 1, ...o }, {})
     else if (g.kind === 'ball') fine(ball(g), { s0: -1, s1: 1, ...o }, {})
@@ -164,6 +181,7 @@ export function hair(P, Nn, A, S, seed, f) {
       const puff = g.puff ?? S.puff ?? (g.coil && !g.layers ? 1 : .5); lay(crown({ ...G, puff }), { s0: -1, s1: 1, ...o, puff })
     }
     else if (g.kind === 'gather') lay(gather(G), { s0: -1, s1: 1, ...o })
+    else if (g.kind === 'fringe') fine(bang(g), { s0: -.96, s1: .96, bare: 1, ...o, side: 2.3 }, {})
     else if (g.kind === 'bang') lay(bang(g), { s0: -.94, s1: .94, to: .8, fade: .25, ...o })
     else if (g.kind === 'bun') { const k = nrm(g.knot || S.knot), m = { G: [] }; knot(m, on(k, .02), g.size || .3, r, k); for (const q of m.G) L.push({ ...q, nor: q.nor, W: q.W * .9, tip: .6, body: .3 }) }
     else if (g.kind === 'tail') { const k = on(nrm(g.knot || S.knot), .05), sd = f.side || 1; for (let i = 0; i < g.cols; i++) { const a = i * 2.4, q = Math.sqrt((i + .5) / g.cols), x = Math.cos(a) * q, y = Math.sin(a) * q, p = [], K = 16, len0 = g.len * (.8 + .3 * r()), to = g.to || [.25 * sd, -.4, 0]; for (let j = 0; j <= K; j++) { const t = j / K, fat = (g.fat ?? .24) * (.3 + Math.sin(Math.min(1, t * 1.1 + .1) * 2.7)), c = [k[0] + x * fat + to[0] * t + (g.wave || 0) * Math.sin(t * 8 + i * .3), k[1] + (g.rise ?? .16) * Math.sin(Math.min(1, t * 3.4) * Math.PI) - len0 * t ** 1.35, k[2] - (g.out ?? .30) * ss(0, .3, t) + (.30 + to[2]) * ss(.3, 1, t) + y * fat]; p.push(H.push(c, .08)) } free(p, g.W || .22, { rope: g.rope, tip: g.rope ? 1.1 : .5, body: g.rope ? .5 : .3, ao: () => .75 + .4 * q * r(), bead: g.bead }) } }
@@ -176,7 +194,7 @@ export function hair(P, Nn, A, S, seed, f) {
     }
     else if (g.kind === 'wisp') for (const sd of [1, -1]) for (let i = 0; i < g.cols; i++) { const p = [], x0 = .60 + .03 * i, L0 = g.len * (.7 + .5 * r()); for (let j = 0; j <= 14; j++) { const t = j / 14, a = t * 5 + i; p.push(H.push([sd * (x0 + .10 * ss(0, .4, t) + .05 * Math.sin(a) * t), Y(.62) - L0 * t, .98 - .10 * i + .06 * Math.cos(a) * t], .025 + .02 * t, 1)) } free(p, g.W || .06, { tip: .3 }) }
   }
-  return { L, cuffs, mass: mass.I.length ? packed(mass) : null, block: sheet(blocks), cap: S.cap > .2 || !(S.fade || S.bare) ? shell(H, dep, S) : null }
+  return { L, cuffs, mass: mass.I.length ? packed(mass) : null, deck: deck.I.length || cast.length ? { ...packed({ ...deck, I: cast.concat(deck.I) }), cast: cast.length } : null, block: sheet(blocks), cap: S.cap > .2 || !(S.fade || S.bare) ? shell(H, dep, S) : null }
 }
 
 /** Блок: лист по линиям; край у начала линий мягкий, изнанку темнит шейдер */

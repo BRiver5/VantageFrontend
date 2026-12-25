@@ -11,12 +11,13 @@ const wavy = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, 
 export function field(line, s0, s1, M, N, wrap) {
   const G = []; for (let i = 0; i <= M; i++) G.push(line(s0 + (s1 - s0) * i / M))
   let arc = 0; for (let i = 0; i < M; i++) { const j = Math.round(N * .55); arc += Math.hypot(...add(G[i + 1].p[j], G[i].p[j], -1)) }
+  const girth = j => { let a = 0; for (let i = 0; i < M; i++) a += Math.hypot(...add(G[i + 1].p[j], G[i].p[j], -1)); return a }, broad = Math.max(arc, girth(Math.round(N * .12)), girth(Math.round(N * .30))) // самое широкое место: у собранных волос это лоб, а не середина
   const at = (s, t) => {
     let q = (s - s0) / (s1 - s0) * M; q = wrap ? ((q % M) + M) % M : Math.max(-.6, Math.min(M + .6, q)); const i = Math.max(0, Math.min(M - 1, Math.floor(q))), u = q - i, e = Math.min(1.06, Math.max(0, t)) * N, j = Math.min(N - 1, e | 0), v = e - j, A = G[i], B = G[i + 1], p = [0, 0, 0], n = [0, 0, 0]
     for (let k = 0; k < 3; k++) { p[k] = (A.p[j][k] * (1 - v) + A.p[j + 1][k] * v) * (1 - u) + (B.p[j][k] * (1 - v) + B.p[j + 1][k] * v) * u; n[k] = (A.n[j][k] * (1 - v) + A.n[j + 1][k] * v) * (1 - u) + (B.n[j][k] * (1 - v) + B.n[j + 1][k] * v) * u }
     return [p, n]
   }
-  return { at, arc, len: s => G[Math.max(0, Math.min(M, Math.round((s - s0) / (s1 - s0) * M)))].len }
+  return { at, arc, broad, len: s => G[Math.max(0, Math.min(M, Math.round((s - s0) / (s1 - s0) * M)))].len }
 }
 export const heap = () => ({ V: [], T: [], I: [], id: 0 })
 export const packed = m => ({ V: new Float32Array(m.V), T: new Float32Array(m.T), idx: new Uint32Array(m.I) })

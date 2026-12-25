@@ -15,7 +15,7 @@ import { teeth } from './teeth.mjs'
 import { horn, ROOT, seat } from './horns.mjs'
 import { depth, hair as cutHair } from './hair.mjs'
 import { plan, refine, soothe, WIDE } from './refine.mjs'
-import { STYLES } from './styles.mjs'
+import { HER, STYLES } from './styles.mjs'
 import { tress } from './tress.mjs'
 import { skull, flame, ss, tube } from './grow.mjs'
 import { CUTS, locks, plait as tress3, whiskers } from './locks.mjs'
@@ -53,10 +53,12 @@ const plump = (P, A, kind) => { const R = A.pos, N = normals(P, A.vi, A.idx), [j
 const PAINTED = { trim: [1, 1, 1], short: [1.1, 1.1, 1.1], full: [1.2, 1.1, 1.2], long: [1.2, 1.1, 1.2], circle: [0, 1.1, 1.1], goatee: [0, .9, 1.1], moustache: [0, 1.1, 0], chops: [0, 0, 0] }
 /** Проседь для нарисованных волос: тот же серый, что у локонов */
 const greyed = (c, k = 0) => k ? '#' + [1, 3, 5].map((i, j) => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - .85 * k) + [150, 149, 146][j] * .85 * k).toString(16).padStart(2, '0')).join('') : c
-/** Что из причёски рисуется прямо на коже: край роста, виски, выбритые бока */
 /** Выгоревшие пряди: тот же цвет, светлее и теплее */
 const sunned = c => '#' + [1, 3, 5].map((i, k) => Math.round(Math.min(235, parseInt(c.slice(i, i + 2), 16) * 1.45 + [46, 34, 14][k])).toString(16).padStart(2, '0')).join('')
-const onSkin = d => { const S = STYLES[d.hair]; if (!S || d.hood) return {}; const F = S.fade || [0, 0, 0], z = S.razor?.[0]; return { uHr: [F[0], F[1], F[2] || 0, S.burn ?? d.temples ?? 7.25], uHs: [S.bare ? .5 : S.lay.length ? 1 : .84, z ? z[0] : 0, z ? z[1] : 0, z ? 1 : 0], uHl: [...(S.line || [0, 0, 0]), 0] } }
+/** У женщин свои выкройки под теми же именами */
+const cutOf = d => d.sex < .5 && HER[d.hair] || STYLES[d.hair]
+/** Что из причёски рисуется прямо на коже: край роста, виски, выбритые бока */
+const onSkin = d => { const S = cutOf(d); if (!S || d.hood) return {}; const F = S.fade || [0, 0, 0], z = S.razor?.[0]; return { uHr: [F[0], F[1], F[2] || 0, S.burn ?? d.temples ?? 7.25], uHs: [S.bare ? .5 : S.lay.length ? 1 : .84, z ? z[0] : 0, z ? z[1] : 0, z ? 1 : 0], uHl: [...(S.line || [0, 0, 0]).slice(0, 3), S.round || 0] } }
 const browLift = (P, R) => { let s = 0, n = 0; for (let i = 0; i < R.length; i += 3) if (R[i + 1] > 7.54 && R[i + 1] < 7.72 && Math.abs(R[i]) < .42 && R[i + 2] > .9) s += P[i + 1] - R[i + 1], n++; return n ? s / n : 0 }
 const socket = (o, R, m = {}) => { const k = Math.min(1, Math.max(m['v-cover'] || 0, (m['v-mass'] || 0) * 1.5)); if (k > 0) for (let i = 0; i < o.length; i++) { const x = Math.abs(R[i * 3]), y = R[i * 3 + 1]; if (y < 7.37 || y > 7.56 || x < .10 || x > .60 || R[i * 3 + 2] < 1.1) continue; const w = k * Math.min(1, (x - .10) / .08, (.60 - x) / .08, (y - 7.37) / .012, (7.56 - y) / .05); o[i] += (244 - o[i]) * Math.max(0, w) * .85 }
   // между началом брови, уголком глаза и носом мягкий скат, а не ямка
@@ -69,6 +71,7 @@ const trim = (Q, P, k) => { for (let i = 0; i < Q.length; i += 3) { const s = Q[
 /** Брови никогда не чисто-чёрные */
 /** У светлых волос брови темнее и серее самих волос */
 const ashen = c => { const v = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), l = v[0] * .3 + v[1] * .59 + v[2] * .11, k = Math.max(0, Math.min(1, (l - 80) / 90)); return '#' + v.map((x, i) => Math.round((x + (l * [1.10, .97, .86][i] - x) * .55 * k) * (1 - .30 * k)).toString(16).padStart(2, '0')).join('') }
+const dim = (c, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')
 const soften = c => '#' + [1, 3, 5].map((i, k) => Math.round(parseInt(c.slice(i, i + 2), 16) * .8 + [74, 52, 40][k] * .3).toString(16).padStart(2, '0')).map(x => x.length > 2 ? 'ff' : x).join('')
 const image = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ': ' + r.status); const b = await r.blob(); return createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }
 const HORNS = { forward: [[[0, -.14, -.16], [.12, .22, -.10], [.24, .50, .22], [.20, .58, .66], [.10, .50, 1.02]], .14], back: [[[-.02, -.14, -.08], [.05, .22, .10], [.16, .55, -.10], [.24, .72, -.55], [.24, .66, -1.05]], .15], short: [[[0, -.12, -.06], [.04, .16, .08], [.07, .36, .06], [.05, .52, -.04]], .10], curled: [[[0, -.14, -.10], [.16, .16, .02], [.40, .22, -.30], [.55, -.10, -.62], [.58, -.52, -.55], [.62, -.72, -.18], [.72, -.60, .12]], .165], up: [[[0, -.14, -.08], [.12, .18, .08], [.22, .55, .06], [.16, .95, -.06], [.06, 1.2, -.02]], .13], cut: [[[0, -.12, -.06], [.05, .10, .08], [.08, .24, .10]], .14] }
@@ -228,9 +231,9 @@ export class Studio {
     if (d.hood) await wear(d.hood, { kind: 3, u: { uCol: d.hoodColor || '#4a3a2c', uK: [7, .85, .02, 8], uK2: [0, 1, 0, 0] } })
     if (d.hood); // под капюшоном причёски не видно, снаружи остаются только косы
     else if (d.hair === 'fire') own(flame(P, N, A, seed), { kind: 1, soft: true, noShadow: true, tex: await this.texture('strands'), u: { uHair: '#e8661a', uCol2: '#ffc24a', uK: [1.3, .35, 0, 0], uK2: [1, 0, 0, 0] } })
-    else if (STYLES[d.hair]) {
-      const S = STYLES[d.hair], h = cutHair(P, N, A, S, seed, { chin, hh, burn: d.temples, ear: d.earTuck, side: d.cam?.yaw > 0 ? -1 : 1 }), u = { uHair: hc, uCol2: d.hairTip || (S.light ? sunned(hc) : hc), uK: [17, S.gloss || 0, .42, S.light || 0], uK2: [d.hairTip ? 1 : 0, d.grey || 0, 0, 0] }
-      if (h.cap) own(h.cap, { kind: 10, u: { ...u, uK: [17, 0, .25, 0] } }); if (h.block.idx.length) own(h.block, { kind: 10, u: { ...u, uK: [17, 1, .5, 0] } }); if (h.mass) own(h.mass, { kind: 11, u }); if (h.L.length) own(tress(h.L), { kind: 7, u })
+    else if (cutOf(d)) {
+      const S = cutOf(d), h = cutHair(P, N, A, S, seed, { chin, hh, burn: d.temples, ear: d.earTuck, side: d.cam?.yaw > 0 ? -1 : 1 }), u = { uHair: hc, uCol2: d.hairTip || (S.light ? sunned(hc) : hc), uK: [17, S.gloss || 0, .42, S.light || 0], uK2: [d.hairTip ? 1 : 0, d.grey || 0, 0, 0] }
+      if (h.cap) own(h.cap, { kind: 10, u: { ...u, uK: [17, 0, .25, 0] } }); if (h.block.idx.length) own(h.block, { kind: 10, u: { ...u, uK: [17, 1, .5, 0] } }); if (h.mass) own(h.mass, { kind: 11, u: h.deck ? { ...u, uK3: [S.under ?? .62, S.lay.some(g => g.kind === 'ridge' || g.kind === 'split') ? 0 : 1, S.hem ? .4 : 1, 0] } : u }); if (h.deck) own(h.deck, { kind: 13, soft: true, cast: h.deck.cast, u: { ...u, uK3: [0, 0, S.hem ? .5 : 1, 0] } }); if (h.L.length) own(tress(h.L), { kind: 7, u: h.deck ? { ...u, uHair: dim(hc, .80) } : u })
       for (const g of h.L) if (g.bead) for (const t of g.bead) { const i = Math.round(t * (g.pts.length - 1)), p = g.pts[i], q = g.pts[Math.max(0, i - 1)], e = unit(p.map((v, k) => v - q[k])); own(tube([-.055, -.03, 0, .03, .055].map(v => p.map((c, k) => c + e[k] * v)), t => g.W * .62 * (.8 + .3 * Math.sin(t * Math.PI)), { n: 8, nu: 14 }), { kind: 3, u: { uCol: S.beadColor || '#b98a4a', uK: [0, 0, .5, 30], uK2: [0, 1, 0, 0] } }) }
     }
     else if (CUTS[d.hair]) mane(locks(P, N, A, d.hair, seed, { chin, hh, ear: d.earTuck, loose: d.loose, burn: d.temples, tune: d.cut, side: d.cam?.yaw > 0 ? -1 : 1 }), { color: hc, tip: d.hairTip, grey: d.grey, rows: CUTS[d.hair].rows, skin: d.skinColor || '#d9a888', cut: CUTS[d.hair].hem !== undefined ? 1 : 0 }, CUTS[d.hair].braid ? { cell: .026, min: .030, thick: .030, soft: .004, blur: 0 } : {})
