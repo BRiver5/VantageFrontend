@@ -5,6 +5,7 @@ import { orcLook } from './orcs.mjs'
 import { drakeLook } from './drakes.mjs'
 import { KEYS, STOCK } from './stock.mjs'
 import { rnd } from './grow.mjs'
+import { lips, paintOf, tint } from './oil.mjs'
 import { BUILD } from './body.mjs'
 import { CREATURES } from './creatures.mjs'
 import { breed } from './breeds.mjs'
@@ -69,6 +70,18 @@ export const EYE_SHAPES = { almond: {}, round: { 'eye-height1': .4, 'eye-height3
 /** Фон по краю НИП; без края — таверна или улица */
 const SCENES = { city: 1, forest: 2, elven: 2, swamp: 2, mountain: 3, north: 3, desert: 3, coast: 3, east: 3, underdark: 4 }
 export const sceneOf = (theme, seed = 1) => SCENES[theme] ?? seed % 2
+/** Человек маслом: своя роспись, тон кожи и губ, мягкий боковой свет */
+function oilLook(d, t, seed, f, old, mood) {
+  const q = d.oils = paintOf(seed, f, t.paint), skin = t.skin || ''
+  if (/красн|румян/.test(skin)) q.rosy *= .5, q.warm = Math.min(old ? -.35 : .2, q.warm)
+  if (/бледн/.test(skin)) q.stub *= .7, q.gold = Math.max(.1, q.gold)
+  d.skinColor = tint(d.skinColor, q); d.lipColor = lips(d.skinColor, d.lipColor || '#9a4744', q); d.lipstick = Math.max(d.lipstick || 0, .55)
+  if (!f && !t.beard && t.age !== 'молодой' && !/брит/.test(t.face || '')) d.stubble = Math.max(d.stubble || 0, Math.min(1, q.stub * 1.25)) // у кого в росписи тень на челюсти, у того и щетина
+  d.cam.dusk = .65 + .35 * q.sun[0]; d.cam.fill = .30 + .42 * q.sun[1]
+  if (!old) d.browColor = mix(d.browColor || d.hairColor, '#1f150f', (f ? .25 : .30) + .45 * q.brow2)
+  if (/сед|серые|белые/.test(t.hair || '')) d.hairColor = mix(d.hairColor, '#a08c70', .30) // под тёплым светом чистая серая седина на висках кажется синей
+  d.calm = (f ? .55 : .85) + (/stern|scowl|sneer/.test(mood) ? .2 : 0); d.flush = .15; d.rosy = .1; d.under = .2
+}
 export function fromTags(t, seed = 1) {
   const r = rnd(seed * 2654435761 | 0), pick = a => a[Math.floor(r() * a.length)], gauss = () => (r() + r() + r() - 1.5) / 1.5, f = t.sex === 'f', F = folk(t.people), m = {}
   const old = t.age === 'старый', young = t.age === 'молодой', add = (k, v) => { m[k] = (m[k] || 0) + v }, dark = /тёмная|чёрная|угольно/.test(t.skin || ''), wool = dark && !/эльф|дроу|тифлинг|генази|тритон/.test(t.people), mid = /смугл|бронз|медн|загор/.test(t.skin || '')
@@ -157,6 +170,7 @@ export function fromTags(t, seed = 1) {
   if (/grin|laugh/.test(mood) && !F.beast) d.cam.yaw *= .6 // улыбаются собеседнику, а не через плечо
   if (!F.beast) { const away = r() < .3 ? (r() < .5 ? -1 : 1) * (.08 + .08 * r()) : 0; d.gaze = [Math.sin(d.cam.yaw * -.85) + away, mood === 'haughty' ? -.14 : mood === 'sad' || mood === 'tired' ? -.10 : 0, 1]; d.level = 1; d.rest = { in: .42, mid: .30 } }
   if (kin) kinLook(d, kin, t, f, old)
+  if (t.people === 'человек') oilLook(d, t, seed, f, old, mood)
   d.cloth = dress(t.clothes || '', f, r, pick); if (/ряса|облачен|плащ/.test(t.clothes || '') && !d.horns && !d.horn && !F.fire && !F.beast && r() < .5) d.hood = 'hood', d.hoodColor = d.cloth.at(-1).color, m['ear-elf'] = m['ear-goblin'] = m['ear-wing'] = 0, d.ear = undefined, d.cam.yaw *= .4; d.bg = pick([['#4a3b30', '#14110f'], ['#37404a', '#0f1215'], ['#3f4438', '#11130f'], ['#4a3438', '#140e10'], ['#54452f', '#15110c']])
   return d
 }

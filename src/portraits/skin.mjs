@@ -30,7 +30,8 @@ export function brush(d) {
   const stroke = (p, w, k, a, taper = 1, pass = LINE) => { if (a <= .01) return; for (const [m, q] of pass) { g.strokeStyle = rgba(skin, k, a * q); const n = 14; for (let i = 0; i < n; i++) { const t = (i + .5) / n, A = at(p, i / n), B = at(p, (i + 1) / n); g.lineWidth = Math.max(.6, w * PX * m * (1 - taper + taper * Math.sin(Math.PI * (.08 + .84 * t)))); g.lineCap = 'butt'; g.beginPath(); g.moveTo(X(A[0]), Y(A[1])); g.lineTo(X(B[0]), Y(B[1])); g.stroke() } } }
   /** Складка: тёмная линия и светлый валик рядом; легкая дрожь, чтобы стороны не были зеркальны */
   const fold = (p, w, a, off = [0, -.03], soft1 = CREASE) => { for (const s of [1, -1]) { const q = p.map(([x, y]) => [(x + (r() - .5) * .012) * s, y + (r() - .5) * .012]); stroke(q.map(([x, y]) => [x + off[0] * s, y + off[1]]), w * 1.2, LITE, a * .5, 1, soft1); stroke(q, w, SHADE, a, 1, soft1) } }
-  const soft = (x, y, rx, ry, k, a) => { g.save(); g.translate(X(x), Y(y)); g.scale(rx * PX, ry * SIZE / 2.6); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, rgba(skin, k, a)); q.addColorStop(.5, rgba(skin, k, a * .5)); q.addColorStop(1, rgba(skin, k, 0)); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore() }
+  const O = d.oils ? .25 : 1 // при росписи маслом (oil.mjs) крупные тени кладёт она, здесь остаются линии и пятнышки
+  const soft = (x, y, rx, ry, k, a) => { if (rx > .09) a *= O; g.save(); g.translate(X(x), Y(y)); g.scale(rx * PX, ry * SIZE / 2.6); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, rgba(skin, k, a)); q.addColorStop(.5, rgba(skin, k, a * .5)); q.addColorStop(1, rgba(skin, k, 0)); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore() }
 
   const cover = Math.max(0, Math.min(1, (d.m?.['v-cover'] || 0))), mass = Math.max(cover, Math.min(1, (d.m?.['v-mass'] || 0) * 1.5)) // где под бровью подушка, там нет ни впадины, ни линии века
   // глазницы, тень под носом и под губой, впадина щеки
