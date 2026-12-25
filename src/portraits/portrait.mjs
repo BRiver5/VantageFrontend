@@ -19,6 +19,7 @@ import { tress } from './tress.mjs'
 import { skull, flame, ss, tube } from './grow.mjs'
 import { CUTS, locks, plait as tress3, whiskers } from './locks.mjs'
 import { paint } from './paint.mjs'
+import { board } from './marks.mjs'
 import { OH, oil, OW } from './oil.mjs'
 import { orcEar } from './ear.mjs'
 import { bust } from './bust.mjs'
@@ -178,6 +179,7 @@ export class Studio {
   }
   async build(d) {
     if (CREATURES[d.beast]) return this.creature(d)
+    if (d.marks) d = { ...d, canvas: board(d.marks) }
     d = this.caliper.pose(d); d = { ...d, m: { ...d.m, 'v-ala': (d.m?.['v-ala'] ?? 0) + .6, 'v-under': d.m?.['v-under'] ?? .8 * Math.max(0, Math.min(1, (.72 - d.age) / .15)) } } // у сетки крылья носа плоские: у каждого человека они хоть немного круглые
     const G = this.gl, A = this.head.a, idx = A.idx, P = this.head.shape(d); if (d.horn) seat(P, A.pos, d.horn.thick * (/short|knobs|cut|goat/.test(d.horn.shape) ? 1.25 : 1)); if (d.body) shapeBody(P, A, d.body); if (PAINTED[d.beard]) plump(P, A, d.beard); this.fine ||= plan(A); if (d.smile) soothe(P, A, this.fine); const N = normals(P, A.vi, idx), parts = []; if (d.canvas) this.head.even(N, d.even ?? 6)
     const wear = async (name, o) => { const [it, tex] = await Promise.all([this.item(name), this.ix.items[name].tex ? this.texture(this.ix.items[name].tex) : null]), Q = fit(it, o.on || P); let idx = it.arrays.idx; if (o.keep) { const R = fit(it, A.pos), v = it.arrays.vi; idx = idx.filter((_, i) => { const t = i - i % 3; return o.keep((R[v[idx[t]] * 3 + 1] + R[v[idx[t + 1]] * 3 + 1] + R[v[idx[t + 2]] * 3 + 1]) / 3, v[idx[t]]) }) } o.warp?.(Q); parts.push({ buf: G.upload(mesh(Q, o.round ? Q.map((v, i) => { const j = i - i % 3, a = Q[j], b = Q[j + 1] - o.round[1], c = Q[j + 2] - o.round[2]; return [a, b, c][i % 3] / (Math.hypot(a, b, c) || 1) }) : normals(Q, it.arrays.vi, it.arrays.idx), it.arrays.vi, it.arrays.uv, idx)), tex, ...o }) }
@@ -189,7 +191,7 @@ export class Studio {
     // Взгляд: у каждого лица просвет век на своей высоте. Верх радужки прячется под веком, низ едва касается нижнего века или не достаёт до него, иначе глаза закатываются или смотрят в пол
     let gaze = d.gaze || [Math.sin((d.cam?.yaw ?? -.38) * -.85), -.02, 1]
     if (d.level) { let y = 0; for (const s of 'lr') { const e = eyeball(P, A['eye_' + s]), l = Math.hypot(gaze[0], 1), x = gaze[0] / l, [hi, lo] = lids(P, e, s === 'l' ? 1 : -1).map(q => q[0] + q[1] * x * .6 + q[2] * x * x * .36); const R = d.iris ?? .33; top = hi - .06 - .12 * Math.max(0, Math.min(1, ((d.m?.['v-cover'] || 0) - .85) / .35)); y += Math.min(top - .40 * R, Math.max(lo + R - .015, top - .80 * R)) / 2 } gaze = [gaze[0], Math.max(-.6, Math.min(.35, y * Math.hypot(gaze[0], 1) / Math.sqrt(1 - y * y) + gaze[1] * .8)), 1] }
-    for (const s of d.patch ? 'r' : 'lr') { const blind = d.blind === 'both' || d.blind === s, e = eyeball(P, A['eye_' + s], d.eyeOut), side = s === 'l' ? 1 : -1, [hi, lo] = lids(P, e, side); parts.push({ kind: 2, buf: G.upload(e), noShadow: true, u: { uCol: blind ? '#aab3b6' : d.eyeColor || '#5a7d92', uCol2: d.eyeWhite || '#cbbfb6', uMean: d.skinColor || '#d9a888', uGaze: d.gazes?.[s] || gaze, uK: [d.iris ?? .44, d.slit || 0, blind ? .1 : d.pupil ?? 1, d.pupilR ?? .38], uK2: [d.eyeGlow ? 3 : d.eyeLit || 0, ...hi], uK3: [...lo, side], ...(d.glint ? { uWr: d.glint } : {}) } }) }
+    for (const s of d.patch ? 'r' : 'lr') { const blind = d.blind === 'both' || d.blind === s, e = eyeball(P, A['eye_' + s], d.eyeOut), side = s === 'l' ? 1 : -1, [hi, lo] = lids(P, e, side); parts.push({ kind: 2, buf: G.upload(e), noShadow: true, u: { uCol: blind ? '#aab3b6' : d.eyeColor || '#5a7d92', uCol2: d.eyeWhite || '#cbbfb6', uMean: d.skinColor || '#d9a888', uGaze: d.gazes?.[s] || gaze, uK: [d.iris ?? .44, d.slit || 0, blind ? .1 : d.pupil ?? 1, d.pupilR ?? .38], uK2: [d.eyeGlow ? 3 : d.eyeLit || 0, ...hi], uK3: [...lo, side], ...(d.glint ? { uWr: d.glint } : {}), ...(d.eyeClear ? { uWb: [d.eyeClear, 0, 0, 0] } : {}) } }) }
     if (d.smile) { // место зубов — по внутреннему краю верхней губы
       const big = d.smile > 1, R = A.pos; let y = 0, z = 0, n = 0, w = 0; for (let i = 0; i < P.length; i += 3) { if (Math.abs(R[i]) < .06 && R[i + 1] > 6.60 && R[i + 1] < 6.645 && R[i + 2] > 1.42) y += P[i + 1], z += P[i + 2], n++; if (Math.abs(R[i + 1] - 6.61) < .03 && Math.abs(R[i]) < .272 && R[i + 2] > 1.1) w = Math.max(w, Math.abs(P[i])) }
       parts.push({ buf: G.upload(teeth([y / n + (big ? .035 : .050) + (d.bite?.up || 0), z / n - .055], d.seed || 1, { ...d.bite, wide: Math.max(.95, Math.min(1.2, w / .36)) })), kind: 9, noShadow: true, u: { uCol: d.toothColor || '#efe5d4', uCol2: d.gumColor || (/dark/.test(skin) ? '#8a4a48' : '#c4736c'), uK: [w, 0, 0, 0] } })

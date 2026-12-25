@@ -87,8 +87,8 @@ void main(){
    lc*=mix(1.,.90+.19*rib,smoothstep(.02,.25,lv)*smoothstep(1.05,.55,lv)*smoothstep(.24,.10,x));
    lc*=mix(.70,1.,smoothstep(.0,.30,lv))*mix(1.,.86,smoothstep(.75,1.,lv))*mix(1.,.72,smoothstep(.15,.26,x));
    lc*=mix(1.+.14*exp(-pow((lv-.45)/.28,2.))*smoothstep(.2,.02,x),1.16,up);
-   c=mix(c,lc,lip);
-   float rim=smoothstep(-.002,.008,y-le.x)*smoothstep(.034,.010,y-le.x)*smoothstep(.20,.06,x)*smoothstep(1.2,1.35,z);c*=1.+.13*rim;} // светлый валик над верхней губой
+   float own1=step(0.,uK2.x);c=mix(c,lc,lip*own1); // меньше нуля — губы целиком кладёт роспись (marks.mjs)
+   float rim=smoothstep(-.002,.008,y-le.x)*smoothstep(.034,.010,y-le.x)*smoothstep(.20,.06,x)*smoothstep(1.2,1.35,z);c*=1.+.13*rim*own1;} // светлый валик над верхней губой
   float nook=exp(-pow((x-.270)/.020,2.)-pow((y-6.608)/.014,2.))*step(1.,z);c*=1.-(man?.30:.40)*nook; // уголок рта — ямка, а не блик
   // ноздри: тёмное дно, видно только снизу
   c*=1.-(man?.34:.52)*smoothstep(.040,.060,x)*smoothstep(.150,.120,x)*smoothstep(6.835,6.855,y)*smoothstep(6.905,6.888,y)*smoothstep(1.28,1.34,z)*smoothstep(-.15,-.55,normalize(vO).y)*step(.001,uFill);
@@ -280,7 +280,7 @@ void main(){
   float r0=length(e)/uK.x;if(man)e-=vec2(dot(VM,X),dot(VM,Y))*.16*uK.x*max(0.,1.-r0*r0); // радужка лежит глубже роговицы
   bool drk=uK.y>1.1&&uK.y<1.5;float r=dot(D,G)>0.?length(e)/uK.x:9.,an=atan(e.y,e.x),sd=uK3.w*3.;
   c=L(uCol2)*(1.-.12*fbm(D.xy*9.));float inn=-D.x*uK3.w;
-  if(man){c=mix(c,c*vec3(1.05,.66,.58),smoothstep(.30,.62,abs(D.x-.12*uK3.w))*.6);float ve=abs(n2(vec2(D.x*5.,D.y*26.+sd))-.5);c=mix(c,c*vec3(1.,.62,.55),smoothstep(.05,.0,ve)*smoothstep(.40,.62,abs(D.x))*.35);c=mix(c,L(uMean)*vec3(.75,.50,.46)+vec3(.10,.05,.045),smoothstep(.46,.56,inn)*.8);}
+  if(man){c=mix(c,c*vec3(1.05,.66,.58),smoothstep(.30,.62,abs(D.x-.12*uK3.w))*.6*(1.-uWb.x));float ve=abs(n2(vec2(D.x*5.,D.y*26.+sd))-.5);c=mix(c,c*vec3(1.,.62,.55),smoothstep(.05,.0,ve)*smoothstep(.40,.62,abs(D.x))*.35);c=mix(c,L(uMean)*vec3(.75,.50,.46)+vec3(.10,.05,.045),smoothstep(.46,.56,inn)*.8*(1.-uWb.x));}
   else c=mix(c,c*vec3(1.,.55,.5),smoothstep(.45,.95,abs(D.x))*.55);
   float pu=drk?length(e/uK.x/vec2(.125,.64)):uK.y>1.5?length(e/uK.x/vec2(.75,.30)):uK.y>0.?length(e/uK.x/vec2(.17,.80)):r/uK.w;
   float f1=n2(vec2(cos(an),sin(an))*9.+r*1.3+sd),f2=n2(vec2(an*21.,r*2.6+4.+sd)),f3=n2(vec2(an*46.,r*3.+9.)),f=man?f1*.50+f2*.38+f3*.12:f2*.6+f3*.4;
@@ -296,7 +296,7 @@ void main(){
   I=mix(I,vec3(.003),smoothstep(1.14,.90,pu)*uK.z);
   c=mix(I,c,smoothstep(man?.90:.93,man?1.10:1.06,r));em=I*uK2.x*smoothstep(1.1,.8,r);spec=.25;gl=90.;wrap=.35;
   if(man)c*=mix(1.,.78,uFill)*(1.-.20*uDusk*(r>1.?1.:0.));if(man){ // тень века и ресниц сверху, шар темнеет к уголкам, у нижнего века тонкая влажная кромка
-   float d=mix(.06,1.,smoothstep(-.02,.33,up+.02*n2(vec2(D.x*40.,1.))))*mix(.62,1.,smoothstep(0.,.10,lo));d=mix(d,max(d,.72),smoothstep(.40,.54,inn));d*=drk?1.:mix(1.,.45,smoothstep(.24,.66,-inn))*mix(1.,.80,smoothstep(.24,.44,inn));c*=d;em*=drk?mix(d,1.,.35):d;
+   float d=mix(.06,1.,smoothstep(-.02,.33,up+.02*n2(vec2(D.x*40.,1.))))*mix(.62,1.,smoothstep(0.,.10,lo));d=mix(d,max(d,.72),smoothstep(.40,.54,inn));d*=drk?1.:mix(1.,mix(.45,.85,uWb.x),smoothstep(.24,.66,-inn))*mix(1.,.80,smoothstep(.24,.44,inn));c*=d;em*=drk?mix(d,1.,.35):d;
    vec3 HM=normalize(LM+VM);vec2 hp=vec2(dot(HM,X),dot(HM,Y))*.52,e0=vec2(dot(D,X),dot(D,Y));hp.y=min(hp.y,uK2.y+uK2.z*D.x+uK2.w*D.x*D.x-dot(G,vec3(0,1,0))-.115);if(uWr.z>0.)hp=uWr.xy;vec2 q=(e0-hp)/(uWr.z>0.?uWr.z:1.);
    float px=fwidth(e0.x)+fwidth(e0.y);em+=(vec3(.85,.80,.70)*(1.-uWr.w*step(.001,uWr.z))*smoothstep(.044+px*.5+uWr.w*.03*step(.001,uWr.z),.026-px*.3-uWr.w*.03*step(.001,uWr.z),length(q*vec2(1.,.85)))+vec3(.030,.034,.042)*smoothstep(.18,.0,length(q+hp*1.9))*(man?.10:1.)*smoothstep(1.1,.7,r))*smoothstep(.0,.05,up)*step(.2,uK.z);
    if(uWr.z>0.){c=mix(c,vec3(.085,.020,.013),smoothstep(.40,.60,abs(D.x))*.85);c=mix(vec3(.012,.005,.004),c,smoothstep(.022,.080,up+.02*(n2(vec2(D.x*60.,2.))-.5)));}else em+=vec3(.20,.17,.15)*smoothstep(.055,.02,length(vec2(D.x+.50*uK3.w,lo-.07)))*step(.2,uK.z);em+=(uWr.z>0.?0.:1.)*L(uMean)*.22*smoothstep(.035,.0,abs(lo-.035))*smoothstep(.55,.2,abs(D.x))*(.4+.6*n2(vec2(D.x*14.,sd)));spec=mix(.012,.10,smoothstep(.8,1.2,r));gl=40.;}
