@@ -3,7 +3,19 @@
  * Заготовка пишется коротко, buildOfficial превращает её в QuestCampaign, и экран у всех кампаний один.
  */
 import type { CampaignAxis, CampaignPerson, QuestCampaign } from '../../../api/questCampaigns'
-import type { EndingReward, QuestFight, QuestPlace, SceneIf, SceneKind, SceneTalk, Sex, StatblockRef, TimelineEdge, TimelineScene } from '../../../api/quests'
+import type {
+  BookArt,
+  EndingReward,
+  QuestFight,
+  QuestPlace,
+  SceneIf,
+  SceneKind,
+  SceneTalk,
+  Sex,
+  StatblockRef,
+  TimelineEdge,
+  TimelineScene,
+} from '../../../api/quests'
 import { rateEncounter, xpForCr } from '../../../rooms/gm/encounter'
 
 const REWARD_LABEL: Record<EndingReward, string> = { full: 'Лучший исход', half: 'Исход с потерями', none: 'Худший исход', alt: 'Другой путь' }
@@ -11,6 +23,8 @@ const REWARD_LABEL: Record<EndingReward, string> = { full: 'Лучший исх�
 export type Foes = [name: string, count: number][]
 type Check = [skill: string, dc: number, text: string]
 type If = [when: string, then: string]
+/** рисунок книги; 'map' — карта мастера. Размеры печатает scripts/official/book.mjs art */
+type Art = [page: number, w: number, h: number, title: string, kind?: 'map']
 
 export interface OfficialRoom {
   /** номер на плане: 7, 'K84', 'C3a' или сразу несколько, 'K31–K33' */
@@ -30,6 +44,7 @@ export interface OfficialRoom {
   read?: string
   /** «если герои…» → что будет */
   ifs?: If[]
+  art?: Art[]
 }
 
 export interface OfficialScene {
@@ -46,6 +61,7 @@ export interface OfficialScene {
   gm?: string
   talks?: SceneTalk[]
   ifs?: If[]
+  art?: Art[]
   /** бои места: название, противники по именам из бестиария и тактика */
   fights?: [title: string, foes: Foes, tactics?: string][]
   /** сложность 0 — встречная проверка, против чего она, сказано в самом навыке */
@@ -126,6 +142,8 @@ function edge(raw: string): TimelineEdge {
 const checksOf = (checks?: Check[]) => checks?.map(([skill, dc, text]) => ({ skill, dc, text }))
 
 const ifsOf = (ifs?: If[]): SceneIf[] | undefined => ifs?.map(([when, then]) => ({ when, then }))
+
+const artOf = (art?: Art[]): BookArt[] | undefined => art?.map(([page, w, h, title, kind]) => ({ page, w, h, title, map: kind === 'map' }))
 
 const roomsOf = (s: OfficialScene): OfficialRoom[] => (s.rooms ?? []).map((r) => (Array.isArray(r) ? { name: r[0], text: r[1] } : r))
 
@@ -223,12 +241,15 @@ export function buildOfficial(src: OfficialSource, levels: [number, number], boo
       timeline: {
         start: a.scenes[0].id,
         scenes: a.scenes.map((full): TimelineScene => {
-          const { fights, checks, rooms, ifs, ...s } = full
+          const { fights, checks, rooms, ifs, art, ...s } = full
           return {
             ...s,
             checks: checksOf(checks),
             ifs: ifsOf(ifs),
-            rooms: rooms && roomsOf(full).map(({ foes: _, tactics: __, checks, ifs, ...r }) => ({ ...r, checks: checksOf(checks), ifs: ifsOf(ifs) })),
+            art: artOf(art),
+            rooms:
+              rooms &&
+              roomsOf(full).map(({ foes: _, tactics: __, checks, ifs, art, ...r }) => ({ ...r, checks: checksOf(checks), ifs: ifsOf(ifs), art: artOf(art) })),
             people: s.people ?? [],
             echoes: Object.entries(s.echoes ?? {}).map(([f, text]) => ({ ...flag(f), text })),
             fight: !!fights?.length || roomsOf(full).some((r) => r.foes),

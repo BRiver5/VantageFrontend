@@ -1,0 +1,66 @@
+/** Рисунок или карта из книги: подгружается у края экрана, по щелчку открывается целиком — показать игрокам. */
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import type { BookArt } from '../../api/quests'
+import { useAuth } from '../../auth/AuthContext'
+import { Lightbox } from '../../ui/Lightbox'
+import { buttonClass } from '../../ui/kit'
+import { bookArtUrl } from './bookArt'
+
+export function BookFigure({ book, art }: { book?: string; art: BookArt }) {
+  const { user, ready } = useAuth()
+  const { pathname, search } = useLocation()
+  const [url, setUrl] = useState('')
+  const [failed, setFailed] = useState(false)
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (!book || !user || !box.current) return
+    let gone = false
+    const near = new IntersectionObserver(
+      ([x]) => {
+        if (!x.isIntersecting) return
+        near.disconnect()
+        bookArtUrl(book, art).then(
+          (u) => !gone && setUrl(u),
+          () => !gone && setFailed(true),
+        )
+      },
+      { rootMargin: '900px' },
+    )
+    near.observe(box.current)
+    return () => {
+      gone = true
+      near.disconnect()
+    }
+  }, [book, user, art])
+
+  if (!book || failed) return null
+  const kind = art.map ? 'is-map' : art.w > art.h * 1.15 ? 'is-wide' : 'is-tall'
+  return (
+    <figure className={`qb-art ${kind}`} ref={box}>
+      <div className="qb-art-box" style={{ aspectRatio: `${art.w} / ${art.h}`, maxWidth: art.w }}>
+        {url && (
+          <img
+            src={url}
+            alt={art.title}
+            width={art.w}
+            height={art.h}
+            role="button"
+            tabIndex={0}
+            onClick={() => setOpen(true)}
+            onKeyDown={(e) => e.key === 'Enter' && setOpen(true)}
+          />
+        )}
+        {ready && !user && (
+          <Link className={buttonClass({ variant: 'link' })} to={`/login?next=${encodeURIComponent(pathname + search)}`}>
+            Войти, чтобы видеть картинки
+          </Link>
+        )}
+      </div>
+      <figcaption>{art.title}</figcaption>
+      {open && <Lightbox images={[url]} index={0} title={art.title} onIndex={() => {}} onClose={() => setOpen(false)} />}
+    </figure>
+  )
+}

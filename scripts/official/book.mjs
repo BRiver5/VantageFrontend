@@ -4,6 +4,7 @@
  *   node scripts/official/book.mjs text <книга.pdf или часть имени> <папка>        весь текст по страницам: <папка>/p001.txt …
  *   node scripts/official/book.mjs pages <книга> <папка> 9,21,37 [точек на дюйм]   страницы картинками (карты): <папка>/page-009.jpg …
  *   node scripts/official/book.mjs thumbs <книга> <папка> 5-60                      мелкие картинки, чтобы найти карты
+ *   node scripts/official/book.mjs art <книга> <папка> 5-60                         рисунки страниц с размерами: строки для поля art
  *   node scripts/official/book.mjs copied <папка> <исходник.ts…>                    места, где в пересказ попал текст книги дословно
  *
  * Часть имени ищется среди PDF в BOOKS (по умолчанию D:/Programering/Vantage). Нужны pdftotext и Ghostscript (GS=<путь>).
@@ -77,6 +78,19 @@ if (cmd === 'text') {
 } else if (cmd === 'thumbs') {
   const [name, dir, list] = args
   render(copyOf(name, dir), dir, pagesOf(list), 30, 'thumb')
+} else if (cmd === 'art') {
+  const [name, dir, list] = args
+  const { getDocument, OPS } = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const doc = await getDocument({ data: new Uint8Array(fs.readFileSync(copyOf(name, dir))), verbosity: 0 }).promise
+  const seen = new Map()
+  for (const p of pagesOf(list).filter((n) => n <= doc.numPages)) {
+    const { fnArray, argsArray } = await (await doc.getPage(p)).getOperatorList()
+    for (const size of new Set(argsArray.filter((a, i) => fnArray[i] === OPS.paintImageXObject).map((a) => `${a[1]}, ${a[2]}`)))
+      seen.set(size, [...(seen.get(size) ?? []), p])
+  }
+  // один размер на многих страницах — фон и рамки, мелочь — узоры
+  const rows = [...seen].flatMap(([size, on]) => (on.length > 3 || Math.min(...size.split(', ').map(Number)) < 250 ? [] : on.map((p) => [p, size])))
+  for (const [p, size] of rows.sort((a, b) => a[0] - b[0])) console.log(`[${p}, ${size}, '']`)
 } else if (cmd === 'copied') {
   const N = 7
   const [dir, ...files] = args
@@ -97,6 +111,6 @@ if (cmd === 'text') {
     }
   console.log(`совпадений от ${N} слов подряд: ${bad}`)
 } else {
-  console.log('Команды: text, pages, thumbs, copied. Примеры — в начале файла.')
+  console.log('Команды: text, pages, thumbs, art, copied. Примеры — в начале файла.')
   process.exitCode = 1
 }

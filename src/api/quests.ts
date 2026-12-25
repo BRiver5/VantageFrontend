@@ -295,6 +295,16 @@ export interface SceneIf {
   then: string
 }
 
+/** Рисунок из PDF книги: страница и размер в пикселях, по которому он там находится */
+export interface BookArt {
+  page: number
+  w: number
+  h: number
+  title: string
+  /** карта мастера: с номерами комнат, ловушками и тайными дверями */
+  map?: boolean
+}
+
 export interface SceneRoom {
   /** номер на плане: 7, «K84», «C3a» или сразу несколько, «K31–K33» */
   n?: number | string
@@ -309,6 +319,7 @@ export interface SceneRoom {
   /** врезка для чтения вслух */
   read?: string
   ifs?: SceneIf[]
+  art?: BookArt[]
 }
 
 export interface TimelineScene {
@@ -323,6 +334,7 @@ export interface TimelineScene {
   gm?: string
   /** страница книги, если у кампании она есть */
   page?: number
+  art?: BookArt[]
   talks?: SceneTalk[]
   ifs?: SceneIf[]
   checks?: SceneCheck[]

@@ -12,6 +12,7 @@ import type { QuestFight, SceneCheck, SceneIf, SceneRoom, SceneTalk, TimelineEnd
 import { useCopy } from '../../hooks/useCopy'
 import { readJson, writeJson } from '../../lib/storage'
 import { Button, buttonClass } from '../../ui/kit'
+import { BookFigure } from './BookFigure'
 import { FightCard, ratingOf } from './DossierParts'
 import { ClueList } from './Investigation'
 import { checkText, needsText, type Chosen } from './NodeDetail'
@@ -149,8 +150,13 @@ function Room({ r, fights, place, c }: { r: SceneRoom; fights: QuestFight[]; pla
         <BookLink book={c.book} page={r.page} short />
         {r.to && <small>→ {r.to.join(', ')}</small>}
       </h5>
-      <Read text={r.read} />
-      <Paras text={r.text} />
+      <div className="qb-act-lead">
+        {r.art?.map((a) => (
+          <BookFigure key={a.title} book={c.book} art={a} />
+        ))}
+        <Read text={r.read} />
+        <Paras text={r.text} />
+      </div>
       {fights.map((f, i) => (
         <Fight key={i} f={f} place={place} edition={c.edition} />
       ))}
@@ -220,8 +226,11 @@ function Scene({
         </div>
       </header>
 
-      <Read text={s.read} />
-      <div className="qb-act-text">
+      <div className="qb-act-lead qb-act-text">
+        {s.art?.map((a) => (
+          <BookFigure key={a.title} book={c.book} art={a} />
+        ))}
+        <Read text={s.read} />
         <Paras text={s.text} />
       </div>
       {s.gm && <p className="qb-gm-tip">{s.gm}</p>}
@@ -413,6 +422,8 @@ export function ActView({
   const from = [...new Set(edges.filter((e) => e.to === now).map((e) => e.from))]
   const outs = edges.filter((e) => e.from === now)
   const people = here ? c.people.filter((p) => here.people.includes(p.key)) : []
+  // карта одна на место: у следующих сцен в той же пещере она остаётся под рукой
+  const map = [here, ...scenes.filter((s) => s.at === here?.at)].flatMap((s) => s?.art ?? []).find((a) => a.map)
   const passed = scenes.filter((s) => done.includes(s.id)).length
 
   return (
@@ -496,6 +507,7 @@ export function ActView({
       </div>
 
       <aside className="qb-act-now" aria-label="Куда идёт история">
+        {map && <BookFigure key={map.title} book={c.book} art={map} />}
         {from.length > 0 && (
           <section>
             <h2>Откуда пришли</h2>
