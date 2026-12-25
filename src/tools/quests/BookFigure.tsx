@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom'
 import type { BookArt } from '../../api/quests'
 import { useAuth } from '../../auth/AuthContext'
 import { Lightbox } from '../../ui/Lightbox'
-import { buttonClass } from '../../ui/kit'
+import { Button, buttonClass } from '../../ui/kit'
 import { bookArtUrl } from './bookArt'
 
 export function BookFigure({ book, art }: { book?: string; art: BookArt }) {
@@ -12,6 +12,7 @@ export function BookFigure({ book, art }: { book?: string; art: BookArt }) {
   const { pathname, search } = useLocation()
   const [url, setUrl] = useState('')
   const [failed, setFailed] = useState(false)
+  const [tries, setTries] = useState(0)
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLElement>(null)
 
@@ -34,9 +35,14 @@ export function BookFigure({ book, art }: { book?: string; art: BookArt }) {
       gone = true
       near.disconnect()
     }
-  }, [book, user, art])
+  }, [book, user, art, tries])
 
-  if (!book || failed) return null
+  const retry = () => {
+    setFailed(false)
+    setTries(tries + 1)
+  }
+
+  if (!book) return null
   const kind = art.map ? 'is-map' : art.w > art.h * 1.15 ? 'is-wide' : 'is-tall'
   return (
     <figure className={`qb-art ${kind}`} ref={box}>
@@ -52,6 +58,14 @@ export function BookFigure({ book, art }: { book?: string; art: BookArt }) {
             onClick={() => setOpen(true)}
             onKeyDown={(e) => e.key === 'Enter' && setOpen(true)}
           />
+        )}
+        {failed && (
+          <p className="it-note" role="status">
+            Картинка не загрузилась.{' '}
+            <Button variant="link" onClick={retry}>
+              Повторить
+            </Button>
+          </p>
         )}
         {ready && !user && (
           <Link className={buttonClass({ variant: 'link' })} to={`/login?next=${encodeURIComponent(pathname + search)}`}>

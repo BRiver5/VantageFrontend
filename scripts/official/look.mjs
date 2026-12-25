@@ -55,7 +55,7 @@ const run = async (w) => {
     await page.waitForTimeout(600)
     const found = await page.evaluate(audit)
     bad += found.length
-    console.log(w, `акт ${a}`, await page.locator('.qb-act-step.is-on').innerText(), found.length ? found : 'ок')
+    console.log(w, `акт ${a}`, await page.locator('.qb-map-node.is-on').innerText(), found.length ? found : 'ок')
     const box = await page.locator(s ? `[data-scene="${s}"]` : '.qb-act').evaluate((e) => ({ y: e.getBoundingClientRect().top + scrollY, h: e.getBoundingClientRect().height }))
     await page.screenshot({
       path: `${OUT}/${ID}-${a}${s && `-${s}`}-${w}.png`,

@@ -298,18 +298,30 @@
 .qb-act-head h2 { margin: 0 0 4px; font: 700 1.7rem/1.2 var(--font-display); color: var(--gold-3); }
 .qb-act-head small { margin-left: 8px; color: var(--text-muted); font: 400 0.9rem var(--font-body); }
 .qb-act-head p { margin: 0; font-size: 1.05rem; line-height: 1.5; }
-.qb-act { display: grid; grid-template-columns: 210px minmax(0, 1fr) 320px; gap: 36px; align-items: start; }
+.qb-act { display: grid; grid-template-columns: 296px minmax(0, 1fr) 300px; gap: 30px; align-items: start; }
 .qb-act :is(.qb-act-steps, .qb-act-now) { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: thin; }
 .qb-act :is(.qb-act-steps, .qb-act-now) h2 { margin: 0 0 8px; color: var(--text-muted); font: 600 0.76rem var(--font-body); }
 .qb-act-steps h2 small { font-weight: 400; }
-.qb-act-steps ol { margin: 0; padding: 0; list-style: none; border-left: 1px solid var(--qb-rule-strong); }
-.qb-act-step { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 15px 1fr; gap: 9px; width: 100%; padding: 7px 8px 7px 12px; margin-left: -1px; border-left: 2px solid transparent; color: var(--text-muted); font-size: 0.88rem; line-height: 1.35; cursor: pointer; }
-.qb-act-step svg { width: 15px; height: 15px; margin-top: 2px; }
-.qb-act-step:is(.is-combat, .is-finale) svg { color: var(--danger-soft); }
-.qb-act-step.is-done svg { color: var(--success); }
-.qb-act-step:hover { color: var(--text); }
-.qb-act-step:focus-visible { box-shadow: var(--focus-ring); }
-.qb-act-step.is-on { border-left-color: var(--gold-2); background: rgb(var(--gold-2-rgb) / 0.07); color: var(--text); font-weight: 600; }
+.qb-map { overflow: auto; max-height: calc(100vh - 60px); scrollbar-width: thin; }
+.qb-map-canvas { position: relative; }
+.qb-map-canvas > svg { position: absolute; inset: 0; pointer-events: none; }
+.qb-map-canvas ol { margin: 0; padding: 0; list-style: none; }
+.qb-map-edge { fill: none; stroke: rgb(var(--silver-2-rgb) / 0.4); stroke-width: 1.25; }
+.qb-map-edge.is-in { stroke: rgb(var(--silver-2-rgb) / 0.95); }
+.qb-map-edge.is-on { stroke: var(--gold-3); stroke-width: 2; }
+.qb-map-arrow { fill: rgb(var(--silver-2-rgb) / 0.7); }
+.qb-map-arrow.is-on { fill: var(--gold-3); }
+.qb-map-node { all: unset; box-sizing: border-box; position: absolute; display: grid; grid-template-columns: 13px minmax(0, 1fr); gap: 6px; align-items: center; padding: 3px 6px; border: 1px solid var(--qb-rule-strong); background: var(--surface-1); color: var(--text-muted); font-size: 0.75rem; line-height: 1.2; cursor: pointer; }
+.qb-map-node span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: break-word; hyphens: auto; }
+.qb-map-node svg { width: 13px; height: 13px; }
+.qb-map-node:is(.is-combat, .is-finale, .is-none) svg { color: var(--danger-soft); }
+.qb-map-node.is-end { background: rgb(var(--gold-2-rgb) / 0.07); }
+.qb-map-node:is(.is-full, .is-done) svg { color: var(--success); }
+.qb-map-node.is-half svg { color: var(--gold-3); }
+.qb-map-node.is-alt svg { color: var(--arcane); }
+.qb-map-node:hover { border-color: rgb(var(--gold-2-rgb) / 0.6); color: var(--text); }
+.qb-map-node:focus-visible { box-shadow: var(--focus-ring); }
+.qb-map-node.is-on { border-color: var(--gold-2); background: var(--surface-2); color: var(--text); font-weight: 600; }
 
 .qb-act-flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; }
 .qb-act-flow > .qb-section { margin: 0; }
@@ -408,12 +420,14 @@
 /* у широкого экрана «куда дальше» уже справа */
 @media (min-width: 1281px) { .qb-act-scene > .qb-act-block:last-child:has(.qb-act-ways) { display: none; } }
 @media (max-width: 1280px) {
-  .qb-act { grid-template-columns: 190px minmax(0, 1fr); gap: 28px; }
+  .qb-act { grid-template-columns: 264px minmax(0, 1fr); gap: 28px; }
   .qb-act-now { display: none; }
 }
 @media (max-width: 900px) {
   .qb-act { grid-template-columns: minmax(0, 1fr); }
-  .qb-act .qb-act-steps { position: static; max-height: 45vh; }
+  .qb-act .qb-act-steps { position: static; max-height: none; }
+  .qb-map { max-height: 70vh; }
+  .qb-map-canvas { margin-inline: auto; }
   .qb-act-rows li,
   .qb-act-loot-row { grid-template-columns: minmax(0, 1fr); }
 }

@@ -12,6 +12,7 @@ import type { QuestFight, SceneCheck, SceneIf, SceneRoom, SceneTalk, TimelineEnd
 import { useCopy } from '../../hooks/useCopy'
 import { readJson, writeJson } from '../../lib/storage'
 import { Button, buttonClass } from '../../ui/kit'
+import { ActMap } from './ActMap'
 import { BookFigure } from './BookFigure'
 import { FightCard, ratingOf } from './DossierParts'
 import { ClueList } from './Investigation'
@@ -374,11 +375,14 @@ export function ActView({
   })
   const { copied, copy } = useCopy()
   const flow = useRef<HTMLDivElement>(null)
+  /** выбрали щелчком: держим выбор, пока мастер сам не начнёт листать */
+  const picked = useRef(false)
 
   const jump = useCallback((id: string, smooth = true) => {
     document.getElementById(anchor(id))?.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' })
   }, [])
   const go = (id: string) => {
+    picked.current = true
     setNow(id)
     onScene(id)
     jump(id)
@@ -397,12 +401,20 @@ export function ActView({
     const seen = new IntersectionObserver(
       (list) => {
         const hit = list.find((x) => x.isIntersecting)
-        if (hit) setNow((hit.target as HTMLElement).dataset.scene!)
+        if (hit && !picked.current) setNow((hit.target as HTMLElement).dataset.scene!)
       },
       { rootMargin: '-25% 0px -74% 0px' },
     )
     flow.current?.querySelectorAll('[data-scene]').forEach((e) => seen.observe(e))
-    return () => seen.disconnect()
+    const own = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const
+    const release = () => {
+      picked.current = false
+    }
+    own.forEach((e) => window.addEventListener(e, release, { passive: true }))
+    return () => {
+      seen.disconnect()
+      own.forEach((e) => window.removeEventListener(e, release))
+    }
   }, [act])
 
   const toggle = (id: string) => {
@@ -435,32 +447,7 @@ export function ActView({
             {passed} из {scenes.length}
           </small>
         </h2>
-        <ol>
-          {scenes.map((s) => {
-            const Icon = done.includes(s.id) ? Check : KIND_ICON[s.kind]
-            return (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  className={`qb-act-step is-${s.kind}${now === s.id ? ' is-on' : ''}${done.includes(s.id) ? ' is-done' : ''}`}
-                  aria-current={now === s.id ? 'step' : undefined}
-                  onClick={() => go(s.id)}
-                >
-                  <Icon aria-hidden="true" />
-                  <span>{s.title}</span>
-                </button>
-              </li>
-            )
-          })}
-          {endings.map((e) => (
-            <li key={e.id}>
-              <button type="button" className={`qb-act-step is-end${now === e.id ? ' is-on' : ''}`} onClick={() => go(e.id)}>
-                <Flag aria-hidden="true" />
-                <span>{e.title}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
+        <ActMap timeline={act.timeline} now={now} done={done} onGo={go} />
       </nav>
 
       <div className="qb-act-flow" ref={flow}>
