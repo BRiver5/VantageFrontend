@@ -35,13 +35,52 @@ function seat(A, p) {
 }
 const at = (P, s, k) => s.w.reduce((o, w, i) => o + w * P[s.t[i] * 3 + k], 0)
 /** Тянет кожу: пары [место на исходной голове, сдвиг x, сдвиг y], hold — где сдвига нет, box — где вообще двигать */
-function pull(P, A, L, hold, on) {
+function pull(P, A, L, hold, on, soft = 1e-4) {
   const all = [...L, ...hold.map(p => [p, 0, 0])].map(([p, dx, dy, dz = 0]) => { const s = seat(A, p); return [p[0], p[1], p[2] ?? s.z, dx, dy, dz] }), n = all.length, M = new Float64Array(n * n), b = new Float64Array(n * 3), R = A.pos
-  const phi = (x, y, z) => Math.sqrt(x * x + y * y + z * z * .5 + 1e-4)
+  const phi = (x, y, z) => Math.sqrt(x * x + y * y + z * z * .5 + soft)
   for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) M[i * n + j] = phi(all[i][0] - all[j][0], all[i][1] - all[j][1], all[i][2] - all[j][2]) - (i === j ? .0005 : 0); for (let k = 0; k < 3; k++) b[i * 3 + k] = all[i][3 + k] }
   solve(M, b, n, 3)
   for (let i = 0; i < R.length; i += 3) { const k = on(R[i], R[i + 1], R[i + 2]); if (!k) continue; let x = 0, y = 0, z = 0; for (let j = 0; j < n; j++) { const f = phi(R[i] - all[j][0], R[i + 1] - all[j][1], R[i + 2] - all[j][2]); x += f * b[j * 3]; y += f * b[j * 3 + 1]; z += f * b[j * 3 + 2] } P[i] += x * k; P[i + 1] += y * k; P[i + 2] += z * k }
 }
+/** Профиль по измерениям мягких тканей (Arnett et al., 1999, 26 женщин и 20 мужчин): насколько точка впереди или позади основания носа, сотые доли головы (1 = 1,17 мм), рядом обычный разброс.
+ *  Чего в той таблице нет — переносица, лоб, высота кончика, роговица — поставлено по пропорциям, это не замер */
+const NORM = {
+  f: { hair: [-15, 3], fore: [-7.4, 2], glab: [-7.3, 2], root: [-11, 1.7], tip: [13.7, 1.2], lift: [9.5, 1.5], ul: [3.2, 1], ll: [1.6, 1.2], b: [-4.5, 1.3], chin: [-2.2, 1.6], eye: [-17, 1.5], rim: [-16, 1.7], cheek: [-18, 2], under: [-12.7, 1.8], ala: [-11, 1], tail: [-23, 2], hump: [-.8, 1] },
+  m: { hair: [-19, 3], fore: [-10.5, 2], glab: [-6.8, 2.1], root: [-11.5, 1.7], tip: [14.9, 1.5], lift: [8.8, 1.5], ul: [2.8, 1.5], ll: [.9, 1.9], b: [-6.1, 1.4], chin: [-3, 1.5], eye: [-19, 1.7], rim: [-19.2, 2.3], cheek: [-21.5, 3], under: [-15.7, 1.6], ala: [-12.8, 1.4], tail: [-22.5, 2], hump: [0, 1] },
+}
+/** Числа одного человека: { sex, tip: 1, chin: -.5, … } — отличия в долях разброса */
+export const profileOf = q => { const N = NORM[q.sex === 'f' ? 'f' : 'm']; return Object.fromEntries(Object.entries(N).map(([k, [m, s]]) => [k, m + s * (q[k] || 0)])) }
+/** Плавная кривая через точки [y, z] без перелётов между ними */
+function curve(p) {
+  p = [...p].sort((a, b) => a[0] - b[0]); const n = p.length, h = [], m = [], t = []; for (let i = 0; i < n - 1; i++) { h[i] = Math.max(1e-6, p[i + 1][0] - p[i][0]); m[i] = (p[i + 1][1] - p[i][1]) / h[i] }
+  t[0] = m[0]; t[n - 1] = m[n - 2]; for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (h[i - 1] + h[i]) / ((2 * h[i] + h[i - 1]) / m[i - 1] + (h[i] + 2 * h[i - 1]) / m[i])
+  return y => { if (y <= p[0][0]) return p[0][1]; if (y >= p[n - 1][0]) return p[n - 1][1]; let i = 0; while (y > p[i + 1][0]) i++; const u = (y - p[i][0]) / h[i], v = 1 - u; return v * v * (1 + 2 * u) * p[i][1] + u * v * v * h[i] * t[i] + u * u * (3 - 2 * u) * p[i + 1][1] - u * u * v * h[i] * t[i + 1] }
+}
+/** Насколько вширь расходится сдвиг середины: нос узкий, губы и подбородок широкие */
+const SPAN = curve([[6.15, .34], [6.33, .34], [6.45, .36], [6.6, .40], [6.72, .34], [6.80, .22], [6.86, .14], [6.93, .13], [7.03, .11], [7.2, .10], [7.34, .13], [7.46, .30], [7.66, .50], [7.9, .60]])
+const SIDE = [['rim', .32, 7.16], ['cheek', .50, 7.06], ['under', .30, 7.0], ['ala', .205, 6.85], ['tail', .48, 7.46]]
+/** Ставит профиль и середину лица на глубину по числам человека. Спереди этого не видно, поэтому со снимка глубина не берётся */
+function side(P, A, q, eyes) {
+  const R = A.pos, N = profileOf(q), oy = P[BASE * 3 + 1], oz = P[BASE * 3 + 2], M = []
+  for (let i = 0; i < R.length; i += 3) { const y = R[i + 1], z = R[i + 2]; if (Math.abs(R[i]) < .004 && y > 6.2 && y < 7.95 && z > (y > 6.5 && y < 7.02 ? 1.53 : 1.36)) M.push([y, (P[i + 1] - oy) * 100, (P[i + 2] - oz) * 100]) }
+  if (M.length < 9) return
+  const E = eyes.flatMap(e => [...e]); let ez = -9; for (const i of E) ez = Math.max(ez, P[i * 3 + 2]); const de = E.length ? N.eye * .01 - (ez - oz) : 0, ball = E.map(i => P[i * 3 + 2] + de)
+  M.sort((a, b) => a[0] - b[0]); const at = y => M.reduce((a, b) => Math.abs(b[0] - y) < Math.abs(a[0] - y) ? b : a), Y = y => at(y)[1], hi = Y(7.34), up = N.lift, line = f => N.root + (N.tip - N.root) * f
+  // лоб, переносица, спинка, кончик, основание
+  const top = curve([[0, 0], [up * .14, N.tip * .32], [up * .36, N.tip * .66], [up * .56, N.tip * .86], [up * .76, N.tip * .965], [up, N.tip], [up + 2.6, N.tip * .965], [up + 6.5, line(1 - 6.5 / (hi - up)) + .5 + N.hump * .3], [(hi + up) / 2 + 3, line(.5 - 3 / (hi - up)) + N.hump], [hi, N.root], [Math.max(hi + 6, Y(7.466)), N.glab], [Math.max(hi + 22, Y(7.62)), (N.glab * .4 + N.fore * .6)], [Math.max(hi + 34, Y(7.72)), N.fore], [Math.max(hi + 50, Y(7.86)), N.hair]])
+  const low = curve([[Y(6.327) - 4, N.chin - .4], [Y(6.327), N.chin], [Y(6.45), N.b], [Y(6.535), N.ll - 1.6]]), lip = curve([[Y(6.68), N.ul - .6], [Y(6.74), .3], [Y(6.79), -.5], [0, 0]])
+  const du = N.ul - at(6.68)[2], dl = N.ll - at(6.545)[2]
+  const D = M.map(([y, a, z]) => { const lips = dl + (du - dl) * ss(6.545, 6.68, y), t = y >= 6.82 ? top(a) - z : y > 6.70 ? lip(a) - z : y < 6.49 ? y < 6.3 ? N.chin - at(6.327)[2] - 3 * ss(6.29, 6.2, y) : low(a) - z : lips; return [y, t] })
+  for (let k = 0; k < 2; k++) D.forEach((v, i) => { if (i && i < D.length - 1 && (v[0] > 7.05 || v[0] > 6.50 && v[0] < 6.80)) v[1] = v[1] * .5 + (D[i - 1][1] + D[i + 1][1]) * .25 }) // без ступенек между соседними точками
+  const mid = y => { if (y <= D[0][0]) return D[0][1]; let i = D.length - 1; if (y >= D[i][0]) return D[i][1]; i = 0; while (y > D[i + 1][0]) i++; return D[i][1] + (D[i + 1][1] - D[i][1]) * (y - D[i][0]) / Math.max(1e-6, D[i + 1][0] - D[i][0]) }
+  for (let i = 0; i < R.length; i += 3) { const y = R[i + 1], k = ss(.55, 1.05, R[i + 2]) * ss(5.95, 6.22, y) * ss(8.40, 7.92, y); if (k) P[i + 2] += .01 * k * mid(y) * Math.exp(-((R[i] / SPAN(y)) ** 2)) }
+  // глазница, скула, щека под зрачком и у крыла: пара сторон сдвигается вместе, перекос лица остаётся
+  const L = SIDE.flatMap(([k, x, y]) => { const a = seat(A, [x, y]), b = seat(A, [-x, y]), dz = N[k] * .01 - ((at3(P, a) + at3(P, b)) / 2 - oz); return [[[x, y], 0, 0, dz], [[-x, y], 0, 0, dz]] }); for (const s of [1, -1]) L.push([[.32 * s, 7.30], 0, 0, de])
+  const calm = [6.3, 6.45, 6.6, 6.72, 6.83, 6.93, 7.05, 7.2, 7.34, 7.47, 7.65].map(y => [0, y]).concat([[.13, 6.93], [.20, 7.47], [.34, 7.70], [.24, 6.60], [.40, 6.42], [.72, 7.30], [.72, 6.95], [.62, 6.62]].flatMap(mir))
+  pull(P, A, L, calm, (x, y, z) => ss(6.3, 6.5, y) * ss(7.8, 7.55, y) * ss(.80, .66, Math.abs(x)) * ss(.6, 1.0, z), .004)
+  E.forEach((i, k) => { P[i * 3 + 2] = ball[k] }) // яблоко твёрдое: сдвигается целиком
+}
+const at3 = (P, s) => at(P, s, 2)
 /** Укладывает готовую голову P. eyes — середины глазных яблок [левый, правый], под бровь */
 export function mold(P, A, d, eyes, keep = []) {
   const still = keep.map(E => [...E].map(i => [i, P[i * 3], P[i * 3 + 1]]))
@@ -49,8 +88,7 @@ export function mold(P, A, d, eyes, keep = []) {
     pull(P, A, L, HOLD, (x, y, z) => ss(6.22, 6.32, y) * ss(7.14, 7.06, y) * ss(.46, .38, Math.abs(x)) * ss(1.0, 1.2, z)) }
   const T = d.brows?.trace; if (T && d.bone !== undefined && eyes) { const L = []; for (const [e, s, t] of [[eyes[0], 1, T.l], [eyes[1], -1, T.r]]) for (const bx of BROW) { const p = [bx * s, 7.452], q = seat(A, p), x = at(P, q, 0), y = at(P, q, 1), u = (x - e[0]) * s * 100; let k = 0; while (k < t.length - 2 && u > t[k + 1][0]) k++; const f = Math.max(0, Math.min(1, (u - t[k][0]) / (t[k + 1][0] - t[k][0]))), m = t[k][1] * .65 + t[k][2] * .35, n = t[k + 1][1] * .65 + t[k + 1][2] * .35; L.push([p, 0, e[1] + (m + (n - m) * f - d.bone) * .01 - y, -(d.sink || 0) * .01]) }
     pull(P, A, L, BHOLD, (x, y, z) => ss(7.32, 7.42, y) * ss(7.86, 7.72, y) * ss(.72, .62, Math.abs(x)) * ss(.6, .9, z)) }
-  // профиль: исходная сетка вся уходит вперёд ко рту, а подбородок отстаёт. С одного снимка спереди этого не видно, поэтому задаётся по анатомии: [кончик носа, рот, подбородок, спинка носа], сотые вперёд
-  if (d.profile) { const R = A.pos, g = v => Math.exp(-v * v), [n, m, c, b = 0] = d.profile; for (let i = 0; i < R.length; i += 3) { const x = R[i], y = R[i + 1], z = R[i + 2], k = ss(.55, 1.05, z); if (k && y > 5.9 && y < 7.4) P[i + 2] += .01 * k * (b * g(x / .12) * g((y - 7.14) / .11) + n * g(x / .13) * g((y - 6.93) / .10) + m * g(x / .34) * g((y - 6.72) / .19) + c * g(x / .30) * g((y - 6.28) / .17)) } }
+  if (d.profile) side(P, A, d.profile, keep)
   // череп: спереди его длину и наклон лба не видно, поэтому у всех была одна и та же голова. Числа — сотые, размах взят с 2524 измеренных черепов (docs/PORTRAITS_FACES.md)
   if (d.skull) { const R = A.pos, g = v => Math.exp(-v * v), { long = 0, slope = 0, ridge = 0, nape = 0, cheek = 0, root = 0 } = d.skull; for (let i = 0; i < R.length; i += 3) { const x = Math.abs(R[i]), y = R[i + 1], z = R[i + 2]; if (y < 6.2) continue
     P[i + 2] += .01 * (-long * ss(.95, -.35, z) * ss(6.3, 7.1, y) - nape * ss(.05, -.40, z) * g((y - 7.25) / .38) * ss(6.3, 6.8, y) - slope * ss(7.50, 8.45, y) * ss(.1, .9, z) + ss(.5, .95, z) * (ridge * g(x / .20) * g((y - 7.47) / .085) + cheek * g((x - .47) / .17) * g((y - 7.04) / .15) + root * g(x / .11) * g((y - 7.30) / .11))) } }

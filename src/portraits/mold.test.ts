@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error — модуль без описания типов
-import { mold, PINS } from './mold.mjs'
+import { mold, PINS, profileOf } from './mold.mjs'
 // @ts-expect-error — модуль без описания типов
 import { shares, toneMap, TH, TW, ZONES } from './tone.mjs'
 
@@ -39,10 +39,33 @@ describe('mold — укладка головы по обводке', () => {
   })
   it('череп и профиль меняют только глубину', () => {
     const A = head()
-    const P = mold(A.pos.slice(), A, { skull: { long: 10, slope: 5, ridge: 2, cheek: 2 }, profile: [2, -2, 4, 1] }, eyes)
+    const P = mold(A.pos.slice(), A, { skull: { long: 10, slope: 5, ridge: 2, cheek: 2 }, profile: { sex: 'f' } }, eyes)
     expect(far(P, A, 0)).toBe(0)
     expect(far(P, A, 1)).toBe(0)
     expect(far(P, A, 2)).toBeGreaterThan(0.03)
+  })
+  it('профиль ставит подбородок и кончик носа туда, где они у человека', () => {
+    // своя сетка: вершина 312 стоит ровно под носом, как у настоящей головы
+    const n = 25
+    const face = () => {
+      const pos: number[] = []
+      const idx: number[] = []
+      for (let j = 0; j < 36; j++) for (let i = 0; i < n; i++) pos.push((i - 12) * 0.07, 6.827 + (j - 12) * 0.075, 1.6 - ((i - 12) * 0.07) ** 2)
+      for (let j = 0; j < 35; j++) for (let i = 0; i < n - 1; i++) idx.push(j * n + i, j * n + i + 1, j * n + i + n, j * n + i + 1, j * n + i + n + 1, j * n + i + n)
+      return { pos: Float32Array.from(pos), idx, vi: Array.from({ length: pos.length / 3 }, (_, i) => i) }
+    }
+    const z = (q: object, y: number) => {
+      const A = face()
+      const P = mold(A.pos.slice(), A, { profile: q }, eyes)
+      return (P[(Math.round((y - 6.827) / 0.075 + 12) * n + 12) * 3 + 2]! - P[312 * 3 + 2]!) * 100
+    }
+    const chin = z({ sex: 'm', chin: 1 }, 6.3) - z({ sex: 'm', chin: -1 }, 6.3)
+    expect(chin).toBeGreaterThan(1.5)
+    expect(z({ sex: 'm', tip: 1 }, 6.95) - z({ sex: 'm', tip: -1 }, 6.95)).toBeGreaterThan(1.5)
+  })
+  it('отличия человека считаются от нормы его пола', () => {
+    expect(profileOf({ sex: 'f' }).tip).toBeCloseTo(13.7)
+    expect(profileOf({ sex: 'm', tip: 2 }).tip).toBeCloseTo(17.9)
   })
   it('глазные яблоки остаются на месте по ширине и высоте', () => {
     const A = head()
