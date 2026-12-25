@@ -5,16 +5,18 @@ export const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b 
 const nrm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l] }, add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 /** Радиус головы по направлению — чтобы пряди не проваливались внутрь */
-export function skull(P, A) {
-  const nu = 72, nv = 48, R = new Float32Array(nu * nv), C = [0, 0, 0]; let n = 0
+export function skull(P, A, even, wide = 1) {
+  const nu = 72, nv = 48, R = new Float32Array(nu * nv), Q = new Float32Array(nu * nv * 3), C = [0, 0, 0]; let n = 0
   for (let i = 0; i < P.length; i += 3) if (A.pos[i + 1] > 7.0 && Math.abs(A.pos[i]) < .62) { C[0] += P[i]; C[1] += P[i + 1]; C[2] += P[i + 2]; n++ } for (let k = 0; k < 3; k++) C[k] /= n; C[0] = 0; C[2] = .25; const neck = C[1] - .72
   const cell = d => [((Math.atan2(d[0], d[2]) / 6.28319 + .5) * nu), (Math.asin(Math.max(-1, Math.min(1, d[1]))) / Math.PI + .5) * nv]
   const F = A.idx, vi = A.vi
   for (let t = 0; t < F.length; t += 3) { const q = [0, 1, 2].map(k => vi[F[t + k]] * 3); if (q.some(i => A.pos[i + 1] < 6.5)) continue; const ear = q.some(i => Math.abs(A.pos[i]) > .70 && A.pos[i + 1] > 6.7 && A.pos[i + 1] < 7.6 && A.pos[i + 2] < .75 && A.pos[i + 2] > .1); if (ear) continue
-    for (const [a, b] of [[1 / 3, 1 / 3], [.1, .1], [.8, .1], [.1, .8], [.45, .45], [.1, .45], [.45, .1]]) { const p = [0, 1, 2].map(k => P[q[0] + k] * (1 - a - b) + P[q[1] + k] * a + P[q[2] + k] * b - C[k]), l = Math.hypot(...p), [u, v] = cell(p.map(x => x / l)), i = Math.min(nv - 1, v | 0) * nu + (u | 0) % nu; R[i] = Math.max(R[i], l) } }
-  for (let pass = 0; pass < 14; pass++) for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) if (!R[j * nu + i]) { let s = 0, c = 0; for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const jj = j + y; if (jj < 0 || jj >= nv) continue; const r = R[jj * nu + (i + x + nu) % nu]; if (r) s += r, c++ } if (c) R[j * nu + i] = s / c }
+    for (const [a, b] of [[1 / 3, 1 / 3], [.1, .1], [.8, .1], [.1, .8], [.45, .45], [.1, .45], [.45, .1]]) { const p = [0, 1, 2].map(k => P[q[0] + k] * (1 - a - b) + P[q[1] + k] * a + P[q[2] + k] * b - C[k]), l = Math.hypot(...p), [u, v] = cell(p.map(x => x / l)), i = Math.min(nv - 1, v | 0) * nu + (u | 0) % nu; if (l > R[i]) { R[i] = l; for (let k = 0; k < 3; k++) Q[i * 3 + k] = A.pos[q[0] + k] * (1 - a - b) + A.pos[q[1] + k] * a + A.pos[q[2] + k] * b } } }
+  // even — дыру на месте уха заполнять с обеих сторон разом: иначе левый и правый бок выходят разными
+  for (let pass = 0; pass < 14; pass++) { const old = even ? R.slice() : R; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) if (!R[j * nu + i]) { let s = 0, c = 0; const w = [0, 0, 0]; for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const jj = j + y; if (jj < 0 || jj >= nv) continue; const e = jj * nu + (i + x + nu) % nu, r = old[e]; if (r) { s += r; c++; for (let k = 0; k < 3; k++) w[k] += Q[e * 3 + k] } } if (c) { R[j * nu + i] = s / c; for (let k = 0; k < 3; k++) Q[(j * nu + i) * 3 + k] = w[k] / c } } }
+  const rest = d => { const [u, v] = cell(d), i = Math.floor(u - .5), j = Math.max(0, Math.min(nv - 2, Math.floor(v - .5))), a = u - .5 - i, b = Math.max(0, Math.min(1, v - .5 - j)), g = (x, y, k) => Q[(y * nu + (x + nu) % nu) * 3 + k]; return [0, 1, 2].map(k => (g(i, j, k) * (1 - a) + g(i + 1, j, k) * a) * (1 - b) + (g(i, j + 1, k) * (1 - a) + g(i + 1, j + 1, k) * a) * b) } // где эта точка на исходной голове
   const at = d => { const [u, v] = cell(d), i = Math.floor(u - .5), j = Math.max(0, Math.min(nv - 2, Math.floor(v - .5))), a = u - .5 - i, b = Math.max(0, Math.min(1, v - .5 - j)), g = (x, y) => R[y * nu + (x + nu) % nu]; return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b }
-  return { C, neck, push(p, h, cling = 0) { const d = [p[0] - C[0], p[1] - C[1], p[2] - C[2]], l = Math.hypot(...d) || 1, u = d.map(x => x / l), r = at(u) + h; if (p[1] < neck) { const x = p[0], z = p[2] - .02, q = Math.hypot(x, z) || 1, R0 = .57 + h * .8 + .55 * ss(5.75, 5.2, p[1] - neck + 6.75); return q < R0 ? [x / q * R0, p[1], .02 + z / q * R0] : p } const t = l < r ? 1 : cling * ss(neck - .1, neck + .5, p[1]), k = l + (r - l) * t; return [C[0] + u[0] * k, C[1] + u[1] * k, C[2] + u[2] * k] } }
+  return { C, neck, at, rest, over(p) { const d = [p[0] - C[0], p[1] - C[1], p[2] - C[2]], l = Math.hypot(...d) || 1; return p[1] < neck ? 1 : l - at(d.map(x => x / l)) }, push(p, h, cling = 0) { const d = [p[0] - C[0], p[1] - C[1], p[2] - C[2]], l = Math.hypot(...d) || 1, u = d.map(x => x / l), r = at(u) + h; if (p[1] < neck) { const x = p[0], z = p[2] - .02, q = Math.hypot(x, z) || 1, R0 = .57 * wide + h * .8 + .55 * ss(5.75, 5.2, p[1] - neck + 6.75); return q < R0 ? [x / q * R0, p[1], .02 + z / q * R0] : p } const t = l < r ? 1 : cling * ss(neck - .1, neck + .5, p[1]), k = l + (r - l) * t; return [C[0] + u[0] * k, C[1] + u[1] * k, C[2] + u[2] * k] } }
 }
 const poly = () => ({ V: [], I: [] })
 const out = m => ({ V: new Float32Array(m.V), idx: m.V.length / STRIDE > 65000 ? new Uint32Array(m.I) : new Uint16Array(m.I) })
@@ -42,13 +44,15 @@ export const BEARDS = {
   short: { area: (x, y, z) => jaw(x, y, z), len: x => .16, mous: .13 },
   full: { area: jaw, len: x => .26 + .34 * ss(.55, .05, x), mous: .20 },
   long: { area: jaw, len: x => .32 + 1.25 * ss(.52, .02, x), mous: .36, w: .12 },
+  circle: { area: (x, y, z) => under(x, y, z) || (z > 1.15 && x > .27 && x < .36 && y > 6.42 && y < 6.72 ? 1 : 0), len: () => .075, mous: .070, D: .026, W: .020 },
   goatee: { area: under, len: x => .22 + .26 * ss(.25, 0, x), mous: .20 },
   moustache: { area: () => 0, len: () => 0, mous: .16, curl: 1 },
   chops: { area: (x, y, z) => jaw(x, y, z) * (x > .34 ? 1 : 0), len: () => .28, mous: 0 },
 }
 /** Область волос на черепе: линия роста в исходных координатах */
-const edge = (x, front) => front - .16 * ss(.25, .62, x) - .34 * ss(.56, .70, x) + .10 * ss(.10, .42, x) * ss(.7, .42, x)
-export const hairline = (c, front = 7.98) => { const x = Math.abs(c[0]), y = c[1], z = c[2]; if (y < 6.45) return 0; if (z > .78) return y > edge(x, front) ? 1 : 0; if (x > .60 && y < 7.62 && z > .12) return z > .62 ? (y > 7.36 ? 1 : 0) : y > 7.52 ? 1 : 0; return z < .5 || y > 7.35 ? (y > 6.55 + .25 * ss(-.4, .3, z) ? 1 : 0) : 0 }
+// от середины лба к виску: небольшая залысина, дальше край спускается к уху, поэтому лоб сужается кверху и не выглядит прямоугольным
+export const edge = (x, front = 7.98) => front - .05 + .06 * ss(.05, .36, x) - .05 * ss(.42, .55, x) - .42 * ss(.53, .64, x)
+export const hairline = (c, front = 7.98) => { const x = Math.abs(c[0]), y = c[1], z = c[2]; if (y < 6.45) return 0; if (z > .78) return y > edge(x, front) ? 1 : 0; if (x > .60 && y < 7.62 && z > .12) return y > 7.38 ? 1 : 0; return z < .5 || y > 7.35 ? (y > 6.55 + .25 * ss(-.4, .3, z) ? 1 : 0) : 0 }
 /** Пламя вместо волос: языки вверх, с колебанием */
 export function flame(P, N, A, seed = 1) {
   const r = rnd(seed * 131 + 9), m = poly(), H = skull(P, A), K = 8

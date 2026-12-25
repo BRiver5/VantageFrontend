@@ -1,4 +1,5 @@
-import { warp } from './faces.mjs'
+import { warp, drape } from './faces.mjs'
+import { point } from './ears.mjs'
 /** Голова из ползунков: морфы → вершины, вещи натягиваются по привязке */
 const TYPES = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array, uint8: Uint8Array }
 export async function loadPack(url) {
@@ -26,8 +27,17 @@ export function sliders(names) {
   return out
 }
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
+/** Кожа снаружи: всё, до чего можно дойти по сетке от макушки, не переступая край век. 1 — наружная, 2 — сам край, 0 — изнанка */
+function outside({ pos, vi, idx }) {
+  const n = pos.length / 3, nb = Array.from({ length: n }, () => []), o = new Uint8Array(n), edge = [4555, 4556]; for (let i = 3651; i <= 3676; i++) edge.push(i)
+  for (let t = 0; t < idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = vi[idx[t + e]], b = vi[idx[t + (e + 1) % 3]]; nb[a].push(b); nb[b].push(a) }
+  for (const i of edge) { o[i] = 2; let m = 9, k = 0; for (let j = 0; j < n; j++) { const d = Math.hypot(pos[j * 3] + pos[i * 3], pos[j * 3 + 1] - pos[i * 3 + 1], pos[j * 3 + 2] - pos[i * 3 + 2]); if (d < m && nb[j].length) m = d, k = j } o[k] = 2 }
+  let top = 0; for (let i = 0; i < n; i++) if (pos[i * 3 + 1] > pos[top * 3 + 1] && nb[i].length) top = i
+  const go = [top]; o[top] = 1; while (go.length) for (const b of nb[go.pop()]) if (!o[b]) o[b] = 1, go.push(b)
+  return o
+}
 export class Head {
-  constructor(base) { this.b = base; this.a = base.arrays; this.sl = sliders(Object.keys(base.morphs)) }
+  constructor(base) { this.b = base; this.a = base.arrays; this.sl = sliders(Object.keys(base.morphs)); this.out = outside(this.a) }
   /** d: { sex 0 жен..1 муж, age 0 ребёнок · .5 молодой · 1 старый, race:[евр, афр, азиат], muscle, weight 0..1, m:{ползунок: значение} } */
   weights(d) {
     const w = {}, add = (k, v) => { if (v && this.b.morphs[k]) w[k] = (w[k] || 0) + v }
@@ -41,7 +51,8 @@ export class Head {
   shape(d) {
     const P = new Float32Array(this.a.pos)
     for (const [k, v] of Object.entries(this.weights(d))) { const q = this.a['mi:' + k], e = this.a['md:' + k], s = this.b.morphs[k] * v; for (let i = 0; i < q.length; i++) { const j = q[i] * 3; P[j] += e[i * 3] * s; P[j + 1] += e[i * 3 + 1] * s; P[j + 2] += e[i * 3 + 2] * s } }
-    return warp(P, this.a.pos, d.m)
+    if (d.ear) point(P, this.a, d.ear)
+    return drape(warp(P, this.a.pos, d.m), this.a.pos, d.m, this.out)
   }
 }
 /** Вершины вещи по трём опорным точкам головы */
@@ -80,13 +91,14 @@ export function eyeball(P, ids) {
 }
 /** Края век как параболы y = a + bx + cx² в долях радиуса глаза: по ним ложится тень и кромка. Номера вершин — ободок левого глаза, у правого те же минус 2596 */
 export const UP = [3671, 3670, 3669, 3652, 3651, 3653, 3654, 3655]
-const LOW = [3661, 3662, 3663, 3664, 3665, 3666, 3667, 3668]
-export function lids(P, e, side) {
-  const arc = ids => {
+export const LOW = [3661, 3662, 3663, 3664, 3665, 3666, 3667, 3668]
+export function lids(P, e, side) { const at = ids => ids.map(i => { const j = (side > 0 ? i : i - 2596) * 3; return [P[j], P[j + 1], P[j + 2]] }); return arcs(e, at(UP), at(LOW)) }
+export function arcs(e, up, low) {
+  const arc = l => {
     const M = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
-    for (const i of ids) { const j = (side > 0 ? i : i - 2596) * 3, q = [0, 1, 2].map(k => P[j + k] - e.c[k]), l = Math.hypot(...q), x = q[0] / l, v = [1, x, x * x, q[1] / l]; for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) M[a][b] += v[a] * v[b] }
+    for (const p of l) { const q = p.map((v, k) => v - e.c[k]), n = Math.hypot(...q), x = q[0] / n, v = [1, x, x * x, q[1] / n]; for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) M[a][b] += v[a] * v[b] }
     for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (a !== b) { const k = M[b][a] / M[a][a]; for (let c = a; c < 4; c++) M[b][c] -= M[a][c] * k }
     return M.map((r, a) => r[3] / r[a])
   }
-  return [arc(UP), arc(LOW)]
+  return [arc(up), arc(low)]
 }
