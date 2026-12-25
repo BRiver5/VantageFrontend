@@ -1,5 +1,6 @@
 /** Теги НИП → ползунки портрета. Всё, что здесь выставлено, — обычные имена ползунков, их же сможет крутить редактор */
 import { lidOf, moldOf } from './molds.mjs'
+import { kinFace, kinLook, kinOf } from './kin.mjs'
 import { KEYS, STOCK } from './stock.mjs'
 import { rnd } from './grow.mjs'
 import { BUILD } from './body.mjs'
@@ -105,6 +106,7 @@ export function fromTags(t, seed = 1) {
       m['v-mass'] = (m['v-mass'] || 0) * (1 - .8 * o); m['v-crease'] = (m['v-crease'] || 0) * (1 - o) + .10 * o; add('b-orb', -.14 * o); add('b-mid', .08 * o); add('v-brow', .22 * o); for (const q of ['v-lid1', 'v-lid2', 'v-lid3']) add(q, -.30 * o) // край века опускается на радужку, иначе взгляд испуганный
     }
   }
+  const kin = kinOf(t.people); if (kin) kinFace(m, kin, f, seed, old)
   // за широкой улыбкой брови не хмурятся, каким бы строгим ни было лицо. Само выражение (MOODS) прибавится ниже, рот здесь не трогать: улыбка сложится вдвое
   if (!F.beast && /grin|laugh/.test(mood)) {
     const hold = (k, a, b) => { m[k] = Math.max(a, Math.min(b, m[k] || 0)) }
@@ -135,7 +137,7 @@ export function fromTags(t, seed = 1) {
   if (/лыс/.test(h) && !f && !F.beast && !F.bald && r() < .65) d.hair = 'wreath'
   if (!f && !F.beast && !/эльф|дроу|фея/.test(t.people)) d.temples = t.beard ? 6.86 : 6.94 + .26 * ((seed * .618034) % 1) // виски: ниже или выше, у бородатых сходятся с бородой
   if (f && r() < .75) d.loose = r() < .6 ? 2 : 1
-  d.earTuck = (m['ear-elf'] || 0) > .3 || (m['ear-goblin'] || 0) > .3 || (m['ear-wing'] || 0) < -.3
+  d.earTuck = !!kin || (m['ear-elf'] || 0) > .3 || (m['ear-goblin'] || 0) > .3 || (m['ear-wing'] || 0) < -.3
   if (F.beast && d.hair && d.hair !== 'fire') d.hair = t.hair_style === 'коса' ? 'topknot' : t.hair_style === 'длинные' ? pick(['mane', 'mane', 'slick']) : t.hair_style === 'кудри' ? 'curly' : pick(['crop', 'crop', 'mohawk', 'curly']) // причёски лепных голов — в crown.mjs
   if (t.beard) { const c = { 'рыжая': 'рыжие', 'седая': 'седые', 'белая': 'белые' }[t.beard] || t.beard.replace(/яя$/, 'ие').replace(/ая$/, 'ые'); d.beardColor = HAIR[c] || d.hairColor; const dw = /дварф/.test(t.people); d.beard = dw ? (f ? 'short' : pick(['long', 'long', 'full'])) : pick(['short', 'full', 'goatee', 'trim', 'trim', 'moustache', 'full']); if (!d.hair) d.browColor = d.beardColor } else if (!f && !young && !/эльф|дроу|гоблин|фея|тритон|голиаф|генази/.test(t.people) && r() < .45) d.stubble = .35 + r() * .4
   if (!d.noBrow && !t.brows) d.brow = f ? pick(['brow01', 'brow01', 'brow08', 'brow04']) : pick(['brow09', 'brow08', 'brow12', 'brow08', 'brow01']); if (!F.beast) d.brows = { thick: Math.max(.45, Math.min(f ? 1.05 : 1.2, own.thick * (f ? 1 : .88) + gauss() * .18 + (f ? .10 : .30) * fair)), gap: gauss() * .014 + .003, tilt: gauss() * .025, arch: gauss() * .015, tail: 1 + gauss() * .14, line: own.line }, d.iris = Math.max(.30, Math.min(.36, own.iris)); if (f) d.lash = pick(['lash1', 'lash1', 'lash3']); else d.lash = r() < .4 ? 'lash1' : undefined
@@ -152,7 +154,8 @@ export function fromTags(t, seed = 1) {
   const side = r() < .72 || d.patch || d.scar || d.blind === 'l' ? -1 : 1, view = CREATURES[F.beast]?.view || [.16, .52]; d.cam = { yaw: side * (view[0] + r() * (view[1] - view[0])), pitch: (r() - .5) * .14, roll: F.beast ? 0 : (r() - .5) * .16, fill: F.beast ? 0 : r() < .8 ? .55 + .25 * r() : .25 + .2 * r() }
   if (/grin|laugh/.test(mood) && !F.beast) d.cam.yaw *= .6 // улыбаются собеседнику, а не через плечо
   if (!F.beast) { const away = r() < .3 ? (r() < .5 ? -1 : 1) * (.08 + .08 * r()) : 0; d.gaze = [Math.sin(d.cam.yaw * -.85) + away, mood === 'haughty' ? -.14 : mood === 'sad' || mood === 'tired' ? -.10 : 0, 1]; d.level = 1; d.rest = { in: .42, mid: .30 } }
-  d.cloth = dress(t.clothes || '', f, r, pick); if (/ряса|облачен|плащ/.test(t.clothes || '') && !d.horns && !F.fire && !F.beast && r() < .5) d.hood = 'hood', d.hoodColor = d.cloth.at(-1).color, m['ear-elf'] = m['ear-goblin'] = m['ear-wing'] = 0, d.cam.yaw *= .4; d.bg = pick([['#4a3b30', '#14110f'], ['#37404a', '#0f1215'], ['#3f4438', '#11130f'], ['#4a3438', '#140e10'], ['#54452f', '#15110c']])
+  if (kin) kinLook(d, kin, t, f, old)
+  d.cloth = dress(t.clothes || '', f, r, pick); if (/ряса|облачен|плащ/.test(t.clothes || '') && !d.horns && !d.horn && !F.fire && !F.beast && r() < .5) d.hood = 'hood', d.hoodColor = d.cloth.at(-1).color, m['ear-elf'] = m['ear-goblin'] = m['ear-wing'] = 0, d.ear = undefined, d.cam.yaw *= .4; d.bg = pick([['#4a3b30', '#14110f'], ['#37404a', '#0f1215'], ['#3f4438', '#11130f'], ['#4a3438', '#140e10'], ['#54452f', '#15110c']])
   return d
 }
 /** Одежда по описанию: слои снизу вверх */

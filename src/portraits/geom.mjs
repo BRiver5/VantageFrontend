@@ -1,4 +1,5 @@
 import { warp, drape } from './faces.mjs'
+import { point } from './ears.mjs'
 /** Голова из ползунков: морфы → вершины, вещи натягиваются по привязке */
 const TYPES = { float32: Float32Array, uint16: Uint16Array, int16: Int16Array, uint8: Uint8Array }
 export async function loadPack(url) {
@@ -50,6 +51,7 @@ export class Head {
   shape(d) {
     const P = new Float32Array(this.a.pos)
     for (const [k, v] of Object.entries(this.weights(d))) { const q = this.a['mi:' + k], e = this.a['md:' + k], s = this.b.morphs[k] * v; for (let i = 0; i < q.length; i++) { const j = q[i] * 3; P[j] += e[i * 3] * s; P[j + 1] += e[i * 3 + 1] * s; P[j + 2] += e[i * 3 + 2] * s } }
+    if (d.ear) point(P, this.a, d.ear)
     return drape(warp(P, this.a.pos, d.m), this.a.pos, d.m, this.out)
   }
 }

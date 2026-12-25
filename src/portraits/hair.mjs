@@ -78,9 +78,9 @@ export function hair(P, Nn, A, S, seed, f) {
     drop(p, az, y1, hh[2], S); return done(p, 3)
   }
   /** — ото лба и висков назад одним полем; s от −1 (висок) через 0 (середина лба) до 1. to — куда приходят [затылок, висок], lift — подъём вдоль линии, hem — срез, если свисают,
-   *  part — где верх расходится, sweep — насколько верх переброшен на другую сторону — */
+   *  part — где верх расходится, sweep — насколько верх переброшен на другую сторону, split — расходится от пробора в обе стороны — */
   const comb = S => s => {
-    const k = Math.abs(s), sg = Math.sign(s) || 1, az = s * (S.reach ?? 1.42), T = S.to || [3.14, 2.4], pt = S.part || 0, sw = (S.sweep || 0) * (pt ? ss(.02, .22, (pt - s) * Math.sign(pt)) * ss(1, .45, k) : 1 - k * k); let el = -.2; while (el < 1.2 && dep(dir(az, el)) < .008) el += .02
+    const k = Math.abs(s), sg = Math.sign(s) || 1, az = s * (S.reach ?? 1.42), T = S.to || [3.14, 2.4], pt = S.part || 0, sw = (S.sweep || 0) * (pt ? ss(.02, .22, (pt - s) * Math.sign(pt)) * ss(1, .45, k) : 1 - k * k) + (S.split || 0) * Math.sign(s - pt) * ss(.01, .20, Math.abs(s - pt)) * ss(1, .30, k); let el = -.2; while (el < 1.2 && dep(dir(az, el)) < .008) el += .02
     const a = dir(az, el), eaz = sg * mix(3.1416, T[1], k ** .9), hem = S.hem ? Y(curve(S.hem, Math.abs(eaz))) : -9, el1 = S.hem ? (S.ring ?? -.05) : mix(S.low?.[0] ?? -.62, S.low?.[1] ?? -.78, k), e = dir(eaz, el1), mid = nrm([(a[0] + e[0]) / 2 + sw, (a[1] + e[1]) / 2 + mix(.75, S.rise ?? .10, k), (a[2] + e[2]) / 2]), p = [], K = 30, thin = mix(1, S.slim ?? .15, ss(.35, .80, k)), dip = pt ? 1 - .75 * Math.exp(-(((s - pt) / .06) ** 2)) : 1
     for (let i = 0; i <= K; i++) { const t = i / K; let d = slerp(slerp(a, mid, t), slerp(mid, e, t), t); d = keep(d, .008); p.push(on(d, curve(S.lift, t) * thin * mix(dip, 1, ss(.3, .7, t)))) }
     if (S.hem) drop(p, eaz, hem, curve(S.lift, 1) * thin, S); return done(p, 3)
@@ -88,6 +88,8 @@ export function hair(P, Nn, A, S, seed, f) {
 
   /** — к узлу: пучок. Нити обвивают шар и прячутся у вершины — */
   const ball = B => { const k = nrm(B.knot || S.knot), q = B.size, c = on(k, q * .62), X = nrm(cross([.2, .1, 1], k)), Z = cross(k, X); return s => { const p = [], n = []; for (let i = 0; i <= N; i++) { const t = i / N, f = mix(2.7, .25, t), a = s * Math.PI + t * (B.twist ?? 2.2), v = nrm(add(add(add([0, 0, 0], X, Math.cos(a) * Math.sin(f)), Z, Math.sin(a) * Math.sin(f)), k, Math.cos(f) * .92)); p.push(add(c, v, q * (1 + .09 * Math.sin(s * 9 + t * 4)))); n.push(v) } return { p, n, len: q * 3 } } }
+  /** — хвост из узла: пряди выходят пучком, перегибаются и падают; fat — толщина пучка, y1 — докуда, out — насколько отходит от спины — */
+  const stream = B => { const k = nrm(B.knot || S.knot), c = on(k, B.root ?? .07), X = nrm(cross([.02, 1, .1], k)), Z = cross(k, X), y1 = Y(B.y1 ?? -.55), sd = B.to ?? 0; return s => { const a = s * Math.PI, ca = Math.cos(a), sa = Math.sin(a), p = [], K = 28; for (let i = 0; i <= K; i++) { const t = i / K, w = (B.fat ?? .17) * (.45 + 1.0 * Math.sin(Math.min(1, t * 1.25 + .06) * 2.3)), up = (B.rise ?? .16) * Math.sin(Math.min(1, t * 3.2) * Math.PI), o = (B.out ?? .26) * ss(0, .25, t) - .14 * ss(.35, 1, t); const q = [c[0] + k[0] * o + X[0] * ca * w + sd * t, c[1] + up + Z[1] * sa * w * (1 - ss(.1, .5, t)) + (y1 - c[1]) * t ** 1.35, c[2] + k[2] * o + sa * w * .8 * ss(0, .4, t)]; p.push(H.push(q, .05)) } return done(p, 2) } }
   /** — пряди надо лбом: корни x[0]..x[1] вдоль края, концы to[0]..to[1] на высоте y; back — насколько корни дальше от края — */
   const fore = B => s => {
     const x = mix(B.x[0], B.x[1], s), th = front(x) + (B.back ?? .25), a = nrm([x / 1.05, Math.sin(th), Math.cos(th)]), y = Y(mix(B.y[0], B.y[1], s)), e = at(Math.asin(Math.max(-.95, Math.min(.95, mix(B.to[0], B.to[1], s)))), y, B.h[2]), p = []
@@ -128,7 +130,7 @@ export function hair(P, Nn, A, S, seed, f) {
   }
   /** Подложка и тонкие пряди по одному полю линий */
   const fine = (line, o, G) => {
-    const { s0, s1 } = o, wrap = /fall|knot|ball/.test(o.kind) && s1 - s0 > 1.95, F = field(line, s0, s1, wrap ? 96 : 72, N, wrap), k = seed % 89 + (o.side || 0) * 5 + (o.salt || 0)
+    const { s0, s1 } = o, wrap = /fall|knot|ball|stream/.test(o.kind) && s1 - s0 > 1.95, F = field(line, s0, s1, wrap ? 96 : 72, N, wrap), k = seed % 89 + (o.side || 0) * 5 + (o.salt || 0)
     if (!o.bare) layer(mass, F, o.kind === 'ridge' ? s0 + .05 : s0, s1, r, { n: Math.max(4, Math.round(F.arc / (o.fold ?? .085))), b: (o.end ?? 1) * ((o.kind === 'fall' ? .92 : .96) - .7 * (o.rag ?? .06)), relief: o.relief ?? .015, sway: o.sway ?? .06, rag: .05, taperAt: .8, tip: .86, both: !wrap, lap: .04, dim: o.under ?? .74, wrap, seed: k, loose: 0 })
     wisps(mass, F, s0, s1, r, { ...o, n: Math.round(F.arc * (o.dens ?? 90)), wrap, seed: k })
     if (G.hem && Math.min(...G.hem.map(q => q[1])) < .05) wisps(mass, F, s0, s1, r, { ...o, n: Math.round(F.arc * (o.dens ?? 90) * .5), a: [.45, .6], inner: 1, dim: .85, wrap, seed: k + 3 }) // изнанка длинных волос видна у лица
@@ -142,6 +144,7 @@ export function hair(P, Nn, A, S, seed, f) {
     else if (g.kind === 'comb') fine(comb(G), { s0: -1, s1: 1, ...o }, G)
     else if (g.kind === 'knot') fine(gather(G), { s0: -1, s1: 1, ...o }, {})
     else if (g.kind === 'ball') fine(ball(g), { s0: -1, s1: 1, ...o }, {})
+    else if (g.kind === 'stream') fine(stream(g), { s0: -1, s1: 1, ...o }, {})
     else if (g.kind === 'fore') fine(fore(g), { s0: 0, s1: 1, bare: 1, ...o }, {})
     else if (g.kind === 'hang') fine(hang(g), { s0: 0, s1: 1, bare: 1, ...o }, {})
     else if (g.kind === 'back') lay(back(G), { s0: -1, s1: 1, ...o })
@@ -152,7 +155,7 @@ export function hair(P, Nn, A, S, seed, f) {
     else if (g.kind === 'bang') lay(bang(g), { s0: -.94, s1: .94, to: .8, fade: .25, ...o })
     else if (g.kind === 'bun') { const k = nrm(g.knot || S.knot), m = { G: [] }; knot(m, on(k, .02), g.size || .3, r, k); for (const q of m.G) L.push({ ...q, nor: q.nor, W: q.W * .9, tip: .6, body: .3 }) }
     else if (g.kind === 'tail') { const k = on(nrm(g.knot || S.knot), .05), sd = f.side || 1; for (let i = 0; i < g.cols; i++) { const a = i * 2.4, q = Math.sqrt((i + .5) / g.cols), x = Math.cos(a) * q, y = Math.sin(a) * q, p = [], K = 16, len0 = g.len * (.8 + .3 * r()), to = g.to || [.25 * sd, -.4, 0]; for (let j = 0; j <= K; j++) { const t = j / K, fat = (g.fat ?? .24) * (.3 + Math.sin(Math.min(1, t * 1.1 + .1) * 2.7)), c = [k[0] + x * fat + to[0] * t + (g.wave || 0) * Math.sin(t * 8 + i * .3), k[1] + (g.rise ?? .16) * Math.sin(Math.min(1, t * 3.4) * Math.PI) - len0 * t ** 1.35, k[2] - (g.out ?? .30) * ss(0, .3, t) + (.30 + to[2]) * ss(.3, 1, t) + y * fat]; p.push(H.push(c, .08)) } free(p, g.W || .22, { rope: g.rope, tip: g.rope ? 1.1 : .5, body: g.rope ? .5 : .3, ao: () => .75 + .4 * q * r(), bead: g.bead }) } }
-    else if (g.kind === 'plait') { const p = g.path(Y, on, f.side || 1); for (const q of plait(p, g.w, seed).G) L.push({ ...q, seg: Math.min(200, q.pts.length), body: Math.min(.5, q.body) }) }
+    else if (g.kind === 'plait') { const p = g.path(Y, on, f.side || 1); for (const q of plait(p, g.w, seed + (g.salt || 0)).G) L.push({ ...q, seg: Math.min(200, q.pts.length), body: Math.min(.5, q.body) }) }
     else if (g.kind === 'wisp') for (const sd of [1, -1]) for (let i = 0; i < g.cols; i++) { const p = [], x0 = .60 + .03 * i, L0 = g.len * (.7 + .5 * r()); for (let j = 0; j <= 14; j++) { const t = j / 14, a = t * 5 + i; p.push(H.push([sd * (x0 + .10 * ss(0, .4, t) + .05 * Math.sin(a) * t), Y(.62) - L0 * t, .98 - .10 * i + .06 * Math.cos(a) * t], .025 + .02 * t, 1)) } free(p, g.W || .06, { tip: .3 }) }
   }
   return { L, mass: mass.I.length ? packed(mass) : null, block: sheet(blocks), cap: S.cap > .2 || !(S.fade || S.bare) ? shell(H, dep, S) : null }

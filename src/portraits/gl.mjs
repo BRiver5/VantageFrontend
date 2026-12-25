@@ -17,7 +17,7 @@ uniform mat4 uVP,uLP;uniform mat3 uM;uniform vec3 uC;out vec3 vN,vP,vR,vM,vO,vT;
 void main(){mat3 K=nod(aP.y);vec3 p=uM*(bow(aP)-uC);vP=p;vT=uM*(K*aT);vN=uM*(K*aN);vO=aN;vUV=aUV;vR=aR;vM=aP;vA=aA;vS=uLP*vec4(p+vN*.012,1);gl_Position=uVP*vec4(p,1);}`
 const FS = COMMON + `
 in vec3 vN,vP,vR,vM,vO,vT;in vec2 vUV;in float vA;in vec4 vS;out vec4 o;
-uniform mat3 uM;uniform int uKind,uPass;uniform sampler2D uT,uPaint,uScalp;uniform highp sampler3D uN;uniform sampler2DShadow uSh;uniform vec3 uCam,uCol,uMean,uCol2,uHair,uGaze,uBeard;uniform vec4 uK,uK2,uK3,uWr,uWb,uHr,uHs,uHl,uBd;uniform float uFill;uniform vec3 uKD;
+uniform mat3 uM;uniform int uKind,uPass;uniform sampler2D uT,uPaint,uScalp;uniform highp sampler3D uN;uniform sampler2DShadow uSh;uniform vec3 uCam,uCol,uMean,uCol2,uHair,uGaze,uBeard,uDeep;uniform vec4 uOd,uHn,uK,uK2,uK3,uWr,uWb,uHr,uHs,uHl,uBd;uniform float uFill;uniform vec3 uKD;
 const vec3 FD=normalize(vec3(.9,.05,.55)),RD=normalize(vec3(.75,.45,-.75));
 #define KD uKD
 #define KC (vec3(1.32,1.11,.86)*mix(vec3(1.),vec3(.62,.66,.74),uFill))
@@ -57,13 +57,19 @@ void main(){
    lv=y>6.606?(y-6.606)/max(.004,le.x-6.606):(6.606-y)/max(.004,6.606-le.y);}
   // нарисованный свет сверху: лоб, спинка носа и скулы светлее, глазницы и низ лица темнее; цвет по зонам
   {vec3 no=normalize(normalize(vO)+dab(vR*vec3(8.,6.,8.))*.05);float pl=smoothstep(-.35,.95,dot(no,normalize(vec3(0.,.60,.80))));float sd=mix(mix(.46,.60,uFill),1.08,pl);if(man)sd=mix(sd,.98,.68*smoothstep(.26,.16,x)*smoothstep(6.78,6.86,y)*smoothstep(7.42,7.25,y)*smoothstep(1.15,1.35,z));float lidz=man?smoothstep(.09,.17,x)*smoothstep(.62,.50,x)*smoothstep(7.335,7.36,y)*smoothstep(7.55,7.46,y)*step(1.1,z):0.;sd=mix(sd,1.03,.8*lidz);if(man){float rt=uWb.w*exp(-pow((x-.155)/.065,2.)-pow((y-7.365)/.070,2.))*step(1.2,z);sd=mix(sd,1.0,min(1.,rt*1.1));lidz=max(lidz,rt);}lz=lidz;c*=pow(vec3(sd),vec3(.80,1.10,1.22));
-  float rd=exp(-pow((x-.44)/.20,2.)-pow((y-6.98)/.20,2.))*.8+exp(-pow(x/.15,2.)-pow((y-6.97)/.13,2.))+smoothstep(.70,.78,x)*step(6.7,y);c*=mix(vec3(1),vec3(1.22,.84,.78),clamp(rd,0.,1.)*uK3.z*mix(.35,1.,smoothstep(.06,.30,dot(L(uCol),vec3(.33)))));
+  float rd=exp(-pow((x-.44)/.20,2.)-pow((y-6.98)/.20,2.))*.8+exp(-pow(x/.15,2.)-pow((y-6.97)/.13,2.))+smoothstep(.70,.78,x)*step(6.7,y)*(1.-.75*step(.001,uOd.x));c*=mix(vec3(1),vec3(1.22,.84,.78),clamp(rd,0.,1.)*uK3.z*mix(.35,1.,smoothstep(.06,.30,dot(L(uCol),vec3(.33)))));
   c*=mix(vec3(1),vec3(1.05,1.0,.88),smoothstep(7.5,7.8,y)*face);c*=mix(vec3(1),vec3(.97,.98,1.),smoothstep(6.62,6.40,y)*face*.8);}
   // живой цвет: щёки чуть розовее, вокруг глаз кожа тонкая и отдаёт синевой, лоб желтее, всё это пятнами, без границ. uGaze.x — синева, uGaze.y — румянец
   if(man){float w1=n2(vR.xy*5.+3.),w2=n2(vR.xy*11.+7.),da=mix(.45,1.,smoothstep(.05,.30,dot(L(uCol),vec3(.33))));
    float ch=exp(-pow((x-.43)/.19,2.)-pow((y-6.99-.10*x)/.17,2.))*smoothstep(.5,.9,z)*(.55+.9*w1*w2+.25*w1);c*=mix(vec3(1.),vec3(1.10,.85,.84),clamp(ch*uGaze.y*da*1.25,0.,1.));
    float ring=smoothstep(1.75,.95,length(vec2((x-.325)/.165,(y-7.285)/.085))),bag=exp(-pow((x-.27)/.115,2.)-pow((y-7.175+.10*(x-.27))/.040,2.));float bl=clamp((ring*.50+bag*(.75+.5*w2))*uGaze.x,0.,1.)*step(1.,z);
    float dq=smoothstep(.45,1.,da);c*=mix(vec3(1.),mix(vec3(.84,.83,.86),vec3(.76,.83,.99),dq),bl*mix(.6,1.,dq));c*=mix(vec3(1.),vec3(1.05,.93,.90),(w1-.5)*.55*face);}
+  // кожа нелюдей: к глубокому тону уходят глазницы, виски, впадина щеки, кончики ушей, шея и место у рогов. uOd — [сила, пятна, веснушки, свой цвет рассеяния], uHn — корень рога
+  if(man&&uOd.x>0.){vec3 dp=L(uDeep);float m1=fbm(vR.xy*2.6+vR.z*1.7+11.),m2=n3(vR*vec3(9.,8.,9.));
+   float ey=smoothstep(1.55,.55,length(vec2((x-.335)/.215,(y-7.315)/.125)))*step(.8,z),tp=smoothstep(.50,.74,x)*smoothstep(6.95,7.45,y)*step(-.2,z),hk=exp(-pow((x-.52)/.13,2.)-pow((y-6.72-.25*(x-.5))/.13,2.))*smoothstep(.2,.7,z),cr=smoothstep(7.66,8.02,y),er=smoothstep(.74,1.02,x)*smoothstep(6.9,7.3,y)*step(z,.85),nk=smoothstep(6.35,5.7,y),br=smoothstep(.10,.03,abs(x-.115-.05*smoothstep(7.2,7.4,y)))*smoothstep(6.95,7.10,y)*smoothstep(7.45,7.30,y)*step(1.1,z);
+   float hr=uHn.w>0.?smoothstep(uHn.w,uHn.w*.35,length(vec3(x,y,z)-uHn.xyz)):0.;float k=ey*.80+tp*.60+hk*.50+cr*.55+er*.70+nk*.40+br*.30;k=clamp(k*(.55+.9*m1)+(m1-.5)*uOd.y,0.,1.);k=max(k,hr*.85);
+   vec3 deep=dp*(.55+.55*lum);c=mix(c,deep,k*uOd.x);c*=1.+.16*(m2-.5)*uOd.y;float hi=exp(-pow(x/.10,2.)-pow((y-7.18)/.26,2.))+.8*exp(-pow((x-.42)/.12,2.)-pow((y-7.08)/.07,2.))+.6*exp(-pow(x/.26,2.)-pow((y-7.72)/.13,2.));c=mix(c,c*1.28+vec3(.012,.010,.012),clamp(hi,0.,1.)*.55*uOd.x*step(.6,z));
+   if(uOd.z>0.){vec3 e=cell(vR*vec3(17.,17.,9.)+3.);float zone=exp(-pow((x-.36)/.22,2.)-pow((y-7.02)/.13,2.))+.8*smoothstep(7.60,7.80,y)+.8*tp;c=mix(c,deep*.8,smoothstep(.36,.20,e.x)*step(.45,e.z)*clamp(zone,0.,1.)*uOd.z);}}
   // губы
   if(!man){lip=smoothstep(.33,.24,x)*smoothstep(6.43,6.50,y)*smoothstep(6.735-.06*smoothstep(.08,.3,x),6.68-.05*smoothstep(.08,.3,x),y)*smoothstep(1.30,1.42,z);
   lip*=smoothstep(.02,.16,(q.r-q.g)/max(q.r,.01)+.05);
@@ -203,6 +209,12 @@ void main(){
    float px=fwidth(e0.x)+fwidth(e0.y);em+=(vec3(.85,.80,.70)*smoothstep(.044+px*.5,.026-px*.3,length(q*vec2(1.,.85)))+vec3(.030,.034,.042)*smoothstep(.18,.0,length(q+hp*1.9))*(man?.10:1.)*smoothstep(1.1,.7,r))*smoothstep(.0,.05,up)*step(.2,uK.z);
    em+=vec3(.20,.17,.15)*smoothstep(.055,.02,length(vec2(D.x+.50*uK3.w,lo-.07)))*step(.2,uK.z);em+=L(uMean)*.22*smoothstep(.035,.0,abs(lo-.035))*smoothstep(.55,.2,abs(D.x))*(.4+.6*n2(vec2(D.x*14.,sd)));spec=mix(.012,.10,smoothstep(.8,1.2,r));gl=40.;}
   else{c*=mix(.20,1.,smoothstep(.42,-.10,D.y))*mix(1.,.62,smoothstep(.25,.75,abs(D.x)));em+=vec3(.28)*smoothstep(.07,.02,length(e-vec2(-.10,.13)))*step(.2,uK.z);}
+ }else if(uKind==12){ // рог: vUV — по кругу и вдоль, vR — [гребень кольца, торец, доля радиуса]; uCol2 — кончик, uMean — кожа у корня
+  float t0=vUV.y,an=vUV.x*6.283,w1=n2(vec2(cos(an)*9.+t0*2.,sin(an)*9.+t0*5.)),w2=n2(vec2(vUV.x*70.,t0*7.)),w3=n2(vec2(vUV.x*26.,t0*34.));
+  c=mix(L(uCol),L(uCol2),smoothstep(.30,1.,t0+(w1-.5)*.25));c*=.62+.42*w1+.34*w2;c*=mix(.42,1.12,smoothstep(.10,.85,vR.x))*(1.-.22*smoothstep(.62,.80,w3)*smoothstep(1.,.4,t0));
+  c=mix(c,c*1.25+vec3(.018,.015,.012),smoothstep(.78,1.,vR.x)*w2*smoothstep(1.,.3,t0));float rt=length(vM-uGaze);c=mix(c,mix(L(uMean),L(uHair),.30)*(.75+.5*w1),smoothstep(.27*uK.x,.13*uK.x,rt+(w2-.5)*.07+(w1-.5)*.05)*(1.-vR.y));
+  if(vR.y>.5){float q=n3(vM*22.);c=mix(L(uCol),L(uCol2),.5)*1.15*(.80+.22*sin(vR.z*30.+q*3.)+.4*(q-.5));c*=mix(.55,1.,smoothstep(.0,.30,vR.z))*mix(1.,.72,smoothstep(.88,1.,vR.z));}
+  spec=.16+.22*smoothstep(.4,1.,t0);gl=mix(14.,34.,t0);wrap=.15;spec*=smoothstep(.12,.30,rt);N=bump(N,(w2*.6+w1*.5)*.006*(1.-vR.y),1.);
  }else if(uKind==8){ // брови и ресницы: vUV.x — оттенок волоса, vR.x — плотность, vR.y — поперёк
   c=L(uHair)*mix(.40,1.25,vUV.x*vUV.x);c=mix(c,vec3(.36,.35,.34),step(1.-uK.x,fract(vUV.x*7.3)));a=vR.x*smoothstep(1.,.25,abs(vR.y));wrap=.6;spec=.04;sh=max(sh,.6);
  }else if(uKind==9){ // зубы: vR.x — место на дуге, vR.y < 0 — десна; vUV — поперёк и вдоль зуба
@@ -236,7 +248,7 @@ void main(){
  else if(uPass==1){if(a<.02)discard;}
  if(uKind==3&&uK2.z>0.)sh=max(sh,.80); // губа не режет зубы жёсткой тенью
  float nl=dot(N,KD);
- vec3 kd;if(sss>0.){float hl=nl*.5+.5;hl*=hl;hl=mix(max(0.,nl),hl,.80)*mix(.40,1.,sh);kd=hl*.86*mix(mix(vec3(1),vec3(1.32,.72,.58),uKind==0&&uFill>0.?sss:1.),vec3(1),smoothstep(.02,.55,hl));}
+ vec3 kd;if(sss>0.){float hl=nl*.5+.5;hl*=hl;hl=mix(max(0.,nl),hl,.80)*mix(.40,1.,sh);kd=hl*.86*mix(mix(vec3(1),mix(vec3(1.32,.72,.58),uOd.x>0.?pow(L(uCol)/dot(L(uCol),vec3(.33)),vec3(.45)):vec3(1.),uOd.w),uKind==0&&uFill>0.?sss:1.),vec3(1),smoothstep(.02,.55,hl));}
  else kd=vec3(max(0.,(nl+wrap)/(1.+wrap))*mix(sh,1.,wrap*.25));
  vec3 H=normalize(KD+V);float sp=pow(max(0.,dot(N,H)),gl)*spec*sh;float fr=pow(1.-max(0.,dot(N,V)),3.);
  float rim=max(0.,dot(N,RD));
@@ -311,7 +323,7 @@ export class GL {
     g.depthMask(false); g.useProgram(this.bg.p); g.uniform3fv(this.bg.u.uA, rgb(bg[0]));  g.uniform1f(this.bg.u.uS, seed % 91); g.uniform1i(this.bg.u.uW, scene); g.bindVertexArray(this.evao); g.drawArrays(g.TRIANGLES, 0, 3); g.depthMask(true)
     g.useProgram(this.main.p); u = this.main.u; g.uniformMatrix4fv(u.uVP, false, VP); g.uniformMatrix4fv(u.uLP, false, LP); g.uniformMatrix3fv(u.uM, false, M); g.uniform3fv(u.uC, center); g.uniform3f(u.uTilt, roll, turn, neck); g.uniform3f(u.uCam, 0, 0, dist); g.uniform1f(u.uFill, fill); g.uniform3fv(u.uKD, kd)
     g.uniform1i(u.uT, 0); g.uniform1i(u.uPaint, 1); g.uniform1i(u.uScalp, 2); g.uniform1i(u.uSh, 3); g.activeTexture(g.TEXTURE3); g.bindTexture(g.TEXTURE_2D, this.st); g.uniform1i(u.uN, 4); g.activeTexture(g.TEXTURE4); g.bindTexture(g.TEXTURE_3D, this.noise ||= this.grain())
-    const Z = [0, 0, 0, 0], one = p => { const n = p.buf.n; if (!n) return; g.uniform1i(u.uKind, p.kind); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, p.paint || this.none || (this.none = this.texture(null, { px: [0, 0, 0, 0] }))); g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, p.scalp || this.none); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, p.tex || this.white); for (const k of ['uCol', 'uCol2', 'uHair', 'uMean', 'uGaze', 'uBeard']) if (u[k]) g.uniform3fv(u[k], typeof p.u[k] === 'string' ? rgb(p.u[k]) : p.u[k] || [1, 1, 1]); for (const k of ['uK', 'uK2', 'uK3', 'uWr', 'uWb', 'uHr', 'uHs', 'uHl', 'uBd']) if (u[k]) g.uniform4fv(u[k], p.u[k] || Z); g.bindVertexArray(p.buf.vao); g.drawElements(g.TRIANGLES, n, p.buf.type, 0) }
+    const Z = [0, 0, 0, 0], one = p => { const n = p.buf.n; if (!n) return; g.uniform1i(u.uKind, p.kind); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, p.paint || this.none || (this.none = this.texture(null, { px: [0, 0, 0, 0] }))); g.activeTexture(g.TEXTURE2); g.bindTexture(g.TEXTURE_2D, p.scalp || this.none); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, p.tex || this.white); for (const k of ['uCol', 'uCol2', 'uHair', 'uMean', 'uGaze', 'uBeard', 'uDeep']) if (u[k]) g.uniform3fv(u[k], typeof p.u[k] === 'string' ? rgb(p.u[k]) : p.u[k] || [1, 1, 1]); for (const k of ['uK', 'uK2', 'uK3', 'uWr', 'uWb', 'uHr', 'uHs', 'uHl', 'uBd', 'uOd', 'uHn']) if (u[k]) g.uniform4fv(u[k], p.u[k] || Z); g.bindVertexArray(p.buf.vao); g.drawElements(g.TRIANGLES, n, p.buf.type, 0) }
     g.uniform1i(u.uPass, 0); g.enable(g.SAMPLE_ALPHA_TO_COVERAGE); for (const p of parts) if (!p.blend) one(p)
     g.disable(g.SAMPLE_ALPHA_TO_COVERAGE)
     g.uniform1i(u.uPass, 1); g.enable(g.BLEND); g.blendFuncSeparate(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA, g.ZERO, g.ONE); g.depthMask(false); g.enable(g.POLYGON_OFFSET_FILL)
