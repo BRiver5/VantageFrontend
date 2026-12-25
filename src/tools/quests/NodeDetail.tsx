@@ -3,7 +3,7 @@
  * Одинаково работает для квеста и для акта кампании.
  */
 import { MapPin } from 'lucide-react'
-import type { Quest, QuestFight, SceneCheck, TimelineEdge } from '../../api/quests'
+import type { Quest, QuestFight, SceneCheck, SceneIf, TimelineEdge } from '../../api/quests'
 import { KIND_LABEL } from './Timeline'
 import { DifficultyBar, ratingOf } from './DossierParts'
 import { PuzzleCard, Handout } from './Puzzle'
@@ -15,9 +15,9 @@ export type QuestGraph = Pick<Quest, 'timeline' | 'people' | 'places' | 'fights'
 /** Решения героев: развилка → ответ */
 export type Chosen = Record<string, string>
 
-const needsText = (e: TimelineEdge) => (e.needs?.length ? `раньше решили: ${e.needs.map((n) => n.label).join(', ')}` : 'раньше выбрали нужный путь')
+export const needsText = (e: TimelineEdge) => (e.needs?.length ? `раньше решили: ${e.needs.map((n) => n.label).join(', ')}` : 'раньше выбрали нужный путь')
 
-const checkText = (c: SceneCheck) => (c.dc ? `${c.skill}, Сл ${c.dc}` : c.skill)
+export const checkText = (c: SceneCheck) => (c.dc ? `${c.skill}, Сл ${c.dc}` : c.skill)
 const foesText = (f: QuestFight) => f.creatures.map((c) => (c.count > 1 ? `${c.name} ×${c.count}` : c.name)).join(', ')
 
 /** Карточка шага справа от хронологии: что происходит, кто участвует, бой и куда можно пойти дальше */
@@ -204,6 +204,8 @@ export function NodeDetail({
 }
 
 /** Для печати: все сцены по порядку с выборами — граф на бумаге не читается */
+const ifsText = (list?: SceneIf[]) => list?.map((x) => `Если ${x.when}: ${x.then}`).join(' ')
+
 export function PrintScenes({ quest }: { quest: QuestGraph }) {
   const title = (to: string) => quest.timeline.scenes.find((s) => s.id === to)?.title ?? quest.timeline.endings.find((e) => e.id === to)?.title ?? to
   return (
@@ -214,20 +216,27 @@ export function PrintScenes({ quest }: { quest: QuestGraph }) {
           <li key={s.id}>
             <b>{s.title}</b> — {s.text}
             {s.read && <blockquote className="qb-read">{s.read}</blockquote>}
+            {s.gm && <p>{s.gm}</p>}
             {s.checks && s.checks.length > 0 && <p>{s.checks.map((c) => `${checkText(c)}${c.text ? ` — ${c.text}` : ''}`).join('; ')}</p>}
             {s.rooms?.map((r) => (
               <p key={r.name}>
-                <b>{r.n ? `${r.n}. ${r.name}` : r.name}.</b> {r.text} {r.checks?.map((c) => `${checkText(c)}: ${c.text}`).join(' ')}{' '}
-                {r.loot && `Добыча: ${r.loot.join('; ')}.`} {r.to && `Проходы: ${r.to.join(', ')}.`}
+                <b>{r.n ? `${r.n}. ${r.name}` : r.name}.</b> {r.read && <i>{r.read}</i>} {r.text} {r.checks?.map((c) => `${checkText(c)}: ${c.text}`).join(' ')}{' '}
+                {r.loot && `Добыча: ${r.loot.join('; ')}.`} {r.to && `Проходы: ${r.to.join(', ')}.`} {ifsText(r.ifs)}
               </p>
             ))}
             {quest.fights
               .filter((f) => f.scene === s.id)
               .map((f, i) => (
                 <p key={i}>
-                  {f.room ? `${f.room}. ${f.title}` : f.title}: {foesText(f)}
+                  {f.room ? `${f.room}. ${f.title}` : f.title}: {foesText(f)}. {f.tactics}
                 </p>
               ))}
+            {s.talks?.map((t) => (
+              <p key={t.who}>
+                <b>{quest.people.find((p) => p.key === t.who)?.name ?? t.who}.</b> {t.how} {t.lines?.join(' ')} {t.knows.join(' ')}
+              </p>
+            ))}
+            {s.ifs && s.ifs.length > 0 && <p>{ifsText(s.ifs)}</p>}
             {s.loot && <p>Добыча: {s.loot.join('; ')}</p>}
             {s.clues && s.clues.length > 0 && <ClueList clues={s.clues} />}
             {s.echoes && s.echoes.length > 0 && <p>{s.echoes.map((e) => `${e.label}: ${e.text}`).join(' ')}</p>}

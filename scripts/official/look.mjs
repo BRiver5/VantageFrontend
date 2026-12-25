@@ -3,7 +3,7 @@
  *
  *   PLAYWRIGHT=<путь к playwright-core> node scripts/official/look.mjs <адрес dev-сервера> <id> <папка снимков> [id сцены…]
  *
- * Без списка сцен снимается первая сцена каждого акта. В прод уходят только GET, остальное обрывается.
+ * Без списка сцен снимается начало каждого акта. В прод уходят только GET, остальное обрывается.
  */
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
@@ -40,7 +40,7 @@ const run = async (w) => {
   })
   const url = (q) => `${HOST}/tools/quests/campaigns/${ID}?${q}`
   await page.goto(url('a=1'))
-  await page.waitForSelector('.qb-tl')
+  await page.waitForSelector('.qb-act', { timeout: 60000 })
   const acts = await page
     .locator('.qb-camp-tabs')
     .getByText(/^Акт \d+$/)
@@ -51,12 +51,12 @@ const run = async (w) => {
   })
   for (const [a, s] of stops) {
     await page.goto(url(`a=${a}${s ? `&sc=${s}` : ''}`))
-    await page.waitForSelector('.qb-tl')
+    await page.waitForSelector('.qb-act')
     await page.waitForTimeout(600)
     const found = await page.evaluate(audit)
     bad += found.length
-    console.log(w, `акт ${a}`, await page.locator('.qb-node-detail h3').innerText(), found.length ? found : 'ок')
-    const box = await page.locator('.qb-section-tl').evaluate((e) => ({ y: e.getBoundingClientRect().top + scrollY, h: e.getBoundingClientRect().height }))
+    console.log(w, `акт ${a}`, await page.locator('.qb-act-step.is-on').innerText(), found.length ? found : 'ок')
+    const box = await page.locator(s ? `[data-scene="${s}"]` : '.qb-act').evaluate((e) => ({ y: e.getBoundingClientRect().top + scrollY, h: e.getBoundingClientRect().height }))
     await page.screenshot({
       path: `${OUT}/${ID}-${a}${s && `-${s}`}-${w}.png`,
       fullPage: true,

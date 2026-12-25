@@ -166,6 +166,8 @@ export interface QuestFight {
   /** пороги сложности партии: easy…deadly (2014, сравнивать с adjusted) или low…high (2024, с xp) */
   scale?: { key: string; xp: number }[]
   creatures: FightCreature[]
+  /** как враги дерутся, отступают и сдаются */
+  tactics?: string
 }
 
 export type PuzzleFamily = 'cipher' | 'logic' | 'riddle'
@@ -278,6 +280,21 @@ export interface SceneEcho {
 }
 
 /** Комната на плане места: куда из неё ведут проходы, что проверять и что лежит */
+/** Разговор: кто, как держится и что расскажет. who — ключ человека кампании или имя */
+export interface SceneTalk {
+  who: string
+  how: string
+  knows: string[]
+  /** реплики, которые можно произнести как есть */
+  lines?: string[]
+}
+
+/** Развилка внутри сцены: «если герои шумят» → что будет */
+export interface SceneIf {
+  when: string
+  then: string
+}
+
 export interface SceneRoom {
   /** номер на плане: 7, «K84», «C3a» или сразу несколько, «K31–K33» */
   n?: number | string
@@ -287,6 +304,11 @@ export interface SceneRoom {
   to?: (number | string)[]
   checks?: SceneCheck[]
   loot?: string[]
+  /** страница книги */
+  page?: number
+  /** врезка для чтения вслух */
+  read?: string
+  ifs?: SceneIf[]
 }
 
 export interface TimelineScene {
@@ -299,6 +321,10 @@ export interface TimelineScene {
   read?: string
   /** заметка мастеру */
   gm?: string
+  /** страница книги, если у кампании она есть */
+  page?: number
+  talks?: SceneTalk[]
+  ifs?: SceneIf[]
   checks?: SceneCheck[]
   puzzle?: Puzzle | null
   clues?: Clue[]

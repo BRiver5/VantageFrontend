@@ -10,10 +10,9 @@ import { useCopy } from '../../hooks/useCopy'
 import { readJson, writeJson } from '../../lib/storage'
 import { Button, buttonClass, Segmented, Tabs } from '../../ui/kit'
 import { choiceKey, cleanChosen, cluesOf, echoActs, fits } from './choices'
-import { FightCard, PersonCard, PlaceCard, RewardCards } from './DossierParts'
-import { NodeDetail, PrintScenes, type Chosen, type QuestGraph } from './NodeDetail'
-import { PuzzleCard } from './Puzzle'
-import { Timeline } from './Timeline'
+import { ActView } from './ActView'
+import { PersonCard, PlaceCard, RewardCards } from './DossierParts'
+import { PrintScenes, type Chosen } from './NodeDetail'
 
 const PLAN = 'plan'
 const PEOPLE = 'people'
@@ -239,139 +238,88 @@ function Act({
   onScene: (id: string) => void
   onPerson: (key: string) => void
 }) {
-  const graph: QuestGraph = { timeline: act.timeline, fights: act.fights, people: c.people, places: c.places, edition: c.edition }
-  const { scenes, endings, start } = act.timeline
-  const selected = [...scenes, ...endings].some((x) => x.id === scene) ? scene! : start
+  const { scenes } = act.timeline
   const here = c.places.filter((p) => scenes.some((s) => s.at === p.key))
-  const puzzles = scenes.filter((s) => s.puzzle)
   const title = (id: string) => scenes.find((s) => s.id === id)?.title ?? ''
   const n = act.side?.notice
   return (
     <>
-      <section className="qb-section">
-        <h2 className="qb-h">
-          {act.title}, {act.levels ? `уровни ${act.levels}` : `${act.level} уровень`}
+      <section className="qb-act-head">
+        <h2>
+          {act.title} <small>{act.levels ? `уровни ${act.levels}` : `${act.level} уровень`}</small>
         </h2>
-        <p className="qb-synopsis">
-          <b>Цель.</b> {act.goal}
-        </p>
-        <p className="qb-synopsis">{act.synopsis}</p>
+        <p>{act.goal}</p>
       </section>
-      <section className="qb-section qb-section-open">
-        <div>
-          <h2 className="qb-h">Первая сцена вечера</h2>
-          <blockquote className="qb-read">{act.opening}</blockquote>
-        </div>
-        <div>
-          <h2 className="qb-h">Знаки</h2>
-          <ul className="qb-list">
-            {act.signs.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="qb-section qb-section-tl">
-        <h2 className="qb-h">Хронология</h2>
-        <div className="qb-tl-grid">
-          <Timeline quest={graph} selected={selected} onSelect={onScene} />
-          <NodeDetail quest={graph} id={selected} onSelect={onScene} onPerson={onPerson} chosen={chosen} />
-        </div>
-      </section>
-
-      {act.jobs && (
-        <section className="qb-section">
-          <h2 className="qb-h">Поручения</h2>
-          <div className="qb-table-wrap">
-            <table className="qb-table qb-camp-table">
-              <thead>
-                <tr>
-                  <th>Кто просит</th>
-                  <th>Что сделать</th>
-                  <th>Награда</th>
-                </tr>
-              </thead>
-              <tbody>
-                {act.jobs.map((j) => (
-                  <tr key={j.task}>
-                    <td>{j.who}</td>
-                    <td data-label="Что сделать">{j.task}</td>
-                    <td data-label="Награда">{j.pay}</td>
+      <ActView c={c} act={act} chosen={chosen} scene={scene} onScene={onScene} onPerson={onPerson}>
+        {act.jobs && (
+          <section className="qb-section">
+            <h2 className="qb-h">Поручения</h2>
+            <div className="qb-table-wrap">
+              <table className="qb-table qb-camp-table">
+                <thead>
+                  <tr>
+                    <th>Кто просит</th>
+                    <th>Что сделать</th>
+                    <th>Награда</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+                </thead>
+                <tbody>
+                  {act.jobs.map((j) => (
+                    <tr key={j.task}>
+                      <td>{j.who}</td>
+                      <td data-label="Что сделать">{j.task}</td>
+                      <td data-label="Награда">{j.pay}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
 
-      {act.events && (
+        {act.events && (
+          <section className="qb-section">
+            <h2 className="qb-h">Случайные встречи</h2>
+            <ul className="qb-list">
+              {act.events.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {n && (
+          <section className="qb-section">
+            <h2 className="qb-h">Побочное дело</h2>
+            <p className="qb-synopsis">
+              <Link
+                className={buttonClass({ variant: 'link' })}
+                to={`/tools/quests/${n.id}?${new URLSearchParams({ l: String(n.level), n: String(n.size), t: n.theme ?? 'none', ed: n.edition })}`}
+              >
+                {n.title}
+              </Link>{' '}
+              {n.goal}
+            </p>
+            <p className="qb-synopsis">{act.side!.hook}</p>
+          </section>
+        )}
+
         <section className="qb-section">
-          <h2 className="qb-h">Случайные встречи</h2>
-          <ul className="qb-list">
-            {act.events.map((x) => (
-              <li key={x}>{x}</li>
+          <h2 className="qb-h">Места</h2>
+          <ul className="qb-cards">
+            {here.map((p) => (
+              <PlaceCard key={p.key} p={{ ...p, scenes: p.scenes.filter((id) => title(id)) }} sceneTitle={title} />
             ))}
           </ul>
         </section>
-      )}
 
-      {n && (
-        <section className="qb-section">
-          <h2 className="qb-h">Побочное дело</h2>
-          <p className="qb-synopsis">
-            <Link
-              className={buttonClass({ variant: 'link' })}
-              to={`/tools/quests/${n.id}?${new URLSearchParams({ l: String(n.level), n: String(n.size), t: n.theme ?? 'none', ed: n.edition })}`}
-            >
-              {n.title}
-            </Link>{' '}
-            {n.goal}
-          </p>
-          <p className="qb-synopsis">{act.side!.hook}</p>
-        </section>
-      )}
-
-      {act.fights.length > 0 && (
-        <section className="qb-section">
-          <h2 className="qb-h">Бои</h2>
-          <ul className="qb-cards is-wide">
-            {act.fights.map((f, i) => (
-              <FightCard key={`${f.scene}-${i}`} f={f} place={c.places.find((p) => p.key === f.at)?.name ?? ''} edition={c.edition} />
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {puzzles.length > 0 && (
-        <section className="qb-section">
-          <h2 className="qb-h">Головоломки</h2>
-          <ul className="qb-cards is-wide">
-            {puzzles.map((s) => (
-              <li key={s.id}>
-                <PuzzleCard p={s.puzzle!} where={s.title} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section className="qb-section">
-        <h2 className="qb-h">Места</h2>
-        <ul className="qb-cards">
-          {here.map((p) => (
-            <PlaceCard key={p.key} p={{ ...p, scenes: p.scenes.filter((id) => title(id)) }} sceneTitle={title} />
-          ))}
-        </ul>
-      </section>
-
-      {act.reward && (
-        <section className="qb-section">
-          <h2 className="qb-h">Награда за акт</h2>
-          <RewardCards r={act.reward} />
-        </section>
-      )}
+        {act.reward && (
+          <section className="qb-section">
+            <h2 className="qb-h">Награда за акт</h2>
+            <RewardCards r={act.reward} />
+          </section>
+        )}
+      </ActView>
     </>
   )
 }

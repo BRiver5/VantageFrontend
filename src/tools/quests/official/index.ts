@@ -108,4 +108,4 @@ export const OFFICIAL: OfficialInfo[] = [
 
 export const officialOf = (id: string) => OFFICIAL.find((o) => o.id === id)
 
-export const loadOfficial = (o: OfficialInfo): Promise<QuestCampaign> => o.load().then((m) => buildOfficial(m.default, o.levels))
+export const loadOfficial = (o: OfficialInfo): Promise<QuestCampaign> => o.load().then((m) => buildOfficial(m.default, o.levels, o.book))

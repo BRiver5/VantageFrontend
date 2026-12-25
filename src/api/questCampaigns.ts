@@ -80,6 +80,8 @@ export interface QuestCampaign {
   theme_label: string
   edition: Quest['edition']
   title: string
+  /** запись книги на сайте: сцены ссылаются на её страницы */
+  book?: string
   pitch: string
   premise: string
   truth: string

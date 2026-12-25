@@ -137,7 +137,8 @@ export function useBookLoader({
 
         bus.on('pagesinit', () => {
           applyMode(loadMode() === 'spread' && window.matchMedia(NARROW).matches ? 'page' : loadMode())
-          const saved = loadPosition(id)?.page ?? 0
+          // ссылка на страницу (?page=12) важнее места, где остановились в прошлый раз
+          const saved = Number(new URLSearchParams(window.location.search).get('page')) || (loadPosition(id)?.page ?? 0)
           if (saved > 1 && saved <= pdfDoc.numPages) viewer.currentPageNumber = saved
           setLoaded(true)
           // книга открыта — в фоне сохраняем её целиком для следующих раз

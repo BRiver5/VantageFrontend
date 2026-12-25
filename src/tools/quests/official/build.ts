@@ -3,13 +3,14 @@
  * Заготовка пишется коротко, buildOfficial превращает её в QuestCampaign, и экран у всех кампаний один.
  */
 import type { CampaignAxis, CampaignPerson, QuestCampaign } from '../../../api/questCampaigns'
-import type { EndingReward, QuestFight, QuestPlace, SceneKind, Sex, StatblockRef, TimelineEdge, TimelineScene } from '../../../api/quests'
+import type { EndingReward, QuestFight, QuestPlace, SceneIf, SceneKind, SceneTalk, Sex, StatblockRef, TimelineEdge, TimelineScene } from '../../../api/quests'
 import { rateEncounter, xpForCr } from '../../../rooms/gm/encounter'
 
 const REWARD_LABEL: Record<EndingReward, string> = { full: 'Лучший исход', half: 'Исход с потерями', none: 'Худший исход', alt: 'Другой путь' }
 
 export type Foes = [name: string, count: number][]
 type Check = [skill: string, dc: number, text: string]
+type If = [when: string, then: string]
 
 export interface OfficialRoom {
   /** номер на плане: 7, 'K84', 'C3a' или сразу несколько, 'K31–K33' */
@@ -19,8 +20,16 @@ export interface OfficialRoom {
   /** номера соседних комнат этого же места; проход должен быть записан у обеих */
   to?: (number | string)[]
   foes?: Foes
+  /** как дерутся, отступают и сдаются враги комнаты */
+  tactics?: string
   checks?: Check[]
   loot?: string[]
+  /** страница PDF книги */
+  page?: number
+  /** врезка для чтения вслух, своими словами */
+  read?: string
+  /** «если герои…» → что будет */
+  ifs?: If[]
 }
 
 export interface OfficialScene {
@@ -28,11 +37,17 @@ export interface OfficialScene {
   kind: SceneKind
   at: string
   title: string
+  /** абзацы разделяет пустая строка */
   text: string
+  /** страница PDF книги */
+  page?: number
+  read?: string
   people?: string[]
   gm?: string
-  /** бои места: название и противники по именам из бестиария */
-  fights?: [title: string, foes: Foes][]
+  talks?: SceneTalk[]
+  ifs?: If[]
+  /** бои места: название, противники по именам из бестиария и тактика */
+  fights?: [title: string, foes: Foes, tactics?: string][]
   /** сложность 0 — встречная проверка, против чего она, сказано в самом навыке */
   checks?: Check[]
   rooms?: ([name: string, text: string] | OfficialRoom)[]
@@ -110,11 +125,13 @@ function edge(raw: string): TimelineEdge {
 
 const checksOf = (checks?: Check[]) => checks?.map(([skill, dc, text]) => ({ skill, dc, text }))
 
+const ifsOf = (ifs?: If[]): SceneIf[] | undefined => ifs?.map(([when, then]) => ({ when, then }))
+
 const roomsOf = (s: OfficialScene): OfficialRoom[] => (s.rooms ?? []).map((r) => (Array.isArray(r) ? { name: r[0], text: r[1] } : r))
 
 const fightsOf = (sheets: Sheets, s: OfficialScene, level: number): QuestFight[] => [
-  ...(s.fights ?? []).map(([title, foes]) => fightOf(sheets, s, title, foes, level)),
-  ...roomsOf(s).flatMap((r) => (r.foes ? [{ ...fightOf(sheets, s, r.name, r.foes, level), room: r.n }] : [])),
+  ...(s.fights ?? []).map(([title, foes, tactics]) => ({ ...fightOf(sheets, s, title, foes, level), tactics })),
+  ...roomsOf(s).flatMap((r) => (r.foes ? [{ ...fightOf(sheets, s, r.name, r.foes, level), room: r.n, tactics: r.tactics }] : [])),
 ]
 
 /** Бой для четырёх героев начального уровня акта */
@@ -145,7 +162,7 @@ function fightOf(sheets: Sheets, s: OfficialScene, title: string, foes: Foes, le
 
 const splitFlag = (flag: string) => flag.split(':') as [string, string]
 
-export function buildOfficial(src: OfficialSource, levels: [number, number]): QuestCampaign {
+export function buildOfficial(src: OfficialSource, levels: [number, number], book?: string): QuestCampaign {
   const flag = (raw: string) => {
     const [decision, option] = splitFlag(raw)
     const d = src.decisions.find((x) => x.id === decision)
@@ -178,6 +195,7 @@ export function buildOfficial(src: OfficialSource, levels: [number, number]): Qu
     theme_label: '',
     edition: '2014',
     title: src.title,
+    book,
     pitch: src.pitch,
     premise: src.premise,
     truth: src.truth,
@@ -205,11 +223,12 @@ export function buildOfficial(src: OfficialSource, levels: [number, number]): Qu
       timeline: {
         start: a.scenes[0].id,
         scenes: a.scenes.map((full): TimelineScene => {
-          const { fights, checks, rooms, ...s } = full
+          const { fights, checks, rooms, ifs, ...s } = full
           return {
             ...s,
             checks: checksOf(checks),
-            rooms: rooms && roomsOf(full).map(({ foes: _, checks, ...r }) => ({ ...r, checks: checksOf(checks) })),
+            ifs: ifsOf(ifs),
+            rooms: rooms && roomsOf(full).map(({ foes: _, tactics: __, checks, ifs, ...r }) => ({ ...r, checks: checksOf(checks), ifs: ifsOf(ifs) })),
             people: s.people ?? [],
             echoes: Object.entries(s.echoes ?? {}).map(([f, text]) => ({ ...flag(f), text })),
             fight: !!fights?.length || roomsOf(full).some((r) => r.foes),
