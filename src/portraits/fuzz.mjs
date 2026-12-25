@@ -37,10 +37,12 @@ const strip = (B, pts, up, w, shade, a) => {
 }
 const done = B => ({ V: new Float32Array(B.V), idx: new Uint32Array(B.I) })
 /** full — густота, wild — растрёпанность, mono — волоски на переносице 0..1 */
+/** Волосок не растёт из рубца и не перекидывается через него */
+const cutOff = (d, a, b) => d.gone && [0, .33, .67, 1].some(t => d.gone(a.map((v, k) => v + (b[k] - v) * t)))
 export function browHairs(P, N, A, d, seed, Fs) {
   if (Fs && d.brows.trace) return traced(P, N, A, d, seed, Fs)
   const o = browShape(d), r = rnd(seed * 71 + 5), at = seat(P, N, A, [-.75, .75, 7.2, 7.95]), B = { V: [], I: [] }, th = o.thick ?? 1
-  const hair = (x, y, ang, L, w, a, side) => { const c = at(x * side, y), e = at((x + Math.cos(ang) * L) * side, y + Math.sin(ang) * L); if (!c || !e) return; const D = e.p.map((v, k) => v - c.p[k]), sag = L * .10 * (r() - .3), rise = .002 + .006 * r(), pts = [0, .33, .67, 1].map(t => D.map((v, k) => c.p[k] + v * t + c.n[k] * (.0015 + rise * Math.sin(t * 2.3)) + (k === 1 ? sag * t * t : 0))); strip(B, pts, c.n, t => w * (1.15 - .85 * t), r(), t => a * (.55 + .45 * Math.min(1, t * 4)) * (1 - .6 * t * t)) }
+  const hair = (x, y, ang, L, w, a, side) => { const c = at(x * side, y), e = at((x + Math.cos(ang) * L) * side, y + Math.sin(ang) * L); if (!c || !e || cutOff(d, c.p, e.p)) return; const D = e.p.map((v, k) => v - c.p[k]), sag = L * .10 * (r() - .3), rise = .002 + .006 * r(), pts = [0, .33, .67, 1].map(t => D.map((v, k) => c.p[k] + v * t + c.n[k] * (.0015 + rise * Math.sin(t * 2.3)) + (k === 1 ? sag * t * t : 0))); strip(B, pts, c.n, t => w * (1.15 - .85 * t), r(), t => a * (.55 + .45 * Math.min(1, t * 4)) * (1 - .6 * t * t)) }
   // Подняли бровь мышцами — кожа под ней растянулась. Толщина брови от этого меняться не должна
   const tall = Math.max(.75, Math.min(2.2, [.15, .45, .75].reduce((q, t) => { const x = o.x0 + o.len * t, a = at(x, o.mid(t) + .035), b = at(x, o.mid(t) - .035); return q + (a && b ? (a.p[1] - b.p[1]) / .07 : 1) / 3 }, 0)))
   for (const s of [1, -1]) {
@@ -64,7 +66,7 @@ function traced(P, N, A, d, seed, Fs) {
     for (let i = 0; i < n; i++) {
       const t = r() ** .95, x = b.x0 + len * t, hf = half(x), v = Math.max(-1, Math.min(1, (r() + r() + r() - 1.5) * 1.05)), head = ss(-.02, .22 - .14 * neat, t); if (r() > .18 + .82 * head) continue
       const slope = Math.atan2(mid(x + 1.5) - mid(x - 1.5), 3), lean = (1.05 - .55 * neat) * (1 - ss(0, .30, t)) + .26 * ss(0, .30, t) - .16 * ss(.6, 1, t), ang = slope + lean - v * .40 * ss(.06, .36, t) + (r() - .5) * (.22 + .9 * wild), L = (2.1 + 2.6 * r()) * Math.min(1.15, .45 + hf / 4.2) * (1 - .40 * ss(.6, 1, t))
-      const cx = x - Math.cos(ang) * L * .5, cy = mid(x) + v * hf * .92 - Math.sin(ang) * L * .5, ex = cx + Math.cos(ang) * L, ey = cy + Math.sin(ang) * L, c = on(cx, cy), e = on(ex, ey); if (!c || !e) continue
+      const cx = x - Math.cos(ang) * L * .5, cy = mid(x) + v * hf * .92 - Math.sin(ang) * L * .5, ex = cx + Math.cos(ang) * L, ey = cy + Math.sin(ang) * L, c = on(cx, cy), e = on(ex, ey); if (!c || !e || cutOff(d, c.p, e.p)) continue
       const out = Math.max(0, ey - b.hi(Math.min(b.x1, ex)), b.lo(Math.min(b.x1, ex)) - ey) / hf, a = (.58 + .38 * r()) * (.45 + .55 * head) * (1 - .30 * Math.abs(v)) * (1 - Math.min(.85, out * (1 + neat) * (1 - wild)))
       const D = e.p.map((w, k) => w - c.p[k]), rise = .002 + .005 * r(), pts = [0, .33, .67, 1].map(t => D.map((w, k) => c.p[k] + w * t + c.n[k] * (.0015 + rise * Math.sin(t * 2.3)))), w = .0042 * (.7 + .6 * r()); strip(B, pts, c.n, t => w * (1.15 - .85 * t), r(), t => a * (.55 + .45 * Math.min(1, t * 4)) * (1 - .6 * t * t))
     }

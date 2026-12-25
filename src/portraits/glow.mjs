@@ -12,6 +12,8 @@ export function lamps(kd, dusk = 0, wide = .30) {
 export const LIVE = `
 uniform highp sampler2D uRel;
 vec2 rq(vec3 r){return vec2(r.x*.5+.5,(8.6-r.y)/2.6);}
+float jawed(vec3 r){return max(smoothstep(6.8,7.0,r.y),smoothstep(.72,.92,r.z+.55*smoothstep(.54,.64,abs(r.x))));}
+vec3 rn(vec3 r,float hurt){return hurt>.5&&jawed(r)<.5?vec3(-r.x,r.yz):r;} // карта смотрит спереди: шея за челюстью берёт кожу с другой стороны, иначе рубец с челюсти отпечатается и на ней
 float rk(vec3 r){return smoothstep(.02,.45,r.z)*smoothstep(6.0,6.12,r.y);}
 `
 /** Освещённость и блик в две картинки; третья величина — глубина, по ней рассеяние не перетекает через край щеки */
@@ -20,11 +22,11 @@ in vec3 vN,vP,vR,vM,vO,vT;in vec2 vUV;in float vA;in vec4 vS;layout(location=0)o
 uniform highp sampler2DArrayShadow uSa;uniform mat4 uLm[${NL}];uniform vec3 uLd[${NL}],uLc[${NL}],uCam;uniform vec4 uSk;uniform highp sampler3D uN;` + LIVE + `
 float fine(vec3 r){return texture(uN,r*2.3).r*.5+texture(uN,r*4.1+.3).r*.5;}
 void main(){vec3 G=normalize(vN),V=normalize(uCam-vP);float k=rk(vR);
- vec3 dx=dFdx(vP),dy=dFdy(vP),rx=dFdx(vR),ry=dFdy(vR);vec4 m=texture(uRel,rq(vR));float h0=m.r;
- float hx=(texture(uRel,rq(vR+rx)).r-h0)*k,hy=(texture(uRel,rq(vR+ry)).r-h0)*k;
- float p0=fine(vR),pk=uSk.x*.0023*smoothstep(5.6,6.4,vR.y);hx+=(fine(vR+rx)-p0)*pk;hy+=(fine(vR+ry)-p0)*pk;
+ vec3 dx=dFdx(vP),dy=dFdy(vP),rx=dFdx(vR),ry=dFdy(vR);vec3 r0=rn(vR,uSk.z),fx=vec3(r0.x!=vR.x?-1.:1.,1.,1.);vec4 m=texture(uRel,rq(r0));float h0=m.r,sc=clamp((-m.a*k-1.)/3.,0.,1.);
+ float hx=(texture(uRel,rq(r0+rx*fx)).r-h0)*k,hy=(texture(uRel,rq(r0+ry*fx)).r-h0)*k;
+ float p0=fine(vR),pk=(1.-.85*sc)*uSk.x*.0023*smoothstep(5.6,6.4,vR.y);hx+=(fine(vR+rx)-p0)*pk;hy+=(fine(vR+ry)-p0)*pk;
  vec3 a=cross(dy,G),b=cross(G,dx);float dt=dot(dx,a);vec3 N=normalize(abs(dt)*G-sign(dt)*(hx*a+hy*b));
- vec3 I=vec3(0),S=vec3(0);float r2=uSk.y*uSk.y,nv=max(.05,dot(N,V));r2*=r2;
+ vec3 I=vec3(0),S=vec3(0);float r2=uSk.y*uSk.y*mix(1.,.62,sc),nv=max(.05,dot(N,V));r2*=r2;
  for(int i=0;i<${NL};i++){vec3 L0=uLd[i];float nl=dot(N,L0),gl0=dot(G,L0);if(gl0<-.25)continue;
   vec4 s=uLm[i]*vec4(vP+G*(.014+.020*(1.-max(0.,gl0)))+L0*.006,1.);vec3 q=s.xyz*.5+.5;float sh=1.;
   if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){float e=.8/${SIDE}.;sh=(texture(uSa,vec4(q.xy+vec2(e,e*.4),i,q.z))+texture(uSa,vec4(q.xy+vec2(-e*.4,e),i,q.z))+texture(uSa,vec4(q.xy+vec2(-e,-e*.4),i,q.z))+texture(uSa,vec4(q.xy+vec2(e*.4,-e),i,q.z)))*.25;}

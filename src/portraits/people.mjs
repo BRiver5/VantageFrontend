@@ -90,13 +90,15 @@ function oilLook(d, t, seed, f, old, mood) {
 export function fromTags(t, seed = 1) {
   const r = rnd(seed * 2654435761 | 0), pick = a => a[Math.floor(r() * a.length)], gauss = () => (r() + r() + r() - 1.5) / 1.5, f = t.sex === 'f', F = folk(t.people), m = {}
   const old = t.age === 'старый', young = t.age === 'молодой', add = (k, v) => { m[k] = (m[k] || 0) + v }, dark = /тёмная|чёрная|угольно/.test(t.skin || ''), wool = dark && !/эльф|дроу|тифлинг|генази|тритон/.test(t.people), mid = /смугл|бронз|медн|загор/.test(t.skin || '')
+/** Шрам словами → рубец (scars.mjs) */
+const SCAR = [[/рук/, undefined], [/когт/, 'claw'], [/глаз/, 'eye'], [/крест/, 'cross'], [/щек/, 'cheek'], [/нос/, 'nose'], [/губы/, 'lips'], [/губ/, 'lip'], [/бров/, 'brow'], [/вс[её] лиц/, 'slash'], [/угл.* рта/, 'smile'], [/челюст/, 'jaw'], [/подбород/, 'chin'], [/зашит/, 'sewn'], [/лбу|лоб/, 'forehead']]
 /** Форма бороды и усов. Свой счётчик случайного: остальное лицо от выбора бороды не меняется */
 const BEARD = {
   'щетина': ['trim'], 'короткая': ['trim', 'short', 'boxed'], 'окладистая': ['full', 'garibaldi', 'square'], 'длинная': ['long', 'wizard', 'long'], 'растрёпанная': ['wild'], 'раздвоенная': ['fork'], 'с косой': ['braid', 'braids'], 'эспаньолка': ['goatee', 'vandyke', 'circle'], 'бакенбарды': ['chops'], 'без усов': ['strap'], 'усы': ['moustache'],
 }
 const beardOf = (seed, dwarf, f, old, style) => {
   const q = rnd(seed * 31 + 17), one = L => L[Math.floor(q() * L.length)], beard = one(BEARD[style] || (dwarf ? f ? ['short', 'trim', 'boxed'] : ['long', 'long', 'garibaldi', 'square', 'wizard', 'fork', 'braid', 'braids', 'full', 'wild']
-    : old ? ['full', 'boxed', 'long', 'wizard', 'garibaldi', 'chops', 'strap', 'moustache', 'moustache', 'circle', 'short', 'wild'] : ['trim', 'trim', 'short', 'short', 'boxed', 'boxed', 'full', 'full', 'garibaldi', 'goatee', 'vandyke', 'circle', 'chops', 'strap', 'moustache', 'moustache', 'wild', 'fork']))
+    : old ? ['full', 'boxed', 'long', 'wizard', 'garibaldi', 'strap', 'circle', 'short', 'wild'] : ['trim', 'trim', 'short', 'short', 'boxed', 'boxed', 'full', 'full', 'garibaldi', 'goatee', 'vandyke', 'circle', 'strap', 'wild', 'fork']))
   const mous = beard === 'moustache' ? one(['natural', 'chevron', 'walrus', 'pencil', 'handlebar', 'droop', 'horseshoe']) : f ? null : /^(full|garibaldi|long|square|wild|fork)$/.test(beard) && q() < .5 ? one(['natural', 'chevron', 'walrus', 'handlebar', 'droop']) : undefined
   return { beard, ...(mous === undefined ? {} : { mous }), beardLen: .8 + .4 * q() }
 }
@@ -178,7 +180,7 @@ const beardOf = (seed, dwarf, f, old, style) => {
   if (!F.beast && !old && !young && r() < .3) d.grey = .12 + .38 * r()
   if (f && !old && !wool && /каштан|рус|тёмн/.test(h) && r() < .25) d.hairTip = pick(['#8f7050', '#7d6148', '#6b4e38'])
   // приметы
-  const s = t.scar || ''; d.scar = /глаз/.test(s) ? 'eye' : /щек/.test(s) ? 'cheek' : /когт/.test(s) ? 'claw' : undefined; if (t.face === 'веснушки') d.freckles = 1; if (t.face === 'остатки грима') d.makeup = '#6b2f63', d.lipstick = .8, d.lipColor = '#a02436'; if (t.nose === 'красный') d.redNose = 1; if (t.nose === 'сломан') m['nose-hump'] = .9, m['a-asym-nose-1-l'] = 1, m['a-asym-nose-3-l'] = 1; if (t.burn === 'половина лица') d.burn = 1; if (t.dirt === 'сажа') d.dirt = 1
+  const s = t.scar || ''; d.scar = SCAR.find(([q]) => q.test(s))?.[1]; if (t.face === 'веснушки') d.freckles = 1; if (t.face === 'остатки грима') d.makeup = '#6b2f63', d.lipstick = .8, d.lipColor = '#a02436'; if (t.nose === 'красный') d.redNose = 1; if (t.nose === 'сломан') m['nose-hump'] = .9, m['a-asym-nose-1-l'] = 1, m['a-asym-nose-3-l'] = 1; if (t.burn === 'половина лица') d.burn = 1; if (t.dirt === 'сажа') d.dirt = 1
   if (/лбу/.test(t.tattoo || '')) d.tattoo = 'holy'; if (/светящ/.test(t.tattoo || '')) d.tattoo = 'runes', d.tattooColor = '#8fe9ff', d.glow = 1.6; if (t.skin_marks) d.marks = 'goliath', d.tattooColor = '#33343c'; if (t.ear === 'серьга') d.earring = 1; if (t.glasses) d.glasses = pick([1, 1, { shape: 'oval' }, { shape: 'oval', color: '#2a2320' }, { color: '#33261c' }, { shape: 'square', color: '#4a2f1c' }]); if (t.teeth === 'нет переднего зуба') d.teeth = 'teeth_gap'
   if (t.horns) d.horns = /назад/.test(t.horns) ? 'back' : /корот|козь|малень/.test(t.horns) ? 'short' : /вит/.test(t.horns) ? 'curled' : /слом/.test(t.horns) ? 'broken' : 'cut'; else if (F.horns) d.horns = F.horns
   if (d.horns) d.hornColor = pick(['#4a3d34', '#2f2927', '#6b5a48', '#5a4038']); if (F.tusks) d.tusks = f ? .7 : 1 + r() * .3; if (t.wings) d.wings = pick(['#9fd6c8', '#cfa4dc', '#e2bd6a']); if (F.fins) d.fins = 1

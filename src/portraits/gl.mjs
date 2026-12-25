@@ -59,7 +59,7 @@ void main(){
  if(uKind==0){ // кожа
   t=texture(uT,vUV);vec3 lo=L(textureLod(uT,vUV,5.).rgb),q=pow(lo/L(uMean),vec3(.85))*pow(max(L(t.rgb)/lo,vec3(.02)),vec3(uK3.y));vec3 lum=vec3(dot(q,vec3(.3,.55,.15)));
   q=mix(lum,q,uK.x);c=L(uCol)*pow(max(q,vec3(.001)),vec3(uK.y));if(uFill>0.)c*=mix(vec3(1.22,.98,.78),vec3(1.),smoothstep(.06,.34,dot(L(uCol),vec3(.33))));
-  float x=abs(vR.x),y=vR.y,z=vR.z;bool live=uLive>.5;vec4 fm=vec4(0);if(live){fm=texture(uRel,rq(vR))*rk(vR);lum=vec3(1);c=L(uCol)*texture(uTone,vec2(vR.x*.5+.5,(8.6-vR.y)/3.25)).rgb;}
+  float x=abs(vR.x),y=vR.y,z=vR.z;bool live=uLive>.5;vec4 fm=vec4(0);if(live){fm=texture(uRel,rq(rn(vR,uE2.w-1.)))*rk(vR);lum=vec3(1);c=L(uCol)*texture(uTone,vec2(vR.x*.5+.5,(8.6-vR.y)/3.25)).rgb;}
   float face=smoothstep(.35,.95,z)*smoothstep(6.1,6.4,y);
   bool man=uFill>0.;float hairy=0.,lip=0.,lv=0.,rib=0.,oil=0.,tz=0.,lz=0.;vec2 le=lipEdge(x);
   if(man){ // губы рисуем сами, с текстур они стёрты (scripts/portraits/unlip.py); край мягкий и чуть неровный
@@ -85,10 +85,12 @@ void main(){
   if(uRl.x>0.){vec2 q2=vec2(vR.x*.5+.5,(8.6-y)/5.2);float k=smoothstep(-.10,.40,z)*smoothstep(6.0,6.15,y);vec3 m=texture(uOil,q2).rgb;c*=mix(vec3(1.),pow(m*m*2.,vec3(uRl.x)),k);
    vec2 w=(texture(uOil,q2+vec2(0.,.5)).rg-.502)*1.594;N=normalize(N-uM*vec3(w,0.)*uRl.y*k);}
   // живая кожа: кровь краснит, пигмент темнит, на дне складки кожа темнее и теплее, гребень светлее
+  float sc=live?clamp((-fm.a-1.)/3.,0.,1.):0.;vec3 tis=vec3(0);float nohair=smoothstep(.01,.20,sc);if(live){fm.a=max(fm.a,-.35);fm.g*=1.-.80*sc;}
   if(live){float cv=fm.g,dk=smoothstep(.02,.30,dot(L(uCol),vec3(.33)));float w3=n3(vR*9.)*.6+n3(vR*23.)*.4-.5;
    float ear=smoothstep(.72,.84,x)*step(6.7,y)*step(z,.75);
    c=max(vec3(.002),mix(vec3(dot(c,vec3(.33))),c,mix(1.30,.96,dk)));c*=exp(-(fm.b+.40*ear)*vec3(.03,.27,.21)*mix(.45,1.,dk))*exp(-(fm.a+w3*.35)*vec3(.30,.48,.62));
    c*=mix(vec3(1.),vec3(.70,.54,.50),clamp(cv,0.,1.2)*.55)*(1.+.10*max(0.,-cv));}
+  if(sc>0.){float l0=dot(c,vec3(.33)),dk=smoothstep(.02,.22,l0),m0=n2(vR.xy*70.);tis=mix(l0*vec3(1.75,1.30,1.16)+vec3(.012,.004,.002),l0*vec3(1.36,1.08,1.02)+vec3(.030,.018,.016),dk)*(.90+.20*m0)*exp(-fm.b*vec3(.02,.42,.36))*(1.-.30*clamp(fm.g,0.,1.2));tis=mix(tis,c*vec3(1.30,1.20,1.24),.42);c=mix(c,tis,sc*.92);} // рубцовая ткань: бледнее кожи, на тёмной заметно светлее, свежая краснее
   // губы
   if(!man){lip=smoothstep(.33,.24,x)*smoothstep(6.43,6.50,y)*smoothstep(6.735-.06*smoothstep(.08,.3,x),6.68-.05*smoothstep(.08,.3,x),y)*smoothstep(1.30,1.42,z);
   lip*=smoothstep(.02,.16,(q.r-q.g)/max(q.r,.01)+.05);
@@ -103,6 +105,7 @@ void main(){
    if(live){float zi=1.525-1.70*x*x;lc*=mix(1.,.10,smoothstep(zi-.012,zi-.060,z));} // внутренняя сторона губ в тени рта
    float own1=live?1.:step(0.,uK2.x);c=mix(c,lc,lip*own1); // меньше нуля — губы целиком кладёт роспись (marks.mjs)
    float rim=smoothstep(-.002,.008,y-le.x)*smoothstep(.034,.010,y-le.x)*smoothstep(.20,.06,x)*smoothstep(1.2,1.35,z);c*=1.+.13*rim*own1;} // светлый валик над верхней губой
+  if(sc>0.&&lip>0.)c=mix(c,mix(tis,c,.30),sc*lip*.85);
   float nook=exp(-pow((x-.270)/.020,2.)-pow((y-6.608)/.014,2.))*step(1.,z);c*=1.-(man?.30:.40)*nook; // уголок рта — ямка, а не блик
   // ноздри: тёмное дно, видно только снизу
   if(uE1.w>0.){vec2 w=vec2(x-.104,z-1.548);vec3 e=vec3((w.x*.80+w.y*.60)/.030,(-w.x*.60+w.y*.80)/.062,(y-6.860)/.024);c*=mix(vec3(1.),vec3(.10,.05,.045),smoothstep(1.45,.60,dot(e,e))*min(1.,uK2.y*1.5));
@@ -119,7 +122,7 @@ void main(){
    e*=1.-.72*uHl.w*smoothstep(7.56,7.36,y)*smoothstep(.0,.3,z);
    if(uHs.w>0.)for(int i=0;i<2;i++)fd*=1.-.92*smoothstep(.020,.008,abs(y-uHs.y-float(i)*.13-uHs.z*z))*step(z,.62)*step(-.55,z);
    vec3 hc=L(uHair);hc*=mix(vec3(1.),vec3(.66,.56,.46),uDusk*smoothstep(.10,.30,hc.b)*smoothstep(.16,.06,hc.r-hc.b));float D=e*uHs.x;vec3 sh=strand(hc,.04+.80*q)*.85;
-   if(live){float w=e*smoothstep(0.,.40,fd+(q1-.5)*.2)*uHs.x,tp=smoothstep(.45,.75,No.y);vec3 a1=whisk(c,vec2(atan(vR.x,z+.05)*.95,y),w*1.25,hc,1.7,-.9*sign(vR.x)),a2=whisk(c,vec2(vR.x,z),w*1.25,hc,1.7,.2);c=mix(a1,a2,tp);c=mix(c,hc*(.30+.35*q),w*.45);}
+   if(live){float w=(1.-nohair)*e*smoothstep(0.,.40,fd+(q1-.5)*.2)*uHs.x,tp=smoothstep(.45,.75,No.y);vec3 a1=whisk(c,vec2(atan(vR.x,z+.05)*.95,y),w*1.25,hc,1.7,-.9*sign(vR.x)),a2=whisk(c,vec2(vR.x,z),w*1.25,hc,1.7,.2);c=mix(a1,a2,tp);c=mix(c,hc*(.30+.35*q),w*.45);}
    else c=mix(c,c*mix(vec3(.80),hc/(dot(hc,vec3(.33))+.03)*.42,.5),e*smoothstep(0.,.35,fd)*.75*uHs.x);if(!live)c=mix(c,sh,D*smoothstep(.10,.95,fd+(q-.5)*.45));sm=0.;hairy=D*fd;}
   // под причёской кожа темнеет постепенно: у края просвечивает, в глубине её почти не видно
   if(man&&uK.z>1.45&&uHr.w<=0.){float in0=y-hl+(n2(vec2(vR.x*60.,y*6.))-.5)*.07+(n2(vR.xy*9.)-.5)*.05,dp=max(smoothstep(-.10,.20,in0)*step(.6,z),smoothstep(.15,.95,texture(uScalp,vUV).r)*smoothstep(.85,.45,z));dp=max(dp,.62*st*smoothstep(.58,.66,x)*smoothstep(.05,.20,z)*smoothstep(.95,.80,z)*smoothstep(7.34,7.48,y));if(uK.z>2.)dp=max(dp,.85*mix(st,n2(vec2(z*46.+y*6.,y*7.))*1.5,.7)*smoothstep(.56,.62,x)*smoothstep(.62,.72,z)*smoothstep(.93,.80,z)*smoothstep(uK.z+4.46,uK.z+4.66,y)*smoothstep(7.7,7.5,y));sm=0.;
@@ -136,13 +139,13 @@ void main(){
   float under=0.;if(uBd.w<0.){ // борода пластинами: по тому же краю на коже видны корни волос, к краю они редеют до щетины
    float k=abs(atan(vR.x,z-.30)),wob=(n2(vec2(vR.x*22.,y*22.+z*9.))-.5)*.05,tp=${glsl(TOP)}-uBd.z*smoothstep(1.0,.5,k),eg=${glsl(EDGE)};if(uBd.y<1.)eg=mix(tp-.04,eg,.82-.60*smoothstep(uBd.y*.30,uBd.y,k))+.03+9.*step(length(vR.xz-vec2(0.,.3)),.90);
    under=smoothstep(tp+.045,tp-.055,y+wob)*smoothstep(eg-.16,eg+.02,y+wob)*smoothstep(uBd.y+.02,uBd.y-.05,k+wob)*(uBd.x>0.?smoothstep(uBd.x+.02,uBd.x+.13,k+wob):1.)*step(.2,z)*step(.01,uBd.y)*smoothstep(.0,.045,ld+wob);
-   if(uBd.w<-2.5)under=max(under,smoothstep(.006,.020,um)*smoothstep(.058,.040,um)*smoothstep(.31,.26,x)*step(1.,z)*.9);else if(uBd.w<-1.5)under=max(under,mus*smoothstep(.0,.03,ld+wob*.5)*.85);hairy=max(hairy,under);bm=under;}
+   if(uBd.w<-2.5)under=max(under,smoothstep(.006,.020,um)*smoothstep(.058,.040,um)*smoothstep(.31,.26,x)*step(1.,z)*.9);else if(uBd.w<-1.5)under=max(under,mus*smoothstep(.0,.03,ld+wob*.5)*.85);hairy=max(hairy,under);under*=1.-min(1.,sc*1.6);bm=under;}
   else if(man&&uBd.w>0.){ // какая борода нарисована: uBd — [челюсть, усы, подбородок, есть ли; меньше нуля — борода пластинами, на коже только щетина]; у рта и на щеках край мягкий
    float lo=smoothstep(.0,.045,ld+(n2(vR.xy*40.)-.5)*.02),chinA=smoothstep(.36,.26,x+max(0.,y-6.46)*.1)*smoothstep(6.0,6.12,y)*smoothstep(6.56,6.44,y)*step(.9,z),brid=smoothstep(.25,.275,x)*smoothstep(.355,.305,x+(6.6-y)*.12)*smoothstep(6.36,6.42,y)*smoothstep(6.64,6.58,y)*step(1.,z);
    jaw*=1.-smoothstep(.685,.70,x)*step(z,.78);
    bm=max(max(jaw*uBd.x,0.),chinA*uBd.z)*lo;bm=max(bm,max(mus*uBd.y,brid*step(.01,uBd.y)*uBd.z));hairy=max(hairy,bm);}
   if(uBd.w<0.&&under>0.){float q=lic(vR,normalize(vec3(vR.x*.35,-1.,.25)),52.,.014,3.8);float lb=smoothstep(.02,.16,dot(L(uBeard),vec3(.33)));c=mix(c,L(uBeard)*mix(mix(.16,.42,lb),mix(.40,.72,lb),q),smoothstep(.45,1.05,under*(.72+.55*q))*.93);}
-  if(live&&bm>0.&&uBd.w<=0.){float w=bm*uK.w*(.65+.7*n2(vec2(vR.x*8.,y*6.)))*(1.-smoothstep(.675,.695,x)*step(z,.78));vec2 bs=vec2(atan(vR.x,z-.35)*1.05,y+.75*(z-1.45)*smoothstep(6.26,6.12,y)*smoothstep(.62,.80,z));c=whisk(c,bs*1.75,w,L(uBeard),1.05,.30*sign(vR.x));}
+  bm*=1.-nohair;if(live&&bm>0.&&uBd.w<=0.){float w=bm*uK.w*(.65+.7*n2(vec2(vR.x*8.,y*6.)))*(1.-smoothstep(.675,.695,x)*step(z,.78));vec2 bs=vec2(atan(vR.x,z-.35)*1.05,y+.75*(z-1.45)*smoothstep(6.26,6.12,y)*smoothstep(.62,.80,z));c=whisk(c,bs*1.75,w,L(uBeard),1.05,.30*sign(vR.x));}
   else if(man&&uRl.x>0.&&bm>0.&&uBd.w<=0.){float dt=smoothstep(.50,.78,n2(vec2(vR.x*150.,y*105.+z*60.)))*.75+smoothstep(.45,.8,n2(vec2(vR.x*70.,y*46.+z*30.)))*.35,w=bm*uK.w*(.8+.5*n2(vec2(vR.x*9.,y*7.)))*(1.-smoothstep(.675,.695,x)*step(z,.78));c=mix(c,mix(c*vec3(.52,.55,.60),L(uBeard)*.35,.30),clamp(w*(.34+.62*dt),0.,.86));} // у людей маслом: холодная тень и тёмные точки волосков
   else if(man&&bm>0.&&uBd.w<=0.)c=mix(c,c*mix(vec3(.62),L(uBeard)/(dot(L(uBeard),vec3(.33))+.03)*.30,.4),clamp(bm*uK.w*(.25+.75*st),0.,.80)); // щетина — ровная тень с мелкой точкой
   else if(man&&bm>0.){vec3 Tb=normalize(vec3(vR.x*.35,-1.,.25));float b1=lic(vR,Tb,34.,.022,3.4),b2=lic(vR,Tb,66.,.012,4.4),b=clamp(b1*.45+b2*.55,0.,1.);vec3 hb=L(uBeard);float k=uK.w*bm;
@@ -153,7 +156,7 @@ void main(){
   float pf=smoothstep(.05,.35,z);
   c=mix(c,L(pt.rgb/max(pt.a,.001)),pt.a*pf);em=L(pt.rgb/max(pt.a,.001))*pt.a*pf*uK3.x;
   // линии век, макияж глаз: картинка в координатах глаза (lines.mjs). uE1, uE2 — середины левого и правого глаза, w — слой есть
-  if(uE1.w>0.){vec3 e=vR.x>0.?uE1.xyz:uE2.xyz;vec2 q=vec2((vM.x-e.x)*sign(vR.x),vM.y-e.y)*100.;vec2 w=vec2((q.x+30.)/72.,(30.6-q.y)/50.6);if(w.x>0.&&w.x<1.&&w.y>0.&&w.y<1.){vec4 m=textureGrad(uEye,vec2(w.x,w.y*.5+(vR.x>0.?0.:.5)),dFdx(vM.xy)*vec2(1.389,.988),dFdy(vM.xy)*vec2(1.389,.988))*step(e.z-.25,vM.z);c=mix(c,L(m.rgb/max(m.a,.001)),m.a);}}
+  if(uE1.w>0.){vec3 e=vR.x>0.?uE1.xyz:uE2.xyz;vec2 q=vec2((vM.x-e.x)*sign(vR.x),vM.y-e.y)*100.;vec2 w=vec2((q.x+30.)/72.,(30.6-q.y)/50.6);if(w.x>0.&&w.x<1.&&w.y>0.&&w.y<1.){vec4 m=textureGrad(uEye,vec2(w.x,w.y*.5+(vR.x>0.?0.:.5)),dFdx(vM.xy)*vec2(1.389,.988),dFdy(vM.xy)*vec2(1.389,.988))*step(e.z-.25,vM.z)*(1.-nohair*smoothstep(7.36,7.40,y));c=mix(c,L(m.rgb/max(m.a,.001)),m.a);}}
   float hd=smoothstep(5.8,6.2,y);
   float g=n2(vUV*vec2(1200,1500)*.8);float wh=0.;if(uK2.w>0.){vec3 e=cell(vM*6.5+2.);float wa=smoothstep(.34,.10,e.x)*step(.66,e.z)*(1.-lip);float cr=n3(vM*14.)*.6+n3(vM*30.)*.25;c*=mix(1.,.55+.8*n3(vM*4.5),uK2.w*.8);c=mix(c,c*vec3(1.25,.85,.7),wa*.7*uK2.w);c*=1.-.35*uK2.w*smoothstep(.17,.13,length(vec2(x-.31,(y-7.28)*1.2)))*step(1.,z);wh=uK2.w*(wa*.045+cr*.022*(1.-lip));}if(!live)N=bump(N,(dot(t.rgb,vec3(.33))*.05+g*.0004*(1.-lip)+rib*lip*.0016*smoothstep(.24,.10,x))*uK2.y+wh,1.);
   // складки от мышц бровей: рельеф, а не рисунок. Идут ровно по готовому лицу, а не по исходному, иначе ломаются там, где бровь ушла вверх; uGaze.z — средний сдвиг лба. uWr — подняты середина левой и правой брови, сведены, опущены к носу; uWb — подняты внутренние края, глубина складок

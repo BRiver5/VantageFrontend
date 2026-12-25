@@ -4,7 +4,7 @@ import { cards } from './cards.mjs'
 import { field, heap, layer, packed } from './folds.mjs'
 import { rnd, ss } from './grow.mjs'
 import { plait } from './locks.mjs'
-const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], nrm = v => { const l = Math.hypot(...v) || 1; return v.map(c => c / l) }, mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t))
+const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], nrm = v => { const l = Math.hypot(...v) || 1; return v.map(c => c / l) }, mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t))
 const curve = (L, x) => { if (x <= L[0][0]) return L[0][1]; for (let i = 1; i < L.length; i++) if (x <= L[i][0]) return mix(L[i - 1][1], L[i][1], ss(L[i - 1][0], L[i][0], x)); return L.at(-1)[1] }
 const N = 30, ZC = .30
 
@@ -98,7 +98,7 @@ export function beard(P, Nn, A, d) {
     for (const [a, b, sd] of z0 ? [[z0, z1, 1], [-z1, -z0, 2]] : [[-z1, z1, 0]]) {
       const F = field(line, a, b, 64, N, false)
       if (curve(J.hem, 0) > .12 || z0) layer(mass, F, a, b, r, { n: Math.max(4, Math.round(F.arc / .09)), a: .10, b: .58, relief: .012, sway: .04, rag: .08, h: -.035, tip: .8, both: 1, lap: .05, dim: .7, seed: sd, loose: 0 })
-      cards(deck, F, a, b, r, { ...base, seed: sd + (d.seed || 1) % 31 })
+      cards(deck, F, a, b, r, { ...base, bald: d.gone, seed: sd + (d.seed || 1) % 31 })
     }
     for (const [x, w, len] of J.plaits || []) { const e = line(x * .9).p.at(-1), u = line(x * .9).p[18], s = Math.sign(x); braid([add(u, [0, 0, -.02]), add(e, [0, .10, 0]), add(e, [s * .02, -len * .3, .02]), add(e, [s * .03, -len * .65, .03]), add(e, [s * .02, -len, .02])], w, (d.seed || 1) + x * 9, 1) }
   }
@@ -117,7 +117,7 @@ export function beard(P, Nn, A, d) {
     }
     const F = field(line, 0, 1, 26, N, false), seed = (d.seed || 1) % 29 + sd * 3
     if (M.thick > .055) layer(mass, F, 0, 1, r, { n: 4, a: .06, b: .84, relief: .008, sway: .02, rag: .06, h: -.022, tip: .8, both: 1, lap: .1, dim: .7, seed, loose: 0 })
-    cards(lip, F, 0, 1, r, { lock: .05, clump: .30, body: .12, shade: .66, root: .7, ...M, seed })
+    cards(lip, F, 0, 1, r, { lock: .05, clump: .30, body: .12, shade: .66, root: .7, ...M, bald: d.gone, seed })
     if (M.plaits) { const e = line(.5).p.at(-1), [w, l] = M.plaits; braid([add(e, [0, .05, 0]), add(e, [sd * .015, -l * .35, .02]), add(e, [sd * .02, -l * .7, .03]), add(e, [sd * .01, -l, .02])], w, seed + 40, 1) }
   }
   return { deck: deck.I.length ? packed(deck) : null, lip: lip.I.length ? packed(lip) : null, mass: mass.I.length ? packed(mass) : null, L, rings }
