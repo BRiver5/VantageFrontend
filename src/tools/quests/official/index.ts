@@ -105,7 +105,6 @@ export const OFFICIAL: OfficialInfo[] = [
     acts: 15,
     book: 'a8fcd717-b77a-4128-90ee-1e3d06f72f1b',
     load: () => import('./storm'),
-    draft: true,
   },
 ]
 
