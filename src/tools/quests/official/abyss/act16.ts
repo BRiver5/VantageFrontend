@@ -1,4 +1,5 @@
 import type { OfficialAct } from '../build'
+import { lastBattle } from './meets'
 
 /** Глава 17: Против Лордов Демонов; приложение D */
 export const act16: OfficialAct = {
@@ -20,6 +21,7 @@ export const act16: OfficialAct = {
     ['Визеран ДеВир', 'Положить сердце на место и послать ему весть.', 'Ритуал. После него у архимага три степени истощения, и на бой он не придёт'],
     ['Бренор Боевой Молот', 'Избавить Подземье от демонов.', 'Дворянские титулы в Гонтлгриме'],
   ],
+  roomMeets: lastBattle,
   scenes: [
     {
       id: 'p16_plan',

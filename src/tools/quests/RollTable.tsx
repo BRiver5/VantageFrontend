@@ -1,10 +1,10 @@
 /** Таблица бросков: диапазон и результат строками, кнопка бросает кость и подсвечивает выпавшее */
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Dices } from 'lucide-react'
 import { useDice } from '../../dice/diceControl'
 import { rollDie, rollSum } from '../../rollTable/core'
 import { Button } from '../../ui/kit'
-import { dieOf, parseRolls, rangeOf, sumOf, type RollRow } from './rolls'
+import { dieOf, parseRolls, rangeOf, sumOf, type RollRow, type RollTable as Table } from './rolls'
 
 /** короткие строки идут в несколько колонок, длинные читаются одной */
 const isShort = (rows: RollRow[]) => rows.length > 12 && rows.every((r) => r.text.length <= 34)
@@ -67,13 +67,13 @@ export function RollTable({ rows, label, context = '', onPick, canPick }: Props)
 }
 
 /** Абзацы, в которых списки «1–4: …, 5–8: …» показаны таблицами */
-export function RollParas({ text, label }: { text: string; label: string }) {
+export function RollParas({ text, label, show }: { text: string; label: string; show?: (t: Table) => ReactNode }) {
   return text.split('\n\n').map((p, i) => {
     const t = parseRolls(p)
     return t ? (
       <div key={i}>
         {t.intro && <p>{t.intro}</p>}
-        <RollTable rows={t.rows} label={label} context={`${label} ${text}`} />
+        {show?.(t) || <RollTable rows={t.rows} label={label} context={`${label} ${text}`} />}
       </div>
     ) : (
       <p key={i}>{p}</p>

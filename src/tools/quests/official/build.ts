@@ -19,6 +19,7 @@ import type {
 } from '../../../api/quests'
 import { xpForCr } from '../../../rooms/gm/encounter'
 import { rateFight } from '../fight'
+import { dieOf, splitRolls } from '../rolls'
 
 const REWARD_LABEL: Record<EndingReward, string> = { full: 'Лучший исход', half: 'Исход с потерями', none: 'Худший исход', alt: 'Другой путь' }
 
@@ -111,6 +112,8 @@ export interface OfficialAct {
   eventCheck?: EventCheck
   /** начало строки таблицы из events → кто встретился */
   meets?: Record<string, OfficialMeet>
+  /** то же для таблиц внутри сцен: «id сцены/имя комнаты» → начало строки → кто встретился */
+  roomMeets?: Record<string, Record<string, OfficialMeet>>
   scenes: OfficialScene[]
   /** «откуда > куда | выбор» */
   edges: string[]
@@ -222,12 +225,12 @@ function sceneVariants(src: OfficialSource, id: string): MeetVariant[] {
 }
 
 /** Встречи акта: описание берём из комнаты с этим именем, а если её нет — из строки «Горгульи: …» под таблицей */
-function meetsOf(src: OfficialSource, act: OfficialAct): Record<string, CampaignMeet> | undefined {
-  if (!act.meets) return undefined
+function meetsOf(src: OfficialSource, act: OfficialAct, meets = act.meets): Record<string, CampaignMeet> | undefined {
+  if (!meets) return undefined
   const foes = (list: MeetFoes = []) => list.map(([name, dice]) => ({ ...creatureOf(src.sheets, name), dice }))
   const rooms = src.acts.flatMap((a) => a.scenes.flatMap(roomsOf))
   return Object.fromEntries(
-    Object.entries(act.meets).map(([key, m]) => {
+    Object.entries(meets).map(([key, m]) => {
       const found = m.room ? rooms.find((r) => r.name === m.room) : undefined
       if (m.room && !found) throw new Error(`Нет описания встречи: ${m.room}`)
       const fight = act.scenes.flatMap((s) => s.fights ?? []).find(([title]) => title === m.fight)
@@ -246,6 +249,18 @@ function meetsOf(src: OfficialSource, act: OfficialAct): Record<string, Campaign
       ]
     }),
   )
+}
+
+/** Таблицы комнаты: свои встречи или варианты встречи акта, которая на эту комнату ссылается */
+function roomMeetsOf(src: OfficialSource, act: OfficialAct, s: OfficialScene, r: OfficialRoom): SceneRoom['meets'] {
+  const own = act.roomMeets?.[`${s.id}/${r.name}`]
+  if (own) return meetsOf(src, act, own)
+  const [key, meet] = Object.entries(act.meets ?? {}).find(([, m]) => m.room === r.name && m.die) ?? []
+  if (!key || !meet?.variants) return undefined
+  const table = splitRolls(r.text.split('\n\n')).find((t) => typeof t !== 'string' && dieOf(t.rows) === meet.die)
+  if (!table || typeof table === 'string') return undefined
+  const { variants } = meetsOf(src, act, { [key]: meet })![key]
+  return Object.fromEntries(table.rows.flatMap((row) => variants.filter((v) => v.to === row.to && v.foes.length).map((v) => [row.text, { variants: [v] }])))
 }
 
 const splitFlag = (flag: string) => flag.split(':') as [string, string]
@@ -321,7 +336,7 @@ export function buildOfficial(src: OfficialSource, levels: [number, number], boo
             checks: checksOf(checks),
             ifs: ifsOf(ifs),
             art: artOf(art),
-            rooms: rooms && roomsOf(full).map(roomOf),
+            rooms: rooms && roomsOf(full).map((r) => ({ ...roomOf(r), meets: roomMeetsOf(src, a, full, r) })),
             people: s.people ?? [],
             echoes: Object.entries(s.echoes ?? {}).map(([f, text]) => ({ ...flag(f), text })),
             fight: !!fights?.length || roomsOf(full).some((r) => r.foes),

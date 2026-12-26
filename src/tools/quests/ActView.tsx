@@ -12,6 +12,7 @@ import type { QuestFight, SceneCheck, SceneIf, SceneRoom, SceneTalk, TimelineEnd
 import { useCopy } from '../../hooks/useCopy'
 import { readJson, writeJson } from '../../lib/storage'
 import { Button, buttonClass } from '../../ui/kit'
+import { Encounters } from './ActEvents'
 import { ActMap } from './ActMap'
 import { BookFigure, WithPictures } from './BookFigure'
 import { FightCard, ratingOf } from './DossierParts'
@@ -19,6 +20,7 @@ import { ClueList } from './Investigation'
 import { checkText, needsText, type Chosen } from './NodeDetail'
 import { PuzzleCard } from './Puzzle'
 import { RollParas } from './RollTable'
+import type { RollTable as Table } from './rolls'
 import { KIND_ICON, KIND_LABEL, Timeline } from './Timeline'
 
 const doneKey = (id: string) => `vantage.quests.done.${id}`
@@ -143,7 +145,10 @@ const Loot = ({ list }: { list?: string[] }) =>
     </ul>
   ) : null
 
-export function Room({ r, fights, place, c }: { r: SceneRoom; fights: QuestFight[]; place: string; c: QuestCampaign }) {
+export function Room({ r, fights, place, c, act }: { r: SceneRoom; fights: QuestFight[]; place: string; c: QuestCampaign; act?: CampaignAct }) {
+  /** у таблицы без противников остаётся простой бросок */
+  const meets = act && r.meets
+  const isMeet = (t: Table) => !!meets && t.rows.some((x) => Object.keys(meets).some((k) => x.text.startsWith(k)))
   return (
     <li className="qb-act-room">
       <h5>
@@ -154,7 +159,7 @@ export function Room({ r, fights, place, c }: { r: SceneRoom; fights: QuestFight
       </h5>
       <WithPictures book={c.book} art={r.art}>
         <Read text={r.read} />
-        <RollParas text={r.text} label={r.name} />
+        <RollParas text={r.text} label={r.name} show={(t) => act && isMeet(t) && <Encounters table={t} label={r.name} c={c} act={act} meets={meets} />} />
       </WithPictures>
       {fights.map((f, i) => (
         <Fight key={i} f={f} place={place} edition={c.edition} />
@@ -263,7 +268,7 @@ function Scene({
         <Block title="Подробности">
           <ul className="qb-act-notes">
             {notes.map((r) => (
-              <Room key={r.name} r={r} fights={[]} place="" c={c} />
+              <Room key={r.name} r={r} fights={[]} place="" c={c} act={act} />
             ))}
           </ul>
         </Block>
@@ -282,7 +287,7 @@ function Scene({
         <Block title="По комнатам">
           <ul className="qb-act-notes">
             {plan.map((r) => (
-              <Room key={String(r.n)} r={r} fights={all.filter((f) => f.room === r.n)} place={place?.name ?? ''} c={c} />
+              <Room key={String(r.n)} r={r} fights={all.filter((f) => f.room === r.n)} place={place?.name ?? ''} c={c} act={act} />
             ))}
           </ul>
         </Block>

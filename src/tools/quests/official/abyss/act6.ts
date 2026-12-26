@@ -1,5 +1,5 @@
 import type { OfficialAct } from '../build'
-import { outskirts } from './meets'
+import { outskirts, cityBattle } from './meets'
 
 /** Глава 6: Блингденстоун */
 export const act6: OfficialAct = {
@@ -46,6 +46,7 @@ export const act6: OfficialAct = {
     'Веркрысы: ищут новый дом, злы и дерутся, если не могут убежать.',
     'Зорн: за самоцветы или металл на 50 зм отстанет, иначе пойдёт следом и будет ждать еды.',
   ],
+  roomMeets: cityBattle,
   scenes: [
     {
       id: 'p6_road',

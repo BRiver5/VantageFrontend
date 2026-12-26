@@ -59,7 +59,21 @@ interface Met {
 }
 
 /** Таблица, под ней пояснения к строкам и сама встреча */
-function Encounters({ table, notes, label, c, act }: { table: Table; notes?: string[]; label: string; c: QuestCampaign; act: CampaignAct }) {
+export function Encounters({
+  table,
+  notes,
+  label,
+  c,
+  act,
+  meets = act.meets,
+}: {
+  table: Table
+  notes?: string[]
+  label: string
+  c: QuestCampaign
+  act: CampaignAct
+  meets?: Record<string, CampaignMeet>
+}) {
   const [hit, setHit] = useState('')
   const [met, setMet] = useState<Met | null>(null)
   const { rollGroups } = useCreatureDice()
@@ -68,10 +82,10 @@ function Encounters({ table, notes, label, c, act }: { table: Table; notes?: str
   const reveal = useCallback((el: HTMLDivElement | null) => {
     if (el && el.getBoundingClientRect().top > window.innerHeight * 0.6) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [])
-  const keys = Object.keys(act.meets ?? {})
+  const keys = Object.keys(meets ?? {})
   const meetOf = (text: string) => {
     const key = keys.filter((k) => text.startsWith(k)).sort((a, b) => b.length - a.length)[0]
-    return key ? act.meets![key] : undefined
+    return key ? meets![key] : undefined
   }
   const show = async (row: RollRow, choice?: number) => {
     const n = ++turn.current

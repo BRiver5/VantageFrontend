@@ -115,6 +115,25 @@ describe('случайные встречи', () => {
     }
     expect(lost).toEqual([])
   })
+  it('встречи внутри сцен привязаны к своим таблицам, без врагов остаются только мирные строки', async () => {
+    const info = OFFICIAL.find((o) => o.id === 'abyss')!
+    const [c, src] = [await loadOfficial(info), (await info.load()).default]
+    const lost: string[] = []
+    const bare = new Set<string>()
+    for (const [i, a] of src.acts.entries())
+      for (const [where, meets] of Object.entries(a.roomMeets ?? {})) {
+        const [scene, name] = where.split('/')
+        const room = c.acts[i].timeline.scenes.find((s) => s.id === scene)?.rooms?.find((r) => r.name === name)
+        const rows = splitRolls(room?.text.split('\n\n') ?? []).flatMap((t) => (typeof t === 'string' ? [] : t.rows.map((r) => r.text)))
+        for (const k of Object.keys(meets)) if (!rows.some((r) => r.startsWith(k)) || !room?.meets?.[k]) lost.push(`${where}: ${k}`)
+        for (const r of rows) if (!Object.keys(meets).some((k) => r.startsWith(k))) bare.add(r)
+      }
+    expect(lost).toEqual([])
+    expect([...bare].sort()).toEqual(['никого', 'редкие грибы', 'статуя Лолс'])
+    // варианты встречи акта расходятся по строкам таблицы, на которую она ссылается
+    const traders = c.acts[1].timeline.scenes.flatMap((s) => s.rooms ?? []).find((r) => r.name === 'Торговцы, к4')!
+    expect(Object.values(traders.meets!).map((m) => m.variants[0].foes[0].name)).toEqual(['Глубинный гном (Свирфнеблин)', 'Дроу', 'Дуэргар', 'Куо-тоа'])
+  })
   it('слух ведёт в сцены, где есть с кем драться', async () => {
     const c = await loadOfficial(OFFICIAL.find((o) => o.id === 'frost')!)
     const variants = Object.values(c.acts[0].meets!).flatMap((m) => m.variants)

@@ -5,6 +5,7 @@
 import { request } from './http'
 import type { Edition } from '../editions/edition'
 import type { NpcRef, SetField } from './namegen'
+import type { CampaignMeet } from './questCampaigns'
 
 export type Sex = 'm' | 'f'
 export type FightDiff = 'low' | 'moderate' | 'high'
@@ -334,6 +335,8 @@ export interface SceneRoom {
   read?: string
   ifs?: SceneIf[]
   art?: BookArt[]
+  /** начало строки таблицы из text → кто встретился */
+  meets?: Record<string, CampaignMeet>
 }
 
 export interface TimelineScene {
