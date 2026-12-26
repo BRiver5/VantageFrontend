@@ -141,6 +141,11 @@
     "cr": 2,
     "image": "https://vantage-api-production-0324.up.railway.app/media/785582f14dae4d22b5a520e7e3db838a.png"
   },
+  "Гриф": {
+    "id": "d704250f-c8a1-4f83-ae28-453e292983ff",
+    "cr": 0,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/72a1d0cbf47749f68d80d926a46be145.png"
+  },
   "Грифон": {
     "id": "caa60075-52c9-4bd9-a91f-349ae6f6b425",
     "cr": 2,
@@ -258,6 +263,11 @@
     "id": "d50db994-1601-46ff-9c8f-8c4586e2ead4",
     "cr": 2,
     "image": "https://vantage-api-production-0324.up.railway.app/media/35693b85965341f8b118935fd1fc88ee.png"
+  },
+  "Козёл": {
+    "id": "11e18574-a455-4d2d-ade6-a3b771816779",
+    "cr": 0,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/74b1bd1b4daa47bfa289d93eb40fcc35.png"
   },
   "Кровопийца": {
     "id": "37b43fcb-2e03-455c-bdc3-15bace9d5759",
@@ -404,6 +414,11 @@
     "cr": 2,
     "image": "https://vantage-api-production-0324.up.railway.app/media/d59e30b2cd2a431898f00f37e4430c9e.png"
   },
+  "Ползающая насыпь": {
+    "id": "6c82560b-e3c3-488d-9c11-207d2e0610e0",
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/8a90c103ae4c4cc98856563253b7d58e.png"
+  },
   "Порождение вампира": {
     "id": "67bd66cd-8549-43a4-947a-b7b5b56eb2f1",
     "cr": 5,
@@ -427,6 +442,11 @@
     "id": "54bd89e7-2cf9-4035-adf1-d89d40d2d3eb",
     "cr": 2,
     "image": "https://vantage-api-production-0324.up.railway.app/media/f81c9f70a38b40d489602d54136fbc2b.png"
+  },
+  "Разбойник": {
+    "id": "fc438f6f-8808-46ec-936f-1a5fba1a8d33",
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/d3ce699516474c78a268165496e10455.png"
   },
   "Разведчик": {
     "id": "074c2d33-7998-4851-b8b2-ec441b66d81b",

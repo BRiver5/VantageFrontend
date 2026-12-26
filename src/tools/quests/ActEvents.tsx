@@ -143,7 +143,7 @@ function ByPlace({ tables, notes, c, act }: { tables: Table[]; notes?: string[];
     <>
       <Select
         className="qb-roll-place"
-        label="Местность"
+        label="Где и когда"
         value={String(place)}
         options={tables.map((t, i) => ({ value: String(i), label: nameOf(t)! }))}
         searchable={false}
