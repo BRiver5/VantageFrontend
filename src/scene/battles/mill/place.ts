@@ -4,9 +4,9 @@
  * Клетки плана: (0, 0) — угол комнатки под лестницей, x вправо, y вниз. Этажи совмещены по лестнице и перегородкам.
  */
 import sheets from '../../../tools/quests/official/heist.sheets.json'
-import type { BattlePlan, Fighter, Item, RoomRow } from '../plan'
+import { roofEdge, type BattlePlan, type Fighter, type Item, type RoomRow } from '../plan'
 import { PLACE_GROUND, PLACE_UPPER } from './furniture'
-import { arc, CURVE, GROUND, masonry, UPPER, walls } from './walls'
+import { arc, CURVE, GROUND, masonry, OUT, UPPER, walls } from './walls'
 
 export { GROUND, UPPER }
 
@@ -39,6 +39,9 @@ const TOWER = arc(5, 0, 353)
 /** площадка над лестницей: от кромки последней ступени до перегородки */
 const LANDING = `${arc(5, 240.7, 252.5)} 0,-3.3`
 
+/** крыша крыльев обходит башню снаружи */
+const WINGS = `-12,8 -2,8 ${arc(OUT, 129.5, 50.5)} 5,17 -2,17 -2,14 -12,14`
+
 const rooms = (s: Season): RoomRow[] => [
   ...[GROUND, UPPER].flatMap((on) => s.land.map((f): RoomRow => ['Улица', on, '-15,-9 10,-9 10,19 -15,19', f, 1, false])),
   ['Каменная площадка', GROUND, TOWER, F.stone, 0.8],
@@ -53,7 +56,7 @@ const rooms = (s: Season): RoomRow[] => [
   ['Крайняя западная комната', GROUND, '-11.5,8 -7,8 -7,13.5 -11.5,13.5', F.planks, 0.8],
   ['Западная комната', GROUND, '-7,8 -2,8 -2,12 -1.55,12 -1.55,13.5 -7,13.5', F.light, 0.8],
 
-  ...(s.roof ?? ['D:patterns/normal/roof_blue']).map((f): RoomRow => ['Крыша крыльев', UPPER, '-12,8 -2,8 -2,3 5,3 5,17 -2,17 -2,14 -12,14', f, 1, false]),
+  ...(s.roof ?? ['D:patterns/normal/roof_blue']).map((f): RoomRow => ['Крыша крыльев', UPPER, WINGS, f, 1, false]),
   ['Старый жёрнов', UPPER, TOWER, F.old, 0.8],
   ['Окно на север', UPPER, '0.6,-6 2.4,-6 2.4,-5 0.6,-5', F.old, 0.8],
   ['Лестница', UPPER, `0,0 ${arc(5, 173.7, 240.7)} 0,-3.3`, F.stone, 0.8],
@@ -78,7 +81,7 @@ export const mill = (s: Season): BattlePlan => ({
   darkness: s.darkness,
   ground: [F.wall, '#8a8378'],
   seed: 1492,
-  walls: walls(!!s.painted),
+  walls: [roofEdge(UPPER, WINGS), ...walls(!!s.painted)],
   rooms: rooms(s),
   paths: [],
   trees: '',

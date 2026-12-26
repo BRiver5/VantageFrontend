@@ -3,7 +3,7 @@
  * Клетки плана: угол дома (0, 6), x вправо, y вниз. Бойцы и тела — как в сцене: бой в доме уже идёт.
  */
 import sheets from '../../../tools/quests/official/heist.sheets.json'
-import type { BattlePlan, Fighter, RoomRow, WallRow } from '../plan'
+import { roofEdge, type BattlePlan, type Fighter, type RoomRow, type WallRow } from '../plan'
 import { GROUND, UPPER } from './furniture'
 
 export const DOWN = 'ground'
@@ -13,7 +13,12 @@ const OUTER = 'I:walls/bricks1e'
 const INNER = 'I:walls/wallint2a'
 const YARD = 'I:walls/stones1c'
 
+const BARRACKS = '17,11 23,11 23,21 17,21'
+const BARN = '28,17 36,17 36,28 28,28'
+
 const WALLS: WallRow[] = [
+  roofEdge(UP, BARRACKS),
+  roofEdge(UP, BARN),
   // первый этаж
   {
     on: DOWN,
@@ -276,8 +281,8 @@ const ROOMS: RoomRow[] = [
   ['Детская', UP, '5,24 10,24 10,27 5,27', F.planks, 0.25],
   ['Комнаты слуг', UP, '12,19 17,19 17,27 10,27 10,24 12,24', F.planks, 0.2],
   ['Балкон', UP, '8,16 17,16 17,19 8,19', F.stone, 1, false],
-  ['Крыша казармы', UP, '17,11 23,11 23,21 17,21', F.roof, 1, false],
-  ['Крыша сарая', UP, '28,17 36,17 36,28 28,28', F.roof, 1, false],
+  ['Крыша казармы', UP, BARRACKS, F.roof, 1, false],
+  ['Крыша сарая', UP, BARN, F.roof, 1, false],
 ]
 
 const FIGHTERS: Fighter[] = [

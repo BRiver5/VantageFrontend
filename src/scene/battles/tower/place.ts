@@ -4,7 +4,7 @@
  * Клетки плана: столб лестницы стоит серединой в (0.5, 0.5) на всех этажах, x вправо, y вниз.
  */
 import sheets from '../../../tools/quests/official/heist.sheets.json'
-import type { BattlePlan, Fighter, Item, RoomRow, WallRow } from '../plan'
+import { roofEdge, type BattlePlan, type Fighter, type Item, type RoomRow, type WallRow } from '../plan'
 import { PLACE_CELLAR, PLACE_GROUND, PLACE_UPPER, torches } from './furniture'
 import { arc, CELLAR, GROUND, masonry, OUT, PORCH, ring, STAIR, UPPER, VAULT, walls, type Stone } from './walls'
 
@@ -85,6 +85,7 @@ export const tower = (s: Season): BattlePlan => ({
   ground: ['I:patterns/normal/rock_3a', '#5b5560'],
   seed: 1492,
   walls: [
+    roofEdge(UPPER, PORCH),
     ...walls(s.stone),
     ...[GROUND, UPPER].flatMap((on) => HOUSES.map((pts): WallRow => ({ on, tex: 'I:walls/bricks1c', w: 14, closed: true, pts }))),
     ...(s.walls ?? []),

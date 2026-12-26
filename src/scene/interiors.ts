@@ -194,19 +194,32 @@ export const roofed = (it: SceneInterior) => it.roof !== false
 const HOUSE_FT = 8
 
 /**
- * Дома, которые видны сверху крышей: пол под открытым небом ровно по контуру глухой замкнутой стены.
- * Войти внутрь нельзя, значит это не двор, а черепица на высоте верха стен.
+ * Крыши, видимые сверху: пол под открытым небом ровно по контуру глухой замкнутой стены (войти внутрь
+ * нельзя, значит это не двор, а черепица) или линии края крыши, через которую можно пройти.
  */
 export function houseTops(scene: Pick<MapScene, 'walls_art' | 'interiors'>): SceneInterior[] {
   const near = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y) <= 1
-  const solid = scene.walls_art.filter((w) => w.closed && !w.doors.length && w.blocks.sight && (w.height_ft ?? 10) >= HOUSE_FT)
+  const solid = scene.walls_art.filter((w) => {
+    const ft = w.height_ft ?? 10
+    return w.closed && !w.doors.length && (w.blocks.move ? w.blocks.sight && ft >= HOUSE_FT : ft > 0)
+  })
   return (scene.interiors ?? []).filter(
     (it) =>
       !roofed(it) &&
       it.points.length >= 3 &&
-      solid.some((w) => (w.level_id ?? null) === (it.level_id ?? null) && w.points.length === it.points.length && it.points.every((p) => w.points.some((q) => near(p, q)))),
+      solid.some(
+        (w) =>
+          (w.level_id ?? null) === (it.level_id ?? null) && w.points.length === it.points.length && it.points.every((p) => w.points.some((q) => near(p, q))),
+      ),
   )
 }
+
+/**
+ * Этаж целиком под землёй: весь ниже нуля, помещения есть, и ни одного под открытым небом. Солнца там нет.
+ * scene — уже только этого этажа.
+ */
+export const underground = (level: { top_ft: number }, scene: Pick<MapScene, 'interiors'>) =>
+  level.top_ft <= 0 && !!scene.interiors?.length && scene.interiors.every(roofed)
 
 /** Помещение под точкой (на этаже level) или null */
 export function interiorAt(scene: MapScene | null | undefined, p: Pt, level: string | null = null): SceneInterior | null {

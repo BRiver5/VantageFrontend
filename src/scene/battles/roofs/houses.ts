@@ -1,7 +1,7 @@
 /** Дома под погоней: два ряда вдоль улицы, между ними разрывы в 10 футов, доски и канаты. Клетка — 5 футов. */
 import { ridge } from '../alley/houses'
 import { square } from '../alley/furniture'
-import type { Item, Pts, RoomRow, WallRow } from '../plan'
+import { roofEdge, type Item, type Pts, type RoomRow, type WallRow } from '../plan'
 
 export const STREET = 'street'
 export const ROOFS = 'roofs'
@@ -55,8 +55,8 @@ export const houseRooms = (roofs: string[][]): RoomRow[] => [
 const line = (pts: Pts, tint: string, w: number, closed = false): WallRow => ({ on: ROOFS, tex: null, tint, w, ft: 1, see: true, pass: true, closed, pts })
 export const houseWalls: WallRow[] = [
   ...HOUSES.map(([pts]): WallRow => ({ on: STREET, tex: 'I:walls/bricks1c', w: 14, closed: true, pts })),
-  // край крыши, доски и канаты: только видно, где они; прыгать и спускаться не мешают
-  ...HOUSES.map(([pts]) => line(pts, '#3a322e', 6, true)),
+  ...HOUSES.map(([pts]) => roofEdge(ROOFS, pts)),
+  // доски и канаты: только видно, где они
   ...PLANKS.map((pts) => line(pts, '#4a3524', 4, true)),
   line('22.4,8.2 22.4,11.6', '#5a4028', 8),
   line('24.1,8.2 24.1,11.6', '#5a4028', 8),

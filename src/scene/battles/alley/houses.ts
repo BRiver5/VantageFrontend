@@ -1,5 +1,5 @@
 /** Дома вокруг переулка: контуры, коньки и трубы. Рисуются на обоих этажах: снизу это глухие стены, сверху крыши. */
-import type { Item, Pts, RoomRow, WallRow } from '../plan'
+import { roofEdge, type Item, type Pts, type RoomRow, type WallRow } from '../plan'
 
 export const GROUND = 'ground'
 export const ROOFS = 'roofs'
@@ -48,18 +48,7 @@ export const middleRoofs = (roofs: Roofs): RoomRow[] => [
 ]
 export const houseWalls: WallRow[] = [
   ...HOUSES.map(([pts]): WallRow => ({ on: GROUND, tex: 'I:walls/bricks1c', w: 14, closed: true, pts })),
-  // край крыши: только видно, где он; прыгать и спускаться не мешает
-  ...[...HOUSES.map(([pts]) => pts), HOME, SHOP].map((pts): WallRow => ({
-    on: ROOFS,
-    tex: null,
-    tint: '#3a322e',
-    w: 6,
-    ft: 1,
-    see: true,
-    pass: true,
-    closed: true,
-    pts,
-  })),
+  ...[...HOUSES.map(([pts]) => pts), HOME, SHOP].map((pts) => roofEdge(ROOFS, pts)),
 ]
 
 /** конёк кусками по 4 клетки, чтобы черепица не растягивалась */

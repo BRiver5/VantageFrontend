@@ -4,6 +4,7 @@
  * только на своём этаже, без него — на всех. Клиент рисует один этаж: карту,
  * собранную mapOnLevel (пересобирается при смене карты или этажа, не в кадре).
  */
+import { underground } from '../scene/interiors'
 import type { MapScene } from '../scene/types'
 import type { BattleMap, MapLevel, MapToken } from './types'
 
@@ -61,15 +62,18 @@ export function viewLevel(
   return own ? tokenLevel(map, own) : groundLevel(map)
 }
 
-/** живая сцена одного этажа: стены, полы, пути и рельеф других этажей не рисуются и не светят */
-function sceneOnLevel(scene: MapScene, level: string): MapScene {
+/** живая сцена одного этажа: стены, полы, пути и рельеф других этажей не рисуются и не светят; под землёй нет теней от солнца */
+function sceneOnLevel(scene: MapScene, lv: MapLevel): MapScene {
+  const level = lv.id
   const here = <T extends Leveled>(xs: T[]) => layerOnLevel(xs, level)
   const { relief } = scene
+  const interiors = scene.interiors && here(scene.interiors)
   return {
     ...scene,
+    world: underground(lv, { interiors }) ? { ...scene.world, shadow_length: 0 } : scene.world,
     paths: here(scene.paths),
     walls_art: here(scene.walls_art),
-    interiors: scene.interiors && here(scene.interiors),
+    interiors,
     relief: relief && { ...relief, strokes: here(relief.strokes) },
   }
 }
@@ -96,7 +100,7 @@ export function mapOnLevel(map: BattleMap, level: string | null): BattleMap {
     items: map.items.filter((i) => (i.carried_by ? here.has(i.carried_by) : onLevel(i, level))),
     zones: map.zones.filter((z) => onLevel(z, level)),
     lights: map.lights.filter((l) => (l.attached_to ? here.has(l.attached_to) : onLevel(l, level))),
-    scene: map.scene && sceneOnLevel(map.scene, level),
+    scene: map.scene && sceneOnLevel(map.scene, lv),
     fog: explored ? { ...map.fog, explored } : map.fog,
   }
 }

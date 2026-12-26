@@ -104,6 +104,7 @@ const plan: BattlePlan = {
     { id: SEWER, name: 'Стоки', bottom_ft: 0, top_ft: 15 },
     { id: CELLAR, name: 'Погреб', bottom_ft: 15, top_ft: 25 },
   ],
+  underground: true,
   darkness: 0.45,
   ground: ['I:patterns/normal/rock_3a', '#5b5560'],
   seed: 1492,

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mapOnLevel, tokenLevel } from '../../maps/levels'
 import type { Asset } from '../../maps/assets'
 import { OFFICIAL } from '../../tools/quests/official'
+import { houseTops } from '../interiors'
 import { BATTLES } from './index'
 import { battlePreset } from './preset'
 import { battleMap, exitMarks, othersInView, refsOf, secretStairs, stairMarks, toggleDoor, type BattlePlan } from './plan'
@@ -26,6 +27,11 @@ describe.each(Object.keys(BATTLES))('боевая карта %s', (id) => {
     expect(map.tokens.every((t) => levels.has(tokenLevel(map, t)))).toBe(true)
     // сервер комнаты принимает только целый порядок
     expect(map.objects.filter((o) => !Number.isInteger(o.z)).map((o) => o.name)).toEqual([])
+  })
+  it('стены не бросают тень на крыши: у каждой есть глухая стена или край по её контуру', async () => {
+    const { map } = await build(id)
+    const tops = new Set(houseTops(map.scene!))
+    expect(map.scene!.interiors!.filter((r) => /^Крыша/.test(r.name ?? '') && !tops.has(r)).map((r) => `${r.name}, ${r.level_id}`)).toEqual([])
   })
   it('выходы подписаны коротко, стоят на карте и на своём этаже', async () => {
     const { plan, map } = await build(id)

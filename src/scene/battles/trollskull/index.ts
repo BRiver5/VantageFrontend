@@ -4,7 +4,7 @@
  * наверх ведёт только наружная, у северо-восточного угла. Верх башни сдвинут на полклетки, чтобы встать на сетку.
  */
 import sheets from '../../../tools/quests/official/heist.sheets.json'
-import type { BattlePlan, Fighter, Hole, RoomRow, WallRow } from '../plan'
+import { roofEdge, type BattlePlan, type Fighter, type Hole, type RoomRow, type WallRow } from '../plan'
 import { ATTIC_ITEMS, CELLAR_ITEMS, FIRST_ITEMS, SECOND_ITEMS, THIRD_ITEMS } from './furniture'
 
 const CELLAR = 'cellar'
@@ -23,7 +23,15 @@ const rail = (on: string, pts: string): WallRow => ({ on, tex: null, tint: '#3a2
 const TURRET = '-1.5,0 -0.5,0 0,0.5 0,1.5 -0.5,2 -1.5,2 -2,1.5 -2,0.5'
 const turret = (on: string, holes: Hole[]) => outer(on, TURRET, [[-1, 0, 0.6, 'glass'], [-2, 1, 0.6, 'glass'], [-1, 2, 0.6, 'glass'], ...holes])
 
+const KITCHEN_TOP = '0,10 6,10 6,12 0,12'
+const HOUSE_TOP = '0,0 1,0 1,6 5,6 5,0 6,0 6,2 7,2 7,7 6,7 6,10 0,10'
+const UNDER_TURRET = '-1,-1 0,-1 1,0 0,0 0,0.5 -0.5,0 -1.5,0 -2,0.5 -2,0'
+
 const WALLS: WallRow[] = [
+  // крыши: край рисуется под стенами
+  ...[SECOND, THIRD, ATTIC].map((on) => roofEdge(on, KITCHEN_TOP)),
+  ...[THIRD, ATTIC].map((on) => roofEdge(on, UNDER_TURRET)),
+  roofEdge(ATTIC, HOUSE_TOP),
   // подвал
   stone('1,3 2,3 2,4 3,4 3,3 6,3 6,5 7,5 7,7 1,7', true),
   stone('3,4 3,5'),
@@ -163,7 +171,7 @@ const balconies = (on: string): RoomRow[] => [
   ['Западный балкон', on, '-1,2 0,2 0,7 -1,7', F.planks, 1, false],
   ['Восточный балкон', on, '6,7 7,7 7,10 6,10', F.planks, 1, false],
   ['Наружная лестница', on, '6,0 7,0 7,2 6,2', F.planks, 1, false],
-  ['Крыша кухни', on, '0,10 6,10 6,12 0,12', F.roof, 1, false],
+  ['Крыша кухни', on, KITCHEN_TOP, F.roof, 1, false],
 ]
 
 const ROOMS: RoomRow[] = [
@@ -191,7 +199,7 @@ const ROOMS: RoomRow[] = [
 
   ...around(THIRD),
   ...balconies(THIRD),
-  ['Крыша под башней', THIRD, '-1,-1 0,-1 1,0 0,0 0,0.5 -0.5,0 -1.5,0 -2,0.5 -2,0', F.roof, 1, false],
+  ['Крыша под башней', THIRD, UNDER_TURRET, F.roof, 1, false],
   ['Башня', THIRD, TURRET, F.dark, 0.35],
   ['Северная спальня', THIRD, '0,0 4,0 4,2 1,2 1,4 0,4 0,1.5 0,0.5', F.squares, 0.4],
   ['Личная ванна', THIRD, '4,0 6,0 6,2 4,2', F.tiles, 0.35],
@@ -205,8 +213,8 @@ const ROOMS: RoomRow[] = [
 
   ...around(ATTIC),
   ...balconies(ATTIC),
-  ['Крыша под башней', ATTIC, '-1,-1 0,-1 1,0 0,0 0,0.5 -0.5,0 -1.5,0 -2,0.5 -2,0', F.roof, 1, false],
-  ['Крыша дома', ATTIC, '0,0 1,0 1,6 5,6 5,0 6,0 6,2 7,2 7,7 6,7 6,10 0,10', F.roof, 1, false],
+  ['Крыша под башней', ATTIC, UNDER_TURRET, F.roof, 1, false],
+  ['Крыша дома', ATTIC, HOUSE_TOP, F.roof, 1, false],
   ['Пик башни', ATTIC, TURRET, F.dark, 0.4],
   ['Спальня на чердаке', ATTIC, '1,0 5,0 5,2 1,2', F.planks, 0.35],
   ['Площадка чердака', ATTIC, '1,2 5,2 5,3 1,3', F.dark, 0.25],

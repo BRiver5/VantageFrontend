@@ -39,6 +39,8 @@ export interface WallRow {
   pass?: boolean
   holes?: Hole[]
 }
+/** край крыши: только видно, где он; прыгать и спускаться не мешает. По нему же движок узнаёт крышу и не кладёт на неё тень */
+export const roofEdge = (on: string, pts: Pts): WallRow => ({ on, tex: null, tint: '#3a322e', w: 6, ft: 1, see: true, pass: true, closed: true, pts })
 /** light — доля дневного света внутри; roof: false — под открытым небом (балкон, улица, крыша соседа) */
 export type RoomRow = [name: string, on: string | null, pts: Pts, floor: string, light: number, roof?: false]
 
@@ -78,6 +80,8 @@ export interface BattlePlan {
   levels: MapLevel[]
   /** 0 день, 1 глухая ночь */
   darkness: number
+  /** вся карта под землёй: солнце не светит, стены не бросают тень на породу */
+  underground?: boolean
   /** земля вокруг комнат: текстура и оттенок (скала в подземелье); без неё — трава биома */
   ground?: [ref: string, tint: string]
   /** зерно сада: поворот и вид деревьев */
@@ -153,7 +157,7 @@ export function battleMap(p: BattlePlan, set: BiomeSet | null, art: PackAssets):
         level_id: null,
       })),
       walls_art: p.walls.map((r, i) => wall(r, i, art, at)).sort((a, b) => a.z - b.z),
-      world: { ...DEFAULT_WORLD, ...(set?.world ?? {}) },
+      world: { ...DEFAULT_WORLD, ...(set?.world ?? {}), ...(p.underground ? { shadow_length: 0 } : {}) },
       interiors: p.rooms.map(([name, on, pts, floor, light, roof], i): SceneInterior => ({
         id: `br${i}`,
         name,

@@ -59,6 +59,7 @@ export const vault = (title: string, fighters: Fighter[], ambushed = false): Bat
       { id: HALL, name: 'Зал', bottom_ft: 0 - down, top_ft: 60 - down },
       { id: TEMPLE, name: 'Храм', bottom_ft: 60 - down, top_ft: 80 - down },
     ],
+    underground: true,
     darkness: 0,
     ground: ['I:patterns/normal/rock_3a', '#5b5560'],
     seed: 1492,

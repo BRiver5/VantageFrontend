@@ -54,6 +54,16 @@ describe('mapOnLevel', () => {
     expect([m.paths, m.walls_art, m.interiors!, m.relief!.strokes].map((xs) => xs.map((x) => (x as { id?: string }).id))).toEqual(Array(4).fill(['up', 'all']))
     expect(mapOnLevel(base({ scene: null }), 'up').scene).toBeNull()
   })
+  it('has no sun shadows underground, unless a part of the level is open to the sky', () => {
+    const length = (level: string, roof: boolean) => {
+      const scene = { paths: [], walls_art: [], world: { shadow_length: 0.5 }, interiors: [{ id: 'r', points: [], light: 0.3, level_id: level, roof }] }
+      return mapOnLevel(base({ scene } as unknown as Partial<BattleMap>), level).scene!.world.shadow_length
+    }
+    expect(length('cellar', true)).toBe(0)
+    expect(length('cellar', false)).toBe(0.5)
+    expect(length('g', true)).toBe(0.5)
+  })
+
   it('keeps things of the level and things on all levels', () => {
     const m = mapOnLevel(base(), 'up')
     expect(ids(m.tokens)).toEqual(['owl'])

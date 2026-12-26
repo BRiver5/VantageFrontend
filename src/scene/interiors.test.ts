@@ -64,6 +64,8 @@ describe('заливка помещения', () => {
     expect(tops({})).toBe(1)
     expect(tops({ doors: [{ id: 'd', from_t: 0.1, to_t: 0.2, kind: 'door', style: 'wood', open: false, swing: 1 }] })).toBe(0)
     expect(tops({ height_ft: 3 })).toBe(0)
+    // линия края крыши: низкая, через неё видно и можно пройти
+    expect(tops({ height_ft: 1, blocks: { move: false, sight: false, light: false, sound: false } })).toBe(1)
     expect(tops({ level_id: 'up' })).toBe(0)
     expect(tops({}, true)).toBe(0)
   })

@@ -142,6 +142,7 @@ const plan: BattlePlan = {
     { id: LOW, name: 'Нижний ярус', bottom_ft: -10, top_ft: 0 },
     { id: HIDE, name: 'Укрытие', bottom_ft: 0, top_ft: 10 },
   ],
+  underground: true,
   darkness: 0.45,
   ground: ['I:patterns/normal/rock_3a', '#5b5560'],
   seed: 1492,

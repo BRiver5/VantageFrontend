@@ -8,7 +8,7 @@ export const GROUND = 'ground'
 export const UPPER = 'upper'
 
 const CENTER = [1.5, -0.55]
-const OUT = 5.5
+export const OUT = 5.5
 const IN = 4.5
 const at = (r: number, deg: number) => [Math.cos, Math.sin].map((f, i) => Math.round((CENTER[i] + r * f((deg * Math.PI) / 180)) * 100) / 100).join(',')
 /** дуга башни точками через 7° */

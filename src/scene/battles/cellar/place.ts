@@ -149,6 +149,7 @@ export const cellar = (s: Season): BattlePlan => ({
   rows: 25,
   offset: [11, 4],
   levels: [{ id: FLOOR, name: 'Подвалы', bottom_ft: 0, top_ft: 10 }],
+  underground: true,
   darkness: s.darkness,
   ground: ['I:patterns/normal/rock_3a', '#5b5560'],
   seed: 1492,
