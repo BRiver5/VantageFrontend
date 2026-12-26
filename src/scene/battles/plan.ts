@@ -35,6 +35,8 @@ export interface WallRow {
   ft?: number
   /** через стену видно: перила, перегородка стойла */
   see?: boolean
+  /** через линию можно пройти: край крыши, бордюр */
+  pass?: boolean
   holes?: Hole[]
 }
 /** light — доля дневного света внутри; roof: false — под открытым небом (балкон, улица, крыша соседа) */
@@ -250,7 +252,7 @@ function wall(r: WallRow, i: number, art: PackAssets, at: (p: XY) => Pt): SceneW
     width: r.w ?? 18,
     tint: r.tint ?? null,
     decor: [],
-    blocks: { move: true, sight: opaque, light: opaque, sound: opaque },
+    blocks: { move: !r.pass, sight: opaque, light: opaque, sound: opaque },
     height_ft: r.ft ?? 20,
     doors,
     // наружная стена рисуется поверх перегородок, которые в неё упираются
