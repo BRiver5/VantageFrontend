@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { countsOf } from './fight'
 import { loadOfficial, OFFICIAL } from './official'
-import { checkRows, dieOf, isSumTable, parseRolls, rangeOf, splitRolls } from './rolls'
+import { checkRows, dieOf, parseRolls, rangeOf, splitRolls, sumOf } from './rolls'
 
 describe('таблицы бросков в тексте', () => {
   it('диапазоны через запятую, 00 – это сотня', () => {
@@ -71,7 +71,7 @@ describe('случайные встречи', () => {
       const keys = Object.keys(act.meets!)
       for (const t of splitRolls(act.events!))
         if (typeof t !== 'string') {
-          expect(dieOf(t.rows) || isSumTable(t.rows), t.intro).toBeTruthy()
+          expect(dieOf(t.rows) || sumOf(t.rows), t.intro).toBeTruthy()
           for (const r of t.rows) if (!/^(никого|ничего|причуда)/.test(r.text) && !keys.some((k) => r.text.startsWith(k))) lost.push(`${n}: ${r.text}`)
         }
     }
@@ -133,7 +133,7 @@ describe('случайные встречи', () => {
         for (const f of [from, when?.from ?? from]) expect(dieOf(checkRows(die, f))).toBe(die)
         const tables = splitRolls(act.events!).filter((x) => typeof x !== 'string')
         expect(tables.length, `${c.id} ${act.n}`).toBeGreaterThan(0)
-        for (const t of tables) expect(dieOf(t.rows) || isSumTable(t.rows), t.intro).toBeTruthy()
+        for (const t of tables) expect(dieOf(t.rows) || sumOf(t.rows), t.intro).toBeTruthy()
       }
     }
     expect(found.length).toBe(16)

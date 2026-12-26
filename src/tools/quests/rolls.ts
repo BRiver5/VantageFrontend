@@ -83,8 +83,11 @@ export const checkRows = (die: number, from: number, low = false): RollRow[] => 
   ]
 }
 
-/** Таблицу от 2 до 20 бросают суммой 1к12 + 1к8 */
-export const isSumTable = (rows: RollRow[]) => rows[0].from === 2 && rows[rows.length - 1].to === 20
+/** Таблицу от 2 бросают суммой двух костей: до 20 это к12 + к8, до 30 – к20 + к10 */
+export function sumOf(rows: RollRow[]): number[] | null {
+  if (rows[0].from !== 2) return null
+  return { 20: [12, 8], 30: [20, 10] }[rows[rows.length - 1].to] ?? null
+}
 
 const pad = (n: number, wide: boolean) => (wide ? String(n % 100).padStart(2, '0') : String(n))
 export const rangeOf = (r: RollRow, wide: boolean) => (r.from === r.to ? pad(r.from, wide) : `${pad(r.from, wide)}–${pad(r.to, wide)}`)
