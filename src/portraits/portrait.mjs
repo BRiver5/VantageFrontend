@@ -25,7 +25,6 @@ import { ink } from './ink.mjs'
 import { jewels } from './pierce.mjs'
 import { paint } from './paint.mjs'
 import { board } from './marks.mjs'
-import { FH, FW, skinOf } from './sitters.mjs'
 import { bend, deepen, lift, relief, RH, RW } from './flesh.mjs'
 import { mold, raise } from './mold.mjs'
 import { edges, frames, globe, ground, open } from './lid.mjs'
@@ -192,13 +191,11 @@ export class Studio {
     const h = Math.max(h0 * .94, Math.min(h0 * 1.34, Math.max(top + .22 - low, (hi + lo) * 1.10))), over = Math.max(0, hi - h * .455) - Math.max(0, lo - h * .455); parts.frame = { center: [0, low + h / 2, cz + (sn > .1 ? over / sn : 0)], height: h }
     return parts
   }
-  /** Кожа человека из библиотеки, sitters.mjs */
-  face(i) { return (this.faces ||= {})[i] ||= image(`${DATA}faces/${String(i).padStart(2, '0')}.webp`).then(b => { const g = new OffscreenCanvas(FW, FH).getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); return g.getImageData(0, 0, FW, FH).data }) }
   /** Край век на поверхности глазного яблока: туда же bend выталкивает кожу, поэтому ресницы растут из края, а не из складки */
   rim(P, out) { const A = this.head.a, Q = P.slice(); for (const s of 'lr') { const e = eyeball(P, A['eye_' + s], out); for (const i of [...UP, ...LOW]) { const j = (s === 'l' ? i : i - 2596) * 3, v = [0, 1, 2].map(k => P[j + k] - e.c[k]), l = Math.hypot(...v), m = e.r + .009; if (l < m) for (let k = 0; k < 3; k++) Q[j + k] = e.c[k] + v[k] / l * m } } return Q }
   async build(d) {
     if (CREATURES[d.beast]) return this.creature(d)
-    if (d.sat) d = { ...d, canvas: skinOf(d.sat.who, await Promise.all(d.sat.who.map(q => this.face(q[0]))), d.sat) }; else if (d.face) d = { ...d, spots: faceSpots(d) }; if (d.spots) d = { ...d, canvas: board(d.spots) }
+    if (d.face) d = { ...d, spots: faceSpots(d) }; if (d.spots) d = { ...d, canvas: board(d.spots) }
     d = this.caliper.pose(d); d = { ...d, m: { ...d.m, 'v-ala': (d.m?.['v-ala'] ?? 0) + .6, 'v-under': d.m?.['v-under'] ?? .8 * Math.max(0, Math.min(1, (.72 - d.age) / .15)) } } // у сетки крылья носа плоские: у каждого человека они хоть немного круглые
     const G = this.gl, A = this.head.a, idx = A.idx, P = this.head.shape(d); if (d.pins && d.acted) { const m = { ...d.m }; for (const k in d.acted) m[k] = (m[k] || 0) - d.acted[k]; const Z = this.head.shape({ ...d, m }), T = d.brows?.trace; d = { ...d, still: Z, ...(T ? { brows: { ...d.brows, trace: raise(P, Z, A, T, ['l', 'r'].map(s => eyeball(P, A['eye_' + s]).c)) } } : {}) } }
     const dz = d.form && deepen(P, A.pos, d.form, d.formK, [A.eye_l, A.eye_r]); if (d.pins || d.profile || d.skull || d.bone !== undefined) mold(P, A, d, ['l', 'r'].map(s => eyeball(P, A['eye_' + s]).c), [A.eye_l, A.eye_r]); if (d.horn) seat(P, A.pos, d.horn.thick * (/short|knobs|cut|goat/.test(d.horn.shape) ? 1.25 : 1)); if (d.body) shapeBody(P, A, d.body); const faced = FACED(d); if (PAINTED[d.beard] && !faced) plump(P, A, d.beard); this.fine ||= plan(A); if (d.smile) soothe(P, A, this.fine); const N = normals(P, A.vi, idx), parts = []; if (d.canvas || d.flesh) this.head.even(N, d.even ?? (d.form ? 1 : d.flesh ? 4 : 6))
