@@ -54,6 +54,10 @@
     "cr": 5,
     "image": "https://vantage-api-production-0324.up.railway.app/media/cba89cc8bc4d4c0f89df0c5859a3ebe4.png"
   },
+  "Бел": {
+    "id": "c85eb8cc-9cfc-498f-9122-e4e8c6a09e7b",
+    "cr": 25
+  },
   "Белый абишай": {
     "id": "da83c369-0bf3-430f-ae5a-f39c87aa7f46",
     "cr": 6,
@@ -504,6 +508,11 @@
     "id": "33ac74bc-9a8e-42a4-8970-914252fa7986",
     "cr": 0.125
   },
+  "Тиамат": {
+    "id": "62b93a2f-22e0-4e73-8935-05f6cd8d03a8",
+    "cr": 30,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/dd63c238add3472d9336524f8049c63a.png"
+  },
   "Торогар Стальной Кулак": {
     "id": "c803157a-7598-4f31-905f-96396c57df6c",
     "cr": 11
@@ -549,6 +558,10 @@
     "id": "e7e12668-1af7-4a17-b913-e95bfa41ef08",
     "cr": 6,
     "image": "https://vantage-api-production-0324.up.railway.app/media/37f4f8d6a3fd43e8a166843ad3258f41.png"
+  },
+  "Цирюльница Бёрни": {
+    "id": "55eaf9ff-a8bb-43ad-a28b-483662be7417",
+    "cr": 21
   },
   "Чазм": {
     "id": "6bd7fc9f-c141-4b20-9348-481b10eb5819",

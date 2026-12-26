@@ -24,6 +24,11 @@
     "cr": 2,
     "image": "https://vantage-api-production-0324.up.railway.app/media/bc0739c4b1ca4788ac74ab1af9328842.png"
   },
+  "Аллозавр зомби": {
+    "id": "a4255f4d-c2f9-4830-b0e0-42c98dd123ab",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/2d691c636ae24adda77f9255d98428ac.png"
+  },
   "Альмираж": {
     "id": "ec196bcf-b2ce-487f-a607-64ef4d6b0e45",
     "cr": 0,
@@ -104,10 +109,20 @@
     "cr": 1,
     "image": "https://vantage-api-production-0324.up.railway.app/media/cc722326f9924883bbf3b64a0d9fc2b5.png"
   },
+  "Брахиозавр зомби": {
+    "id": "4016e634-6f4c-4758-b7de-be74efc9dede",
+    "cr": 6,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/8a4870aee9b54f1e97be9870fad53f30.png"
+  },
   "Бронтозавр": {
     "id": "d8b24dd6-6853-4859-bd1b-39a66739f3e7",
     "cr": 5,
     "image": "https://vantage-api-production-0324.up.railway.app/media/10d686c37cba445ea25cb7ada40a5a13.png"
+  },
+  "Бронтозавр зомби": {
+    "id": "45852aa3-64b8-4f2e-938d-989da32d7823",
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/4d0dd59a3be041d1939fbbeacff922d6.png"
   },
   "Вайя трёхсоцветная": {
     "id": "041f0cd3-baaf-4531-a88f-dccfb7063ace",
@@ -140,6 +155,10 @@
   },
   "Велоцираптор": {
     "id": "893a986b-f966-497e-88de-add5392a9093",
+    "cr": 0.25
+  },
+  "Велоцираптор зомби": {
+    "id": "f2e8c564-58ae-431c-bf56-d3177f702d86",
     "cr": 0.25
   },
   "Вервепрь": {
@@ -196,6 +215,14 @@
   "Гадрозавр": {
     "id": "80a62000-e38e-4942-9846-5534b0b13369",
     "cr": 0.25
+  },
+  "Гадрозавр зомби": {
+    "id": "3efb240d-87d5-4ff6-8c43-9b9435dcc9f6",
+    "cr": 0.25
+  },
+  "Гиганотозавр зомби": {
+    "id": "9034ae55-55ab-421e-be77-ddce8c4fc4b8",
+    "cr": 10
   },
   "Гигантская лягушка": {
     "id": "78856b70-194a-4a3d-a9a8-7459df16e7b9",
@@ -343,6 +370,10 @@
     "id": "4802f8c8-2d95-4c27-ab19-5ac652404010",
     "cr": 1
   },
+  "Дейноних зомби": {
+    "id": "4ca9bec3-9e78-468c-b553-623334bd51ba",
+    "cr": 1
+  },
   "Джакули": {
     "id": "a24ef4a0-1e31-4680-8619-3a2321138e98",
     "cr": 0.5
@@ -359,8 +390,16 @@
     "id": "e1438ab7-1b61-4cc3-bcfe-1e614a5774d1",
     "cr": 1
   },
+  "Дилофозавр зомби": {
+    "id": "787b684d-f61c-408a-a3be-903472d6a628",
+    "cr": 1
+  },
   "Диметродон": {
     "id": "f1ede9c3-eac0-493d-b4de-451a74310eb0",
+    "cr": 0.25
+  },
+  "Диметродон зомби": {
+    "id": "ec0a13a6-8d3f-4cfa-9ecf-3c260c2a1249",
     "cr": 0.25
   },
   "Доппельгангер": {
@@ -413,6 +452,10 @@
   },
   "Зарум Аль-Саряк": {
     "id": "19ae4ff3-b4f2-4cec-8624-86489aec869e",
+    "cr": 2
+  },
+  "Зеалораптор зомби": {
+    "id": "fb8e0994-0719-41eb-81fc-b088c73f32ce",
     "cr": 2
   },
   "Зелёная карга": {
@@ -484,6 +527,10 @@
   "Кетцалькоатль": {
     "id": "29e13d6b-53ff-4391-9d3e-065d1b46520b",
     "cr": 2
+  },
+  "Кетцалькоатль зомби": {
+    "id": "3942cb5c-61d8-497b-88e4-1238de940fff",
+    "cr": 3
   },
   "Кобольд": {
     "id": "8fcfc6d9-ec8a-48a2-a741-219929141ac1",
@@ -612,6 +659,11 @@
     "cr": 2,
     "image": "https://vantage-api-production-0324.up.railway.app/media/7994aaeb39144579babf3ab9a6aad4c8.png"
   },
+  "Минотавр": {
+    "id": "63b9faa5-b7ed-4662-aacd-0df92ef3637d",
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/631790aef6ed4827a4ddda90b6bc0ac7.png"
+  },
   "Молодой красный дракон": {
     "id": "28114e03-67b2-4e46-b05e-c8293155e9e1",
     "cr": 10,
@@ -728,6 +780,10 @@
     "cr": 0.25,
     "image": "https://vantage-api-production-0324.up.railway.app/media/8125ebf56f3b46feb230901d0df8abf3.png"
   },
+  "Пахицефалозавр зомби": {
+    "id": "026fd47c-c0ce-43a9-b9df-4e2f83dd3508",
+    "cr": 2
+  },
   "Пентадрон": {
     "id": "bb2a4a8c-3b5e-4fa9-928b-7fe666df62e8",
     "cr": 2,
@@ -775,6 +831,10 @@
     "id": "c445b9f6-f636-41cb-8145-1eb0d70ff444",
     "cr": 0.25,
     "image": "https://vantage-api-production-0324.up.railway.app/media/cd3de31aa5894f9ea1d3fdea15193abb.png"
+  },
+  "Птеранодон зомби": {
+    "id": "bf9bfb7a-b035-4f67-9f6e-44df129c2301",
+    "cr": 0.25
   },
   "Пугало": {
     "id": "fc454932-0e59-4e21-859e-fd08fa8a1c5b",
@@ -829,6 +889,10 @@
     "cr": 0.5,
     "image": "https://vantage-api-production-0324.up.railway.app/media/bcf4700a2ac34dd98e1241c6a21bfda3.png"
   },
+  "Рой Немиколоптеров зомби": {
+    "id": "27bc0e97-5518-4c59-ae3b-f895c1a1840b",
+    "cr": 0.25
+  },
   "Рой пауков": {
     "id": "6602bae4-cb45-4160-872f-e5a343f863dc",
     "cr": 0.5
@@ -846,6 +910,10 @@
   "Салида": {
     "id": "8aeb4bec-43b0-489d-a178-0756fbf7db32",
     "cr": 1
+  },
+  "Саркозух зомби": {
+    "id": "772c4006-60af-4c57-bd2a-9eba593167ff",
+    "cr": 7
   },
   "Связанный страж гробницы": {
     "id": "0cec0024-a56d-4498-9252-a6457622e228",
@@ -888,6 +956,10 @@
     "id": "524666d5-8d18-495b-9973-40a39cfc520c",
     "cr": 4
   },
+  "Стегозавр зомби": {
+    "id": "b5228f7e-9d15-46d7-bc47-6889acfa797d",
+    "cr": 4
+  },
   "Страж": {
     "id": "54a24606-292a-4883-8b38-b89fad86d9b0",
     "cr": 0.125,
@@ -914,6 +986,10 @@
     "cr": 4,
     "image": "https://vantage-api-production-0324.up.railway.app/media/2be64a01053d4ace9e85eb8756589d55.png"
   },
+  "Теризинозавр зомби": {
+    "id": "f11a54b5-fc05-4bdc-862f-e6cca808f96a",
+    "cr": 5
+  },
   "Терракотовый воин": {
     "id": "ca41ceb2-1231-4bd9-bdc8-059d6ce2c89c",
     "cr": 1
@@ -932,6 +1008,10 @@
     "cr": 8,
     "image": "https://vantage-api-production-0324.up.railway.app/media/60515f9189d24a1586eb3c3917378878.png"
   },
+  "Титанозавр зомби": {
+    "id": "aebc048b-0bbe-4533-8d0a-9c9d2aecd7f4",
+    "cr": 7
+  },
   "Топороклюв": {
     "id": "cf13b33f-1a35-483f-8338-ab78670133fc",
     "cr": 0.25,
@@ -942,10 +1022,18 @@
     "cr": 5,
     "image": "https://vantage-api-production-0324.up.railway.app/media/e193f25bd2ba456f9e1b2a654d123fa8.png"
   },
+  "Трицератопс зомби": {
+    "id": "9b572f2e-896b-497c-8a38-41db42fc48b6",
+    "cr": 5
+  },
   "Тролль": {
     "id": "4b73bd99-cc09-4a13-bc2b-aa7ce4468572",
     "cr": 5,
     "image": "https://vantage-api-production-0324.up.railway.app/media/b5a57670bd5741948202f0321ae5de70.png"
+  },
+  "Троодон Зомби": {
+    "id": "bdd68686-4af6-4e1a-8225-980266c5aeff",
+    "cr": 1
   },
   "Удав": {
     "id": "07cfb0f4-34b8-442a-b32e-d448669ab8cb",

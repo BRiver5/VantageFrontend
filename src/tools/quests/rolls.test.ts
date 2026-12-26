@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { countsOf } from './fight'
 import { loadOfficial, OFFICIAL } from './official'
-import { checkRows, dieOf, parseRolls, rangeOf, splitRolls, sumOf } from './rolls'
+import { checkRows, diceIn, dieOf, parseRolls, rangeOf, splitRolls, sumOf, withRolled } from './rolls'
 
 describe('таблицы бросков в тексте', () => {
   it('диапазоны через запятую, 00 – это сотня', () => {
@@ -115,24 +115,34 @@ describe('случайные встречи', () => {
     }
     expect(lost).toEqual([])
   })
-  it('встречи внутри сцен привязаны к своим таблицам, без врагов остаются только мирные строки', async () => {
-    const info = OFFICIAL.find((o) => o.id === 'abyss')!
-    const [c, src] = [await loadOfficial(info), (await info.load()).default]
+  it('встречи внутри сцен привязаны к своим таблицам', { timeout: 30_000 }, async () => {
     const lost: string[] = []
-    const bare = new Set<string>()
-    for (const [i, a] of src.acts.entries())
-      for (const [where, meets] of Object.entries(a.roomMeets ?? {})) {
-        const [scene, name] = where.split('/')
-        const room = c.acts[i].timeline.scenes.find((s) => s.id === scene)?.rooms?.find((r) => r.name === name)
-        const rows = splitRolls(room?.text.split('\n\n') ?? []).flatMap((t) => (typeof t === 'string' ? [] : t.rows.map((r) => r.text)))
-        for (const k of Object.keys(meets)) if (!rows.some((r) => r.startsWith(k)) || !room?.meets?.[k]) lost.push(`${where}: ${k}`)
-        for (const r of rows) if (!Object.keys(meets).some((k) => r.startsWith(k))) bare.add(r)
-      }
+    const bare: Record<string, string[]> = {}
+    for (const o of OFFICIAL) {
+      const [c, src] = [await loadOfficial(o), (await o.load()).default]
+      for (const [i, a] of src.acts.entries())
+        for (const [where, meets] of Object.entries(a.roomMeets ?? {})) {
+          const [scene, ...name] = where.split('/')
+          const room = c.acts[i].timeline.scenes.find((s) => s.id === scene)?.rooms?.find((r) => r.name === name.join('/'))
+          const rows = splitRolls(room?.text.split('\n\n') ?? []).flatMap((t) => (typeof t === 'string' ? [] : t.rows.map((r) => r.text)))
+          for (const k of Object.keys(meets)) if (!rows.some((r) => r.startsWith(k)) || !room?.meets?.[k]) lost.push(`${o.id} ${where}: ${k}`)
+          for (const r of rows) if (!Object.keys(meets).some((k) => r.startsWith(k))) (bare[o.id] ??= []).push(r)
+        }
+    }
     expect(lost).toEqual([])
-    expect([...bare].sort()).toEqual(['никого', 'редкие грибы', 'статуя Лолс'])
-    // варианты встречи акта расходятся по строкам таблицы, на которую она ссылается
+    // в городе дроу без врагов остаются только мирные строки
+    expect([...new Set(bare.abyss)].sort()).toEqual(['никого', 'редкие грибы', 'статуя Лолс'])
+  })
+  it('варианты встречи акта расходятся по строкам таблицы, на которую она ссылается', async () => {
+    const c = await loadOfficial(OFFICIAL.find((o) => o.id === 'abyss')!)
     const traders = c.acts[1].timeline.scenes.flatMap((s) => s.rooms ?? []).find((r) => r.name === 'Торговцы, к4')!
     expect(Object.values(traders.meets!).map((m) => m.variants[0].foes[0].name)).toEqual(['Глубинный гном (Свирфнеблин)', 'Дроу', 'Дуэргар', 'Куо-тоа'])
+  })
+  it('кости внутри выпавшей строки бросаются и подписываются', () => {
+    expect(diceIn('Аша и 1к4 молящихся дроу')).toEqual([{ n: 1, sides: 4, bonus: 0, times: 1 }])
+    expect(withRolled('Аша и 1к4 молящихся дроу', [3])).toBe('Аша и 1к4 (3) молящихся дроу')
+    expect(withRolled('сундук, 3к6×100 зм и 1к4+1 камня +2', [11, 2])).toBe('сундук, 3к6×100 (1100) зм и 1к4+1 (3) камня +2')
+    expect(diceIn('бросьте к20, 5 гоблинов')).toEqual([])
   })
   it('слух ведёт в сцены, где есть с кем драться', async () => {
     const c = await loadOfficial(OFFICIAL.find((o) => o.id === 'frost')!)

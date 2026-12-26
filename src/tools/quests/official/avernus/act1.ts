@@ -1,4 +1,5 @@
 import type { OfficialAct } from '../build'
+import { cityRooms } from './meets'
 
 const act1: OfficialAct = {
   title: 'Город Крови',
@@ -29,6 +30,7 @@ const act1: OfficialAct = {
     'Говорят, капитаны Кулака уже дерутся за место Рейвенгарда.',
     'Говорят, новой верховной герцогиней станет Таламра Вантампур, злая баба, выросшая в канализации.',
   ],
+  roomMeets: cityRooms,
   scenes: [
     {
       id: 'p1_gate',

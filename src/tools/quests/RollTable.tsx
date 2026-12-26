@@ -2,9 +2,10 @@
 import { useState, type ReactNode } from 'react'
 import { Dices } from 'lucide-react'
 import { useDice } from '../../dice/diceControl'
+import { useCreatureDice } from '../../creature/dice'
 import { rollDie, rollSum } from '../../rollTable/core'
 import { Button } from '../../ui/kit'
-import { dieOf, parseRolls, rangeOf, sumOf, type RollRow, type RollTable as Table } from './rolls'
+import { diceIn, dieOf, parseRolls, rangeOf, sumOf, type RollRow, type RollTable as Table, withRolled } from './rolls'
 
 /** короткие строки идут в несколько колонок, длинные читаются одной */
 const isShort = (rows: RollRow[]) => rows.length > 12 && rows.every((r) => r.text.length <= 34)
@@ -20,7 +21,8 @@ interface Props {
 }
 
 export function RollTable({ rows, label, context = '', onPick, canPick }: Props) {
-  const [hit, setHit] = useState<{ row: RollRow; value?: number } | null>(null)
+  const [hit, setHit] = useState<{ row: RollRow; value?: number; text?: string } | null>(null)
+  const { rollGroups } = useCreatureDice()
   const { rolling } = useDice()
   const sides = dieOf(rows)
   // шаги «1, 2, 3, 4» — не таблица: у неё есть диапазоны или кость названа рядом
@@ -33,10 +35,17 @@ export function RollTable({ rows, label, context = '', onPick, canPick }: Props)
   }
   const roll = async () => {
     const value = sum ? await rollSum(sum) : await rollDie(die!)
-    pick(
-      rows.find((r) => value >= r.from && value <= r.to)!,
-      value,
-    )
+    const row = rows.find((r) => value >= r.from && value <= r.to)!
+    pick(row, value)
+    // у встречи со статблоками кости катит её карточка
+    const dice = canPick?.(row) ? [] : diceIn(row.text)
+    if (!dice.length) return
+    // к3 и к2 бросают на к6: таких 3D-костей нет
+    const small = (s: number) => s < 4
+    const got = await rollGroups(dice.map((d) => ({ n: d.n, sides: small(d.sides) ? 6 : d.sides })))
+    if (!got) return
+    const sums = got.map((list, i) => list.reduce((s, x) => s + (small(dice[i].sides) ? Math.ceil((x * dice[i].sides) / 6) : x), 0))
+    setHit({ row, value, text: withRolled(row.text, sums) })
   }
   return (
     <div className="qb-roll">
@@ -45,7 +54,7 @@ export function RollTable({ rows, label, context = '', onPick, canPick }: Props)
           <Button size="sm" disabled={rolling} onClick={() => void roll()}>
             <Dices aria-hidden="true" /> Бросить {sum ? sum.map((s) => `к${s}`).join(' + ') : `к${die}`}
           </Button>
-          <span role="status">{hit?.value && `${hit.value}: ${hit.row.text}`}</span>
+          <span role="status">{hit?.value && `${hit.value}: ${hit.text ?? hit.row.text}`}</span>
         </p>
       )}
       <ul className={`qb-roll-rows${isShort(rows) ? ' is-short' : ''}`} aria-label={label}>

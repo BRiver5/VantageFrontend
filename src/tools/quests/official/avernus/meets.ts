@@ -36,3 +36,16 @@ export const graves: Record<string, OfficialMeet> = {
   умертвие: one('Умертвие'),
   призрак: one('Призрак'),
 }
+
+/** Таблицы внутри сцен: Врата Балдура */
+export const cityRooms: Record<string, Record<string, OfficialMeet>> = {
+  'p1_city/Случайная сцена, к20': { угроза: { scenes: ['p1_city'] } },
+}
+
+/** Таблицы внутри сцен: лес Красной Рут */
+export const woodRooms: Record<string, Record<string, OfficialMeet>> = {
+  'p11_wood/Тупики': {
+    'три духа дриад': { fight: 'Духи дриад', foes: [['Баньши', '3']] },
+    'из чащи': { foes: [['Ползающая насыпь', '3']] },
+  },
+}

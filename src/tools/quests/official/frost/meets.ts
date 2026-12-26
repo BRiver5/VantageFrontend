@@ -170,3 +170,39 @@ export const ythryn: Record<string, OfficialMeet> = {
     ],
   },
 }
+
+/** Таблицы внутри сцен: озеро */
+export const lakeRooms: Record<string, Record<string, OfficialMeet>> = {
+  'p1_lake/Каждый час, к20': {
+    'лодка из Термалина': one('Обыватель', '1к4'),
+    'килевая лодка': {
+      foes: [
+        ['Обыватель', '1к6'],
+        ['Разведчик', '1'],
+      ],
+    },
+    форель: one('Тупоголовая форель', '1', 'Прыгучая форель'),
+    'плывёт чудовище': { scenes: ['p1_plesio'] },
+  },
+}
+
+/** Таблицы внутри сцен: тюрьма и лаборатория */
+export const tundraRooms: Record<string, Record<string, OfficialMeet>> = {
+  'p4_prison/Кто сидит, к6': {
+    дворянин: one('Дворянин'),
+    шпион: one('Шпион'),
+    'убийца или': {
+      variants: [
+        { label: 'Убийца', foes: [['Наёмный убийца', '1']] },
+        { label: 'Заговорщик', foes: [['Дворянин', '1']] },
+      ],
+    },
+    маг: one('Маг'),
+  },
+  'p4_clone/Что сделает комната, к100': { превращается: one('Чёрная слизь', '1', 'Чёрная слизь вместо чуда') },
+}
+
+/** Таблицы внутри сцен: логово вампира */
+export const vampireRooms: Record<string, Record<string, OfficialMeet>> = {
+  'p9_vampire/Где он сейчас, к6': Object.fromEntries(['в башне', 'в H12', 'дома', 'в пару', 'в H32', 'гиеной'].map((k) => [k, one('Гнолл-вампир')])),
+}

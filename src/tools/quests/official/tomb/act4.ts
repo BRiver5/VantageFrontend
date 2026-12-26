@@ -1,5 +1,5 @@
 import type { OfficialAct } from '../build'
-import { omu } from './meets'
+import { omu, omuRooms } from './meets'
 
 export const act4: OfficialAct = {
   title: 'Запретный город',
@@ -37,6 +37,7 @@ export const act4: OfficialAct = {
     'Кобольды: 1к4+1 и изобретатель, видны при пассивной Внимательности 12. Идут взводить ловушки или несут одну находку домой.',
     'Пауки-волки: 1к6. В логове может быть одна находка. Остальные встречи описаны во втором акте.',
   ],
+  roomMeets: omuRooms,
   scenes: [
     {
       id: 'p4_edge',

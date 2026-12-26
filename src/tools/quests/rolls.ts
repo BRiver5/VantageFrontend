@@ -91,3 +91,31 @@ export function sumOf(rows: RollRow[]): number[] | null {
 
 const pad = (n: number, wide: boolean) => (wide ? String(n % 100).padStart(2, '0') : String(n))
 export const rangeOf = (r: RollRow, wide: boolean) => (r.from === r.to ? pad(r.from, wide) : `${pad(r.from, wide)}–${pad(r.to, wide)}`)
+
+export interface RowDice {
+  n: number
+  sides: number
+  bonus: number
+  times: number
+}
+
+const DICE_IN_ROW = /(?<![\dк])(\d+)к(\d+)(?:([+−-])(\d+))?(?:\s?×\s?(\d+))?/g
+
+/** Кости внутри выпавшей строки: «Аша и 1к4 дроу», «3к6×100 зм» */
+export const diceIn = (text: string): RowDice[] =>
+  [...text.matchAll(DICE_IN_ROW)].map(([, n, sides, sign, bonus, times]) => ({
+    n: Number(n),
+    sides: Number(sides),
+    bonus: bonus ? (sign === '+' ? 1 : -1) * Number(bonus) : 0,
+    times: Number(times ?? 1),
+  }))
+
+/** Та же строка с выпавшими суммами: «Аша и 1к4 (3) дроу» */
+export function withRolled(text: string, sums: number[]): string {
+  const dice = diceIn(text)
+  let i = 0
+  return text.replace(DICE_IN_ROW, (formula) => {
+    const { bonus, times } = dice[i]
+    return `${formula} (${Math.max(0, sums[i++] + bonus) * times})`
+  })
+}
