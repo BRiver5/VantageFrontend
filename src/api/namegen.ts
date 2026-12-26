@@ -238,6 +238,8 @@ export interface GeneratedSet {
   look?: Record<string, string>
   /** зерно лица: меняется вместе с внешностью, переброс имени или характера его не трогает */
   face?: number | null
+  /** НИП: ready — портрет уже нарисован, engine — версия движка портретов для браузера; нет у старого сервера */
+  portrait?: { ready: boolean; engine: string }
   fields: SetField[]
 }
 

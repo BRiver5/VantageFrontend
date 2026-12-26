@@ -119,6 +119,7 @@ export function SetGen({ meta, themes }: { meta: SetMeta; themes: ThemeMeta[] })
                   look={look.tags}
                   face={look.face}
                   theme={set.theme}
+                  hint={set.portrait}
                   label={`Портрет: ${setValueText(set.fields.find((f) => f.key === 'appearance')?.value ?? '')}`}
                 />
               )}

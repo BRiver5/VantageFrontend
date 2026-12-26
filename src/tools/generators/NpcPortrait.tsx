@@ -1,10 +1,19 @@
-/** Генератор НИП: портрет по тегам внешности, готовой картинкой с сервера. */
+/** Генератор НИП: портрет по тегам внешности, одной картинкой. */
 import { Loader2 } from 'lucide-react'
 
+import type { GeneratedSet } from '../../api/namegen'
 import { usePortrait, type Look } from '../../npc/portrait'
 
-export function NpcPortrait({ look, face, theme, label }: { look: Look; face: number; theme: string | null; label: string }) {
-  const src = usePortrait(look, face, theme, 'photo')
+interface NpcPortraitProps {
+  look: Look
+  face: number
+  theme: string | null
+  hint: GeneratedSet['portrait']
+  label: string
+}
+
+export function NpcPortrait({ look, face, theme, hint, label }: NpcPortraitProps) {
+  const src = usePortrait(look, face, theme, 'photo', hint)
   if (src === null) return null
   return (
     <div className="gen-portrait" aria-busy={src === undefined}>

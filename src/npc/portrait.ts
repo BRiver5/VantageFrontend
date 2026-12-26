@@ -1,7 +1,10 @@
-/** Портреты НИП: рисует сервер (/api/portraits), здесь только получить готовую картинку. Новый портрет рисуется несколько секунд, повторный отдаётся сразу. */
+/** Портреты НИП: готовая картинка с сервера (/api/portraits). Новый портрет рисуется там несколько секунд, повторный и взятый из запаса отдаётся сразу.
+ *  Большой портрет генератора, которого в запасе нет, пробует нарисовать видеокарта посетителя (portraitGpu.ts). */
 import { useEffect, useState } from 'react'
 
 import { API_BASE } from '../api/http'
+import type { GeneratedSet } from '../api/namegen'
+import { drawHere } from './portraitGpu'
 
 export type Look = Record<string, string>
 /** photo — живой портрет генератора, face — лицо книжной иллюстрацией, full — иллюстрация целиком */
@@ -71,15 +74,45 @@ export async function loadPortrait(look: Look, face: number, theme: string | nul
   }
 }
 
+/** Столько ждём видеокарту, прежде чем позвать и сервер */
+const HEAD_START_MS = 2000
+
+/** Портрет генератора: из запаса — сразу; иначе рисует видеокарта, а если она не справилась или медлит — ещё и сервер. Берём того, кто первый. */
+export async function bestPortrait(look: Look, face: number, theme: string | null, hint: GeneratedSet['portrait'], signal?: AbortSignal): Promise<Blob | null> {
+  const here = hint && !hint.ready ? drawHere(hint.engine, look, face, theme) : null
+  if (!here) return loadPortrait(look, face, theme, 'photo', signal)
+  const server = new AbortController()
+  const stop = () => {
+    here.stop()
+    server.abort(signal?.reason)
+  }
+  signal?.addEventListener('abort', stop, { once: true })
+  try {
+    const early = await Promise.race([here.image, pause(HEAD_START_MS, signal)])
+    if (early) return early
+    const fromServer = loadPortrait(look, face, theme, 'photo', server.signal).then((blob) => ({ blob }))
+    const mine = here.image.then((blob) => (blob ? { blob } : fromServer))
+    // сервер не ответил — вся надежда на видеокарту, и наоборот
+    const first = await Promise.race([mine, fromServer.catch(() => mine)])
+    here.stop(true)
+    return first.blob
+  } finally {
+    signal?.removeEventListener('abort', stop)
+    // проигравший больше не нужен: видеокарта освобождается, запрос закрывается
+    stop()
+  }
+}
+
 /** Адрес картинки для <img>: undefined — рисуется, null — показать нечего */
-export function usePortrait(look: Look | undefined, face: number | null | undefined, theme: string | null, shot: Shot): string | null | undefined {
+export function usePortrait(look: Look | undefined, face: number | null | undefined, theme: string | null, shot: Shot, hint?: GeneratedSet['portrait']): string | null | undefined {
   const url = look?.people && face != null ? portraitUrl(look, face, theme, shot) : null
   const [found, setFound] = useState<{ url: string; src: string | null } | null>(null)
   useEffect(() => {
     if (!url || !look || face == null) return
     const stop = new AbortController()
     let src: string | null = null
-    loadPortrait(look, face, theme, shot, stop.signal).then(
+    const wanted = shot === 'photo' ? bestPortrait(look, face, theme, hint, stop.signal) : loadPortrait(look, face, theme, shot, stop.signal)
+    wanted.then(
       (blob) => {
         if (stop.signal.aborted) return
         src = blob && URL.createObjectURL(blob)

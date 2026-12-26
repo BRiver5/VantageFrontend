@@ -1,6 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { loadPortrait, portraitUrl } from './portrait'
+import { bestPortrait, loadPortrait, portraitUrl } from './portrait'
+import { drawHere } from './portraitGpu'
+
+vi.mock('./portraitGpu', () => ({ drawHere: vi.fn() }))
 
 const LOOK = { people: 'эльф', eyes: 'серые' }
 
@@ -44,5 +47,67 @@ describe('портрет с сервера', () => {
     await vi.waitFor(() => expect(open).toHaveLength(5))
     open.forEach((ok) => ok(new Response('a')))
     expect(await Promise.all(all)).toHaveLength(5)
+  })
+})
+
+describe('портрет генератора: видеокарта или сервер', () => {
+  const HINT = { ready: false, engine: 'v1' }
+  const gpu = (ms: number, blob: Blob | null) => {
+    const stop = vi.fn()
+    vi.mocked(drawHere).mockReturnValue({ image: new Promise((ok) => setTimeout(() => ok(blob), ms)), stop })
+    return stop
+  }
+  const server = (ms: number, status = 200) => {
+    const fetch = vi.fn(() => new Promise<Response>((ok) => setTimeout(() => ok(new Response(status === 200 ? 'server' : null, { status })), ms)))
+    vi.stubGlobal('fetch', fetch)
+    return fetch
+  }
+  const run = async (hint: typeof HINT) => {
+    const got = bestPortrait(LOOK, 1, null, hint).then((b) => b?.text())
+    got.catch(() => undefined)
+    await vi.advanceTimersByTimeAsync(20_000)
+    return got
+  }
+  beforeEach(() => {
+    vi.mocked(drawHere).mockReset()
+    vi.useFakeTimers()
+    vi.stubGlobal('window', globalThis)
+  })
+
+  it('готовый берёт с сервера, видеокарту не трогает', async () => {
+    server(10)
+    expect(await run({ ...HINT, ready: true })).toBe('server')
+    expect(drawHere).not.toHaveBeenCalled()
+  })
+
+  it('быстрая видеокарта — сервер не нужен', async () => {
+    const stop = gpu(1000, new Blob(['gpu']))
+    const fetch = server(10)
+    expect(await run(HINT)).toBe('gpu')
+    expect(fetch).not.toHaveBeenCalled()
+    expect(stop).toHaveBeenCalled()
+  })
+
+  it('видеокарта медлит — рисует сервер, её останавливают', async () => {
+    const stop = gpu(15_000, new Blob(['gpu']))
+    server(3000)
+    expect(await run(HINT)).toBe('server')
+    expect(stop).toHaveBeenCalledWith(true)
+  })
+
+  it('3D не вышло или устройство слабое — рисует сервер', async () => {
+    gpu(100, null)
+    server(3000)
+    expect(await run(HINT)).toBe('server')
+    vi.mocked(drawHere).mockReturnValue(null)
+    expect(await run(HINT)).toBe('server')
+  })
+
+  it('сервер упал — ждём видеокарту; упали оба — ошибка', async () => {
+    gpu(6000, new Blob(['gpu']))
+    server(100, 500)
+    expect(await run(HINT)).toBe('gpu')
+    gpu(6000, null)
+    await expect(run(HINT)).rejects.toThrow('500')
   })
 })
