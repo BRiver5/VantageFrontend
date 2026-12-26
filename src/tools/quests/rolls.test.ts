@@ -105,6 +105,16 @@ describe('случайные встречи', () => {
     )
     for (const act of [c.acts[2], c.acts[8]]) for (const k of Object.keys(act.meets!)) expect(used.has(k), k).toBe(true)
   })
+  it('у каждой записанной встречи есть строка в таблице', { timeout: 30_000 }, async () => {
+    const lost: string[] = []
+    for (const o of OFFICIAL) {
+      const c = await loadOfficial(o)
+      // соседние акты делят один набор встреч, поэтому строку ищем во всей кампании
+      const rows = c.acts.flatMap((act) => splitRolls(act.events ?? []).flatMap((t) => (typeof t === 'string' ? [] : t.rows.map((r) => r.text))))
+      for (const act of c.acts) for (const k of Object.keys(act.meets ?? {})) if (!rows.some((r) => r.startsWith(k))) lost.push(`${o.id} ${act.n}: ${k}`)
+    }
+    expect(lost).toEqual([])
+  })
   it('слух ведёт в сцены, где есть с кем драться', async () => {
     const c = await loadOfficial(OFFICIAL.find((o) => o.id === 'frost')!)
     const variants = Object.values(c.acts[0].meets!).flatMap((m) => m.variants)
@@ -136,6 +146,6 @@ describe('случайные встречи', () => {
         for (const t of tables) expect(dieOf(t.rows) || sumOf(t.rows), t.intro).toBeTruthy()
       }
     }
-    expect(found.length).toBe(16)
+    expect(found.length).toBe(17)
   })
 })

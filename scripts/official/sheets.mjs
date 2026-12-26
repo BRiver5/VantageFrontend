@@ -72,6 +72,8 @@ if (arg === 'find') {
   const pick = (re) => [...src.matchAll(re)].map((m) => m[1])
   const must = new Set([...pick(/\[\s*'([^\d'\n][^'\n]*)',\s*(?:\d+|'(?:\d+(?:к\d+)?|=)(?:[+-]\d+)?'),?\s*\]/g), ...pick(/\bsheet: '([^']+)'/g), ...pick(/\bone\('([^']+)'/g)])
   const names = new Set([...must, ...pick(/\bname: '([^']+)'/g)])
+  // во встречах имена приходят через короткие помощники: берём все строки файла, лишние отсеет бестиарий
+  for (const f of files.filter((x) => x.endsWith('meets.ts'))) for (const m of fs.readFileSync(f, 'utf8').matchAll(/'([А-ЯЁ][^'\n]*)'/g)) names.add(m[1])
   const to = `${DIR}/${arg}.sheets.json`
   const old = fs.existsSync(to) ? JSON.parse(fs.readFileSync(to, 'utf8')) : {}
   const out = {}
