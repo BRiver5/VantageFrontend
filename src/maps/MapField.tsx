@@ -262,6 +262,7 @@ export function MapField({
     field: fieldRef,
     moveMode,
     flyHeight,
+    canPlace: isDm && combat?.status !== 'active',
     onError: flash,
     onMoved: () => {
       setReach(null)

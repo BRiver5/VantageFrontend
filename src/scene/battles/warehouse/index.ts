@@ -140,6 +140,15 @@ const plan: BattlePlan = {
     ['Наверх, на балкон', '5.1,2.05 5.9,2.05 5.9,3 5.1,3', DOWN, UP],
     ['Вниз, в зал', '5.1,4 5.9,4 5.9,4.95 5.1,4.95', UP, DOWN],
   ],
+  // ступени по бокам склада поднимаются из переулков на верхнюю улицу
+  exits: [
+    { on: DOWN, at: '0.9,13.5', label: 'Переулок', dir: 270 },
+    { on: DOWN, at: '-1.2,2.2', label: 'Верхняя улица', dir: 0 },
+    { on: DOWN, at: '14.4,1.5', label: 'Верхняя улица', dir: 0 },
+    { on: UP, at: '11.4,-3.1', label: 'Верхняя улица', dir: 0 },
+    { on: UP, at: '-1.2,8.4', label: 'Переулок', dir: 180 },
+    { on: UP, at: '14.4,6.9', label: 'Переулок', dir: 180 },
+  ],
   open: [{ lower: DOWN, upper: UP, hole: HOLE, gallery: GALLERY }],
 }
 export default plan

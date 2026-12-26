@@ -1,6 +1,7 @@
 /** Маршруты боевых карт комнаты */
 import { request } from '../api'
 import type { CastPreview, CastRequest, CombatActionRequest, CombatActionResult } from '../types/rooms'
+import type { MapNote } from './layers/types'
 import type { AimRequest, BattleMap, EditBatch, MovePreview, MoveResult } from './types'
 
 const r = (id: string, path = '') => `/rooms/${id}/maps${path}`
@@ -107,6 +108,26 @@ export async function listScenes(q?: string): Promise<ScenePresetSummary[]> {
   const res = await request<{ items: ScenePresetSummary[] }>(`/scene-presets${q ? `?q=${encodeURIComponent(q)}` : ''}`, { auth: true })
   return res?.items ?? []
 }
+/** Тело пресета сцены: карта без комнаты, метки и существа из каталога */
+export interface ScenePresetBody {
+  title: string
+  tags: string[]
+  map: Partial<BattleMap>
+  layers: { notes: (Pick<MapNote, 'x' | 'y' | 'label' | 'icon' | 'size' | 'tint'> & { hidden: boolean; level_id: string | null })[] }
+  encounters: {
+    group: string
+    title: string
+    creatures: { catalog_ref: string | null; name: string; x: number; y: number; elevation_ft: number; side: 'party' | 'enemies' | 'neutral' }[]
+  }[]
+}
+/** Свои сохранённые карты: чужие публичные сервер отдаёт в том же списке */
+export async function myScenes(tag?: string): Promise<ScenePresetSummary[]> {
+  const res = await request<{ items: ScenePresetSummary[] }>(`/scene-presets${tag ? `?tags=${encodeURIComponent(tag)}` : ''}`, { auth: true })
+  return (res?.items ?? []).filter((s) => s.visibility === 'private')
+}
+/** Сохранить карту себе; id — обновить уже сохранённую */
+export const saveScene = (body: ScenePresetBody, id?: string) =>
+  request<{ id: string }>(`/scene-presets${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body, auth: true })
 export const loadScene = (roomId: string, presetId: string, activate = true) => post<BattleMap>(`/rooms/${roomId}/scenes/load`, { preset_id: presetId, activate })
 export const saveAsScene = (roomId: string, mapId: string, title: string) => post<ScenePresetSummary>(r(roomId, `/${mapId}/save-as-preset?title=${encodeURIComponent(title)}`))
 export const deleteScene = (id: string) => request<void>(`/scene-presets/${id}`, { method: 'DELETE', auth: true })

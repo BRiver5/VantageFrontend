@@ -80,7 +80,6 @@ export const OFFICIAL: OfficialInfo[] = [
     acts: 10,
     book: 'aa2829df-7c0e-4edb-af04-ec8cc3e5f3d9',
     load: () => import('./princes'),
-    draft: true,
   },
   {
     id: 'frost',

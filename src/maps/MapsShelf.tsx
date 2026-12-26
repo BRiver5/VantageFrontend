@@ -1,14 +1,15 @@
 /**
  * Раздел «Карты» колонки мастера: поиск и строки боевых карт. Нажатие кладёт
- * карту на стол, карандаш открывает редактор, «+» создаёт новую.
+ * карту на стол, карандаш открывает редактор, «+» создаёт новую или берёт сохранённую
+ * («Мои карты»: их сохраняют со страницы боевой карты кампании).
  */
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { FileInput, Map as MapIcon, PenLine, Plus, Search, Trash2, Upload, X } from 'lucide-react'
+import { Bookmark, FileInput, Map as MapIcon, PenLine, Plus, Search, Trash2, Upload, X } from 'lucide-react'
 import { ApiError, uploadMedia } from '../api'
 import { Img } from '../media'
 import { useRoom } from '../rooms/RoomProvider'
-import { activateMap, createMap, deleteMap, importUvtt, listMaps, patchMap } from './api'
+import { activateMap, createMap, deleteMap, deleteScene, importUvtt, listMaps, loadScene, myScenes, patchMap, type ScenePresetSummary } from './api'
 import { SceneEditor } from '../scene-editor/SceneEditor'
 import { blankMap, blankSceneMap } from './newMaps'
 import type { BattleMap } from './types'
@@ -23,6 +24,7 @@ export function MapsShelf() {
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  const [saved, setSaved] = useState<ScenePresetSummary[]>([])
   const [q, setQ] = useState('')
   const active = data?.room.active_map_id ?? data?.activeMap?.id ?? null
 
@@ -37,6 +39,10 @@ export function MapsShelf() {
   useEffect(() => {
     void reload()
   }, [reload])
+
+  useEffect(() => {
+    if (adding) void myScenes().then(setSaved, (e) => setError(errText(e)))
+  }, [adding])
 
   const act = async (fn: () => Promise<unknown>) => {
     setBusy(true)
@@ -124,6 +130,43 @@ export function MapsShelf() {
               />
             </label>
           </li>
+          {saved.map((s) => (
+            <li key={s.id}>
+              <div className="tp-row tp-map">
+                <button
+                  type="button"
+                  className="tp-map-main"
+                  disabled={busy}
+                  title="На стол"
+                  onClick={() => {
+                    setAdding(false)
+                    void act(() => loadScene(roomId, s.id))
+                  }}
+                >
+                  <span className="tp-thumb">
+                    <Bookmark aria-hidden="true" />
+                  </span>
+                  <span className="tp-map-name">{s.title}</span>
+                </button>
+                <IconButton
+                  danger
+                  className="tp-row-del"
+                  label={`Удалить из моих карт: ${s.title}`}
+                  title="Удалить из моих карт"
+                  disabled={busy}
+                  onClick={() =>
+                    confirm(`Удалить «${s.title}» из моих карт? В комнатах карта останется.`) &&
+                    void act(async () => {
+                      await deleteScene(s.id)
+                      setSaved((all) => all.filter((x) => x.id !== s.id))
+                    })
+                  }
+                >
+                  <Trash2 aria-hidden="true" />
+                </IconButton>
+              </div>
+            </li>
+          ))}
         </ul>
       )}
       <ul className="tp-list">

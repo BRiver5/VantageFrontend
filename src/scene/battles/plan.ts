@@ -45,6 +45,7 @@ export type Look = {
   scale?: number
   /** размер в клетках вместо родного */
   size?: [number, number]
+  /** порядок, целое число: дробное комната не примет */
   z?: number
   /** светит: яркий радиус в футах */
   light?: number
@@ -75,6 +76,8 @@ export interface BattlePlan {
   levels: MapLevel[]
   /** 0 день, 1 глухая ночь */
   darkness: number
+  /** земля вокруг комнат: текстура и оттенок (скала в подземелье); без неё — трава биома */
+  ground?: [ref: string, tint: string]
   /** зерно сада: поворот и вид деревьев */
   seed: number
   walls: WallRow[]
@@ -88,6 +91,8 @@ export interface BattlePlan {
   sheets?: Record<string, { id: string; image?: string }>
   /** лестницы: где, с какого этажа и на какой */
   stairs: [name: string, pts: Pts, from: string, to: string][]
+  /** выходы с карты: подпись со стрелкой, никуда не переносит. dir — градусы от севера по часовой; secret — видит только мастер */
+  exits?: { on: string; at: Pts; label: string; dir: number; secret?: boolean }[]
   /** проём между этажами: hole — что видно внизу с верхнего этажа, gallery — что видно наверху с нижнего */
   open?: { lower: string; upper: string; hole: Pts; gallery: Pts }[]
 }
@@ -102,7 +107,12 @@ const xy = (pts: Pts): XY[] =>
 
 /** все ассеты плана: их надо найти в библиотеке до сборки */
 export const refsOf = (p: BattlePlan): string[] => [
-  ...new Set([...p.walls.flatMap((w) => w.tex ?? []), ...p.rooms.map((r) => r[3]), ...Object.values(p.items).flatMap((xs) => xs.map((i) => i[0]))]),
+  ...new Set([
+    ...(p.ground ? [p.ground[0]] : []),
+    ...p.walls.flatMap((w) => w.tex ?? []),
+    ...p.rooms.map((r) => r[3]),
+    ...Object.values(p.items).flatMap((xs) => xs.map((i) => i[0])),
+  ]),
 ]
 
 const toMap =
@@ -125,7 +135,9 @@ export function battleMap(p: BattlePlan, set: BiomeSet | null, art: PackAssets):
     scene: {
       biome: set?.id ?? 'summer',
       season: set?.season ?? null,
-      ground: { base: set?.ground ?? null, tile_px: 512, tint: set?.ground ? null : '#5f7f3f' },
+      ground: p.ground
+        ? { base: art.get(p.ground[0])?.id ?? null, tile_px: CELL * 4, tint: p.ground[1] }
+        : { base: set?.ground ?? null, tile_px: 512, tint: set?.ground ? null : '#5f7f3f' },
       paths: p.paths.map(([pts, width], i) => ({
         id: `bp${i}`,
         points: smoothHandles(line(pts), false),
@@ -202,6 +214,12 @@ export function stairMarks(m: BattleMap): StairMark[] {
     return [{ at: { x: mid('x'), y: mid('y') }, up: to.bottom_ft > (floor.get(z.level_id ?? '')?.bottom_ft ?? 0), label: to.name }]
   })
 }
+
+/** выходы с карты на этаже level; глазами игрока — без тайных */
+export const exitMarks = (p: BattlePlan, level: string | null, asPlayer: boolean): StairMark[] =>
+  (p.exits ?? [])
+    .filter((e) => e.on === level && !(asPlayer && e.secret))
+    .map((e) => ({ at: toMap(p)(xy(e.at)[0]), up: e.dir === 0, label: e.label, exit: e.dir }))
 
 /** портреты бойцов: id жетона → картинка листа */
 export const portraitsOf = (p: BattlePlan): Record<string, string> =>

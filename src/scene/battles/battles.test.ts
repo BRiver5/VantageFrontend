@@ -3,7 +3,8 @@ import { mapOnLevel, tokenLevel } from '../../maps/levels'
 import type { Asset } from '../../maps/assets'
 import { OFFICIAL } from '../../tools/quests/official'
 import { BATTLES } from './index'
-import { battleMap, othersInView, refsOf, stairMarks, toggleDoor, type BattlePlan } from './plan'
+import { battlePreset } from './preset'
+import { battleMap, exitMarks, othersInView, refsOf, stairMarks, toggleDoor, type BattlePlan } from './plan'
 
 const build = async (id: string) => {
   const plan = (await BATTLES[id]()).default
@@ -23,6 +24,33 @@ describe.each(Object.keys(BATTLES))('боевая карта %s', (id) => {
     expect(used.filter((l) => !levels.has(l))).toEqual([])
     expect(dupes([...map.objects, ...map.tokens, ...map.walls].map((o) => o.id))).toEqual([])
     expect(map.tokens.every((t) => levels.has(tokenLevel(map, t)))).toBe(true)
+    // сервер комнаты принимает только целый порядок
+    expect(map.objects.filter((o) => !Number.isInteger(o.z)).map((o) => o.name)).toEqual([])
+  })
+  it('выходы подписаны коротко, стоят на карте и на своём этаже', async () => {
+    const { plan, map } = await build(id)
+    const { cols, rows, cell_px } = map.grid
+    const bad = (plan.exits ?? []).filter((e) => {
+      const at = exitMarks(plan, e.on, false).find((m) => m.exit === e.dir && m.label === e.label)?.at
+      const inside = at && at.x > 0 && at.x < cols! * cell_px && at.y > 0 && at.y < rows! * cell_px
+      return !inside || !plan.levels.some((l) => l.id === e.on) || !e.label || e.label.length > 14
+    })
+    expect(plan.exits?.length).toBeGreaterThan(0)
+    expect(bad).toEqual([])
+  })
+  it('в комнату уходит без героев из примера: NPC в углу своего этажа и со статблоком, места героев у входа', async () => {
+    const { plan, map } = await build(id)
+    const body = battlePreset(id, plan, map)
+    const npc = body.encounters[0].creatures
+    expect(body.map.tokens).toEqual([])
+    expect(npc).toHaveLength(plan.fighters.filter((f) => f[3] !== 'party').length)
+    expect(npc.filter((c) => !c.catalog_ref).map((c) => c.name)).toEqual([])
+    expect(dupes(npc.map((c) => `${c.x},${c.y},${c.elevation_ft}`))).toEqual([])
+    expect(npc.every((c) => c.x > (plan.cols - 6) * 70 && c.x < plan.cols * 70 && c.y > 0)).toBe(true)
+    const start = body.map.zones!.find((z) => z.name === 'старт')!.shape.cells!
+    expect(start).toHaveLength(10)
+    expect(dupes(start)).toEqual([])
+    expect(body.layers.notes).toHaveLength(plan.stairs.length + plan.exits!.length)
   })
   it('дверь открывается вместе с рисунком', async () => {
     const { plan, map } = await build(id)
@@ -58,6 +86,15 @@ it('склад: стрелка лестницы ведёт вверх из за�
   const marks = (level: string) => stairMarks(mapOnLevel(map, level)).map((s) => [s.label, s.up])
   expect(marks('ground')).toEqual([['Балкон', true]])
   expect(marks('upper')).toEqual([['Зал', false]])
+})
+
+it('укрытие: выходы подписаны, но не переносят, портал видит только мастер', async () => {
+  const { plan, map } = await build('hideout')
+  const labels = (asPlayer: boolean) => exitMarks(plan, 'hide', asPlayer).map((e) => e.label)
+  expect(labels(false)).toEqual(['К люку', 'Стоки', 'Стоки', 'Таверна', 'Дом', 'Портал'])
+  expect(labels(true)).not.toContain('Портал')
+  expect(exitMarks(plan, 'low', false)).toEqual([])
+  expect(map.zones).toHaveLength(plan.stairs.length)
 })
 
 it('карта сцены существует, и её кампания та же', async () => {

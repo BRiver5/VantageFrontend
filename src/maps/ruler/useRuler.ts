@@ -9,7 +9,8 @@
  * Тащим свой жетон — те же F, Alt+F, E/Q. Цену, можно ли и кто ударит
  * атакой по возможности, считает сервер (move/preview с waypoints). Отпустили —
  * идём ровно по клеткам маршрута ({path}); если кто-то ударит — сначала
- * спрашиваем.
+ * спрашиваем. Мастер вне идущего боя расставляет жетоны (canPlace): куда не
+ * дойти пешком, жетон просто ставится.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type RefObject } from 'react'
 import { useKeybinding } from '../../input/useKeybinding'
@@ -49,6 +50,7 @@ export function useRuler({
   field,
   moveMode,
   flyHeight,
+  canPlace,
   onError,
   onMoved,
 }: {
@@ -58,6 +60,8 @@ export function useRuler({
   field: RefObject<HTMLElement | null>
   moveMode: 'walk' | 'fly'
   flyHeight: number
+  /** мастер расставляет: сквозь стены и двери можно, на занятую клетку нельзя */
+  canPlace: boolean
   onError: (text: string) => void
   onMoved: () => void
 }) {
@@ -170,6 +174,9 @@ export function useRuler({
       const verdict = routeVerdict(r)
       if (verdict === 'blocked') {
         setRoute(null)
+        const dest = body.waypoints[body.waypoints.length - 1]
+        const taken = map.tokens.some((t) => t.id !== tokenId && String(cellOf(map.grid, t)) === String(dest))
+        if (canPlace && !taken) return await send({ tokenId, path: [dest], mode: 'teleport' })
         onError(r.reason ?? 'Туда не пройти')
         return
       }
@@ -182,7 +189,7 @@ export function useRuler({
       setRoute(null)
       await send(m)
     },
-    [map, roomId, onError, send],
+    [map, roomId, canPlace, onError, send],
   )
 
   /** Отпустили жетон */

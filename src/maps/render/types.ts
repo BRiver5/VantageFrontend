@@ -16,6 +16,8 @@ export interface StairMark {
   at: Pt
   up: boolean
   label: string
+  /** выход за край карты: только подпись, никуда не переносит; число — куда смотрит стрелка, градусы от севера по часовой */
+  exit?: number
 }
 
 export interface MapOverlays {

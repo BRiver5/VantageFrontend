@@ -21,14 +21,14 @@ function pill(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   ctx.fillText(text, x, y + size * 0.06)
 }
 
-/** где лестница и куда ведёт: круг со стрелкой вверх или вниз и название этажа */
+/** где лестница и куда ведёт: круг со стрелкой и название этажа. Выходы с карты — голубые, чтобы не путать с лестницами */
 export function drawStairs(ctx: CanvasRenderingContext2D, marks: readonly StairMark[], g: MapGrid) {
   const r = g.cell_px * 0.27
-  for (const { at, up, label } of marks) {
-    const d = up ? -1 : 1
+  for (const { at, up, label, exit } of marks) {
+    const color = exit == null ? '#f5d06a' : '#9fd0ff'
     ctx.save()
     ctx.fillStyle = PLATE
-    ctx.strokeStyle = '#f5d06a'
+    ctx.strokeStyle = color
     ctx.lineWidth = r * 0.14
     ctx.beginPath()
     ctx.arc(at.x, at.y, r, 0, Math.PI * 2)
@@ -37,14 +37,18 @@ export function drawStairs(ctx: CanvasRenderingContext2D, marks: readonly StairM
     ctx.lineWidth = r * 0.24
     ctx.lineCap = 'round'
     ctx.lineJoin = 'round'
+    ctx.save()
+    ctx.translate(at.x, at.y)
+    ctx.rotate(((exit ?? (up ? 0 : 180)) * Math.PI) / 180)
     ctx.beginPath()
-    ctx.moveTo(at.x, at.y - d * r * 0.5)
-    ctx.lineTo(at.x, at.y + d * r * 0.5)
-    ctx.moveTo(at.x - r * 0.42, at.y + d * r * 0.08)
-    ctx.lineTo(at.x, at.y + d * r * 0.5)
-    ctx.lineTo(at.x + r * 0.42, at.y + d * r * 0.08)
+    ctx.moveTo(0, r * 0.5)
+    ctx.lineTo(0, -r * 0.5)
+    ctx.moveTo(-r * 0.42, -r * 0.08)
+    ctx.lineTo(0, -r * 0.5)
+    ctx.lineTo(r * 0.42, -r * 0.08)
     ctx.stroke()
-    pill(ctx, label, at.x, at.y + r * 1.75, g.cell_px * 0.17, '#f5d06a')
+    ctx.restore()
+    pill(ctx, label, at.x, at.y + r * 1.75, g.cell_px * 0.17, color)
     ctx.restore()
   }
 }

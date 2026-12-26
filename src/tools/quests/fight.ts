@@ -25,10 +25,12 @@ export function rateFight(creatures: FightCreature[], level: number, party: numb
 export function countsOf(foes: MeetFoe[], dice: number[][]): FightCreature[] {
   let at = 0
   let prev = 0
-  return foes.map(({ dice: raw, ...creature }) => {
+  const all = foes.map(({ dice: raw, ...creature }) => {
     const d = parseDice(raw)
     const count = d ? dice[at++].reduce((s, x) => s + x, 0) + d.bonus : raw.startsWith('=') ? prev + Number(raw.slice(1) || 0) : Number(raw)
     prev = count
     return { ...creature, count }
   })
+  // «1к4−1 огров» может не дать ни одного
+  return all.filter((x) => x.count > 0)
 }

@@ -68,4 +68,15 @@ export async function rollDie(sides: number): Promise<number> {
   }
 }
 
+/** Сумма разных костей одним броском: «1к12 + 1к8» */
+export async function rollSum(sides: number[]): Promise<number> {
+  try {
+    const values = await rollDice(sides.map((s) => `1d${s}`))
+    if (values.length === sides.length) return values.reduce((a, x) => a + x, 0)
+  } catch {
+    // костей нет: просто числа
+  }
+  return sides.reduce((a, s) => a + random(s), 0)
+}
+
 export const dieLabel = (sides: number) => `к${sides}`
