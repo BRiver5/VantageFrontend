@@ -127,4 +127,56 @@ Object.assign(STYLES, {
   orcDreads: { ...E0, line: [0, .02, 0], lay: [{ kind: 'dreads', w: .135, cuffs: .34, rows: [[20, .02, .13], [14, .30, .18], [9, .06, .17, 1]] }] },
   orcSide: { fade: [6.9, 7.3], burn: 7.32, line: [.01, .02, 0], lean: 1, part: .30, open: [.62, .62], hem: [[.6, -.40], [1.2, -.56], [3.14, -.50]], h: [.05, .26, .19], out: .06, lay: [{ kind: 'ridge', dens: 260, w: [.028, .075], lock: .20, clump: .5, wave: [.065, 1.5, .30, .2], hook: .8, up: .05, rag: .14, stray: .07 }, row(.92, .10), row(.66, .10), row(.42, .085)] },
 })
+/** Женские: волосы пластинами, как в играх (cards.mjs). Подложка темнее, форму и просветы дают полосы с отдельными волосками.
+ *  RIM — корни вдоль края лба и виска, RDG — основная масса от пробора, FRG — чёлка, KNT — собранные к узлу, CMB — ото лба назад */
+const C0 = { fade: [6.40, 6.80], burn: 7.20, round: 1, under: .74 }, row4 = (n, w, a, len, up, fill, free) => ({ n, w, a, len, up, fill, free })
+const RIM = (o = {}) => ({ kind: 'rim', cards: 1, lock: .24, clump: .3, rag: .2, root: .35, rows: [row4(17, [.08, .14], [0, .012], [.7, 1], .004, .86), row4(12, [.06, .11], [0, .05], [.5, 1], .016, .55)], ...o })
+const RDG = (o = {}) => ({ kind: 'ridge', cards: 1, lock: .28, clump: .5, hook: .3, rag: .10, ...o })
+const FRG = (y, o = {}) => ({ kind: 'fringe', y, x: .60, root: .20, z: .60, h: [[0, .06], [.5, .15], [1, .07]], cards: 1, lock: .15, clump: .6, hook: .35, rag: .07, rows: [row4(15, [.08, .13], [0, .10], [.85, 1], .004, .9), row4(13, [.05, .10], [0, .3], [.6, 1], .018, .6), row4(6, [.04, .07], [.1, .5], [.4, .8], .034, .3, 1)], ...o })
+const TIGHT = [row4(22, [.10, .17], [0, .03], [.96, 1], .003, 1), row4(16, [.07, .13], [0, .10], [.94, 1], .009, .7), row4(4, [.03, .06], [0, .3], [.4, .9], .024, .2, 1)]
+const KNT = (o = {}) => ({ kind: 'knot', cards: 1, lock: .20, clump: .12, hook: .06, rag: .01, root: 1, body: .12, pile: .016, shade: .90, rows: TIGHT, lift: [[0, .006], [.3, .08], [.8, .09], [1, .06]], ...o })
+const CMB = (o = {}) => ({ kind: 'comb', cards: 1, lock: .24, clump: .4, hook: .2, rag: .07, root: 1, body: .11, pile: .016, shade: .82, rows: [row4(20, [.10, .17], [0, .025], [.92, 1], .004, 1), row4(14, [.07, .13], [0, .12], [.80, 1], .014, .72), row4(8, [.05, .10], [0, .35], [.5, 1], .028, .45), row4(4, [.04, .08], [.02, .4], [.4, .9], .045, .2, 1)], ...o })
+const HNG = (sd, y1, o = {}) => ({ kind: 'hang', az: 1.02 * sd, wide: .09, y: [.70, y1], cards: 1, lock: .06, clump: .7, wave: [.022, 1.3, .2, .2], hook: .4, rag: .25, root: .3, dim: .9, salt: sd * 7, rows: [row4(50, [.030, .055], [0, .05], [.8, 1], .004, .8), row4(50, [.02, .04], [0, .2], [.5, 1], .012, .5)], ...o })
+const BUN = (size, o = {}) => ({ kind: 'ball', size, cards: 1, lock: .2, clump: .3, hook: .3, rag: .05, rows: TIGHT, ...o }), TAIL = (o = {}) => ({ kind: 'stream', cards: 1.4, y1: -.62, rise: .16, lock: .22, clump: .5, wave: [.035, 1, .3, .2], hook: .5, rag: .16, ...o })
+const W1 = [.075, .95, .35, .16], CURL = [.080, 2.3, .55, .10]
+/** Причёски женщин под теми же именами. Мужчинам, эльфам и оркам с тем же именем остаётся прежняя выкройка */
+export const HER = {
+  shag: { ...C0, part: 0, open: [.80, .80], hem: [[.6, -.02], [1.4, -.26], [3.14, -.40]], h: [.05, .21, .17], out: .06, lay: [RIM(), RDG({ lock: .18, wave: [.035, 1.4, .5, .3], hook: .9, flip: .35, rag: .30 }), FRG([[0, .60], [.5, .56], [1, .42]], { rag: .16 })] },
+  frenchBob: { ...C0, part: 0, open: [.80, .80], hem: [[.6, .14], [1.6, .10], [3.14, .06]], h: [.04, .18, .15], out: .02, nape: .4, lay: [RIM(), RDG({ hook: .2, flip: -.35, rag: .05 }), FRG([[0, .605], [1, .54]])] },
+  wolfCurly: { ...C0, part: 0, open: [.74, .74], hem: [[.6, .0], [1.4, -.20], [3.14, -.32]], h: [.07, .25, .20], out: .08, lay: [RIM({ wave: CURL }), RDG({ lock: .16, clump: .3, wave: CURL, hook: .8, rag: .25 }), FRG([[0, .62], [1, .48]], { wave: [.045, 2.6, .5, .15], rag: .2 })] },
+  asymBob: { ...C0, part: -.30, open: [1.25, .62], hem: [[.6, .02], [1.5, .10], [3.14, .16]], h: [.03, .18, .14], nape: .5, lay: [RIM(), RDG({ hook: .15, flip: -.25, rag: .05 })] },
+  wavyLob: { ...C0, part: .22, open: [.60, .72], hem: [[.6, -.12], [3.14, -.24]], h: [.05, .21, .17], out: .04, lay: [RIM({ wave: [.04, 1.2, .3, .3] }), RDG({ lock: .24, wave: [.060, 1.25, .35, .18], hook: .6, rag: .12 })] },
+  layeredShag: { ...C0, part: 0, open: [.78, .78], hem: [[.6, -.16], [1.4, -.46], [3.14, -.62]], h: [.05, .20, .17], out: .04, lay: [RIM(), RDG({ lock: .20, wave: [.030, 1.1, .4, .25], hook: .7, flip: .25, rag: .28 }), FRG([[0, .60], [.55, .54], [1, .38]], { rag: .18 })] },
+  layers: { ...C0, part: .06, open: [.68, .72], hem: [[.6, -.30], [1.4, -.52], [3.14, -.62]], h: [.04, .18, .16], out: .03, lay: [RIM(), RDG({ lock: .26, wave: [.022, .9, .4, .3], hook: .6, flip: .30, rag: .22 })] },
+  butterfly: { ...C0, part: .02, open: [.62, .62], hem: [[.6, .0], [1.2, -.30], [3.14, -.55]], h: [.06, .24, .19], out: .10, lay: [RIM(), RDG({ lock: .28, wave: [.050, .8, .3, .3], hook: .6, flip: .55, rag: .20 })] },
+  longWavy: { ...C0, part: -.08, open: [.72, .68], hem: [[.6, -.85], [3.14, -1.05]], h: [.05, .20, .17], out: .06, lay: [RIM({ wave: [.06, .95, .35, .3] }), RDG({ lock: .30, clump: .55, wave: W1, hook: .5, rag: .12 })] },
+  hime: { ...C0, part: 0, open: [.84, .84], hem: [[.6, .12], [.98, .12], [1.12, -.30], [3.14, -.34]], h: [.03, .15, .13], lay: [RIM(), RDG({ lock: .30, clump: .15, hook: .04, rag: .02 }), FRG([[0, .60], [1, .58]], { clump: .25, hook: .08, rag: .02 })] },
+  rachel: { ...C0, part: .10, open: [.60, .66], hem: [[.6, .08], [1.2, -.14], [3.14, -.30]], h: [.06, .24, .19], out: .04, lay: [RIM(), RDG({ lock: .24, wave: [.025, 1, .4, .3], hook: .5, flip: -.40, rag: .24 })] },
+  glassBob: { ...C0, part: 0, open: [.74, .74], hem: [[.6, .05], [3.14, .05]], h: [.025, .15, .13], nape: .4, gloss: .25, lay: [RIM(), RDG({ lock: .34, clump: .12, hook: .03, flip: -.15, rag: .015 })] },
+  hollywood: { ...C0, part: -.36, open: [.92, .56], hem: [[.6, -.24], [3.14, -.32]], h: [.05, .24, .19], out: .05, lay: [RIM({ wave: [.06, .9, .1, .25] }), RDG({ lock: .50, clump: .35, wave: [.095, .95, .10, .16], hook: .3, flip: -.4, rag: .05 })] },
+  sirens: { ...C0, part: .04, open: [.68, .68], hem: [[.6, -.60], [3.14, -.80]], h: [.05, .20, .18], out: .10, lay: [RIM({ wave: [.07, .9, .3, .3] }), RDG({ lock: .34, clump: .6, wave: [.10, .85, .30, .16], hook: .6, rag: .14 })] },
+  silk: { ...C0, part: 0, open: [.70, .70], hem: [[.6, -.68], [3.14, -.82]], h: [.04, .16, .13], lay: [RIM(), RDG({ lock: .28, clump: .35, wave: [.012, .7, .4, .2], hook: .12, rag: .06 })] },
+  overShoulder: { ...C0, part: -.32, open: [.95, .58], hem: [[.6, -.50], [3.14, -.66]], h: [.05, .24, .18], out: .07, lay: [RIM({ wave: [.05, 1, .3, .3] }), RDG({ lock: .32, clump: .55, wave: [.080, 1.0, .30, .16], hook: .6, rag: .14 })] },
+  curtainLong: { ...C0, part: 0, open: [.66, .66], hem: [[.6, -.30], [1.2, -.52], [3.14, -.64]], h: [.05, .20, .16], lay: [RIM(), RDG({ lock: .26, wave: [.020, .8, .3, .3], hook: .4, flip: .15, rag: .12 }), FRG([[0, .70], [.35, .60], [1, .34]], { x: .76, root: .06, z: .55, h: [[0, .05], [.5, .20], [1, .11]], rag: .10, hook: .3 })] },
+  lob: { ...C0, part: .20, open: [.62, .70], hem: [[.6, -.06], [3.14, -.14]], h: [.04, .19, .16], out: .02, lay: [RIM(), RDG({ lock: .26, wave: [.018, .9, .4, .3], hook: .3, flip: -.2, rag: .08 })] },
+  sideShave: { ...C0, fade: [7.10, 7.80], part: .34, open: [.60, .60], lean: 0, hem: [[.6, .18], [1.4, .06], [3.14, .10]], h: [.05, .24, .16], lay: [RDG({ side1: -1, lock: .22, wave: [.040, 1.2, .3, .2], hook: .6, rag: .14 })] },
+  braidCrown: { ...C0, under: 1.05, knot: [0, .02, -1], lay: [KNT({ lift: [[0, .006], [.4, .07], [1, .07]] }), BUN(.30), STYLES.braidCrown.lay[2], HNG(1, .34), HNG(-1, .42)] },
+  plait: { ...C0, under: 1.05, knot: [0, -.10, -1], lay: [KNT(), STYLES.plait.lay[1], HNG(1, .20), HNG(-1, .30)] },
+  pairs: { ...C0, under: 1.05, knot: [.62, -.12, -.45], pair: 1, part: 0, lay: [KNT({ lift: [[0, .006], [.4, .05], [1, .06]] }), KNT({ kind: 'split', lift: [[0, .012], [.35, .085], [1, .075]] }), ...STYLES.pairs.lay.slice(1)] },
+  bun: { ...C0, under: 1.05, knot: [0, .20, -1], lay: [KNT(), BUN(.30), HNG(1, .10), HNG(-1, .22)] },
+  tail: { ...C0, under: 1.05, knot: [0, .36, -1], lay: [KNT(), TAIL({ y1: -.80 }), HNG(1, .26)] },
+  updo: { ...C0, under: 1.05, knot: [0, .34, -1], lay: [KNT({ wave: [.030, 1.2, .3, .1], lift: [[0, .006], [.35, .15], [1, .10]] }), BUN(.36, { wave: [.03, 1.4, .4, .1], hook: .8 }), HNG(1, .12, { wave: [.05, 1.8, .4, .1] }), HNG(-1, .20, { wave: [.05, 1.8, .4, .1] })] },
+  highTail: { ...C0, under: 1.05, knot: [0, .72, -.72], lay: [KNT({ lift: [[0, .006], [.4, .06], [1, .07]] }), TAIL({ y1: -.50, rise: .30, out: .36 }), HNG(1, .30)] },
+  elfPart: { ...STYLES.elfPart, round: 1, under: 1.05, lay: [CMB({ wave: [.012, 1.1, .3, .2] })] },
+  elfSide: { ...STYLES.elfSide, round: 1, under: 1.05, lay: [CMB({ wave: [.050, 1.1, .3, .15], hook: .5, rag: .10 })] },
+  elfBack: { ...STYLES.elfBack, round: 1, under: 1.05, lay: [CMB({ lock: .28 })] },
+  elfHalf: { ...STYLES.elfHalf, round: 1, under: 1.05, lay: [CMB({ wave: [.012, 1, .3, .2] }), sideBraid(1), sideBraid(-1), HNG(1, -.12)] },
+  elfWave: { ...STYLES.elfWave, round: 1, under: 1.05, lay: [CMB({ lock: .22, wave: [.070, 1.5, .30, .12], hook: .7, rag: .12 }), HNG(1, .10, { wave: [.05, 2, .3, .2] })] },
+  elfFrame: { ...STYLES.elfFrame, round: 1, under: 1.05, lay: [CMB({ wave: [.02, 1.1, .3, .2] }), HNG(1, .05, { wide: .16 }), HNG(-1, -.02, { wide: .16 })] },
+  elfVeil: { ...STYLES.elfVeil, ...C0, h: [.03, .16, .13], lay: [RIM(), RDG({ lock: .26, wave: [.035, 1.2, .3, .25], hook: .5, rag: .09 })] },
+  elfTail: { ...STYLES.elfTail, round: 1, under: 1.05, lay: [KNT(), TAIL(), HNG(1, .16)] },
+  elfPlait: { ...STYLES.elfPlait, round: 1, under: 1.05, lay: [KNT(), STYLES.elfPlait.lay[1], HNG(-1, .10)] },
+  elfBraids: { ...STYLES.elfBraids, round: 1, under: 1.05, lay: [CMB({ wave: [.03, 1.3, .3, .2], hook: .4, rag: .09 }), ...STYLES.elfBraids.lay.slice(1)] },
+  elfBob: { ...STYLES.elfBob, round: 1, under: 1.05, lay: [CMB({ hook: .3, flip: -.15, rag: .05 }), HNG(1, .30)] },
+}
 export const MEN = 'wolf mop combOver backNape wavesBack curlLong sweepFringe lobMen curlBack longStraight messyBack waveShag curlCrop fringeCrop shortWave crew curtain waveTop elder choppy sleekPart coilShort wetPart lineup waveMane topBun slickWet tieBack sideWave sweptLight splitFringe sweptGold neatPart softCrop brushUp thinBack wispyShort'.split(' ')

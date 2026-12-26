@@ -145,5 +145,12 @@
   "author": "Donitz",
   "license": "CC0",
   "source": "http://www.makehumancommunity.org/node/3236"
+ },
+ "likeness": {
+  "asset": "SFHQ: Synthetic Faces High Quality (только измеренные числа)",
+  "pack": "likeness.data.mjs",
+  "author": "David Beniaguev",
+  "license": "MIT, Copyright (c) 2022 David Beniaguev",
+  "source": "https://github.com/SelfishGene/SFHQ-dataset"
  }
 }
