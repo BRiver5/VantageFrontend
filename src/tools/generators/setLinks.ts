@@ -1,5 +1,6 @@
-/** Генераторы: тема наборов, текст набора и ссылки (поделиться, открыть как НИП). */
-import type { GeneratedSet, SetPerson, SetMeta } from '../../api/namegen'
+/** Генераторы: тема наборов, текст набора и ссылки (поделиться). */
+import type { GeneratedSet, NpcRef, SetMeta } from '../../api/namegen'
+import { refQuery } from '../../npc/npcRef'
 import { readString } from '../../lib/storage'
 import { HUB } from './tree'
 
@@ -22,22 +23,13 @@ export const setToText = (set: GeneratedSet) =>
     ...set.fields.map((f) => (Array.isArray(f.value) ? [`${f.label}:`, ...f.value.map((x) => `  ${x}`)].join('\n') : `${f.label}: ${f.value}`)),
   ].join('\n')
 
-/** Ссылка на набор: зерно, выбор темы и настройки — сервер соберёт тот же набор */
-export function setLink(meta: SetMeta, set: GeneratedSet, themeChoice: string): string {
-  const p = new URLSearchParams()
-  if (set.seed != null) p.set('seed', String(set.seed))
-  p.set('theme', themeChoice)
-  for (const [k, v] of Object.entries(set.options)) p.set(`o.${k}`, v)
-  return `${window.location.origin}${HUB}/${meta.id}?${p}`
-}
+/** Недавние строки: сервер не станет их повторять */
+export const linesOf = (sets: GeneratedSet[]): string[] =>
+  [...new Set(sets.flatMap((s) => s.fields.flatMap((f) => f.value)))].filter((x) => x.length <= 300).slice(0, 200)
 
-/** «Открыть как НИП»: генератор НИП с этим именем, народом, полом и ролью, в той же теме */
-export function npcHref(p: SetPerson, set: GeneratedSet): string {
-  const q = new URLSearchParams({ person: p.name, people: p.people, sex: p.sex, theme: set.theme ?? NO_THEME })
-  if (p.role) q.set('role', p.role)
-  if (p.gen) q.set('gen', p.gen)
-  return `${HUB}/npc?${q}`
-}
+/** Ссылка на набор: зерно, выбор темы, настройки и перебросы — сервер соберёт тот же набор */
+export const setLink = (meta: SetMeta, set: GeneratedSet, from: Partial<NpcRef>): string =>
+  `${window.location.origin}${HUB}/${meta.id}?${refQuery({ ...from, seed: set.seed ?? undefined, options: set.options, rolls: set.rolls })}`
 
 /** откуда товар — допишется в описание сохранённого предмета: «лавка «Серебряная Пуговица»» */
 export function goodsSource(set: GeneratedSet): string | undefined {

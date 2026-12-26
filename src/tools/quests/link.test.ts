@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { HomebrewWorldMap } from '../../api/homebrewTypes'
-import type { QuestLocal } from '../../api/quests'
+import type { QuestGuest, QuestLocal } from '../../api/quests'
 import type { CityPlace } from '../../api/worldCities'
 import { questLocal } from '../../homebrew/world/city/questLocal'
-import { localFrom, mapName, questQuery } from './link'
+import { guestFrom, localFrom, mapName, questQuery } from './link'
 
 const local: QuestLocal = {
   home: { kind: 'city', name: 'Соляной Рог' },
@@ -23,6 +23,13 @@ describe('адрес задания', () => {
     expect(localFrom(p)).toEqual(local)
     expect(p.get('t')).toBe('none')
     expect(p.get('k')).toBe('hard')
+  })
+  it('НИП мастера возвращается из адреса тем же', () => {
+    const guest: QuestGuest = { as: 'leader', npc: { seed: 9, theme: 'north', options: { people: 'orc' }, fixed: { name: 'Гор & Ко' }, rolls: ['trait'] } }
+    const q = questQuery({ level: 5, size: 4, theme: null, edition: '2024', guest })
+    expect(guestFrom(new URLSearchParams(q))).toEqual(guest)
+    expect(guestFrom(new URLSearchParams({ as: 'king', npc: 'seed=1' }))).toBeUndefined()
+    expect(guestFrom(new URLSearchParams({ as: 'client', npc: 'person=Мила' }))).toBeUndefined()
   })
   it('без города адрес прежний, чужое в адресе не мешает', () => {
     expect(questQuery({ level: 5, size: 4, theme: null, edition: '2024' })).toBe('l=5&n=4&t=none&ed=2024')

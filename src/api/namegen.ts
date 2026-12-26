@@ -51,6 +51,8 @@ export interface SetOption {
   key: string
   label: string
   default: string
+  /** «look» — внешность НИП; пусто — общие настройки */
+  group?: string
   choices: { key: string; label: string }[]
 }
 
@@ -157,6 +159,22 @@ export interface SetPerson {
   gen: string
   /** кем приходится набору: «держит трактир «…»», «знаменосец» */
   role: string
+  /** этот же человек в наборе «НИП»: зерно, внешность тегами и зерно лица */
+  seed?: number
+  look?: Record<string, string>
+  face?: number | null
+}
+
+/** НИП одной ссылкой: по ней сервер соберёт того же человека — в генераторе, в городе, в задании */
+export interface NpcRef {
+  seed: number
+  theme: ThemeChoice
+  options?: Record<string, string>
+  /** известное заранее: имя и занятие */
+  fixed?: Record<string, string>
+  /** народ, пол и край имени человека из другого набора */
+  state?: Record<string, string>
+  rolls?: string[]
 }
 
 /** Товар набора как предмет: его можно сохранить в «Своё» и выдать игроку */
@@ -204,8 +222,12 @@ export interface GeneratedSet {
   title: string
   /** поле, которое показывается крупным заголовком */
   title_field: string
-  /** зерно: с ним (и той же темой и настройками) набор повторяется; null — после переброса поля */
+  /** зерно: с ним (и той же темой и настройками) набор повторяется; null — когда набор уже не повторить */
   seed: number | null
+  /** переброшенные поля по порядку: зерно и rolls повторяют набор целиком; нет у старого сервера */
+  rolls?: string[]
+  /** НИП: слаг подходящего статблока */
+  stat?: string | null
   /** тема, в которой собран набор; null — без темы */
   theme: string | null
   theme_label: string
@@ -224,8 +246,8 @@ export type ThemeChoice = string
 
 export const generateSet = (
   kind: string,
-  /** fixed — готовые значения полей, state — начальное состояние («Открыть как НИП»: имя, народ, пол) */
-  opts: { seed?: number; theme?: ThemeChoice; options?: Record<string, string>; fixed?: Record<string, string>; state?: Record<string, string> } = {},
+  /** fixed — готовые значения полей, state — начальное состояние (имя, народ, пол), avoid — недавние строки: их не повторять */
+  opts: Partial<NpcRef> & { avoid?: string[] } = {},
 ) => request<GeneratedSet>(`/namegen/set/${encodeURIComponent(kind)}`, { method: 'POST', body: opts })
 
 /** Типаж НИП: от него занятие, характер, желание, тайна, голос и внешность */
@@ -248,6 +270,8 @@ export const rerollSet = (set: GeneratedSet, field: string, npcType?: string) =>
       options: set.options,
       state: set.state,
       npc_type: npcType,
+      seed: set.seed ?? undefined,
+      rolls: set.rolls ?? [],
     },
   })
 

@@ -9,7 +9,9 @@ import type { ScreenNote } from '../../types/rooms'
 import { MarkdownBody, type PageLookup } from './Markdown'
 import { linksOf, parsePage, renameLinks, stripSecrets, writePage, type PageMeta } from './mdparse'
 import { TypedPanel } from './PageTypes'
-import { PAGE_TYPES, pageTypeOf, typePatch } from './pageKinds'
+import { NpcMaker } from '../../npc/NpcMaker'
+import type { NpcPageDraft } from '../../npc/npcPage'
+import { NPC_DEFAULT, PAGE_TYPES, pageTypeOf, typePatch } from './pageKinds'
 import type { PageType } from '../../types/rooms'
 import { NoteConflict, norm, useKnowledge } from './context'
 import { PageIcon } from './PageIcon'
@@ -106,6 +108,19 @@ export function PageView({
     queue({ revealed_secrets: next })
   }
   const pageRefs = (kb.notes ?? []).filter((n) => n.id !== note.id).map((n) => ({ id: n.id, title: n.title, page_type: pageTypeOf(n) }))
+
+  const [making, setMaking] = useState(false)
+  /** НИП из генератора — в эту страницу: написанное мастером остаётся, пустой шаблон заменяется */
+  const fillNpc = async (page: NpcPageDraft) => {
+    const { meta: kept, body } = parsePage(draft)
+    const own = body.split('\n').some((l) => l.trim() && !l.startsWith('#'))
+    setBody(writePage(kept, own ? `${page.body}\n${body}` : page.body))
+    patchTyped({ npc: { ...NPC_DEFAULT, ...typed.npc, role: page.npc.role, portrait: page.npc.portrait ?? typed.npc?.portrait ?? null } })
+    setGeneration((g) => g + 1)
+    setTitle(page.title)
+    await flush()
+    await renameTo(page.title)
+  }
 
   /** Переименование: ссылки [[Старое]] в других страницах переписываются одним пакетом */
   const renameTo = async (next: string) => {
@@ -270,7 +285,8 @@ export function PageView({
             ))}
           </div>
         )}
-        <TypedPanel note={view} onPatch={patchTyped} pages={pageRefs} onOpenPage={(id) => kb.setCurrent(id)} />
+        <TypedPanel note={view} onPatch={patchTyped} pages={pageRefs} onOpenPage={(id) => kb.setCurrent(id)} onMakeNpc={() => setMaking(true)} />
+        {making && <NpcMaker done="Записать" onClose={() => setMaking(false)} onDone={fillNpc} />}
         <div className="kb-main">
           {asPlayer ? (
             <div className="kb-doc is-player-view">

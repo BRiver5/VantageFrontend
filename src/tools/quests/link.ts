@@ -1,8 +1,10 @@
 /**
  * Адрес задания: зерно в пути, настройки — в строке запроса. Задание с доски города несёт и названия с карты:
  * h — город, ht — его таверны, hs — лавки и храмы, hn — соседи («ruin:Старый Камень|town:Белый Брод»), hw — достаток.
+ * Задание с готовым НИП: as — кто он в задании, npc — ссылка на него (как у генератора НИП).
  */
-import type { QuestLocal, QuestNotice } from '../../api/quests'
+import type { GuestRole, QuestGuest, QuestLocal, QuestNotice } from '../../api/quests'
+import { refFrom, refQuery } from '../../npc/npcRef'
 import { wishQuery } from './wish'
 
 export const HUB = '/tools/quests'
@@ -45,9 +47,20 @@ export function localFrom(p: URLSearchParams): QuestLocal | undefined {
   return { home, taverns, spots: unpack(p.get('hs'), SPOTS, 6), near: unpack(p.get('hn'), NEAR, 10), ...(wealth ? { wealth } : {}) } as QuestLocal
 }
 
+const ROLES: GuestRole[] = ['client', 'victim', 'leader']
+
+export const guestQuery = (g: QuestGuest | undefined): Record<string, string> => (g ? { as: g.as, npc: refQuery(g.npc).toString() } : {})
+
+export function guestFrom(p: URLSearchParams): QuestGuest | undefined {
+  const as = ROLES.find((x) => x === p.get('as'))
+  const npc = refFrom(new URLSearchParams(p.get('npc') ?? ''))
+  if (!as || npc?.seed == null) return undefined
+  return { as, npc: { ...npc, seed: npc.seed, theme: npc.theme ?? NONE } }
+}
+
 /** Настройки и тема задания плюс зерно и тема доски — чтобы «Доска» вернула ту же доску */
 export function questQuery(
-  n: Pick<QuestNotice, 'level' | 'size' | 'theme' | 'edition' | 'foes' | 'loot'> & { local?: QuestLocal },
+  n: Pick<QuestNotice, 'level' | 'size' | 'theme' | 'edition' | 'foes' | 'loot'> & { local?: QuestLocal; guest?: QuestGuest },
   board?: { seed?: number; theme?: string; hard: boolean; tags?: string[] },
 ): string {
   const p = new URLSearchParams({
@@ -57,6 +70,7 @@ export function questQuery(
     ed: n.edition,
     ...wishQuery({ ...n, tags: board?.tags }),
     ...localQuery(n.local),
+    ...guestQuery(n.guest),
   })
   if (board) {
     if (board.seed != null) p.set('s', String(board.seed))

@@ -14,7 +14,7 @@ import { clampInt } from '../../lib/math'
 import { Notice } from './Notice'
 import { Dossier } from './Dossier'
 import { QuestTeaser } from './QuestTeaser'
-import { HARD, HUB, localFrom, NONE, questQuery } from './link'
+import { guestFrom, HARD, HUB, localFrom, NONE, questQuery } from './link'
 import { useSpoiler } from './spoiler'
 import { WishBar, type TagGroup } from './WishBar'
 import { wishOf, wishQuery, type Wish } from './wish'
@@ -155,7 +155,7 @@ function QuestView({ questId }: { questId: string }) {
   const edition: Edition = ed === '2014' || ed === '2024' ? ed : globalEdition
   const boardSeed = params.get('s')
   const { tags, foes, loot } = wishOf(params)
-  const localKey = ['h', 'ht', 'hs', 'hn', 'hw'].map((k) => params.get(k) ?? '').join('\n')
+  const localKey = ['h', 'ht', 'hs', 'hn', 'hw', 'as', 'npc'].map((k) => params.get(k) ?? '').join('\n')
   const [open, setOpen] = useSpoiler(questId)
   const { copied, copy } = useCopy()
 
@@ -165,7 +165,7 @@ function QuestView({ questId }: { questId: string }) {
     if (!m) return
     let live = true
     setFailed(false)
-    getQuest({ seed, trope, level, size, theme, edition, foes, loot, local: localFrom(params) }).then(
+    getQuest({ seed, trope, level, size, theme, edition, foes, loot, local: localFrom(params), guest: guestFrom(params) }).then(
       (q) => live && setQuest(q),
       () => live && setFailed(true),
     )

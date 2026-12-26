@@ -47,6 +47,7 @@ import {
 import { CityGenerateFoot, CityGeneratePanel } from './CityGeneratePanel'
 import { CityAboutPanel, CityKeysPanel, CityToolPanel, CityViewPanel, HousePanel, WardPanel } from './CityPanels'
 import { PlacePanel } from './CityPlacePanel'
+import { CityRuler } from './CityRuler'
 import { questLocal } from './questLocal'
 import { CityToolRail, CityTopBar } from './CityTopBar'
 import { populate } from './populate'
@@ -767,24 +768,27 @@ function CityEditor({ world, city }: { world: HomebrewOf<'setting'>; city: World
     icon: toolInfo.icon,
     title: tool === 'select' ? 'Места города' : toolInfo.label,
     body: (
-      <CityToolPanel
-        tool={tool}
-        server={server}
-        brush={brush}
-        setBrush={setBrush}
-        restore={restore}
-        setRestore={setRestore}
-        placeKind={placeKind}
-        setPlaceKind={setPlaceKind}
-        labelKind={labelKind}
-        setLabelKind={setLabelKind}
-        places={data.places}
-        onOpen={(p) => {
-          setSel({ kind: 'place', id: p.id })
-          const at = placeAt(plan, p)
-          if (at) focusOn(at[0], at[1], Math.max(view.current.z, 1.6))
-        }}
-      />
+      <>
+        {tool === 'select' && profile && <CityRuler data={data} profile={profile} />}
+        <CityToolPanel
+          tool={tool}
+          server={server}
+          brush={brush}
+          setBrush={setBrush}
+          restore={restore}
+          setRestore={setRestore}
+          placeKind={placeKind}
+          setPlaceKind={setPlaceKind}
+          labelKind={labelKind}
+          setLabelKind={setLabelKind}
+          places={data.places}
+          onOpen={(p) => {
+            setSel({ kind: 'place', id: p.id })
+            const at = placeAt(plan, p)
+            if (at) focusOn(at[0], at[1], Math.max(view.current.z, 1.6))
+          }}
+        />
+      </>
     ),
   })
   const selected = selection()

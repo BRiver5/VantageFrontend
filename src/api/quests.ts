@@ -4,6 +4,7 @@
  */
 import { request } from './http'
 import type { Edition } from '../editions/edition'
+import type { NpcRef, SetField } from './namegen'
 
 export type Sex = 'm' | 'f'
 export type FightDiff = 'low' | 'moderate' | 'high'
@@ -11,6 +12,13 @@ export type EndingReward = 'full' | 'half' | 'none' | 'alt'
 /** Сила врагов и вид награды, которые попросили на доске */
 export type QuestFoes = 'weak' | 'normal' | 'strong'
 export type QuestLoot = 'any' | 'coins' | 'item' | 'potion' | 'scroll' | 'favor' | 'rich'
+/** Кем НИП мастера приходится заданию */
+export type GuestRole = 'client' | 'victim' | 'leader'
+/** НИП из генераторов, вокруг которого собрано задание */
+export interface QuestGuest {
+  as: GuestRole
+  npc: NpcRef
+}
 export type SceneKind = 'social' | 'explore' | 'combat' | 'finale'
 
 /** Вещь в награду: магический предмет, снаряжение или свиток (id — заклинание) */
@@ -117,6 +125,10 @@ export interface QuestPerson {
   want?: string
   secret?: string
   voice?: string
+  /** лицо и ссылка на этого же человека в генераторе НИП; у чудовищ и старых заданий нет */
+  look?: Record<string, string>
+  face?: number | null
+  npc?: NpcRef
   statblock: StatblockRef | null
   scenes: string[]
   /** подозреваемый в детективе: тайна заменена тайной расследования */
@@ -137,7 +149,7 @@ export interface QuestPlace {
   what: string
   set: { kind: string; seed: number; theme: string | null } | null
   /** весь набор генератора — у поселения и таверны */
-  fields?: { key: string; label: string; value: string | string[] }[]
+  fields?: SetField[]
   scenes: string[]
 }
 
@@ -411,6 +423,7 @@ export interface Quest {
   foes?: QuestFoes
   loot?: QuestLoot
   local?: QuestLocal
+  guest?: QuestGuest
   synopsis: string
   /** холодное начало: сцена посреди действия, с которой стартует вечер */
   opening?: string
@@ -452,6 +465,8 @@ export interface QuestParams {
   foes?: QuestFoes
   loot?: QuestLoot
   local?: QuestLocal
+  /** НИП мастера: заказчик, попавший в беду или главарь */
+  guest?: QuestGuest
 }
 
 /** spirit — занятия города доски и что рядом: задания в его духе; hard — сложные ваншоты вместо обычных заданий; tags — метки из getQuestMeta */
