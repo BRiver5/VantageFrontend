@@ -1,8 +1,6 @@
-/** Лицо НИП книжной иллюстрацией: в списке, в досье, на карте, крупно — в карточке. Рисуется в фоне и запоминается; народ без портрета — первой буквой имени. */
-import { useEffect, useState } from 'react'
-
-import { faceShot, type Look } from '../portraits/client'
+/** Лицо НИП книжной иллюстрацией: в списке, в досье, на карте, крупно — в карточке. Картинку рисует сервер; народ без портрета — первой буквой имени. */
 import { cx } from '../ui/kit/cx'
+import { usePortrait, type Look } from './portrait'
 
 export interface NpcFaceProps {
   name: string
@@ -17,25 +15,10 @@ export interface NpcFaceProps {
 const initial = (name: string) => name.replace(/[«»"]/g, '').slice(0, 1)
 
 export function NpcFace({ name, look, face, theme = null, size = 'md', className }: NpcFaceProps) {
-  const key = look?.people && face != null ? JSON.stringify([face, look, theme, size === 'plate']) : null
-  // undefined — рисуется, null — рисовать нечего
-  const [shot, setShot] = useState<{ key: string; url: string | null } | null>(null)
-  useEffect(() => {
-    if (!key || !look || face == null) return
-    let live = true
-    const { url, release } = faceShot(look, face, theme, size === 'plate' ? 'full' : 'face')
-    void url.then((found) => live && setShot({ key, url: found }))
-    return () => {
-      live = false
-      release()
-    }
-    // look — новый объект при каждом ответе сервера, а лицо задаёт key
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
-  const ready = key ? (shot?.key === key ? shot.url : undefined) : null
+  const src = usePortrait(look, face, theme, size === 'plate' ? 'full' : 'face')
   return (
-    <span className={cx('npc-face', `npc-face--${size}`, ready === undefined && 'is-wait', className)} aria-hidden="true">
-      {ready ? <img src={ready} alt="" draggable={false} /> : ready === null && initial(name)}
+    <span className={cx('npc-face', `npc-face--${size}`, src === undefined && 'is-wait', className)} aria-hidden="true">
+      {src ? <img src={src} alt="" draggable={false} /> : src === null && initial(name)}
     </span>
   )
 }

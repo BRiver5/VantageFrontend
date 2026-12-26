@@ -809,19 +809,8 @@
 .gen-card .gen-actions .gen-status { flex: 1 1 100%; margin: 0; }
 .gen-card .gen-actions .gen-status:empty { display: none; }
 .gen-npc-face { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-.gen-portrait {
-  display: block;
-  width: 100%;
-  aspect-ratio: 1;
-  background: #14110f;
-  cursor: grab;
-  touch-action: pan-y;
-  user-select: none;
-  transition: opacity 0.2s;
-}
-.gen-portrait:active { cursor: grabbing; }
-.gen-portrait.is-wait { opacity: 0.45; }
-.gen-portrait[hidden] { display: none; }
+.gen-portrait { display: grid; place-items: center; width: 100%; aspect-ratio: 1; background: var(--bg-0); color: var(--text-muted); }
+.gen-portrait img { display: block; width: 100%; height: 100%; animation: npc-face-in 0.2s ease; }
 .gen-view .gen-tavern-head { justify-content: flex-start; margin: 0; }
 .gen-view .gen-tavern-name { text-align: left; }
 .gen-set-opts.is-row .gen-actions { justify-content: flex-end; margin-left: auto; }
@@ -850,7 +839,6 @@
   .gen-set-opts.is-row .gen-actions { grid-column: 1 / -1; margin: 0; }
   .gen-npc-page .gen-portrait { width: min(100%, 340px); margin-inline: auto; }
 }
-@media (prefers-reduced-motion: reduce) { .gen-portrait { transition: none; } }
 
 /* ---------- лицо НИП где угодно на сайте (src/npc) ---------- */
 .npc-face { display: grid; flex: none; place-items: center; overflow: hidden; background: #14110f; color: var(--gold-3); font: 700 1.1rem var(--font-body); }

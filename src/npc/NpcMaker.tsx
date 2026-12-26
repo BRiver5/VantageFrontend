@@ -4,11 +4,11 @@ import { Check, Dices, Loader2 } from 'lucide-react'
 
 import { generateSet, getNamegenCatalog, type GeneratedSet, type SetOption } from '../api/namegen'
 import { uploadMedia } from '../api'
-import { portraitFile } from '../portraits/client'
 import { readTheme } from '../tools/generators/setLinks'
 import { Button, Modal, Select } from '../ui/kit'
 import { NpcFace } from './NpcFace'
 import { npcPage, type NpcPageDraft } from './npcPage'
+import { portraitFile } from './portrait'
 
 /** за столом хватает двух вопросов: какой народ и чем занят */
 const ASKED = ['people', 'type']
