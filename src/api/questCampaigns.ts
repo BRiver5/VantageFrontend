@@ -42,6 +42,8 @@ export interface EventCheck {
 
 export interface CampaignAct {
   n: number
+  /** запись книги, если акт написан не по той, что у кампании */
+  book?: string
   level: number
   /** у официальных кампаний акт длится несколько уровней: «3–5» */
   levels?: string

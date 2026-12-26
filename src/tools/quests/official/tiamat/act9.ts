@@ -1,7 +1,9 @@
 import type { OfficialAct } from '../build'
+import { RISE } from './books'
 
 export const act9: OfficialAct = {
   title: 'Зов рога',
+  book: RISE,
   levels: '8',
   goal: 'Получить полномочия совета и найти Варрама Белого, пока культ не узнал о его беде.',
   synopsis:

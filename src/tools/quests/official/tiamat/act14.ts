@@ -1,7 +1,9 @@
 import type { OfficialAct } from '../build'
+import { RISE } from './books'
 
 export const act14: OfficialAct = {
   title: 'Послы в Тэй',
+  book: RISE,
   levels: '14',
   goal: 'Договориться с красными волшебниками Тэя и пережить последнюю охоту культа.',
   synopsis:

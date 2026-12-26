@@ -1,7 +1,9 @@
 import type { OfficialAct } from '../build'
+import { RISE } from './books'
 
 export const act13: OfficialAct = {
   title: 'Башня Ксонтала',
+  book: RISE,
   levels: '13',
   goal: 'Вытащить перебежчика Искандера и забрать у культа Маску Синего Дракона.',
   synopsis:

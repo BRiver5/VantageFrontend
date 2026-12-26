@@ -1,7 +1,9 @@
 import type { OfficialAct } from '../build'
+import { RISE } from './books'
 
 export const act16: OfficialAct = {
   title: 'Возвращение Тиамат',
+  book: RISE,
   levels: '15',
   goal: 'Сорвать ритуал за десять раундов или загнать Королеву Драконов обратно.',
   synopsis:

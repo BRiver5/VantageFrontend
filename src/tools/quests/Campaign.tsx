@@ -15,6 +15,9 @@ import { PersonCard, PlaceCard, RewardCards } from './DossierParts'
 import { PrintScenes, type Chosen } from './NodeDetail'
 import { ActEvents } from './ActEvents'
 
+/** страницы и рисунки акта – из его книги, если она у него своя */
+const bookOf = (c: QuestCampaign, act: CampaignAct): QuestCampaign => (act.book ? { ...c, book: act.book } : c)
+
 const PLAN = 'plan'
 const PEOPLE = 'people'
 const CHOICES = 'choices'
@@ -126,7 +129,17 @@ export function Campaign({ campaign: c, back, meta, onHide }: { campaign: QuestC
 
       <div className="qb-camp-body">
         {tab === PLAN && <Plan c={c} onAct={go} />}
-        {act && <Act key={act.n} c={c} act={act} chosen={chosen} scene={params.get('sc')} onScene={(id) => go(String(act.n), id)} onPerson={openPerson} />}
+        {act && (
+          <Act
+            key={act.n}
+            c={bookOf(c, act)}
+            act={act}
+            chosen={chosen}
+            scene={params.get('sc')}
+            onScene={(id) => go(String(act.n), id)}
+            onPerson={openPerson}
+          />
+        )}
         {tab === PEOPLE && (
           <ul className="qb-cards">
             {[...c.people]

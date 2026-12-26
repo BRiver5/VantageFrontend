@@ -1,7 +1,9 @@
 import type { OfficialAct } from '../build'
+import { RISE } from './books'
 
 export const act15: OfficialAct = {
   title: 'Колодец Драконов',
+  book: RISE,
   levels: '15',
   goal: 'Привести союз к кратеру, пробраться под землю и ослабить ритуал раньше, чем он начнётся.',
   synopsis:

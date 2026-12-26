@@ -3,7 +3,7 @@
  * (/tools/quests/campaigns/:campaign-:seed). Кампанию собирает сервер по зерну. Ниже — официальные
  * кампании (official/): готовый пересказ, адрес без зерна.
  */
-import { useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Dices, Eye, Link2 } from 'lucide-react'
 import { getCampaign, getCampaigns, type CampaignInfo, type QuestCampaign } from '../../api/questCampaigns'
@@ -143,12 +143,18 @@ function OfficialView({ info }: { info: OfficialInfo }) {
     }
   }, [info])
   if (!campaign) return <p className="qb-board-msg">{failed ? 'Не удалось загрузить кампанию.' : 'Загружаем кампанию…'}</p>
+  const books = [...new Set([info.book, ...campaign.acts.flatMap((a) => a.book ?? [])])]
   const meta = (
     <>
       Официальная кампания · уровни {info.levels[0]}–{info.levels[1]} · правила {campaign.edition} ·{' '}
-      <Link className={buttonClass({ variant: 'link' })} to={`/books/${info.book}`}>
-        Страница книги
-      </Link>
+      {books.map((id, i) => (
+        <Fragment key={id}>
+          {i > 0 && ' · '}
+          <Link className={buttonClass({ variant: 'link' })} to={`/books/${id}`}>
+            {books.length > 1 ? `Книга ${i + 1}` : 'Страница книги'}
+          </Link>
+        </Fragment>
+      ))}
     </>
   )
   return <CampaignScreen campaign={campaign} back={HUB} link={`${HUB}/${info.id}`} meta={meta} />

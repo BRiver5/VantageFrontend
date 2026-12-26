@@ -1,7 +1,9 @@
 import type { OfficialAct } from '../build'
+import { RISE } from './books'
 
 export const act11: OfficialAct = {
   title: 'Тень в Туманном лесу',
+  book: RISE,
   levels: '10–11',
   goal: 'Пережить первую месть культа и найти того, кто водит зелёного дракона на эльфийские деревни.',
   synopsis:

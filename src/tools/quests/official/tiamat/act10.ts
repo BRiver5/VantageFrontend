@@ -1,7 +1,9 @@
 import type { OfficialAct } from '../build'
+import { RISE } from './books'
 
 export const act10: OfficialAct = {
   title: 'Море Движущегося Льда',
+  book: RISE,
   levels: '9',
   goal: 'Найти волшебницу Маккат Багряную и узнать от неё, где теперь Драакхорн.',
   synopsis:

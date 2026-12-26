@@ -1,7 +1,9 @@
 import type { OfficialAct } from '../build'
+import { RISE } from './books'
 
 export const act12: OfficialAct = {
   title: 'Совет драконов',
+  book: RISE,
   levels: '12',
   goal: 'Убедить пятерых древних драконов встать рядом с людьми, а не вместо них.',
   synopsis:

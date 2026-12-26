@@ -92,6 +92,8 @@ export interface OfficialScene {
 
 export interface OfficialAct {
   title: string
+  /** запись книги на сайте, если кампания собрана из двух: страницы и рисунки акта берутся из неё */
+  book?: string
   levels: string
   goal: string
   synopsis: string
@@ -271,6 +273,7 @@ export function buildOfficial(src: OfficialSource, levels: [number, number], boo
     places,
     acts: src.acts.map((a, i) => ({
       n: i + 1,
+      book: a.book,
       level: midLevel(a.levels),
       levels: a.levels,
       title: a.title,

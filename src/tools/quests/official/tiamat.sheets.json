@@ -16,7 +16,8 @@
   },
   "Благоткас": {
     "id": "8f546dd9-cf85-477d-b76c-6ae7bd35af9c",
-    "cr": 9
+    "cr": 9,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/545f9b7e5ba64a8aa76df6882e129d1a.png"
   },
   "Блуждающий огонёк": {
     "id": "f761986b-dcbe-41d5-8d23-c25dd6a4ac36",
@@ -30,7 +31,8 @@
   },
   "Вампир": {
     "id": "6176c8ae-a99c-439d-b9cb-43e5a1213077",
-    "cr": 13
+    "cr": 13,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/864060c638374a309f7fe798fae6ada7.png"
   },
   "Вампир заклинатель": {
     "id": "7b2e7efe-1b59-433f-87b4-1c576020aeaf",
@@ -42,7 +44,8 @@
   },
   "Ветеран": {
     "id": "1026f65f-c9a9-4ca3-8916-3d79b9088652",
-    "cr": 3
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f0167fb165e14faaa48bdc769f9b2660.png"
   },
   "Взрослый белый дракон": {
     "id": "4126a487-3086-4e58-abcb-a231e6268b64",
@@ -71,7 +74,8 @@
   },
   "Виверна": {
     "id": "34d3c158-50ad-4b49-a417-2af5b79a845e",
-    "cr": 6
+    "cr": 6,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/2a90fd6727d04eaf9de2f091b1bb1ecf.png"
   },
   "Воздушный элементаль": {
     "id": "daec8a5c-4172-4f23-8bda-e6bf31893ea9",
@@ -79,11 +83,13 @@
   },
   "Воитель племени": {
     "id": "fb26ce21-fa48-40fd-ab0f-e77ec873f845",
-    "cr": 0.125
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/10c3a21563da4dc8add50effb34e4de6.png"
   },
   "Волк": {
     "id": "987eef6d-458e-4935-9bfd-b6a151fa07cc",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f1e49e26f0cb4861b73ccdd1762b00e4.png"
   },
   "Гигантская жаба": {
     "id": "a682aafd-21c2-4112-9617-85aae4fe1530",
@@ -226,11 +232,13 @@
   },
   "Каменный великан": {
     "id": "81eb45c7-a72e-4d57-aa62-705d089fa043",
-    "cr": 7
+    "cr": 7,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/5d02c74d345b4465bf725fa7ca0114ef.png"
   },
   "Каменный голем": {
     "id": "16b72bdd-026d-4cee-a065-710ae511b9a6",
-    "cr": 10
+    "cr": 10,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/eb93a2237b1c4ceeb54ad390546c7904.png"
   },
   "Капитан Отельстан": {
     "id": "0e87d26a-d7e7-4ca2-964f-53698edbd13d",
@@ -253,7 +261,8 @@
   },
   "Кровопийца": {
     "id": "37b43fcb-2e03-455c-bdc3-15bace9d5759",
-    "cr": 0.125
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/15b40d8cb5aa4597a61e7e6f800e27e3.png"
   },
   "Крокодил": {
     "id": "43a48de7-d1e0-4209-a0d6-db8e38003bdf",
@@ -261,7 +270,8 @@
   },
   "Крылатый кобольд": {
     "id": "e44f6c5d-4396-48ce-bc8f-b3458c70c84d",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/3077700d4c5c4fac9ef3d8d7800497be.png"
   },
   "Культист": {
     "id": "981d7872-18ab-42cc-8019-74e0c37ce0d9",
@@ -282,7 +292,8 @@
   },
   "Лиловый гриб": {
     "id": "2e59ecd1-15f5-4523-a9f9-1b8ab4850366",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/a8f3391ff6be4207bc6ef4bd0e10cae3.png"
   },
   "Лорд-мумия": {
     "id": "44587d3f-0ef2-403f-86b8-66b644cb9ba2",
@@ -310,11 +321,13 @@
   },
   "Молодой красный дракон": {
     "id": "28114e03-67b2-4e46-b05e-c8293155e9e1",
-    "cr": 10
+    "cr": 10,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/4d3fbd34c12641c5b71286a450189556.png"
   },
   "Молодой синий дракон": {
     "id": "f1a59afa-0b6c-4468-a843-98984d338120",
-    "cr": 9
+    "cr": 9,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/be0ff94afcba4a859d00d8a7bd4767de.png"
   },
   "Мумия": {
     "id": "21751164-2f7a-4768-a00f-e0dcd58710f5",
@@ -379,7 +392,8 @@
   },
   "Отродье юань-ти": {
     "id": "09ab2b6d-2cac-4c39-aa3e-947b4b9d0515",
-    "cr": 7
+    "cr": 7,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f766d4986f1d480382690f436a393948.png"
   },
   "Охотничий дрейк": {
     "id": "553c856b-228d-4d23-b5f0-a73505c70b3f",
@@ -392,7 +406,8 @@
   },
   "Порождение вампира": {
     "id": "67bd66cd-8549-43a4-947a-b7b5b56eb2f1",
-    "cr": 5
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/5660de1373124c778f0dad92fd272d95.png"
   },
   "Привидение": {
     "id": "85e044e9-25db-449d-b14b-78dc11fcfea4",
@@ -401,7 +416,8 @@
   },
   "Призрак": {
     "id": "2aa81069-fddd-4011-a435-4998fdd041a6",
-    "cr": 5
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/1f3f345a69ea4dcb9a129bb1064a3352.png"
   },
   "Прислужник": {
     "id": "6ce160a7-d1d3-4a43-9ca5-c75a97af4c84",
@@ -427,19 +443,23 @@
   },
   "Рой воронов": {
     "id": "6b5de620-4280-4147-8c25-fa2a7ed9c11f",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/48cfd15a49934d23a13cf7bfc24714fb.png"
   },
   "Рой крыс": {
     "id": "4fad83fa-f119-47f0-94ce-b10921182dbf",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/3d910e9a6f9241c196a7f8d2166cf5d6.png"
   },
   "Рой насекомых": {
     "id": "1ff34d73-5c20-4bbd-9ac1-23d8eaa0c617",
-    "cr": 0.5
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/bcf4700a2ac34dd98e1241c6a21bfda3.png"
   },
   "Рой ядовитых змей": {
     "id": "d14474bc-ae3b-43c8-a268-09b8afcce96b",
-    "cr": 2
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/5862d23917454337bef205d22c336881.png"
   },
   "Рыцарь": {
     "id": "44ead7df-635a-498b-bf17-8c40b973f3ab",
@@ -485,11 +505,13 @@
   },
   "Троглодит": {
     "id": "87bad904-bf8a-42de-bfc0-ccfd14439dcd",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/a26db42d231244e8bb7b02657e28cad8.png"
   },
   "Тролль": {
     "id": "4b73bd99-cc09-4a13-bc2b-aa7ce4468572",
-    "cr": 5
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/b5a57670bd5741948202f0321ae5de70.png"
   },
   "Ульдер Рейвенгард": {
     "id": "ad6e0d20-1d98-40a1-bb3c-5ed1b75ae03f",
@@ -497,7 +519,8 @@
   },
   "Умертвие": {
     "id": "90a72e00-f3fb-4cc6-9cd6-335b339b3672",
-    "cr": 3
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/ac1d8f0a8a34438990d6df287675a440.png"
   },
   "Фанатик культа": {
     "id": "bb3aa5e4-ddf4-4873-8186-5e51c80f40c3",
@@ -538,7 +561,8 @@
   },
   "Чистокровная юань-ти": {
     "id": "baaa5de5-0f06-416b-b28c-da0f71e0e10d",
-    "cr": 1
+    "cr": 1,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/bb408869df1b40a3a492ddddbdd44d90.png"
   },
   "Чууль": {
     "id": "e05d1005-47cd-4d5e-8c82-093e107eac83",
@@ -567,10 +591,12 @@
   },
   "Юань-ти проклинатель (Вид 1)": {
     "id": "7fe3eeaa-f3ad-484b-81a5-6626eba0c8c6",
-    "cr": 3
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/074f3a771f2c49018b5db5eccba85d9a.png"
   },
   "Юань-ти проклинатель (Вид 2)": {
     "id": "83e9fe51-8934-42a6-8fd2-ad1668c569a7",
-    "cr": 3
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/46503ea8bd2f45d1a67c24d3f6d29f9f.png"
   }
 }
