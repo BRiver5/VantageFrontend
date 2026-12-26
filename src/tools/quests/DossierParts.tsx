@@ -14,6 +14,8 @@ import { DIFFICULTY_2024_RU, type Difficulty2024 } from '../encounterRules'
 import { addToTracker } from '../trackerBridge'
 import { Img } from '../../media'
 import { ItemArt } from '../../pages/details/ItemDetail'
+import { PersonFace } from '../../npc/PersonFace'
+import { personRef } from '../../npc/npcRef'
 import { QuestStatblock } from './Statblock'
 import { Button } from '../../ui/kit'
 
@@ -44,9 +46,13 @@ export function PersonCard({ p, sceneTitle, arcs = [] }: { p: QuestPerson; scene
   return (
     <li className={`qb-card qb-person is-${p.key}${open ? ' is-open' : ''}`} id={`qb-person-${p.key}`}>
       <header className="qb-card-head">
-        <span className="qb-mono" aria-hidden="true">
-          {p.name.replace(/[«»"]/g, '').slice(0, 1)}
-        </span>
+        {p.npc && p.look ? (
+          <PersonFace person={p} npc={p.npc} size="md" />
+        ) : (
+          <span className="qb-mono" aria-hidden="true">
+            {p.name.replace(/[«»"]/g, '').slice(0, 1)}
+          </span>
+        )}
         <div className="qb-card-title">
           <b>{p.name}</b>
           <span>
@@ -126,6 +132,9 @@ export function PlaceCard({ p, sceneTitle }: { p: QuestPlace; sceneTitle: (id: s
           <div key={f.key}>
             <dt>{f.label}</dt>
             <dd>
+              {f.persons?.map((x) => (
+                <PersonFace key={x.name} person={x} npc={personRef(x, p.set?.theme ?? null)} />
+              ))}
               {Array.isArray(f.value) ? (
                 <ul className="qb-list">
                   {f.value.map((v, i) => (

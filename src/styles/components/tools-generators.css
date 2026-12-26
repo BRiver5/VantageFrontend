@@ -22,7 +22,6 @@
   gap: var(--space-4);
 }
 
-.gen-opts { display: flex; flex-direction: column; gap: var(--space-3); }
 .gen-opts-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 
 /* варианты одного генератора (окрас дракона, ветвь эльфов): ссылки-чипы над настройками */
@@ -620,9 +619,6 @@
   .gen-names .gen-name-given { font-size: 0.95rem; line-height: 1.15; }
 }
 
-/* темы набора: выпавшая при «Случайной» подчёркнута пунктиром, нажать — оставить её */
-.gen-rolled { text-decoration: underline dashed; text-underline-offset: 4px; }
-.gen-view .gen-opts { gap: var(--space-2); }
 /* невысокий экран: у наборов прячем путь (ссылка «Генераторы» есть в верхней панели) и сжимаем строку статуса */
 @media (max-height: 820px) and (min-width: 1001px) {
   .gen-view:not(.is-wide) .gen-crumbs { display: none; }
@@ -655,21 +651,6 @@
   .gen-good:focus-within .gen-good-acts { opacity: 1; pointer-events: auto; }
   .gen-good:hover { color: var(--gold-4); }
 }
-
-/* «Открыть как НИП» — значок после имени человека в строке набора */
-.gen-person {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  margin-left: 6px;
-  vertical-align: -4px;
-  color: var(--gold-3);
-  opacity: 0.6;
-  transition: opacity var(--dur-fast), color var(--dur-fast);
-}
-.gen-person svg { width: 15px; height: 15px; }
-.gen-person:hover, .gen-person:focus-visible { opacity: 1; color: var(--gold-4); }
 
 /* ---------- обзор: строка готовых наборов ---------- */
 .gen-preset-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); margin-bottom: var(--space-5); padding: 4px 0 var(--space-4); border-bottom: 1px solid var(--gen-rule); }
@@ -803,14 +784,35 @@
 }
 .gen-itemcard-foot { margin: auto 0 0; color: var(--text-muted); font-size: 0.75rem; }
 
-/* НИП: портрет слева, строки справа одной колонкой; на телефоне портрет сверху */
-.gen-set-body { display: contents; }
-.gen-npc { display: flex; flex-direction: column; gap: var(--space-3); }
+/* ---------- наборы: настройки списками, лист, портрет НИП ---------- */
+.gen-set-body { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.gen-card > .gen-set-body { gap: var(--space-3); }
+.gen-set-opt { display: flex; flex-direction: column; min-width: 0; }
+.gen-set-opt > span { color: var(--text-muted); font-size: 0.78rem; }
+.gen-set-opt .ui-dd { justify-content: space-between; width: 100%; color: var(--text-muted); }
+.gen-set-opt.is-set .ui-dd { color: var(--gold-4); }
+.gen-set-reset { align-self: flex-start; }
+/* строкой: таверна, лавка, банда… */
+.gen-set-opts.is-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-5); padding-bottom: var(--space-2); border-bottom: 1px solid var(--gen-rule-strong); }
+.gen-set-opts.is-row .gen-set-opt { min-width: 150px; }
+.gen-set-opts.is-row .ui-dd { margin-left: -9px; width: calc(100% + 9px); }
+/* колонкой: НИП */
+.gen-set-opts.is-rail { display: flex; flex-direction: column; }
+.gen-set-opts.is-rail .gen-set-opt { display: grid; grid-template-columns: 114px minmax(0, 1fr); align-items: center; border-bottom: 1px solid var(--gen-rule); }
+.gen-set-opts.is-rail .gen-set-opt > span { font-size: 0.84rem; }
+.gen-set-opts.is-rail .ui-dd { min-height: 36px; }
+.gen-set-opts.is-rail h3 { margin: var(--space-4) 0 4px; color: var(--parchment); font: 600 0.92rem var(--font-body); }
+.gen-set-opts.is-rail .gen-set-reset { margin-top: var(--space-3); }
+.gen-set-opts.is-in-modal .ui-dd { min-height: 44px; }
+.gen-set-more { display: none; }
+
+.gen-card .gen-actions .gen-status { flex: 1 1 100%; margin: 0; }
+.gen-card .gen-actions .gen-status:empty { display: none; }
+.gen-npc-face { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .gen-portrait {
   display: block;
-  width: min(100%, 300px);
+  width: 100%;
   aspect-ratio: 1;
-  margin-inline: auto;
   background: #14110f;
   cursor: grab;
   touch-action: pan-y;
@@ -820,11 +822,66 @@
 .gen-portrait:active { cursor: grabbing; }
 .gen-portrait.is-wait { opacity: 0.45; }
 .gen-portrait[hidden] { display: none; }
-@media (min-width: 760px) {
-  .gen-npc:not(:has(.gen-portrait[hidden])) { display: grid; grid-template: auto 1fr / 320px minmax(0, 1fr); gap: var(--space-2) var(--space-5); align-items: start; }
-  .gen-npc > .gen-portrait { grid-row: 1 / span 2; width: 100%; }
-  .gen-npc:not(:has(.gen-portrait[hidden])) > :not(.gen-portrait) { grid-column: 2; }
-  .gen-view .gen-npc:not(:has(.gen-portrait[hidden])) .gen-sheet { display: flex; }
+.gen-view .gen-tavern-head { justify-content: flex-start; margin: 0; }
+.gen-view .gen-tavern-name { text-align: left; }
+.gen-set-opts.is-row .gen-actions { justify-content: flex-end; margin-left: auto; }
+.gen-view .gen-npc-page .gen-sheet { display: flex; }
+.gen-npc-page .gen-npc-face .ui-btn { flex: 1; justify-content: center; padding-inline: var(--space-2); }
+@media (min-width: 1100px) {
+  .gen-npc-page { display: grid; grid-template-columns: 256px 340px minmax(0, 1fr); align-items: start; }
+  .gen-view .gen-card.gen-npc-page { column-gap: var(--space-6); }
+  .gen-view:has(.gen-npc-page) { max-width: 1280px; }
+  .gen-npc-page > .it-empty { grid-column: 2 / -1; }
+  .gen-npc-face { position: sticky; top: var(--space-3); }
+}
+@media (min-width: 700px) and (max-width: 1099px) {
+  .gen-npc-page { display: grid; grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
+  .gen-view .gen-card.gen-npc-page { column-gap: var(--space-5); }
+  .gen-npc-page > .it-empty { grid-column: 1 / -1; }
+  .gen-npc-page .gen-set-more { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 1099px) {
+  .gen-npc-page > .gen-set-opts { display: none; }
+  .gen-set-more { display: inline-flex; }
+}
+@media (max-width: 640px) {
+  .gen-set-opts.is-row { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-4); }
+  .gen-set-opts.is-row .gen-set-opt { min-width: 0; }
+  .gen-set-opts.is-row .gen-actions { grid-column: 1 / -1; margin: 0; }
+  .gen-npc-page .gen-portrait { width: min(100%, 340px); margin-inline: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .gen-portrait { transition: none; } }
-@media (min-width: 760px) { .gen-npc:not(:has(.gen-portrait[hidden])) > .gen-tavern-head { justify-content: flex-start; } }
+
+/* ---------- лицо НИП где угодно на сайте (src/npc) ---------- */
+.npc-face { display: grid; flex: none; place-items: center; overflow: hidden; background: #14110f; color: var(--gold-3); font: 700 1.1rem var(--font-body); }
+.npc-face img { display: block; width: 100%; height: 100%; object-fit: cover; animation: npc-face-in 0.2s ease; }
+.npc-face--sm { width: 44px; height: 44px; }
+.npc-face--md { width: 72px; height: 72px; }
+.npc-face--lg { width: 112px; height: 112px; }
+.npc-face--plate { width: min(100%, 320px); aspect-ratio: 1; margin: 0 auto var(--space-3); font-size: 3rem; }
+@keyframes npc-face-in { from { opacity: 0; } }
+.npc-face-btn.ui-icon-btn { flex: none; width: auto; height: auto; padding: 0; opacity: 1; }
+.npc-face-btn:hover .npc-face { filter: brightness(1.18); }
+/* лицо, имя и роль строкой: хозяин места на карте города */
+.ui-btn.npc-host { justify-content: flex-start; gap: 12px; width: 100%; height: auto; padding: 0; color: var(--ctl-ink-dim, var(--text-muted)); font: 0.86rem/1.4 var(--font-body); text-align: left; white-space: normal; }
+.npc-host > span:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.npc-host b { color: var(--gold-4); font-size: 1.05rem; line-height: 1.25; }
+.npc-host:hover .npc-face { filter: brightness(1.18); }
+.gen-who { display: flex; align-items: center; gap: var(--space-3); }
+.gen-crew { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.gen-crew li { display: flex; align-items: center; gap: var(--space-3); }
+/* окно НИП */
+.npc-card .gen-line { grid-template-columns: 104px minmax(0, 1fr); }
+.npc-quests { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.npc-quests-party { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 6px var(--space-3); color: var(--text-muted); font-size: 0.88rem; }
+.npc-quests-none { margin: 0 0 var(--space-3); color: var(--text-muted); }
+.npc-quests ul { align-self: stretch; margin: 0; padding: 0; border-top: 1px solid rgb(var(--silver-2-rgb) / 0.16); list-style: none; transition: opacity var(--dur-fast); }
+.npc-quests ul.is-busy { opacity: 0.5; }
+.npc-quests li a { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 12px 30px 12px 0; border-bottom: 1px solid rgb(var(--silver-2-rgb) / 0.16); color: var(--text); line-height: 1.4; text-decoration: none; }
+.npc-quests li b { color: var(--gold-4); font-size: 1.02rem; }
+.npc-quests li small { color: var(--text-muted); font-size: 0.84rem; }
+.npc-quests li svg { position: absolute; top: 50%; right: 4px; width: 16px; height: 16px; margin-top: -8px; color: var(--text-muted); }
+.npc-quests li a:hover { background: rgb(var(--gold-2-rgb) / 0.06); }
+.npc-quests li a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.npc-maker-opts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-bottom: var(--space-3); }
+.npc-maker-opts .ui-dd { min-width: 0; }
