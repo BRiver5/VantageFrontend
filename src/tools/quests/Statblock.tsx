@@ -3,8 +3,8 @@
  * Данные — запись бестиария (useOne кэширует: повторное раскрытие мгновенное).
  */
 import { Shield, Heart, Footprints, Loader2 } from 'lucide-react'
-import { creatureTypeRu, formatCR, sizeRu, type Creature, type CreatureTrait } from '../../api'
-import { Rich, Traits } from '../../pages/details/shared'
+import { creatureTypeRu, formatCR, sizeRu, type Creature } from '../../api'
+import { StatblockSections } from '../../creature/StatblockSections'
 import { useOne } from '../../pages/details/hooks'
 
 const ABILITY: [keyof Creature, string, string][] = [
@@ -27,16 +27,6 @@ const SAVE_RU: Record<string, string> = {
 
 const mod = (score: number | null) => (score == null ? '' : `${score >= 10 ? '+' : '−'}${Math.abs(Math.floor((score - 10) / 2))}`)
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`
-/** В записях dnd.su описание приёма начинается с его же названия («Укус. Укус. …») — убираем повтор */
-function clean(list: CreatureTrait[] | null | undefined): CreatureTrait[] | null {
-  if (!list) return null
-  return list.map((t) => {
-    const name = String(t.name ?? t.title ?? '').trim()
-    const desc = String(t.description ?? t.desc ?? '').trimStart()
-    if (!name || !desc.startsWith(name)) return { ...t, name }
-    return { ...t, name, description: desc.slice(name.length).replace(/^\s*\.\s*/, '') }
-  })
-}
 
 const list = (xs: string[] | null | undefined) => (xs && xs.length ? xs.join(', ') : null)
 
@@ -129,37 +119,7 @@ export function QuestStatblock({ id }: { id: string }) {
             </div>
           ))}
       </dl>
-      {c.features?.length ? (
-        <div className="qb-sb-block">
-          <Traits list={clean(c.features)} />
-        </div>
-      ) : null}
-      {c.actions?.length || c.actions_description ? (
-        <div className="qb-sb-block">
-          <h5>Действия</h5>
-          <Rich text={c.actions_description} />
-          <Traits list={clean(c.actions)} />
-        </div>
-      ) : null}
-      {c.bonus_actions?.length ? (
-        <div className="qb-sb-block">
-          <h5>Бонусные действия</h5>
-          <Traits list={clean(c.bonus_actions)} />
-        </div>
-      ) : null}
-      {c.reactions?.length ? (
-        <div className="qb-sb-block">
-          <h5>Реакции</h5>
-          <Traits list={clean(c.reactions)} />
-        </div>
-      ) : null}
-      {c.legendary_actions?.length || c.legendary_description ? (
-        <div className="qb-sb-block">
-          <h5>Легендарные действия</h5>
-          <Rich text={c.legendary_description} />
-          <Traits list={clean(c.legendary_actions)} />
-        </div>
-      ) : null}
+      <StatblockSections c={c} />
     </div>
   )
 }

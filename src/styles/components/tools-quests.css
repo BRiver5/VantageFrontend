@@ -114,7 +114,7 @@
 
 /* ---------- статблок ---------- */
 
-.qb-sb { display: grid; gap: 10px; padding: 14px 16px; border-left: 2px solid rgb(var(--gold-2-rgb) / 0.6); background: rgb(0 0 0 / 0.18); font-size: 0.9rem; line-height: 1.5; }
+.qb-sb { container: qb-sb / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 16px; border-left: 2px solid rgb(var(--gold-2-rgb) / 0.6); background: rgb(0 0 0 / 0.18); font-size: 0.9rem; line-height: 1.5; }
 .qb-sb-msg { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-muted); font-size: 0.86rem; }
 .qb-sb-msg svg { width: 15px; height: 15px; }
 .qb-sb-head { display: grid; }
@@ -134,10 +134,21 @@
 .qb-sb-rows div { display: grid; grid-template-columns: 180px 1fr; gap: 12px; }
 .qb-sb-rows dt { color: var(--text-muted); }
 .qb-sb-rows dd { margin: 0; }
-.qb-sb-block { padding-top: 8px; border-top: 1px solid var(--qb-rule); }
-.qb-sb-block h5 { margin: 0 0 6px; font: 700 0.95rem var(--font-display); color: var(--gold-3); letter-spacing: 0.03em; }
-.qb-sb-block .trait { margin: 0 0 6px; }
-.qb-sb-block p { margin: 0 0 6px; }
+.qb-sb .detail-section { max-width: none; margin: 6px 0 0; }
+.qb-sb .detail-subtitle { margin-bottom: 8px; font-size: 1.05rem; letter-spacing: 0.06em; }
+.qb-sb .trait--entry { padding: 8px 12px; }
+.qb-sb .trait,
+.qb-sb .rich p { font-size: 0.96rem; }
+.qb-sb .trait-name { font-size: 1.12rem; }
+.qb-sb .trait-spell-table .tbl :is(th, td > a, td > span) { padding-inline: 7px; }
+.qb-sb .trait-spell-table .tbl td.tbl-name { min-width: 130px; }
+/* узкая карточка: у заклинаний остаются круг, название, время и дистанция, потом только название; остальное в карточке заклинания */
+@container qb-sb (max-width: 760px) {
+  .qb-sb .trait-spell-table :is(th, tr:not(.trait-spell-group-row) > td):is(:nth-child(3), :nth-child(6)) { display: none; }
+}
+@container qb-sb (max-width: 480px) {
+  .qb-sb .trait-spell-table :is(th, tr:not(.trait-spell-group-row) > td):is(:nth-child(4), :nth-child(5), :nth-child(7)) { display: none; }
+}
 
 /* ---------- бои ---------- */
 

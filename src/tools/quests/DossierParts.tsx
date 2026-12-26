@@ -155,9 +155,8 @@ export function DifficultyBar({ f, edition, compact = false }: { f: QuestFight; 
   const scale = f.scale ?? []
   if (scale.length === 0) return null
   const value = edition === '2014' ? f.adjusted : f.xp
-  // бой далеко за «смертельным» не должен сжимать шкалу до нечитаемой
-  const deadly = scale[scale.length - 1].xp
-  const top = Math.max(deadly * 1.25, Math.min(value * 1.08, deadly * 1.5))
+  // бой за «смертельным» заполняет шкалу целиком, чтобы подписи порогов не слипались
+  const top = scale[scale.length - 1].xp * 1.25
   const pct = (x: number) => `${Math.min(100, (x / top) * 100).toFixed(2)}%`
   const bounds = [0, ...scale.map((s) => s.xp), top]
   const step = stepOf(f.rating)
