@@ -31,7 +31,6 @@ export const SPIRAL: [number, number] = [35.4, 12.9]
 const pillars = (points: [number, number][], ref: string, name: string, size: number): Item[] =>
   points.map(([x, y]) => [ref, x, y, 0, { name, ft: 20, move: true, sight: true, size: [size, size] }])
 
-/** семь жаровен зала; в засаде их зажгли враги */
 const FIRES: [number, number][] = [
   [15, 3.9],
   [25.3, 3.9],
@@ -41,9 +40,8 @@ const FIRES: [number, number][] = [
   [27, 15],
   [27, 9.2],
 ]
-const LIT: Look = { name: 'Жаровня: её зажгли те, кто ждёт у выхода', ft: 3, scale: 0.9, light: 30, steady: true }
-export const below = (lit: boolean): Item[] => [
-  ...FIRES.map(([x, y]): Item => (lit ? ['B:Light_Brazier_04', x, y, 0, LIT] : cold(x, y))),
+export const BELOW: Item[] = [
+  ...FIRES.map(([x, y]) => cold(x, y)),
   // вход: стражи у дверей и руны на полу
   ['D:statue_27a', 18.85, 32.4, 270, { ...block('Каменный страж'), scale: 0.95, tint: GREY }],
   ['D:statue_27a', 21.55, 32.4, 90, { ...block('Каменный страж'), scale: 0.95, tint: GREY }],
@@ -103,6 +101,19 @@ const BOWLS: [x: number, y: number, ref: string, gift: string][] = [
   [2.4, 23.5, 'D:gems_3a', 'тридцать три голубых кварца'],
   [2.4, 19.3, 'D:statue_35a', 'серебряная статуэтка жреца Морадина'],
 ]
+/** огни засады: жаровни на западном берегу и фонари у концов мостов */
+export const AMBUSH: Item[] = [
+  ...[1, 9, 17, 21.6].map((y): Item => ['B:Light_Brazier_04', 9.6, y, 0, { name: 'Жаровня: её зажгли враги', ft: 3, scale: 0.9, light: 30, steady: true }]),
+  ...[12.4, 27.6].flatMap((x) =>
+    [6.3, 12.3, 19.7].map((y): Item => [
+      'B:Lantern_Wall_02',
+      x,
+      y,
+      0,
+      { name: 'Чужой фонарь у моста', z: 5, scale: 0.8, light: x < 20 ? 15 : 25, steady: true },
+    ]),
+  ),
+]
 export const UPSTAIRS: Item[] = [
   flight(4.5, 1.25, 90, 1.8, 1),
   flight(5.5, 1.25, 90, 1.8, 1),
@@ -124,8 +135,6 @@ export const UPSTAIRS: Item[] = [
   ['B:Statue_Wall_01', 6.42, 21.25, 270, { ...block('Мозаика: наковальня'), z: 3, size: [1.5, 0.75] }],
   ...MOSAIC.map(([ref, x, y, tint]): Item => [`B:Debris_${ref}`, x, y, x * 90, { ...flat('Осколки мозаики'), scale: 1.2, tint }]),
   ['B:Statue_Hero', 8.1, -0.7, 0, { ...block('Статуя Морадина', 12), scale: 0.9 }],
-  cold(9.6, 1),
-  cold(9.6, 21.6),
   web(9.8, -1.1, 90),
 
   // тайная комната

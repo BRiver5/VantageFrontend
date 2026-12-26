@@ -1,10 +1,10 @@
 /**
  * Хранилище Драконов («Драконий Куш», акт 5): зал под мостами, храм Морадина над ним и сокровищница на 120 футов глубже.
- * index.ts — первый приход, spring/summer/autumn/winter.ts — засада у выхода: у каждого злодея свои люди.
+ * index.ts — первый приход, spring/summer/autumn/winter.ts — засада на мостах: у каждого злодея свои люди.
  */
 import sheets from '../../../tools/quests/official/heist.sheets.json'
 import type { BattlePlan, Fighter, Pts, RoomRow } from '../plan'
-import { below, DEEP, SPIRAL, UPSTAIRS } from './furniture'
+import { AMBUSH, BELOW, DEEP, SPIRAL, UPSTAIRS } from './furniture'
 import { BRIDGES, CHASM, HALL, HALL_FLOOR, masonry, TEMPLE, TEMPLE_FLOOR, VAULT, VAULT_FLOOR, walls } from './walls'
 
 export { HALL, TEMPLE, VAULT }
@@ -45,51 +45,60 @@ const OPEN = Array.from({ length: Math.max(CHASM.length, BRIDGES.length) }, (_, 
   gallery: BRIDGES[i] ?? BRIDGES[0],
 }))
 
-export const vault = (title: string, fighters: Fighter[], open = false): BattlePlan => ({
-  title,
-  scene: { campaign: 'heist', act: 5 },
-  cols: 40,
-  rows: 37,
-  offset: [2, 3],
-  levels: [
-    { id: VAULT, name: 'Сокровищница', bottom_ft: -60, top_ft: -30 },
-    { id: HALL, name: 'Зал', bottom_ft: 0, top_ft: 60 },
-    { id: TEMPLE, name: 'Храм', bottom_ft: 60, top_ft: 80 },
-  ],
-  darkness: 0,
-  ground: ['I:patterns/normal/rock_3a', '#5b5560'],
-  seed: 1492,
-  walls: walls(open),
-  rooms,
-  paths: [],
-  trees: '',
-  bushes: '',
-  items: { [HALL]: below(open), [TEMPLE]: UPSTAIRS, [VAULT]: DEEP },
-  fighters,
-  sheets,
-  stairs: [
-    ['Наверх, в храм', '2.1,8.1 3.9,8.1 3.9,8.9 2.1,8.9', HALL, TEMPLE],
-    ['Вниз, к фреске', '2.1,9.2 3.9,9.2 3.9,9.9 2.1,9.9', TEMPLE, HALL],
-    ['Вниз, в сокровищницу', ROUND, TEMPLE, VAULT, true],
-    ['Наверх, к Думатойну', ROUND, VAULT, TEMPLE],
-  ],
-  exits: [
-    { on: HALL, at: '20.2,33.2', label: 'Наружу', dir: 180 },
-    { on: HALL, at: '5,2', label: 'Чары фрески', dir: 0, secret: true },
-    { on: TEMPLE, at: '26.3,7', label: 'Обвал моста', dir: 180, secret: true },
-    { on: TEMPLE, at: '15.4,19.2', label: 'Обвал моста', dir: 180, secret: true },
-    { on: TEMPLE, at: '20.1,13.2', label: 'Край обвалится', dir: 180, secret: true },
-    { on: TEMPLE, at: '32.9,8.2', label: 'Огонь из глаз', dir: 0, secret: true },
-    { on: TEMPLE, at: '7.4,21.2', label: 'Тайная дверь', dir: 270, secret: true },
-  ],
-  open: OPEN,
-})
+export const vault = (title: string, fighters: Fighter[], ambushed = false): BattlePlan => {
+  // старт в комнате всегда на высоте 0: в засаде это храм, при первом приходе зал
+  const down = ambushed ? 60 : 0
+  return {
+    title,
+    scene: { campaign: 'heist', act: 5 },
+    cols: 40,
+    rows: 37,
+    offset: [2, 3],
+    levels: [
+      { id: VAULT, name: 'Сокровищница', bottom_ft: -60 - down, top_ft: -30 - down },
+      { id: HALL, name: 'Зал', bottom_ft: 0 - down, top_ft: 60 - down },
+      { id: TEMPLE, name: 'Храм', bottom_ft: 60 - down, top_ft: 80 - down },
+    ],
+    darkness: 0,
+    ground: ['I:patterns/normal/rock_3a', '#5b5560'],
+    seed: 1492,
+    walls: walls(ambushed),
+    rooms,
+    paths: [],
+    trees: '',
+    bushes: '',
+    items: { [HALL]: BELOW, [TEMPLE]: [...UPSTAIRS, ...(ambushed ? AMBUSH : [])], [VAULT]: DEEP },
+    fighters,
+    sheets,
+    stairs: [
+      ['Наверх, в храм', '2.1,8.1 3.9,8.1 3.9,8.9 2.1,8.9', HALL, TEMPLE],
+      ['Вниз, к фреске', '2.1,9.2 3.9,9.2 3.9,9.9 2.1,9.9', TEMPLE, HALL],
+      ['Вниз, в сокровищницу', ROUND, TEMPLE, VAULT, true],
+      ['Наверх, к Думатойну', ROUND, VAULT, TEMPLE],
+    ],
+    exits: [
+      { on: HALL, at: '20.2,33.2', label: 'Наружу', dir: 180 },
+      { on: HALL, at: '5,2', label: 'Чары фрески', dir: 0, secret: true },
+      { on: TEMPLE, at: '26.3,7', label: 'Обвал моста', dir: 180, secret: true },
+      { on: TEMPLE, at: '15.4,19.2', label: 'Обвал моста', dir: 180, secret: true },
+      { on: TEMPLE, at: '20.1,13.2', label: 'Край обвалится', dir: 180, secret: true },
+      { on: TEMPLE, at: '32.9,8.2', label: 'Огонь из глаз', dir: 0, secret: true },
+      { on: TEMPLE, at: '7.4,21.2', label: 'Тайная дверь', dir: 270, secret: true },
+    ],
+    open: OPEN,
+  }
+}
 
 export const party = (at: string): Fighter[] =>
   at.split(' ').map((p, i) => {
     const [x, y] = p.split(',').map(Number)
     return [['Воин', 'Плут', 'Жрица', 'Волшебник'][i], x, y, 'party']
   })
-/** засада: герои спустились из храма к фреске, враги держат зал */
-export const ambush = (title: string, foes: [name: string, sheet: string, x: number, y: number, on?: string][]): BattlePlan =>
-  vault(title, [...party('10.6,3.4 10.6,4.8 9.2,3.4 9.2,4.8'), ...foes.map(([name, sheet, x, y, on]): Fighter => [name, x, y, 'enemies', { sheet, on }])], true)
+const up = ([name, x, y, side]: Fighter): Fighter => [name, x, y, side, { on: TEMPLE }]
+/** засада: герои поднялись из сокровищницы к Думатойну, враги пришли с другого берега, все на этаже храма */
+export const ambush = (title: string, foes: [name: string, sheet: string, x: number, y: number][]): BattlePlan =>
+  vault(
+    title,
+    [...party('30.8,12.3 30.8,13.7 32,12.3 32,13.7').map(up), ...foes.map(([name, sheet, x, y]): Fighter => [name, x, y, 'enemies', { sheet, on: TEMPLE }])],
+    true,
+  )
