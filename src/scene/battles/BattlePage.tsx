@@ -1,7 +1,7 @@
 /**
- * Боевая карта сцены (/tools/quests/campaigns/:campaignId/map/:battleId). Ничего не сохраняет: жетоны
- * тянутся мышью, двери открываются щелчком, лестница переносит бойца на другой этаж. Рисунки карт видны
- * только вошедшим. Адрес: ?floor= — этаж, ?sc= — сцена, куда вернуться, ?dark=0…1, ?eyes=1 — глазами игрока.
+ * Боевая карта сцены (/tools/quests/campaigns/:campaignId/map/:battleId). Расстановка не сохраняется: жетоны тянутся
+ * мышью, двери открываются щелчком, лестница переносит бойца на другой этаж. Себе и в комнату карту отдаёт BattleTake.
+ * Рисунки карт видны только вошедшим. Адрес: ?floor= — этаж, ?sc= — сцена, куда вернуться, ?dark=0…1, ?eyes=1 — глазами игрока.
  */
 import { useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -16,6 +16,7 @@ import type { BattleMap, MapToken, Pt } from '../../maps/types'
 import { Button, buttonClass, Checkbox, Slider } from '../../ui/kit'
 import { defaultBiome, listBiomes, loadBiome } from '../biome'
 import { BATTLES } from './index'
+import { BattleTake } from './BattleTake'
 import { loadPackAssets } from './packAssets'
 import { battleMap, exitMarks, othersInView, portraitsOf, refsOf, stairMarks, toggleDoor, type BattlePlan } from './plan'
 
@@ -144,6 +145,7 @@ export default function BattlePage() {
         <Button variant="secondary" size="sm" onClick={() => setFull(data.map)}>
           Расставить заново
         </Button>
+        {user && <BattleTake id={battleId} plan={data.plan} map={data.map} />}
         {data.missing.length > 0 && <small>Нет в библиотеке: {data.missing.join(', ')}</small>}
       </aside>
     </section>

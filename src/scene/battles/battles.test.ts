@@ -3,6 +3,7 @@ import { mapOnLevel, tokenLevel } from '../../maps/levels'
 import type { Asset } from '../../maps/assets'
 import { OFFICIAL } from '../../tools/quests/official'
 import { BATTLES } from './index'
+import { battlePreset } from './preset'
 import { battleMap, exitMarks, othersInView, refsOf, stairMarks, toggleDoor, type BattlePlan } from './plan'
 
 const build = async (id: string) => {
@@ -36,6 +37,20 @@ describe.each(Object.keys(BATTLES))('боевая карта %s', (id) => {
     })
     expect(plan.exits?.length).toBeGreaterThan(0)
     expect(bad).toEqual([])
+  })
+  it('в комнату уходит без героев из примера: NPC в углу своего этажа и со статблоком, места героев у входа', async () => {
+    const { plan, map } = await build(id)
+    const body = battlePreset(id, plan, map)
+    const npc = body.encounters[0].creatures
+    expect(body.map.tokens).toEqual([])
+    expect(npc).toHaveLength(plan.fighters.filter((f) => f[3] !== 'party').length)
+    expect(npc.filter((c) => !c.catalog_ref).map((c) => c.name)).toEqual([])
+    expect(dupes(npc.map((c) => `${c.x},${c.y},${c.elevation_ft}`))).toEqual([])
+    expect(npc.every((c) => c.x > (plan.cols - 6) * 70 && c.x < plan.cols * 70 && c.y > 0)).toBe(true)
+    const start = body.map.zones!.find((z) => z.name === 'старт')!.shape.cells!
+    expect(start).toHaveLength(10)
+    expect(dupes(start)).toEqual([])
+    expect(body.layers.notes).toHaveLength(plan.stairs.length + plan.exits!.length)
   })
   it('дверь открывается вместе с рисунком', async () => {
     const { plan, map } = await build(id)
