@@ -90,6 +90,7 @@ const xy = (pts: Pts): XY[] =>
   pts
     .trim()
     .split(/\s+/)
+    .filter(Boolean)
     .map((p) => p.split(',').map(Number) as XY)
 
 /** все ассеты плана: их надо найти в библиотеке до сборки */

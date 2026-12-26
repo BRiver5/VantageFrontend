@@ -6,7 +6,7 @@
 import { request } from '../../api'
 import type { Asset } from '../../maps/assets'
 
-const PACKS: Record<string, RegExp> = { D: /^CH - Dungeondraft\b/, I: /^CH - Interior\b/, B: /^CH - Buildings\b/ }
+const PACKS: Record<string, RegExp> = { D: /^CH - Dungeondraft\b/, I: /^CH - Interior\b/, B: /^CH - Buildings\b/, M: /^CH - Modular\b/ }
 const AT_ONCE = 8
 
 export type PackAssets = Map<string, Asset>
