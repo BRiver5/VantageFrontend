@@ -5,6 +5,7 @@
  */
 import { Graphics, Mesh, Sprite, type Container, type MeshGeometry, type Shader } from 'pixi.js'
 import type { BattleMap } from '../../maps/types'
+import { houseTops } from '../interiors'
 import { solidBands } from '../openings'
 import { cumulative, flatten, slice } from '../spline'
 import { DEFAULT_WIND_ANGLE, isPlant, leaflessTree, swayMesh } from '../sway'
@@ -96,8 +97,15 @@ function buildWallShadows(into: Container, sc: MapScene, ppf: number) {
     }
     any = true
   }
-  if (any) into.addChild(g)
-  else g.destroy()
+  if (!any) return g.destroy()
+  into.addChild(g)
+  // дом виден сверху крышей: стены отбрасывают тень на землю вокруг, а не на свою же черепицу
+  const tops = houseTops(sc)
+  if (!tops.length) return
+  const clear = new Graphics()
+  for (const top of tops) clear.poly(top.points.flatMap((v) => [v.x, v.y])).fill({ color: 0x000000 })
+  clear.blendMode = 'erase'
+  into.addChild(clear)
 }
 
 /** Тени стен и объекты карты (скрытые — только мастеру, полупрозрачными). Возвращает силу ветра. */

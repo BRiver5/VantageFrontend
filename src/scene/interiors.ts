@@ -190,6 +190,24 @@ export function pointInPolygon(p: Pt, poly: readonly Pt[]): boolean {
 /** под крышей: солнце, небо и погода внутрь не попадают (нет поля — да) */
 export const roofed = (it: SceneInterior) => it.roof !== false
 
+/** ниже этого глухой контур не дом: ограда клумбы, бортик бассейна */
+const HOUSE_FT = 8
+
+/**
+ * Дома, которые видны сверху крышей: пол под открытым небом ровно по контуру глухой замкнутой стены.
+ * Войти внутрь нельзя, значит это не двор, а черепица на высоте верха стен.
+ */
+export function houseTops(scene: Pick<MapScene, 'walls_art' | 'interiors'>): SceneInterior[] {
+  const near = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y) <= 1
+  const solid = scene.walls_art.filter((w) => w.closed && !w.doors.length && w.blocks.sight && (w.height_ft ?? 10) >= HOUSE_FT)
+  return (scene.interiors ?? []).filter(
+    (it) =>
+      !roofed(it) &&
+      it.points.length >= 3 &&
+      solid.some((w) => (w.level_id ?? null) === (it.level_id ?? null) && w.points.length === it.points.length && it.points.every((p) => w.points.some((q) => near(p, q)))),
+  )
+}
+
 /** Помещение под точкой (на этаже level) или null */
 export function interiorAt(scene: MapScene | null | undefined, p: Pt, level: string | null = null): SceneInterior | null {
   for (const it of scene?.interiors ?? []) if (onLevel(it, level) && it.points.length >= 3 && pointInPolygon(p, it.points)) return it

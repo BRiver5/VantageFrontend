@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { blockersOf, enclosedArea, interiorRank, pointInPolygon } from './interiors'
+import { blockersOf, enclosedArea, houseTops, interiorRank, pointInPolygon } from './interiors'
 import type { MapScene, SceneWall } from './types'
 
 const wall = (pts: [number, number][], closed: boolean, extra: Partial<SceneWall> = {}): SceneWall => ({
@@ -55,6 +55,17 @@ describe('заливка помещения', () => {
     const walls = [w([100, 100], [400, 100]), w([400, 100], [400, 300]), w([400, 300], [100, 300]), w([100, 300], [100, 100])]
     const poly = enclosedArea(blockersOf(null, walls), 800, 600, { x: 200, y: 200 })
     expect(poly).not.toBeNull()
+  })
+
+  it('крыша дома — пол по контуру глухой стены; двор с дверью, низкая ограда и помещение — нет', () => {
+    const box: [number, number][] = [[0, 0], [100, 0], [100, 100], [0, 100]]
+    const tops = (w: Partial<SceneWall>, roof = false) =>
+      houseTops({ walls_art: [wall(box, true, w)], interiors: [{ id: 'i', points: box.map(([x, y]) => ({ x, y })), light: 1, roof }] }).length
+    expect(tops({})).toBe(1)
+    expect(tops({ doors: [{ id: 'd', from_t: 0.1, to_t: 0.2, kind: 'door', style: 'wood', open: false, swing: 1 }] })).toBe(0)
+    expect(tops({ height_ft: 3 })).toBe(0)
+    expect(tops({ level_id: 'up' })).toBe(0)
+    expect(tops({}, true)).toBe(0)
   })
 
   it('свет внутри: окна решают, темно или тускло', () => {
