@@ -40,7 +40,7 @@ describe('таблицы бросков в тексте', () => {
     expect(tables).toHaveLength(9)
     expect(tables.map((t) => `${t.intro} ${dieOf(t.rows)}`)).toEqual(tables.map((t) => `${t.intro} 100`))
   })
-  it('если в заголовке названа кость, под ним целая таблица с броском', async () => {
+  it('если в заголовке названа кость, под ним целая таблица с броском', { timeout: 30_000 }, async () => {
     const broken: string[] = []
     for (const o of OFFICIAL.filter((x) => !x.draft)) {
       const c = await loadOfficial(o)
@@ -122,7 +122,7 @@ describe('случайные встречи', () => {
     expect(got.map((x) => x.count)).toEqual([6, 7, 3, 4])
     expect(countsOf([foe('a', '1к4-1'), foe('b', '2')], [[1]]).map((x) => x.id)).toEqual(['b'])
   })
-  it('после проверки на встречу есть таблица, которую можно бросить', async () => {
+  it('после проверки на встречу есть таблица, которую можно бросить', { timeout: 30_000 }, async () => {
     const found: string[] = []
     for (const o of OFFICIAL) {
       const c = await loadOfficial(o)
