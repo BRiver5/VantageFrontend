@@ -50,7 +50,8 @@ test('подгонка выводит лицо на заданные пропо�
 test('одни и те же теги с другим зерном дают заметно другое лицо, с тем же — то же самое', () => {
   const of = (seed: number) => caliper.measure(caliper.pose(fromTags(TAGS, seed)))
   expect(of(7)).toEqual(of(7))
-  const jaws = Array.from({ length: 24 }, (_, i) => of(i + 1).jaw as number),
-    mean = jaws.reduce((a, b) => a + b) / 24
-  expect(Math.sqrt(jaws.reduce((a, b) => a + (b - mean) ** 2, 0) / 24) / mean).toBeGreaterThan(0.035)
+  // у живых людей библиотеки разброс челюсти в этой группе 4,8 %
+  const jaws = Array.from({ length: 60 }, (_, i) => of(i + 1).jaw as number),
+    mean = jaws.reduce((a, b) => a + b) / 60
+  expect(Math.sqrt(jaws.reduce((a, b) => a + (b - mean) ** 2, 0) / 60) / mean).toBeGreaterThan(0.035)
 })

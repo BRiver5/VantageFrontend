@@ -39,8 +39,8 @@ describe('росписи лица', () => {
     expect(faceOf(77, true)).toBe(faceOf(77, true))
     for (let i = 0; i < 300; i++) expect(FACES.m[faceOf(i, false, undefined, true)].top).not.toBe('в морщинах')
   })
-  it('роспись только у людей', () => {
-    expect(fromTags({ people: 'человек', sex: 'f' }, 5).face).toBeTruthy()
+  it('новому лицу роспись не нужна: кожа у него объёмная', () => {
+    expect(fromTags({ people: 'человек', sex: 'f' }, 5).face).toBeUndefined()
     expect(fromTags({ people: 'полуорк', sex: 'm' }, 5).face).toBeUndefined()
   })
 })

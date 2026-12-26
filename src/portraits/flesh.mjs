@@ -56,33 +56,47 @@ if (q.crease) add([.205, .250, .300, .350, .400, .450, .490].map(x => P(x, 7.380
 function cut(H, L) {
   for (const f of L) {
     const p = curve(f.p), n = p.length - 1, R = Math.max(f.w * 5, (f.padW || 0) * 2.1), xs = p.map(a => a[0]), ys = p.map(a => a[1]), i0 = Math.max(0, Math.floor((Math.min(...xs) - R + 1) * PX)), i1 = Math.min(RW - 1, Math.ceil((Math.max(...xs) + R + 1) * PX)), j0 = Math.max(0, Math.floor((8.6 - Math.max(...ys) - R) * PX)), j1 = Math.min(RH - 1, Math.ceil((8.6 - Math.min(...ys) + R) * PX)), out = Math.sign((f.p[0][0] + f.p[f.p.length - 1][0]) || 1)
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const x = (i + .5) / PX - 1, y = 8.6 - (j + .5) / PX; let b = 9, u = 0, sd = 1; for (let k = 0; k < n; k++) { const A = p[k], B = p[k + 1], ex = B[0] - A[0], ey = B[1] - A[1], t = cl(((x - A[0]) * ex + (y - A[1]) * ey) / (ex * ex + ey * ey + 1e-9)), dx = x - A[0] - ex * t, dy = y - A[1] - ey * t, d = dx * dx + dy * dy; if (d < b) b = d, u = (k + t) / n, sd = ex * dy - ey * dx > 0 ? 1 : -1 }
-      const D = Math.sqrt(b); if (D > R) continue
+    const near = new Int32Array(n), XA = new Float64Array(n), XB = new Float64Array(n) // в строке нужны только куски линии, до которых не дальше R
+    for (let j = j0; j <= j1; j++) { const y = 8.6 - (j + .5) / PX; let m = 0, xa = 9, xb = -9; for (let k = 0; k < n; k++) { const A = p[k], B = p[k + 1]; if (y < Math.min(A[1], B[1]) - R || y > Math.max(A[1], B[1]) + R) continue; const e = B[1] - A[1], g = Math.abs(e) < 1e-9 ? 0 : 1 / e, s = g ? cl((y - R - A[1]) * g) : 0, t = g ? cl((y + R - A[1]) * g) : 1, x0 = A[0] + (B[0] - A[0]) * s, x1 = A[0] + (B[0] - A[0]) * t; near[m] = k; XA[m] = Math.min(x0, x1) - R; XB[m] = Math.max(x0, x1) + R; xa = Math.min(xa, XA[m]); xb = Math.max(xb, XB[m++]) } if (!m) continue
+    for (let i = Math.max(i0, Math.floor((xa + 1) * PX) - 1), i2 = Math.min(i1, Math.ceil((xb + 1) * PX)); i <= i2; i++) {
+      const x = (i + .5) / PX - 1; let b = 9, u = 0, sd = 1; for (let c = 0; c < m; c++) { if (x < XA[c] || x > XB[c]) continue; const k = near[c], A = p[k], B = p[k + 1], ex = B[0] - A[0], ey = B[1] - A[1], t = cl(((x - A[0]) * ex + (y - A[1]) * ey) / (ex * ex + ey * ey + 1e-9)), dx = x - A[0] - ex * t, dy = y - A[1] - ey * t, d = dx * dx + dy * dy; if (d < b) b = d, u = (k + t) / n, sd = ex * dy - ey * dx > 0 ? 1 : -1 }
+      if (b > R * R) continue; const D = Math.sqrt(b)
       const e = ss(0, f.ends, u) * ss(1, 1 - f.ends, u), br = 1 - f.gaps * ss(.45, .75, noise(u * 7 + f.k, f.k * 3)) * 1.6, w = f.w * (.75 + .5 * noise(u * 9 + f.k, 5)) * (.55 + .45 * e), s = D / w; const deep = f.fade ? 1 - f.fade * u : 1; let h = -f.d * deep * e * Math.max(0, br) * (f.soft ? (1 - (f.core ?? .38)) * G(s / f.soft) + (f.core ?? .38) * Math.exp(-(s ** 1.45)) : Math.exp(-(s ** 1.45))); if (f.roll) h += f.d * f.roll * e * Math.max(0, br) * G((s - 2.3) / 1.25)
       if (f.pad) { const side = sd * -out * f.side; if (side > 0) { const q = D / f.padW; h += f.pad * deep * e * ss(0, .55, q) * G(q / 1.15) } else h -= f.pad * .16 * e * ss(0, .35, D / f.padW) * G(D / (f.padW * .55)) }
       H[j * RW + i] += h
-    }
+    } }
   }
 }
 const blur = (A, R) => { const n = RW * RH; let S = A; for (let p = 0; p < 2; p++) { const B = new Float32Array(n), C = new Float32Array(n), w = 1 / (2 * R + 1); for (let j = 0; j < RH; j++) { let s = 0; const o = j * RW; for (let i = -R; i <= R; i++) s += S[o + cl(i, 0, RW - 1)]; for (let i = 0; i < RW; i++) { B[o + i] = s * w; s += S[o + Math.min(RW - 1, i + R + 1)] - S[o + Math.max(0, i - R)] } } for (let i = 0; i < RW; i++) { let s = 0; for (let j = -R; j <= R; j++) s += B[cl(j, 0, RH - 1) * RW + i]; for (let j = 0; j < RH; j++) { C[j * RW + i] = s * w; s += B[Math.min(RH - 1, j + R + 1) * RW + i] - B[Math.max(0, j - R) * RW + i] } } S = C } return S }
 /** Рельеф лица: { low — крупное для сетки, map — [мелкая высота, впадина, кровь, пигмент] на точку } */
 /** Край верхнего и нижнего века на исходной голове */
 const LIDS = [[[.219, 7.295], [.235, 7.310], [.272, 7.324], [.311, 7.332], [.349, 7.332], [.381, 7.325], [.407, 7.316], [.427, 7.306]], [[.420, 7.268], [.381, 7.249], [.350, 7.243], [.311, 7.241], [.276, 7.244], [.244, 7.250]]], off = (p, x, y) => { let m = 9; for (let i = 0; i < p.length - 1; i++) { const [a, b] = p[i], ex = p[i + 1][0] - a, ey = p[i + 1][1] - b, t = cl(((x - a) * ex + (y - b) * ey) / (ex * ex + ey * ey)); m = Math.min(m, Math.hypot(x - a - ex * t, y - b - ey * t)) } return m }
+/** Сетка кожи и места румянца у всех одни и те же, поэтому считаются один раз */
+let ground = null
+const lay0 = () => {
+  if (ground) return ground; const n = RW * RH, [warm, nose, cheek, lid, sun, fine, dry] = Array.from({ length: 7 }, () => new Float32Array(n))
+  for (let j = 0; j < RH; j++) { const y = 8.6 - (j + .5) / PX; for (let i = 0; i < RW; i++) { const x = (i + .5) / PX - 1, a = Math.abs(x), o = j * RW + i, c = G((a - .41) / .19) * G((y - 6.98 - .1 * a) / .16), k = G(a / .13) * G((y - 6.955) / .11)
+    cheek[o] = c; nose[o] = k; lid[o] = Math.exp(-((((a - .335) / .20) ** 2 + ((y - 7.30) / .105) ** 2) ** 2)); warm[o] = .85 * c + .75 * k + .7 * G((a - .185) / .05) * G((y - 6.92) / .06) + .30 * G(a / .16) * G((y - 6.30) / .10) + .25 * G(a / .10) * G((y - 7.47) / .10)
+    sun[o] = .25 * ss(7.55, 7.9, y) + .15 * c; fine[o] = (noise(x * 62 + y * 21, y * 58 - x * 17) - .5) * .0009; dry[o] = (noise(x * 24, y * 66) - .5) * .0016 } }
+  return ground = { warm, nose, cheek, lid, sun, fine, dry }
+}
+/** Крупные пятна: шум берётся через точку, между ними — среднее */
+const blotch = (k, a, b) => { const o = new Float32Array(RW * RH); for (let j = 0; j < RH; j += 2) { const y = 8.6 - (j + .5) / PX, r = j * RW; for (let i = 0; i < RW; i += 2) o[r + i] = fbm(((i + .5) / PX - 1) * k + a, y * k + b); for (let i = 1; i < RW; i += 2) o[r + i] = i + 1 < RW ? (o[r + i - 1] + o[r + i + 1]) / 2 : o[r + i - 1] } for (let j = 1; j < RH; j += 2) { const r = j * RW, d = j + 1 < RH ? RW : -RW; for (let i = 0; i < RW; i++) o[r + i] = (o[r + i - RW] + o[r + i + d]) / 2 } return o }
 export function relief(q0, seed, bs, fine = false, hurt = null) {
   const q = { ...BLANK, ...q0, ...(fine ? { crease: 0, liner: 0, shade: 0 } : {}) }, n = RW * RH, H = new Float32Array(n), B = new Float32Array(n), M = new Float32Array(n), r = rnd(seed * 37 + 5), vein = {}; cut(H, creases(q, seed, fine))
   const at = (x, y, R, f) => { for (let j = Math.max(0, Math.floor((8.6 - y - R) * PX)); j <= Math.min(RH - 1, (8.6 - y + R) * PX); j++) for (let i = Math.max(0, Math.floor((x - R + 1) * PX)); i <= Math.min(RW - 1, (x + R + 1) * PX); i++) { const X = (i + .5) / PX - 1 - x, Y = 8.6 - (j + .5) / PX - y; f(j * RW + i, X, Y, Math.hypot(X, Y)) } }
   const free = (x, y) => !(Math.abs(Math.abs(x) - .345) < .20 && y > 7.19 && y < 7.40) && !(Math.abs(x) < .29 && y > 6.47 && y < 6.73), place = f => { for (let k = 0; k < 40; k++) { const p = f(); if (free(...p)) return p } return [0, 7.8] }
   // кровь, пигмент, неровность — по всей коже
-  for (let j = 0; j < RH; j++) { const y = 8.6 - (j + .5) / PX; for (let i = 0; i < RW; i++) {
-    const x = (i + .5) / PX - 1, a = Math.abs(x), o = j * RW + i, m = fbm(x * 5 + seed, y * 5), m2 = fbm(x * 13 + 5, y * 13 + seed)
-    const cheek = G((a - .41) / .19) * G((y - 6.98 - .1 * a) / .16), nose = G(a / .13) * G((y - 6.955) / .11), wing = G((a - .185) / .05) * G((y - 6.92) / .06), lid = Math.exp(-((((a - .335) / .20) ** 2 + ((y - 7.30) / .105) ** 2) ** 2)), chin = G(a / .16) * G((y - 6.30) / .10), brow = G(a / .10) * G((y - 7.47) / .10)
-    B[o] = q.blush * (.85 * cheek + .75 * nose + .7 * wing + .30 * chin + .25 * brow) * (.55 + .9 * m) + q.drink * (1.1 * nose + .8 * cheek * (.4 + m2)) + .28 * lid + q.sun * .35 * (.5 * nose + cheek + .5 * ss(7.5, 7.8, y)) + (m2 - .5) * (.22 + .3 * q.age) * (1 - .75 * q.even)
-    M[o] = q.dark * lid * 1.1 + q.sun * (.25 * ss(7.55, 7.9, y) + .15 * cheek) + ((m - .5) * (.18 + .30 * q.age * (.4 + q.sun)) + (m2 - .5) * .10 * (1 + q.age)) * (1 - .75 * q.even)
+  const Z = lay0(), S1 = blotch(5, seed, 0), S2 = blotch(13, 5, seed)
+  for (let j = 0; j < RH; j++) { const y = 8.6 - (j + .5) / PX, hot = .5 * ss(7.5, 7.8, y); for (let i = 0; i < RW; i++) {
+    const x = (i + .5) / PX - 1, a = Math.abs(x), o = j * RW + i, m = S1[o], m2 = S2[o]
+    const cheek = Z.cheek[o], nose = Z.nose[o], lid = Z.lid[o]
+    B[o] = q.blush * Z.warm[o] * (.55 + .9 * m) + q.drink * (1.1 * nose + .8 * cheek * (.4 + m2)) + .28 * lid + q.sun * .35 * (.5 * nose + cheek + hot) + (m2 - .5) * (.22 + .3 * q.age) * (1 - .75 * q.even)
+    M[o] = q.dark * lid * 1.1 + q.sun * Z.sun[o] + ((m - .5) * (.18 + .30 * q.age * (.4 + q.sun)) + (m2 - .5) * .10 * (1 + q.age)) * (1 - .75 * q.even)
     if (bs && !fine && a > .08 && a < .66 && y > 7.3 && y < 7.6) { const t = (a - bs.x0) / bs.len, v = Math.abs(y - bs.mid(cl(t))) / Math.max(.012, bs.half(cl(t))); M[o] += 1.15 * (bs.deep ?? 1) * ss(-.06, .22, t) * ss(1.10, .90, t) * ss(1.25, .35, v) } // корни бровей
     if (!fine && a > .17 && a < .52 && y > 7.19 && y < 7.45) { const u = off(LIDS[0], a, y), v = off(LIDS[1], a, y), out = .55 + .45 * ss(.24, .40, a); M[o] += q.liner * (1.6 + 6.4 * q.liner * q.liner) * out * Math.exp(-((u / .0088) ** 2)) + q.liner * .7 * out * Math.exp(-((v / .010) ** 2)) + (.16 + 1.1 * q.shade * ss(.24, .42, a)) * G((a - .345) / .15) * G((y - 7.352) / .034) + .5 * q.shade * G((a - .43) / .05) * G((y - 7.275) / .045) }; if (q.crease && a > .19 && a < .51) M[o] += (1.25 + .9 * q.hood) * q.crease * G((y - 7.379 - .008 * q.hood + ((a - .345) / .19) ** 2 * .072) / .0075) * ss(.19, .24, a) * ss(.51 + .07 * q.hood, .45 + .07 * q.hood, a) // кромка век, складка, тени макияжа
     // мелкая сетка кожи: у сухой и старой крупнее
-    H[o] += (noise(x * 62 + y * 21, y * 58 - x * 17) - .5) * .0009 * (.5 + q.dry) + (noise(x * 24, y * 66) - .5) * .0016 * q.age * q.dry
+    H[o] += Z.fine[o] * (.5 + q.dry) + Z.dry[o] * q.age * q.dry
   } }
   // сосуды: дерево капилляров на щеках и крыльях носа, вены на висках
   const thread = (x, y, a, l, w, k, up) => { const N = Math.ceil(l / .0045); for (let i = 0; i < N; i++) { a += (r() - .5) * .75; x += Math.cos(a) * .0045; y += Math.sin(a) * .0045; const t = 1 - i / N; if (free(x, y)) at(x, y, w * 3, (o, X, Y, d) => { const v = G(d / w) * k * (.4 + .6 * t); if (up) { H[o] = Math.max(H[o], H[o] + up * G(d / (w * 1.4)) * .22); M[o] += v * .10; B[o] -= v * .16 } else B[o] = Math.max(B[o], v) }); if (r() < .035 && l > .03) thread(x, y, a + (r() < .5 ? .8 : -.8), l * t * .6, w * .8, k * .9, up) } }
@@ -95,7 +109,7 @@ export function relief(q0, seed, bs, fine = false, hurt = null) {
   // прыщи, следы от них, родинки, веснушки, старческие пятна
   for (let i = 0, k = Math.round(44 * q.acne); i < k; i++) { const t = r(), [x, y] = place(() => t < .35 ? [(r() - .5) * .8, 7.62 + .28 * r()] : t < .8 ? [(r() < .5 ? 1 : -1) * (.34 + .24 * r()), 6.62 + .46 * r()] : [(r() - .5) * .34, 6.22 + .18 * r()]), R = .008 + .011 * r() ** 2, ripe = r() < .28; at(x, y, R * 4, (o, X, Y, d) => { H[o] += R * .42 * G(d / R); B[o] += 1.5 * G(d / (R * 1.9)); if (ripe) B[o] -= 2.0 * G(d / (R * .55)), M[o] -= .15 * G(d / (R * .5)) }) }
   for (let i = 0, k = Math.round(210 * q.pits); i < k; i++) { const [x, y] = place(() => [(r() < .5 ? 1 : -1) * (.28 + .30 * r()), 6.55 + .52 * r()]), R = .0035 + .0065 * r() ** 1.6, u = .7 + .6 * r(), e = r() * 9; at(x, y, R * 3, (o, X, Y, d0) => { const d = Math.hypot(X, Y * u) * (.8 + .4 * noise(Math.atan2(Y, X) + e, e)); H[o] += -R * .34 * Math.exp(-((d / R) ** 2.4)); B[o] += .10 * G(d / R) }) }
-  for (let i = 0, k = Math.round(9 * q.moles * (.5 + r())); i < k; i++) { const [x, y] = place(() => [(r() - .5) * 1.15, 6.25 + 1.6 * r()]), R = .0045 + .0080 * r() ** 2.4, bump = r() < .4 ? .55 : .10, c = 1.5 + 1.2 * r(), e = r() * 9; at(x, y, R * 3, (o, X, Y, d) => { const v = d / (R * (.85 + .3 * noise(Math.atan2(Y, X) * 1.5 + e, e))); H[o] += R * bump * Math.sqrt(Math.max(0, 1 - v * v)); M[o] += c * ss(1.25, .75, v) }) }
+  for (let i = 0, k = Math.round(9 * q.moles * (.5 + r())); i < k; i++) { const [x, y] = place(() => { const p = [(r() - .5) * 1.15, 6.25 + 1.6 * r()], c = Math.abs(p[0]); return fine && (c < .26 && p[1] > 6.70 && p[1] < 7.52 || c < .60 && p[1] > 7.10 && p[1] < 7.55) ? [.345, 7.3] : p }), R = .0045 + .0080 * r() ** 2.4, bump = r() < .4 ? .55 : .10, c = 1.5 + 1.2 * r(), e = r() * 9; at(x, y, R * 3, (o, X, Y, d) => { const v = d / (R * (.85 + .3 * noise(Math.atan2(Y, X) * 1.5 + e, e))); H[o] += R * bump * Math.sqrt(Math.max(0, 1 - v * v)); M[o] += c * ss(1.25, .75, v) }) }
   for (let i = 0, k = Math.round(520 * q.freckles); i < k; i++) { const x = (r() + r() - 1) * .62, y = 7.05 + (r() + r() - 1) * .32, R = .0035 + .0055 * r(), c = .35 + .55 * r(); if (free(x, y)) at(x, y, R * 2.4, (o, X, Y, d) => { M[o] += c * G(d / R) }) }
   for (let i = 0, k = Math.round(20 * q.spots); i < k; i++) { const s = r() < .5 ? 1 : -1, [x, y] = place(() => r() < .5 ? [s * (.36 + .28 * r()), 6.95 + .75 * r()] : [(r() - .5) * .9, 7.7 + .35 * r()]), R = .010 + .024 * r() ** 2, c = .35 + .45 * r(), e = r() * 9; at(x, y, R * 2, (o, X, Y, d) => { const v = d / R + (noise(X / R * 1.6 + e, Y / R * 1.6) - .5) * .9; M[o] += c * ss(1.1, .6, v); H[o] += .0008 * ss(1.1, .7, v) }) }
   if (hurt) scarify(hurt, H, B, M, RW, RH, PX)

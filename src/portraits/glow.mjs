@@ -33,7 +33,9 @@ void main(){vec3 G=normalize(vN),V=normalize(uCam-vP);float k=rk(vR);
   sh*=smoothstep(-.10,.16,gl0);
   I+=uLc[i]*max(0.,nl)*sh;
   vec3 H=normalize(L0+V);float nh=max(0.,dot(N,H)),d=nh*nh*(r2-1.)+1.;S+=uLc[i]*max(0.,nl)*sh*r2/(d*d)*(.028+.972*pow(1.-max(0.,dot(V,H)),5.))/(4.*mix(nv,1.,.35));}
- o0=vec4(I,vP.z+10.);o1=vec4(S,1.);}`
+ // жирнее всего спинка и кончик носа, потом лоб; под глазом и у носогубки кожа матовая, иначе складки блестят как мокрые
+ float ax=abs(vR.x),yy=vR.y,oil=.60+1.5*exp(-pow(ax/.050,2.))*smoothstep(6.88,6.95,yy)*smoothstep(7.44,7.28,yy)+.45*exp(-pow(ax/.30,2.)-pow((yy-7.74)/.16,2.))+.35*exp(-pow((ax-.44)/.11,2.)-pow((yy-7.10)/.07,2.))+.35*smoothstep(6.72,6.66,yy)*smoothstep(6.45,6.5,yy)*smoothstep(.30,.2,ax);
+ oil*=1.-.55*exp(-pow((ax-.27)/.12,2.)-pow((yy-7.02)/.17,2.));o0=vec4(I,vP.z+10.);o1=vec4(S*(oil*step(.5,vR.z)+1.-step(.5,vR.z))*(1.-.6*sc),1.);}`
 export const QVS = `#version 300 es
 out vec2 q;void main(){q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(q*2.-1.,0.,1);}`
 /** Рассеяние под кожей за два прохода. uDir — шаг на единицу головы */

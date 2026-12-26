@@ -115,7 +115,7 @@ void main(){
   if(sc>0.&&lip>0.)c=mix(c,mix(tis,c,.30),sc*lip*.85);
   float nook=exp(-pow((x-.270)/.020,2.)-pow((y-6.608)/.014,2.))*step(1.,z);c*=1.-(man?.30:.40)*nook; // уголок рта — ямка, а не блик
   // ноздри: тёмное дно, видно только снизу
-  if(uE1.w>0.){vec2 w=vec2(x-.104,z-1.548);vec3 e=vec3((w.x*.80+w.y*.60)/.030,(-w.x*.60+w.y*.80)/.062,(y-6.860)/.024);c*=mix(vec3(1.),vec3(.10,.05,.045),smoothstep(1.45,.60,dot(e,e))*min(1.,uK2.y*1.5));
+  if(uE1.w>0.){vec2 w=vec2(x-.104,z-1.548);vec3 e=vec3((w.x*.80+w.y*.60)/.030,(-w.x*.60+w.y*.80)/.046,(y-6.863)/.022);c*=mix(vec3(1.),vec3(.17,.085,.075),smoothstep(1.45,.45,dot(e,e))*min(1.,uK2.y*1.5));
    float und=smoothstep(.05,-.60,normalize(vO).y)*smoothstep(.185,.150,x)*smoothstep(6.80,6.835,y)*smoothstep(6.905,6.880,y)*smoothstep(1.36,1.46,z);c*=mix(vec3(1.),vec3(.60,.47,.43),und*.75);}
   else c*=1.-(man?.34:.52)*smoothstep(.040,.060,x)*smoothstep(.150,.120,x)*smoothstep(6.835,6.855,y)*smoothstep(6.905,6.888,y)*smoothstep(1.28,1.34,z)*smoothstep(-.15,-.55,normalize(vO).y)*step(.001,uFill);
   vec3 ie=vec3(0);if(uIk.x>0.&&live)c=inked(c,(1.-.94*nohair)*(1.-lip*.55),1.,ie);
@@ -202,7 +202,7 @@ void main(){
   // мазки кистью: между прядями тёмные прожилки, корень тёмный, на изгибе широкий рваный блик, ниже снова темнее
   float cut=smoothstep(-.04,.30,g1)*mix(.62,1.,smoothstep(-.10,.34,g2)),sheen=exp(-pow((v-.33+(w1-.5)*.34+(w2-.5)*.12)/.13,2.))+.7*exp(-pow((v-.72+(w1-.5)*.34+(w2-.5)*.12)/.09,2.));
   float s=.34+(w1-.5)*1.15+(w2-.5)*1.05+(w3-.5)*.60+(dm-.6)*.40+sheen*.34*smoothstep(.30,.60,w2);s*=mix(.40,1.,smoothstep(0.,.20,v))*mix(.35,1.,cut);if(uK3.x>0.)s=.42+(w3-.5)*.30+(w2-.5)*.20;s=clamp(mix(s,.30+(w3-.5)*.35,uK.y*.6),0.,1.); // uK.y — мокрый блеск, uK.w — доля светлых прядей
-  hc=mix(vec3(dot(hc,vec3(.30,.55,.15))),hc,.94);c=strand(hc,s)*mix(.62,1.12,s)*mix(.22,1.,max(smoothstep(.0,.55,dm+(w2-.5)*.35),uK3.x*smoothstep(.16,.03,v)));if(back)c*=.35;if(uK3.x>0.)c*=uK3.x*mix(1.,.45,smoothstep(.30,.60,v));ao=vA*max(smoothstep(-.05,.45,dm),uK3.x*smoothstep(.16,.03,v));wrap=.34;tg=T;hs=s;spec=uK.z*.8*smoothstep(.1,.6,dm)*(1.+1.6*uK.y);sc=mix(mix(hc/(lum+.02)*.5,vec3(1.,.86,.66),.42)*(.12+lum*1.9),vec3(.34,.36,.40),uK.y*.75);
+  hc=mix(vec3(dot(hc,vec3(.30,.55,.15))),hc,.94);float pal=smoothstep(.14,.42,dot(hc,vec3(.33)));c=strand(hc,s)*mix(.62,1.12,s)*mix(mix(.22,.55,pal),1.,max(smoothstep(.0,.55,dm+(w2-.5)*.35),uK3.x*smoothstep(.16,.03,v)));if(back)c*=.35;if(uK3.x>0.)c*=uK3.x*mix(1.,.45,smoothstep(.30,.60,v));ao=vA*max(max(smoothstep(-.05,.45,dm),.62*pal),uK3.x*smoothstep(.16,.03,v));wrap=.34;tg=T;hs=s;spec=uK.z*.8*smoothstep(.1,.6,dm)*(1.+1.6*uK.y);sc=mix(mix(hc/(lum+.02)*.5,vec3(1.,.86,.66),.42)*(.12+lum*1.9),vec3(.34,.36,.40),uK.y*.75);
   a=uK3.x>0.?(uK3.y<.5?1.:step((.004+.045*h(vec2(floor(x*95.),2.))*n2(vec2(x*14.,1.)))*uK3.z,v)):smoothstep(.0,.07,v+(w2-.5)*.07+(w3-.5)*.04);N=bump(N,w1*.012,1.);
  }else if(uKind==13){ // пластина с волосками: vUV — [номер*2 + поперёк, вдоль], vR — [место поперёк, вдоль линии, плотность]
   float id=floor(vUV.x*.5),u=clamp(vUV.x-id*2.,0.,1.),v=vUV.y,x=vR.x+(n2(vec2(vR.x*5.+id,v*2.6))-.5)*.030,dn=vR.z,kd0=h(vec2(id,5.));vec3 T=normalize(vT+1e-5);a=0.;float s=0.,sw=0.;
@@ -400,7 +400,7 @@ void main(){
   vec3 T1=normalize(tg+N*(.10+.30*(hs-.5))),T2=normalize(tg+N*(-.16+.45*(hs-.5)));float a1=dot(T1,H),a2=dot(T2,H);float lit=smoothstep(-.15,.55,nl)*sh;
   float p1=pow(max(0.,1.-a1*a1),70.),p2=pow(max(0.,1.-a2*a2),9.);sp=0.;em+=KC*(sc*p1*1.0*smoothstep(.30,.7,hs)+(c*.8+sc*.16)*p2)*lit*spec*ao;
   kd*=mix(1.,sqrt(max(0.,1.-pow(dot(tg,KD),2.))),.35);}
- vec3 col;if(uKind==0&&uLive>.5){vec2 q=gl_FragCoord.xy*uPx;vec3 I=texture(uIrr,q).rgb,S=texture(uSpe,q).rgb;float cv=max(0.,fm0.g);col=c*I*(1.-.42*cv)*mix(1.,ao,.35)+S*(1.-.8*cv)*uK2.z*(1.-min(1.,hs1))*1.15;if(uK.y>0.&&uE1.w>0.)col+=KC*lipk*uK.y*(.55*pow(max(0.,dot(N,H)),70.)+.10*pow(max(0.,dot(N,H)),14.))*max(.25,sh);}
+ vec3 col;if(uKind==0&&uLive>.5){vec2 q=gl_FragCoord.xy*uPx;vec3 I=texture(uIrr,q).rgb,S=texture(uSpe,q).rgb;I=max(I,vec3(.20,.165,.15)*max(texture(uScalp,vUV).r,smoothstep(-.03,.07,vR.y-7.98+.13*smoothstep(.24,.50,abs(vR.x))+.34*smoothstep(.47,.64,abs(vR.x))+.40*smoothstep(.64,.80,abs(vR.x)))));float cv=max(0.,fm0.g);col=c*I*(1.-.42*cv)*mix(1.,ao,.35)+S*(1.-.8*cv)*uK2.z*(1.-min(1.,hs1))*1.15;if(uK.y>0.&&uE1.w>0.)col+=KC*lipk*uK.y*(.55*pow(max(0.,dot(N,H)),70.)+.10*pow(max(0.,dot(N,H)),14.))*max(.25,sh);}
  else col=c*(AC*mix(vec3(1.),uKind==2?vec3(1.15,1.10,1.05):vec3(1.45,1.12,.86),uFill)*ao*(.8+.3*N.y)+KC*(1.+.42*uDusk)*kd*mix(1.,ao,.45+.35*uDusk)+FC*(1.-.75*uFill)*max(0.,dot(N,FD))*ao+uFill*(1.-.42*uDusk)*vec3(.62,.58,.54)*pow(max(0.,dot(N,normalize(vec3(.25,.18,1.)))*.6+.4),1.6)*mix(1.,ao,.6))+sp*KC*sc*(uKind==0?.5:1.)+RC*mix(vec3(1.),vec3(1.05,.80,.58),uFill)*(rim*.22+rim*fr*.9)*ao*(.06+c)*(uKind==2?.1:1.)+em;
  col*=1.20;col=col*(1.+col/3.2)/(1.+col*.62);
  col=pow(clamp(col,0.,1.),vec3(1./2.2));col=mix(col,col*col*(3.-2.*col),.28);col=max(vec3(0),mix(vec3(dot(col,vec3(.3,.59,.11))),col,sss>0.?.96:1.06));

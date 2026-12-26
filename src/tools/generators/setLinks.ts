@@ -35,6 +35,7 @@ export function setLink(meta: SetMeta, set: GeneratedSet, themeChoice: string): 
 export function npcHref(p: SetPerson, set: GeneratedSet): string {
   const q = new URLSearchParams({ person: p.name, people: p.people, sex: p.sex, theme: set.theme ?? NO_THEME })
   if (p.role) q.set('role', p.role)
+  if (p.gen) q.set('gen', p.gen)
   return `${HUB}/npc?${q}`
 }
 

@@ -29,12 +29,12 @@ function eye(g, F, d, M, L, top) {
     if (M.light) put(dim(S, [1.18, 1.12, 1.04]), M.light * .5 * (G((x - ix + 1.2) / 2.2) * G((y - iy - .4) / 1.9) + (b ? ss(b.x0, b.x0 + 9, x) * ss(b.x1, b.x1 - 7, x) * ss(b.lo(x) + .4, b.lo(x) - .8, y) * ss(s + .8, s + 3.2, y) : 0)))
     if (M.shadow) put(sh, M.shadow * ss(l - .4, l + .3, y) * ss(s + 5.5, s + .5, y) * ss(ix - 2, ix + 6, x) * ss(ox + 9, ox + 1, x))
     if (M.smoke) { const up = y > l - .5 ? Math.exp(-(((y - l) / (1.1 + 2.9 * ss(ix + 2, ox - 2, x))) ** 2)) * ss(ix + 1, ix + 14, x) : 0, dn = y < n + .4 ? G((y - n) / (.7 + 1.5 * out)) * ss(-4, ox - 2, x) * .85 : 0, core = G(Math.max(0, Math.hypot((x - ox + .5) / 5.2, (y - oy - 1.0) / 3.2) - .35)); put(sm, M.smoke * Math.max(up * ss(ox + 6, ox + .5, x), dn * ss(ox + 5, ox, x), core * ss(ox - 6, ox + 1, x))) }
-    if (b) { const t = (x - b.x0) / (b.x1 - b.x0), z = Math.max(.4, (b.hi(x) - b.lo(x)) / 2), m = (b.hi(x) + b.lo(x)) / 2, f = .5; put(bc, (d.brows.deep ?? .6) * ss(-.02, .16 - .10 * (M.pencil || 0), t) * ss(1.01, .93, t) * ss(1 + f / z, 1 - (f + .5) / z, Math.abs(y - m) / z)) }
+    if (b) { const t = (x - b.x0) / (b.x1 - b.x0), z = Math.max(.4, (b.hi(x) - b.lo(x)) / 2), m = (b.hi(x) + b.lo(x)) / 2, f = .5; put(bc, (d.brows.deep ?? .6) * ss(-.02, .16 - .10 * (M.pencil || 0), t) * ss(1.01, .78, t) * ss(1 + f / z, 1 - (f + .5) / z, Math.abs(y - m) / z)) }
     const o = (j * w + i) * 4; if (a > 0) { D[o] = r / a; D[o + 1] = v / a; D[o + 2] = e / a; D[o + 3] = a * 255 }
   } }
   const c = new OffscreenCanvas(w, h); c.getContext('2d').putImageData(I, 0, 0); g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, W, H)
   // резкое: складка, вторая складка, ресничная линия, нижняя кромка
-  const cr = L.crease; if (cr) ribbon(g, t => { const x = mix(ix - 1.5, end, t), y = skin(x), k = (.34 + .34 * ss(.45, .80, t)) * ss(-.04, .22, t) * ss(1.01, .84, t); return [x, y - k * 1.3, y + k] }, deep, .85 * cr)
+  const cr = L.crease; if (cr) ribbon(g, t => { const x = mix(ix - 1.5, end, t), y = skin(x), k = (.34 + .34 * ss(.45, .80, t)) * ss(.02, .34, t) * ss(1.01, .84, t); return [x, y - k * 1.3, y + k] }, deep, .85 * cr)
   if (L.fold) ribbon(g, t => { const x = mix(3, end + 1, t), y = skin(Math.min(x, end)) - Math.max(0, x - end) * .7 + mix(1.0, 2.5, t), k = .50 * ss(0, .45, t) * ss(1, .80, t); return [x, y - k, y + k] }, deep, .75 * L.fold)
   const T = M.liner ? wing : tail, fat = .70 + .75 * L.lash + 1.25 * (M.liner || 0), n0 = T[0]
   ribbon(g, t => { const x = mix(ix + .6, n0, t), y = edge(x), f = ss(ix, ix + 9, x) * (.55 + .45 * ss(ix + 6, ox - 3, x)), k = x <= ox ? f : (1 - (x - ox) / Math.max(.1, n0 - ox)) ** .6; return [x, y - .25 - (x > ox ? .35 * k : 0), y - .25 + (fat * f + .25) * (x > ox ? k : 1)] }, M.liner ? ink : dim(deep, [.55, .5, .5]), cl(.35 + .65 * L.lash + (M.liner || 0)))

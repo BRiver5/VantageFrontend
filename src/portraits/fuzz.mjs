@@ -67,7 +67,7 @@ function traced(P, N, A, d, seed, Fs) {
       const t = r() ** .95, x = b.x0 + len * t, hf = half(x), v = Math.max(-1, Math.min(1, (r() + r() + r() - 1.5) * 1.05)), head = ss(-.02, .22 - .14 * neat, t); if (r() > .18 + .82 * head) continue
       const slope = Math.atan2(mid(x + 1.5) - mid(x - 1.5), 3), lean = (1.05 - .55 * neat) * (1 - ss(0, .30, t)) + .26 * ss(0, .30, t) - .16 * ss(.6, 1, t), ang = slope + lean - v * .40 * ss(.06, .36, t) + (r() - .5) * (.22 + .9 * wild), L = (2.1 + 2.6 * r()) * Math.min(1.15, .45 + hf / 4.2) * (1 - .40 * ss(.6, 1, t))
       const cx = x - Math.cos(ang) * L * .5, cy = mid(x) + v * hf * .92 - Math.sin(ang) * L * .5, ex = cx + Math.cos(ang) * L, ey = cy + Math.sin(ang) * L, c = on(cx, cy), e = on(ex, ey); if (!c || !e || cutOff(d, c.p, e.p)) continue
-      const out = Math.max(0, ey - b.hi(Math.min(b.x1, ex)), b.lo(Math.min(b.x1, ex)) - ey) / hf, a = (.58 + .38 * r()) * (.45 + .55 * head) * (1 - .30 * Math.abs(v)) * (1 - Math.min(.85, out * (1 + neat) * (1 - wild)))
+      const out = Math.max(0, ey - b.hi(Math.min(b.x1, ex)), b.lo(Math.min(b.x1, ex)) - ey) / hf, a = (.58 + .38 * r()) * (.45 + .55 * head) * (.5 + .5 * Math.min(1, hf / 1.6)) * (1 - .30 * Math.abs(v)) * (1 - Math.min(.85, out * (1 + neat) * (1 - wild)))
       const D = e.p.map((w, k) => w - c.p[k]), rise = .002 + .005 * r(), pts = [0, .33, .67, 1].map(t => D.map((w, k) => c.p[k] + w * t + c.n[k] * (.0015 + rise * Math.sin(t * 2.3)))), w = .0042 * (.7 + .6 * r()); strip(B, pts, c.n, t => w * (1.15 - .85 * t), r(), t => a * (.55 + .45 * Math.min(1, t * 4)) * (1 - .6 * t * t))
     }
   }

@@ -25,11 +25,11 @@ const SKINS = {
   'белая': ['#b9bcc0', '#7c7f96', .35, .25], 'голубоватая': ['#9fb0bd', '#5b6c8c', .30, .3], 'голубая': ['#6f93a3', '#2f5068', .10, .5], 'зеленоватая': ['#7f9f8c', '#38594f', .10, .5],
   'чёрная': ['#3f3d49', '#15131f', .15, .4], 'тёмно-серая': ['#575865', '#25232f', .15, .4], 'тёмно-лиловая': ['#51435c', '#211530', .20, .4],
 }
-const EARS = { elf: { len: .98, up: .58, back: .56, out: .22, slim: .84, curl: .10 }, half: { len: .42, up: .55, back: .40, out: .16, slim: .62 }, fiend: { len: .62, up: .42, back: .60, out: .26, slim: .80, curl: 0 } }
+const EARS = { elf: { len: .98, up: .58, back: .50, out: .36, slim: .84, curl: .10 }, half: { len: .42, up: .55, back: .40, out: .16, slim: .62 }, fiend: { len: .62, up: .42, back: .60, out: .26, slim: .80, curl: 0 } }
 export const kinOf = p => /тифлинг/.test(p) ? 'fiend' : /полуэльф/.test(p) ? 'half' : /эльф|дроу/.test(p) ? 'elf' : null
 /** Лицо: m — ползунки, уже собранные как у человека */
-export function kinFace(m, kind, f, seed, old) {
-  const i = f ? 0 : 1, val = v => Array.isArray(v) ? v[i] : v, half = kind === 'half', base = kind === 'fiend' ? FIEND : ELF, T = TYPES[kind === 'fiend' ? 'fiend' : 'elf'][Math.floor(part(seed, .6180339) * 4)], keep = half ? .72 : KEEP, G = {}
+export function kinFace(m, kind, f, seed, old, own = KEEP) {
+  const i = f ? 0 : 1, val = v => Array.isArray(v) ? v[i] : v, half = kind === 'half', base = kind === 'fiend' ? FIEND : ELF, T = TYPES[kind === 'fiend' ? 'fiend' : 'elf'][Math.floor(part(seed, .6180339) * 4)], keep = half ? Math.max(.72, own) : own, G = {}
   for (const k in base) G[k] = val(base[k]); for (const k in T) G[k] = (G[k] || 0) + T[k]
   for (const k in G) m[k] = G[k] * (half ? .8 : 1) + ((m[k] || 0) - G[k] * (half ? .8 : 1)) * keep
   if (old && !half) m['v-cover'] = Math.min(.95, (m['v-cover'] || 0) + .25), m['v-hollow'] = (m['v-hollow'] || 0) + .12

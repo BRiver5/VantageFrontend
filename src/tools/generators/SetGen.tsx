@@ -57,7 +57,7 @@ export function SetGen({ meta, themes }: { meta: SetMeta; themes: ThemeMeta[] })
           theme: t,
           options: opts,
           fixed: { name: person, ...(role ? { occupation: role } : {}) },
-          state: { people: params.get('people') ?? '', sex },
+          state: { people: params.get('people') ?? '', sex, gen: params.get('gen') ?? '' },
         }),
       )
       setParams({}, { replace: true })
