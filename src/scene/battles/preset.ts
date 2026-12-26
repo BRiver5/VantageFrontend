@@ -18,7 +18,7 @@ export const battleTag = (campaign: string, id: string) => `battle:${campaign}/$
 export function battlePreset(id: string, p: BattlePlan, map: BattleMap): ScenePresetBody {
   const { id: _id, room_id: _room, revision: _rev, tokens, ...rest } = map
   const party = tokens.filter((t) => t.side === 'party')
-  const queue: Record<string, number> = {}
+  const corner = cornerSeats(map, p.cols)
   return {
     title: p.title,
     tags: [battleTag(p.scene.campaign, id)],
@@ -47,13 +47,27 @@ export function battlePreset(id: string, p: BattlePlan, map: BattleMap): ScenePr
         creatures: tokens.flatMap((t, i) => {
           if (t.side === 'party') return []
           const level = tokenLevel(map, t) ?? ''
-          const n = (queue[level] = (queue[level] ?? -1) + 1)
-          const at = cellCenter(map.grid, p.cols - 1 - (n % ROW), Math.floor(n / ROW))
+          const at = corner(level, t.size)
           const sheet = p.sheets?.[p.fighters[i][4]?.sheet ?? '']
           return [{ catalog_ref: sheet?.id ?? null, name: t.label, ...at, elevation_ft: t.elevation_ft, side: t.side ?? 'enemies' }]
         }),
       },
     ],
+  }
+}
+
+/** ряды в правом верхнем углу этажа: большой жетон занимает столько клеток, сколько ему нужно */
+function cornerSeats(map: BattleMap, cols: number) {
+  const next: Record<string, { col: number; row: number; high: number }> = {}
+  return (level: string, size: number): Pt => {
+    const n = Math.max(1, Math.ceil(size))
+    const at = (next[level] ??= { col: 0, row: 0, high: 0 })
+    if (at.col + n > ROW) Object.assign(at, { col: 0, row: at.row + at.high, high: 0 })
+    const a = cellCenter(map.grid, cols - 1 - at.col, at.row)
+    const b = cellCenter(map.grid, cols - at.col - n, at.row + n - 1)
+    at.col += n
+    at.high = Math.max(at.high, n)
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
   }
 }
 

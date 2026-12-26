@@ -88,6 +88,24 @@ it('склад: стрелка лестницы ведёт вверх из за�
   expect(marks('upper')).toEqual([['Зал', false]])
 })
 
+it('большие жетоны в углу NPC не накрывают соседей', async () => {
+  for (const id of ['mausoleum-winter', 'mistshore']) {
+    const { plan, map } = await build(id)
+    const size = new Map(map.tokens.map((t) => [t.label, Math.max(1, t.size) * 70]))
+    const npc = battlePreset(id, plan, map).encounters[0].creatures
+    const hit = npc.flatMap((a, i) =>
+      npc
+        .slice(i + 1)
+        .filter((b) => {
+          const gap = (size.get(a.name!)! + size.get(b.name!)!) / 2
+          return a.elevation_ft === b.elevation_ft && Math.abs(a.x - b.x) < gap && Math.abs(a.y - b.y) < gap
+        })
+        .map((b) => `${a.name} и ${b.name}`),
+    )
+    expect(hit).toEqual([])
+  }
+})
+
 it('укрытие: выходы подписаны, но не переносят, портал видит только мастер', async () => {
   const { plan, map } = await build('hideout')
   const labels = (asPlayer: boolean) => exitMarks(plan, 'hide', asPlayer).map((e) => e.label)

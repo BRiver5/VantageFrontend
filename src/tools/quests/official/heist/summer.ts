@@ -8,6 +8,7 @@ export const summer: OfficialScene[] = [
     kind: 'explore',
     at: 'su_tomb',
     title: 'Склеп Кассалантеров',
+    battle: { id: 'mausoleum-summer' },
     page: 80,
     art: [
       [131, 1211, 862, 'Город Мёртвых'],

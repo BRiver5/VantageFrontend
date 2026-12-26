@@ -6,7 +6,16 @@
 import { request } from '../../api'
 import type { Asset } from '../../maps/assets'
 
-const PACKS: Record<string, RegExp> = { D: /^CH - Dungeondraft\b/, I: /^CH - Interior\b/, B: /^CH - Buildings\b/, M: /^CH - Modular\b/ }
+const PACKS: Record<string, RegExp> = {
+  D: /^CH - Dungeondraft\b/,
+  I: /^CH - Interior\b/,
+  B: /^CH - Buildings\b/,
+  M: /^CH - Modular\b/,
+  // зима: снег и деревья в снегу
+  S: /^CH - Seasons\b/,
+  // трава и тропы комнатой своего этажа, когда ground занят скалой подвала
+  N: /^CH - BIOMES Summer New\b/,
+}
 const AT_ONCE = 8
 
 export type PackAssets = Map<string, Asset>

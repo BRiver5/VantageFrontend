@@ -60,6 +60,7 @@ export const spring: OfficialScene[] = [
     kind: 'combat',
     at: 'sp_tomb',
     title: 'Мавзолей Гарлотов',
+    battle: { id: 'mausoleum' },
     page: 79,
     art: [
       [131, 1211, 862, 'Город Мёртвых'],
