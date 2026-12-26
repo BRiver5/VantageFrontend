@@ -23,6 +23,8 @@ describe.each(Object.keys(BATTLES))('боевая карта %s', (id) => {
     expect(used.filter((l) => !levels.has(l))).toEqual([])
     expect(dupes([...map.objects, ...map.tokens, ...map.walls].map((o) => o.id))).toEqual([])
     expect(map.tokens.every((t) => levels.has(tokenLevel(map, t)))).toBe(true)
+    // сервер комнаты принимает только целый порядок
+    expect(map.objects.filter((o) => !Number.isInteger(o.z)).map((o) => o.name)).toEqual([])
   })
   it('дверь открывается вместе с рисунком', async () => {
     const { plan, map } = await build(id)

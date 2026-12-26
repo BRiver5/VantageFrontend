@@ -170,7 +170,7 @@ const BELOW: Item[] = GROUND.filter(([ref, x, y]) => x > 5 && x < 10.6 && y > 2.
     x,
     y,
     rot,
-    { size: o?.size, scale: o?.scale, light: o?.light, steady: o?.steady, name: 'Внизу', flat: true, z: (o?.z ?? 3) / 10, tint: '#a39fa8' },
+    { size: o?.size, scale: o?.scale, light: o?.light, steady: o?.steady, name: 'Внизу', flat: true, z: (o?.z ?? 3) - 10, tint: '#a39fa8' },
   ],
 )
 

@@ -45,6 +45,7 @@ export type Look = {
   scale?: number
   /** размер в клетках вместо родного */
   size?: [number, number]
+  /** порядок, целое число: дробное комната не примет */
   z?: number
   /** светит: яркий радиус в футах */
   light?: number
@@ -75,6 +76,8 @@ export interface BattlePlan {
   levels: MapLevel[]
   /** 0 день, 1 глухая ночь */
   darkness: number
+  /** земля вокруг комнат: текстура и оттенок (скала в подземелье); без неё — трава биома */
+  ground?: [ref: string, tint: string]
   /** зерно сада: поворот и вид деревьев */
   seed: number
   walls: WallRow[]
@@ -102,7 +105,12 @@ const xy = (pts: Pts): XY[] =>
 
 /** все ассеты плана: их надо найти в библиотеке до сборки */
 export const refsOf = (p: BattlePlan): string[] => [
-  ...new Set([...p.walls.flatMap((w) => w.tex ?? []), ...p.rooms.map((r) => r[3]), ...Object.values(p.items).flatMap((xs) => xs.map((i) => i[0]))]),
+  ...new Set([
+    ...(p.ground ? [p.ground[0]] : []),
+    ...p.walls.flatMap((w) => w.tex ?? []),
+    ...p.rooms.map((r) => r[3]),
+    ...Object.values(p.items).flatMap((xs) => xs.map((i) => i[0])),
+  ]),
 ]
 
 const toMap =
@@ -125,7 +133,9 @@ export function battleMap(p: BattlePlan, set: BiomeSet | null, art: PackAssets):
     scene: {
       biome: set?.id ?? 'summer',
       season: set?.season ?? null,
-      ground: { base: set?.ground ?? null, tile_px: 512, tint: set?.ground ? null : '#5f7f3f' },
+      ground: p.ground
+        ? { base: art.get(p.ground[0])?.id ?? null, tile_px: CELL * 4, tint: p.ground[1] }
+        : { base: set?.ground ?? null, tile_px: 512, tint: set?.ground ? null : '#5f7f3f' },
       paths: p.paths.map(([pts, width], i) => ({
         id: `bp${i}`,
         points: smoothHandles(line(pts), false),

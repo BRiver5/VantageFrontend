@@ -3,5 +3,6 @@ import type { BattlePlan } from './plan'
 
 export const BATTLES: Record<string, () => Promise<{ default: BattlePlan }>> = {
   gralhund: () => import('./gralhund'),
+  hideout: () => import('./hideout'),
   warehouse: () => import('./warehouse'),
 }
