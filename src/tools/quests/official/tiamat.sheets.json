@@ -230,6 +230,10 @@
     "cr": 5,
     "image": "https://vantage-api-production-0324.up.railway.app/media/0a99ef183df745a0b04c3d4a942f12f4.png"
   },
+  "Золотой олень": {
+    "id": "a3c25e2a-963c-45e5-a2ba-712860830917",
+    "cr": 0.25
+  },
   "Ифрит": {
     "id": "d177de9b-e093-465b-8bce-3d11bc6f6a62",
     "cr": 11,
@@ -268,6 +272,16 @@
     "id": "11e18574-a455-4d2d-ade6-a3b771816779",
     "cr": 0,
     "image": "https://vantage-api-production-0324.up.railway.app/media/74b1bd1b4daa47bfa289d93eb40fcc35.png"
+  },
+  "Костяной дьявол (Осилут)": {
+    "id": "e2649cfe-29bd-4967-bcfc-49678977d661",
+    "cr": 9,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/041f57f93d6f41d5ba79a88451958bc8.png"
+  },
+  "Красный полудракон ветеран (шаблон)": {
+    "id": "a2bf3f63-8a75-41b2-b4ad-3d4b9a53d188",
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/2024434b1ccb4e15ab241e0716f1ef7f.png"
   },
   "Кровопийца": {
     "id": "37b43fcb-2e03-455c-bdc3-15bace9d5759",
