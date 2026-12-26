@@ -89,7 +89,8 @@ export function drawTokens(ctx: CanvasRenderingContext2D, tokens: MapToken[], po
       ctx.strokeText(t.label, p.x, cy + r + 2)
       ctx.fillText(t.label, p.x, cy + r + 2)
     }
-    if (t.elevation_ft) {
+    // с бойцами других этажей высоту пишут плашки (render/floors.ts)
+    if (t.elevation_ft && !ov.others) {
       const tag = `${t.elevation_ft > 0 ? '▲' : '▼'}${Math.abs(t.elevation_ft)}`
       ctx.fillStyle = '#9fd0ff'
       ctx.strokeText(tag, p.x + r, cy - r - 2)

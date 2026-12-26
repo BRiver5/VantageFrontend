@@ -147,7 +147,7 @@ export default function ReaderPage() {
   }
 
   if (ready && !user) {
-    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />
+    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
   }
 
   const scaleLabel = `${Math.round(scale * 100)}%`

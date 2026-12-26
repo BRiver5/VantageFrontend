@@ -155,7 +155,8 @@ export function DifficultyBar({ f, edition, compact = false }: { f: QuestFight; 
   const scale = f.scale ?? []
   if (scale.length === 0) return null
   const value = edition === '2014' ? f.adjusted : f.xp
-  const top = Math.max(scale[scale.length - 1].xp * 1.25, value * 1.08)
+  // бой за «смертельным» заполняет шкалу целиком, чтобы подписи порогов не слипались
+  const top = scale[scale.length - 1].xp * 1.25
   const pct = (x: number) => `${Math.min(100, (x / top) * 100).toFixed(2)}%`
   const bounds = [0, ...scale.map((s) => s.xp), top]
   const step = stepOf(f.rating)
@@ -193,8 +194,9 @@ export function DifficultyBar({ f, edition, compact = false }: { f: QuestFight; 
   )
 }
 
-export function FightCard({ f, place, edition }: { f: QuestFight; place: string; edition: Edition }) {
-  const [open, setOpen] = useState<string | null>(null)
+/** showFirst — сразу раскрыть статблок первого противника */
+export function FightCard({ f, place, edition, showFirst = false }: { f: QuestFight; place: string; edition: Edition; showFirst?: boolean }) {
+  const [open, setOpen] = useState<string | null>(showFirst ? (f.creatures[0]?.id ?? null) : null)
   const [note, setNote] = useState<string | null>(null)
   const total = f.creatures.reduce((n, c) => n + c.count, 0)
   const toTracker = async () => {

@@ -403,7 +403,7 @@ export function SceneEditor({ mapId, onClose }: { mapId: string; onClose: () => 
 
       <div className="se-canvas" onDragOver={(e) => (e.dataTransfer.types.includes(SCENE_ASSET_MIME) ? e.preventDefault() : lay.dragOver(e))} onDrop={onDrop}>
         <CanvasMenus E={E} m={{ ...menus, cal, setMinute, patchProps }} />
-        {(map.levels?.length ?? 0) > 0 && <LevelSwitcher levels={map.levels ?? []} level={level} onLevel={setLevel} />}
+        {(map.levels?.length ?? 0) > 0 && <LevelSwitcher levels={map.levels ?? []} level={level} onLevel={setLevel} all />}
         <MapCanvas
           ref={canvas}
           map={view}

@@ -79,6 +79,26 @@ export function tileOf(tilePx: number | null | undefined, res: Pick<Resolved, 'c
   return tilePx || res.tile_px || fallback
 }
 
+/** сколько ждать перед повтором: картинка могла не дойти из-за сети */
+const RETRY_MS = [1500, 5000]
+
+async function loadTexture(url: string): Promise<Texture> {
+  const src = textureUrl(url)
+  for (let i = 0; ; i++) {
+    try {
+      // у повтора свой адрес: Pixi помнит и неудачную загрузку
+      return await Assets.load<Texture>({
+        src: i ? `${src}${src.includes('?') ? '&' : '?'}try=${i}` : src,
+        parser: 'loadTextures',
+        data: { crossOrigin: 'anonymous' },
+      })
+    } catch (e) {
+      if (i >= RETRY_MS.length || !/^(https?:|\/)/.test(src)) throw e
+      await new Promise((r) => setTimeout(r, RETRY_MS[i]))
+    }
+  }
+}
+
 export class SceneAssets {
   private textures = new Map<string, Texture>()
   /** средний цвет текстуры — подложка под полупрозрачную землю (как цвет фона в Dungeondraft) */
@@ -103,7 +123,7 @@ export class SceneAssets {
     const have = this.textures.get(url)
     if (have) return have
     if (!this.loading.has(url)) {
-      const p = Assets.load<Texture>({ src: textureUrl(url), parser: 'loadTextures', data: { crossOrigin: 'anonymous' } })
+      const p = loadTexture(url)
         .then((t) => {
           t.source.addressMode = 'repeat'
           t.source.style.update()

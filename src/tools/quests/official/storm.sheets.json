@@ -1,0 +1,881 @@
+{
+  "Ааракокра": {
+    "id": "e49dea53-83af-4d64-949c-6fef3479cda3",
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/b70c565f97974bcf8a87bc1a8365dec2.png"
+  },
+  "Адская гончая": {
+    "id": "9307469d-6268-4360-9bcb-cc880daa79f2",
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/a86d7041281b46dabffad5a96dc6c225.png"
+  },
+  "Аластра": {
+    "id": "1c827c37-9d52-483d-871e-7c8661078820",
+    "cr": 0,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/7be2a171ddea44d584fec80ea16bcf11.png"
+  },
+  "Архимаг": {
+    "id": "9c4fba7c-1441-4825-be09-eeb56d80e921",
+    "cr": 12,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/e632b3c6da0945d2af55bd5691b8f202.png"
+  },
+  "Багбир": {
+    "id": "771370a7-d192-425e-be22-89ae093151a0",
+    "cr": 1,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/e7e694e72ed544388975c03284e0cb0a.png"
+  },
+  "Безоружный холмовой великан": {
+    "id": "5dfd7f2f-4666-483b-b63e-e81f99762cc9",
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/ca0f1c96a1f4406380706e346d4ae8b8.png"
+  },
+  "Белдора": {
+    "id": "416a8b8e-add2-4666-adcd-62b9c9ee7eb9",
+    "cr": 0,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/aacc331943e44370b62858db973aa9d7.png"
+  },
+  "Белый медведь": {
+    "id": "f9c8295e-d7dc-463c-a05b-3a875f41ba5f",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/e69fd379cb7f4a44865f765db7f0ce22.png"
+  },
+  "Берсерк": {
+    "id": "33cab048-ea6b-4f95-b021-575d1ee2b6f6",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f01a2728b4cb4818b2eb4721121c149e.png"
+  },
+  "Боевой вождь орков": {
+    "id": "2e552e3a-cf35-46a2-b271-9b0e4f1db01d",
+    "cr": 4,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/53d88b98aa674450ac0fae33dbe8f754.png"
+  },
+  "Босс гоблинов": {
+    "id": "a04ec2ab-4b0f-4905-9d42-1b594b367083",
+    "cr": 1,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/cc722326f9924883bbf3b64a0d9fc2b5.png"
+  },
+  "Бримскарда": {
+    "id": "be1977b2-c290-4311-8515-edcd9eac979e",
+    "cr": 9
+  },
+  "Вампир": {
+    "id": "6176c8ae-a99c-439d-b9cb-43e5a1213077",
+    "cr": 13
+  },
+  "Великан Расщелины Мёртвого Камня": {
+    "id": "eac9d51b-2f09-47d8-a0c3-53e46a52f095",
+    "cr": 7
+  },
+  "Великий вождь Халрик Костолом": {
+    "id": "babe5e56-9b6f-4b67-96d7-e99eaf89c4d8",
+    "cr": 2
+  },
+  "Вервольф": {
+    "id": "72684230-e8be-4301-b09b-413bb093134b",
+    "cr": 3
+  },
+  "Верёвочник": {
+    "id": "ecd32bfb-30c8-455d-b52c-4e4917fe501d",
+    "cr": 5
+  },
+  "Ветеран": {
+    "id": "1026f65f-c9a9-4ca3-8916-3d79b9088652",
+    "cr": 3
+  },
+  "Взрослый белый дракон": {
+    "id": "4126a487-3086-4e58-abcb-a231e6268b64",
+    "cr": 13,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/5c1e12e49f31422d8db5602d14768e07.png"
+  },
+  "Взрослый бронзовый дракон": {
+    "id": "30976432-20c9-4829-beeb-856e95482ccc",
+    "cr": 15,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/2e89f5b0f42c4b1b877b01d89a117b29.png"
+  },
+  "Взрослый серебряный дракон": {
+    "id": "392b7bdc-e269-40d0-962d-6f5eb71b177e",
+    "cr": 16,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f0a2e1a838a740859e6fbedb628720ac.png"
+  },
+  "Взрослый синий дракон": {
+    "id": "52b8f62b-4dfa-49a8-8bc7-12cb217fc14d",
+    "cr": 16,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/8cc886f8cab94fa49c4d2e55e4a25a1a.png"
+  },
+  "Виверна": {
+    "id": "34d3c158-50ad-4b49-a417-2af5b79a845e",
+    "cr": 6
+  },
+  "Вири Флигол": {
+    "id": "a661d67c-54bc-4a2e-8e01-b4b66b3ad5dc",
+    "cr": 0
+  },
+  "Вирмлинг белого дракона": {
+    "id": "7d9009f0-83ae-47a1-8a4b-540131c25954",
+    "cr": 2
+  },
+  "Водяной элементаль": {
+    "id": "cac88191-893c-4d8f-8a5e-8adcdc62e7f3",
+    "cr": 5
+  },
+  "Вождь Карта-Кая": {
+    "id": "c650cde0-c436-4a98-b175-eafc7aa71999",
+    "cr": 4
+  },
+  "Воздушный элементаль": {
+    "id": "daec8a5c-4172-4f23-8bda-e6bf31893ea9",
+    "cr": 5
+  },
+  "Воин Секиры Мирабара": {
+    "id": "cff9a076-0919-46cc-b57d-583ef76fb553",
+    "cr": 3
+  },
+  "Воин яколюдей": {
+    "id": "b84f3fc1-6ee8-4488-afd4-2eb485fac32c",
+    "cr": 3
+  },
+  "Воитель племени": {
+    "id": "fb26ce21-fa48-40fd-ab0f-e77ec873f845",
+    "cr": 0.125
+  },
+  "Волк": {
+    "id": "987eef6d-458e-4935-9bfd-b6a151fa07cc",
+    "cr": 0.25
+  },
+  "Ворг": {
+    "id": "b8fffebd-c198-4aa9-a9ee-b5e06c62eaf7",
+    "cr": 0.5
+  },
+  "Гарпия": {
+    "id": "aeedaed5-15eb-4cb3-9d02-839a62e2dc67",
+    "cr": 1,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/e54650f482ea42cab2991f25b72b70ff.png"
+  },
+  "Гекатон": {
+    "id": "637a324e-21b5-4b70-9b4a-41bd9b50148a",
+    "cr": 13
+  },
+  "Герцог Залто": {
+    "id": "e5f49c2e-2897-47d8-b2ca-0c25eea0a77d",
+    "cr": 9
+  },
+  "Гигантская акула": {
+    "id": "ef1ea379-1bf7-4ece-a89f-d8780bf47798",
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/6c9d0ea807b0406283abd0a8eb67829e.png"
+  },
+  "Гигантская крыса": {
+    "id": "2b0861c6-4fc2-420b-9b71-8aa6d73616a4",
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/bdf243a2b4ab4f7a9e02815efecc4cde.png"
+  },
+  "Гигантская сова": {
+    "id": "ee853fb0-eb33-44a1-b8ab-b34e525fbbab",
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/fb2c7c89348444979515e220d904bf41.png"
+  },
+  "Гигантская ядовитая змея": {
+    "id": "ebfcd79c-1b78-45a2-82b9-fad883fc8b7d",
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/423defc4028d4187b80a66d1957480db.png"
+  },
+  "Гигантский ворон": {
+    "id": "175d0adc-e988-4ecf-9c7a-9d0df2248cac",
+    "cr": 1
+  },
+  "Гигантский гриф": {
+    "id": "2a83f9a4-35e2-4e0c-9d3b-887754d147af",
+    "cr": 1,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/76ca58db9cb84bb9b0d7803b1308dd64.png"
+  },
+  "Гладиатор": {
+    "id": "bcb7e198-084c-473c-acf2-6232b2138a61",
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/413117be949a4434ab48005cd3f72052.png"
+  },
+  "Гоблин": {
+    "id": "e3614864-ccaf-4301-b4ba-92615271a01e",
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/46d3006db1a44b0ca615160c7ab440c7.png"
+  },
+  "Головорез": {
+    "id": "0334e242-fe08-4da4-a373-4b77c05a72a4",
+    "cr": 0.5
+  },
+  "Горгулья": {
+    "id": "4a34c191-64d3-4d1c-a195-79e15fd4dbd2",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/785582f14dae4d22b5a520e7e3db838a.png"
+  },
+  "Граф Туллен": {
+    "id": "8a17d1d4-5d7d-4964-9e40-0bd379d6aee7",
+    "cr": 10
+  },
+  "Графиня Сансури": {
+    "id": "63edec25-33da-40ae-80ff-e39639f837cb",
+    "cr": 11
+  },
+  "Грифон": {
+    "id": "caa60075-52c9-4bd9-a91f-349ae6f6b425",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f51080b052ad4c23b96e10b7c0f9ee1d.png"
+  },
+  "Гух": {
+    "id": "cb994951-536c-4229-b4eb-70babb7a56bc",
+    "cr": 5
+  },
+  "Даратра Шендрел": {
+    "id": "8754a32f-3c97-42fb-8510-b33bc41a828d",
+    "cr": 0
+  },
+  "Дарз Хелгар": {
+    "id": "fcc8c5b0-ccd2-49a8-8b95-b8ee8d7ac204",
+    "cr": 0
+  },
+  "Дворянин": {
+    "id": "b203febf-a7c6-4132-a47e-735358dbca7b",
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/4adde16e18d44d65a19fa6632b48df93.png"
+  },
+  "Детёныш лилового червя": {
+    "id": "c13ec2b4-d670-4ffa-92d6-23d613e3b91c",
+    "cr": 2
+  },
+  "Джаспер Диммерчазм": {
+    "id": "ac5eff08-1ed0-4e46-9f44-c7c8c16a3d91",
+    "cr": 3
+  },
+  "Долгоносик": {
+    "id": "bd640e3d-3bd4-42da-a5c9-a4ffedebd673",
+    "cr": 2
+  },
+  "Дриада": {
+    "id": "54364d33-c335-4c88-8017-37c0b066d0e6",
+    "cr": 1,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/b896052dc7484b8498b2eff810edb21a.png"
+  },
+  "Друид": {
+    "id": "3e0cacb3-0641-42c6-a406-5159a1d8ac7a",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/43d13dbe86014f7bbbe569cdff6870ca.png"
+  },
+  "Друфи": {
+    "id": "445eda1e-0786-41a0-b204-4c7e09945335",
+    "cr": 8
+  },
+  "Дух Эйгерона": {
+    "id": "5a98e25f-9d5f-4179-add7-1929475aa252",
+    "cr": 4
+  },
+  "Дымовой мефит": {
+    "id": "70bf6a22-4de0-4a2d-bc9b-0469742c631a",
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/59b22dafea714b28995b3cc0d9b08f2f.png"
+  },
+  "Дювесса Шейн": {
+    "id": "a396ffca-1e2f-4d8e-82b0-41a3573ce6f1",
+    "cr": 0
+  },
+  "Елистер": {
+    "id": "c2c78e21-17f6-40e1-af83-d003e762fb2d",
+    "cr": 2
+  },
+  "Железный голем": {
+    "id": "848c12c8-471a-40c3-859b-dd6798395be5",
+    "cr": 16,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/223befb5c7aa4034bd04e1f210813abd.png"
+  },
+  "Жрец яколюдов": {
+    "id": "0890f69e-5a8e-4b27-bf9c-13aab25aa503",
+    "cr": 4
+  },
+  "Заклинатель Арфистов": {
+    "id": "f20aa6ce-1e2c-4236-855a-8d33fd58052e",
+    "cr": 6
+  },
+  "Залтэмбер": {
+    "id": "32c8612a-d1d9-41d0-b4e5-4d404d081185",
+    "cr": 1
+  },
+  "Земляной элементаль": {
+    "id": "b62bce6b-e220-4806-83bd-28a2d3d0c858",
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/0a99ef183df745a0b04c3d4a942f12f4.png"
+  },
+  "Зефирос": {
+    "id": "f1ed22d9-f568-4933-ad21-2825d1a4f513",
+    "cr": 13
+  },
+  "Йети": {
+    "id": "810488be-5680-4ef1-bac8-787a65fbd3c4",
+    "cr": 3
+  },
+  "Йимрит": {
+    "id": "e379b1a3-d205-4ebb-ab8a-7d75ce1226f9",
+    "cr": 23
+  },
+  "Каалтар": {
+    "id": "59bf5bee-912d-4f9a-b502-62403f38ef64",
+    "cr": 0
+  },
+  "Кабан": {
+    "id": "5365887c-a577-40cc-84e7-6487a5641858",
+    "cr": 0.25
+  },
+  "Камбион": {
+    "id": "b97a15d0-3e0e-41c9-944e-a3ab7687e73c",
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/708bb85207dc40a082cf66c23e13d982.png"
+  },
+  "Каменный великан": {
+    "id": "81eb45c7-a72e-4d57-aa62-705d089fa043",
+    "cr": 7
+  },
+  "Каменный голем": {
+    "id": "16b72bdd-026d-4cee-a065-710ae511b9a6",
+    "cr": 10
+  },
+  "Капитан разбойников": {
+    "id": "fc607882-3b98-4011-8ecd-3fbabe67df90",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/76a2eedd347e466da214816226b244df.png"
+  },
+  "Каялитика": {
+    "id": "704cacea-2500-4687-a632-695dab20637e",
+    "cr": 7
+  },
+  "Келла Даркхоуп": {
+    "id": "f7a9dcde-2ae9-4848-8f5e-b4e9babebcf7",
+    "cr": 1
+  },
+  "Кентавр": {
+    "id": "58a6e534-d09a-4b6f-b697-2e8aadb579da",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/8f9efaedd84e4e9b8dbbc6e08e1c67ff.png"
+  },
+  "Клаугийльяматар": {
+    "id": "33524084-f72b-4fb8-83c3-95b7ce63e30d",
+    "cr": 23
+  },
+  "Клаут": {
+    "id": "08ca208d-5c0e-48c0-aa64-2f5535244c28",
+    "cr": 25
+  },
+  "Коатль": {
+    "id": "76fe621f-6b69-4e8f-ad4d-16ea3ea3455b",
+    "cr": 4,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/a58d0cd291e744bd96ef998939f4d9d2.png"
+  },
+  "Ковёр удушения": {
+    "id": "d50db994-1601-46ff-9c8f-8c4586e2ead4",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/35693b85965341f8b118935fd1fc88ee.png"
+  },
+  "Королева ледяных пауков": {
+    "id": "69760da4-f07d-4a4c-93d7-69cdf89ebc2a",
+    "cr": 2
+  },
+  "Косатка": {
+    "id": "c27dbab5-bcff-41a1-baaa-12b4d022f6a0",
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/a476108791eb4abca28169dacd73dad9.png"
+  },
+  "Крессаро": {
+    "id": "410b46a3-e67f-4203-a729-ea41ce2b3699",
+    "cr": 9
+  },
+  "Кровавый ястреб": {
+    "id": "1d60ad86-5e3a-43b6-a256-9813994fe7e1",
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/d8afa1ec66414ac5896cd74140556090.png"
+  },
+  "Кроуен Вэлхарроу": {
+    "id": "a15c4f49-069e-4731-80a8-04866b5146af",
+    "cr": 12
+  },
+  "Ксолкин Алассандар": {
+    "id": "c401c8a8-46e3-4ed7-9e21-fabf106159a5",
+    "cr": 2
+  },
+  "Культист": {
+    "id": "981d7872-18ab-42cc-8019-74e0c37ce0d9",
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/660cae75537f41198ac52ff02d288e24.png"
+  },
+  "Ледяной великан": {
+    "id": "472e7eed-14f8-4420-bf1c-8692e2acbdc0",
+    "cr": 8,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/c584887611bd4802b982f20e6d459be2.png"
+  },
+  "Ледяной мефит": {
+    "id": "54ed9ada-4fde-425a-b23e-f1b9cce4cec6",
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/b89ceb42495a42a0917022a05b442aef.png"
+  },
+  "Ледяной паук": {
+    "id": "3d970dc5-472e-46a2-8db2-ff4bfb2e05ed",
+    "cr": 1
+  },
+  "Летающая змея": {
+    "id": "38e2b6c7-3817-485d-9bfe-c22ff4cdec4d",
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f3aea62ee5c94e38a41135875a5a62b4.png"
+  },
+  "Летающий меч": {
+    "id": "d586711f-251e-4002-9054-716023b93207",
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/7b59cd8739a8422f94afb879a07d80c7.png"
+  },
+  "Лорд Драйлунд": {
+    "id": "00971b50-a41f-4280-bdef-1daaccdd7f6f",
+    "cr": 0.125
+  },
+  "Лорд-мумия": {
+    "id": "44587d3f-0ef2-403f-86b8-66b644cb9ba2",
+    "cr": 15,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/42438cafc081487095e3ffdd62fd7dd9.png"
+  },
+  "Лось": {
+    "id": "b24494f1-6f0f-4204-a005-75372e7f4c48",
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/0497d5c7a9064844b40c1c490025bdc0.png"
+  },
+  "Маг": {
+    "id": "5d16838e-0331-4425-ab54-c843512ee071",
+    "cr": 6,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/e3c6148f7d65429989406b02233791e5.png"
+  },
+  "Маг дроу": {
+    "id": "58f08a46-2cfb-4c3c-9ed9-4522a75d61fb",
+    "cr": 7,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/5b51f9da934c4c3e8421d16c3e2d7599.png"
+  },
+  "Магмин": {
+    "id": "747a7aa3-db9a-4e5d-bf35-e285fa4cb819",
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/e92ddc3e283c4de8a33437d1be5fe7a6.png"
+  },
+  "Мантикора": {
+    "id": "8996cfd9-57bc-434a-8a52-b10d35c8045a",
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/d1f1fda5da574d79b9a4e639fcd6629e.png"
+  },
+  "Маркхэм Саутвелл": {
+    "id": "92d47a62-113a-46c0-8c30-0b35352eaa9f",
+    "cr": 0
+  },
+  "Маэгера, Титан Рассвета": {
+    "id": "703b944f-24f2-42fb-9437-61eab88215a2",
+    "cr": 23
+  },
+  "Мерроу": {
+    "id": "382a0fbb-28d2-4c2f-8f60-db7c5f97a4fc",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/2050ea00d200414f8903f60d9e477e6c.png"
+  },
+  "Метатель гоблинов": {
+    "id": "0b857444-a979-4c9c-aa11-a4527f70521f",
+    "cr": 2
+  },
+  "Мирош Кселбрин": {
+    "id": "68f09464-9c08-4158-b636-f6d691e1263a",
+    "cr": 0
+  },
+  "Мирран": {
+    "id": "324ddd42-77ac-40a9-9613-6b9e5f1c08cc",
+    "cr": 13
+  },
+  "Молодой зелёный дракон": {
+    "id": "9535fa40-dc62-4e37-97ed-205d7fad9c59",
+    "cr": 8
+  },
+  "Молодой облачный великан": {
+    "id": "d48cb3b3-f1ff-429d-9078-5b4013246296",
+    "cr": 5
+  },
+  "Молодой ремораз": {
+    "id": "62f307d3-e4ff-4340-b257-e93f68937fa4",
+    "cr": 5
+  },
+  "Морак Ур’грей": {
+    "id": "caf3c0f1-83d5-439a-a6d8-982058ad28e9",
+    "cr": 0
+  },
+  "Наёмный убийца": {
+    "id": "423bfe18-bd49-4556-9afb-bd60b0e83505",
+    "cr": 8,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/31b667b6734d41f88ecc68cb9a4f3fc9.png"
+  },
+  "Наксин Драткала": {
+    "id": "aca0769f-fcdd-4f29-b19e-c3b2138d7db2",
+    "cr": 0
+  },
+  "Нарт Тезрин": {
+    "id": "113f57a1-0e44-4184-b4d8-84e4ab8fca31",
+    "cr": 0
+  },
+  "Невидимый охотник": {
+    "id": "e3826f03-5425-4d72-8871-46bd3c973711",
+    "cr": 6
+  },
+  "Ним": {
+    "id": "94c88798-8123-4497-81b2-12495d0afcdc",
+    "cr": 13
+  },
+  "Ноори": {
+    "id": "1faca93c-abad-485a-95e9-ad3ce6ac8e98",
+    "cr": 2
+  },
+  "Облачный великан": {
+    "id": "b4a32c98-38ab-4a74-a737-b8ae228c84c9",
+    "cr": 9,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/dd7030baff4747189791419adafa1e3c.png"
+  },
+  "Обыватель": {
+    "id": "09cf2af8-89d7-4931-a17c-b2271d049632",
+    "cr": 0,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/122f8c8c380e4cc281598fdc2815cbf5.png"
+  },
+  "Огненный великан": {
+    "id": "c15fe8d8-c604-4b18-ae43-6d8c8a8ec847",
+    "cr": 9,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/ffeb5780553f4d28bb282ec2f7368304.png"
+  },
+  "Огненный элементаль": {
+    "id": "4b44ad22-b9c5-4109-9f52-0b38abdcc27f",
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/193db7a8a60a4c468e051d0749f62be0.png"
+  },
+  "Огр": {
+    "id": "2f780a40-686d-44e5-996d-a7b21500b821",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/905ed7076be245a488f8efb759cce119.png"
+  },
+  "Огрек Брайтхелм": {
+    "id": "32286a8c-c029-4de6-af33-747a8bf78531",
+    "cr": 0
+  },
+  "Оживлённый доспех": {
+    "id": "d8c2b1f8-f70b-4390-bdbb-6552a5d4c8f5",
+    "cr": 1,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/ebcd63b9f09f47c4afe916578d43d2c8.png"
+  },
+  "Они": {
+    "id": "c668ef5f-b674-48df-9f27-c0a60f2479c5",
+    "cr": 7,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/9e4fb2664d224990b79a0b52d84171a3.png"
+  },
+  "Орен Йогильви": {
+    "id": "6b069aa6-049f-4b19-97db-c0ebd634a10e",
+    "cr": 0
+  },
+  "Орк": {
+    "id": "87a52318-211c-4bc8-92b1-e2ac7c40e9ba",
+    "cr": 0.5
+  },
+  "Орк око Груумша": {
+    "id": "30c85e04-bf46-4bef-a063-0d20043fd6f2",
+    "cr": 2
+  },
+  "Орог": {
+    "id": "24606d0c-efed-49b2-af60-5ab95bd2205f",
+    "cr": 2
+  },
+  "Орок": {
+    "id": "32990f72-3571-44cb-ac05-de377bbb22b8",
+    "cr": 0.125
+  },
+  "Осьминог": {
+    "id": "2ca59932-1cc9-4ffb-a55e-1e15a4c8cd45",
+    "cr": 0,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/7f0b5c882fd64a5d825a3bbdcdf0e56a.png"
+  },
+  "Отидж": {
+    "id": "62906867-6767-4957-835e-b22ff3e2b057",
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/2e4c3a7c11654a00b1328c5b713bb1db.png"
+  },
+  "Отовир": {
+    "id": "982d65a1-be7d-42b2-961e-fead93223ab2",
+    "cr": 0
+  },
+  "Охотничья акула": {
+    "id": "455bffe4-c9b0-426a-8003-3b4a53670867",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/073bffcb7aa242f8b6bb555895f53778.png"
+  },
+  "Панцирница": {
+    "id": "4897d652-cd78-4370-8528-165c7687c518",
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/8c53294dff894a4f94677d5be7e7c2d2.png"
+  },
+  "Паровой мефит": {
+    "id": "2a99ee1e-1be5-4b0c-8f72-c4656e54b7c0",
+    "cr": 0.25
+  },
+  "Пау Минь": {
+    "id": "c5a2d2b8-3211-40cd-b265-d9e61a83cfda",
+    "cr": 6
+  },
+  "Пёс смерти": {
+    "id": "c302cde5-f1c7-453b-bbe4-9b2bcc892a4e",
+    "cr": 1,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/da27a3cd1b8b48639d963a212267acb1.png"
+  },
+  "Полярный волк": {
+    "id": "2b3d276f-a5f6-45e4-8cdb-fad74956a2d3",
+    "cr": 3
+  },
+  "Призрак": {
+    "id": "2aa81069-fddd-4011-a435-4998fdd041a6",
+    "cr": 5
+  },
+  "Пробуждённое дерево": {
+    "id": "4f9fa287-47de-41ac-ab34-998b715f7c5a",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f81c9f70a38b40d489602d54136fbc2b.png"
+  },
+  "Пробуждённый куст": {
+    "id": "baa5d492-a6e8-4996-a883-63d2a04892e1",
+    "cr": 0,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/a4d4b6016d7e4efda63961a1abd817b0.png"
+  },
+  "Пронзатель": {
+    "id": "a26e206f-af37-4114-9506-2184c6b873ae",
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f2b6db49e469496992c4ff7579ce47d7.png"
+  },
+  "Разбойник": {
+    "id": "fc438f6f-8808-46ec-936f-1a5fba1a8d33",
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/d3ce699516474c78a268165496e10455.png"
+  },
+  "Разведчик": {
+    "id": "074c2d33-7998-4851-b8b2-ec441b66d81b",
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/0a8b68c3de784ee4934cf4aefdded04a.png"
+  },
+  "Ремораз": {
+    "id": "9587b6d5-2e2d-4c52-94f1-5b93ead2ae29",
+    "cr": 11,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/69fc45e0f6f74ca6a801dda4e25f0d42.png"
+  },
+  "Ржавник": {
+    "id": "fc075668-5877-4656-81cb-0e2e328a6ed3",
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/fd1f30d12fbb42209086cfd12223a14f.png"
+  },
+  "Рой насекомых": {
+    "id": "1ff34d73-5c20-4bbd-9ac1-23d8eaa0c617",
+    "cr": 0.5
+  },
+  "Рух": {
+    "id": "fa1a13f1-3826-4265-b2a7-35cc512efbe8",
+    "cr": 11,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/4daa2dcfa3af49caa75f26f05071eedf.png"
+  },
+  "Рыцарь": {
+    "id": "44ead7df-635a-498b-bf17-8c40b973f3ab",
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/206c31502c124d41a3b008322459fd52.png"
+  },
+  "Рыцарь Мифрилового щита": {
+    "id": "13116e3e-0f71-443e-98b3-8cd592948c65",
+    "cr": 3
+  },
+  "Саламандра": {
+    "id": "a40eb6ea-1a4c-47f1-aef7-224520307ab4",
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/4a8cf35827b0463aa6eb0af715c2df5f.png"
+  },
+  "Священник": {
+    "id": "00e246b6-f431-4bd4-b247-b1e12f79ba87",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/46168d860df94f8fbb8d617fe3604239.png"
+  },
+  "Серисса": {
+    "id": "fdc659da-81ce-44ee-97ec-547183efcbdc",
+    "cr": 13
+  },
+  "Синдерхилд": {
+    "id": "87b9df5d-cc32-4900-baa4-39ba56ff767f",
+    "cr": 2
+  },
+  "Сирак из Сюзейла": {
+    "id": "43033fc2-5694-4b2d-ac2d-9d671f6e9562",
+    "cr": 0
+  },
+  "Скелет боевого коня": {
+    "id": "b5284c84-d445-4947-b80f-74acc4216202",
+    "cr": 0.5
+  },
+  "Скелет громового зверя": {
+    "id": "776fa935-dc6f-46a3-baa6-2e2cc81ee7c2",
+    "cr": 3
+  },
+  "Сларкретел": {
+    "id": "5654fc48-be0f-47c6-82db-b18db2aaec03",
+    "cr": 25
+  },
+  "Спектр": {
+    "id": "e82a57fa-e791-409c-a039-f6df60e5273d",
+    "cr": 1,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/2a70fdf377a541a6b5c2532be1e31ae8.png"
+  },
+  "Статуя каменного великана": {
+    "id": "9a163a56-705a-476b-81e1-7a92da9ad2b5",
+    "cr": 0
+  },
+  "Страж": {
+    "id": "54a24606-292a-4883-8b38-b89fad86d9b0",
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/24ac3e2bde194e7389d6b5b5689f7512.png"
+  },
+  "Сэр Барик Нилеф": {
+    "id": "29809fba-df56-4414-ada3-66294763937e",
+    "cr": 0
+  },
+  "Тау": {
+    "id": "61a223ff-1ed5-4e2f-98e8-07c436782f60",
+    "cr": 2
+  },
+  "Теневой демон": {
+    "id": "06b63dc7-6281-47b1-8fee-f501c109bd94",
+    "cr": 4,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/2be64a01053d4ace9e85eb8756589d55.png"
+  },
+  "Топороклюв": {
+    "id": "cf13b33f-1a35-483f-8338-ab78670133fc",
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/8fe2953e66e048f99cbdc0721548feaa.png"
+  },
+  "Тролль": {
+    "id": "4b73bd99-cc09-4a13-bc2b-aa7ce4468572",
+    "cr": 5
+  },
+  "Турланг": {
+    "id": "e496b62c-e55d-4173-9433-ad4e3934c2ef",
+    "cr": 9
+  },
+  "Умертвие": {
+    "id": "90a72e00-f3fb-4cc6-9cd6-335b339b3672",
+    "cr": 3
+  },
+  "Ургала Мелтимер": {
+    "id": "a1883816-4e17-4f08-9323-6a0a63f7b13d",
+    "cr": 0
+  },
+  "Утгардский шаман": {
+    "id": "e1bff515-b127-4b37-90d4-a062ef196767",
+    "cr": 2
+  },
+  "Утор": {
+    "id": "ad15b9bd-0d87-4649-9293-4a2282f29296",
+    "cr": 13
+  },
+  "Фанатик культа": {
+    "id": "bb3aa5e4-ddf4-4873-8186-5e51c80f40c3",
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f774a00eb52a4ee4948a5f11458033d0.png"
+  },
+  "Харшнаг Мрачный": {
+    "id": "914bc213-a7fb-466b-8a63-70f60d72d3b2",
+    "cr": 9
+  },
+  "Хидия Мунмаск": {
+    "id": "a30d7b0b-5639-46d3-a164-9fb136c4e3d5",
+    "cr": 5
+  },
+  "Химера": {
+    "id": "06f7a49a-bf66-44d7-8ac3-aecea138f049",
+    "cr": 6,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/01a315b1af234145b0c128ef05b23ddb.png"
+  },
+  "Хобгоблин": {
+    "id": "cb2597fe-9b18-4ef9-9daf-4a16859b9bdb",
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/305431bd37904020810b71eb9030099f.png"
+  },
+  "Хобгоблин военачальник": {
+    "id": "e7e12668-1af7-4a17-b913-e95bfa41ef08",
+    "cr": 6,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/37f4f8d6a3fd43e8a166843ad3258f41.png"
+  },
+  "Холмовой великан": {
+    "id": "e24abe48-3bb5-42f2-8e35-2b93acc3bf0c",
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/b684c15fcb7e4b1b98f3e3efa2829dcb.png"
+  },
+  "Цзи Лиань": {
+    "id": "69905a0a-af00-4a11-a560-ad20cde0e80f",
+    "cr": 0
+  },
+  "Чёрная слизь": {
+    "id": "94abfaa0-7075-42e0-8072-0c976fb1f788",
+    "cr": 4,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/324a639df4af4597bb246b27a36a5431.png"
+  },
+  "Чёрный медведь": {
+    "id": "2fb7ecca-9851-4729-997c-f9e5556d05b0",
+    "cr": 0.5
+  },
+  "Чистокровная юань-ти": {
+    "id": "baaa5de5-0f06-416b-b28c-da0f71e0e10d",
+    "cr": 1
+  },
+  "Шалвус Мартолио": {
+    "id": "7225bfd2-50cb-4ef6-bce0-66bd84e5a42b",
+    "cr": 0
+  },
+  "Шарда": {
+    "id": "2ac06a5e-b24f-49e9-accf-c0134758b31d",
+    "cr": 2
+  },
+  "Шлемоносный ужас": {
+    "id": "86e8a1af-6a3a-4eea-93d0-7ca0ac6ea271",
+    "cr": 4,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/e27f92593acf4506bbe93c4bc78d4c22.png"
+  },
+  "Шпион": {
+    "id": "01aa103f-ba29-41b3-96d5-189041087c91",
+    "cr": 1
+  },
+  "Штормовой великан": {
+    "id": "f86d9f70-ed10-4116-a966-dc4d0ca94da7",
+    "cr": 13
+  },
+  "Щитовой дварф ветеран": {
+    "id": "c4b41e6a-fd55-4a99-8c28-fae46972af88",
+    "cr": 3
+  },
+  "Щитостраж": {
+    "id": "a0308bb1-9ff6-4507-a4da-c51377d09dfb",
+    "cr": 7,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f88b79bacaa645f2b600e6591e53498a.png"
+  },
+  "Элитный воитель дроу": {
+    "id": "e6f311ba-6752-46f2-98da-8a1a1c38e3ad",
+    "cr": 5
+  },
+  "Эттин": {
+    "id": "a4a0a1e3-881c-45f9-8d37-55d5e113d5da",
+    "cr": 4,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/a075f100862a4d22bc2e57b795334542.png"
+  },
+  "Юань-ти проклинатель (Вид 1)": {
+    "id": "7fe3eeaa-f3ad-484b-81a5-6626eba0c8c6",
+    "cr": 3
+  },
+  "Юань-ти проклинатель (Вид 2)": {
+    "id": "83e9fe51-8934-42a6-8fd2-ad1668c569a7",
+    "cr": 3
+  },
+  "Юань-ти проклинатель (Вид 3)": {
+    "id": "4cee3c32-ea9a-49ca-aa66-fc3f186ea992",
+    "cr": 3
+  },
+  "Ярл Сторвальд": {
+    "id": "a03cc86e-96ce-4ccf-8889-d8c6abc9a7e9",
+    "cr": 8
+  }
+}

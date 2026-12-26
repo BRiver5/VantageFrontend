@@ -35,9 +35,15 @@ export interface LayoutOpts {
   nodeH: number
   gapX: number
   gapY: number
+  /** не больше стольких сцен в ряду: лишние уходят рядом ниже (узкая схема в колонке) */
+  maxRow?: number
+  /** ширина коридора для ребра через несколько рядов */
+  laneW?: number
+  /** рёбра к одной сцене идут общим коридором */
+  bundle?: boolean
 }
 
-const DUMMY_W = 26
+const LANE_W = 26
 
 export function layoutTimeline(start: string, scenes: string[], endings: string[], edges: LayoutEdge[], o: LayoutOpts): Layout {
   const out = new Map<string, string[]>()
@@ -66,8 +72,23 @@ export function layoutTimeline(start: string, scenes: string[], endings: string[
       layer.set(m, Math.max(layer.get(m) ?? 0, (layer.get(n) ?? 0) + 1))
     }
   }
-  const bottom = Math.max(0, ...scenes.filter((s) => !isEnd.has(s)).map((s) => layer.get(s) ?? 0)) + 1
-  for (const e of endings) layer.set(e, bottom)
+  const maxRow = o.maxRow ?? Infinity
+  if (o.maxRow) {
+    // тесный ряд: сцена встаёт в первый свободный ниже всех, кто к ней ведёт
+    const taken: number[] = []
+    const least = new Map<string, number>()
+    for (const n of order) {
+      if (isEnd.has(n)) continue
+      let l = least.get(n) ?? 0
+      while ((taken[l] ?? 0) >= maxRow) l++
+      taken[l] = (taken[l] ?? 0) + 1
+      layer.set(n, l)
+      for (const m of out.get(n) ?? []) if ((rank.get(m) ?? 0) > (rank.get(n) ?? 0)) least.set(m, Math.max(least.get(m) ?? 0, l + 1))
+    }
+  }
+  const firstEnd = Math.max(0, ...scenes.filter((s) => !isEnd.has(s)).map((s) => layer.get(s) ?? 0)) + 1
+  endings.forEach((e, i) => layer.set(e, firstEnd + Math.floor(i / maxRow)))
+  const bottom = Math.max(firstEnd, ...endings.map((e) => layer.get(e)!))
 
   // ряды: сцены и опоры длинных рёбер
   const rows: string[][] = Array.from({ length: bottom + 1 }, () => [])
@@ -83,8 +104,8 @@ export function layoutTimeline(start: string, scenes: string[], endings: string[
     const lb = layer.get(e.to) ?? 0
     const chain = [e.from]
     for (let l = la + 1; l < lb; l++) {
-      const d = `~${i}:${l}`
-      rows[l].push(d)
+      const d = `~${o.bundle ? e.to : i}:${l}`
+      if (!rows[l].includes(d)) rows[l].push(d)
       chain.push(d)
     }
     chain.push(e.to)
@@ -92,7 +113,7 @@ export function layoutTimeline(start: string, scenes: string[], endings: string[
     return chain
   })
   const isDummy = (id: string) => id.startsWith('~')
-  const widthOf = (id: string) => (isDummy(id) ? DUMMY_W : o.nodeW)
+  const widthOf = (id: string) => (isDummy(id) ? (o.laneW ?? LANE_W) : o.nodeW)
 
   const pos = new Map<string, number>()
   const index = () => rows.forEach((r) => r.forEach((id, i) => pos.set(id, i)))

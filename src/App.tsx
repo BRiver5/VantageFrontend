@@ -23,6 +23,7 @@ const DiceWorkbenchPage = lazy(() => import('./dice/workbench/WorkbenchPage'))
 const SpellCardsPage = lazy(() => import('./print/SpellCardsPage'))
 // демо сцены — только в разработке: в сборку для сайта не попадает
 const DemoScenePage = import.meta.env.DEV ? lazy(() => import('./scene/DemoScenePage')) : null
+const BattlePage = lazy(() => import('./scene/battles/BattlePage'))
 const DemoSoundPage = import.meta.env.DEV ? lazy(() => import('./rooms/audio/DemoSoundPage')) : null
 const UiLab = import.meta.env.DEV ? lazy(() => import('./dev/UiLab')) : null
 const SpellIcons = import.meta.env.DEV ? lazy(() => import('./dev/SpellIcons')) : null
@@ -177,6 +178,14 @@ export default function App() {
                 <Route path="/tools/quests" element={<QuestBoardPage />} />
                 <Route path="/tools/quests/campaigns" element={<CampaignsPage />} />
                 <Route path="/tools/quests/campaigns/:campaignId" element={<CampaignsPage />} />
+                <Route
+                  path="/tools/quests/campaigns/:campaignId/map/:battleId"
+                  element={
+                    <Suspense fallback={<p className="status-line">Загружаем карту…</p>}>
+                      <BattlePage />
+                    </Suspense>
+                  }
+                />
                 <Route path="/tools/quests/:questId" element={<QuestBoardPage />} />
                 <Route path="/tools/puzzles" element={<PuzzlesPage />} />
                 <Route path="/favorites" element={<FavoritesPage />} />

@@ -35,6 +35,8 @@ export interface CanvasState {
   floats: RefObject<FloatText[]>
   /** живая сцена (map.scene): WebGL-рендер, его кадр рисуется под сеткой и жетонами */
   scene: RefObject<SceneRenderer | null>
+  /** WebGL сцены не запустился: вещи рисует обычный холст */
+  sceneOff: RefObject<boolean>
   biome: RefObject<BiomeSet | null>
   props: RefObject<CanvasProps>
   drag: RefObject<{ x: number; y: number; cx: number; cy: number; moved: boolean; pan: boolean } | null>

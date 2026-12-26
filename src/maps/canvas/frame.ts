@@ -17,6 +17,7 @@ import { drawLighting } from '../../scene/light/lightmap'
 import { darknessAt, darknessMoving, lightsAnimating, serverNow } from '../render/lighting'
 import { allLights } from '../objectLight'
 import { drawFloats } from '../render/floats'
+import { drawHeights, drawStairs } from '../render/floors'
 import { drawCarriedItems, drawFloorItems } from '../render/items'
 import { drawLightMarkers } from '../render/lights'
 import { drawAreaGround, drawAreaVolume, drawStruck } from '../render/areaVolume'
@@ -44,7 +45,7 @@ import type { CanvasState } from './state'
 
 /** кадр в момент now (dt — с прошлого кадра); perf — режим производительности из настроек устройства */
 export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, dt: number, perf: boolean): void {
-  const { props, fx, anim, pings, flight, floats, scene, dirty, cam, biome, weather, dark, drawnPos, unseen, img, posOf } = s
+  const { props, fx, anim, pings, flight, floats, scene, sceneOff, dirty, cam, biome, weather, dark, drawnPos, unseen, img, posOf } = s
   const zoneFx = props.current.map.zones.some((z) => z.enabled && z.vfx_preset)
   const busy =
     (props.current.overlays?.ruler?.threats.length ?? 0) > 0 ||
@@ -121,6 +122,8 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
   const sh = fx.current.shake()
   // живая сцена: кадр WebGL в экранных координатах, камера та же (с тряской)
   const sr = m.scene ? scene.current : null
+  // пока движок сцены грузится, вещи не рисуем: иначе каждая картинка скачается дважды
+  const inScene = !!m.scene && !sceneOff.current
   // кроны поверх жетонов — вторым проходом; в режиме производительности остаются под ними
   const crowns = sr && !perf ? ov.crowns : null
   if (sr) {
@@ -135,9 +138,9 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
   // слои
   const tokens = m.tokens.filter((t) => vw.isDm || !t.hidden)
   // у сцены земля и объекты — в WebGL; картинки-слои остаются только поверх (навесы, крыши)
-  drawLayers(ctx, sr ? { ...m, layers: m.layers.filter((l) => l.kind === 'overlay' || l.kind === 'roof') } : m, tokens, img)
+  drawLayers(ctx, inScene ? { ...m, layers: m.layers.filter((l) => l.kind === 'overlay' || l.kind === 'roof') } : m, tokens, img)
   // объекты
-  drawObjects(ctx, m, vw.isDm, ov, v, img, !!sr)
+  drawObjects(ctx, m, vw.isDm, ov, v, img, inScene)
   // сложная местность и вода — штриховка
   drawTerrain(ctx, m, ov, v)
   // сетка
@@ -183,6 +186,10 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
   unseen.current = seenIds && new Set(m.tokens.filter((t) => !seenIds.has(t.id)).map((t) => t.id))
   const turnTk = ov.turn ? seenTokens.find((t) => t.id === ov.turn) : undefined
   if (turnTk) drawTurnRing(ctx, turnTk, pos.get(turnTk.id)!, g, v, now, prefersReducedMotion())
+  // бойцы других этажей — под своими; высоту пишет плашка поверх темноты, поэтому здесь они «на полу»
+  const others = (ov.others ?? []).filter((t) => (vw.isDm || !t.hidden) && (!sights || inSight(sights, t)))
+  const otherPos = new Map<string, Pt>(others.map((t) => [t.id, { x: t.x, y: t.y }]))
+  if (others.length) drawTokens(ctx, others.map((t) => ({ ...t, elevation_ft: 0 })), otherPos, g, {}, v, img, art, now, true)
   drawTokens(ctx, seenTokens, pos, g, ov, v, img, art, now, isPingCalm())
   // p1/hud: цели игрока и рамка выделения
   if (ov.targets?.length) drawTargets(ctx, seenTokens, pos, g, ov.targets, v)
@@ -207,6 +214,11 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
   // свет и обзор: карта освещённости умножается на кадр (переоткрывает ctx.save камеры — с той же тряской)
   drawLighting(ctx, c, dark, m, vw, { x: v.x + sh.x, y: v.y + sh.y, k: v.k }, dpr, pos, now, sights, img, sr?.sunShadow ?? null)
 
+  if (ov.others) {
+    const high = seenTokens.filter((t) => t.elevation_ft)
+    drawHeights(ctx, [...others, ...high], new Map([...otherPos, ...pos]), g)
+  }
+  if (ov.stairs?.length) drawStairs(ctx, sights ? ov.stairs.filter((s) => inSight(sights, s.at)) : ov.stairs, g)
   // p2/layers: «видна всегда» — поверх тумана
   if (ov.notes?.length) drawNotes(ctx, ov.notes, v, { aboveFog: true, selected: ov.layerSelected, isDm: vw.isDm })
   // ход и магия светятся сами: контур досягаемости, путь, кубики области и задетые — поверх темноты

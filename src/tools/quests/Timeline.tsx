@@ -2,7 +2,7 @@
  * Хронология квеста: граф сцен с развилками и финалами, как схема глав в Detroit.
  * Щелчок по сцене — её текст, люди и бой ниже графа; наведение на финал подсвечивает пути к нему.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Compass, Crown, Flag, MessageCircle, Swords } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { SceneKind, TimelineEnding, TimelineScene } from '../../api/quests'
@@ -88,8 +88,14 @@ export function Timeline({ quest, selected, onSelect }: { quest: Pick<QuestGraph
     }
     return new Map(all.map((l) => [l.i, l]))
   }, [edges, layout])
+  // схема шире экрана: выбранная сцена посередине
+  const box = useRef<HTMLDivElement>(null)
+  const at = layout.nodes.get(selected)?.x
+  useEffect(() => {
+    if (box.current && at != null) box.current.scrollLeft = pad + at + NODE_W / 2 - box.current.clientWidth / 2
+  }, [at])
   return (
-    <div className="qb-tl" role="group" aria-label="Хронология квеста">
+    <div className="qb-tl" ref={box} role="group" aria-label="Хронология квеста">
       <div className="qb-tl-canvas" style={{ width: layout.width + pad * 2, height: layout.height + pad * 2 }}>
         <svg className="qb-tl-edges" width={layout.width + pad * 2} height={layout.height + pad * 2} aria-hidden="true">
           {edges.map((e, i) => {

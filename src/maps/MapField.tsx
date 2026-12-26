@@ -271,7 +271,7 @@ export function MapField({
   focusRef.current = (id) => {
     const t = fullMap?.tokens.find((x) => x.id === id)
     if (!t || (!isDm && t.hidden)) return
-    if (isDm && dmLevel && fullMap) setDmLevel(tokenLevel(fullMap, t))
+    if (isDm && fullMap?.levels?.length) setDmLevel(tokenLevel(fullMap, t))
     canvas.current?.centerOn({ x: t.x, y: t.y })
     canvas.current?.ping({ x: t.x, y: t.y })
     // в бою мастер смотрит на героя, а не ведёт его вместо того, чей ход

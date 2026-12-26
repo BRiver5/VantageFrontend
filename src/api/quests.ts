@@ -152,6 +152,8 @@ export interface FightCreature {
 }
 
 export interface QuestFight {
+  /** номер комнаты, если бой привязан к плану места */
+  room?: number | string
   scene: string
   title: string
   at: string
@@ -164,6 +166,8 @@ export interface QuestFight {
   /** пороги сложности партии: easy…deadly (2014, сравнивать с adjusted) или low…high (2024, с xp) */
   scale?: { key: string; xp: number }[]
   creatures: FightCreature[]
+  /** как враги дерутся, отступают и сдаются */
+  tactics?: string
 }
 
 export type PuzzleFamily = 'cipher' | 'logic' | 'riddle'
@@ -275,6 +279,49 @@ export interface SceneEcho {
   text: string
 }
 
+/** Комната на плане места: куда из неё ведут проходы, что проверять и что лежит */
+/** Разговор: кто, как держится и что расскажет. who — ключ человека кампании или имя */
+export interface SceneTalk {
+  who: string
+  how: string
+  knows: string[]
+  /** реплики, которые можно произнести как есть */
+  lines?: string[]
+}
+
+/** Развилка внутри сцены: «если герои шумят» → что будет */
+export interface SceneIf {
+  when: string
+  then: string
+}
+
+/** Рисунок из PDF книги: страница и размер в пикселях, по которому он там находится */
+export interface BookArt {
+  page: number
+  w: number
+  h: number
+  title: string
+  /** карта мастера: с номерами комнат, ловушками и тайными дверями */
+  map?: boolean
+}
+
+export interface SceneRoom {
+  /** номер на плане: 7, «K84», «C3a» или сразу несколько, «K31–K33» */
+  n?: number | string
+  name: string
+  text: string
+  /** номера соседних комнат */
+  to?: (number | string)[]
+  checks?: SceneCheck[]
+  loot?: string[]
+  /** страница книги */
+  page?: number
+  /** врезка для чтения вслух */
+  read?: string
+  ifs?: SceneIf[]
+  art?: BookArt[]
+}
+
 export interface TimelineScene {
   id: string
   kind: SceneKind
@@ -285,9 +332,20 @@ export interface TimelineScene {
   read?: string
   /** заметка мастеру */
   gm?: string
+  /** страница книги, если у кампании она есть */
+  page?: number
+  art?: BookArt[]
+  /** боевая карта сцены (src/scene/battles) и этаж, с которого её открыть */
+  battle?: { id: string; floor?: string }
+  talks?: SceneTalk[]
+  ifs?: SceneIf[]
   checks?: SceneCheck[]
   puzzle?: Puzzle | null
   clues?: Clue[]
+  /** комнаты и участки места: что где находится */
+  rooms?: SceneRoom[]
+  /** что здесь можно найти */
+  loot?: string[]
   /** в кампании: как сцена отвечает на решения прошлых актов */
   echoes?: SceneEcho[]
   people: string[]
