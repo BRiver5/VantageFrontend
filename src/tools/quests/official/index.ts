@@ -96,7 +96,6 @@ export const OFFICIAL: OfficialInfo[] = [
     acts: 16,
     book: 'feb12648-dc15-4bef-a9fd-dde46209fe9c',
     load: () => import('./abyss'),
-    draft: true,
   },
   {
     id: 'storm',
