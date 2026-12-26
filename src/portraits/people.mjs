@@ -8,6 +8,7 @@ import { KEYS, STOCK } from './stock.mjs'
 import { rnd } from './grow.mjs'
 import { lips, paintOf, tint } from './oil.mjs'
 import { browOf, faceOf, FACES, lipsOf } from './paints.mjs'
+import { adorn } from './adorn.mjs'
 import { BUILD } from './body.mjs'
 import { CREATURES } from './creatures.mjs'
 import { breed } from './breeds.mjs'
@@ -87,9 +88,6 @@ function oilLook(d, t, seed, f, old, mood) {
   if (/сед|серые|белые/.test(t.hair || '')) d.hairColor = mix(d.hairColor, '#a08c70', .30) // под тёплым светом чистая серая седина на висках кажется синей
   d.calm = (f ? .55 : .85) + (/stern|scowl|sneer/.test(mood) ? .2 : 0); d.flush = .15; d.rosy = .1; d.under = .2
 }
-export function fromTags(t, seed = 1) {
-  const r = rnd(seed * 2654435761 | 0), pick = a => a[Math.floor(r() * a.length)], gauss = () => (r() + r() + r() - 1.5) / 1.5, f = t.sex === 'f', F = folk(t.people), m = {}
-  const old = t.age === 'старый', young = t.age === 'молодой', add = (k, v) => { m[k] = (m[k] || 0) + v }, dark = /тёмная|чёрная|угольно/.test(t.skin || ''), wool = dark && !/эльф|дроу|тифлинг|генази|тритон/.test(t.people), mid = /смугл|бронз|медн|загор/.test(t.skin || '')
 /** Шрам словами → рубец (scars.mjs) */
 const SCAR = [[/рук/, undefined], [/когт/, 'claw'], [/глаз/, 'eye'], [/крест/, 'cross'], [/щек/, 'cheek'], [/нос/, 'nose'], [/губы/, 'lips'], [/губ/, 'lip'], [/бров/, 'brow'], [/вс[её] лиц/, 'slash'], [/угл.* рта/, 'smile'], [/челюст/, 'jaw'], [/подбород/, 'chin'], [/зашит/, 'sewn'], [/лбу|лоб/, 'forehead']]
 /** Форма бороды и усов. Свой счётчик случайного: остальное лицо от выбора бороды не меняется */
@@ -102,6 +100,9 @@ const beardOf = (seed, dwarf, f, old, style) => {
   const mous = beard === 'moustache' ? one(['natural', 'chevron', 'walrus', 'pencil', 'handlebar', 'droop', 'horseshoe']) : f ? null : /^(full|garibaldi|long|square|wild|fork)$/.test(beard) && q() < .5 ? one(['natural', 'chevron', 'walrus', 'handlebar', 'droop']) : undefined
   return { beard, ...(mous === undefined ? {} : { mous }), beardLen: .8 + .4 * q() }
 }
+export function fromTags(t, seed = 1) {
+  const r = rnd(seed * 2654435761 | 0), pick = a => a[Math.floor(r() * a.length)], gauss = () => (r() + r() + r() - 1.5) / 1.5, f = t.sex === 'f', F = folk(t.people), m = {}
+  const old = t.age === 'старый', young = t.age === 'молодой', add = (k, v) => { m[k] = (m[k] || 0) + v }, dark = /тёмная|чёрная|угольно/.test(t.skin || ''), wool = dark && !/эльф|дроу|тифлинг|генази|тритон/.test(t.people), mid = /смугл|бронз|медн|загор/.test(t.skin || '')
   for (const k in VARY) if (!F.beast || k !== 'eye-height3') { const v = gauss() * VARY[k]; if (F.beast) add(k, v * (k === 'eye-height2' ? .35 : .75)); else if (DEEP.test(k)) add(k, v * (/^(ear|chin-cleft)/.test(k) ? .9 : .3)) }
   if (F.beast) { for (let i = 0; i < 6; i++) r(); const e = EYE_SHAPES[pick(Object.keys(EYE_SHAPES))]; for (const k in e) add(k, e[k] * (.3 + .5 * r())) }
   for (const k in F.m) add(k, F.m[k] * (.8 + .4 * r()) * (F.beast || /^(ear|neck)-/.test(k) ? 1 : .95) * (f && /chin-(width|bones)|neck-scale-horiz|eyebrows-trans|square|nose-(vol|scale-h|width|fl)|m-/.test(k) ? .55 : 1))
@@ -181,7 +182,7 @@ const beardOf = (seed, dwarf, f, old, style) => {
   if (f && !old && !wool && /каштан|рус|тёмн/.test(h) && r() < .25) d.hairTip = pick(['#8f7050', '#7d6148', '#6b4e38'])
   // приметы
   const s = t.scar || ''; d.scar = SCAR.find(([q]) => q.test(s))?.[1]; if (t.face === 'веснушки') d.freckles = 1; if (t.face === 'остатки грима') d.makeup = '#6b2f63', d.lipstick = .8, d.lipColor = '#a02436'; if (t.nose === 'красный') d.redNose = 1; if (t.nose === 'сломан') m['nose-hump'] = .9, m['a-asym-nose-1-l'] = 1, m['a-asym-nose-3-l'] = 1; if (t.burn === 'половина лица') d.burn = 1; if (t.dirt === 'сажа') d.dirt = 1
-  if (/лбу/.test(t.tattoo || '')) d.tattoo = 'holy'; if (/светящ/.test(t.tattoo || '')) d.tattoo = 'runes', d.tattooColor = '#8fe9ff', d.glow = 1.6; if (t.skin_marks) d.marks = 'goliath', d.tattooColor = '#33343c'; if (t.ear === 'серьга') d.earring = 1; if (t.glasses) d.glasses = pick([1, 1, { shape: 'oval' }, { shape: 'oval', color: '#2a2320' }, { color: '#33261c' }, { shape: 'square', color: '#4a2f1c' }]); if (t.teeth === 'нет переднего зуба') d.teeth = 'teeth_gap'
+  if (F.beast && /святой знак/.test(t.tattoo || '')) d.tattoo = 'holy'; if (F.beast && /светящ/.test(t.tattoo || '')) d.tattoo = 'runes', d.tattooColor = '#8fe9ff', d.glow = 1.6; if (t.skin_marks) d.marks = 'goliath', d.tattooColor = '#33343c'; if (F.beast && t.ear === 'серьга') d.earring = 1; if (t.glasses) d.glasses = pick([1, 1, { shape: 'oval' }, { shape: 'oval', color: '#2a2320' }, { color: '#33261c' }, { shape: 'square', color: '#4a2f1c' }]); if (t.teeth === 'нет переднего зуба') d.teeth = 'teeth_gap'
   if (t.horns) d.horns = /назад/.test(t.horns) ? 'back' : /корот|козь|малень/.test(t.horns) ? 'short' : /вит/.test(t.horns) ? 'curled' : /слом/.test(t.horns) ? 'broken' : 'cut'; else if (F.horns) d.horns = F.horns
   if (d.horns) d.hornColor = pick(['#4a3d34', '#2f2927', '#6b5a48', '#5a4038']); if (F.tusks) d.tusks = f ? .7 : 1 + r() * .3; if (t.wings) d.wings = pick(['#9fd6c8', '#cfa4dc', '#e2bd6a']); if (F.fins) d.fins = 1
   if (F.beast) beast(d, t, F, r, gauss, pick)
@@ -191,7 +192,8 @@ const beardOf = (seed, dwarf, f, old, style) => {
   if (!F.beast) { const away = r() < .3 ? (r() < .5 ? -1 : 1) * (.08 + .08 * r()) : 0; d.gaze = [Math.sin(d.cam.yaw * -.85) + away, mood === 'haughty' ? -.14 : mood === 'sad' || mood === 'tired' ? -.10 : 0, 1]; d.level = 1; d.rest = { in: .42, mid: .30 } }
   if (kin) kinLook(d, kin, t, f, old)
   if (t.people === 'человек') oilLook(d, t, seed, f, old, mood)
-  d.cloth = dress(t.clothes || '', f, r, pick); if (/ряса|облачен|плащ/.test(t.clothes || '') && !d.horns && !d.horn && !F.fire && !F.beast && r() < .5) d.hood = 'hood', d.hoodColor = d.cloth.at(-1).color, m['ear-elf'] = m['ear-goblin'] = m['ear-wing'] = 0, d.ear = undefined, d.cam.yaw *= .4; d.bg = pick([['#4a3b30', '#14110f'], ['#37404a', '#0f1215'], ['#3f4438', '#11130f'], ['#4a3438', '#140e10'], ['#54452f', '#15110c']])
+  if (!F.beast) adorn(d, t, seed, { dark, old, f, rich: /бархат|шёлк|камзол|богат|нарядн|мех/.test(t.clothes || '') })
+  d.cloth = dress(t.clothes || '', f, r, pick); if (/ряса|облачен|плащ/.test(t.clothes || '') && !d.horns && !d.horn && !F.fire && !F.beast && !d.tattoos && !d.piercings && r() < .5) d.hood = 'hood', d.hoodColor = d.cloth.at(-1).color, m['ear-elf'] = m['ear-goblin'] = m['ear-wing'] = 0, d.ear = undefined, d.cam.yaw *= .4; d.bg = pick([['#4a3b30', '#14110f'], ['#37404a', '#0f1215'], ['#3f4438', '#11130f'], ['#4a3438', '#140e10'], ['#54452f', '#15110c']])
   return d
 }
 /** Одежда по описанию: слои снизу вверх */

@@ -118,7 +118,7 @@ export function beard(P, Nn, A, d) {
     const F = field(line, 0, 1, 26, N, false), seed = (d.seed || 1) % 29 + sd * 3
     if (M.thick > .055) layer(mass, F, 0, 1, r, { n: 4, a: .06, b: .84, relief: .008, sway: .02, rag: .06, h: -.022, tip: .8, both: 1, lap: .1, dim: .7, seed, loose: 0 })
     cards(lip, F, 0, 1, r, { lock: .05, clump: .30, body: .12, shade: .66, root: .7, ...M, bald: d.gone, seed })
-    if (M.plaits) { const e = line(.5).p.at(-1), [w, l] = M.plaits; braid([add(e, [0, .05, 0]), add(e, [sd * .015, -l * .35, .02]), add(e, [sd * .02, -l * .7, .03]), add(e, [sd * .01, -l, .02])], w, seed + 40, 1) }
+    if (M.plaits) { const c = line(.5).p, e = c.at(-1), [w, l] = M.plaits; braid([c[11], c[15], c[20], c[25], ...[.2, .45, .72, 1].map(t => add(e, [sd * .016 * Math.sin(t * 3), -l * t, -.03 * t]))], w, seed + 40, 1) }
   }
   return { deck: deck.I.length ? packed(deck) : null, lip: lip.I.length ? packed(lip) : null, mass: mass.I.length ? packed(mass) : null, L, rings }
 }
