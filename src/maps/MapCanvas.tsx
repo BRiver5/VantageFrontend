@@ -67,6 +67,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
   const floats = useRef<FloatText[]>([])
   // живая сцена (map.scene): WebGL-рендер, его кадр рисуется сюда под сеткой и жетонами
   const scene = useRef<SceneRenderer | null>(null)
+  const sceneOff = useRef(false)
   const biome = useRef<BiomeSet | null>(null)
   const biomeId = map.scene?.biome ?? null
   const hasScene = !!map.scene
@@ -75,6 +76,13 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
     // PixiJS грузится только для карт со сценой
     let r: SceneRenderer | null = null
     let live = true
+    const off = () => {
+      if (!live) return
+      scene.current = null
+      sceneOff.current = true
+      dirty.current = true
+    }
+    sceneOff.current = false
     void import('../scene/SceneRenderer').then(({ SceneRenderer }) => {
       if (!live) return
       const sr = new SceneRenderer()
@@ -87,9 +95,9 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
       scene.current = sr
       void sr.init().then(
         () => (dirty.current = true),
-        () => (scene.current = null),
+        off,
       )
-    })
+    }, off)
     return () => {
       live = false
       scene.current = null
@@ -155,7 +163,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
     return { x: t.x, y: t.y }
   }, [])
 
-  const st: CanvasState = { canvas, dark, cam, dirty, anim, pings, flight, fx, weather, floats, scene, biome, props, drag, pinch, drawnPos, unseen, img, posOf }
+  const st: CanvasState = { canvas, dark, cam, dirty, anim, pings, flight, fx, weather, floats, scene, sceneOff, biome, props, drag, pinch, drawnPos, unseen, img, posOf }
 
   useImperativeHandle(ref, () => makeMapHandle(st))
 

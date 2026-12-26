@@ -44,7 +44,7 @@ import type { CanvasState } from './state'
 
 /** кадр в момент now (dt — с прошлого кадра); perf — режим производительности из настроек устройства */
 export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, dt: number, perf: boolean): void {
-  const { props, fx, anim, pings, flight, floats, scene, dirty, cam, biome, weather, dark, drawnPos, unseen, img, posOf } = s
+  const { props, fx, anim, pings, flight, floats, scene, sceneOff, dirty, cam, biome, weather, dark, drawnPos, unseen, img, posOf } = s
   const zoneFx = props.current.map.zones.some((z) => z.enabled && z.vfx_preset)
   const busy =
     (props.current.overlays?.ruler?.threats.length ?? 0) > 0 ||
@@ -121,6 +121,8 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
   const sh = fx.current.shake()
   // живая сцена: кадр WebGL в экранных координатах, камера та же (с тряской)
   const sr = m.scene ? scene.current : null
+  // пока движок сцены грузится, вещи не рисуем: иначе каждая картинка скачается дважды
+  const inScene = !!m.scene && !sceneOff.current
   // кроны поверх жетонов — вторым проходом; в режиме производительности остаются под ними
   const crowns = sr && !perf ? ov.crowns : null
   if (sr) {
@@ -135,9 +137,9 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
   // слои
   const tokens = m.tokens.filter((t) => vw.isDm || !t.hidden)
   // у сцены земля и объекты — в WebGL; картинки-слои остаются только поверх (навесы, крыши)
-  drawLayers(ctx, sr ? { ...m, layers: m.layers.filter((l) => l.kind === 'overlay' || l.kind === 'roof') } : m, tokens, img)
+  drawLayers(ctx, inScene ? { ...m, layers: m.layers.filter((l) => l.kind === 'overlay' || l.kind === 'roof') } : m, tokens, img)
   // объекты
-  drawObjects(ctx, m, vw.isDm, ov, v, img, !!sr)
+  drawObjects(ctx, m, vw.isDm, ov, v, img, inScene)
   // сложная местность и вода — штриховка
   drawTerrain(ctx, m, ov, v)
   // сетка
