@@ -858,6 +858,7 @@
 .npc-face--sm { width: 44px; height: 44px; }
 .npc-face--md { width: 72px; height: 72px; }
 .npc-face--lg { width: 112px; height: 112px; }
+.npc-face--plate { width: min(100%, 320px); aspect-ratio: 1; margin: 0 auto var(--space-3); font-size: 3rem; }
 @keyframes npc-face-in { from { opacity: 0; } }
 .npc-face-btn.ui-icon-btn { flex: none; width: auto; height: auto; padding: 0; opacity: 1; }
 .npc-face-btn:hover .npc-face { filter: brightness(1.18); }
@@ -870,7 +871,6 @@
 .gen-crew { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .gen-crew li { display: flex; align-items: center; gap: var(--space-3); }
 /* окно НИП */
-.npc-card .gen-portrait { width: min(100%, 320px); margin: 0 auto var(--space-3); }
 .npc-card .gen-line { grid-template-columns: 104px minmax(0, 1fr); }
 .npc-quests { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
 .npc-quests-party { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 6px var(--space-3); color: var(--text-muted); font-size: 0.88rem; }

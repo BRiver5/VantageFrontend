@@ -4,9 +4,9 @@ import { Link } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, ScrollText } from 'lucide-react'
 
 import { generateSet, type GeneratedSet, type NpcRef } from '../api/namegen'
-import { NpcPortrait } from '../tools/generators/NpcPortrait'
 import { Button, Modal } from '../ui/kit'
 import { buttonClass } from '../ui/kit/buttonClass'
+import { NpcFace } from './NpcFace'
 import { NpcQuests } from './NpcQuests'
 import { npcHref } from './npcRef'
 
@@ -60,7 +60,7 @@ export function NpcCard({ npc, name, onClose }: { npc: NpcRef; name: string; onC
         <p className="npc-quests-none">Не удалось связаться с сервером.</p>
       ) : (
         <>
-          {set?.look?.people && set.face != null && <NpcPortrait look={set.look} face={set.face} theme={set.theme} label={`Портрет: ${name}`} />}
+          {set?.look?.people && set.face != null && <NpcFace size="plate" name={name} look={set.look} face={set.face} theme={set.theme} />}
           <dl className="gen-sheet">
             {rest.map((f) => (
               <div key={f.key} className="gen-line">

@@ -5,9 +5,9 @@ import { Check, Dices, Loader2 } from 'lucide-react'
 import { generateSet, getNamegenCatalog, type GeneratedSet, type SetOption } from '../api/namegen'
 import { uploadMedia } from '../api'
 import { portraitFile } from '../portraits/client'
-import { NpcPortrait } from '../tools/generators/NpcPortrait'
 import { readTheme } from '../tools/generators/setLinks'
 import { Button, Modal, Select } from '../ui/kit'
+import { NpcFace } from './NpcFace'
 import { npcPage, type NpcPageDraft } from './npcPage'
 
 /** за столом хватает двух вопросов: какой народ и чем занят */
@@ -97,7 +97,7 @@ export function NpcMaker({ onClose, onDone, done }: { onClose: () => void; onDon
           {error}
         </p>
       )}
-      {set?.look?.people && set.face != null && <NpcPortrait look={set.look} face={set.face} theme={set.theme} label={`Портрет: ${value('name')}`} />}
+      {set?.look?.people && set.face != null && <NpcFace size="plate" name={value('name')} look={set.look} face={set.face} theme={set.theme} />}
       {set && (
         <dl className="gen-sheet">
           {set.fields

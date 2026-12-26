@@ -1,4 +1,4 @@
-/** Маленькое лицо НИП в списке, в досье, на карте. Рисуется в фоне и запоминается; народ без портрета — первой буквой имени. */
+/** Лицо НИП книжной иллюстрацией: в списке, в досье, на карте, крупно — в карточке. Рисуется в фоне и запоминается; народ без портрета — первой буквой имени. */
 import { useEffect, useState } from 'react'
 
 import { faceShot, type Look } from '../portraits/client'
@@ -9,20 +9,21 @@ export interface NpcFaceProps {
   look?: Look
   face?: number | null
   theme?: string | null
-  size?: 'sm' | 'md' | 'lg'
+  /** plate — портрет целиком во всю ширину */
+  size?: 'sm' | 'md' | 'lg' | 'plate'
   className?: string
 }
 
 const initial = (name: string) => name.replace(/[«»"]/g, '').slice(0, 1)
 
 export function NpcFace({ name, look, face, theme = null, size = 'md', className }: NpcFaceProps) {
-  const key = look?.people && face != null ? JSON.stringify([face, look, theme]) : null
+  const key = look?.people && face != null ? JSON.stringify([face, look, theme, size === 'plate']) : null
   // undefined — рисуется, null — рисовать нечего
   const [shot, setShot] = useState<{ key: string; url: string | null } | null>(null)
   useEffect(() => {
     if (!key || !look || face == null) return
     let live = true
-    const { url, release } = faceShot(look, face, theme)
+    const { url, release } = faceShot(look, face, theme, size === 'plate' ? 'full' : 'face')
     void url.then((found) => live && setShot({ key, url: found }))
     return () => {
       live = false

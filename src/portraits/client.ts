@@ -1,6 +1,6 @@
 /**
  * Портреты НИП: один фоновый поток на всю страницу. Большой портрет (openPortrait) рисуется для того, кто попросил
- * последним; снимки лиц (faceShot) — по очереди между портретами и запоминаются в браузере.
+ * последним; книжные иллюстрации (faceShot) — по очереди между портретами и запоминаются в браузере.
  */
 import workerUrl from './worker.mjs?worker&url'
 
@@ -88,7 +88,7 @@ export function openPortrait(look: Look, seed: number, theme: string | null, onI
   }
 }
 
-/* ---------- снимки лиц ---------- */
+/* ---------- иллюстрации ---------- */
 
 interface Shot {
   id: number
@@ -167,13 +167,13 @@ function hash(s: string): string {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
 }
 
-/** Снимок лица (webp, голова целиком): адрес картинки или null, если такой народ не рисуем. release — снимок больше не нужен. */
-export function faceShot(look: Look, seed: number, theme: string | null): { url: Promise<string | null>; release: () => void } {
-  const key = JSON.stringify([seed, theme, Object.entries(look).sort(([a], [b]) => (a < b ? -1 : 1))])
+/** Иллюстрация (webp): 'face' — голова, 'full' — портрет целиком. Адрес картинки или null, если такой народ не рисуем. release — больше не нужна. */
+export function faceShot(look: Look, seed: number, theme: string | null, size: Shot['shot'] = 'face'): { url: Promise<string | null>; release: () => void } {
+  const key = JSON.stringify([seed, theme, Object.entries(look).sort(([a], [b]) => (a < b ? -1 : 1)), ...(size === 'full' ? [size] : [])])
   let entry = shots.get(key)
   if (!entry) {
     const path = `/faces/${hash(key)}`
-    const shot: Shot = { id: 0, key, look, seed, theme, shot: 'face', want: 0, done: () => undefined }
+    const shot: Shot = { id: 0, key, look, seed, theme, shot: size, want: 0, done: () => undefined }
     const url = store()
       .then((s) => s?.match(path))
       .then((hit) => hit?.blob())
@@ -187,7 +187,9 @@ export function faceShot(look: Look, seed: number, theme: string | null): { url:
               else if (!sure) shots.delete(key)
               ok(blob)
             }
-            queue.push(shot)
+            // большой портрет открыли нарочно: он идёт впереди мелких лиц
+            if (size === 'full') queue.unshift(shot)
+            else queue.push(shot)
             pump()
           }),
       )
@@ -201,9 +203,11 @@ export function faceShot(look: Look, seed: number, theme: string | null): { url:
 }
 
 /** Портрет целиком файлом webp — загрузить в медиатеку; null — такой народ не рисуем */
-export const portraitFile = (look: Look, seed: number, theme: string | null, name: string): Promise<File | null> =>
-  new Promise((ok) => {
-    const done = (blob: Blob | null) => ok(blob && new File([blob], `${name}.webp`, { type: blob.type }))
-    queue.unshift({ id: 0, key: '', look, seed, theme, shot: 'full', want: 1, done })
-    pump()
-  })
+export async function portraitFile(look: Look, seed: number, theme: string | null, name: string): Promise<File | null> {
+  const { url, release } = faceShot(look, seed, theme, 'full')
+  const found = await url
+  release()
+  if (!found) return null
+  const blob = await (await fetch(found)).blob()
+  return new File([blob], `${name}.webp`, { type: blob.type })
+}
