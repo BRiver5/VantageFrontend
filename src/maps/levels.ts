@@ -29,10 +29,20 @@ export function levelAt(levels: readonly MapLevel[] | undefined, elevation: numb
   return inside ?? below ?? all[0]
 }
 
-export const tokenLevel = (map: Pick<BattleMap, 'levels'>, t: Pick<MapToken, 'elevation_ft'>): string | null => levelAt(map.levels, t.elevation_ft ?? 0)?.id ?? null
+export const tokenLevel = (map: Pick<BattleMap, 'levels'>, t: Pick<MapToken, 'elevation_ft'>): string | null =>
+  levelAt(map.levels, t.elevation_ft ?? 0)?.id ?? null
 
 /** земной этаж: содержит высоту 0 (иначе нижний) */
 export const groundLevel = (map: Pick<BattleMap, 'levels'>): string | null => levelAt(map.levels, 0)?.id ?? null
+
+/**
+ * Пол этажа жетона: у земного 0, у прочих bottom_ft (floor_ft на сервере). Высоты стен, предметов и света
+ * отсчитываются от пола своего этажа, а elevation_ft жетона — от земли.
+ */
+export function floorUnder(map: Pick<BattleMap, 'levels'>, t: Pick<MapToken, 'elevation_ft'>): number {
+  const lv = levelAt(map.levels, t.elevation_ft ?? 0)
+  return !lv || lv.id === groundLevel(map) ? 0 : lv.bottom_ft
+}
 
 /** есть ли вещь на этаже (level null — все этажи) */
 export const onLevel = (x: Leveled, level: string | null): boolean => level == null || x.level_id == null || x.level_id === level
@@ -41,7 +51,10 @@ export const onLevel = (x: Leveled, level: string | null): boolean => level == n
  * Какой этаж показывать. Мастер — выбранный им, иначе земной. Игрок — этаж
  * выбранного своего жетона, иначе первого своего, иначе земной.
  */
-export function viewLevel(map: BattleMap | null, o: { isDm: boolean; chosen: string | null; selected: string | null; mine: readonly MapToken[] }): string | null {
+export function viewLevel(
+  map: BattleMap | null,
+  o: { isDm: boolean; chosen: string | null; selected: string | null; mine: readonly MapToken[] },
+): string | null {
   if (!map?.levels?.length) return null
   if (o.isDm) return o.chosen && map.levels.some((l) => l.id === o.chosen) ? o.chosen : groundLevel(map)
   const own = o.mine.find((t) => t.id === o.selected) ?? o.mine[0]

@@ -142,6 +142,26 @@ describe('engine', () => {
     expect(inSight([sb], { x: 100, y: 0 })).toBe(true)
   })
 
+  it('этажи: глаза считаются от пола этажа, стены верхнего этажа и подвала не прозрачны', () => {
+    const levels = [
+      { id: 'cellar', name: 'Подвал', bottom_ft: -10, top_ft: 0 },
+      { id: 'g', name: 'Первый', bottom_ft: 0, top_ft: 20 },
+      { id: 'up', name: 'Второй', bottom_ft: 20, top_ft: 35 },
+    ]
+    const vw = { isDm: true, asPlayer: true, eyes: ['a'] } as never
+    for (const elevation_ft of [-10, 0, 20]) {
+      const s = eyeSights(map({ levels, walls: [wall({ height_ft: 20 })], tokens: [token('a', 0, 0, { elevation_ft })] }), vw, (t) => t)!
+      expect(inSight(s, { x: 100, y: 0 })).toBe(false)
+      expect(inSight(s, { x: 20, y: 0 })).toBe(true)
+    }
+  })
+
+  it('свой жетон на другом этаже: здесь ничего не видно; своих нет совсем — без тумана', () => {
+    const here = map({ tokens: [token('orc', 0, 0)] })
+    expect(eyeSights(here, { isDm: false, eyes: ['a'] } as never, (t) => t)).toEqual([])
+    expect(eyeSights(here, { isDm: false, eyes: [] } as never, (t) => t)).toBeNull()
+  })
+
   it('мастер без режима игрока — без тумана', () => {
     expect(eyeSights(map({ tokens: [token('a', 0, 0)] }), { isDm: true, asPlayer: false, eyes: ['a'] } as never, (t) => t)).toBeNull()
   })

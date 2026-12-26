@@ -8,18 +8,20 @@ const small = (name: string): Look => ({ name, z: 4 })
 export const candle = (x: number, y: number, light = 5): Item => ['D:candle_3a', x, y, 0, { name: 'Огарок', z: 4, light, steady: true, scale: 0.7 }]
 const web = (ref: string, x: number, y: number, rot: number): Item => [ref, x, y, rot, { name: 'Паутина', flat: true, z: 5, scale: 0.8 }]
 
-/** каменные ступени веером вдоль стены башни; lower — снизу, оттуда дальние ступени выше и светлее */
+/** каменные ступени веером от стены башни до внутренней стены (она к верху отходит); пол площадки начинается у кромки последней, см. LANDING в place.ts; lower — снизу, оттуда дальние ступени выше и светлее */
 const steps = (lower: boolean): Item[] =>
   Array.from({ length: 11 }, (_, i) => {
-    const deg = 188 + i * 5.45
+    const deg = 188 + i * 5.03
     const a = (deg * Math.PI) / 180
+    const inner = 3.48 - i * 0.028
+    const mid = (4.55 + inner) / 2
     const shade = Math.min(255, Math.round(180 + ((lower ? i : i + 1) * 75) / 11)).toString(16)
     return [
       'B:pillar_stone_15',
-      1.5 + 4 * Math.cos(a),
-      -0.55 + 4 * Math.sin(a),
+      1.5 + mid * Math.cos(a),
+      -0.55 + mid * Math.sin(a),
       deg - 180,
-      { ...flat('Ступень'), size: [1.05, 0.42], tint: `#${shade.repeat(3)}` },
+      { ...flat('Ступень'), size: [4.55 - inner, 0.42], tint: `#${shade.repeat(3)}` },
     ]
   })
 

@@ -11,6 +11,7 @@
  * - Обзор жетона режут стены и объекты на высоте его глаз.
  */
 import { pxPerFt } from '../../maps/geometry'
+import { floorUnder } from '../../maps/levels'
 import type { BattleMap, MapLight, MapToken, Pt } from '../../maps/types'
 import { animationOf, DARK_FROM, DIM_FROM, lightActive, lightFrame, seedOf, type LightFrame } from '../../maps/render/lighting'
 import type { MapViewer } from '../../maps/render/types'
@@ -133,15 +134,18 @@ export interface Sight {
   pts: Pt[]
 }
 
-/** Обзоры своих жетонов, если игроку нужен туман; иначе null (мастер, туман выключен, жетонов нет) */
+/**
+ * Обзоры своих жетонов, если игроку нужен туман; иначе null (мастер, туман выключен, своих жетонов нет).
+ * Свои есть, но на другом этаже — пустой список: на этом этаже не видно ничего.
+ */
 export function eyeSights(m: BattleMap, vw: MapViewer, posOf: (t: MapToken) => Pt): Sight[] | null {
   if ((vw.isDm && !vw.asPlayer) || m.fog?.mode === 'off' || !m.fog) return null
+  if (!vw.eyes.length) return null
   const eyes = vw.eyes.map((id) => m.tokens.find((t) => t.id === id)).filter((t): t is MapToken => !!t)
-  if (!eyes.length) return null
   const occ = occludersOf(m)
   return eyes.map((t) => {
     const p = posOf(t)
-    return { t, p, pts: visibilityPolygon(p, SIGHT_RANGE, segmentsAt(occ, 'sight', eyeHeight(t))) }
+    return { t, p, pts: visibilityPolygon(p, SIGHT_RANGE, segmentsAt(occ, 'sight', eyeHeight(t) - floorUnder(m, t))) }
   })
 }
 

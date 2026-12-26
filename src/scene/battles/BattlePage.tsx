@@ -77,6 +77,7 @@ export default function BattlePage() {
   )
   const party = useMemo(() => (full?.tokens ?? []).filter((t) => t.side === 'party').map((t) => t.id), [full?.tokens])
   const viewer = useMemo(() => ({ isDm: true, asPlayer, eyes: asPlayer ? party : [] }), [asPlayer, party])
+  const unseen = asPlayer && !!map && !map.tokens.some((t) => t.side === 'party')
   const scene = query.get('sc')
   const back = `/tools/quests/campaigns/${campaignId}${data ? `?a=${data.plan.scene.act}${scene ? `&sc=${encodeURIComponent(scene)}` : ''}` : ''}`
 
@@ -142,6 +143,7 @@ export default function BattlePage() {
         <Checkbox checked={asPlayer} onChange={setAsPlayer}>
           Глазами игрока
         </Checkbox>
+        {unseen && <small>На этом этаже никого из героев нет. Проведите героя по лестнице.</small>}
         <Button variant="secondary" size="sm" onClick={() => setFull(data.map)}>
           Расставить заново
         </Button>
