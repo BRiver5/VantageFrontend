@@ -354,13 +354,13 @@ function Ways({ act, edges, onGo }: { act: CampaignAct; edges: CampaignAct['time
 
 /** боевая карта сцены: готовая расстановка на движке стола */
 function BattleLink({ c, s }: { c: QuestCampaign; s: TimelineScene }) {
-  const { id, floor } = s.battle!
+  const { id, floor, seasons = [['', id]] } = s.battle!
   const query = new URLSearchParams({ sc: s.id, ...(floor && { floor }) })
-  return (
-    <Link className={buttonClass({ variant: 'secondary', size: 'sm' })} to={`/tools/quests/campaigns/${c.id}/map/${id}?${query}`}>
-      <Swords aria-hidden="true" /> Карта боя
+  return seasons.map(([label, map]) => (
+    <Link key={map} className={buttonClass({ variant: 'secondary', size: 'sm' })} to={`/tools/quests/campaigns/${c.id}/map/${map}?${query}`}>
+      <Swords aria-hidden="true" /> Карта боя{label && `: ${label}`}
     </Link>
-  )
+  ))
 }
 
 export function ActView({

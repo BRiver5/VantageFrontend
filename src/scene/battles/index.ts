@@ -31,5 +31,10 @@ export const BATTLES: Record<string, () => Promise<{ default: BattlePlan }>> = {
   'tower-autumn': () => import('./tower/autumn'),
   'tower-winter': () => import('./tower/winter'),
   trollskull: () => import('./trollskull'),
+  vault: () => import('./vault'),
+  'vault-spring': () => import('./vault/spring'),
+  'vault-summer': () => import('./vault/summer'),
+  'vault-autumn': () => import('./vault/autumn'),
+  'vault-winter': () => import('./vault/winter'),
   warehouse: () => import('./warehouse'),
 }

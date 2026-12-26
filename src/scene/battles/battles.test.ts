@@ -136,11 +136,13 @@ it('карта сцены существует, и её кампания та ж
     for (const [i, act] of (await info.load()).default.acts.entries())
       for (const s of act.scenes) {
         if (!s.battle) continue
-        const plan: BattlePlan | undefined = (await BATTLES[s.battle.id]?.())?.default
-        linked.add(s.battle.id)
-        if (!plan) bad.push(`нет карты ${s.battle.id}: ${s.id}`)
-        else if (plan.scene.campaign !== info.id || plan.scene.act !== i + 1) bad.push(`чужой акт: ${s.id}`)
-        else if (s.battle.floor && !plan.levels.some((l) => l.id === s.battle!.floor)) bad.push(`нет этажа: ${s.id}`)
+        for (const id of new Set([s.battle.id, ...(s.battle.seasons ?? []).map((v) => v[1])])) {
+          const plan: BattlePlan | undefined = (await BATTLES[id]?.())?.default
+          linked.add(id)
+          if (!plan) bad.push(`нет карты ${id}: ${s.id}`)
+          else if (plan.scene.campaign !== info.id || plan.scene.act !== i + 1) bad.push(`чужой акт: ${s.id}`)
+          else if (s.battle.floor && !plan.levels.some((l) => l.id === s.battle!.floor)) bad.push(`нет этажа: ${s.id}`)
+        }
       }
   for (const id of Object.keys(BATTLES)) if (!linked.has(id)) bad.push(`карта без сцены: ${id}`)
   expect(bad).toEqual([])

@@ -80,8 +80,8 @@ export interface OfficialScene {
   talks?: SceneTalk[]
   ifs?: If[]
   art?: Art[]
-  /** боевая карта из src/scene/battles и этаж, с которого её открыть */
-  battle?: { id: string; floor?: string }
+  /** боевая карта из src/scene/battles и этаж, с которого её открыть; seasons — карта у каждого злодея своя, вместо id */
+  battle?: { id: string; floor?: string; seasons?: [label: string, id: string][] }
   /** бои места: название, противники по именам из бестиария и тактика */
   fights?: [title: string, foes: Foes, tactics?: string][]
   /** сложность 0 — встречная проверка, против чего она, сказано в самом навыке */

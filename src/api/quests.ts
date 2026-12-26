@@ -350,7 +350,7 @@ export interface TimelineScene {
   page?: number
   art?: BookArt[]
   /** боевая карта сцены (src/scene/battles) и этаж, с которого её открыть */
-  battle?: { id: string; floor?: string }
+  battle?: { id: string; floor?: string; seasons?: [label: string, id: string][] }
   talks?: SceneTalk[]
   ifs?: SceneIf[]
   checks?: SceneCheck[]
