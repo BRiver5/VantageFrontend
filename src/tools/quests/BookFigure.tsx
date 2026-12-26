@@ -1,11 +1,27 @@
 /** Рисунок или карта из книги: подгружается у края экрана, по щелчку открывается целиком — показать игрокам. */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import type { BookArt } from '../../api/quests'
 import { useAuth } from '../../auth/AuthContext'
 import { Lightbox } from '../../ui/Lightbox'
 import { Button, buttonClass } from '../../ui/kit'
 import { bookArtUrl } from './bookArt'
+
+const sizeOf = (art: BookArt) => (art.cut ? art.cut.slice(2) : [art.w, art.h])
+
+/** Текст с рисунками: один-два стоят сбоку, а несколько портретов – рядом под текстом, иначе столбик длиннее самого текста */
+export function WithPictures({ book, art = [], className = '', children }: { book?: string; art?: BookArt[]; className?: string; children: ReactNode }) {
+  const pictures = art.filter((a) => !a.map)
+  const inRow = pictures.length > 2 || (pictures.length === 2 && pictures.every((a) => sizeOf(a)[1] > sizeOf(a)[0]))
+  const show = (list: BookArt[]) => list.map((a) => <BookFigure key={a.title} book={book} art={a} />)
+  return (
+    <div className={`qb-act-lead ${className}`}>
+      {show(inRow ? art.filter((a) => a.map) : art)}
+      {children}
+      {inRow && book && <div className="qb-art-row">{show(pictures)}</div>}
+    </div>
+  )
+}
 
 export function BookFigure({ book, art }: { book?: string; art: BookArt }) {
   const { user, ready } = useAuth()
@@ -43,10 +59,10 @@ export function BookFigure({ book, art }: { book?: string; art: BookArt }) {
   }
 
   if (!book) return null
-  const [, , w, h] = art.cut ?? [0, 0, art.w, art.h]
+  const [w, h] = sizeOf(art)
   const kind = art.map ? 'is-map' : w > h * 1.15 ? 'is-wide' : 'is-tall'
   return (
-    <figure className={`qb-art ${kind}`} ref={box}>
+    <figure className={`qb-art ${kind}`} ref={box} style={{ '--ratio': w / h } as CSSProperties}>
       <div className="qb-art-box" style={{ aspectRatio: `${w} / ${h}`, maxWidth: w }}>
         {url && (
           <img

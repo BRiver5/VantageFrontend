@@ -368,6 +368,8 @@
 .qb-act-lead > .qb-art:not(.is-map) { float: right; clear: right; width: min(250px, 42%); margin-left: 22px; }
 .qb-act-lead > .qb-art.is-wide { width: min(360px, 46%); }
 .qb-act-lead > .qb-art.is-map { max-width: 680px; }
+.qb-art-row { display: flex; flex-wrap: wrap; gap: 14px; }
+.qb-art-row > .qb-art { width: calc(200px * var(--ratio)); max-width: 100%; margin: 0; }
 .qb-act-block { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .qb-act-block > h4 { margin: 8px 0 0; padding-bottom: 5px; border-bottom: 1px solid var(--qb-rule-strong); font: 700 1.1rem var(--font-display); color: var(--text); }
 

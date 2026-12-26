@@ -13,7 +13,7 @@ import { useCopy } from '../../hooks/useCopy'
 import { readJson, writeJson } from '../../lib/storage'
 import { Button, buttonClass } from '../../ui/kit'
 import { ActMap } from './ActMap'
-import { BookFigure } from './BookFigure'
+import { BookFigure, WithPictures } from './BookFigure'
 import { FightCard, ratingOf } from './DossierParts'
 import { ClueList } from './Investigation'
 import { checkText, needsText, type Chosen } from './NodeDetail'
@@ -152,13 +152,10 @@ export function Room({ r, fights, place, c }: { r: SceneRoom; fights: QuestFight
         <BookLink book={c.book} page={r.page} short />
         {r.to && <small>→ {r.to.join(', ')}</small>}
       </h5>
-      <div className="qb-act-lead">
-        {r.art?.map((a) => (
-          <BookFigure key={a.title} book={c.book} art={a} />
-        ))}
+      <WithPictures book={c.book} art={r.art}>
         <Read text={r.read} />
         <RollParas text={r.text} label={r.name} />
-      </div>
+      </WithPictures>
       {fights.map((f, i) => (
         <Fight key={i} f={f} place={place} edition={c.edition} />
       ))}
@@ -229,13 +226,10 @@ function Scene({
         </div>
       </header>
 
-      <div className="qb-act-lead qb-act-text">
-        {s.art?.map((a) => (
-          <BookFigure key={a.title} book={c.book} art={a} />
-        ))}
+      <WithPictures book={c.book} art={s.art} className="qb-act-text">
         <Read text={s.read} />
         <RollParas text={s.text} label={s.title} />
-      </div>
+      </WithPictures>
       {s.gm && <p className="qb-gm-tip">{s.gm}</p>}
 
       {echoes.length > 0 && (
