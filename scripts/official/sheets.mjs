@@ -70,7 +70,7 @@ if (arg === 'find') {
   ]
   const src = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n')
   const pick = (re) => [...src.matchAll(re)].map((m) => m[1])
-  const must = new Set([...pick(/\[\s*'([^\d'\n][^'\n]*)',\s*(?:\d+|'(?:\d+(?:к\d+)?|=)(?:\+\d+)?'),?\s*\]/g), ...pick(/\bsheet: '([^']+)'/g), ...pick(/\bone\('([^']+)'/g)])
+  const must = new Set([...pick(/\[\s*'([^\d'\n][^'\n]*)',\s*(?:\d+|'(?:\d+(?:к\d+)?|=)(?:[+-]\d+)?'),?\s*\]/g), ...pick(/\bsheet: '([^']+)'/g), ...pick(/\bone\('([^']+)'/g)])
   const names = new Set([...must, ...pick(/\bname: '([^']+)'/g)])
   const to = `${DIR}/${arg}.sheets.json`
   const old = fs.existsSync(to) ? JSON.parse(fs.readFileSync(to, 'utf8')) : {}

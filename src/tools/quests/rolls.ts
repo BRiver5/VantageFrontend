@@ -73,5 +73,8 @@ export function dieOf(rows: RollRow[]): number | null {
   return rows[0].from === 1 && [4, 6, 8, 10, 12, 20, 100].includes(last) ? last : null
 }
 
+/** Таблицу от 2 до 20 бросают суммой 1к12 + 1к8 */
+export const isSumTable = (rows: RollRow[]) => rows[0].from === 2 && rows[rows.length - 1].to === 20
+
 const pad = (n: number, wide: boolean) => (wide ? String(n % 100).padStart(2, '0') : String(n))
 export const rangeOf = (r: RollRow, wide: boolean) => (r.from === r.to ? pad(r.from, wide) : `${pad(r.from, wide)}–${pad(r.to, wide)}`)

@@ -2,9 +2,9 @@
 import { useState } from 'react'
 import { Dices } from 'lucide-react'
 import { useDice } from '../../dice/diceControl'
-import { rollDie } from '../../rollTable/core'
+import { rollDie, rollSum } from '../../rollTable/core'
 import { Button } from '../../ui/kit'
-import { dieOf, parseRolls, rangeOf, type RollRow } from './rolls'
+import { dieOf, isSumTable, parseRolls, rangeOf, type RollRow } from './rolls'
 
 /** короткие строки идут в несколько колонок, длинные читаются одной */
 const isShort = (rows: RollRow[]) => rows.length > 12 && rows.every((r) => r.text.length <= 34)
@@ -25,13 +25,14 @@ export function RollTable({ rows, label, context = '', onPick, canPick }: Props)
   const sides = dieOf(rows)
   // шаги «1, 2, 3, 4» — не таблица: у неё есть диапазоны или кость названа рядом
   const die = sides && (rows.some((r) => r.to > r.from) || new RegExp(`к${sides}(?!\\d)`).test(context)) ? sides : null
+  const sum = isSumTable(rows)
   const wide = rows[rows.length - 1].to > 20
   const pick = (row: RollRow, value?: number) => {
     setHit({ row, value })
     onPick?.(row)
   }
   const roll = async () => {
-    const value = await rollDie(die!)
+    const value = sum ? await rollSum([12, 8]) : await rollDie(die!)
     pick(
       rows.find((r) => value >= r.from && value <= r.to)!,
       value,
@@ -39,10 +40,10 @@ export function RollTable({ rows, label, context = '', onPick, canPick }: Props)
   }
   return (
     <div className="qb-roll">
-      {die && (
+      {(die || sum) && (
         <p className="qb-roll-bar">
           <Button size="sm" disabled={rolling} onClick={() => void roll()}>
-            <Dices aria-hidden="true" /> Бросить к{die}
+            <Dices aria-hidden="true" /> Бросить {sum ? 'к12 + к8' : `к${die}`}
           </Button>
           <span role="status">{hit?.value && `${hit.value}: ${hit.row.text}`}</span>
         </p>
