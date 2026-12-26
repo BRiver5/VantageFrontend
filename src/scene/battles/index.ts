@@ -9,6 +9,8 @@ export const BATTLES: Record<string, () => Promise<{ default: BattlePlan }>> = {
   cellar: () => import('./cellar'),
   'cellar-summer': () => import('./cellar/summer'),
   'cellar-autumn': () => import('./cellar/autumn'),
+  court: () => import('./court/summer'),
+  'court-autumn': () => import('./court/autumn'),
   gralhund: () => import('./gralhund'),
   hideout: () => import('./hideout'),
   mausoleum: () => import('./mausoleum'),
