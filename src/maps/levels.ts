@@ -4,6 +4,7 @@
  * только на своём этаже, без него — на всех. Клиент рисует один этаж: карту,
  * собранную mapOnLevel (пересобирается при смене карты или этажа, не в кадре).
  */
+import type { MapScene } from '../scene/types'
 import type { BattleMap, MapLevel, MapToken } from './types'
 
 type Leveled = { level_id?: string | null }
@@ -37,14 +38,27 @@ export const groundLevel = (map: Pick<BattleMap, 'levels'>): string | null => le
 export const onLevel = (x: Leveled, level: string | null): boolean => level == null || x.level_id == null || x.level_id === level
 
 /**
- * Какой этаж показывать. Мастер — выбранный им (null — все). Игрок — этаж
+ * Какой этаж показывать. Мастер — выбранный им, иначе земной. Игрок — этаж
  * выбранного своего жетона, иначе первого своего, иначе земной.
  */
 export function viewLevel(map: BattleMap | null, o: { isDm: boolean; chosen: string | null; selected: string | null; mine: readonly MapToken[] }): string | null {
   if (!map?.levels?.length) return null
-  if (o.isDm) return o.chosen && map.levels.some((l) => l.id === o.chosen) ? o.chosen : null
+  if (o.isDm) return o.chosen && map.levels.some((l) => l.id === o.chosen) ? o.chosen : groundLevel(map)
   const own = o.mine.find((t) => t.id === o.selected) ?? o.mine[0]
   return own ? tokenLevel(map, own) : groundLevel(map)
+}
+
+/** живая сцена одного этажа: стены, полы, пути и рельеф других этажей не рисуются и не светят */
+function sceneOnLevel(scene: MapScene, level: string): MapScene {
+  const here = <T extends Leveled>(xs: T[]) => layerOnLevel(xs, level)
+  const { relief } = scene
+  return {
+    ...scene,
+    paths: here(scene.paths),
+    walls_art: here(scene.walls_art),
+    interiors: scene.interiors && here(scene.interiors),
+    relief: relief && { ...relief, strokes: here(relief.strokes) },
+  }
 }
 
 /**
@@ -69,14 +83,15 @@ export function mapOnLevel(map: BattleMap, level: string | null): BattleMap {
     items: map.items.filter((i) => (i.carried_by ? here.has(i.carried_by) : onLevel(i, level))),
     zones: map.zones.filter((z) => onLevel(z, level)),
     lights: map.lights.filter((l) => (l.attached_to ? here.has(l.attached_to) : onLevel(l, level))),
+    scene: map.scene && sceneOnLevel(map.scene, level),
     fog: explored ? { ...map.fog, explored } : map.fog,
   }
 }
 
 /**
  * Этаж новой вещи, поставленной со стола (рисунок, метка): этаж, который
- * сейчас смотрят (viewLevel — у игрока этаж его жетона). Мастер на «Все» —
- * без этажа, вещь «на всех этажах».
+ * сейчас смотрят (viewLevel — у игрока этаж его жетона). На карте без этажей —
+ * без этажа.
  */
 export const tableLevelOf = (level: string | null): { level_id?: string } => (level ? { level_id: level } : {})
 

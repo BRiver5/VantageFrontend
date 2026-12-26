@@ -47,6 +47,13 @@ describe('mapOnLevel', () => {
     const flat = base({ levels: [] })
     expect(mapOnLevel(flat, 'g')).toBe(flat)
   })
+  it('keeps the live scene of the level only', () => {
+    const two = [{ id: 'g', level_id: 'g' }, { id: 'up', level_id: 'up' }, { id: 'all' }]
+    const scene = { paths: two, walls_art: two, interiors: two, relief: { step_ft: 5, strokes: two } } as unknown as BattleMap['scene']
+    const m = mapOnLevel(base({ scene }), 'up').scene!
+    expect([m.paths, m.walls_art, m.interiors!, m.relief!.strokes].map((xs) => xs.map((x) => (x as { id?: string }).id))).toEqual(Array(4).fill(['up', 'all']))
+    expect(mapOnLevel(base({ scene: null }), 'up').scene).toBeNull()
+  })
   it('keeps things of the level and things on all levels', () => {
     const m = mapOnLevel(base(), 'up')
     expect(ids(m.tokens)).toEqual(['owl'])
@@ -74,9 +81,9 @@ describe('mapOnLevel', () => {
 describe('viewLevel', () => {
   const m = base()
   it('lets the DM choose or see all', () => {
-    expect(viewLevel(m, { isDm: true, chosen: null, selected: null, mine: [] })).toBeNull()
+    expect(viewLevel(m, { isDm: true, chosen: null, selected: null, mine: [] })).toBe('g')
     expect(viewLevel(m, { isDm: true, chosen: 'up', selected: null, mine: [] })).toBe('up')
-    expect(viewLevel(m, { isDm: true, chosen: 'gone', selected: null, mine: [] })).toBeNull()
+    expect(viewLevel(m, { isDm: true, chosen: 'gone', selected: null, mine: [] })).toBe('g')
   })
   it('follows the selected or own token for players', () => {
     const mine = [tk('hero'), tk('owl', 12)]
@@ -97,12 +104,12 @@ describe('layerOnLevel', () => {
 })
 
 describe('tableLevelOf', () => {
-  it('puts a table drawing on the viewed level, or on all levels for the DM «Все»', () => {
+  it('puts a table drawing on the viewed level, the ground one for a DM who chose nothing', () => {
     const m = base()
     const player = viewLevel(m, { isDm: false, chosen: null, selected: 'owl', mine: [tk('hero'), tk('owl', 12)] })
     expect(tableLevelOf(player)).toEqual({ level_id: 'up' })
     expect(tableLevelOf(viewLevel(m, { isDm: true, chosen: 'cellar', selected: null, mine: [] }))).toEqual({ level_id: 'cellar' })
-    expect(tableLevelOf(viewLevel(m, { isDm: true, chosen: null, selected: null, mine: [] }))).toEqual({})
+    expect(tableLevelOf(viewLevel(m, { isDm: true, chosen: null, selected: null, mine: [] }))).toEqual({ level_id: 'g' })
   })
 })
 

@@ -182,6 +182,14 @@ export const MapCanvas = forwardRef<MapCanvasHandle, Props>(function MapCanvas(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [img, posOf])
 
+  // колёсико двигает только карту: React вешает wheel пассивно, и страница уезжала бы вместе с ней
+  useEffect(() => {
+    const c = canvas.current
+    const hold = (e: WheelEvent) => e.preventDefault()
+    c?.addEventListener('wheel', hold, { passive: false })
+    return () => c?.removeEventListener('wheel', hold)
+  }, [])
+
   const input = canvasInput(st, { onPointer, onWheelTool, onToken, onDoor })
   return <canvas ref={canvas} className={`mp-canvas${className ? ` ${className}` : ''}`} {...input} />
 })
