@@ -373,9 +373,13 @@
 .qb-roll-bar > span { font-weight: 600; }
 .qb-roll-rows { margin: 0; padding: 0; border-top: 1px solid var(--qb-rule-strong); list-style: none; }
 .qb-roll-rows li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); gap: 0 10px; padding: 5px 8px; border-bottom: 1px solid var(--qb-rule); font-size: 0.93rem; line-height: 1.5; break-inside: avoid; }
+.qb-roll-pick.ui-btn { justify-self: start; font-size: inherit; letter-spacing: 0; text-align: left; text-transform: none; white-space: normal; }
 .qb-roll-rows b { color: var(--gold-3); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .qb-roll-rows li.is-hit { background: rgb(var(--gold-2-rgb) / 0.18); }
 .qb-roll-rows.is-short { columns: 15rem 3; column-gap: 28px; }
+.qb-meet { margin: 0 0 24px; scroll-margin-top: 8px; border-top: 1px solid var(--qb-rule-strong); }
+.qb-meet > .qb-act-notes > .qb-act-room { border-bottom: 0; }
+.qb-meet-tactics { margin: 0 0 14px; font-size: 0.96rem; line-height: 1.65; }
 .qb-roll-notes { margin-bottom: 18px; }
 .qb-roll-notes li.is-wide { grid-template-columns: minmax(0, 1fr); }
 
@@ -407,7 +411,8 @@
 .qb-act-fight small { color: var(--text-muted); font-size: 0.8rem; font-weight: 400; }
 .qb-act-foes { display: flex; flex: 1; flex-wrap: wrap; gap: 2px 16px; color: var(--danger-soft); font-weight: 600; }
 .qb-act-fight > p { margin: 0; font-size: 0.93rem; line-height: 1.6; }
-.qb-act-fight .qb-cards.is-wide { grid-template-columns: minmax(0, 1fr); }
+.qb-act-fight .qb-cards.is-wide,
+.qb-meet .qb-cards.is-wide { grid-template-columns: minmax(0, 1fr); }
 .qb-act-fight-h { margin: 0 0 6px; font-weight: 600; }
 
 .qb-act-ways { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }

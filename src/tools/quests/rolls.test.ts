@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { countsOf } from './fight'
 import { loadOfficial, OFFICIAL } from './official'
 import { dieOf, parseRolls, rangeOf, splitRolls } from './rolls'
 
@@ -27,5 +28,26 @@ describe('таблицы бросков в тексте', () => {
     const tables = splitRolls(c.acts[1].events!).filter((x) => typeof x !== 'string')
     expect(tables).toHaveLength(9)
     expect(tables.map((t) => `${t.intro} ${dieOf(t.rows)}`)).toEqual(tables.map((t) => `${t.intro} 100`))
+  })
+})
+
+describe('случайные встречи «Гробницы»', () => {
+  it('для каждой строки таблиц известно, кто встретился', async () => {
+    const c = await loadOfficial(OFFICIAL.find((o) => o.id === 'tomb')!)
+    const lost: string[] = []
+    for (const n of [2, 4, 5]) {
+      const act = c.acts[n - 1]
+      const keys = Object.keys(act.meets!)
+      for (const t of splitRolls(act.events!))
+        if (typeof t !== 'string') for (const r of t.rows) if (!keys.some((k) => r.text.startsWith(k))) lost.push(`${n}: ${r.text}`)
+    }
+    expect(lost).toEqual([])
+    const variants = c.acts.flatMap((a) => Object.values(a.meets ?? {}).flatMap((m) => m.variants.map((v) => ({ ...v, die: m.die }))))
+    for (const v of variants) expect(v.foes.every((f) => /^(\d+(к\d+)?|=)(\+\d+)?$/.test(f.dice)) && (!v.die || v.to! <= v.die)).toBe(true)
+  })
+  it('число противников: кость с прибавкой, «столько же» и просто число', () => {
+    const foe = (name: string, dice: string) => ({ id: name, slug: '', name, cr: 1, xp: 200, dice })
+    const got = countsOf([foe('a', '2к4'), foe('b', '=+1'), foe('c', '3'), foe('d', '1к4+3')], [[2, 4], [1]])
+    expect(got.map((x) => x.count)).toEqual([6, 7, 3, 4])
   })
 })

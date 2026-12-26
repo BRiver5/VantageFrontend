@@ -143,7 +143,7 @@ const Loot = ({ list }: { list?: string[] }) =>
     </ul>
   ) : null
 
-function Room({ r, fights, place, c }: { r: SceneRoom; fights: QuestFight[]; place: string; c: QuestCampaign }) {
+export function Room({ r, fights, place, c }: { r: SceneRoom; fights: QuestFight[]; place: string; c: QuestCampaign }) {
   return (
     <li className="qb-act-room">
       <h5>

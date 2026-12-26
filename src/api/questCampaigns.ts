@@ -3,7 +3,7 @@
  * Кампанию целиком собирает сервер по зерну: то же зерно и настройки дают ту же историю.
  */
 import { request } from './http'
-import type { Quest, QuestFight, QuestNotice, QuestParams, QuestPerson, QuestPlace, QuestReward } from './quests'
+import type { FightCreature, Quest, QuestFight, QuestNotice, QuestParams, QuestPerson, QuestPlace, QuestReward, SceneRoom } from './quests'
 
 export interface CampaignInfo {
   id: string
@@ -47,12 +47,27 @@ export interface CampaignAct {
   /** поручения жителей и случаи в пути: у официальных кампаний */
   jobs?: { who: string; task: string; pay: string }[]
   events?: string[]
+  /** случайные встречи: начало строки таблицы → кто это */
+  meets?: Record<string, CampaignMeet>
   /** обычный квест с доски и чем он связан с историей */
   side: { hook: string; notice: QuestNotice } | null
   /** у официальных кампаний наград и боёв нет: они в книге */
   reward: QuestReward | null
   fights: QuestFight[]
   timeline: Quest['timeline']
+}
+
+export interface MeetFoe extends Omit<FightCreature, 'count'> {
+  /** '3', '1к4+1' или '=' — столько же, сколько у предыдущих */
+  dice: string
+}
+
+/** Случайная встреча: описание и противники. Вариантов бывает несколько: их выбирает кость die или мастер */
+export interface CampaignMeet {
+  room?: SceneRoom
+  tactics?: string
+  die?: number
+  variants: { label: string; to?: number; foes: MeetFoe[] }[]
 }
 
 export interface CampaignPerson extends QuestPerson {

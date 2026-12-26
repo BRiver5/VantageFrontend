@@ -2,7 +2,7 @@
  * Официальные кампании: пересказ своими словами, разложенный по той же схеме, что и собранные кампании.
  * Заготовка пишется коротко, buildOfficial превращает её в QuestCampaign, и экран у всех кампаний один.
  */
-import type { CampaignAxis, CampaignPerson, QuestCampaign } from '../../../api/questCampaigns'
+import type { CampaignAxis, CampaignMeet, CampaignPerson, QuestCampaign } from '../../../api/questCampaigns'
 import type {
   BookArt,
   EndingReward,
@@ -10,13 +10,15 @@ import type {
   QuestPlace,
   SceneIf,
   SceneKind,
+  SceneRoom,
   SceneTalk,
   Sex,
   StatblockRef,
   TimelineEdge,
   TimelineScene,
 } from '../../../api/quests'
-import { rateEncounter, xpForCr } from '../../../rooms/gm/encounter'
+import { xpForCr } from '../../../rooms/gm/encounter'
+import { rateFight } from '../fight'
 
 const REWARD_LABEL: Record<EndingReward, string> = { full: 'Лучший исход', half: 'Исход с потерями', none: 'Худший исход', alt: 'Другой путь' }
 
@@ -25,6 +27,18 @@ type Check = [skill: string, dc: number, text: string]
 type If = [when: string, then: string]
 /** рисунок книги; 'map' — карта мастера. Размеры печатает scripts/official/book.mjs art */
 type Art = [page: number, w: number, h: number, title: string, kind?: 'map']
+
+/** Число противников: '3', '1к4+1' или '=' — столько же, сколько у предыдущих ('=+1' — на одного больше) */
+type MeetFoes = [name: string, dice: string][]
+
+/** Случайная встреча из таблицы акта. Варианты выбирает кость die или сам мастер */
+export interface OfficialMeet {
+  /** имя комнаты любого акта, где встреча описана */
+  room?: string
+  foes?: MeetFoes
+  die?: number
+  variants?: { label: string; to?: number; foes: MeetFoes }[]
+}
 
 export interface OfficialRoom {
   /** номер на плане: 7, 'K84', 'C3a' или сразу несколько, 'K31–K33' */
@@ -85,6 +99,8 @@ export interface OfficialAct {
   signs: string[]
   jobs?: [who: string, task: string, pay: string][]
   events?: string[]
+  /** начало строки таблицы из events → кто встретился */
+  meets?: Record<string, OfficialMeet>
   scenes: OfficialScene[]
   /** «откуда > куда | выбор» */
   edges: string[]
@@ -149,35 +165,51 @@ const artOf = (art?: Art[]): BookArt[] | undefined => art?.map(([page, w, h, tit
 
 const roomsOf = (s: OfficialScene): OfficialRoom[] => (s.rooms ?? []).map((r) => (Array.isArray(r) ? { name: r[0], text: r[1] } : r))
 
+const roomOf = ({ foes: _, tactics: __, checks, ifs, art, ...r }: OfficialRoom): SceneRoom => ({
+  ...r,
+  checks: checksOf(checks),
+  ifs: ifsOf(ifs),
+  art: artOf(art),
+})
+
 const fightsOf = (sheets: Sheets, s: OfficialScene, level: number): QuestFight[] => [
   ...(s.fights ?? []).map(([title, foes, tactics]) => ({ ...fightOf(sheets, s, title, foes, level), tactics })),
   ...roomsOf(s).flatMap((r) => (r.foes ? [{ ...fightOf(sheets, s, r.name, r.foes, level), room: r.n, tactics: r.tactics }] : [])),
 ]
 
+function creatureOf(sheets: Sheets, name: string) {
+  const sheet = sheets[name]
+  if (!sheet) throw new Error(`Нет листа: ${name}. Запусти scripts/official/sheets.mjs`)
+  return { ...sheet, slug: '', name, xp: xpForCr(sheet.cr) }
+}
+
 /** Бой для четырёх героев начального уровня акта */
 function fightOf(sheets: Sheets, s: OfficialScene, title: string, foes: Foes, level: number): QuestFight {
-  const creatures = foes.map(([name, count]) => {
-    const sheet = sheets[name]
-    if (!sheet) throw new Error(`Нет листа: ${name}. Запусти scripts/official/sheets.mjs`)
-    return { ...sheet, slug: '', name, count, xp: xpForCr(sheet.cr) }
-  })
-  const r = rateEncounter(
-    Array.from({ length: PARTY }, () => level),
-    creatures.flatMap((c) => Array.from({ length: c.count }, () => c.cr)),
+  const creatures = foes.map(([name, count]) => ({ ...creatureOf(sheets, name), count }))
+  return { scene: s.id, title, at: s.at, ...rateFight(creatures, level, PARTY) }
+}
+
+/** Встречи акта: описание берём из комнаты с этим именем, а если её нет — из строки «Горгульи: …» под таблицей */
+function meetsOf(src: OfficialSource, act: OfficialAct): Record<string, CampaignMeet> | undefined {
+  if (!act.meets) return undefined
+  const foes = (list: MeetFoes = []) => list.map(([name, dice]) => ({ ...creatureOf(src.sheets, name), dice }))
+  const rooms = src.acts.flatMap((a) => a.scenes.flatMap(roomsOf))
+  return Object.fromEntries(
+    Object.entries(act.meets).map(([key, m]) => {
+      const found = m.room ? rooms.find((r) => r.name === m.room) : undefined
+      if (m.room && !found) throw new Error(`Нет описания встречи: ${m.room}`)
+      const note = act.events?.find((x) => x.toLowerCase().startsWith(`${key.toLowerCase()}: `))
+      return [
+        key,
+        {
+          room: found ? roomOf(found) : note ? { name: note.slice(0, key.length), text: note.slice(key.length + 2) } : undefined,
+          tactics: found?.tactics,
+          die: m.die,
+          variants: (m.variants ?? [{ label: '', foes: m.foes }]).map((v) => ({ label: v.label, to: 'to' in v ? v.to : undefined, foes: foes(v.foes) })),
+        },
+      ]
+    }),
   )
-  const { easy, medium, hard, deadly } = r.thresholds
-  return {
-    scene: s.id,
-    title,
-    at: s.at,
-    difficulty: 'moderate',
-    rating: r.difficulty,
-    target: medium,
-    xp: r.baseXp,
-    adjusted: r.adjustedXp,
-    scale: Object.entries({ easy, medium, hard, deadly }).map(([key, xp]) => ({ key, xp })),
-    creatures,
-  }
 }
 
 const splitFlag = (flag: string) => flag.split(':') as [string, string]
@@ -239,6 +271,7 @@ export function buildOfficial(src: OfficialSource, levels: [number, number], boo
       reward: null,
       jobs: a.jobs?.map(([who, task, pay]) => ({ who, task, pay })),
       events: a.events,
+      meets: meetsOf(src, a),
       fights: a.scenes.flatMap((s) => fightsOf(src.sheets, s, Number.parseInt(a.levels, 10))),
       timeline: {
         start: a.scenes[0].id,
@@ -249,9 +282,7 @@ export function buildOfficial(src: OfficialSource, levels: [number, number], boo
             checks: checksOf(checks),
             ifs: ifsOf(ifs),
             art: artOf(art),
-            rooms:
-              rooms &&
-              roomsOf(full).map(({ foes: _, tactics: __, checks, ifs, art, ...r }) => ({ ...r, checks: checksOf(checks), ifs: ifsOf(ifs), art: artOf(art) })),
+            rooms: rooms && roomsOf(full).map(roomOf),
             people: s.people ?? [],
             echoes: Object.entries(s.echoes ?? {}).map(([f, text]) => ({ ...flag(f), text })),
             fight: !!fights?.length || roomsOf(full).some((r) => r.foes),
