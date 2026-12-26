@@ -67,4 +67,20 @@ describe('случайные встречи', () => {
     expect(got.map((x) => x.count)).toEqual([6, 7, 3, 4])
     expect(countsOf([foe('a', '1к4-1'), foe('b', '2')], [[1]]).map((x) => x.id)).toEqual(['b'])
   })
+  it('после проверки на встречу есть таблица, которую можно бросить', async () => {
+    const found: string[] = []
+    for (const o of OFFICIAL) {
+      const c = await loadOfficial(o)
+      for (const act of c.acts) {
+        if (!act.eventCheck) continue
+        found.push(`${c.id} ${act.n}`)
+        const { die, from, when } = act.eventCheck
+        for (const f of [from, when?.from ?? from]) expect(dieOf(checkRows(die, f))).toBe(die)
+        const tables = splitRolls(act.events!).filter((x) => typeof x !== 'string')
+        expect(tables.length, `${c.id} ${act.n}`).toBeGreaterThan(0)
+        for (const t of tables) expect(dieOf(t.rows) || isSumTable(t.rows), t.intro).toBeTruthy()
+      }
+    }
+    expect(found.length).toBe(7)
+  })
 })
