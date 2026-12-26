@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { countsOf } from './fight'
 import { loadOfficial, OFFICIAL } from './official'
-import { dieOf, isSumTable, parseRolls, rangeOf, splitRolls } from './rolls'
+import { checkRows, dieOf, isSumTable, parseRolls, rangeOf, splitRolls } from './rolls'
 
 describe('таблицы бросков в тексте', () => {
   it('диапазоны через запятую, 00 – это сотня', () => {
@@ -14,6 +14,16 @@ describe('таблицы бросков в тексте', () => {
   it('числа внутри строки не рвут таблицу', () => {
     const t = parseRolls('1: 2 фонаря, 10 фляг. 2: нож, 3 зм. 3: пайки на 4 дня. 4: ничего.')!
     expect(t.rows.map((r) => r.text)).toEqual(['2 фонаря, 10 фляг', 'нож, 3 зм', 'пайки на 4 дня', 'ничего'])
+  })
+  it('проверка на встречу делит кость порогом', () => {
+    for (const [from, ranges] of [
+      [11, ['1–10', '11–20']],
+      [9, ['1–8', '9–20']],
+    ] as const) {
+      const rows = checkRows(20, from)
+      expect(rows.map((r) => rangeOf(r, false))).toEqual(ranges)
+      expect(dieOf(rows)).toBe(20)
+    }
   })
   it('обычный текст остаётся текстом', () => {
     expect(parseRolls('Удар 2к8, 15 футов. 3 гоблина ждут, 4 спят.')).toBeNull()

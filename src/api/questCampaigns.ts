@@ -31,6 +31,15 @@ export interface CampaignDecision {
   options: { id: string; label: string }[]
 }
 
+/** Встреча при `from` и выше; `when` – обстоятельство, при котором порог другой */
+export interface EventCheck {
+  die: number
+  from: number
+  when?: { label: string; from: number }
+  /** когда бросать и что с повторами */
+  rule: string
+}
+
 export interface CampaignAct {
   n: number
   level: number
@@ -47,6 +56,8 @@ export interface CampaignAct {
   /** поручения жителей и случаи в пути: у официальных кампаний */
   jobs?: { who: string; task: string; pay: string }[]
   events?: string[]
+  /** бросок «встретился ли кто-то» перед таблицей встреч */
+  eventCheck?: EventCheck
   /** случайные встречи: начало строки таблицы → кто это */
   meets?: Record<string, CampaignMeet>
   /** обычный квест с доски и чем он связан с историей */

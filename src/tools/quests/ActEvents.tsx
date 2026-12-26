@@ -1,15 +1,15 @@
 /** Случайные встречи акта: таблицы по местности, бросок общими 3D-костями и под таблицей — кто встретился, со статблоками */
 import { useCallback, useRef, useState } from 'react'
-import type { CampaignAct, CampaignMeet, QuestCampaign } from '../../api/questCampaigns'
+import type { CampaignAct, CampaignMeet, EventCheck, QuestCampaign } from '../../api/questCampaigns'
 import type { FightCreature } from '../../api/quests'
 import { parseDice, useCreatureDice } from '../../creature/dice'
 import { rollDie } from '../../rollTable/core'
-import { Select } from '../../ui/kit'
+import { Checkbox, Select } from '../../ui/kit'
 import { Room } from './ActView'
 import { FightCard } from './DossierParts'
 import { countsOf, rateFight } from './fight'
 import { RollTable } from './RollTable'
-import { splitRolls, type RollRow, type RollTable as Table } from './rolls'
+import { checkRows, dieOf, splitRolls, type RollRow, type RollTable as Table } from './rolls'
 
 const isTable = (x: string | Table): x is Table => typeof x !== 'string'
 const isTables = (b: string[] | Table[]): b is Table[] => typeof b[0] !== 'string'
@@ -101,7 +101,7 @@ function Encounters({ table, notes, label, c, act }: { table: Table; notes?: str
   }
   return (
     <>
-      <RollTable rows={table.rows} label={label} onPick={(row) => void show(row)} canPick={(row) => !!meetOf(row.text)} />
+      <RollTable rows={table.rows} label={label} context={`к${dieOf(table.rows)}`} onPick={(row) => void show(row)} canPick={(row) => !!meetOf(row.text)} />
       {notes && <Notes list={notes} hit={hit} />}
       {met && (
         <div className="qb-meet" key={met.n} ref={reveal}>
@@ -154,6 +154,23 @@ function ByPlace({ tables, notes, c, act }: { tables: Table[]; notes?: string[];
   )
 }
 
+/** Встретился ли кто-то: порог зависит от галочки */
+function Check({ check }: { check: EventCheck }) {
+  const [on, setOn] = useState(false)
+  const from = on && check.when ? check.when.from : check.from
+  return (
+    <>
+      <p className="qb-synopsis">{check.rule}</p>
+      {check.when && (
+        <Checkbox checked={on} onChange={setOn}>
+          {check.when.label}
+        </Checkbox>
+      )}
+      <RollTable key={from} rows={checkRows(check.die, from)} label="Есть ли встреча" />
+    </>
+  )
+}
+
 /** Соседние таблицы разных местностей — одним переключателем, соседние строки — одним списком */
 export function ActEvents({ c, act }: { c: QuestCampaign; act: CampaignAct }) {
   const blocks: (string[] | Table[])[] = []
@@ -171,7 +188,7 @@ export function ActEvents({ c, act }: { c: QuestCampaign; act: CampaignAct }) {
     if (!b || !next || !isTables(b) || isTables(next)) return undefined
     return next.some((x) => b.some((t) => t.rows.some((r) => isAbout(x, r.text)))) ? next : undefined
   }
-  return blocks.map((b, i) => {
+  const list = blocks.map((b, i) => {
     if (notesOf(i - 1)) return null
     if (!isTables(b)) return <Notes key={i} list={b} />
     if (b.length > 1) return <ByPlace key={i} tables={b} notes={notesOf(i)} c={c} act={act} />
@@ -182,4 +199,10 @@ export function ActEvents({ c, act }: { c: QuestCampaign; act: CampaignAct }) {
       </div>
     )
   })
+  return (
+    <>
+      {act.eventCheck && <Check check={act.eventCheck} />}
+      {list}
+    </>
+  )
 }

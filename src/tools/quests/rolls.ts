@@ -73,6 +73,12 @@ export function dieOf(rows: RollRow[]): number | null {
   return rows[0].from === 1 && [4, 6, 8, 10, 12, 20, 100].includes(last) ? last : null
 }
 
+/** Проверка «встретился ли кто-то» двумя строками таблицы */
+export const checkRows = (die: number, from: number): RollRow[] => [
+  { from: 1, to: from - 1, text: 'никого' },
+  { from, to: die, text: 'встреча, бросьте по таблице ниже' },
+]
+
 /** Таблицу от 2 до 20 бросают суммой 1к12 + 1к8 */
 export const isSumTable = (rows: RollRow[]) => rows[0].from === 2 && rows[rows.length - 1].to === 20
 

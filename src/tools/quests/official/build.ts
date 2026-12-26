@@ -2,7 +2,7 @@
  * Официальные кампании: пересказ своими словами, разложенный по той же схеме, что и собранные кампании.
  * Заготовка пишется коротко, buildOfficial превращает её в QuestCampaign, и экран у всех кампаний один.
  */
-import type { CampaignAxis, CampaignMeet, CampaignPerson, QuestCampaign } from '../../../api/questCampaigns'
+import type { CampaignAxis, CampaignMeet, CampaignPerson, EventCheck, QuestCampaign } from '../../../api/questCampaigns'
 import type {
   BookArt,
   EndingReward,
@@ -99,6 +99,8 @@ export interface OfficialAct {
   signs: string[]
   jobs?: [who: string, task: string, pay: string][]
   events?: string[]
+  /** бросок «встретился ли кто-то» перед таблицей встреч */
+  eventCheck?: EventCheck
   /** начало строки таблицы из events → кто встретился */
   meets?: Record<string, OfficialMeet>
   scenes: OfficialScene[]
@@ -278,6 +280,7 @@ export function buildOfficial(src: OfficialSource, levels: [number, number], boo
       reward: null,
       jobs: a.jobs?.map(([who, task, pay]) => ({ who, task, pay })),
       events: a.events,
+      eventCheck: a.eventCheck,
       meets: meetsOf(src, a),
       fights: a.scenes.flatMap((s) => fightsOf(src.sheets, s, midLevel(a.levels))),
       timeline: {
