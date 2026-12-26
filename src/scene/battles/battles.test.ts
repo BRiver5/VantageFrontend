@@ -26,6 +26,17 @@ describe.each(Object.keys(BATTLES))('боевая карта %s', (id) => {
     // сервер комнаты принимает только целый порядок
     expect(map.objects.filter((o) => !Number.isInteger(o.z)).map((o) => o.name)).toEqual([])
   })
+  it('выходы подписаны коротко, стоят на карте и на своём этаже', async () => {
+    const { plan, map } = await build(id)
+    const { cols, rows, cell_px } = map.grid
+    const bad = (plan.exits ?? []).filter((e) => {
+      const at = exitMarks(plan, e.on, false).find((m) => m.exit === e.dir && m.label === e.label)?.at
+      const inside = at && at.x > 0 && at.x < cols! * cell_px && at.y > 0 && at.y < rows! * cell_px
+      return !inside || !plan.levels.some((l) => l.id === e.on) || !e.label || e.label.length > 14
+    })
+    expect(plan.exits?.length).toBeGreaterThan(0)
+    expect(bad).toEqual([])
+  })
   it('дверь открывается вместе с рисунком', async () => {
     const { plan, map } = await build(id)
     const open = (m: typeof map) => m.scene!.walls_art.flatMap((a) => a.doors).filter((d) => d.open).length
