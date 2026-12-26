@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { midLevel, roomCodes } from './build'
+import { calmOf } from './calm'
 import { loadOfficial, OFFICIAL } from './index'
 
 describe.each(OFFICIAL)('официальная кампания: $label', (info) => {
@@ -41,6 +42,14 @@ describe.each(OFFICIAL)('официальная кампания: $label', (info
     })
     for (const a of c.acts)
       for (const f of a.fights) if (!f.creatures.length || f.creatures.some((x) => !x.id || !x.count || !x.xp)) bad.push(`бой: ${f.title}`)
+    const used = new Set<string>()
+    const calm = calmOf(info.id, used)
+    for (const a of c.acts) {
+      for (const f of a.fights) calm.fight(f.scene, f.title)
+      for (const meets of [a.meets, ...a.timeline.scenes.flatMap((s) => s.rooms ?? []).map((r) => r.meets)])
+        for (const [key, m] of Object.entries(meets ?? {})) for (const v of m.variants) calm.meet(a.n, key, v.label)
+    }
+    for (const k of calm.unused()) bad.push(`calm.ts ни к чему не подошло: ${k}`)
     // планы: на месте все номера с карты книги, проходы видны с обеих сторон
     const plans = src.plans ?? {}
     for (const at of new Set([...Object.keys(plans), ...c.places.map((p) => p.key)])) {
@@ -59,8 +68,8 @@ describe.each(OFFICIAL)('официальная кампания: $label', (info
         for (const t of r.to) if (!rooms.find((x) => x.codes.includes(t))?.to.some((x) => r.codes.includes(x))) bad.push(`проход ${at}: ${r.codes[0]} > ${t}`)
     }
     for (const e of src.epilogue) if (e.needs && !flags.has(e.needs)) bad.push(`эпилог без решения: ${e.needs}`)
-    const used = new Set([...src.acts.flatMap((a) => a.scenes.flatMap((s) => Object.keys(s.echoes ?? {}))), ...src.epilogue.map((e) => e.needs)])
-    for (const f of flags.keys()) if (!used.has(f)) bad.push(`ответ ни на что не влияет: ${f}`)
+    const answers = new Set([...src.acts.flatMap((a) => a.scenes.flatMap((s) => Object.keys(s.echoes ?? {}))), ...src.epilogue.map((e) => e.needs)])
+    for (const f of flags.keys()) if (!answers.has(f)) bad.push(`ответ ни на что не влияет: ${f}`)
     for (const p of c.people) if (!p.scenes.length) bad.push(`человек без сцен: ${p.key}`)
     for (const p of c.places) if (!p.scenes.length) bad.push(`место без сцен: ${p.key}`)
     expect(bad).toEqual([])

@@ -7,6 +7,7 @@ import { getBookPdfLinks, resolvePdfUrl } from '../../api'
 import type { BookArt } from '../../api/quests'
 import { readCachedPdf } from '../../reader/pdfCache'
 import { loadPdfJs } from '../../reader/pdfKit'
+import { clearPaper } from './clearPaper'
 import { pickImage, type PickOps } from './pickImage'
 
 type PdfImage = { bitmap?: ImageBitmap; data?: Uint8Array | Uint8ClampedArray; width: number; height: number }
@@ -76,27 +77,33 @@ function part(from: HTMLCanvasElement, [x, y, w, h]: NonNullable<BookArt['cut']>
   return canvas
 }
 
-async function cut(book: string, { page, w, h, cut: only }: BookArt): Promise<string> {
+async function cut(book: string, { page, w, h, cut: only, nth }: BookArt, bare: boolean): Promise<string> {
   if (!books.has(book)) books.set(book, open(book))
   const { doc, ops } = await books.get(book)!
   const sheet = await doc.getPage(page)
   const { fnArray, argsArray } = await sheet.getOperatorList()
-  const found = pickImage(ops, fnArray, argsArray, w, h)
+  const found = pickImage(ops, fnArray, argsArray, w, h, nth)
   if (!found) throw new Error(`Нет рисунка ${w}×${h} на странице ${page}`)
   const load = async (id: string) => draw(await new Promise<PdfImage>((done) => (id.startsWith('g_') ? sheet.commonObjs : sheet.objs).get(id, done)), w, h)
   const whole = await load(found.id)
   if (found.mask) cutOut(whole, await load(found.mask))
   const canvas = only ? part(whole, only) : whole
+  if (bare) {
+    const ctx = canvas.getContext('2d')!
+    const dots = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    clearPaper(dots)
+    ctx.putImageData(dots, 0, 0)
+  }
   sheet.cleanup()
   return new Promise((done, fail) => canvas.toBlob((b) => (b ? done(URL.createObjectURL(b)) : fail(new Error('Рисунок не собрался'))), 'image/webp', 0.9))
 }
 
-/** Адрес рисунка. Страницы разбираются по одной, готовые рисунки живут до закрытия вкладки. */
-export function bookArtUrl(book: string, art: BookArt): Promise<string> {
-  const key = `${book}/${art.page}/${art.w}x${art.h}/${art.cut ?? ''}`
+/** Адрес рисунка. Страницы разбираются по одной, готовые рисунки живут до закрытия вкладки. bare — без белой бумаги вокруг. */
+export function bookArtUrl(book: string, art: BookArt, bare = false): Promise<string> {
+  const key = `${book}/${art.page}/${art.w}x${art.h}/${art.cut ?? ''}/${art.nth ?? 1}${bare ? '/bare' : ''}`
   let url = ready.get(key)
   if (!url) {
-    url = queue.then(() => cut(book, art))
+    url = queue.then(() => cut(book, art, bare))
     queue = url.catch(() => {
       // не вышло из-за сети — следующий показ попробует снова
       ready.delete(key)

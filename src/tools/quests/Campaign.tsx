@@ -14,6 +14,9 @@ import { ActView } from './ActView'
 import { PersonCard, PlaceCard, RewardCards } from './DossierParts'
 import { PrintScenes, type Chosen } from './NodeDetail'
 import { ActEvents } from './ActEvents'
+import { PARTY_MAX, type PartyControl } from './party'
+import { Stepper } from './PartyBar'
+import { forWay, wayOf } from './way'
 
 /** страницы и рисунки акта – из его книги, если она у него своя */
 const bookOf = (c: QuestCampaign, act: CampaignAct): QuestCampaign => (act.book ? { ...c, book: act.book } : c)
@@ -30,7 +33,19 @@ const Paragraphs = ({ text }: { text: string }) =>
     </p>
   ))
 
-export function Campaign({ campaign: c, back, meta, onHide }: { campaign: QuestCampaign; back: string; meta: ReactNode; onHide: () => void }) {
+export function Campaign({
+  campaign: c,
+  back,
+  meta,
+  party,
+  onHide,
+}: {
+  campaign: QuestCampaign
+  back: string
+  meta: ReactNode
+  party?: PartyControl
+  onHide: () => void
+}) {
   const [params, setParams] = useSearchParams()
   const { copied, copy } = useCopy()
   const [chosen, setChosen] = useState<Chosen>(() => cleanChosen(readJson(choiceKey(c.id)), c.decisions))
@@ -133,8 +148,10 @@ export function Campaign({ campaign: c, back, meta, onHide }: { campaign: QuestC
           <Act
             key={act.n}
             c={bookOf(c, act)}
-            act={act}
+            full={act}
+            party={party}
             chosen={chosen}
+            onChoose={choose}
             scene={params.get('sc')}
             onScene={(id) => go(String(act.n), id)}
             onPerson={openPerson}
@@ -271,19 +288,29 @@ function Plan({ c, onAct }: { c: QuestCampaign; onAct: (a: string, scene?: strin
 
 function Act({
   c,
-  act,
-  chosen,
+  full,
+  party,
+  chosen: answers,
+  onChoose,
   scene,
   onScene,
   onPerson,
 }: {
   c: QuestCampaign
-  act: CampaignAct
+  full: CampaignAct
+  party?: PartyControl
   chosen: Chosen
+  onChoose: (next: Chosen) => void
   scene: string | null
   onScene: (id: string) => void
   onPerson: (key: string) => void
 }) {
+  const way = wayOf(full)
+  // ссылка на сцену важнее ответа: открываем ту цепочку, где она есть
+  const linked = full.timeline.scenes.find((s) => s.id === scene)?.way?.option
+  const option = way && (linked ?? answers[way])
+  const chosen = way && option ? { ...answers, [way]: option } : answers
+  const act = forWay(full, chosen)
   const { scenes } = act.timeline
   const here = c.places.filter((p) => scenes.some((s) => s.at === p.key))
   const title = (id: string) => scenes.find((s) => s.id === id)?.title ?? ''
@@ -295,8 +322,27 @@ function Act({
           {act.title} <small>{act.levels ? `уровни ${act.levels}` : `${act.level} уровень`}</small>
         </h2>
         <p>{act.goal}</p>
+        {party && (
+          <div className="qb-act-party" role="group" aria-label="Отряд: по нему считается сложность боёв">
+            <Stepper label="Героев" value={c.size} min={1} max={PARTY_MAX} onChange={party.setSize} />
+            <Stepper label="Уровень героев" value={act.level} min={1} max={20} onChange={(level) => party.setLevel(act.n, level)} />
+          </div>
+        )}
       </section>
-      <ActView c={c} act={act} chosen={chosen} scene={scene} onScene={onScene} onPerson={onPerson}>
+      {way && (
+        <Segmented
+          className="qb-act-way"
+          label={c.decisions.find((d) => d.id === way)?.question ?? ''}
+          value={option ?? ''}
+          options={[{ value: '', label: 'Все' }, ...(c.decisions.find((d) => d.id === way)?.options ?? []).map((o) => ({ value: o.id, label: o.label }))]}
+          onChange={(v) => {
+            const { [way]: _, ...rest } = answers
+            onChoose(v ? { ...rest, [way]: v } : rest)
+            onScene(full.timeline.start)
+          }}
+        />
+      )}
+      <ActView key={option ?? ''} c={c} act={act} chosen={chosen} scene={scene} onScene={onScene} onPerson={onPerson}>
         {act.jobs && (
           <section className="qb-section">
             <h2 className="qb-h">Поручения</h2>

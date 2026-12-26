@@ -312,6 +312,8 @@
 .qb-act-head h2 { margin: 0 0 4px; font: 700 1.7rem/1.2 var(--font-display); color: var(--gold-3); }
 .qb-act-head small { margin-left: 8px; color: var(--text-muted); font: 400 0.9rem var(--font-body); }
 .qb-act-head p { margin: 0; font-size: 1.05rem; line-height: 1.5; }
+.qb-act-way { margin-bottom: 22px; }
+.qb-act-party { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 14px; }
 .qb-act { display: grid; grid-template-columns: 296px minmax(0, 1fr) 300px; gap: 30px; align-items: start; }
 .qb-act :is(.qb-act-steps, .qb-act-now) { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--silver-2-rgb) / 0.3) transparent; }
 .qb-act :is(.qb-act-steps, .qb-act-now) h2 { margin: 0 0 8px; color: var(--text-muted); font: 600 0.76rem var(--font-body); }

@@ -141,7 +141,8 @@ export function Encounters({
             <ul className="qb-cards is-wide">
               <FightCard
                 f={{
-                  ...rateFight(met.creatures, v?.scene?.level ?? act.level, c.size),
+                  ...rateFight(met.creatures, c.acts.find((a) => a.n === v?.scene?.act)?.level ?? act.level, c.size),
+                  calm: v?.calm,
                   scene: '',
                   at: '',
                   title: v?.scene ? v.label : (met.meet.room?.name ?? 'Случайная встреча'),

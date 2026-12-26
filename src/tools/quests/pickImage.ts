@@ -7,13 +7,15 @@ export type PickOps = { save: number; restore: number; setGState: number; beginG
 /**
  * `mask` – силуэт, который книга накладывает на рисунок отдельно; если прозрачность уже внутри рисунка, его нет.
  * Рисунок узнаётся и по размеру своего силуэта: так различаются два рисунка одного размера на странице.
+ * Два рисунка с одинаковыми и размером, и силуэтом разводит `nth`: какой по счёту взять.
  */
-export function pickImage(ops: PickOps, fns: number[], args: unknown[], w: number, h: number): { id: string; mask?: string } | null {
+export function pickImage(ops: PickOps, fns: number[], args: unknown[], w: number, h: number, nth = 1): { id: string; mask?: string } | null {
   const groups: boolean[] = []
   const saved: (string | undefined)[] = []
   let drawn: string | undefined
   let size = ''
   let mask: string | undefined
+  const seen = new Set<string>()
   for (const [i, fn] of fns.entries()) {
     const a = args[i] as unknown[]
     if (fn === ops.save) saved.push(mask)
@@ -32,7 +34,10 @@ export function pickImage(ops: PickOps, fns: number[], args: unknown[], w: numbe
         drawn = id
         size = `${iw}x${ih}`
       } else {
-        if ((iw === w && ih === h) || size === `${w}x${h}`) return mask ? { id, mask } : { id }
+        if ((iw === w && ih === h) || size === `${w}x${h}`) {
+          seen.add(id)
+          if (seen.size === nth) return mask ? { id, mask } : { id }
+        }
         size = ''
       }
     }

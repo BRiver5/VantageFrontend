@@ -28,6 +28,7 @@ import { DieChipIcon } from '../../dice/diceAssets'
 import { CreatureBoard } from '../../creature/CreatureBoard'
 import { StatblockSections } from '../../creature/StatblockSections'
 import { CreatureStage, WorldBackdrop } from '../../creature/CreatureStage'
+import { useBookPortrait } from '../../creature/useBookPortrait'
 import { Chip, FoldSection, Rich, DetailTopline, ListBackLink, type DetailFrame } from './shared'
 import { ElementEditionToggle } from '../../editions/EditionControls'
 import { useBookRef, useOne } from './hooks'
@@ -49,13 +50,14 @@ export function CreatureDetailPage({ record, frame }: { record?: Creature; frame
   const error = record ? null : one.error
   const book = useBookRef(c?.book_source_id)
   const world = useCreatureWorld(book)
+  const image = c ? (realImage(c.image_gallery) ?? realImage(c.image_url)) : null
+  const portrait = useBookPortrait(c && !image ? c.id : null)
   if (error) return <p className="status-line is-error">Существо не найдено: {error}</p>
   if (!c) return <p className="status-line">Выслеживаем существо…</p>
 
   const kind = [sizeRu(c.size) ?? c.size, creatureTypeRu(c.creature_type) ?? c.creature_type, c.alignment]
     .filter(Boolean)
     .join(' · ')
-  const image = realImage(c.image_gallery) ?? realImage(c.image_url)
 
   return (
     <section className={`book-page beast-page${world ? ' has-world' : ''}`}>
@@ -71,7 +73,7 @@ export function CreatureDetailPage({ record, frame }: { record?: Creature; frame
       )}
       <CreatureStage
         c={c}
-        image={image}
+        image={image ?? portrait}
         kicker={kind || 'существо'}
         cr={formatCR(c.challenge_rating)}
         chips={

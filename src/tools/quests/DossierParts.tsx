@@ -17,10 +17,14 @@ import { ItemArt } from '../../pages/details/ItemDetail'
 import { PersonFace } from '../../npc/PersonFace'
 import { personRef } from '../../npc/npcRef'
 import { QuestStatblock } from './Statblock'
+import { useBookPortrait } from '../../creature/useBookPortrait'
 import { Button } from '../../ui/kit'
 
 const RATING_RU: Record<string, string> = { ...DIFFICULTY_RU, ...DIFFICULTY_2024_RU }
 export const ratingOf = (r: string) => RATING_RU[r as Difficulty | Difficulty2024] ?? r
+
+/** Кто не нападает первым, того сложностью боя не пугаем */
+export const threatOf = (f: QuestFight) => (f.calm ? 'Не нападают' : ratingOf(f.rating))
 
 /** Ступень сложности 0…4 — для цвета: пустяк/низкая → смертельная/выше высокой */
 const RATING_STEP: Record<string, number> = { trivial: 0, below: 0, easy: 1, low: 1, medium: 2, moderate: 2, hard: 3, high: 3, deadly: 4, beyond: 4 }
@@ -203,6 +207,13 @@ export function DifficultyBar({ f, edition, compact = false }: { f: QuestFight; 
   )
 }
 
+/** Картинка из бестиария, у именных НИП без неё — портрет из книги */
+function FoeArt({ id, image }: { id: string; image?: string | null }) {
+  const portrait = useBookPortrait(image ? null : id)
+  if (image) return <Img src={imageVariant(image, 'medium')} alt="" />
+  return portrait ? <img src={portrait} alt="" /> : <Skull aria-hidden="true" />
+}
+
 /** showFirst — сразу раскрыть статблок первого противника */
 export function FightCard({ f, place, edition, showFirst = false }: { f: QuestFight; place: string; edition: Edition; showFirst?: boolean }) {
   const [open, setOpen] = useState<string | null>(showFirst ? (f.creatures[0]?.id ?? null) : null)
@@ -222,7 +233,7 @@ export function FightCard({ f, place, edition, showFirst = false }: { f: QuestFi
     }
   }
   return (
-    <li className={`qb-card qb-fight${open ? ' is-open' : ''}`} data-step={stepOf(f.rating)}>
+    <li className={`qb-card qb-fight${open ? ' is-open' : ''}`} data-step={f.calm ? 0 : stepOf(f.rating)}>
       <header className="qb-card-head">
         <span className="qb-mono is-icon" aria-hidden="true">
           <Swords />
@@ -233,7 +244,7 @@ export function FightCard({ f, place, edition, showFirst = false }: { f: QuestFi
             {place} · противников: {total}
           </span>
         </div>
-        <span className="qb-rating">{ratingOf(f.rating)}</span>
+        <span className="qb-rating">{threatOf(f)}</span>
       </header>
       <DifficultyBar f={f} edition={edition} />
       <ul className="qb-foes">
@@ -246,7 +257,7 @@ export function FightCard({ f, place, edition, showFirst = false }: { f: QuestFi
               onClick={() => setOpen(open === c.id ? null : c.id)}
             >
               <span className="qb-foe-art">
-                {c.image ? <Img src={imageVariant(c.image, 'medium')} alt="" /> : <Skull aria-hidden="true" />}
+                <FoeArt id={c.id} image={c.image} />
                 {c.count > 1 && <b className="qb-foe-count">×{c.count}</b>}
               </span>
               <span className="qb-foe-name">{c.name}</span>

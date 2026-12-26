@@ -5,7 +5,7 @@
 import { MapPin } from 'lucide-react'
 import type { Quest, QuestFight, SceneCheck, SceneIf, TimelineEdge } from '../../api/quests'
 import { KIND_LABEL } from './Timeline'
-import { DifficultyBar, ratingOf } from './DossierParts'
+import { DifficultyBar, ratingOf, threatOf } from './DossierParts'
 import { PuzzleCard, Handout } from './Puzzle'
 import { ClueList } from './Investigation'
 
@@ -107,7 +107,7 @@ export function NodeDetail({
                   .filter((f) => r.n != null && f.room === r.n)
                   .map((f) => (
                     <span key={f.title} className="qb-room-foes">
-                      Бой, угроза {ratingOf(f.rating).toLowerCase()}: {foesText(f)}
+                      Бой, {f.calm ? 'не нападают' : `угроза ${ratingOf(f.rating).toLowerCase()}`}: {foesText(f)}
                     </span>
                   ))}
                 {r.checks?.map((c, i) => (
@@ -154,7 +154,7 @@ export function NodeDetail({
       {fights.map((fight, i) => (
         <div key={i} className="qb-node-block">
           <h4>
-            {fights.length > 1 ? fight.title : 'Бой'} · {ratingOf(fight.rating).toLowerCase()}
+            {fights.length > 1 ? fight.title : 'Бой'} · {threatOf(fight).toLowerCase()}
           </h4>
           <DifficultyBar f={fight} edition={quest.edition} compact />
           <p className="qb-node-foes">{foesText(fight)}</p>

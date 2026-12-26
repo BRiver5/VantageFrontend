@@ -20,6 +20,7 @@ import type {
 import { xpForCr } from '../../../rooms/gm/encounter'
 import { rateFight } from '../fight'
 import { dieOf, splitRolls } from '../rolls'
+import { calmOf } from './calm'
 
 const REWARD_LABEL: Record<EndingReward, string> = { full: 'Лучший исход', half: 'Исход с потерями', none: 'Худший исход', alt: 'Другой путь' }
 
@@ -27,7 +28,7 @@ export type Foes = [name: string, count: number][]
 type Check = [skill: string, dc: number, text: string]
 type If = [when: string, then: string]
 /** рисунок книги; 'map' — карта мастера, четыре числа — какую часть показать. Размеры печатает scripts/official/book.mjs art */
-type Art = [page: number, w: number, h: number, title: string, kind?: 'map' | NonNullable<BookArt['cut']>]
+type Art = [page: number, w: number, h: number, title: string, kind?: 'map' | number | NonNullable<BookArt['cut']>]
 
 /** Число противников: '3', '1к4+1' или '=' — столько же, сколько у предыдущих ('=+1' — на одного больше) */
 type MeetFoes = [name: string, dice: string][]
@@ -81,6 +82,8 @@ export interface OfficialScene {
   talks?: SceneTalk[]
   ifs?: If[]
   art?: Art[]
+  /** только при этом ответе, «решение:ответ»: в шапке акта появится переключатель */
+  way?: string
   /** боевая карта из src/scene/battles и этаж, с которого её открыть; seasons — карта у каждого злодея своя, вместо id */
   battle?: { id: string; floor?: string; seasons?: [label: string, id: string][] }
   /** бои места: название, противники по именам из бестиария и тактика */
@@ -181,7 +184,15 @@ const checksOf = (checks?: Check[]) => checks?.map(([skill, dc, text]) => ({ ski
 const ifsOf = (ifs?: If[]): SceneIf[] | undefined => ifs?.map(([when, then]) => ({ when, then }))
 
 const artOf = (art?: Art[]): BookArt[] | undefined =>
-  art?.map(([page, w, h, title, kind]) => ({ page, w, h, title, map: kind === 'map', ...(Array.isArray(kind) && { cut: kind }) }))
+  art?.map(([page, w, h, title, kind]) => ({
+    page,
+    w,
+    h,
+    title,
+    map: kind === 'map',
+    ...(Array.isArray(kind) && { cut: kind }),
+    ...(typeof kind === 'number' && { nth: kind }),
+  }))
 
 const roomsOf = (s: OfficialScene): OfficialRoom[] => (s.rooms ?? []).map((r) => (Array.isArray(r) ? { name: r[0], text: r[1] } : r))
 
@@ -192,10 +203,16 @@ const roomOf = ({ foes: _, tactics: __, checks, ifs, art, ...r }: OfficialRoom):
   art: artOf(art),
 })
 
-const fightsOf = (sheets: Sheets, s: OfficialScene, level: number): QuestFight[] => [
+const allFights = (sheets: Sheets, s: OfficialScene, level: number): QuestFight[] => [
   ...(s.fights ?? []).map(([title, foes, tactics]) => ({ ...fightOf(sheets, s, title, foes, level), tactics })),
   ...roomsOf(s).flatMap((r) => (r.foes ? [{ ...fightOf(sheets, s, r.name, r.foes, level), room: r.n, tactics: r.tactics }] : [])),
 ]
+
+/** Бои сцены; кто первым не нападает, записано в calm.ts */
+const fightsOf = (src: OfficialSource, s: OfficialScene, level: number): QuestFight[] => {
+  const calm = calmOf(src.id)
+  return allFights(src.sheets, s, level).map((f) => ({ ...f, calm: calm.fight(s.id, f.title) }))
+}
 
 function creatureOf(sheets: Sheets, name: string) {
   const sheet = sheets[name]
@@ -214,13 +231,14 @@ function sceneVariants(src: OfficialSource, id: string): MeetVariant[] {
   const act = src.acts.findIndex((a) => a.scenes.some((s) => s.id === id))
   const s = src.acts[act]?.scenes.find((x) => x.id === id)
   const level = s ? midLevel(src.acts[act].levels) : 0
-  const fights = s ? fightsOf(src.sheets, s, level) : []
+  const fights = s ? fightsOf(src, s, level) : []
   if (!s || !fights.length) throw new Error(`Нет боёв в сцене встречи: ${id}`)
   return fights.map((f) => ({
     label: `${s.title}: ${f.room ? `${f.room} ` : ''}${f.title}`,
     foes: f.creatures.map(({ count, ...x }) => ({ ...x, dice: String(count) })),
     tactics: f.tactics,
-    scene: { act: act + 1, level, id, title: s.title },
+    calm: f.calm,
+    scene: { act: act + 1, id, title: s.title },
   }))
 }
 
@@ -229,6 +247,8 @@ function meetsOf(src: OfficialSource, act: OfficialAct, meets = act.meets): Reco
   if (!meets) return undefined
   const foes = (list: MeetFoes = []) => list.map(([name, dice]) => ({ ...creatureOf(src.sheets, name), dice }))
   const rooms = src.acts.flatMap((a) => a.scenes.flatMap(roomsOf))
+  const calm = calmOf(src.id)
+  const n = src.acts.indexOf(act) + 1
   return Object.fromEntries(
     Object.entries(meets).map(([key, m]) => {
       const found = m.room ? rooms.find((r) => r.name === m.room) : undefined
@@ -244,7 +264,12 @@ function meetsOf(src: OfficialSource, act: OfficialAct, meets = act.meets): Reco
           die: m.die,
           variants:
             m.scenes?.flatMap((id) => sceneVariants(src, id)) ??
-            (m.variants ?? [{ label: '', foes: m.foes }]).map((v) => ({ label: v.label, to: 'to' in v ? v.to : undefined, foes: foes(v.foes) })),
+            (m.variants ?? [{ label: '', foes: m.foes }]).map((v) => ({
+              label: v.label,
+              to: 'to' in v ? v.to : undefined,
+              foes: foes(v.foes),
+              calm: calm.meet(n, key, v.label),
+            })),
         },
       ]
     }),
@@ -326,13 +351,15 @@ export function buildOfficial(src: OfficialSource, levels: [number, number], boo
       eventsTitle: a.eventsTitle,
       eventCheck: a.eventCheck,
       meets: meetsOf(src, a),
-      fights: a.scenes.flatMap((s) => fightsOf(src.sheets, s, midLevel(a.levels))),
+      fights: a.scenes.flatMap((s) => fightsOf(src, s, midLevel(a.levels))),
       timeline: {
         start: a.scenes[0].id,
         scenes: a.scenes.map((full): TimelineScene => {
-          const { fights, checks, rooms, ifs, art, ...s } = full
+          const { fights, checks, rooms, ifs, art, way, ...s } = full
+          const [decision, option] = splitFlag(way ?? '')
           return {
             ...s,
+            ...(way && { way: { decision, option } }),
             checks: checksOf(checks),
             ifs: ifsOf(ifs),
             art: artOf(art),

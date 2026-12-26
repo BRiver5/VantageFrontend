@@ -15,7 +15,7 @@ import { Button, buttonClass } from '../../ui/kit'
 import { Encounters } from './ActEvents'
 import { ActMap } from './ActMap'
 import { BookFigure, WithPictures } from './BookFigure'
-import { FightCard, ratingOf } from './DossierParts'
+import { FightCard, ratingOf, threatOf } from './DossierParts'
 import { ClueList } from './Investigation'
 import { checkText, needsText, type Chosen } from './NodeDetail'
 import { PuzzleCard } from './Puzzle'
@@ -122,7 +122,8 @@ function Fight({ f, place, edition }: { f: QuestFight; place: string; edition: Q
           ))}
         </span>
         <small>
-          {ratingOf(f.rating)}, {f.xp} опыта
+          {threatOf(f)}
+          {f.calm ? `. В бою ${ratingOf(f.rating).toLowerCase()}` : ''}, {f.xp} опыта
         </small>
         <ChevronDown aria-hidden="true" />
       </button>

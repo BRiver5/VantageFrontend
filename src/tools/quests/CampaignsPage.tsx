@@ -14,6 +14,7 @@ import { Button, buttonClass } from '../../ui/kit'
 import { Campaign } from './Campaign'
 import { loadOfficial, SHOWN, officialOf, type OfficialInfo } from './official'
 import { useSpoiler } from './spoiler'
+import { useCampaignParty, type PartyControl } from './party'
 import { PartyBar, partyOf, partyQuery, QuestsHead, rememberParty, type Party } from './PartyBar'
 
 const HUB = '/tools/quests/campaigns'
@@ -157,14 +158,19 @@ function OfficialView({ info }: { info: OfficialInfo }) {
       ))}
     </>
   )
-  return <CampaignScreen campaign={campaign} back={HUB} link={`${HUB}/${info.id}`} meta={meta} />
+  return <OfficialScreen book={campaign} link={`${HUB}/${info.id}`} meta={meta} />
+}
+
+function OfficialScreen({ book, link, meta }: { book: QuestCampaign; link: string; meta: ReactNode }) {
+  const { campaign, ...party } = useCampaignParty(book)
+  return <CampaignScreen campaign={campaign} back={HUB} link={link} meta={meta} party={party} />
 }
 
 /** Сначала то, что можно видеть игрокам, сюжет — по кнопке */
-function CampaignScreen({ campaign, back, link, meta }: { campaign: QuestCampaign; back: string; link: string; meta: ReactNode }) {
+function CampaignScreen({ campaign, back, link, meta, party }: { campaign: QuestCampaign; back: string; link: string; meta: ReactNode; party?: PartyControl }) {
   const [open, setOpen] = useSpoiler(campaign.id)
   const { copied, copy } = useCopy()
-  if (open) return <Campaign campaign={campaign} back={back} meta={meta} onHide={() => setOpen(false)} />
+  if (open) return <Campaign campaign={campaign} back={back} meta={meta} party={party} onHide={() => setOpen(false)} />
   return (
     <div className="qb-dossier">
       <nav className="qb-nav">

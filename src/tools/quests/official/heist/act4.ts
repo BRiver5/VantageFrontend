@@ -1,9 +1,11 @@
-import type { OfficialAct } from '../build'
+import type { OfficialAct, OfficialScene } from '../build'
 import { autumn, autumnEdges } from './autumn'
 import { jobs4, rooms4 } from './factions'
 import { spring, springEdges } from './spring'
 import { summer, summerEdges } from './summer'
 import { winter, winterEdges } from './winter'
+
+const only = (way: string, scenes: OfficialScene[]) => scenes.map((s) => ({ ...s, way: `villain:${way}` }))
 
 export const act4: OfficialAct = {
   title: 'Погоня за драконами',
@@ -104,10 +106,10 @@ export const act4: OfficialAct = {
       people: ['ott', 'bonnie', 'meloon', 'mattrim', 'davil'],
       rooms: rooms4,
     },
-    ...spring,
-    ...summer,
-    ...autumn,
-    ...winter,
+    ...only('spring', spring),
+    ...only('summer', summer),
+    ...only('autumn', autumn),
+    ...only('winter', winter),
   ],
   edges: [
     'p4_map > p4_factions | Сначала дела фракций',

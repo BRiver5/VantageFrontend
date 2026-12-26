@@ -83,8 +83,10 @@ export interface MeetVariant {
   to?: number
   foes: MeetFoe[]
   tactics?: string
-  /** бой уже описан сценой: куда перейти и на какой уровень он рассчитан */
-  scene?: { act: number; level: number; id: string; title: string }
+  /** первыми не нападут */
+  calm?: boolean
+  /** бой уже описан сценой: куда перейти */
+  scene?: { act: number; id: string; title: string }
 }
 
 /** Случайная встреча: описание и противники. Вариантов бывает несколько: их выбирает кость die или мастер */

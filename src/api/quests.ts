@@ -181,6 +181,8 @@ export interface QuestFight {
   creatures: FightCreature[]
   /** как враги дерутся, отступают и сдаются */
   tactics?: string
+  /** первыми не нападут: бой случится, только если его начнут герои */
+  calm?: boolean
 }
 
 export type PuzzleFamily = 'cipher' | 'logic' | 'riddle'
@@ -318,6 +320,8 @@ export interface BookArt {
   map?: boolean
   /** какую часть рисунка показать: x, y, ширина, высота в его пикселях; пустые куски станут белыми, как бумага */
   cut?: [x: number, y: number, w: number, h: number]
+  /** на странице несколько рисунков такого размера: какой по счёту взять */
+  nth?: number
 }
 
 export interface SceneRoom {
@@ -352,6 +356,8 @@ export interface TimelineScene {
   /** страница книги, если у кампании она есть */
   page?: number
   art?: BookArt[]
+  /** сцена играется только при этом ответе на решение кампании: у каждого злодея своя цепочка */
+  way?: { decision: string; option: string }
   /** боевая карта сцены (src/scene/battles) и этаж, с которого её открыть */
   battle?: { id: string; floor?: string; seasons?: [label: string, id: string][] }
   talks?: SceneTalk[]
