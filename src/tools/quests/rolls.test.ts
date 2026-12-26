@@ -108,6 +108,6 @@ describe('случайные встречи', () => {
         for (const t of tables) expect(dieOf(t.rows) || isSumTable(t.rows), t.intro).toBeTruthy()
       }
     }
-    expect(found.length).toBe(13)
+    expect(found.length).toBe(14)
   })
 })

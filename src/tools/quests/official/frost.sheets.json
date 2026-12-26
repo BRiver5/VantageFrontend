@@ -57,7 +57,7 @@
   "Бурый увалень": {
     "id": "891471a9-0d05-4668-879b-9b18e5becdc6",
     "cr": 5,
-    "image": "https://vantage-api-production-0324.up.railway.app/media/3a2a4cf30538453fbab467425e80dd18.png"
+    "image": "https://vantage-api-production-0324.up.railway.app/media/c4db777cd8aa437392e5918c15ecbc78.png"
   },
   "Бьёрнхильда Солвигсдоттир": {
     "id": "55d0eb2d-7263-4960-bb50-080be4e9bfe3",
@@ -83,7 +83,8 @@
   },
   "Вервольф": {
     "id": "72684230-e8be-4301-b09b-413bb093134b",
-    "cr": 3
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/5e1fe73febe845e1b5605876a139ef92.png"
   },
   "Верховный миконид": {
     "id": "b0549509-24f9-4b6b-b560-bd0d6f607124",
@@ -92,19 +93,23 @@
   },
   "Ветеран": {
     "id": "1026f65f-c9a9-4ca3-8916-3d79b9088652",
-    "cr": 3
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f0167fb165e14faaa48bdc769f9b2660.png"
   },
   "Вирмлинг белого дракона": {
     "id": "7d9009f0-83ae-47a1-8a4b-540131c25954",
-    "cr": 2
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/a2c845cac0714f30a6127c2c7966d6ce.png"
   },
   "Водная аномалия": {
     "id": "420fb4f3-5cc4-4a5a-a51a-abace11a0da7",
-    "cr": 3
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/cc55122c21214a779f8e43fa4ec6dad2.png"
   },
   "Воитель племени": {
     "id": "fb26ce21-fa48-40fd-ab0f-e77ec873f845",
-    "cr": 0.125
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/10c3a21563da4dc8add50effb34e4de6.png"
   },
   "Воитель племени споровый слуга": {
     "id": "ad14964e-3ddf-491e-8ff9-9bce79171496",
@@ -112,11 +117,13 @@
   },
   "Волк": {
     "id": "987eef6d-458e-4935-9bfd-b6a151fa07cc",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f1e49e26f0cb4861b73ccdd1762b00e4.png"
   },
   "Ворг": {
     "id": "b8fffebd-c198-4aa9-a9ee-b5e06c62eaf7",
-    "cr": 0.5
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/b75b2cba32a84636bd2596c23aa5c0be.png"
   },
   "Гальван маген": {
     "id": "c15b4ac5-20eb-43d7-8add-c101ae777a66",
@@ -203,7 +210,8 @@
   },
   "Головорез": {
     "id": "0334e242-fe08-4da4-a373-4b77c05a72a4",
-    "cr": 0.5
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/187e05313fba488ca5c0c75b39da9814.png"
   },
   "Горгулья": {
     "id": "4a34c191-64d3-4d1c-a195-79e15fd4dbd2",
@@ -295,6 +303,10 @@
     "id": "27c88c51-dde6-4f62-901b-e506da21751d",
     "cr": 5
   },
+  "Заяц": {
+    "id": "3e6bcfc9-9919-4c3d-a203-2e7acc7451f0",
+    "cr": 0
+  },
   "Зеленый слаад": {
     "id": "b22dc601-8395-4952-9a53-961c5cfa0f65",
     "cr": 8,
@@ -312,7 +324,8 @@
   },
   "Йети": {
     "id": "810488be-5680-4ef1-bac8-787a65fbd3c4",
-    "cr": 3
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/8260de7af94c44e2ba7995bca1c6dd15.png"
   },
   "Кадрот": {
     "id": "2b37764a-6d7a-468d-adce-3e698d623de1",
@@ -396,6 +409,11 @@
     "id": "1b310b77-5edf-4d8b-b170-a64869592cb4",
     "cr": 0
   },
+  "Лось": {
+    "id": "b24494f1-6f0f-4204-a005-75372e7f4c48",
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/0497d5c7a9064844b40c1c490025bdc0.png"
+  },
   "Лютый волк": {
     "id": "4acde5eb-d8ab-4d54-871f-8dd22150f726",
     "cr": 1
@@ -443,7 +461,12 @@
   },
   "Молодой ремораз": {
     "id": "62f307d3-e4ff-4340-b257-e93f68937fa4",
-    "cr": 5
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/af04bff26a9c48009f6e61af4607c654.png"
+  },
+  "Морж": {
+    "id": "ca9d8290-74e1-4bdd-9bb0-c965c604a235",
+    "cr": 0.25
   },
   "Морозный друид": {
     "id": "3e15db07-4282-4583-ba0f-76feb422ff87",
@@ -594,7 +617,8 @@
   },
   "Полярный волк": {
     "id": "2b3d276f-a5f6-45e4-8cdb-fad74956a2d3",
-    "cr": 3
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/159b0426ead740019a573eac389ffed1.png"
   },
   "Привидение": {
     "id": "85e044e9-25db-449d-b14b-78dc11fcfea4",
@@ -607,7 +631,8 @@
   },
   "Призрак": {
     "id": "2aa81069-fddd-4011-a435-4998fdd041a6",
-    "cr": 5
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/1f3f345a69ea4dcb9a129bb1064a3352.png"
   },
   "Прислужник": {
     "id": "6ce160a7-d1d3-4a43-9ca5-c75a97af4c84",
@@ -663,7 +688,8 @@
   },
   "Рой воронов": {
     "id": "6b5de620-4280-4147-8c25-fa2a7ed9c11f",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/48cfd15a49934d23a13cf7bfc24714fb.png"
   },
   "Рух": {
     "id": "fa1a13f1-3826-4265-b2a7-35cc512efbe8",
@@ -718,6 +744,11 @@
     "id": "d2d87289-9642-44b2-bfb9-2a7063433b83",
     "cr": 3
   },
+  "Сова": {
+    "id": "62a7f0fe-7d19-4a20-aa9d-fb238ffd4ae4",
+    "cr": 0,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/92acfb0f13034a17af2ef0c002172553.png"
+  },
   "Спелликс Ромвуд": {
     "id": "ef627d7c-a341-410c-ac57-f08dd8555036",
     "cr": 0.5
@@ -744,15 +775,21 @@
   },
   "Трент": {
     "id": "3a82c8e7-5c6a-4e1b-adef-7a7d7efee222",
-    "cr": 9
+    "cr": 9,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/6738b747547c41e39d6c67b6084bb553.png"
   },
   "Тупоголовая форель": {
     "id": "df873276-f294-46f9-beda-1950e0f048f6",
     "cr": 0
   },
+  "Тюлень": {
+    "id": "553a965d-f73d-4f6d-bb94-51f2948647c4",
+    "cr": 0
+  },
   "Умертвие": {
     "id": "90a72e00-f3fb-4cc6-9cd6-335b339b3672",
-    "cr": 3
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/ac1d8f0a8a34438990d6df287675a440.png"
   },
   "Упырь": {
     "id": "afff31ad-1ed8-4045-9904-ec0025d6348a",
@@ -800,7 +837,8 @@
   },
   "Шпион": {
     "id": "01aa103f-ba29-41b3-96d5-189041087c91",
-    "cr": 1
+    "cr": 1,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/c51aba28e7784a6ab8168721a7e393e6.png"
   },
   "Щитовой дварф обыватель": {
     "id": "9cb10e09-1517-4ec2-a8ee-47179740f8a3",
