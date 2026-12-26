@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest'
+import { loadOfficial, OFFICIAL } from './official'
+import { dieOf, parseRolls, rangeOf, splitRolls } from './rolls'
+
+describe('таблицы бросков в тексте', () => {
+  it('диапазоны через запятую, 00 – это сотня', () => {
+    const t = parseRolls('Пляж: 01–07 ааракокры, 08 Артус Симбер, 09–99 припасы, 00 вайи.')!
+    expect(t.intro).toBe('Пляж:')
+    expect(t.rows.map((r) => r.text)).toEqual(['ааракокры', 'Артус Симбер', 'припасы', 'вайи'])
+    expect(t.rows.map((r) => rangeOf(r, true))).toEqual(['01–07', '08', '09–99', '00'])
+    expect(dieOf(t.rows)).toBe(100)
+  })
+  it('числа внутри строки не рвут таблицу', () => {
+    const t = parseRolls('1: 2 фонаря, 10 фляг. 2: нож, 3 зм. 3: пайки на 4 дня. 4: ничего.')!
+    expect(t.rows.map((r) => r.text)).toEqual(['2 фонаря, 10 фляг', 'нож, 3 зм', 'пайки на 4 дня', 'ничего'])
+  })
+  it('обычный текст остаётся текстом', () => {
+    expect(parseRolls('Удар 2к8, 15 футов. 3 гоблина ждут, 4 спят.')).toBeNull()
+    expect(parseRolls('В сундуке 1 рубин, 2 топаза.')).toBeNull()
+  })
+  it('таблица, разбитая на строки списка, собирается; разные таблицы не слипаются', () => {
+    const parts = splitRolls(['Раз в день.', '1–10: ничего.', '11–19: волк.', '20: дракон.', 'Лес: 1 a, 2 b, 3 c.'])
+    expect(parts.map((p) => (typeof p === 'string' ? p : p.rows.length))).toEqual(['Раз в день.', 3, 3])
+  })
+  it('у «Гробницы» каждая местность покрывает к100 целиком', async () => {
+    const c = await loadOfficial(OFFICIAL.find((o) => o.id === 'tomb')!)
+    const tables = splitRolls(c.acts[1].events!).filter((x) => typeof x !== 'string')
+    expect(tables).toHaveLength(9)
+    expect(tables.map((t) => `${t.intro} ${dieOf(t.rows)}`)).toEqual(tables.map((t) => `${t.intro} 100`))
+  })
+})

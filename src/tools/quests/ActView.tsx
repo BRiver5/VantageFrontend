@@ -18,6 +18,7 @@ import { FightCard, ratingOf } from './DossierParts'
 import { ClueList } from './Investigation'
 import { checkText, needsText, type Chosen } from './NodeDetail'
 import { PuzzleCard } from './Puzzle'
+import { RollParas } from './RollTable'
 import { KIND_ICON, KIND_LABEL, Timeline } from './Timeline'
 
 const doneKey = (id: string) => `vantage.quests.done.${id}`
@@ -156,7 +157,7 @@ function Room({ r, fights, place, c }: { r: SceneRoom; fights: QuestFight[]; pla
           <BookFigure key={a.title} book={c.book} art={a} />
         ))}
         <Read text={r.read} />
-        <Paras text={r.text} />
+        <RollParas text={r.text} label={r.name} />
       </div>
       {fights.map((f, i) => (
         <Fight key={i} f={f} place={place} edition={c.edition} />
@@ -233,7 +234,7 @@ function Scene({
           <BookFigure key={a.title} book={c.book} art={a} />
         ))}
         <Read text={s.read} />
-        <Paras text={s.text} />
+        <RollParas text={s.text} label={s.title} />
       </div>
       {s.gm && <p className="qb-gm-tip">{s.gm}</p>}
 

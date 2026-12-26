@@ -13,6 +13,7 @@ import { choiceKey, cleanChosen, cluesOf, echoActs, fits } from './choices'
 import { ActView } from './ActView'
 import { PersonCard, PlaceCard, RewardCards } from './DossierParts'
 import { PrintScenes, type Chosen } from './NodeDetail'
+import { ActEvents } from './RollTable'
 
 const PLAN = 'plan'
 const PEOPLE = 'people'
@@ -312,11 +313,7 @@ function Act({
         {act.events && (
           <section className="qb-section">
             <h2 className="qb-h">Случайные встречи</h2>
-            <ul className="qb-list">
-              {act.events.map((x) => (
-                <li key={x}>{x}</li>
-              ))}
-            </ul>
+            <ActEvents key={act.n} list={act.events} />
           </section>
         )}
 
