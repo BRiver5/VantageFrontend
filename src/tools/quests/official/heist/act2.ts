@@ -31,6 +31,7 @@ export const act2: OfficialAct = {
       kind: 'explore',
       at: 'alley',
       title: 'Особняк',
+      battle: { id: 'trollskull' },
       page: 34,
       art: [
         [34, 992, 711, 'Особняк Черепа Тролля'],
