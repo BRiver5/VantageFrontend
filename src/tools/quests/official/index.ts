@@ -33,7 +33,6 @@ export const OFFICIAL: OfficialInfo[] = [
     acts: 7,
     book: '0138ec81-8292-4b27-b455-4909b6013a6f',
     load: () => import('./tomb'),
-    draft: true,
   },
   {
     id: 'phandelver',
