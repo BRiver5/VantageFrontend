@@ -406,7 +406,7 @@ void main(){
  col=pow(clamp(col,0.,1.),vec3(1./2.2));col=mix(col,col*col*(3.-2.*col),.28);col=max(vec3(0),mix(vec3(dot(col,vec3(.3,.59,.11))),col,sss>0.?.96:1.06));
  o=vec4(col,uPass==0?a:a);
 }`
-const SVS = COMMON + NOD + `layout(location=0)in vec3 aP;layout(location=2)in vec2 aUV;uniform mat4 uLP;uniform mat3 uM;uniform vec3 uC;out vec2 vUV;void main(){vUV=aUV;gl_Position=uLP*vec4(uM*(bow(aP)-uC),1);}`
+export const SVS = COMMON + NOD + `layout(location=0)in vec3 aP;layout(location=2)in vec2 aUV;uniform mat4 uLP;uniform mat3 uM;uniform vec3 uC;out vec2 vUV;void main(){vUV=aUV;gl_Position=uLP*vec4(uM*(bow(aP)-uC),1);}`
 const SFS = COMMON + `in vec2 vUV;uniform sampler2D uT;uniform int uTex;out vec4 o;void main(){if(uTex>0&&texture(uT,vUV).a<.5)discard;o=vec4(1);}`
 const BVS = `#version 300 es
 out vec2 q;void main(){q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(q*2.-1.,.9999,1);}`
@@ -481,5 +481,6 @@ export class GL {
     for (const p of parts) if (p.blend || p.soft) { g.polygonOffset(p.blend ? -2 : 0, p.blend ? -4 : 0); one(p) }
     g.disable(g.POLYGON_OFFSET_FILL); g.depthMask(true); g.disable(g.BLEND)
     this.out.drawImage(this.raw, 0, 0, this.canvas.width, this.canvas.height)
+    this.view = { VP, M, center, tilt: [roll, turn, neck], key: kd, height } // тем же ракурсом кадр перерисует plate.mjs
   }
 }

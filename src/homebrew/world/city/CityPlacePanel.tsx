@@ -14,6 +14,7 @@ import { wishOf, wishQuery } from '../../../tools/quests/wish'
 import { WishBar, type TagGroup } from '../../../tools/quests/WishBar'
 import { Button, IconButton, NumberStepper, Segmented, TextArea, TextField } from '../../../ui/kit'
 import { DeleteBtn } from '../map/PanelParts'
+import { SetHost } from '../../../npc/SetHost'
 import { SET_OF } from './populate'
 import type { CityProfile } from './profile'
 
@@ -75,17 +76,25 @@ export function PlacePanel({
   }
   return (
     <>
+      {set && <SetHost set={set} fixed={place.fixed} />}
       <div className="wm-field">
         <span>Имя</span>
-        <TextField
-          look="plain"
-          size="sm"
-          aria-label="Имя"
-          value={place.name}
-          maxLength={200}
-          disabled={!editable}
-          onChange={(e) => patch({ name: e.target.value }, `name-${place.id}`)}
-        />
+        <div className="wm-name-row">
+          <TextField
+            look="plain"
+            size="sm"
+            aria-label="Имя"
+            value={place.name}
+            maxLength={200}
+            disabled={!editable}
+            onChange={(e) => patch({ name: e.target.value }, `name-${place.id}`)}
+          />
+          {set && editable && (
+            <IconButton label="Предложить название" onClick={() => void reroll(set.title_field)}>
+              <Dices aria-hidden="true" />
+            </IconButton>
+          )}
+        </div>
       </div>
       {kind && editable && (
         <Button
@@ -106,19 +115,21 @@ export function PlacePanel({
       {busy && <Loader2 className="spin" aria-hidden="true" />}
       {set && (
         <dl className="wc-set">
-          {set.fields.map((f) => (
-            <div key={f.key}>
-              <dt>
-                {f.label}
-                {editable && typeof f.value === 'string' && (
-                  <IconButton className="wc-reroll" label="Перебросить это поле" onClick={() => void reroll(f.key)}>
-                    <Dices aria-hidden="true" />
-                  </IconButton>
-                )}
-              </dt>
-              <dd>{Array.isArray(f.value) ? f.value.join(' · ') : f.value}</dd>
-            </div>
-          ))}
+          {set.fields
+            .filter((f) => f.key !== set.title_field)
+            .map((f) => (
+              <div key={f.key}>
+                <dt>
+                  {f.label}
+                  {editable && typeof f.value === 'string' && (
+                    <IconButton className="wc-reroll" label="Перебросить это поле" onClick={() => void reroll(f.key)}>
+                      <Dices aria-hidden="true" />
+                    </IconButton>
+                  )}
+                </dt>
+                <dd>{Array.isArray(f.value) ? f.value.join(' · ') : f.value}</dd>
+              </div>
+            ))}
         </dl>
       )}
       <div className="wm-field wc-notes">

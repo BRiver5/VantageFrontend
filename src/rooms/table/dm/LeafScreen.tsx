@@ -17,7 +17,7 @@ import { cardRatio, hpTone } from '../parts'
 import { Panel } from '../Panel'
 import { COVER, DAMAGE_TIERS, DCS, OBJECT_AC, OBJECT_HP, SEVERITY, actionsOf, miscOf, tierOf, travelOf, type Row } from './screenRules'
 import { readString, writeString } from '../../../lib/storage'
-import { Names } from './ScreenNames'
+import { Names, QuickNpc } from './ScreenNames'
 import { Button, Segmented } from '../../../ui/kit'
 
 const EDITIONS = [
@@ -366,6 +366,7 @@ export function ScreenPanel({ onClose }: { onClose: () => void }) {
           </Leaf>
           <Leaf title="Имена">
             <Names />
+            <QuickNpc />
           </Leaf>
         </div>
         <div className="tp-leaf">

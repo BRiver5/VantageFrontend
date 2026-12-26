@@ -3,7 +3,7 @@
  * сервер) и правка у мастера. Сам текст страницы остаётся в markdown.
  */
 import { useRef } from 'react'
-import { Check, Eye, EyeOff, ImagePlus, Plus, ScrollText, Trash2, X } from 'lucide-react'
+import { Check, Dices, Eye, EyeOff, ImagePlus, Plus, ScrollText, Trash2, X } from 'lucide-react'
 import { uploadMedia } from '../../api'
 import { Img } from '../../media'
 import type { NpcAttitude, NpcFields, QuestFields, QuestStatus, ScreenNote, SharedNote, ShopFields } from '../../types/rooms'
@@ -26,6 +26,7 @@ interface Props {
   /** страницы, на которые можно сослаться (зрителю — только видимые) */
   pages: (PageRef & { page_type?: string })[]
   onOpenPage: (id: string) => void
+  onMakeNpc?: () => void
 }
 
 function PageLink({ id, pages, onOpenPage, empty }: { id: string | null; pages: PageRef[]; onOpenPage: (id: string) => void; empty?: string }) {
@@ -184,9 +185,12 @@ function NpcPanel({
   onPatch,
   pages,
   onOpenPage,
+  onMake,
 }: {
   n: NpcFields
   onPatch?: (n: NpcFields) => void
+  /** придумать НИП целиком: имя, портрет и текст страницы */
+  onMake?: () => void
   pages: Props['pages']
   onOpenPage: (id: string) => void
 }) {
@@ -198,6 +202,11 @@ function NpcPanel({
         {n.portrait ? <Img src={n.portrait} alt="" /> : <span aria-hidden="true">🧙</span>}
         {onPatch && (
           <span className="kb-npc-portrait-tools">
+            {onMake && (
+              <IconButton label="Придумать НИП" onClick={onMake}>
+                <Dices aria-hidden="true" />
+              </IconButton>
+            )}
             <IconButton label="Загрузить портрет" title={undefined} onClick={() => file.current?.click()}>
               <ImagePlus aria-hidden="true" />
             </IconButton>
@@ -369,11 +378,20 @@ function ShopFieldsPanel({
 }
 
 /** Поля страницы по её типу; обычная страница — ничего */
-export function TypedPanel({ note, onPatch, pages, onOpenPage }: Props) {
+export function TypedPanel({ note, onPatch, pages, onOpenPage, onMakeNpc }: Props) {
   const kind = pageTypeOf(note)
   if (kind === 'quest')
     return <QuestPanel q={note.quest ?? QUEST_DEFAULT} onPatch={onPatch && ((quest) => onPatch({ quest }))} pages={pages} onOpenPage={onOpenPage} />
-  if (kind === 'npc') return <NpcPanel n={note.npc ?? NPC_DEFAULT} onPatch={onPatch && ((npc) => onPatch({ npc }))} pages={pages} onOpenPage={onOpenPage} />
+  if (kind === 'npc')
+    return (
+      <NpcPanel
+        n={note.npc ?? NPC_DEFAULT}
+        onPatch={onPatch && ((npc) => onPatch({ npc }))}
+        pages={pages}
+        onOpenPage={onOpenPage}
+        onMake={onPatch && onMakeNpc}
+      />
+    )
   if (kind === 'shop')
     return (
       <ShopFieldsPanel

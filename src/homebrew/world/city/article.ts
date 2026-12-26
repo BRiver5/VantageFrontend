@@ -41,13 +41,20 @@ const str = (s: GeneratedSet | null, key: string) => {
 export function placeSet(p: CityPlace): Promise<GeneratedSet | null> {
   const kind = SET_OF[p.kind]
   if (!kind || p.seed == null) return Promise.resolve(null)
-  return generateSet(kind, { seed: p.seed, fixed: p.fixed ?? {}, ...(p.options ? { options: p.options } : {}), ...(p.theme ? { theme: p.theme } : {}) }).catch(() => null)
+  return generateSet(kind, { seed: p.seed, fixed: p.fixed ?? {}, ...(p.options ? { options: p.options } : {}), ...(p.theme ? { theme: p.theme } : {}) }).catch(
+    () => null,
+  )
 }
 
 /** Название места без набора (храм, библиотека): из генератора зданий */
 export async function templeName(p: CityPlace): Promise<string> {
   try {
-    const r = await generateNames(p.kind === 'library' ? 'buildings-library' : 'buildings-temple', { count: 1, gender: 'any', family: false, seed: p.seed ?? 1 })
+    const r = await generateNames(p.kind === 'library' ? 'buildings-library' : 'buildings-temple', {
+      count: 1,
+      gender: 'any',
+      family: false,
+      seed: p.seed ?? 1,
+    })
     return r.items[0]?.text ?? ''
   } catch {
     return ''
@@ -123,12 +130,12 @@ function details(kind: CityPlace['kind'], s: GeneratedSet | null): string[] {
   return parts.filter(Boolean)
 }
 
-/** Собрать статью: набор «поселение» и наборы мест — с сервера, текст — здесь */
-export async function buildArticle(a: ArticleInput): Promise<string> {
+/** Набор «поселение» этого города: правитель, беда, слух — одни и те же в статье и в редакторе */
+export function townSet(a: Pick<ArticleInput, 'name' | 'size' | 'seed' | 'profile'>): Promise<GeneratedSet | null> {
   const [word, lo, hi] = SIZE_SET[a.size]
   const r = rng(subSeed(a.seed, 'article'))
   const n = Math.round((lo + r() * (hi - lo)) / 10) * 10
-  const town = await generateSet('settlement', {
+  return generateSet('settlement', {
     seed: subSeed(a.seed, 'article'),
     theme: a.profile.theme ?? 'none',
     fixed: {
@@ -137,6 +144,11 @@ export async function buildArticle(a: ArticleInput): Promise<string> {
       trade: a.profile.trades.map((t) => TRADE_LABEL[t]).join(', '),
     },
   }).catch(() => null)
+}
+
+/** Собрать статью: набор «поселение» и наборы мест — с сервера, текст — здесь */
+export async function buildArticle(a: ArticleInput): Promise<string> {
+  const town = await townSet(a)
   const places = a.places.slice(0, 40)
   const sets = await inBatches(places, 4, placeSet)
   const names = await inBatches(places, 4, async (p) => p.name || (p.kind === 'temple' || p.kind === 'library' ? await templeName(p) : ''))

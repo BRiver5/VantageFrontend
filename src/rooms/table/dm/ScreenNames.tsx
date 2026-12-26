@@ -1,13 +1,41 @@
-/** Имена на лету для ширмы мастера (LeafScreen): поиск генератора и список, щелчок копирует */
+/** Имена на лету для ширмы мастера (LeafScreen): поиск генератора и список, щелчок копирует; НИП целиком — страницей в базу знаний */
 import { useEffect, useMemo, useState } from 'react'
-import { Check, Dices, Search, X } from 'lucide-react'
+import { Check, Dices, Search, UserRoundPlus, X } from 'lucide-react'
 import { getNamegenCatalog, searchGenerators, type GeneratorMeta, type NamegenCatalog } from '../../../api/namegen'
 import { useNameRoll } from '../../../tools/generators/kit'
 import { useDelayedEffect } from '../../../hooks/useDelayedEffect'
 import { readString, writeString } from '../../../lib/storage'
 import { copyText } from '../../../lib/clipboard'
 import { useAsync } from '../../../hooks/useAsync'
-import { IconButton, TextField } from '../../../ui/kit'
+import { Button, IconButton, TextField } from '../../../ui/kit'
+import { NpcMaker } from '../../../npc/NpcMaker'
+import { useKnowledge } from '../../kb/context'
+import { NPC_DEFAULT } from '../../kb/pageKinds'
+
+/** НИП с портретом за один бросок: остаётся страницей в «Персонажах» */
+export function QuickNpc() {
+  const kb = useKnowledge()
+  const [open, setOpen] = useState(false)
+  if (!kb) return null
+  return (
+    <>
+      <Button variant="flat" onClick={() => setOpen(true)}>
+        <UserRoundPlus aria-hidden="true" /> НИП с портретом
+      </Button>
+      {open && (
+        <NpcMaker
+          done="В базу знаний"
+          onClose={() => setOpen(false)}
+          onDone={async ({ npc, ...page }) => {
+            const note = await kb.create({ ...page, folder: 'Персонажи', npc: { ...NPC_DEFAULT, ...npc } })
+            if (!note) throw new Error('страница не создалась')
+            kb.open(note.id)
+          }}
+        />
+      )}
+    </>
+  )
+}
 
 const GEN_KEY = 'vantage-screen-namegen'
 
