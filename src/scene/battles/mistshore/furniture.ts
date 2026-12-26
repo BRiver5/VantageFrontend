@@ -18,6 +18,11 @@ const beam = (x: number, y: number, rot: number, kind = 1): Item => [
   { name: 'Горелая балка', z: 2, scale: 0.9, tint: '#5a4d48' },
 ]
 const plank = (x: number, y: number, rot: number): Item => ['B:Broken_Plank_06', x, y, rot, { ...flat('Горелая доска'), tint: '#6b5f5a' }]
+/** горелые балки и доски сгоревшего дома */
+const ashes = (x: number, y: number): Item[] => {
+  const turn = Math.round(Math.abs(x * 53 + y * 31))
+  return [beam(x - 0.6, y, 40 + turn), beam(x + 0.6, y + 0.3, 120 + turn * 2, 4), plank(x, y + 0.9, 15 + turn)]
+}
 const pile = (x: number, y: number): Item => ['I:pillar_wood_9b', x, y, 0, { name: 'Свая', ft: 3, size: [0.32, 0.32] }]
 const mast = (x: number, y: number): Item => ['I:pillar_wood_9b', x, y, 0, { name: 'Мачта', ft: 20, move: true, size: [0.55, 0.55] }]
 const steps = (x: number, y: number, rot: number, size: [number, number]): Item => ['D:stairs_1ca', x, y, rot, { ...flat('Ступени'), size }]
@@ -57,7 +62,7 @@ export const PLACE_ITEMS: Item[] = [
   crate(19.2, 9.7, 0.55, 15),
   net(18.6, 8, 0),
   ['I:fish_rack_1a', 11.2, 7.1, 0, { ...waist('Сушится рыба'), scale: 0.55 }],
-  boat(1.8, 6, 80),
+  boat(2, 6, 80),
   rope(27.4, 10.9, 1),
   // сгоревший дотла дом у причала
   beam(26.3, 12.3, 20),
@@ -99,7 +104,7 @@ export const PLACE_ITEMS: Item[] = [
   rope(25.6, 7.3),
 
   // дома бедняков: по паре вещей
-  cot(-1.8, 1.8, 90),
+  cot(-1.8, 2.6, 90),
   crate(1.8, 4.5, 0.6),
   cot(3.3, 2, 10),
   cot(9.4, 4.4, 90),
@@ -116,6 +121,53 @@ export const PLACE_ITEMS: Item[] = [
   barrel(-2.3, 10.5, 0.6),
   cot(24.9, 17.3, 90),
   crate(25.6, 15.4, 0.6),
+
+  // дальние кварталы: пепелища
+  ...ashes(-5, -11.8),
+  ...ashes(2, -10.8),
+  ...ashes(3.9, -9.4),
+  ...ashes(3.5, -2.2),
+  ...ashes(-15.4, 4.8),
+  ...ashes(-13.4, 7.5),
+  ...ashes(-14.4, 10),
+  ...ashes(-13, 14),
+  ...ashes(-9.6, 16.6),
+  // двор длинного дома и углы улиц
+  crate(-9.1, -3.3, 0.7),
+  crate(-9.7, -2.6, 0.5, 15),
+  barrel(-9.8, -3.4, 0.6),
+  barrel(-5.1, -0.4, 0.6),
+  barrel(1.8, -4.8, 0.7),
+  net(-3.2, -5.6, 30),
+  // жильё
+  cot(-15.8, -12.8, 0),
+  cot(-11.8, -11.2, 0),
+  barrel(-7, -12.3, 0.6),
+  crate(-16.2, -7.1, 0.8),
+  crate(-15.3, -7.2, 0.7, 10),
+  barrel(-6.3, -4.6, 0.7),
+  ['D:table_2a', -10, -5.8, 0, { ...waist('Длинный стол'), size: [2, 0.9] }],
+  cot(-15.9, -3, 90),
+  cot(-6.4, -2.8, 0),
+  cot(-10.4, 2.4, 0),
+  cot(0.4, -8.6, 45),
+  cot(-2.9, -4.4, 90),
+  crate(-0.9, -3.3, 0.7),
+  cot(7.7, -12.2, 45),
+  net(7, -9.6, 0),
+  cot(8.4, -3.5, 45),
+  cot(16.2, -6, 0),
+  cot(26.5, -4.2, 0),
+  ['D:table_2a', 23.6, -4, 0, { ...waist('Стол'), size: [1.1, 0.7] }],
+  barrel(27.8, -1.6, 0.7),
+  crate(23, -2.2, 0.7),
+  net(28.4, 0.5, 0),
+  cot(-7.9, 6.7, 0),
+  cot(-8.7, 11.8, 0),
+  crate(-4.3, 9.6, 0.7),
+  cot(-6.8, 16.2, 0),
+  barrel(-4.2, 14.6, 0.7),
+  cot(-5.9, 19.4, 90),
 ]
 
 /** лодки на открытой воде */
@@ -136,11 +188,12 @@ const fire = (x: number, y: number): Item => ['D:campfire_2a', x, y, 0, { name: 
 export const winterItems: Item[] = [
   fire(-0.7, 6),
   fire(17.6, 7.2),
+  fire(-4.6, -8.9),
   // карета Агорна ждёт на краю квартала
-  ['M:caravan_undercarriage_2b', -2.4, 0, 90, { name: 'Карета Агорна', z: 2, size: [1.6, 2.3] }],
-  ['M:caravan_4a', -2.4, 0, 90, { ...tall('Карета Агорна'), size: [1.2, 2.4] }],
-  ['B:Horse_02', 0, -0.3, 180, { name: 'Лошадь', z: 3, scale: 0.6 }],
-  ['B:Horse_02', 0, 0.25, 180, { name: 'Лошадь', z: 3, scale: 0.6 }],
+  ['M:caravan_undercarriage_2b', -6.8, 4.7, 90, { name: 'Карета Агорна', z: 2, size: [1.6, 2.3] }],
+  ['M:caravan_4a', -6.8, 4.7, 90, { ...tall('Карета Агорна'), size: [1.2, 2.4] }],
+  ['B:Horse_02', -4.4, 4.4, 180, { name: 'Лошадь', z: 3, scale: 0.6 }],
+  ['B:Horse_02', -4.4, 5, 180, { name: 'Лошадь', z: 3, scale: 0.6 }],
   // тонкий лёд
   ['B:Broken_Plank_05', 11.4, 4.6, 20, flat('Доска, на которой катаются')],
 ]
