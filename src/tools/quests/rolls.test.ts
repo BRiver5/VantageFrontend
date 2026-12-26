@@ -40,6 +40,20 @@ describe('таблицы бросков в тексте', () => {
     expect(tables).toHaveLength(9)
     expect(tables.map((t) => `${t.intro} ${dieOf(t.rows)}`)).toEqual(tables.map((t) => `${t.intro} 100`))
   })
+  it('если в заголовке названа кость, под ним целая таблица с броском', async () => {
+    const broken: string[] = []
+    for (const o of OFFICIAL.filter((x) => !x.draft)) {
+      const c = await loadOfficial(o)
+      for (const [i, act] of c.acts.entries())
+        for (const s of act.timeline.scenes)
+          for (const r of s.rooms ?? []) {
+            const die = Number(/(?:^|[ (])к(4|6|8|10|12|20|100)(?!\d)/.exec(r.name)?.[1])
+            if (die && !r.text.split('\n\n').some((p) => dieOf(parseRolls(p)?.rows ?? [{ from: 0, to: 0, text: '' }]) === die))
+              broken.push(`${o.id} ${i + 1}: ${r.name}`)
+          }
+    }
+    expect(broken).toEqual([])
+  })
 })
 
 describe('случайные встречи', () => {

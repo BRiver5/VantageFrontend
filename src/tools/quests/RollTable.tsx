@@ -73,7 +73,7 @@ export function RollParas({ text, label }: { text: string; label: string }) {
     return t ? (
       <div key={i}>
         {t.intro && <p>{t.intro}</p>}
-        <RollTable rows={t.rows} label={label} context={text} />
+        <RollTable rows={t.rows} label={label} context={`${label} ${text}`} />
       </div>
     ) : (
       <p key={i}>{p}</p>
