@@ -16,15 +16,22 @@ const isTables = (b: string[] | Table[]): b is Table[] => typeof b[0] !== 'strin
 /** «Пляж:» перед таблицей — это её название, а не пояснение */
 const nameOf = (t: Table) => (t.intro.length <= 40 && t.intro.endsWith(':') ? t.intro.slice(0, -1) : null)
 
-/** «Горгульи: 2к4…» — название встречи выделяем */
-function Notes({ list }: { list: string[] }) {
+const NAMED = /^([^.:;]{2,40}): (.+)$/s
+/** Пояснение к строке таблицы: «Паломники: идут к святыне» */
+const isAbout = (note: string, row: string) => {
+  const name = NAMED.exec(note)?.[1]
+  return !!name && row.toLowerCase().startsWith(name.toLowerCase())
+}
+
+/** «Горгульи: 2к4…» — название встречи выделяем, выпавшую подсвечиваем */
+function Notes({ list, hit }: { list: string[]; hit?: string }) {
   if (list.length === 1) return <p className="qb-synopsis">{list[0]}</p>
   return (
     <ul className="qb-act-rows qb-roll-notes">
       {list.map((x) => {
-        const m = /^([^.:;]{2,40}): (.+)$/s.exec(x)
+        const m = NAMED.exec(x)
         return m ? (
-          <li key={x}>
+          <li key={x} className={hit && isAbout(x, hit) ? 'is-hit' : undefined}>
             <b>{m[1]}</b>
             <span>{m[2]}</span>
           </li>
@@ -50,8 +57,9 @@ interface Met {
   creatures: FightCreature[]
 }
 
-/** Таблица и встреча под ней */
-function Encounters({ table, label, c, act }: { table: Table; label: string; c: QuestCampaign; act: CampaignAct }) {
+/** Таблица, под ней пояснения к строкам и сама встреча */
+function Encounters({ table, notes, label, c, act }: { table: Table; notes?: string[]; label: string; c: QuestCampaign; act: CampaignAct }) {
+  const [hit, setHit] = useState('')
   const [met, setMet] = useState<Met | null>(null)
   const { rollGroups } = useCreatureDice()
   const turn = useRef(0)
@@ -67,6 +75,7 @@ function Encounters({ table, label, c, act }: { table: Table; label: string; c: 
   const show = async (row: RollRow, choice?: number) => {
     const n = ++turn.current
     const meet = meetOf(row.text)
+    setHit(row.text)
     setMet(null)
     if (!meet) return
     let variant = choice ?? 0
@@ -93,6 +102,7 @@ function Encounters({ table, label, c, act }: { table: Table; label: string; c: 
   return (
     <>
       <RollTable rows={table.rows} label={label} onPick={(row) => void show(row)} canPick={(row) => !!meetOf(row.text)} />
+      {notes && <Notes list={notes} hit={hit} />}
       {met && (
         <div className="qb-meet" key={met.n} ref={reveal}>
           {met.meet.room && (
@@ -127,7 +137,7 @@ function Encounters({ table, label, c, act }: { table: Table; label: string; c: 
 }
 
 /** Таблицы по местности: на экране та, где сейчас отряд */
-function ByPlace({ tables, c, act }: { tables: Table[]; c: QuestCampaign; act: CampaignAct }) {
+function ByPlace({ tables, notes, c, act }: { tables: Table[]; notes?: string[]; c: QuestCampaign; act: CampaignAct }) {
   const [place, setPlace] = useState(0)
   return (
     <>
@@ -139,7 +149,7 @@ function ByPlace({ tables, c, act }: { tables: Table[]; c: QuestCampaign; act: C
         searchable={false}
         onChange={(v) => setPlace(Number(v))}
       />
-      <Encounters key={place} table={tables[place]} label={nameOf(tables[place])!} c={c} act={act} />
+      <Encounters key={place} table={tables[place]} notes={notes} label={nameOf(tables[place])!} c={c} act={act} />
     </>
   )
 }
@@ -155,13 +165,20 @@ export function ActEvents({ c, act }: { c: QuestCampaign; act: CampaignAct }) {
     } else if (last && !isTables(last)) last.push(x)
     else blocks.push([x])
   }
+  /** пояснения к строкам таблицы стоят вместе с ней, остальные списки – на своём месте */
+  const notesOf = (i: number) => {
+    const [b, next] = [blocks[i], blocks[i + 1]]
+    if (!b || !next || !isTables(b) || isTables(next)) return undefined
+    return next.some((x) => b.some((t) => t.rows.some((r) => isAbout(x, r.text)))) ? next : undefined
+  }
   return blocks.map((b, i) => {
+    if (notesOf(i - 1)) return null
     if (!isTables(b)) return <Notes key={i} list={b} />
-    if (b.length > 1) return <ByPlace key={i} tables={b} c={c} act={act} />
+    if (b.length > 1) return <ByPlace key={i} tables={b} notes={notesOf(i)} c={c} act={act} />
     return (
       <div key={i}>
         {b[0].intro && <p className="qb-synopsis">{b[0].intro}</p>}
-        <Encounters table={b[0]} label="Случайная встреча" c={c} act={act} />
+        <Encounters table={b[0]} notes={notesOf(i)} label="Случайная встреча" c={c} act={act} />
       </div>
     )
   })

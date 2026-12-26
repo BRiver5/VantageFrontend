@@ -7,10 +7,11 @@ import { getBookPdfLinks, resolvePdfUrl } from '../../api'
 import type { BookArt } from '../../api/quests'
 import { readCachedPdf } from '../../reader/pdfCache'
 import { loadPdfJs } from '../../reader/pdfKit'
+import { pickImage, type PickOps } from './pickImage'
 
 type PdfImage = { bitmap?: ImageBitmap; data?: Uint8Array | Uint8ClampedArray; width: number; height: number }
 
-const books = new Map<string, Promise<{ doc: PDFDocumentProxy; paintImage: number }>>()
+const books = new Map<string, Promise<{ doc: PDFDocumentProxy; ops: PickOps }>>()
 const ready = new Map<string, Promise<string>>()
 let queue: Promise<unknown> = Promise.resolve()
 
@@ -20,7 +21,7 @@ async function open(book: string) {
   const doc = await lib.getDocument(
     cached ? { data: new Uint8Array(cached) } : { url: resolvePdfUrl(links.read_url), disableAutoFetch: true, disableStream: true, rangeChunkSize: 256 * 1024 },
   ).promise
-  return { doc, paintImage: lib.OPS.paintImageXObject }
+  return { doc, ops: lib.OPS as PickOps }
 }
 
 /** PDF.js отдаёт точки как RGBA, если у рисунка есть прозрачность, иначе как RGB */
@@ -35,21 +36,42 @@ function toImageData({ data, width, height }: PdfImage): ImageData {
   return out
 }
 
-async function cut(book: string, { page, w, h }: BookArt): Promise<string> {
-  if (!books.has(book)) books.set(book, open(book))
-  const { doc, paintImage } = await books.get(book)!
-  const sheet = await doc.getPage(page)
-  const ops = await sheet.getOperatorList()
-  const id = ops.argsArray.find((a, i) => ops.fnArray[i] === paintImage && a[1] === w && a[2] === h)?.[0] as string | undefined
-  if (!id) throw new Error(`Нет рисунка ${w}×${h} на странице ${page}`)
-  const store = id.startsWith('g_') ? sheet.commonObjs : sheet.objs
-  const img = await new Promise<PdfImage>((done) => store.get(id, done))
+function draw(img: PdfImage, w: number, h: number): HTMLCanvasElement {
+  const own = document.createElement('canvas')
+  own.width = img.width
+  own.height = img.height
+  const ctx = own.getContext('2d')!
+  if (img.bitmap) ctx.drawImage(img.bitmap, 0, 0)
+  else ctx.putImageData(toImageData(img), 0, 0)
+  if (img.width === w && img.height === h) return own
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
+  canvas.getContext('2d')!.drawImage(own, 0, 0, w, h)
+  return canvas
+}
+
+/** Белое в маске – рисунок, чёрное – пусто */
+function cutOut(canvas: HTMLCanvasElement, mask: HTMLCanvasElement) {
+  const m = mask.getContext('2d')!
+  const dots = m.getImageData(0, 0, mask.width, mask.height)
+  for (let i = 0; i < dots.data.length; i += 4) dots.data[i + 3] = dots.data[i]
+  m.putImageData(dots, 0, 0)
   const ctx = canvas.getContext('2d')!
-  if (img.bitmap) ctx.drawImage(img.bitmap, 0, 0)
-  else ctx.putImageData(toImageData(img), 0, 0)
+  ctx.globalCompositeOperation = 'destination-in'
+  ctx.drawImage(mask, 0, 0)
+}
+
+async function cut(book: string, { page, w, h }: BookArt): Promise<string> {
+  if (!books.has(book)) books.set(book, open(book))
+  const { doc, ops } = await books.get(book)!
+  const sheet = await doc.getPage(page)
+  const { fnArray, argsArray } = await sheet.getOperatorList()
+  const found = pickImage(ops, fnArray, argsArray, w, h)
+  if (!found) throw new Error(`Нет рисунка ${w}×${h} на странице ${page}`)
+  const load = async (id: string) => draw(await new Promise<PdfImage>((done) => (id.startsWith('g_') ? sheet.commonObjs : sheet.objs).get(id, done)), w, h)
+  const canvas = await load(found.id)
+  if (found.mask) cutOut(canvas, await load(found.mask))
   sheet.cleanup()
   return new Promise((done, fail) => canvas.toBlob((b) => (b ? done(URL.createObjectURL(b)) : fail(new Error('Рисунок не собрался'))), 'image/webp', 0.9))
 }
