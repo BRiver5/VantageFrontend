@@ -17,7 +17,7 @@ import { Button, buttonClass, Checkbox, Slider } from '../../ui/kit'
 import { defaultBiome, listBiomes, loadBiome } from '../biome'
 import { BATTLES } from './index'
 import { loadPackAssets } from './packAssets'
-import { battleMap, portraitsOf, refsOf, toggleDoor, type BattlePlan } from './plan'
+import { battleMap, othersInView, portraitsOf, refsOf, stairMarks, toggleDoor, type BattlePlan } from './plan'
 
 type Loaded = { plan: BattlePlan; map: BattleMap; art: Record<string, string>; missing: string[]; empty: boolean }
 
@@ -67,6 +67,10 @@ export default function BattlePage() {
     const m = mapOnLevel(full, level)
     return dark == null ? m : { ...m, ambient: { ...m.ambient, darkness: dark } }
   }, [full, level, dark])
+  const overlays = useMemo(
+    () => (map && full && data ? { stairs: stairMarks(map), others: othersInView(data.plan, full, level) } : undefined),
+    [map, full, data, level],
+  )
   const party = useMemo(() => (full?.tokens ?? []).filter((t) => t.side === 'party').map((t) => t.id), [full?.tokens])
   const viewer = useMemo(() => ({ isDm: true, asPlayer, eyes: asPlayer ? party : [] }), [asPlayer, party])
   const scene = query.get('sc')
@@ -110,6 +114,7 @@ export default function BattlePage() {
       <MapCanvas
         map={map}
         viewer={viewer}
+        overlays={overlays}
         artOf={(t) => data.art[t.id] ?? null}
         onPointer={onPointer}
         onDoor={(id) => setFull((m) => m && toggleDoor(m, id))}

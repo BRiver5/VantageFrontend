@@ -3,6 +3,9 @@
  * battleMap() собирает из них обычную BattleMap, такую же, как из редактора. Как писать план — README.md.
  */
 import type { BattleMap, MapLevel, MapObject, MapToken, Pt } from '../../maps/types'
+import { pointInPolygon } from '../../maps/geometry'
+import { tokenLevel } from '../../maps/levels'
+import type { StairMark } from '../../maps/render/types'
 import { blankMap } from '../../maps/newMaps'
 import { seededRandom } from '../../lib/random'
 import { objectFromBiome } from '../../scene-editor/sceneOps'
@@ -45,6 +48,8 @@ export type Look = {
   z?: number
   /** светит: яркий радиус в футах */
   light?: number
+  /** ровный свет без мерцания: карта не перерисовывается каждый кадр */
+  steady?: boolean
   /** высота, фт: от 3 — укрытие */
   ft?: number
   sight?: boolean
@@ -83,6 +88,8 @@ export interface BattlePlan {
   sheets?: Record<string, { id: string; image?: string }>
   /** лестницы: где, с какого этажа и на какой */
   stairs: [name: string, pts: Pts, from: string, to: string][]
+  /** проём между этажами: hole — что видно внизу с верхнего этажа, gallery — что видно наверху с нижнего */
+  open?: { lower: string; upper: string; hole: Pts; gallery: Pts }[]
 }
 
 type XY = [number, number]
@@ -98,8 +105,12 @@ export const refsOf = (p: BattlePlan): string[] => [
   ...new Set([...p.walls.flatMap((w) => w.tex ?? []), ...p.rooms.map((r) => r[3]), ...Object.values(p.items).flatMap((xs) => xs.map((i) => i[0]))]),
 ]
 
+const toMap =
+  (p: BattlePlan) =>
+  ([x, y]: XY): Pt => ({ x: Math.round((x + p.offset[0]) * CELL), y: Math.round((y + p.offset[1]) * CELL) })
+
 export function battleMap(p: BattlePlan, set: BiomeSet | null, art: PackAssets): BattleMap {
-  const at = ([x, y]: XY): Pt => ({ x: Math.round((x + p.offset[0]) * CELL), y: Math.round((y + p.offset[1]) * CELL) })
+  const at = toMap(p)
   const line = (pts: Pts) => xy(pts).map(at)
   const base = blankMap(p.title)
   const map = {
@@ -172,6 +183,26 @@ export function battleMap(p: BattlePlan, set: BiomeSet | null, art: PackAssets):
   return { ...map, walls: rebuildWalls([], map.scene) }
 }
 
+/** бойцы других этажей, которых с этажа level видно через проём */
+export function othersInView(p: BattlePlan, m: BattleMap, level: string | null): MapToken[] {
+  const seen = (p.open ?? []).flatMap((o) =>
+    level === o.upper ? [{ on: o.lower, area: xy(o.hole).map(toMap(p)) }] : level === o.lower ? [{ on: o.upper, area: xy(o.gallery).map(toMap(p)) }] : [],
+  )
+  return seen.length ? m.tokens.filter((t) => seen.some((s) => tokenLevel(m, t) === s.on && pointInPolygon(t, s.area))) : []
+}
+
+/** стрелки лестниц этажа; m — карта одного этажа (mapOnLevel) */
+export function stairMarks(m: BattleMap): StairMark[] {
+  const floor = new Map((m.levels ?? []).map((l) => [l.id, l]))
+  return m.zones.flatMap((z) => {
+    const to = z.stairs_to && floor.get(z.stairs_to)
+    const pts = z.shape.points ?? []
+    if (!to || !pts.length) return []
+    const mid = (k: 'x' | 'y') => (Math.min(...pts.map((q) => q[k])) + Math.max(...pts.map((q) => q[k]))) / 2
+    return [{ at: { x: mid('x'), y: mid('y') }, up: to.bottom_ft > (floor.get(z.level_id ?? '')?.bottom_ft ?? 0), label: to.name }]
+  })
+}
+
 /** портреты бойцов: id жетона → картинка листа */
 export const portraitsOf = (p: BattlePlan): Record<string, string> =>
   Object.fromEntries(
@@ -213,7 +244,7 @@ function wall(r: WallRow, i: number, art: PackAssets, at: (p: XY) => Pt): SceneW
 function thing([ref, x, y, rot = 0, o = {}]: Item, i: number, level: string, art: PackAssets, at: (p: XY) => Pt): MapObject | null {
   const a = art.get(ref)
   if (!a) return null
-  const { size, name, z, light, ft, sight, move, flip, tint, flat } = o
+  const { size, name, z, light, steady, ft, sight, move, flip, tint, flat } = o
   const k = o.scale ?? 1
   const w = size?.[0] ?? a.footprint.w_cells * k
   const h = size?.[1] ?? a.footprint.h_cells * k
@@ -243,7 +274,17 @@ function thing([ref, x, y, rot = 0, o = {}]: Item, i: number, level: string, art
     tint: tint ?? null,
     shadow: flat ? 'none' : 'auto',
     level_id: level,
-    light: light ? { enabled: true, bright_ft: light, dim_ft: light, color: '#ffc58a', flicker: true, animation: 'torch', elevation_ft: 4 } : null,
+    light: light
+      ? {
+          enabled: true,
+          bright_ft: light,
+          dim_ft: light,
+          color: steady ? '#ff8a2c' : '#ffc58a',
+          flicker: !steady,
+          animation: steady ? 'none' : 'torch',
+          elevation_ft: 4,
+        }
+      : null,
   }
 }
 

@@ -83,6 +83,10 @@ const F = {
   street: 'I:patterns/normal/cobbles_1c',
 }
 
+/** зал под балконом, видимый сверху, и сам балкон */
+const HOLE = `5,2 ${EDGE} 5,17`
+const GALLERY = `0,0 10,0 10,-1 13,-1 13,17 ${EDGE.split(' ').reverse().join(' ')} 5,2 5,7 0,7`
+
 const ROOMS: RoomRow[] = [
   ['Переулок', null, '-3,0 0,0 0,17 13,17 13,0 17,0 17,20 -3,20', F.street, 1, false],
   ['Двор', null, '0,7 5,7 5,17 0,17', F.yard, 1, false],
@@ -91,8 +95,8 @@ const ROOMS: RoomRow[] = [
   ['Чулан', DOWN, '5,0 6,0 6,2 5,2', F.dark, 0.1],
   ['Тайная комната', DOWN, '3,-2.1 5,-2.1 5,0 4,0 4,-1.1 3,-1.1', F.earth, 0.05],
   ['Верхняя улица', UP, '-3,-7 17,-7 17,0 13,0 13,-4 5,-4 5,0 -3,0', F.street, 1, false],
-  ['Балкон', UP, `0,0 10,0 10,-1 13,-1 13,17 ${EDGE.split(' ').reverse().join(' ')} 5,2 5,7 0,7`, F.planks, 0.25],
-  ['Зал внизу', UP, `5,2 ${EDGE} 5,17`, F.dark, 0.32],
+  ['Балкон', UP, GALLERY, F.planks, 0.25],
+  ['Зал внизу', UP, HOLE, F.dark, 0.32],
   ['Северный кабинет', UP, '5,-4 7,-4 7,-2 5,-2', F.office, 0.25],
   ['Южный кабинет', UP, '5,-2 7,-2 7,0 5,0', F.office, 0.12],
   ['Большой кабинет', UP, '7,-4 10,-4 10,0 7,0', F.office, 0.25],
@@ -135,5 +139,6 @@ const plan: BattlePlan = {
     ['Наверх, на балкон', '5.1,4 5.9,4 5.9,4.95 5.1,4.95', DOWN, UP],
     ['Вниз, в зал', '5.1,2.05 5.9,2.05 5.9,3 5.1,3', UP, DOWN],
   ],
+  open: [{ lower: DOWN, upper: UP, hole: HOLE, gallery: GALLERY }],
 }
 export default plan

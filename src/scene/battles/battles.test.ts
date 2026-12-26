@@ -3,7 +3,7 @@ import { mapOnLevel, tokenLevel } from '../../maps/levels'
 import type { Asset } from '../../maps/assets'
 import { OFFICIAL } from '../../tools/quests/official'
 import { BATTLES } from './index'
-import { battleMap, refsOf, toggleDoor, type BattlePlan } from './plan'
+import { battleMap, othersInView, refsOf, stairMarks, toggleDoor, type BattlePlan } from './plan'
 
 const build = async (id: string) => {
   const plan = (await BATTLES[id]()).default
@@ -38,6 +38,26 @@ describe.each(Object.keys(BATTLES))('боевая карта %s', (id) => {
     const { plan } = await build(id)
     expect(plan.fighters.flatMap((f) => f[4]?.sheet ?? []).filter((s) => !plan.sheets?.[s])).toEqual([])
   })
+})
+
+it('склад: через проём видно бойцов другого этажа, но не тех, кто за стеной', async () => {
+  const { plan, map } = await build('warehouse')
+  const names = (level: string, m = map) => othersInView(plan, m, level).map((t) => t.label)
+  // с балкона видно кенку в зале; Ренаэр в чулане и герои во дворе не видны
+  expect(names('upper')).toEqual(['Кенку 1', 'Кенку 2', 'Кенку 3', 'Кенку 4'])
+  expect(names('ground')).toEqual([])
+  const put = (x: number, y: number) => ({
+    ...map,
+    tokens: map.tokens.map((t, i) => (i ? t : { ...t, x: (x + plan.offset[0]) * 70, y: (y + plan.offset[1]) * 70, elevation_ft: 15 })),
+  })
+  expect(names('ground', put(12, 9))).toEqual(['Воин'])
+  expect(names('ground', put(8.5, -1.5))).toEqual([])
+})
+it('склад: стрелка лестницы ведёт вверх из зала и вниз с балкона', async () => {
+  const { map } = await build('warehouse')
+  const marks = (level: string) => stairMarks(mapOnLevel(map, level)).map((s) => [s.label, s.up])
+  expect(marks('ground')).toEqual([['Балкон', true]])
+  expect(marks('upper')).toEqual([['Зал', false]])
 })
 
 it('карта сцены существует, и её кампания та же', async () => {

@@ -5,13 +5,24 @@
  * всплывающий текст, пинги, вид камеры.
  */
 import type { HealthView } from '../../rooms/health'
-import type { MapVfx, Pt } from '../types'
+import type { MapToken, MapVfx, Pt } from '../types'
 import type { PingKind } from '../pings'
 import type { RulerOverlay } from './ruler'
 import type { TokenLook } from '../tokenLooks'
 import type { MapDrawing, MapNote, MapSound } from '../layers/types'
 
+/** Стрелка лестницы: середина, ведёт ли вверх, название этажа */
+export interface StairMark {
+  at: Pt
+  up: boolean
+  label: string
+}
+
 export interface MapOverlays {
+  /** лестницы этого этажа */
+  stairs?: readonly StairMark[]
+  /** бойцы других этажей, которых видно через проём: только показ, с подписью высоты */
+  others?: readonly MapToken[]
   /** досягаемые клетки и их стоимость */
   reach?: Map<string, number> | null
   /** путь под курсором: центры клеток */
