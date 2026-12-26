@@ -91,6 +91,8 @@ export interface BattlePlan {
   sheets?: Record<string, { id: string; image?: string }>
   /** лестницы: где, с какого этажа и на какой */
   stairs: [name: string, pts: Pts, from: string, to: string][]
+  /** выходы с карты: подпись со стрелкой, никуда не переносит. dir — градусы от севера по часовой; secret — видит только мастер */
+  exits?: { on: string; at: Pts; label: string; dir: number; secret?: boolean }[]
   /** проём между этажами: hole — что видно внизу с верхнего этажа, gallery — что видно наверху с нижнего */
   open?: { lower: string; upper: string; hole: Pts; gallery: Pts }[]
 }
@@ -212,6 +214,12 @@ export function stairMarks(m: BattleMap): StairMark[] {
     return [{ at: { x: mid('x'), y: mid('y') }, up: to.bottom_ft > (floor.get(z.level_id ?? '')?.bottom_ft ?? 0), label: to.name }]
   })
 }
+
+/** выходы с карты на этаже level; глазами игрока — без тайных */
+export const exitMarks = (p: BattlePlan, level: string | null, asPlayer: boolean): StairMark[] =>
+  (p.exits ?? [])
+    .filter((e) => e.on === level && !(asPlayer && e.secret))
+    .map((e) => ({ at: toMap(p)(xy(e.at)[0]), up: e.dir === 0, label: e.label, exit: e.dir }))
 
 /** портреты бойцов: id жетона → картинка листа */
 export const portraitsOf = (p: BattlePlan): Record<string, string> =>

@@ -3,7 +3,7 @@ import { mapOnLevel, tokenLevel } from '../../maps/levels'
 import type { Asset } from '../../maps/assets'
 import { OFFICIAL } from '../../tools/quests/official'
 import { BATTLES } from './index'
-import { battleMap, othersInView, refsOf, stairMarks, toggleDoor, type BattlePlan } from './plan'
+import { battleMap, exitMarks, othersInView, refsOf, stairMarks, toggleDoor, type BattlePlan } from './plan'
 
 const build = async (id: string) => {
   const plan = (await BATTLES[id]()).default
@@ -60,6 +60,15 @@ it('склад: стрелка лестницы ведёт вверх из за�
   const marks = (level: string) => stairMarks(mapOnLevel(map, level)).map((s) => [s.label, s.up])
   expect(marks('ground')).toEqual([['Балкон', true]])
   expect(marks('upper')).toEqual([['Зал', false]])
+})
+
+it('укрытие: выходы подписаны, но не переносят, портал видит только мастер', async () => {
+  const { plan, map } = await build('hideout')
+  const labels = (asPlayer: boolean) => exitMarks(plan, 'hide', asPlayer).map((e) => e.label)
+  expect(labels(false)).toEqual(['К люку', 'Стоки', 'Стоки', 'Таверна', 'Дом', 'Портал'])
+  expect(labels(true)).not.toContain('Портал')
+  expect(exitMarks(plan, 'low', false)).toEqual([])
+  expect(map.zones).toHaveLength(plan.stairs.length)
 })
 
 it('карта сцены существует, и её кампания та же', async () => {

@@ -38,6 +38,7 @@ const barrel = (x: number, y: number, size: number, rot = 0): Item => [
 ]
 const crate = (x: number, y: number, size: number, rot = 0): Item => ['B:Crate_02', x, y, rot, { ...waist('Ящик'), size: [size, size] }]
 const rubble = (x: number, y: number, rot: number): Item => ['B:Debris_Stone_Pile_03', x, y, rot, { name: 'Камни', flat: true, z: 1, scale: 0.6 }]
+const grate = (x: number, y: number): Item => ['D:sewer_1aa', x, y, 0, { ...flat('Решётка: внизу туннель'), size: [0.72, 0.85] }]
 /** ступени: переносят на другой ярус */
 const steps = (x: number, y: number, name: string): Item => ['D:stairs_1ca', x, y, 180, { ...flat(name), size: [0.92, 1.95], tint: '#a7a3a0' }]
 /** плита над лазом */
@@ -76,6 +77,10 @@ export const MAIN: Item[] = [
   ['D:skulls_3a', 7.5, 12, 0, { name: 'Кости', flat: true, z: 1, scale: 0.6 }],
   rubble(7.5, 10.9, 40),
   ['D:sewer_3aa', 7.4, 9.4, 0, { ...flat('Слив'), scale: 0.9 }],
+  // решётки на дне стока — там, где под ним проходят туннели нижнего яруса
+  grate(8.5, 1.5),
+  grate(19.5, 7.5),
+  grate(23.5, 7.5),
 
   // чёрный ход: столб со знаком, ключ к порталу в южной стене
   ['B:pillar_stone_13', 15, 15, 0, { name: 'Столб со знаком Занатара', ft: 10, move: true, sight: true, size: [0.7, 0.7] }],
@@ -149,8 +154,6 @@ export const LOWER: Item[] = [
   rubble(6.5, 1.35, 0),
   rubble(19.6, 5.5, 70),
   rubble(23.5, 7, 20),
-  ['D:sewer_1aa', 8.5, 1.5, 0, { ...flat('Решётка: сверху капает'), scale: 0.8 }],
-  ['D:sewer_1aa', 19.5, 7.3, 0, { ...flat('Решётка: сверху капает'), scale: 0.8 }],
 
   // пустая спальня
   straw(11.6, 2.8, 4),
