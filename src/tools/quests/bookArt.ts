@@ -17,9 +17,11 @@ let queue: Promise<unknown> = Promise.resolve()
 
 async function open(book: string) {
   const links = await getBookPdfLinks(book)
-  const [{ lib }, cached] = await Promise.all([loadPdfJs(), readCachedPdf(book, links.version || `size-${links.size}`)])
+  const [{ lib, wasmUrl }, cached] = await Promise.all([loadPdfJs(), readCachedPdf(book, links.version || `size-${links.size}`)])
   const doc = await lib.getDocument(
-    cached ? { data: new Uint8Array(cached) } : { url: resolvePdfUrl(links.read_url), disableAutoFetch: true, disableStream: true, rangeChunkSize: 256 * 1024 },
+    cached
+      ? { data: new Uint8Array(cached), wasmUrl }
+      : { url: resolvePdfUrl(links.read_url), wasmUrl, disableAutoFetch: true, disableStream: true, rangeChunkSize: 256 * 1024 },
   ).promise
   return { doc, ops: lib.OPS as PickOps }
 }
@@ -62,7 +64,19 @@ function cutOut(canvas: HTMLCanvasElement, mask: HTMLCanvasElement) {
   ctx.drawImage(mask, 0, 0)
 }
 
-async function cut(book: string, { page, w, h }: BookArt): Promise<string> {
+/** Часть рисунка на белом: прямоугольные дыры под текст книги иначе видны ступеньками */
+function part(from: HTMLCanvasElement, [x, y, w, h]: NonNullable<BookArt['cut']>) {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, w, h)
+  ctx.drawImage(from, -x, -y)
+  return canvas
+}
+
+async function cut(book: string, { page, w, h, cut: only }: BookArt): Promise<string> {
   if (!books.has(book)) books.set(book, open(book))
   const { doc, ops } = await books.get(book)!
   const sheet = await doc.getPage(page)
@@ -70,15 +84,16 @@ async function cut(book: string, { page, w, h }: BookArt): Promise<string> {
   const found = pickImage(ops, fnArray, argsArray, w, h)
   if (!found) throw new Error(`Нет рисунка ${w}×${h} на странице ${page}`)
   const load = async (id: string) => draw(await new Promise<PdfImage>((done) => (id.startsWith('g_') ? sheet.commonObjs : sheet.objs).get(id, done)), w, h)
-  const canvas = await load(found.id)
-  if (found.mask) cutOut(canvas, await load(found.mask))
+  const whole = await load(found.id)
+  if (found.mask) cutOut(whole, await load(found.mask))
+  const canvas = only ? part(whole, only) : whole
   sheet.cleanup()
   return new Promise((done, fail) => canvas.toBlob((b) => (b ? done(URL.createObjectURL(b)) : fail(new Error('Рисунок не собрался'))), 'image/webp', 0.9))
 }
 
 /** Адрес рисунка. Страницы разбираются по одной, готовые рисунки живут до закрытия вкладки. */
 export function bookArtUrl(book: string, art: BookArt): Promise<string> {
-  const key = `${book}/${art.page}/${art.w}x${art.h}`
+  const key = `${book}/${art.page}/${art.w}x${art.h}/${art.cut ?? ''}`
   let url = ready.get(key)
   if (!url) {
     url = queue.then(() => cut(book, art))

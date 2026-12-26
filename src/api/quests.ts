@@ -303,6 +303,8 @@ export interface BookArt {
   title: string
   /** карта мастера: с номерами комнат, ловушками и тайными дверями */
   map?: boolean
+  /** какую часть рисунка показать: x, y, ширина, высота в его пикселях; пустые куски станут белыми, как бумага */
+  cut?: [x: number, y: number, w: number, h: number]
 }
 
 export interface SceneRoom {

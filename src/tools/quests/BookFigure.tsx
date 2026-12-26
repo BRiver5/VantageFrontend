@@ -43,16 +43,17 @@ export function BookFigure({ book, art }: { book?: string; art: BookArt }) {
   }
 
   if (!book) return null
-  const kind = art.map ? 'is-map' : art.w > art.h * 1.15 ? 'is-wide' : 'is-tall'
+  const [, , w, h] = art.cut ?? [0, 0, art.w, art.h]
+  const kind = art.map ? 'is-map' : w > h * 1.15 ? 'is-wide' : 'is-tall'
   return (
     <figure className={`qb-art ${kind}`} ref={box}>
-      <div className="qb-art-box" style={{ aspectRatio: `${art.w} / ${art.h}`, maxWidth: art.w }}>
+      <div className="qb-art-box" style={{ aspectRatio: `${w} / ${h}`, maxWidth: w }}>
         {url && (
           <img
             src={url}
             alt={art.title}
-            width={art.w}
-            height={art.h}
+            width={w}
+            height={h}
             role="button"
             tabIndex={0}
             onClick={() => setOpen(true)}

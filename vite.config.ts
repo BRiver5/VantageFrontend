@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { createReadStream, existsSync, statSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 // Vantage API не отдаёт CORS-заголовки, поэтому в dev/preview ходим через прокси.
@@ -45,9 +45,31 @@ function devSounds(): Plugin {
   }
 }
 
+// Декодеры PDF.js: без них не видны рисунки книг в JPEG 2000 и JBIG2. PDF.js сам берёт их по имени из папки
+// (wasmUrl в src/reader/pdfKit.ts), поэтому имена без хеша, а версия стоит в адресе папки
+function pdfDecoders(): Plugin {
+  const pkg = resolve(__dirname, 'node_modules/pdfjs-dist')
+  const base = `pdfjs/${JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version}/`
+  const files = readdirSync(join(pkg, 'wasm')).filter((f) => /^(jbig2|openjpeg|qcms)/.test(f))
+  return {
+    name: 'vantage-pdf-decoders',
+    configureServer(s) {
+      s.middlewares.use(`/${base}`, (req, res, next) => {
+        const name = (req.url ?? '').split('?')[0].replace(/^\/+/, '')
+        if (!files.includes(name)) return next()
+        res.setHeader('Content-Type', name.endsWith('.js') ? 'text/javascript' : 'application/wasm')
+        createReadStream(join(pkg, 'wasm', name)).pipe(res)
+      })
+    },
+    generateBundle() {
+      for (const f of files) this.emitFile({ type: 'asset', fileName: base + f, source: readFileSync(join(pkg, 'wasm', f)) })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), devSounds()],
+  plugins: [react(), devSounds(), pdfDecoders()],
   server: { proxy },
   preview: { proxy },
 })

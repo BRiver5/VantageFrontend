@@ -73,7 +73,8 @@ export async function loadPdfJs() {
   lib.GlobalWorkerOptions.workerSrc = workerUrl
   ;(globalThis as { pdfjsLib?: unknown }).pdfjsLib = lib
   const viewer = await import('pdfjs-dist/legacy/web/pdf_viewer.mjs')
-  return { lib, viewer }
+  // декодеры JPEG 2000 и JBIG2 кладёт сюда vite.config.ts
+  return { lib, viewer, wasmUrl: `${location.origin}/pdfjs/${lib.version}/` }
 }
 
 /**

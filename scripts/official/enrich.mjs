@@ -60,8 +60,9 @@ const props = (o, room) => {
     s += `art: [${o.A.map((a) => {
       const [p, w, h, ...t] = a.split(',')
       const map = t.at(-1).trim() === 'map'
-      if (map) t.pop()
-      return `[${p},${w},${h},${q(t.join(',').trim())}${map ? ",'map'" : ''}]`
+      const cut = /^cut( \d+){4}$/.test(t.at(-1).trim()) && t.at(-1).trim().split(' ').slice(1)
+      if (map || cut) t.pop()
+      return `[${p},${w},${h},${q(t.join(',').trim())}${map ? ",'map'" : cut ? `,[${cut}]` : ''}]`
     })}],`
   if (o.R.length) s += `read: ${q(o.R.join('|'))},`
   if (room && o.X.length) s += `tactics: ${q(o.X.join(' '))},`

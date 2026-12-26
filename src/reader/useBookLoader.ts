@@ -102,7 +102,7 @@ export function useBookLoader({
         if (cancelled) return
         setLinks(l)
         const version = l.version || `size-${l.size}`
-        const [{ lib, viewer: v }, cached] = await Promise.all([loadPdfJs(), readCachedPdf(id, version)])
+        const [{ lib, viewer: v, wasmUrl }, cached] = await Promise.all([loadPdfJs(), readCachedPdf(id, version)])
         if (cancelled || !containerRef.current || !viewerRef.current) return
         if (cached) setCache({ kind: 'cached' })
 
@@ -121,7 +121,9 @@ export function useBookLoader({
 
         const readUrl = resolvePdfUrl(l.read_url)
         const task = lib.getDocument(
-          cached ? { data: new Uint8Array(cached) } : { url: readUrl, disableAutoFetch: true, disableStream: true, rangeChunkSize: 256 * 1024 },
+          cached
+            ? { data: new Uint8Array(cached), wasmUrl }
+            : { url: readUrl, wasmUrl, disableAutoFetch: true, disableStream: true, rangeChunkSize: 256 * 1024 },
         )
         task.onProgress = ({ loaded: got, total }: { loaded: number; total: number }) => {
           if (total) setLoadShare(Math.min(1, got / total))

@@ -46,7 +46,7 @@ const run = async (w) => {
     .getByText(/^Акт \d+$/)
     .count()
   const stops = Array.from({ length: acts }, (_, i) => i + 1).flatMap((a) => {
-    const mine = SCENES.filter((s) => s.startsWith(`p${a}_`) || s.includes(`${a}_`))
+    const mine = SCENES.filter((s) => s.match(/(\d+)_/)?.[1] === String(a))
     return mine.length ? mine.map((s) => [a, s]) : SCENES.length ? [] : [[a, '']]
   })
   for (const [a, s] of stops) {
@@ -56,7 +56,9 @@ const run = async (w) => {
     const found = await page.evaluate(audit)
     bad += found.length
     console.log(w, `акт ${a}`, await page.locator('.qb-map-node.is-on').innerText(), found.length ? found : 'ок')
-    const box = await page.locator(s ? `[data-scene="${s}"]` : '.qb-act').evaluate((e) => ({ y: e.getBoundingClientRect().top + scrollY, h: e.getBoundingClientRect().height }))
+    const box = await page
+      .locator(s ? `[data-scene="${s}"]` : '.qb-act')
+      .evaluate((e) => ({ y: e.getBoundingClientRect().top + scrollY, h: e.getBoundingClientRect().height }))
     await page.screenshot({
       path: `${OUT}/${ID}-${a}${s && `-${s}`}-${w}.png`,
       fullPage: true,

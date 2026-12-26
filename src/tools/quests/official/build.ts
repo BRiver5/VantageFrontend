@@ -25,8 +25,8 @@ const REWARD_LABEL: Record<EndingReward, string> = { full: 'Лучший исх�
 export type Foes = [name: string, count: number][]
 type Check = [skill: string, dc: number, text: string]
 type If = [when: string, then: string]
-/** рисунок книги; 'map' — карта мастера. Размеры печатает scripts/official/book.mjs art */
-type Art = [page: number, w: number, h: number, title: string, kind?: 'map']
+/** рисунок книги; 'map' — карта мастера, четыре числа — какую часть показать. Размеры печатает scripts/official/book.mjs art */
+type Art = [page: number, w: number, h: number, title: string, kind?: 'map' | NonNullable<BookArt['cut']>]
 
 /** Число противников: '3', '1к4+1' или '=' — столько же, сколько у предыдущих ('=+1' — на одного больше) */
 type MeetFoes = [name: string, dice: string][]
@@ -167,7 +167,8 @@ const checksOf = (checks?: Check[]) => checks?.map(([skill, dc, text]) => ({ ski
 
 const ifsOf = (ifs?: If[]): SceneIf[] | undefined => ifs?.map(([when, then]) => ({ when, then }))
 
-const artOf = (art?: Art[]): BookArt[] | undefined => art?.map(([page, w, h, title, kind]) => ({ page, w, h, title, map: kind === 'map' }))
+const artOf = (art?: Art[]): BookArt[] | undefined =>
+  art?.map(([page, w, h, title, kind]) => ({ page, w, h, title, map: kind === 'map', ...(Array.isArray(kind) && { cut: kind }) }))
 
 const roomsOf = (s: OfficialScene): OfficialRoom[] => (s.rooms ?? []).map((r) => (Array.isArray(r) ? { name: r[0], text: r[1] } : r))
 
