@@ -60,7 +60,6 @@ export const OFFICIAL: OfficialInfo[] = [
     acts: 14,
     book: 'cd81d4e2-f09e-4db4-a9fb-169211fafde4',
     load: () => import('./avernus'),
-    draft: true,
   },
   {
     id: 'tiamat',
