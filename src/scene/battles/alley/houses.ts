@@ -63,7 +63,7 @@ export const houseWalls: WallRow[] = [
 ]
 
 /** конёк кусками по 4 клетки, чтобы черепица не растягивалась */
-const ridge = (x1: number, y1: number, x2: number, y2: number, red = false): Item[] => {
+export const ridge = (x1: number, y1: number, x2: number, y2: number, red = false): Item[] => {
   const len = Math.hypot(x2 - x1, y2 - y1)
   const n = Math.ceil(len / 4)
   const rot = Math.round((Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI) + 90
@@ -72,7 +72,7 @@ const ridge = (x1: number, y1: number, x2: number, y2: number, red = false): Ite
     return [red ? 'B:Roof_Top' : 'B:Roof_Top_02', x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, rot, { name: 'Конёк', z: 2, flat: true, size: [0.4, len / n + 0.05] }]
   })
 }
-const chimney = (x: number, y: number, rot = 0): Item => ['D:chimney_4aa', x, y, rot, { name: 'Труба', size: [0.75, 0.75], ft: 5, move: true }]
+export const chimney = (x: number, y: number, rot = 0): Item => ['D:chimney_4aa', x, y, rot, { name: 'Труба', size: [0.75, 0.75], ft: 5, move: true }]
 
 /** над домом и лавкой: видно только с крыш */
 export const TOPS: Item[] = [...ridge(13, 9.05, 18.1, 9.05), ...ridge(20.6, -1, 20.6, 8, true), chimney(15.35, 8.1)]

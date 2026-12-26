@@ -7,11 +7,17 @@ export const tall = (name: string): Look => ({ name, ft: 7, move: true })
 export const small = (name: string): Look => ({ name, z: 4 })
 
 /** через хлам можно перелезть: укрытие есть, прохода не закрывает */
-const junk = (ref: string, x: number, y: number, rot: number, size: number, name = 'Ящики'): Item => [ref, x, y, rot, { name, ft: 3, size: [size, size] }]
-const lamp = (x: number, y: number, rot: number): Item => ['B:Lantern_Wall_02', x, y, rot, { name: 'Уличный фонарь', z: 5, light: 15, steady: true }]
+export const junk = (ref: string, x: number, y: number, rot: number, size: number, name = 'Ящики'): Item => [
+  ref,
+  x,
+  y,
+  rot,
+  { name, ft: 3, size: [size, size] },
+]
+export const lamp = (x: number, y: number, rot: number): Item => ['B:Lantern_Wall_02', x, y, rot, { name: 'Уличный фонарь', z: 5, light: 15, steady: true }]
 
 /** приставные лестницы на крыши: клетка одна на обоих этажах */
-const square = (x: number, y: number, half: number, deg: number): Pts =>
+export const square = (x: number, y: number, half: number, deg: number): Pts =>
   [
     [-1, -1],
     [1, -1],
