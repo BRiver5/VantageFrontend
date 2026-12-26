@@ -1,5 +1,6 @@
 import type { OfficialAct } from '../build'
 import { castleCheck, castleEvents } from './castleEvents'
+import { castle } from './meets'
 
 /** Глава 4, верх: двор, главный этаж, двор графа и комнаты скорби (K1–K46) */
 export const act9: OfficialAct = {
@@ -23,6 +24,7 @@ export const act9: OfficialAct = {
     ['Лиф Липсидж', 'Поговорить с ним по-доброму.', 'Карта к Святому символу Равенкинд'],
     ['Дух Аргинвоста', 'Забрать его череп. Он висит внизу, над дверями Зала костей.', 'Маяк над Аргинвостхольтом'],
   ],
+  meets: castle,
   eventCheck: castleCheck,
   events: castleEvents,
   scenes: [

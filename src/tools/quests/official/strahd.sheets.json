@@ -88,7 +88,8 @@
   },
   "Вервольф": {
     "id": "72684230-e8be-4301-b09b-413bb093134b",
-    "cr": 3
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/5e1fe73febe845e1b5605876a139ef92.png"
   },
   "Верворон": {
     "id": "f6d212a3-d66d-43b1-954d-2f50a847df9d",
@@ -96,7 +97,8 @@
   },
   "Ветвистая зараза": {
     "id": "76dd0aa6-1086-4e0a-a28d-22a03f78e339",
-    "cr": 0.125
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/253eb46d59804152a8d4952d30fc96ac.png"
   },
   "Виктор Валлакович": {
     "id": "b1d4e562-4e3f-4309-a73a-c6ac9443e64a",
@@ -117,7 +119,8 @@
   },
   "Волк": {
     "id": "987eef6d-458e-4935-9bfd-b6a151fa07cc",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f1e49e26f0cb4861b73ccdd1762b00e4.png"
   },
   "Вурдалак": {
     "id": "f52bdc79-4df4-43df-81be-493d41093c6b",
@@ -126,7 +129,8 @@
   },
   "Вьющаяся зараза": {
     "id": "19cbb7e8-3b06-48db-ac8e-1105bef7ef3b",
-    "cr": 0.5
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/5cf11c0539ee491ab14ef4a8c98f265f.png"
   },
   "Гадоф Блинский": {
     "id": "ae82632f-58f7-44a1-ae7e-52ea3f4084f7",
@@ -161,6 +165,10 @@
     "cr": 9,
     "image": "https://vantage-api-production-0324.up.railway.app/media/7f2279ed06c84ab5a006e372ecc1dd18.png"
   },
+  "Головорез Вистани": {
+    "id": "7fedfff8-eec0-4914-8354-02d83fc516c7",
+    "cr": 0.5
+  },
   "Горгулья": {
     "id": "4a34c191-64d3-4d1c-a195-79e15fd4dbd2",
     "cr": 2,
@@ -186,7 +194,8 @@
   },
   "Древесная зараза": {
     "id": "a3e8089d-71bb-4aa6-966b-45ed526a53f0",
-    "cr": 7
+    "cr": 7,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/78f28dc6a8aa49c4aaa5e02d12503aa7.png"
   },
   "Дретч": {
     "id": "1686249b-e958-4df4-b7a1-b0ea9dcb7ca3",
@@ -209,7 +218,8 @@
   },
   "Зомби": {
     "id": "445900b6-760c-4cad-b82a-64740f1c2161",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/89b21e18502948ccb25172012d35d7b4.png"
   },
   "Зомби Страда": {
     "id": "bf3747a1-af55-4f30-8f2e-a711c1f45eee",
@@ -320,7 +330,8 @@
   },
   "Молодой синий дракон": {
     "id": "f1a59afa-0b6c-4468-a843-98984d338120",
-    "cr": 9
+    "cr": 9,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/be0ff94afcba4a859d00d8a7bd4767de.png"
   },
   "Морганта": {
     "id": "a0dab4db-a75a-4f75-b1f4-05f1c76ff31c",
@@ -408,7 +419,8 @@
   },
   "Порождение вампира": {
     "id": "67bd66cd-8549-43a4-947a-b7b5b56eb2f1",
-    "cr": 5
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/5660de1373124c778f0dad92fd272d95.png"
   },
   "Портрет - страж": {
     "id": "de5be499-cc6f-45e6-8a4d-4e2a0c622194",
@@ -456,23 +468,28 @@
   },
   "Рой воронов": {
     "id": "6b5de620-4280-4147-8c25-fa2a7ed9c11f",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/48cfd15a49934d23a13cf7bfc24714fb.png"
   },
   "Рой крыс": {
     "id": "4fad83fa-f119-47f0-94ce-b10921182dbf",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/3d910e9a6f9241c196a7f8d2166cf5d6.png"
   },
   "Рой летучих мышей": {
     "id": "35f8a573-82b7-4eab-9aec-336b4daefa19",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/9f2fd16446f64656b0a3a25b4bf92b42.png"
   },
   "Рой насекомых": {
     "id": "1ff34d73-5c20-4bbd-9ac1-23d8eaa0c617",
-    "cr": 0.5
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/bcf4700a2ac34dd98e1241c6a21bfda3.png"
   },
   "Рой ядовитых змей": {
     "id": "d14474bc-ae3b-43c8-a268-09b8afcce96b",
-    "cr": 2
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/5862d23917454337bef205d22c336881.png"
   },
   "Рух": {
     "id": "fa1a13f1-3826-4265-b2a7-35cc512efbe8",
@@ -508,7 +525,8 @@
   },
   "Скелет боевого коня": {
     "id": "b5284c84-d445-4947-b80f-74acc4216202",
-    "cr": 0.5
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/288d2beb0bee4f55ab72f84cf00a34b0.png"
   },
   "Смертельный слаад": {
     "id": "f8e09615-beb6-406f-9d7f-d04b757dd641",
@@ -553,7 +571,8 @@
   },
   "Умертвие": {
     "id": "90a72e00-f3fb-4cc6-9cd6-335b339b3672",
-    "cr": 3
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/ac1d8f0a8a34438990d6df287675a440.png"
   },
   "Упырь": {
     "id": "afff31ad-1ed8-4045-9904-ec0025d6348a",
@@ -584,7 +603,8 @@
   },
   "Шпион": {
     "id": "01aa103f-ba29-41b3-96d5-189041087c91",
-    "cr": 1
+    "cr": 1,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/c51aba28e7784a6ab8168721a7e393e6.png"
   },
   "Шпион Вистани": {
     "id": "f85ad4a3-997e-4eb1-bff2-586d6f52ec3c",

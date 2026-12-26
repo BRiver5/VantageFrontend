@@ -1,5 +1,6 @@
 import type { OfficialAct } from '../build'
 import { castleCheck, castleEvents } from './castleEvents'
+import { castle } from './meets'
 
 /** Глава 4, башни и подвалы (K47–K83a) */
 export const act10: OfficialAct = {
@@ -22,6 +23,7 @@ export const act10: OfficialAct = {
     ['Эмиль Торанеску', 'Выпустить его из клетки.', 'Обещает помощь. Держит слово, только если вы на стороне Зулейки'],
     ['Дух Аргинвоста', 'Снять со стены его череп и отвезти в мавзолей.', 'Маяк загорится'],
   ],
+  meets: castle,
   eventCheck: castleCheck,
   events: [
     ...castleEvents,

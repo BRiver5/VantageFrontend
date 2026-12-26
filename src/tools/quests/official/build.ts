@@ -35,6 +35,8 @@ type MeetFoes = [name: string, dice: string][]
 export interface OfficialMeet {
   /** имя комнаты любого акта, где встреча описана */
   room?: string
+  /** название боя любой сцены этого акта: встреча дерётся так же */
+  fight?: string
   foes?: MeetFoes
   die?: number
   variants?: { label: string; to?: number; foes: MeetFoes }[]
@@ -207,12 +209,14 @@ function meetsOf(src: OfficialSource, act: OfficialAct): Record<string, Campaign
     Object.entries(act.meets).map(([key, m]) => {
       const found = m.room ? rooms.find((r) => r.name === m.room) : undefined
       if (m.room && !found) throw new Error(`Нет описания встречи: ${m.room}`)
+      const fight = act.scenes.flatMap((s) => s.fights ?? []).find(([title]) => title === m.fight)
+      if (m.fight && !fight) throw new Error(`Нет боя для встречи: ${m.fight}`)
       const note = act.events?.find((x) => x.toLowerCase().startsWith(`${key.toLowerCase()}: `))
       return [
         key,
         {
           room: found ? roomOf(found) : note ? { name: note.slice(0, key.length), text: note.slice(key.length + 2) } : undefined,
-          tactics: found?.tactics,
+          tactics: found?.tactics ?? fight?.[2],
           die: m.die,
           variants: (m.variants ?? [{ label: '', foes: m.foes }]).map((v) => ({ label: v.label, to: 'to' in v ? v.to : undefined, foes: foes(v.foes) })),
         },

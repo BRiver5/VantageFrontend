@@ -61,6 +61,32 @@ describe('случайные встречи', () => {
     const variants = c.acts.flatMap((a) => Object.values(a.meets ?? {}).flatMap((m) => m.variants.map((v) => ({ ...v, die: m.die }))))
     for (const v of variants) expect(v.foes.every((f) => /^(\d+(к\d+)?|=)([+-]\d+)?$/.test(f.dice)) && (!v.die || v.to! <= v.die)).toBe(true)
   })
+  it('в «Страде» без монстров только находки и ловушки', async () => {
+    const c = await loadOfficial(OFFICIAL.find((o) => o.id === 'strahd')!)
+    const bare = new Set<string>()
+    const used = new Set<string>()
+    for (const act of [c.acts[2], c.acts[8]])
+      for (const t of splitRolls(act.events!))
+        if (typeof t !== 'string')
+          for (const r of t.rows) {
+            if (act.meets![r.text]) used.add(r.text)
+            else bare.add(r.text)
+          }
+    expect([...bare].sort()).toEqual(
+      [
+        'безделушка',
+        'безделушка на дороге',
+        'игрушка Блинского',
+        'ложный след друидов',
+        'могила',
+        'невидимый слуга',
+        'охотничий капкан',
+        'свёрток в дупле',
+        'труп',
+      ].sort(),
+    )
+    for (const act of [c.acts[2], c.acts[8]]) for (const k of Object.keys(act.meets!)) expect(used.has(k), k).toBe(true)
+  })
   it('число противников: кость с прибавкой, «столько же» и просто число', () => {
     const foe = (name: string, dice: string) => ({ id: name, slug: '', name, cr: 1, xp: 200, dice })
     const got = countsOf([foe('a', '2к4'), foe('b', '=+1'), foe('c', '3'), foe('d', '1к4+3')], [[2, 4], [1]])

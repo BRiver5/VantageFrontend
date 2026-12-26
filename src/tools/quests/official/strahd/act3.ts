@@ -1,4 +1,5 @@
 import type { OfficialAct } from '../build'
+import { valley } from './meets'
 
 /** Глава 2 и гадание из главы 1: дороги долины, лагерь вистани, расклад, озеро, гора Бараток */
 export const act3: OfficialAct = {
@@ -27,6 +28,7 @@ export const act3: OfficialAct = {
       'Проводит до Аргинвостхольта, обходя селения',
     ],
   ],
+  meets: valley,
   eventCheck: {
     die: 20,
     from: 18,
