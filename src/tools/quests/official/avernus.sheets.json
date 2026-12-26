@@ -81,11 +81,13 @@
   },
   "Вервепрь": {
     "id": "d4fe0937-4656-4bb3-ae0a-64a80c99f5f5",
-    "cr": 4
+    "cr": 4,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/5a2680448d74486790462a5a95b4a5bc.png"
   },
   "Веркрыса": {
     "id": "23575221-1429-4be4-816a-ced09819db52",
-    "cr": 2
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/fea4560cbd304dae8345ff317598f12e.png"
   },
   "Весельчак-осквернитель": {
     "id": "924689cc-7804-4147-be69-323679db3e33",
@@ -93,7 +95,8 @@
   },
   "Ветеран": {
     "id": "1026f65f-c9a9-4ca3-8916-3d79b9088652",
-    "cr": 3
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f0167fb165e14faaa48bdc769f9b2660.png"
   },
   "Взрослый белый дракон": {
     "id": "4126a487-3086-4e58-abcb-a231e6268b64",
@@ -107,7 +110,8 @@
   },
   "Врок": {
     "id": "3f513bbc-17e5-4ef7-a9b0-2991eaf50113",
-    "cr": 6
+    "cr": 6,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/8fd3f2d203554c948f53a505adcb6a73.png"
   },
   "Вурдалак": {
     "id": "f52bdc79-4df4-43df-81be-493d41093c6b",
@@ -163,7 +167,8 @@
   },
   "Головорез": {
     "id": "0334e242-fe08-4da4-a373-4b77c05a72a4",
-    "cr": 0.5
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/187e05313fba488ca5c0c75b39da9814.png"
   },
   "Горькое Дыхание": {
     "id": "32b7e8c2-10a9-449b-ae87-4af2b7b56bf5",
@@ -199,11 +204,13 @@
   },
   "Зомби": {
     "id": "445900b6-760c-4cad-b82a-64740f1c2161",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/89b21e18502948ccb25172012d35d7b4.png"
   },
   "Игольчатый дьявол (Спинагон)": {
     "id": "5b5423d9-a31d-4690-bf07-fc30c99e41f6",
-    "cr": 2
+    "cr": 2,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/6a3b032552ad4d6d91a57372e405afbc.png"
   },
   "Исчадие преисподней": {
     "id": "218326b3-9ae0-48c6-a243-da7b508d8704",
@@ -263,7 +270,8 @@
   },
   "Кровопийца": {
     "id": "37b43fcb-2e03-455c-bdc3-15bace9d5759",
-    "cr": 0.125
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/15b40d8cb5aa4597a61e7e6f800e27e3.png"
   },
   "Крокек’тоик": {
     "id": "869d63a2-3a2a-4c94-a98a-9849a8c37b36",
@@ -325,15 +333,18 @@
   },
   "Молодой зеленый дракон": {
     "id": "815eac5b-4541-4da0-a56b-825ed2ab4cd6",
-    "cr": 8
+    "cr": 8,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/9370533e827c452cbcd19968261d2c2a.png"
   },
   "Молодой синий дракон": {
     "id": "f1a59afa-0b6c-4468-a843-98984d338120",
-    "cr": 9
+    "cr": 9,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/be0ff94afcba4a859d00d8a7bd4767de.png"
   },
   "Молодой чёрный дракон": {
     "id": "d6fc5686-22af-4767-b1ac-6c6662f8b41e",
-    "cr": 7
+    "cr": 7,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/05a89edb987b46ff9df108573b62f2c2.png"
   },
   "Мумия": {
     "id": "21751164-2f7a-4768-a00f-e0dcd58710f5",
@@ -398,7 +409,8 @@
   },
   "Призрак": {
     "id": "2aa81069-fddd-4011-a435-4998fdd041a6",
-    "cr": 5
+    "cr": 5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/1f3f345a69ea4dcb9a129bb1064a3352.png"
   },
   "Принцепс Ковик": {
     "id": "67a26325-d6d5-4c5e-b391-e1fdaef1d4b2",
@@ -433,7 +445,8 @@
   },
   "Рой насекомых": {
     "id": "1ff34d73-5c20-4bbd-9ac1-23d8eaa0c617",
-    "cr": 0.5
+    "cr": 0.5,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/bcf4700a2ac34dd98e1241c6a21bfda3.png"
   },
   "Рыцарь смерти": {
     "id": "aa0a0f65-bb31-460e-8fe0-72457e4d1b05",
@@ -498,6 +511,11 @@
   "Трент нежить": {
     "id": "c2a91944-8aba-4b03-95fc-dcd9ba3df6a0",
     "cr": 9
+  },
+  "Умертвие": {
+    "id": "90a72e00-f3fb-4cc6-9cd6-335b339b3672",
+    "cr": 3,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/ac1d8f0a8a34438990d6df287675a440.png"
   },
   "Упырь": {
     "id": "afff31ad-1ed8-4045-9904-ec0025d6348a",
