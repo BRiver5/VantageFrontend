@@ -28,6 +28,7 @@ export const BATTLES: Record<string, () => Promise<{ default: BattlePlan }>> = {
   'roofs-summer': () => import('./roofs/summer'),
   'roofs-autumn': () => import('./roofs/autumn'),
   'roofs-winter': () => import('./roofs/winter'),
+  sewer: () => import('./sewer'),
   theatre: () => import('./theatre'),
   'theatre-autumn': () => import('./theatre/autumn'),
   'theatre-winter': () => import('./theatre/winter'),
