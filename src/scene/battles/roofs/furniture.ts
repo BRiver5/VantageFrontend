@@ -88,7 +88,7 @@ export const TOPS: Item[] = [
   junk('I:barrel_4d', 39.3, 7.8, 0, 0.7, 'Бочка с дождевой водой'),
   ['D:altar_4ba', 53, 13.6, 0, { ...flat('Охранные руны от воров'), size: [1.6, 1.6], light: 5, steady: true }],
 ]
-const ladders: Item[] = LADDERS.map(({ x, y }): Item => ['I:ladder_1b', x, y, 0, { name: 'Приставная лестница', z: 3, size: [0.75, 1] }])
+const ladders: Item[] = LADDERS.map(({ x, y, rot }): Item => ['I:ladder_1b', x, y, rot, { name: 'Приставная лестница', z: 3, size: [0.75, 1] }])
 export const ON_ROOFS: Item[] = [...CROWN, ...TOPS, ...ladders]
 
 const awning = (ref: string, x: number, y: number): Item => [`B:Awning_Cloth_Large_${ref}`, x, y, 90, { name: 'Навес', z: 6, size: [0.9, 2] }]

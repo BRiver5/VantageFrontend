@@ -74,12 +74,12 @@ export const RIDGES: Item[] = [
   ...ridge(36, 16, 45, 16),
   ...ridge(51, 11, 51, 21),
 ]
-/** приставные лестницы с улицы: клетка одна на обоих этажах */
-const SPOTS: [x: number, y: number][] = [
-  [9.5, 3.6],
-  [18.5, 12.6],
-  [27.5, 6.4],
-  [35.5, 13.4],
-  [46.5, 12.6],
+/** приставные лестницы с улицы: клетка одна на обоих этажах; поворот — верхом к своей крыше: 90 вправо, 270 влево */
+const SPOTS: [x: number, y: number, rot: number][] = [
+  [9.5, 3.6, 270],
+  [18.5, 12.6, 90],
+  [27.5, 6.4, 90],
+  [35.5, 13.4, 90],
+  [46.5, 12.6, 90],
 ]
-export const LADDERS = SPOTS.map(([x, y]) => ({ x, y, zone: square(x, y, 0.4, 0), deck: square(x, y, 0.55, 0) }))
+export const LADDERS = SPOTS.map(([x, y, rot]) => ({ x, y, rot, zone: square(x, y, 0.4, 0), deck: square(x, y, 0.55, 0) }))
