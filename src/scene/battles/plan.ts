@@ -91,8 +91,8 @@ export interface BattlePlan {
   items: Record<string, Item[]>
   fighters: Fighter[]
   sheets?: Record<string, { id: string; image?: string }>
-  /** лестницы: где, с какого этажа и на какой */
-  stairs: [name: string, pts: Pts, from: string, to: string][]
+  /** лестницы: где, с какого этажа и на какой; secret — стрелку видит только мастер (люк) */
+  stairs: [name: string, pts: Pts, from: string, to: string, secret?: boolean][]
   /** выходы с карты: подпись со стрелкой, никуда не переносит. dir — градусы от севера по часовой; secret — видит только мастер */
   exits?: { on: string; at: Pts; label: string; dir: number; secret?: boolean }[]
   /** проём между этажами: hole — что видно внизу с верхнего этажа, gallery — что видно наверху с нижнего */
@@ -205,13 +205,16 @@ export function othersInView(p: BattlePlan, m: BattleMap, level: string | null):
   return seen.length ? m.tokens.filter((t) => seen.some((s) => tokenLevel(m, t) === s.on && pointInPolygon(t, s.area))) : []
 }
 
-/** стрелки лестниц этажа; m — карта одного этажа (mapOnLevel) */
-export function stairMarks(m: BattleMap): StairMark[] {
+/** зоны тайных лестниц */
+export const secretStairs = (p: BattlePlan) => new Set(p.stairs.flatMap((s, i) => (s[4] ? [`bz${i}`] : [])))
+
+/** стрелки лестниц этажа; m — карта одного этажа (mapOnLevel), hide — зоны, которых игроки не видят */
+export function stairMarks(m: BattleMap, hide?: ReadonlySet<string>): StairMark[] {
   const floor = new Map((m.levels ?? []).map((l) => [l.id, l]))
   return m.zones.flatMap((z) => {
     const to = z.stairs_to && floor.get(z.stairs_to)
     const pts = z.shape.points ?? []
-    if (!to || !pts.length) return []
+    if (!to || !pts.length || hide?.has(z.id)) return []
     const mid = (k: 'x' | 'y') => (Math.min(...pts.map((q) => q[k])) + Math.max(...pts.map((q) => q[k]))) / 2
     return [{ at: { x: mid('x'), y: mid('y') }, up: to.bottom_ft > (floor.get(z.level_id ?? '')?.bottom_ft ?? 0), label: to.name }]
   })

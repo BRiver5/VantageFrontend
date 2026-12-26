@@ -18,7 +18,7 @@ import { defaultBiome, listBiomes, loadBiome } from '../biome'
 import { BATTLES } from './index'
 import { BattleTake } from './BattleTake'
 import { loadPackAssets } from './packAssets'
-import { battleMap, exitMarks, othersInView, portraitsOf, refsOf, stairMarks, toggleDoor, type BattlePlan } from './plan'
+import { battleMap, exitMarks, othersInView, portraitsOf, refsOf, secretStairs, stairMarks, toggleDoor, type BattlePlan } from './plan'
 
 type Loaded = { plan: BattlePlan; map: BattleMap; art: Record<string, string>; missing: string[]; empty: boolean }
 
@@ -71,7 +71,10 @@ export default function BattlePage() {
   const overlays = useMemo(
     () =>
       map && full && data
-        ? { stairs: [...stairMarks(map), ...exitMarks(data.plan, level, asPlayer)], others: othersInView(data.plan, full, level) }
+        ? {
+            stairs: [...stairMarks(map, asPlayer ? secretStairs(data.plan) : undefined), ...exitMarks(data.plan, level, asPlayer)],
+            others: othersInView(data.plan, full, level),
+          }
         : undefined,
     [map, full, data, level, asPlayer],
   )

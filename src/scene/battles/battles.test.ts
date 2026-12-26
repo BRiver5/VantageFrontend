@@ -4,7 +4,7 @@ import type { Asset } from '../../maps/assets'
 import { OFFICIAL } from '../../tools/quests/official'
 import { BATTLES } from './index'
 import { battlePreset } from './preset'
-import { battleMap, exitMarks, othersInView, refsOf, stairMarks, toggleDoor, type BattlePlan } from './plan'
+import { battleMap, exitMarks, othersInView, refsOf, secretStairs, stairMarks, toggleDoor, type BattlePlan } from './plan'
 
 const build = async (id: string) => {
   const plan = (await BATTLES[id]()).default
@@ -115,6 +115,18 @@ it('укрытие: выходы подписаны, но не перенося�
   expect(labels(true)).not.toContain('Портал')
   expect(exitMarks(plan, 'low', false)).toEqual([])
   expect(map.zones).toHaveLength(plan.stairs.length)
+})
+
+it('театр: люк в гримёрной видит только мастер, на странице и в комнате', async () => {
+  const { plan, map } = await build('theatre')
+  const hall = mapOnLevel(map, 'hall')
+  expect(stairMarks(hall).map((s) => s.label)).toEqual(['Ход'])
+  expect(stairMarks(hall, secretStairs(plan))).toEqual([])
+  const notes = battlePreset('theatre', plan, map).layers.notes.filter((n) => n.icon === 'flag')
+  expect(notes.map((n) => [n.label, n.hidden])).toEqual([
+    ['↑ Театр', false],
+    ['↓ Ход', true],
+  ])
 })
 
 it('карта сцены существует, и её кампания та же', async () => {

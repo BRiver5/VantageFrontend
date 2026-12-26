@@ -6,7 +6,7 @@ import type { ScenePresetBody } from '../../maps/api'
 import { cellCenter, cellOf } from '../../maps/geometry'
 import { groundLevel, tokenLevel } from '../../maps/levels'
 import type { BattleMap, MapWall, Pt } from '../../maps/types'
-import { exitMarks, stairMarks, type BattlePlan } from './plan'
+import { exitMarks, secretStairs, stairMarks, type BattlePlan } from './plan'
 
 /** NPC в ряду угла и сколько мест у входа для героев комнаты */
 const ROW = 6
@@ -73,16 +73,21 @@ function cornerSeats(map: BattleMap, cols: number) {
 
 /** лестницы и выходы — метками карты: на столе комнаты своих стрелок у них нет */
 function notes(p: BattlePlan, map: BattleMap): ScenePresetBody['layers']['notes'] {
+  const secret = secretStairs(p)
   return (map.levels ?? []).flatMap((l) => [
-    ...stairMarks({ ...map, zones: map.zones.filter((z) => z.level_id === l.id) }).map((s) => ({
-      ...s.at,
-      label: `${s.up ? '↑' : '↓'} ${s.label}`,
-      icon: 'flag' as const,
-      size: 28,
-      tint: '#f5d06a',
-      hidden: false,
-      level_id: l.id,
-    })),
+    ...map.zones
+      .filter((z) => z.level_id === l.id)
+      .flatMap((z) =>
+        stairMarks({ ...map, zones: [z] }).map((s) => ({
+          ...s.at,
+          label: `${s.up ? '↑' : '↓'} ${s.label}`,
+          icon: 'flag' as const,
+          size: 28,
+          tint: '#f5d06a',
+          hidden: secret.has(z.id),
+          level_id: l.id,
+        })),
+      ),
     ...(p.exits ?? [])
       .filter((e) => e.on === l.id)
       .map((e) => ({
