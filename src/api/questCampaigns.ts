@@ -59,6 +59,8 @@ export interface CampaignAct {
   /** поручения жителей и случаи в пути: у официальных кампаний */
   jobs?: { who: string; task: string; pay: string }[]
   events?: string[]
+  /** заголовок таблиц акта, если это не случайные встречи */
+  eventsTitle?: string
   /** бросок «встретился ли кто-то» перед таблицей встреч */
   eventCheck?: EventCheck
   /** случайные встречи: начало строки таблицы → кто это */
@@ -76,12 +78,21 @@ export interface MeetFoe extends Omit<FightCreature, 'count'> {
   dice: string
 }
 
+export interface MeetVariant {
+  label: string
+  to?: number
+  foes: MeetFoe[]
+  tactics?: string
+  /** бой уже описан сценой: куда перейти и на какой уровень он рассчитан */
+  scene?: { act: number; level: number; id: string; title: string }
+}
+
 /** Случайная встреча: описание и противники. Вариантов бывает несколько: их выбирает кость die или мастер */
 export interface CampaignMeet {
   room?: SceneRoom
   tactics?: string
   die?: number
-  variants: { label: string; to?: number; foes: MeetFoe[] }[]
+  variants: MeetVariant[]
 }
 
 export interface CampaignPerson extends QuestPerson {

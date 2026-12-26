@@ -60,6 +60,9 @@ describe('случайные встречи', () => {
   it.each([
     ['tomb', [2, 4, 5]],
     ['princes', [2, 4, 6, 7, 9, 10]],
+    ['frost', [1]],
+    ['strahd', [2, 4, 6, 7]],
+    ['phandelver', [3, 4]],
   ])('для каждой строки таблиц известно, кто встретился: %s', async (id, acts) => {
     const c = await loadOfficial(OFFICIAL.find((o) => o.id === id)!)
     const lost: string[] = []
@@ -102,6 +105,17 @@ describe('случайные встречи', () => {
     )
     for (const act of [c.acts[2], c.acts[8]]) for (const k of Object.keys(act.meets!)) expect(used.has(k), k).toBe(true)
   })
+  it('слух ведёт в сцены, где есть с кем драться', async () => {
+    const c = await loadOfficial(OFFICIAL.find((o) => o.id === 'frost')!)
+    const variants = Object.values(c.acts[0].meets!).flatMap((m) => m.variants)
+    for (const v of variants) {
+      expect(v.foes.length, v.label).toBeGreaterThan(0)
+      expect(
+        c.acts[v.scene!.act - 1].timeline.scenes.some((s) => s.id === v.scene!.id),
+        v.label,
+      ).toBe(true)
+    }
+  })
   it('число противников: кость с прибавкой, «столько же» и просто число', () => {
     const foe = (name: string, dice: string) => ({ id: name, slug: '', name, cr: 1, xp: 200, dice })
     const got = countsOf([foe('a', '2к4'), foe('b', '=+1'), foe('c', '3'), foe('d', '1к4+3')], [[2, 4], [1]])
@@ -122,6 +136,6 @@ describe('случайные встречи', () => {
         for (const t of tables) expect(dieOf(t.rows) || isSumTable(t.rows), t.intro).toBeTruthy()
       }
     }
-    expect(found.length).toBe(14)
+    expect(found.length).toBe(16)
   })
 })

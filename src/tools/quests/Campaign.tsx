@@ -325,7 +325,7 @@ function Act({
 
         {act.events && (
           <section className="qb-section">
-            <h2 className="qb-h">Случайные встречи</h2>
+            <h2 className="qb-h">{act.eventsTitle ?? 'Случайные встречи'}</h2>
             <ActEvents key={act.n} c={c} act={act} />
           </section>
         )}

@@ -15,11 +15,13 @@
   },
   "Ветвистая зараза": {
     "id": "76dd0aa6-1086-4e0a-a28d-22a03f78e339",
-    "cr": 0.125
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/253eb46d59804152a8d4952d30fc96ac.png"
   },
   "Волк": {
     "id": "987eef6d-458e-4935-9bfd-b6a151fa07cc",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/f1e49e26f0cb4861b73ccdd1762b00e4.png"
   },
   "Гигантский паук": {
     "id": "1eb24a76-4116-453b-a068-0975aa487c0b",
@@ -57,7 +59,8 @@
   },
   "Зомби": {
     "id": "445900b6-760c-4cad-b82a-64740f1c2161",
-    "cr": 0.25
+    "cr": 0.25,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/89b21e18502948ccb25172012d35d7b4.png"
   },
   "Красноклейменный головорез": {
     "id": "300dcf36-96ef-46b2-817d-982ed84c8abe",
@@ -65,7 +68,8 @@
   },
   "Кровопийца": {
     "id": "37b43fcb-2e03-455c-bdc3-15bace9d5759",
-    "cr": 0.125
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/15b40d8cb5aa4597a61e7e6f800e27e3.png"
   },
   "Культист": {
     "id": "981d7872-18ab-42cc-8019-74e0c37ce0d9",

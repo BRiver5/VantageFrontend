@@ -3,6 +3,49 @@ import type { OfficialMeet } from '../build'
 
 const one = (name: string, dice = '1', fight?: string): OfficialMeet => ({ foes: [[name, dice]], fight })
 
+/** дома деревни Баровия: акт 2 */
+export const village: Record<string, OfficialMeet> = {
+  'рои крыс': one('Рой крыс', '2к4', 'Дом с крысами, в среднем'),
+  баровийцы: one('Обыватель Баровии', '1к4'),
+  'зомби Страда': one('Зомби Страда', '2к4', 'Дом с зомби Страда, в среднем'),
+}
+
+/** дома Валлаки: акт 4 */
+export const town: Record<string, OfficialMeet> = {
+  'рои крыс': one('Рой крыс', '2к4'),
+  горожане: one('Обыватель', '1к4'),
+  культисты: {
+    foes: [
+      ['Культист', '2к4'],
+      ['Фанатик культа', '1'],
+    ],
+  },
+}
+
+/** Страд приходит не один: акт 6 */
+const withStrahd = (name: string, dice: string): OfficialMeet => ({
+  foes: [
+    [name, dice],
+    ['Страд фон Зарович', '1'],
+  ],
+})
+export const escort: Record<string, OfficialMeet> = {
+  'лютые волки': withStrahd('Лютый волк', '1к4+2'),
+  упыри: withStrahd('Упырь', '1к6+3'),
+  'зомби Страда': withStrahd('Зомби Страда', '1к4+2'),
+  'рои летучих мышей': withStrahd('Рой летучих мышей', '2к4'),
+  'порождения вампира': withStrahd('Порождение вампира', '1к4+1'),
+  волки: withStrahd('Волк', '3к6'),
+  'Страд один': one('Страд фон Зарович'),
+}
+
+/** ревенант встаёт в новом теле: акт 7 */
+export const revenant: Record<string, OfficialMeet> = {
+  кладбище: one('Ревенант'),
+  могила: one('Ревенант'),
+  'тело погибшего': one('Ревенант'),
+}
+
 /** дороги и глушь Баровии: акт 3 */
 export const valley: Record<string, OfficialMeet> = {
   'обыватели Баровии': one('Обыватель Баровии', '3к6'),

@@ -1,10 +1,11 @@
 /** Случайные встречи акта: таблицы по местности, бросок общими 3D-костями и под таблицей — кто встретился, со статблоками */
 import { useCallback, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { CampaignAct, CampaignMeet, EventCheck, QuestCampaign } from '../../api/questCampaigns'
 import type { FightCreature } from '../../api/quests'
 import { parseDice, useCreatureDice } from '../../creature/dice'
 import { rollDie } from '../../rollTable/core'
-import { Checkbox, Select } from '../../ui/kit'
+import { buttonClass, Checkbox, Select } from '../../ui/kit'
 import { Room } from './ActView'
 import { FightCard } from './DossierParts'
 import { countsOf, rateFight } from './fight'
@@ -99,6 +100,8 @@ function Encounters({ table, notes, label, c, act }: { table: Table; notes?: str
       ),
     })
   }
+  const v = met?.meet.variants[met.variant]
+  const tactics = v?.tactics ?? met?.meet.tactics
   return (
     <>
       <RollTable rows={table.rows} label={label} context={`к${dieOf(table.rows)}`} onPick={(row) => void show(row)} canPick={(row) => !!meetOf(row.text)} />
@@ -119,16 +122,30 @@ function Encounters({ table, notes, label, c, act }: { table: Table; notes?: str
               onChange={(v) => void show(met.row, Number(v))}
             />
           )}
-          {met.meet.tactics && <p className="qb-meet-tactics">{met.meet.tactics}</p>}
+          {tactics && <p className="qb-meet-tactics">{tactics}</p>}
           {met.creatures.length > 0 && (
             <ul className="qb-cards is-wide">
               <FightCard
-                f={{ ...rateFight(met.creatures, act.level, c.size), scene: '', at: '', title: met.meet.room?.name ?? 'Случайная встреча' }}
-                place={label}
+                f={{
+                  ...rateFight(met.creatures, v?.scene?.level ?? act.level, c.size),
+                  scene: '',
+                  at: '',
+                  title: v?.scene ? v.label : (met.meet.room?.name ?? 'Случайная встреча'),
+                }}
+                place={v?.scene ? `Акт ${v.scene.act}` : label}
                 edition={c.edition}
                 showFirst
               />
             </ul>
+          )}
+          {v?.scene && (
+            <Link
+              className={buttonClass({ variant: 'link' })}
+              to={{ search: new URLSearchParams({ a: String(v.scene.act), sc: v.scene.id }).toString() }}
+              onClick={() => document.querySelector(`[data-scene="${v.scene!.id}"]`)?.scrollIntoView()}
+            >
+              Открыть сцену «{v.scene.title}», акт {v.scene.act}
+            </Link>
           )}
         </div>
       )}

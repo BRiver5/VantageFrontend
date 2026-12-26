@@ -2,7 +2,7 @@
  * Официальные кампании: пересказ своими словами, разложенный по той же схеме, что и собранные кампании.
  * Заготовка пишется коротко, buildOfficial превращает её в QuestCampaign, и экран у всех кампаний один.
  */
-import type { CampaignAxis, CampaignMeet, CampaignPerson, EventCheck, QuestCampaign } from '../../../api/questCampaigns'
+import type { CampaignAxis, CampaignMeet, CampaignPerson, EventCheck, MeetVariant, QuestCampaign } from '../../../api/questCampaigns'
 import type {
   BookArt,
   EndingReward,
@@ -37,6 +37,8 @@ export interface OfficialMeet {
   room?: string
   /** название боя любой сцены этого акта: встреча дерётся так же */
   fight?: string
+  /** строка ведёт в сцены любых актов: враги, тактика и ссылка берутся из их боёв */
+  scenes?: string[]
   foes?: MeetFoes
   die?: number
   variants?: { label: string; to?: number; foes: MeetFoes }[]
@@ -103,6 +105,8 @@ export interface OfficialAct {
   signs: string[]
   jobs?: [who: string, task: string, pay: string][]
   events?: string[]
+  /** заголовок таблиц акта, если это не случайные встречи */
+  eventsTitle?: string
   /** бросок «встретился ли кто-то» перед таблицей встреч */
   eventCheck?: EventCheck
   /** начало строки таблицы из events → кто встретился */
@@ -202,6 +206,21 @@ function fightOf(sheets: Sheets, s: OfficialScene, title: string, foes: Foes, le
   return { scene: s.id, title, at: s.at, ...rateFight(creatures, level, PARTY) }
 }
 
+/** Все бои сцены как варианты встречи */
+function sceneVariants(src: OfficialSource, id: string): MeetVariant[] {
+  const act = src.acts.findIndex((a) => a.scenes.some((s) => s.id === id))
+  const s = src.acts[act]?.scenes.find((x) => x.id === id)
+  const level = s ? midLevel(src.acts[act].levels) : 0
+  const fights = s ? fightsOf(src.sheets, s, level) : []
+  if (!s || !fights.length) throw new Error(`Нет боёв в сцене встречи: ${id}`)
+  return fights.map((f) => ({
+    label: `${s.title}: ${f.room ? `${f.room} ` : ''}${f.title}`,
+    foes: f.creatures.map(({ count, ...x }) => ({ ...x, dice: String(count) })),
+    tactics: f.tactics,
+    scene: { act: act + 1, level, id, title: s.title },
+  }))
+}
+
 /** Встречи акта: описание берём из комнаты с этим именем, а если её нет — из строки «Горгульи: …» под таблицей */
 function meetsOf(src: OfficialSource, act: OfficialAct): Record<string, CampaignMeet> | undefined {
   if (!act.meets) return undefined
@@ -220,7 +239,9 @@ function meetsOf(src: OfficialSource, act: OfficialAct): Record<string, Campaign
           room: found ? roomOf(found) : note ? { name: note.slice(0, key.length), text: note.slice(key.length + 2) } : undefined,
           tactics: found?.tactics ?? fight?.[2],
           die: m.die,
-          variants: (m.variants ?? [{ label: '', foes: m.foes }]).map((v) => ({ label: v.label, to: 'to' in v ? v.to : undefined, foes: foes(v.foes) })),
+          variants:
+            m.scenes?.flatMap((id) => sceneVariants(src, id)) ??
+            (m.variants ?? [{ label: '', foes: m.foes }]).map((v) => ({ label: v.label, to: 'to' in v ? v.to : undefined, foes: foes(v.foes) })),
         },
       ]
     }),
@@ -287,6 +308,7 @@ export function buildOfficial(src: OfficialSource, levels: [number, number], boo
       reward: null,
       jobs: a.jobs?.map(([who, task, pay]) => ({ who, task, pay })),
       events: a.events,
+      eventsTitle: a.eventsTitle,
       eventCheck: a.eventCheck,
       meets: meetsOf(src, a),
       fights: a.scenes.flatMap((s) => fightsOf(src.sheets, s, midLevel(a.levels))),

@@ -5,6 +5,20 @@ const one = (name: string, dice = '1', fight?: string): OfficialMeet => ({ foes:
 /** встреча описана в сцене «Встречи в глуши» */
 const wild = (room: string, name: string, dice = '1', fight?: string): OfficialMeet => ({ room, ...one(name, dice, fight) })
 
+/** слухи акта 1: куда ведёт слух и с кем там придётся драться */
+export const rumours: Record<string, OfficialMeet> = {
+  'в Бремене': { scenes: ['p1_plesio', 'p1_lake'] },
+  'в Брин Шандере': { scenes: ['p1_goblins'] },
+  'в Восточной Гавани': { scenes: ['p1_ferry', 'p1_theft', 'p1_hall', 'p1_hallup', 'p1_seance', 'p1_cave', 'p1_maud'] },
+  'в Глухолесье': { scenes: ['p2_elk', 'p2_dial', 'p2_ravisin'] },
+  'в Каэр-Диневале': { scenes: ['p2_dineval', 'p2_caer', 'p2_keep', 'p2_cistern'] },
+  'в Каэр-Кониге': { scenes: ['p2_outpost'] },
+  'у Проруби Дугана': { scenes: ['p2_wolves', 'p2_lodge'] },
+  'в Славном Мёде': { scenes: ['p3_lair', 'p3_forest', 'p3_gaga', 'p3_vote'] },
+  'в Таргосе': { scenes: ['p3_yeti', 'p3_climb'] },
+  'в Термалине': { scenes: ['p3_mine', 'p3_trex'] },
+}
+
 /** лес у Глухолесья: акт 2 */
 export const forest: Record<string, OfficialMeet> = {
   баньши: one('Баньши', '1', 'Баньши в лесу'),

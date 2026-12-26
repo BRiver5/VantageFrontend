@@ -272,6 +272,11 @@
     "id": "be81d8a9-79d3-4ff0-8fe5-f881a13ea538",
     "cr": 0
   },
+  "Культист": {
+    "id": "981d7872-18ab-42cc-8019-74e0c37ce0d9",
+    "cr": 0.125,
+    "image": "https://vantage-api-production-0324.up.railway.app/media/660cae75537f41198ac52ff02d288e24.png"
+  },
   "Леди Фиона Вахтер": {
     "id": "a861dfca-02e1-49fb-b690-dea0bc41ef8b",
     "cr": 2
