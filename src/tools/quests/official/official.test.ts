@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { roomCodes } from './build'
+import { midLevel, roomCodes } from './build'
 import { loadOfficial, OFFICIAL } from './index'
 
 describe.each(OFFICIAL)('официальная кампания: $label', (info) => {
@@ -65,4 +65,8 @@ describe.each(OFFICIAL)('официальная кампания: $label', (info
     for (const p of c.places) if (!p.scenes.length) bad.push(`место без сцен: ${p.key}`)
     expect(bad).toEqual([])
   })
+})
+
+it('бои считаются для среднего уровня акта', () => {
+  expect(['1–2', '2–4', '5–8', '9'].map(midLevel)).toEqual([1, 3, 6, 9])
 })

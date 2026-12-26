@@ -142,6 +142,12 @@ export interface OfficialSource {
 
 const PARTY = 4
 
+/** Средний уровень акта, при ничьей меньший: '2–4' → 3, '5–8' → 6 */
+export const midLevel = (levels: string) => {
+  const [from, to = from] = levels.split('–').map(Number)
+  return Math.floor((from + to) / 2)
+}
+
 /** Номера через запятую и тире: '1–3, K7' → ['1', '2', '3', 'K7'] */
 export const roomCodes = (raw: number | string): string[] =>
   String(raw)
@@ -183,7 +189,7 @@ function creatureOf(sheets: Sheets, name: string) {
   return { ...sheet, slug: '', name, xp: xpForCr(sheet.cr) }
 }
 
-/** Бой для четырёх героев начального уровня акта */
+/** Бой для четырёх героев среднего уровня акта */
 function fightOf(sheets: Sheets, s: OfficialScene, title: string, foes: Foes, level: number): QuestFight {
   const creatures = foes.map(([name, count]) => ({ ...creatureOf(sheets, name), count }))
   return { scene: s.id, title, at: s.at, ...rateFight(creatures, level, PARTY) }
@@ -258,7 +264,7 @@ export function buildOfficial(src: OfficialSource, levels: [number, number], boo
     places,
     acts: src.acts.map((a, i) => ({
       n: i + 1,
-      level: Number.parseInt(a.levels, 10),
+      level: midLevel(a.levels),
       levels: a.levels,
       title: a.title,
       goal: a.goal,
@@ -272,7 +278,7 @@ export function buildOfficial(src: OfficialSource, levels: [number, number], boo
       jobs: a.jobs?.map(([who, task, pay]) => ({ who, task, pay })),
       events: a.events,
       meets: meetsOf(src, a),
-      fights: a.scenes.flatMap((s) => fightsOf(src.sheets, s, Number.parseInt(a.levels, 10))),
+      fights: a.scenes.flatMap((s) => fightsOf(src.sheets, s, midLevel(a.levels))),
       timeline: {
         start: a.scenes[0].id,
         scenes: a.scenes.map((full): TimelineScene => {
