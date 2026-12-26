@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Check, ChevronDown, Flag, Link2, MapPin } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, Flag, Link2, MapPin, Swords } from 'lucide-react'
 import { formatCR } from '../../api'
 import type { CampaignAct, CampaignPerson, QuestCampaign } from '../../api/questCampaigns'
 import type { QuestFight, SceneCheck, SceneIf, SceneRoom, SceneTalk, TimelineEnding, TimelineScene } from '../../api/quests'
@@ -217,6 +217,7 @@ function Scene({
           )}
         </div>
         <div className="qb-act-tools">
+          {s.battle && <BattleLink c={c} s={s} />}
           <BookLink book={c.book} page={s.page} />
           <Button variant="flat" size="sm" onClick={() => onCopy(s.id)}>
             <Link2 aria-hidden="true" /> Ссылка
@@ -347,6 +348,17 @@ function Ways({ act, edges, onGo }: { act: CampaignAct; edges: CampaignAct['time
         )
       })}
     </ul>
+  )
+}
+
+/** боевая карта сцены: готовая расстановка на движке стола */
+function BattleLink({ c, s }: { c: QuestCampaign; s: TimelineScene }) {
+  const { id, floor } = s.battle!
+  const query = new URLSearchParams({ sc: s.id, ...(floor && { floor }) })
+  return (
+    <Link className={buttonClass({ variant: 'secondary', size: 'sm' })} to={`/tools/quests/campaigns/${c.id}/map/${id}?${query}`}>
+      <Swords aria-hidden="true" /> Карта боя
+    </Link>
   )
 }
 
@@ -495,6 +507,11 @@ export function ActView({
 
       <aside className="qb-act-now" aria-label="Куда идёт история">
         {map && <BookFigure key={map.title} book={c.book} art={map} />}
+        {here?.battle && (
+          <section>
+            <BattleLink c={c} s={here} />
+          </section>
+        )}
         {from.length > 0 && (
           <section>
             <h2>Откуда пришли</h2>

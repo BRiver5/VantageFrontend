@@ -1,0 +1,11 @@
+/* Боевая карта сцены кампании: холст на весь экран и панель мастера */
+
+.bm-page { position: relative; height: calc(100dvh - 2rem); min-height: 420px; }
+.bm-panel { position: absolute; top: 12px; left: 12px; z-index: 5; display: grid; justify-items: start; gap: 8px; width: 220px; padding: 10px 12px; background: rgb(var(--bg-0-rgb) / 0.85); }
+.bm-panel h1 { margin: 0; font: 700 1.1rem/1.2 var(--font-display); color: var(--gold-3); }
+.bm-panel small { color: var(--text-muted); }
+.bm-panel .ui-slider { width: 100%; }
+@media (max-width: 760px) {
+  .bm-page { height: calc(100dvh - 9rem); }
+  .bm-page .mp-levels { top: auto; bottom: 12px; }
+}

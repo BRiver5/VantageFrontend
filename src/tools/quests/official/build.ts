@@ -62,6 +62,8 @@ export interface OfficialScene {
   talks?: SceneTalk[]
   ifs?: If[]
   art?: Art[]
+  /** боевая карта из src/scene/battles и этаж, с которого её открыть */
+  battle?: { id: string; floor?: string }
   /** бои места: название, противники по именам из бестиария и тактика */
   fights?: [title: string, foes: Foes, tactics?: string][]
   /** сложность 0 — встречная проверка, против чего она, сказано в самом навыке */

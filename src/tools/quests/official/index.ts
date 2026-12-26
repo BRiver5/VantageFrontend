@@ -11,6 +11,8 @@ export interface OfficialInfo {
   /** запись книги на сайте */
   book: string
   load: () => Promise<{ default: OfficialSource }>
+  /** ещё в кратком виде: видна только в разработке */
+  draft?: true
 }
 
 export const OFFICIAL: OfficialInfo[] = [
@@ -31,6 +33,7 @@ export const OFFICIAL: OfficialInfo[] = [
     acts: 7,
     book: '0138ec81-8292-4b27-b455-4909b6013a6f',
     load: () => import('./tomb'),
+    draft: true,
   },
   {
     id: 'phandelver',
@@ -58,6 +61,7 @@ export const OFFICIAL: OfficialInfo[] = [
     acts: 14,
     book: 'cd81d4e2-f09e-4db4-a9fb-169211fafde4',
     load: () => import('./avernus'),
+    draft: true,
   },
   {
     id: 'tiamat',
@@ -67,6 +71,7 @@ export const OFFICIAL: OfficialInfo[] = [
     acts: 16,
     book: '883f50ed-5312-487f-b0b8-d841abf9f5f1',
     load: () => import('./tiamat'),
+    draft: true,
   },
   {
     id: 'princes',
@@ -76,6 +81,7 @@ export const OFFICIAL: OfficialInfo[] = [
     acts: 10,
     book: 'aa2829df-7c0e-4edb-af04-ec8cc3e5f3d9',
     load: () => import('./princes'),
+    draft: true,
   },
   {
     id: 'frost',
@@ -85,6 +91,7 @@ export const OFFICIAL: OfficialInfo[] = [
     acts: 11,
     book: 'fd148a65-5429-4b9a-bd83-58bc9a17e099',
     load: () => import('./frost'),
+    draft: true,
   },
   {
     id: 'abyss',
@@ -94,6 +101,7 @@ export const OFFICIAL: OfficialInfo[] = [
     acts: 16,
     book: 'feb12648-dc15-4bef-a9fd-dde46209fe9c',
     load: () => import('./abyss'),
+    draft: true,
   },
   {
     id: 'storm',
@@ -103,9 +111,13 @@ export const OFFICIAL: OfficialInfo[] = [
     acts: 15,
     book: 'a8fcd717-b77a-4128-90ee-1e3d06f72f1b',
     load: () => import('./storm'),
+    draft: true,
   },
 ]
 
-export const officialOf = (id: string) => OFFICIAL.find((o) => o.id === id)
+/** что показывает сайт: краткие кампании ждут, пока их распишут */
+export const SHOWN = import.meta.env.DEV ? OFFICIAL : OFFICIAL.filter((o) => !o.draft)
+
+export const officialOf = (id: string) => SHOWN.find((o) => o.id === id)
 
 export const loadOfficial = (o: OfficialInfo): Promise<QuestCampaign> => o.load().then((m) => buildOfficial(m.default, o.levels, o.book))

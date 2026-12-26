@@ -12,7 +12,7 @@ import { useCopy } from '../../hooks/useCopy'
 import { countLabel } from '../../lib/plural'
 import { Button, buttonClass } from '../../ui/kit'
 import { Campaign } from './Campaign'
-import { loadOfficial, OFFICIAL, officialOf, type OfficialInfo } from './official'
+import { loadOfficial, SHOWN, officialOf, type OfficialInfo } from './official'
 import { useSpoiler } from './spoiler'
 import { PartyBar, partyOf, partyQuery, QuestsHead, rememberParty, type Party } from './PartyBar'
 
@@ -76,13 +76,14 @@ function CampaignList() {
       </ul>
       <h2 className="qb-h qb-camps-h">Официальные кампании</h2>
       <ul className="qb-camps">
-        {OFFICIAL.map((o) => (
+        {SHOWN.map((o) => (
           <li key={o.id}>
             <div>
               <h3>{o.label}</h3>
               <p>{o.about}</p>
               <small>
-                Краткий пересказ для мастера · {countLabel(o.acts, ['акт', 'акта', 'актов'])} · уровни {o.levels[0]}–{o.levels[1]}
+                {o.draft ? 'Краткий пересказ, на сайте скрыт' : 'Подробный сценарий для мастера'} · {countLabel(o.acts, ['акт', 'акта', 'актов'])} · уровни{' '}
+                {o.levels[0]}–{o.levels[1]}
               </small>
             </div>
             <Link className={buttonClass({ variant: 'frame' })} to={`${HUB}/${o.id}`}>

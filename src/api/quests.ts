@@ -335,6 +335,8 @@ export interface TimelineScene {
   /** страница книги, если у кампании она есть */
   page?: number
   art?: BookArt[]
+  /** боевая карта сцены (src/scene/battles) и этаж, с которого её открыть */
+  battle?: { id: string; floor?: string }
   talks?: SceneTalk[]
   ifs?: SceneIf[]
   checks?: SceneCheck[]
