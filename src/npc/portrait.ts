@@ -74,7 +74,7 @@ export async function loadPortrait(look: Look, face: number, theme: string | nul
   }
 }
 
-/** Столько ждём видеокарту, прежде чем позвать и сервер */
+/** Столько ждём видеокарту, прежде чем позвать и сервер, если прошлый кадр вышел быстро. Иначе зовём сразу */
 const HEAD_START_MS = 2000
 
 /** Портрет генератора: из запаса — сразу; иначе рисует видеокарта, а если она не справилась или медлит — ещё и сервер. Берём того, кто первый. */
@@ -88,23 +88,28 @@ export async function bestPortrait(look: Look, face: number, theme: string | nul
   }
   signal?.addEventListener('abort', stop, { once: true })
   try {
-    const early = await Promise.race([here.image, pause(HEAD_START_MS, signal)])
+    const early = await Promise.race([here.image, pause(here.quick ? HEAD_START_MS : 0, signal)])
     if (early) return early
     const fromServer = loadPortrait(look, face, theme, 'photo', server.signal).then((blob) => ({ blob }))
     const mine = here.image.then((blob) => (blob ? { blob } : fromServer))
     // сервер не ответил — вся надежда на видеокарту, и наоборот
     const first = await Promise.race([mine, fromServer.catch(() => mine)])
-    here.stop(true)
     return first.blob
   } finally {
     signal?.removeEventListener('abort', stop)
-    // проигравший больше не нужен: видеокарта освобождается, запрос закрывается
+    // проигравшего больше не ждём
     stop()
   }
 }
 
 /** Адрес картинки для <img>: undefined — рисуется, null — показать нечего */
-export function usePortrait(look: Look | undefined, face: number | null | undefined, theme: string | null, shot: Shot, hint?: GeneratedSet['portrait']): string | null | undefined {
+export function usePortrait(
+  look: Look | undefined,
+  face: number | null | undefined,
+  theme: string | null,
+  shot: Shot,
+  hint?: GeneratedSet['portrait'],
+): string | null | undefined {
   const url = look?.people && face != null ? portraitUrl(look, face, theme, shot) : null
   const [found, setFound] = useState<{ url: string; src: string | null } | null>(null)
   useEffect(() => {

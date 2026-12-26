@@ -52,9 +52,9 @@ describe('портрет с сервера', () => {
 
 describe('портрет генератора: видеокарта или сервер', () => {
   const HINT = { ready: false, engine: 'v1' }
-  const gpu = (ms: number, blob: Blob | null) => {
+  const gpu = (ms: number, blob: Blob | null, quick = true) => {
     const stop = vi.fn()
-    vi.mocked(drawHere).mockReturnValue({ image: new Promise((ok) => setTimeout(() => ok(blob), ms)), stop })
+    vi.mocked(drawHere).mockReturnValue({ image: new Promise((ok) => setTimeout(() => ok(blob), ms)), quick, stop })
     return stop
   }
   const server = (ms: number, status = 200) => {
@@ -88,11 +88,17 @@ describe('портрет генератора: видеокарта или се�
     expect(stop).toHaveBeenCalled()
   })
 
-  it('видеокарта медлит — рисует сервер, её останавливают', async () => {
+  it('движок ещё качается — сервер зовём сразу', async () => {
+    gpu(1000, new Blob(['gpu']), false)
+    server(500)
+    expect(await run(HINT)).toBe('server')
+  })
+
+  it('видеокарта медлит — рисует сервер, её больше не ждут', async () => {
     const stop = gpu(15_000, new Blob(['gpu']))
     server(3000)
     expect(await run(HINT)).toBe('server')
-    expect(stop).toHaveBeenCalledWith(true)
+    expect(stop).toHaveBeenCalled()
   })
 
   it('3D не вышло или устройство слабое — рисует сервер', async () => {
