@@ -361,6 +361,7 @@
 .qb-act-lead > .qb-read:last-child { margin: 0; }
 .qb-art { margin: 0 0 14px; }
 .qb-art-box { display: grid; place-items: center; background: rgb(var(--silver-2-rgb) / 0.05); }
+.qb-art-box > .ui-btn { max-width: 100%; height: auto; white-space: normal; }
 .qb-art img { display: block; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
 .qb-art img:focus-visible { box-shadow: var(--focus-ring); }
 .qb-art figcaption { margin-top: 5px; color: var(--text-muted); font-size: 0.8rem; }

@@ -69,7 +69,6 @@ export const OFFICIAL: OfficialInfo[] = [
     acts: 16,
     book: '883f50ed-5312-487f-b0b8-d841abf9f5f1',
     load: () => import('./tiamat'),
-    draft: true,
   },
   {
     id: 'princes',
