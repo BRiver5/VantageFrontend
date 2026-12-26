@@ -24,6 +24,7 @@ describe('таблицы бросков в тексте', () => {
       expect(rows.map((r) => rangeOf(r, false))).toEqual(ranges)
       expect(dieOf(rows)).toBe(20)
     }
+    expect(checkRows(6, 1, true).map((r) => `${rangeOf(r, false)} ${r.text.split(',')[0]}`)).toEqual(['1 встреча', '2–6 никого'])
   })
   it('обычный текст остаётся текстом', () => {
     expect(parseRolls('Удар 2к8, 15 футов. 3 гоблина ждут, 4 спят.')).toBeNull()
@@ -107,6 +108,6 @@ describe('случайные встречи', () => {
         for (const t of tables) expect(dieOf(t.rows) || isSumTable(t.rows), t.intro).toBeTruthy()
       }
     }
-    expect(found.length).toBe(8)
+    expect(found.length).toBe(9)
   })
 })

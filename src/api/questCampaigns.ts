@@ -31,10 +31,11 @@ export interface CampaignDecision {
   options: { id: string; label: string }[]
 }
 
-/** Встреча при `from` и выше; `when` – обстоятельство, при котором порог другой */
+/** Встреча при `from` и выше, а с `low` – при `from` и ниже; `when` – обстоятельство, при котором порог другой */
 export interface EventCheck {
   die: number
   from: number
+  low?: boolean
   when?: { label: string; from: number }
   /** когда бросать и что с повторами */
   rule: string

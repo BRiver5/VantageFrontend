@@ -74,10 +74,14 @@ export function dieOf(rows: RollRow[]): number | null {
 }
 
 /** Проверка «встретился ли кто-то» двумя строками таблицы */
-export const checkRows = (die: number, from: number): RollRow[] => [
-  { from: 1, to: from - 1, text: 'никого' },
-  { from, to: die, text: 'встреча, бросьте по таблице ниже' },
-]
+export const checkRows = (die: number, from: number, low = false): RollRow[] => {
+  const [met, none] = ['встреча, бросьте по таблице ниже', 'никого']
+  const last = low ? from : from - 1
+  return [
+    { from: 1, to: last, text: low ? met : none },
+    { from: last + 1, to: die, text: low ? none : met },
+  ]
+}
 
 /** Таблицу от 2 до 20 бросают суммой 1к12 + 1к8 */
 export const isSumTable = (rows: RollRow[]) => rows[0].from === 2 && rows[rows.length - 1].to === 20

@@ -166,7 +166,7 @@ function Check({ check }: { check: EventCheck }) {
           {check.when.label}
         </Checkbox>
       )}
-      <RollTable key={from} rows={checkRows(check.die, from)} label="Есть ли встреча" />
+      <RollTable key={from} rows={checkRows(check.die, from, check.low)} label="Есть ли встреча" />
     </>
   )
 }
