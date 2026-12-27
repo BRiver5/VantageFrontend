@@ -37,6 +37,37 @@ const STAIR = join(C.STAIR_OUT, C.LEDGE_END, back(C.RAIL))
 const LANDING: Pts = '12.3,34.2 13.2,34.9 13.8,35.1 14,36.3 12.1,36.3 11,35.1'
 const OVER_CREEP: Pts = '43.7,59.3 46.1,59.3 45.9,60.6 45.8,62.1 43.9,62.1 43.7,60.6'
 
+/** карниз вдоль стены: по приставной лестнице на него влезают снизу. В книге подъёма нет, только сам уступ */
+const SHELF_EDGE: Pts = '41.5,57.55 41.9,56.7 43.1,56.6 43.7,57.4 43.9,59.3'
+const SHELF = join('43.7,59.3 42.7,58.6 42.1,57.7', SHELF_EDGE)
+const SHELF_LINE: Pts = '43.7,59.3 42.7,58.6 42.1,57.7 41.5,57.55 41.9,56.7 43.1,56.6 43.7,57.4 43.9,59.3'
+const LADDER: Pts = '42.2,56.8 43.2,56.8 43.2,57.7 42.2,57.7'
+/** начала проходов, видные сверху, и чем они кончаются */
+const MOUTHS: Pts[] = [
+  '39.62,54.35 37.89,54.32 36.62,52.32 39.5,52.65 40.3,52.2 40.1,54.5',
+  '49.6,52.1 52,51.9 51.7,53.3 50.4,53.9',
+  '9.24,54.88 10.25,56.66 11.28,54.9 10.21,53.28 10.1,52.2',
+  '10,9.5 11.7,9.9 12.8,9.3 13.3,11.7 11.5,11.8 10.1,12.6',
+]
+const DARK_ENDS: Pts[] = ['37.89,54.32 36.62,52.32', '52,51.9 51.7,53.3', '10.25,56.66 11.28,54.9', '12.8,9.3 13.3,11.7']
+
+/** та же ломаная, сдвинутая в скалу (влево по ходу) на d клеток */
+const beside = (pts: Pts, d: number): Pts => {
+  const all = pts.split(' ').map((p) => p.split(',').map(Number))
+  const normal = (i: number) => {
+    const [a, b] = [all[i], all[i + 1]]
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+    return [(b[1] - a[1]) / len, (a[0] - b[0]) / len]
+  }
+  return all
+    .map(([x, y], i) => {
+      const [p, q] = [normal(Math.max(0, i - 1)), normal(Math.min(all.length - 2, i))]
+      const k = d / Math.max(0.6, 1 + p[0] * q[0] + p[1] * q[1])
+      return `${(x + (p[0] + q[0]) * k).toFixed(2)},${(y + (p[1] + q[1]) * k).toFixed(2)}`
+    })
+    .join(' ')
+}
+
 /** драпировка по кругу кабинета, складками; вход с запада открыт, на севере за ней убежище */
 const DRAPE = '39.7,9.7 40.5,8.4 42.3,7.2 44.5,7.4 46.2,7.3 47.3,8.7 47.7,10.6 47.3,12.4 45.9,13 44.2,13.1 43,14 41.5,14.6 40.4,14.7 39.6,13.9'
 const folds = (pts: Pts): Pts =>
@@ -56,23 +87,9 @@ const folds = (pts: Pts): Pts =>
     .join(' ')
 
 const WALLS: WallRow[] = [
-  // обрыв над оврагом: слоистый камень за линией стены
-  drawn(
-    CAVE,
-    '-1,62.7 2,63.1 3.4,61.2 6.2,60.5 8.2,61.6 10.4,62.7 14.4,63.9 19.5,63.2 22.3,63.8 23.6,65.6 24.3,67.4 25.9,67.8 27.8,69.8 30.2,72.7 31.7,72.9 35.4,72.3 37.5,74 38.7,75.9 40.3,77.3 41.6,77.6',
-    CLIFF_ART,
-    140,
-    SLATE,
-  ),
-  // борта входа – той же породы
-  drawn(CAVE, '41.8,77.1 42.6,76 42.9,73.6 43.3,70.9 42.5,69.1 43.1,66.3 43.1,62.2', CLIFF_ART, 110, SLATE),
-  drawn(
-    CAVE,
-    '46.8,62.5 47.3,65.6 48.8,66.9 49,69.6 48.6,72.2 50,73.2 51.7,75.8 51.9,77.2 51.3,79 52,80.3 50.8,82.2 47.4,84.3 45.9,85.2 44.3,84.2 41.6,83.6 42.1,87 42.1,89',
-    CLIFF_ART,
-    110,
-    SLATE,
-  ),
+  // скала над оврагом и по бокам входа идёт по самой стене: сдвиг меньше половины ширины, поэтому щели нет
+  drawn(CAVE, beside(join(C.CLIFF, C.L1_WEST), 0.72), CLIFF_ART, 120, SLATE),
+  drawn(CAVE, beside(join(C.L1_EAST, C.LIP), 0.72), CLIFF_ART, 120, SLATE),
   rock(
     CAVE,
     join(
@@ -122,23 +139,28 @@ const WALLS: WallRow[] = [
     { on, tex: null, tint: '#5d5850', w: 8, ft: 3, see: true, pts: C.RAIL },
   ]),
 
-  // уступы: стены тех же пещер выше проходов
-  rock(LEDGE, join(C.L2_SOUTH, C.L2_NORTH, C.L2_EAST, C.CREEP_EAST, C.CREEP_WEST), true),
-  drawn(LEDGE, '43.7,59.3 46.1,59.3', null, 8, '#4a423a'),
+  // уступы: стены тех же пещер выше проходов; начало каждого прохода видно, дальше темно
+  rock(LEDGE, join(C.CREEP_WEST, C.L2_SOUTH, '37.89,54.32')),
+  rock(LEDGE, join('36.62,52.32 39.5,52.65', C.L2_NORTH, '52,51.9')),
+  rock(LEDGE, join('51.7,53.3', C.L2_EAST, C.CREEP_EAST, '43.9,62.1')),
+  rock(LEDGE, join('10.25,56.66', C.L5_WEST, '11.7,9.9 12.8,9.3')),
   rock(
     LEDGE,
     join(
-      C.L5_WEST,
+      '13.3,11.7 11.5,11.8',
       C.L5_EAST,
       C.STAIR_OUT,
-      '14.1,35.1 14.4,33.8 15.5,33 17.1,33.3 18,34.3 17.7,35.5 17.4,36.3 15.9,36.3 14.4,36.1',
+      '14.4,33.8 15.5,33 17.1,33.3 18,34.3 17.7,35.5 17.62,36.12 15.8,36.3',
       back(C.LEDGE_END).split(' ').slice(1, 2).join(' '),
       C.L5_LOW,
+      '10.21,53.28 11.28,54.9',
     ),
-    true,
   ),
+  ...DARK_ENDS.map((pts): WallRow => ({ on: LEDGE, tex: null, tint: '#141016', w: 12, pts })),
+  drawn(LEDGE, '43.9,59.3 46.1,59.3', null, 8, '#4a423a'),
+  drawn(LEDGE, SHELF_EDGE, null, 8, '#4a423a'),
   // смотровая щель: видно, но не пролезть
-  { on: LEDGE, tex: null, tint: '#6f6a62', w: 8, ft: 5, see: true, pts: '13.95,35.1 14.2,36.2' },
+  { on: LEDGE, tex: null, tint: '#6f6a62', w: 8, ft: 5, see: true, pts: '13.8,35.1 14,36.3' },
 ]
 
 const F = {
@@ -173,17 +195,21 @@ const ROOMS: RoomRow[] = [
   room('Мастерская', CAVE, FLOOR.shop, F.cave, 0.5),
   room('Каменная плита', CAVE, C.SLAB, F.slab, 0.5),
   room('Лестница', CAVE, STAIR, F.rough, 0.5),
+  // площадка высоко над полом: внизу она темнее, прохода к сундукам с неё нет, только щель
+  room('Площадка у щели', CAVE, LANDING, F.dim, 0.5),
   room('Развилка', CAVE, FLOOR.west, F.rough),
   room('Кабинет', CAVE, C.L6, F.cave),
 
   ...below('Пещера внизу', FLOOR.guards),
   ...below('Мастерская внизу', FLOOR.shop),
   ...below('Сундуки внизу', C.TRAP),
+  ...MOUTHS.flatMap((pts) => [...below('Проход внизу', pts), room('Проход внизу', LEDGE, pts, F.dim, 0.8)]),
   room('Каменная плита внизу', LEDGE, C.SLAB, F.slab, 0.8),
   room('Каменная плита внизу', LEDGE, C.SLAB, F.dim, 0.8),
   room('Лестница', LEDGE, STAIR, F.rough, 0.9),
   room('Площадка у щели', LEDGE, LANDING, F.cave, 1),
   room('Уступ над входом', LEDGE, OVER_CREEP, F.cave, 1),
+  room('Карниз', LEDGE, SHELF, F.cave, 1),
 ]
 
 const FIGHTERS: Fighter[] = [
@@ -239,6 +265,8 @@ const plan: BattlePlan = {
   stairs: [
     ['Наверх, к смотровой щели', '10.9,33.6 12.3,33.6 12.3,34.6 10.9,34.6', CAVE, LEDGE],
     ['Вниз, в мастерскую', '14,24.7 15.6,25.6 14.6,26.6 13.4,25.6', LEDGE, CAVE],
+    ['Наверх, на уступ', LADDER, CAVE, LEDGE],
+    ['Вниз, в пещеру с охраной', LADDER, LEDGE, CAVE],
     ['Прыжок с уступа', '43.9,58.2 45.9,58.2 45.9,59.2 43.9,59.2', LEDGE, CAVE],
   ],
   exits: [
@@ -248,7 +276,7 @@ const plan: BattlePlan = {
     { on: CAVE, at: '16.2,34.1', label: 'Камни сверху', dir: 0, secret: true },
   ],
   open: [
-    { lower: CAVE, upper: LEDGE, hole: FLOOR.guards, gallery: OVER_CREEP },
+    { lower: CAVE, upper: LEDGE, hole: FLOOR.guards, gallery: join('43.9,62.1 43.7,60.6', SHELF_LINE, '46.1,59.3 45.9,60.6 45.8,62.1') },
     { lower: CAVE, upper: LEDGE, hole: FLOOR.shop, gallery: STAIR },
     { lower: CAVE, upper: LEDGE, hole: C.TRAP, gallery: '0,0 0,0.1 0.1,0' },
   ],

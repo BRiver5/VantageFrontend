@@ -60,6 +60,9 @@ const sign = (x: number, y: number, rot: number): Item[] => [
 ]
 
 /** у стен трупной: семь скелетов и пять свежих тел, трое скелетов стоят бойцами */
+/** приставная лестница на карниз, верхом к стене */
+const ladder: Item = ['I:ladder_1b', 42.75, 57.2, 215, { name: 'Приставная лестница на уступ', z: 3, size: [0.75, 1.1] }]
+
 const GUESTS: Item[] = [
   corpse('D:body_8b', 54.5, 47.6, 340, 0.75),
   ['B:Skeleton_09', 55.35, 47.4, 0, { name: 'Скелет у стены', flat: true, z: 2, scale: 0.7 }],
@@ -127,23 +130,27 @@ const STUDY: Item[] = [
 const CAVES: Item[] = [
   ...bushes(),
   ...sign(33.1, 80.7, 8),
-  ...sign(40.6, 77.4, 335),
+  ...sign(43.4, 79, 335),
   boulder(38, 39.9, 80.4, 1.4, 40),
   boulder(37, 9.6, 74.2, 1.6, 70),
   boulder(39, 3.6, 80.4, 1.7, 20),
 
   // вход: полуголый мертвец лицом вниз
   ['D:body_16b', 45.1, 64.4, 200, { name: 'Полуголый мертвец', flat: true, z: 2, tint: PALE }],
+  // концы скал у лаза
+  boulder(38, 42.95, 62.2, 1.9, 15),
+  boulder(39, 46.85, 62.1, 1.8, 200),
   boulder(36, 49, 80.1, 1.7, 20),
   boulder(31, 46.7, 68.6, 1, 80),
   pebbles(44.8, 70.8, 100),
 
   ...block(),
   boulder(33, 47.2, 49.6, 1.1, 120),
+  ladder,
   pebbles(45.9, 57, 0),
   blood('03', 45, 56.6, 80, 0.8),
-  torch(47.8, 56.6, 270, 15),
-  torch(40.6, 50.8, 90, 15),
+  torch(47.5, 56.4, 270, 15),
+  torch(41, 50.6, 90, 15),
   ...GUESTS,
   torch(53.9, 48.9, 90, 10),
   blood('01', 33.6, 53, 90, 0.6),
@@ -170,7 +177,7 @@ const CAVES: Item[] = [
 /** что видно с уступов: обстановка мастерской, пещеры с охраной и тупика, темнее, без теней и без света: пятна от факелов спорили бы с самим уступом */
 const inSight = (x: number, y: number) =>
   (x < 14.5 && y > 12 && y < 53) || (x > 14.5 && x < 18 && y > 33 && y < 36.2) || (x > 39.6 && x < 49 && y > 48 && y < 58.5)
-const BELOW: Item[] = CAVES.filter(([, x, y]) => inSight(x, y)).map(([ref, x, y, rot, o]): Item => [
+const BELOW: Item[] = CAVES.filter((it) => it !== ladder && inSight(it[1], it[2])).map(([ref, x, y, rot, o]): Item => [
   ref,
   x,
   y,
@@ -187,6 +194,7 @@ const BELOW: Item[] = CAVES.filter(([, x, y]) => inSight(x, y)).map(([ref, x, y,
 
 const LEDGES: Item[] = [
   ...BELOW,
+  ladder,
   ['B:Crate_Mid_Open_01', 44.85, 59.9, 0, { name: 'Ящик с камнями', ft: 2, size: [0.8, 0.7] }],
   ['B:Debris_Stone_Block_Pile_04', 44.85, 59.9, 40, { ...small('Камни в ящике'), scale: 0.8 }],
   pebbles(45.4, 61.7, 20),
