@@ -37,6 +37,7 @@ export const BATTLES: Record<string, () => Promise<{ default: BattlePlan }>> = {
   'portal-troll': () => import('./portal/troll'),
   'princes-lance': () => import('./princes-lance'),
   'princes-tomb': () => import('./princes-tomb'),
+  'princes-spire': () => import('./princes-spire'),
   'roofs-summer': () => import('./roofs/summer'),
   'roofs-autumn': () => import('./roofs/autumn'),
   'roofs-winter': () => import('./roofs/winter'),
