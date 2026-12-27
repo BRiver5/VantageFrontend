@@ -1025,6 +1025,7 @@ export const act2: OfficialAct = {
       id: 'p2_lodge',
       kind: 'explore',
       at: 'lodge',
+      battle: { id: 'frost-lodge', floor: 'house' },
       title: 'Дом ледяного великана',
       page: 76,
       art: [

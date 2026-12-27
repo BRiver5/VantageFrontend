@@ -11,6 +11,7 @@ export const BATTLES: Record<string, () => Promise<{ default: BattlePlan }>> = {
   'frost-caer': () => import('./frost-caer'),
   'frost-outpost': () => import('./frost-outpost'),
   'frost-dougan': () => import('./frost-dougan'),
+  'frost-lodge': () => import('./frost-lodge'),
   alley: () => import('./alley'),
   'alley-summer': () => import('./alley/summer'),
   'alley-autumn': () => import('./alley/autumn'),
