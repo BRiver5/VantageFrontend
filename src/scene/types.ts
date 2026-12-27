@@ -128,6 +128,8 @@ export interface SceneInterior {
   /** пол: id ассета или ключ биома тайлящейся текстуры; пусто — без пола */
   floor?: string | null
   floor_tile_px?: number
+  /** прозрачность пола: площадка над головой, под которой видно улицу; нет поля — сплошной */
+  floor_alpha?: number | null
   name?: string | null
 }
 

@@ -125,6 +125,7 @@ export function buildFloors(into: Container, assets: SceneAssets, sc: MapScene, 
       it.points.flatMap((q) => [q.x, q.y]),
       true,
     ).fill({ texture: tex, color: 0xffffff, matrix: new Matrix().scale(tile / tex.width, tile / tex.height), textureSpace: 'global' })
+    g.alpha = it.floor_alpha ?? 1
     into.addChild(g)
   }
   for (const w of [...sc.walls_art].sort((a, b) => a.z - b.z)) {

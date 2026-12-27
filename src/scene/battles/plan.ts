@@ -39,8 +39,8 @@ export interface WallRow {
 }
 /** край крыши: только видно, где он; прыгать и спускаться не мешает. По нему же движок узнаёт крышу и не кладёт на неё тень */
 export const roofEdge = (on: string, pts: Pts): WallRow => ({ on, tex: null, tint: '#3a322e', w: 6, ft: 1, see: true, pass: true, closed: true, pts })
-/** light — доля дневного света внутри; roof: false — под открытым небом (балкон, улица, крыша соседа) */
-export type RoomRow = [name: string, on: string | null, pts: Pts, floor: string, light: number, roof?: false]
+/** light — доля дневного света внутри; roof: false — под открытым небом (балкон, улица, крыша соседа); alpha — полупрозрачная площадка над головой */
+export type RoomRow = [name: string, on: string | null, pts: Pts, floor: string, light: number, roof?: false, alpha?: number]
 
 export type Look = {
   name?: string
@@ -157,7 +157,7 @@ export function battleMap(p: BattlePlan, set: BiomeSet | null, art: PackAssets):
       })),
       walls_art: p.walls.map((r, i) => wall(r, i, art, at)).sort((a, b) => a.z - b.z),
       world: { ...DEFAULT_WORLD, ...(set?.world ?? {}), ...(p.underground ? { shadow_length: 0 } : {}) },
-      interiors: p.rooms.map(([name, on, pts, floor, light, roof], i): SceneInterior => ({
+      interiors: p.rooms.map(([name, on, pts, floor, light, roof, alpha], i): SceneInterior => ({
         id: `br${i}`,
         name,
         points: line(pts),
@@ -166,6 +166,7 @@ export function battleMap(p: BattlePlan, set: BiomeSet | null, art: PackAssets):
         roof: roof ?? true,
         floor: art.get(floor)?.id ?? null,
         floor_tile_px: CELL * 4,
+        ...(alpha === undefined ? {} : { floor_alpha: alpha }),
       })),
     },
     objects: [
