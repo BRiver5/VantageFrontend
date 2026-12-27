@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { mapOnLevel, tokenLevel } from '../../maps/levels'
+import { cellOf } from '../../maps/geometry'
+import { groundLevel, mapOnLevel, tokenLevel } from '../../maps/levels'
 import type { Asset } from '../../maps/assets'
 import { OFFICIAL } from '../../tools/quests/official'
 import { houseTops } from '../interiors'
@@ -44,20 +45,22 @@ describe.each(Object.keys(BATTLES))('боевая карта %s', (id) => {
     expect(plan.exits?.length).toBeGreaterThan(0)
     expect(bad).toEqual([])
   })
-  it('в комнату уходит без героев из примера: NPC в углу своего этажа и со статблоком, места героев у входа', async () => {
+  it('в комнату уходит без героев из примера: NPC на своих местах и со статблоком, герои рядом в стороне от них', async () => {
     const { plan, map } = await build(id)
     const body = battlePreset(id, plan, map)
     const npc = body.encounters[0].creatures
     expect(body.map.tokens).toEqual([])
     expect(npc).toHaveLength(plan.fighters.filter((f) => f[3] !== 'party').length)
     expect(npc.filter((c) => !c.catalog_ref).map((c) => c.name)).toEqual([])
-    expect(dupes(npc.map((c) => `${c.x},${c.y},${c.elevation_ft}`))).toEqual([])
-    expect(npc.every((c) => c.x > (plan.cols - 6) * 70 && c.x < plan.cols * 70 && c.y > 0)).toBe(true)
+    const placed = map.tokens.filter((t) => t.side !== 'party')
+    expect(npc.map((c) => [c.name, c.x, c.y, c.elevation_ft])).toEqual(placed.map((t) => [t.label, t.x, t.y, t.elevation_ft]))
     const start = body.map.zones!.find((z) => z.name === 'старт')!.shape.cells!
     // десять мест, а в запертой каморке — сколько влезет
     expect(start.length).toBeGreaterThanOrEqual(8)
     expect(start.length).toBeLessThanOrEqual(10)
     expect(dupes(start)).toEqual([])
+    const taken = placed.filter((t) => tokenLevel(map, t) === groundLevel(map)).map((t) => cellOf(map.grid, t).join())
+    expect(start.filter((c) => taken.includes(c))).toEqual([])
     expect(body.layers.notes).toHaveLength(plan.stairs.length + plan.exits!.length)
   })
   it('дверь открывается вместе с рисунком', async () => {
@@ -94,24 +97,6 @@ it('склад: стрелка лестницы ведёт вверх из за�
   const marks = (level: string) => stairMarks(mapOnLevel(map, level)).map((s) => [s.label, s.up])
   expect(marks('ground')).toEqual([['Балкон', true]])
   expect(marks('upper')).toEqual([['Зал', false]])
-})
-
-it('большие жетоны в углу NPC не накрывают соседей', async () => {
-  for (const id of ['mausoleum-winter', 'mistshore']) {
-    const { plan, map } = await build(id)
-    const size = new Map(map.tokens.map((t) => [t.label, Math.max(1, t.size) * 70]))
-    const npc = battlePreset(id, plan, map).encounters[0].creatures
-    const hit = npc.flatMap((a, i) =>
-      npc
-        .slice(i + 1)
-        .filter((b) => {
-          const gap = (size.get(a.name!)! + size.get(b.name!)!) / 2
-          return a.elevation_ft === b.elevation_ft && Math.abs(a.x - b.x) < gap && Math.abs(a.y - b.y) < gap
-        })
-        .map((b) => `${a.name} и ${b.name}`),
-    )
-    expect(hit).toEqual([])
-  }
 })
 
 it('укрытие: выходы подписаны, но не переносят, портал видит только мастер', async () => {
