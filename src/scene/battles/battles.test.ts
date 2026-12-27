@@ -63,6 +63,11 @@ describe.each(Object.keys(BATTLES))('боевая карта %s', (id) => {
     expect(start.filter((c) => taken.includes(c))).toEqual([])
     expect(body.layers.notes).toHaveLength(plan.stairs.length + plan.exits!.length)
   })
+  it('каждая дверь одна, даже в круглой стене', async () => {
+    const { plan, map } = await build(id)
+    const holes = plan.walls.flatMap((w) => w.holes ?? []).filter(([, , , style]) => style !== 'gap' && style !== 'glass')
+    expect(map.walls.filter((w) => w.door).length).toBe(holes.length)
+  })
   it('дверь открывается вместе с рисунком', async () => {
     const { plan, map } = await build(id)
     const open = (m: typeof map) => m.scene!.walls_art.flatMap((a) => a.doors).filter((d) => d.open).length

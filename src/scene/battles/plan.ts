@@ -11,7 +11,7 @@ import { seededRandom } from '../../lib/random'
 import { objectFromBiome } from '../../scene-editor/sceneOps'
 import type { BiomeSet } from '../biome'
 import { rebuildWalls } from '../sceneWalls'
-import { flatten, nearest, polyLength, smoothHandles } from '../spline'
+import { cumulative, flatten, nearest, polyLength, sampleAt, smoothHandles } from '../spline'
 import { DEFAULT_WORLD, type DoorSlot, type SceneInterior, type SceneWall } from '../types'
 import type { PackAssets } from './packAssets'
 
@@ -239,8 +239,28 @@ export const portraitsOf = (p: BattlePlan): Record<string, string> =>
     }),
   )
 
+/** в круглой стене проём попадает на стык отрезков, и дверь вышла бы из двух створок: под ним стена идёт прямо */
+function straighten(points: Pt[], closed: boolean, holes: Hole[], at: (p: XY) => Pt): Pt[] {
+  const poly = flatten(points, closed)
+  const acc = cumulative(poly)
+  const total = acc[acc.length - 1]
+  const spans = holes
+    .filter(([, , , style]) => style !== 'gap')
+    .map(([x, y, len]) => {
+      const s = nearest(poly, at([x, y])).t * total
+      // прямая короче дуги, поэтому с запасом
+      const half = (len * CELL) / 2 + 4
+      return [Math.max(0, s - half), Math.min(total, s + half)]
+    })
+    .filter(([a, b]) => acc.some((d) => d > a + 0.5 && d < b - 0.5))
+  if (!spans.length) return points
+  const kept = points.map((p, k) => ({ p, s: acc[k] })).filter(({ s }) => !spans.some(([a, b]) => s > a && s < b))
+  const ends = spans.flat().map((s) => ({ p: sampleAt(poly, acc, s).p, s }))
+  return [...kept, ...ends].sort((a, b) => a.s - b.s).map((v) => v.p)
+}
+
 function wall(r: WallRow, i: number, art: PackAssets, at: (p: XY) => Pt): SceneWall {
-  const points = xy(r.pts).map(at)
+  const points = straighten(xy(r.pts).map(at), !!r.closed, r.holes ?? [], at)
   const poly = flatten(points, !!r.closed)
   const total = polyLength(poly)
   const doors = (r.holes ?? []).map(([x, y, len, style, open], k): DoorSlot => {

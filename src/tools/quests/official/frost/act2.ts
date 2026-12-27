@@ -373,6 +373,7 @@ export const act2: OfficialAct = {
       id: 'p2_caer',
       kind: 'explore',
       at: 'caer',
+      battle: { id: 'frost-caer', floor: 'ground' },
       title: 'Замок на утёсе',
       page: 60,
       art: [[62, 967, 668, 'Замок Каэр-Диневал', 'map']],
@@ -474,6 +475,7 @@ export const act2: OfficialAct = {
       id: 'p2_keep',
       kind: 'explore',
       at: 'caer',
+      battle: { id: 'frost-caer', floor: 'ground' },
       title: 'Покои замка',
       page: 63,
       art: [
@@ -594,6 +596,7 @@ export const act2: OfficialAct = {
       id: 'p2_cistern',
       kind: 'explore',
       at: 'caer',
+      battle: { id: 'frost-caer', floor: 'cistern' },
       title: 'Цистерна под замком',
       page: 65,
       read: 'Лестница кончается каменным полом, четырьмя факелами и чёрной водой. Арка уходит в темноту, у края привязана лодка. Вода стоит так тихо, что в ней видно каждый факел.\n\nИ ещё кое-что. Там, на дне, кто-то стоит. Нет, лежит. Двенадцать человек в кольчугах.',
