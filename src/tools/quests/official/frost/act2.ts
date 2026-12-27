@@ -950,6 +950,7 @@ export const act2: OfficialAct = {
       id: 'p2_hole',
       kind: 'social',
       at: 'dougan',
+      battle: { id: 'frost-dougan' },
       title: 'Прорубь Дугана',
       page: 74,
       art: [
@@ -989,6 +990,7 @@ export const act2: OfficialAct = {
       id: 'p2_wolves',
       kind: 'social',
       at: 'dougan',
+      battle: { id: 'frost-dougan' },
       title: 'Хороший волк, плохой волк',
       page: 75,
       art: [[56, 425, 618, 'Полярный волк', [0, 0, 425, 618]]],
@@ -1139,6 +1141,7 @@ export const act2: OfficialAct = {
       id: 'p2_kids',
       kind: 'social',
       at: 'dougan',
+      battle: { id: 'frost-dougan' },
       title: 'Силья и Финн дома',
       page: 79,
       read: 'Хильда открывает дверь и ничего не говорит. Она трогает лицо сына, потом дочери, потом снова сына. Потом молча идёт к сундуку и достаёт сапоги.',
