@@ -793,6 +793,7 @@ export const act2: OfficialAct = {
       id: 'p2_outpost',
       kind: 'combat',
       at: 'outpost',
+      battle: { id: 'frost-outpost', floor: 'post' },
       title: 'Застава дуэргаров',
       page: 70,
       art: [
