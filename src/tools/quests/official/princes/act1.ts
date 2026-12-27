@@ -676,6 +676,7 @@ export const act1: OfficialAct = {
       id: 'p1_tomb',
       kind: 'explore',
       at: 'tomb',
+      battle: { id: 'princes-tomb' },
       title: 'Под городком',
       page: 158,
       art: [
@@ -783,6 +784,7 @@ export const act1: OfficialAct = {
       id: 'p1_stones',
       kind: 'finale',
       at: 'tomb',
+      battle: { id: 'princes-tomb' },
       title: 'Движущиеся камни',
       page: 160,
       read: 'За очередной дверью воздух меняется. Он тёплый, и в нём слышно что-то похожее на дыхание. Камень под ногами едва заметно дрожит, а потом перестаёт, будто прислушался.',
