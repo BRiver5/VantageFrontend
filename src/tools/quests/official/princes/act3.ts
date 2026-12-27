@@ -270,6 +270,7 @@ export const act3: OfficialAct = {
       id: 'p3_canyon',
       kind: 'explore',
       at: 'canyon',
+      battle: { id: 'princes-canyon', floor: 'floor' },
       title: 'Долина Вздохов',
       page: 54,
       art: [[55, 390, 540, 'Долина Вздохов', 'map']],

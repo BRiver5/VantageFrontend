@@ -10,6 +10,7 @@
  */
 import { pxPerFt } from '../geometry'
 import { gridSize } from '../hex'
+import { floorUnder } from '../levels'
 import type { Pt } from '../types'
 import { drawGrid, drawLayers, drawObjects, drawTerrain } from '../render/background'
 import { eyeSights, inSight } from '../../scene/light/engine'
@@ -190,7 +191,9 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
   const others = (ov.others ?? []).filter((t) => (vw.isDm || !t.hidden) && (!sights || inSight(sights, t)))
   const otherPos = new Map<string, Pt>(others.map((t) => [t.id, { x: t.x, y: t.y }]))
   if (others.length) drawTokens(ctx, others.map((t) => ({ ...t, elevation_ft: 0 })), otherPos, g, {}, v, img, art, now, true)
-  drawTokens(ctx, seenTokens, pos, g, ov, v, img, art, now, isPingCalm())
+  // свои — тоже на полу своего этажа, иначе при смене этажа жетон сдвигается; приподнят только тот, кто летит
+  const standing = ov.others ? seenTokens.map((t) => ({ ...t, elevation_ft: (t.elevation_ft ?? 0) - floorUnder(m, t) })) : seenTokens
+  drawTokens(ctx, standing, pos, g, ov, v, img, art, now, isPingCalm())
   // p1/hud: цели игрока и рамка выделения
   if (ov.targets?.length) drawTargets(ctx, seenTokens, pos, g, ov.targets, v)
   if (ov.targetBox) drawTargetBox(ctx, ov.targetBox, v)
