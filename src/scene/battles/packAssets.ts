@@ -23,6 +23,8 @@ const PACKS: Record<string, RegExp> = {
   K: /^CH - Death\b/,
   // лодки и кирки
   A: /^CH - Above&Below\b/,
+  // киты и прочее море
+  O: /^CH - Sea$/,
 }
 const AT_ONCE = 8
 
