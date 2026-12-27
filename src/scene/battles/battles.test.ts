@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { cellOf } from '../../maps/geometry'
-import { groundLevel, mapOnLevel, tokenLevel } from '../../maps/levels'
+import { groundLevel, mapOnLevel, othersInView, tokenLevel } from '../../maps/levels'
 import type { Asset } from '../../maps/assets'
 import { OFFICIAL } from '../../tools/quests/official'
 import { houseTops } from '../interiors'
 import { BATTLES } from './index'
 import { battlePreset } from './preset'
-import { battleMap, exitMarks, othersInView, refsOf, secretStairs, stairMarks, toggleDoor, type BattlePlan } from './plan'
+import { battleMap, exitMarks, refsOf, secretStairs, stairMarks, toggleDoor, type BattlePlan } from './plan'
 
 const build = async (id: string) => {
   const plan = (await BATTLES[id]()).default
@@ -86,7 +86,7 @@ describe.each(Object.keys(BATTLES))('боевая карта %s', (id) => {
 
 it('склад: через проём видно бойцов другого этажа, но не тех, кто за стеной', async () => {
   const { plan, map } = await build('warehouse')
-  const names = (level: string, m = map) => othersInView(plan, m, level).map((t) => t.label)
+  const names = (level: string, m = map) => othersInView(m, level).map((t) => t.label)
   // с балкона видно кенку в зале; Ренаэр в чулане и герои во дворе не видны
   expect(names('upper')).toEqual(['Кенку 1', 'Кенку 2', 'Кенку 3', 'Кенку 4'])
   expect(names('ground')).toEqual([])
@@ -123,6 +123,21 @@ it('театр: люк в гримёрной видит только масте�
     ['↑ Театр', false],
     ['↓ Ход', true],
   ])
+})
+
+it('засада: в комнату уходит скрытой, на странице помечена', async () => {
+  const { plan, map } = await build('warehouse')
+  const hidden = battlePreset('warehouse', plan, map).encounters[0].creatures.filter((c) => c.hidden)
+  expect(hidden.map((c) => c.name)).toEqual(['Кенку 1', 'Кенку 2', 'Кенку 3', 'Кенку 4'])
+  expect(map.tokens.filter((t) => t.hidden)).toHaveLength(4)
+})
+
+it('проёмы между этажами уходят в комнату вместе с картой', async () => {
+  const { plan, map } = await build('princes-canyon')
+  const { openings, levels } = battlePreset('princes-canyon', plan, map).map
+  expect(openings).toHaveLength(plan.open!.length)
+  expect(openings!.every((o) => levels!.some((l) => l.id === o.lower) && levels!.some((l) => l.id === o.upper))).toBe(true)
+  expect(othersInView(map, 'floor').map((t) => t.label)).toEqual(['Грифон 1', 'Грифон 2'])
 })
 
 it('карта сцены существует, и её кампания та же', async () => {

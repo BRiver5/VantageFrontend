@@ -18,10 +18,10 @@ export default mausoleum({
   fighters: [
     ...PARTY,
     // невидимы, пока герои внутри
-    ['Горас', 1.6, 9.5, 'enemies', { sheet: 'Дуэргар' }],
-    ['Дуэргар 1', 6.5, 9.7, 'enemies', { sheet: 'Дуэргар' }],
-    ['Дуэргар 2', -0.8, 7.7, 'enemies', { sheet: 'Дуэргар' }],
-    ['Дуэргар 3', 8.4, 10.3, 'enemies', { sheet: 'Дуэргар' }],
+    ['Горас', 1.6, 9.5, 'enemies', { sheet: 'Дуэргар', hidden: true }],
+    ['Дуэргар 1', 6.5, 9.7, 'enemies', { sheet: 'Дуэргар', hidden: true }],
+    ['Дуэргар 2', -0.8, 7.7, 'enemies', { sheet: 'Дуэргар', hidden: true }],
+    ['Дуэргар 3', 8.4, 10.3, 'enemies', { sheet: 'Дуэргар', hidden: true }],
     ['Смотрящий', 14.4, 2.8, 'neutral', { sheet: 'Смотрящий', size: 0.7 }],
     ['Амброуз', -3.6, 9.7, 'neutral', { sheet: 'Рыцарь' }],
   ],

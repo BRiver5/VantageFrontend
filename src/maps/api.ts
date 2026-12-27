@@ -117,7 +117,7 @@ export interface ScenePresetBody {
   encounters: {
     group: string
     title: string
-    creatures: { catalog_ref: string | null; name: string; x: number; y: number; elevation_ft: number; side: 'party' | 'enemies' | 'neutral' }[]
+    creatures: { catalog_ref: string | null; name: string; x: number; y: number; elevation_ft: number; side: 'party' | 'enemies' | 'neutral'; hidden: boolean }[]
   }[]
 }
 /** Свои сохранённые карты: чужие публичные сервер отдаёт в том же списке */

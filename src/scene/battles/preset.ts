@@ -1,6 +1,7 @@
 /**
  * Боевая карта в «Мои карты» мастера и на стол комнаты: пресет сцены сервера (/scene-presets). Героев из примера
- * нет — в комнате свои: они ждут в углу у входа и расходятся сами. Противники и прочие NPC сразу стоят на местах.
+ * нет — в комнате свои: они ждут в углу у входа и расходятся сами. Противники и прочие NPC сразу стоят на местах,
+ * засады — скрытыми: их видит только мастер, пока не откроет.
  */
 import type { ScenePresetBody } from '../../maps/api'
 import { cellCenter, cellOf, dist, pointInPolygon } from '../../maps/geometry'
@@ -54,7 +55,7 @@ export function battlePreset(id: string, p: BattlePlan, map: BattleMap): ScenePr
         creatures: tokens.flatMap((t, i) => {
           if (t.side === 'party') return []
           const sheet = p.sheets?.[p.fighters[i][4]?.sheet ?? '']
-          return [{ catalog_ref: sheet?.id ?? null, name: t.label, x: t.x, y: t.y, elevation_ft: t.elevation_ft, side: t.side ?? 'enemies' }]
+          return [{ catalog_ref: sheet?.id ?? null, name: t.label, x: t.x, y: t.y, elevation_ft: t.elevation_ft, side: t.side ?? 'enemies', hidden: t.hidden }]
         }),
       },
     ],

@@ -185,19 +185,19 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
   for (const t of tokens) pos.set(t.id, posOf(t, now))
   drawnPos.current = pos
   unseen.current = seenIds && new Set(m.tokens.filter((t) => !seenIds.has(t.id)).map((t) => t.id))
-  const turnTk = ov.turn ? seenTokens.find((t) => t.id === ov.turn) : undefined
+  // при проёмах между этажами высота — от пола своего этажа: иначе при смене этажа жетон сдвигается; приподнят только тот, кто летит
+  const standing = ov.others ? seenTokens.map((t) => ({ ...t, elevation_ft: (t.elevation_ft ?? 0) - floorUnder(m, t) })) : seenTokens
+  const turnTk = ov.turn ? standing.find((t) => t.id === ov.turn) : undefined
   if (turnTk) drawTurnRing(ctx, turnTk, pos.get(turnTk.id)!, g, v, now, prefersReducedMotion())
   // бойцы других этажей — под своими; высоту пишет плашка поверх темноты, поэтому здесь они «на полу»
   const others = (ov.others ?? []).filter((t) => (vw.isDm || !t.hidden) && (!sights || inSight(sights, t)))
   const otherPos = new Map<string, Pt>(others.map((t) => [t.id, { x: t.x, y: t.y }]))
   if (others.length) drawTokens(ctx, others.map((t) => ({ ...t, elevation_ft: 0 })), otherPos, g, {}, v, img, art, now, true)
-  // свои — тоже на полу своего этажа, иначе при смене этажа жетон сдвигается; приподнят только тот, кто летит
-  const standing = ov.others ? seenTokens.map((t) => ({ ...t, elevation_ft: (t.elevation_ft ?? 0) - floorUnder(m, t) })) : seenTokens
   drawTokens(ctx, standing, pos, g, ov, v, img, art, now, isPingCalm())
   // p1/hud: цели игрока и рамка выделения
-  if (ov.targets?.length) drawTargets(ctx, seenTokens, pos, g, ov.targets, v)
+  if (ov.targets?.length) drawTargets(ctx, standing, pos, g, ov.targets, v)
   if (ov.targetBox) drawTargetBox(ctx, ov.targetBox, v)
-  if (ov.health) drawHealth(ctx, seenTokens, pos, g, ov.health, v)
+  if (ov.health) drawHealth(ctx, standing, pos, g, ov.health, v)
   if (crowns) {
     const frame = sr!.renderCrowns(sights ? crowns.fade.filter((p) => inSight(sights, p)) : crowns.fade)
     if (frame) {
@@ -230,14 +230,14 @@ export function drawMapFrame(s: CanvasState, c: HTMLCanvasElement, now: number, 
     if (ov.path && ov.path.length > 1) drawPath(ctx, ov.path, v, ov.pathLabel)
   }
   if (volumes.length) {
-    const holes = seenTokens.flatMap((t) => {
+    const holes = standing.flatMap((t) => {
       const p = ov.struck?.[t.id] ? pos.get(t.id) : null
       return p ? [{ x: p.x, y: p.y - Math.min(18, (t.elevation_ft ?? 0) / 2), r: (t.size * g.cell_px) / 2 }] : []
     })
     for (const vol of volumes) drawAreaVolume(ctx, vol, g, v, now, isPingCalm(), holes)
   }
-  if (ov.badges) drawBadges(ctx, seenTokens, pos, g, ov.badges, v, img)
-  if (ov.struck) drawStruck(ctx, seenTokens, pos, g, ov.struck, ov.chances, v, now, isPingCalm())
+  if (ov.badges) drawBadges(ctx, standing, pos, g, ov.badges, v, img)
+  if (ov.struck) drawStruck(ctx, standing, pos, g, ov.struck, ov.chances, v, now, isPingCalm())
   // чужие шаблоны
   drawGhosts(ctx, ov.ghosts ?? [], v)
   // наведение

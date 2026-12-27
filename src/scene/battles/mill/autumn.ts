@@ -23,8 +23,8 @@ export default mill({
   fighters: [
     ...PARTY,
     ['Келайн', 1.5, -4.2, 'enemies', { on: UPPER, sheet: 'Калейн' }],
-    ['Зверь с холста', 1.6, -2.7, 'enemies', { on: UPPER, sheet: 'Ускользающий зверь', size: 2 }],
-    ...rats.map(([x, y], i): (typeof PARTY)[number] => [`Крысы ${i + 1}`, x, y, 'enemies', { on: UPPER, sheet: 'Рой крыс' }]),
+    ['Зверь с холста', 1.6, -2.7, 'enemies', { on: UPPER, sheet: 'Ускользающий зверь', size: 2, hidden: true }],
+    ...rats.map(([x, y], i): (typeof PARTY)[number] => [`Крысы ${i + 1}`, x, y, 'enemies', { on: UPPER, sheet: 'Рой крыс', hidden: true }]),
     ['Васпер', 0.7, 14, 'neutral', { sheet: 'Священник' }],
   ],
   // люк под мусором: 120 футов вниз

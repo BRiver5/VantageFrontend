@@ -103,7 +103,7 @@ const plan: BattlePlan = {
     ['Плут', 17, 18.6, 'party'],
     ['Жрица', 15.6, 19.8, 'party'],
     ['Волшебник', 17, 19.8, 'party'],
-    ['Нимблрайт', 27.7, 9, 'enemies', { sheet: 'Нимблрайт' }],
+    ['Нимблрайт', 27.7, 9, 'enemies', { sheet: 'Нимблрайт', hidden: true }],
     ...PATROL,
   ],
   sheets,

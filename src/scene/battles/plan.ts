@@ -3,8 +3,6 @@
  * battleMap() собирает из них обычную BattleMap, такую же, как из редактора. Как писать план — README.md.
  */
 import type { BattleMap, MapLevel, MapObject, MapToken, Pt } from '../../maps/types'
-import { pointInPolygon } from '../../maps/geometry'
-import { tokenLevel } from '../../maps/levels'
 import type { StairMark } from '../../maps/render/types'
 import { blankMap } from '../../maps/newMaps'
 import { seededRandom } from '../../lib/random'
@@ -66,8 +64,8 @@ export type Look = {
 }
 export type Item = [ref: string, x: number, y: number, rot?: number, look?: Look]
 
-/** боец: место, сторона; sheet — имя листа кампании, оттуда берётся портрет */
-export type Fighter = [label: string, x: number, y: number, side: MapToken['side'], more?: { on?: string; sheet?: string; size?: number }]
+/** боец: место, сторона; sheet — имя листа кампании, оттуда берётся портрет; hidden — засада: игроки не видят, пока мастер не покажет */
+export type Fighter = [label: string, x: number, y: number, side: MapToken['side'], more?: { on?: string; sheet?: string; size?: number; hidden?: boolean }]
 
 export interface BattlePlan {
   title: string
@@ -138,6 +136,7 @@ export function battleMap(p: BattlePlan, set: BiomeSet | null, art: PackAssets):
     description: '',
     grid: { ...base.grid!, cols: p.cols, rows: p.rows, cell_px: CELL },
     levels: p.levels,
+    openings: (p.open ?? []).map((o) => ({ ...o, hole: line(o.hole), gallery: line(o.gallery) })),
     scene: {
       biome: set?.id ?? 'summer',
       season: set?.season ?? null,
@@ -183,7 +182,7 @@ export function battleMap(p: BattlePlan, set: BiomeSet | null, art: PackAssets):
       vision_mode: 'normal',
       senses: {},
       flying: false,
-      hidden: false,
+      hidden: !!more?.hidden,
       side,
     })),
     zones: p.stairs.map(([name, pts, from, to], i) => ({
@@ -199,14 +198,6 @@ export function battleMap(p: BattlePlan, set: BiomeSet | null, art: PackAssets):
     fog: { mode: 'dynamic', honest: false, shared_party_vision: true },
   } as BattleMap
   return { ...map, walls: rebuildWalls([], map.scene) }
-}
-
-/** бойцы других этажей, которых с этажа level видно через проём */
-export function othersInView(p: BattlePlan, m: BattleMap, level: string | null): MapToken[] {
-  const seen = (p.open ?? []).flatMap((o) =>
-    level === o.upper ? [{ on: o.lower, area: xy(o.hole).map(toMap(p)) }] : level === o.lower ? [{ on: o.upper, area: xy(o.gallery).map(toMap(p)) }] : [],
-  )
-  return seen.length ? m.tokens.filter((t) => seen.some((s) => tokenLevel(m, t) === s.on && pointInPolygon(t, s.area))) : []
 }
 
 /** зоны тайных лестниц */

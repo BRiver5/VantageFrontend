@@ -12,6 +12,7 @@ type Spot = [x: number, y: number]
 /** стая с одним листом: места в точках рисунка */
 const pack = (label: string, sheet: string, spots: Spot[], size = 1, on = FLOOR): Fighter[] =>
   spots.map(([x, y], i) => [spots.length > 1 ? `${label} ${i + 1}` : label, ...px(x, y), 'enemies', { on, sheet, size }])
+const lurk = ([label, x, y, side, more]: Fighter): Fighter => [label, x, y, side, { ...more, hidden: true }]
 
 const FIGHTERS: Fighter[] = [
   ['Воин', ...px(240, 400), 'party'],
@@ -33,7 +34,8 @@ const FIGHTERS: Fighter[] = [
     [1335, 255],
     [1370, 232],
   ]),
-  ...pack('Вожак', 'Вожак стаи гноллов', [[160, 964]]),
+  // засада в камнях западного берега: вожак и трое гноллов
+  ...pack('Вожак', 'Вожак стаи гноллов', [[160, 964]]).map(lurk),
   ...pack('Гнолл', 'Гнолл', [
     [144, 886],
     [186, 962],
@@ -42,7 +44,7 @@ const FIGHTERS: Fighter[] = [
     [1010, 1140],
     [1010, 1215],
     [920, 1235],
-  ]),
+  ]).map((f, i) => (i < 3 ? lurk(f) : f)),
   ...pack('Гиена', 'Гиена', [
     [1060, 1155],
     [1062, 1275],

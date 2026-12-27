@@ -6,6 +6,7 @@
  */
 import { underground } from '../scene/interiors'
 import type { MapScene } from '../scene/types'
+import { pointInPolygon } from './geometry'
 import type { BattleMap, MapLevel, MapToken } from './types'
 
 type Leveled = { level_id?: string | null }
@@ -47,6 +48,14 @@ export function floorUnder(map: Pick<BattleMap, 'levels'>, t: Pick<MapToken, 'el
 
 /** есть ли вещь на этаже (level null — все этажи) */
 export const onLevel = (x: Leveled, level: string | null): boolean => level == null || x.level_id == null || x.level_id === level
+
+/** бойцы других этажей, которых с этажа level видно через проём (map.openings) */
+export function othersInView(map: Pick<BattleMap, 'levels' | 'openings' | 'tokens'>, level: string | null): MapToken[] {
+  const seen = (map.openings ?? []).flatMap((o) =>
+    level === o.upper ? [{ on: o.lower, area: o.hole }] : level === o.lower ? [{ on: o.upper, area: o.gallery }] : [],
+  )
+  return seen.length ? map.tokens.filter((t) => !t.dormant && seen.some((s) => tokenLevel(map, t) === s.on && pointInPolygon(t, s.area))) : []
+}
 
 /**
  * Какой этаж показывать. Мастер — выбранный им, иначе земной. Игрок — этаж

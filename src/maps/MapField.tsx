@@ -31,7 +31,7 @@ import { useFieldLayers } from './layers/useFieldLayers'
 import { DrawBar } from './drawings/DrawBar'
 import { MapSoundsPlayer } from './sounds/MapSoundsPlayer'
 import { NotePopup } from './notes/NotePopup'
-import { mapOnLevel, tokenLevel, viewLevel } from './levels'
+import { mapOnLevel, othersInView, tokenLevel, viewLevel } from './levels'
 import { LevelSwitcher } from './LevelSwitcher'
 import { DmRadial } from './radial/DmRadial'
 import { useDayWeather } from './radial/useDayWeather'
@@ -147,6 +147,8 @@ export function MapField({
   const [dmLevel, setDmLevel] = useState<string | null>(null)
   const level = viewLevel(fullMap, { isDm, chosen: dmLevel, selected, mine: myTokens })
   const map = useMemo(() => (fullMap ? mapOnLevel(fullMap, level) : null), [fullMap, level])
+  // бойцы другого этажа, которых видно через проём: только показ
+  const nextFloor = useMemo(() => (fullMap?.openings?.length ? othersInView(fullMap, level) : undefined), [fullMap, level])
   const canMove = useCallback((t: MapToken) => isDm || myTokens.some((x) => x.id === t.id), [isDm, myTokens])
 
   // p1/hud: панель жетона (правый клик, долгое нажатие) и цели (T, Shift + клик, Shift + рамка)
@@ -558,6 +560,7 @@ export function MapField({
           reachOutline: true,
           pathLabel: routeCost != null ? { text: feet(routeCost), over: routeOver } : null,
           labels: 'hover',
+          others: nextFloor,
           hovered: over,
           volume,
           struck: Object.keys(outlined).length ? outlined : undefined,

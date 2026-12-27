@@ -11,14 +11,14 @@ import { useAsync } from '../../hooks/useAsync'
 import { pointInPolygon } from '../../maps/geometry'
 import { MapCanvas } from '../../maps/MapCanvas'
 import { LevelSwitcher } from '../../maps/LevelSwitcher'
-import { groundLevel, mapOnLevel } from '../../maps/levels'
+import { groundLevel, mapOnLevel, othersInView } from '../../maps/levels'
 import type { BattleMap, MapToken, Pt } from '../../maps/types'
 import { Button, buttonClass, Checkbox, Slider } from '../../ui/kit'
 import { defaultBiome, listBiomes, loadBiome } from '../biome'
 import { BATTLES } from './index'
 import { BattleTake } from './BattleTake'
 import { loadPackAssets } from './packAssets'
-import { battleMap, exitMarks, othersInView, portraitsOf, refsOf, secretStairs, stairMarks, toggleDoor, type BattlePlan } from './plan'
+import { battleMap, exitMarks, portraitsOf, refsOf, secretStairs, stairMarks, toggleDoor, type BattlePlan } from './plan'
 
 type Loaded = { plan: BattlePlan; map: BattleMap; art: Record<string, string>; missing: string[]; empty: boolean }
 
@@ -65,15 +65,16 @@ export default function BattlePage() {
   const level = full && (full.levels?.some((l) => l.id === picked) ? picked : groundLevel(full))
   const map = useMemo(() => {
     if (!full) return null
-    const m = mapOnLevel(full, level)
+    const all = mapOnLevel(full, level)
+    const m = asPlayer ? { ...all, tokens: all.tokens.filter((t) => !t.hidden) } : all
     return dark == null ? m : { ...m, ambient: { ...m.ambient, darkness: dark } }
-  }, [full, level, dark])
+  }, [full, level, dark, asPlayer])
   const overlays = useMemo(
     () =>
       map && full && data
         ? {
             stairs: [...stairMarks(map, asPlayer ? secretStairs(data.plan) : undefined), ...exitMarks(data.plan, level, asPlayer)],
-            others: othersInView(data.plan, full, level),
+            others: othersInView(full, level).filter((t) => !asPlayer || !t.hidden),
           }
         : undefined,
     [map, full, data, level, asPlayer],

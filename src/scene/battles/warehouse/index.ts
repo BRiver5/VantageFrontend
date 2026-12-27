@@ -108,10 +108,10 @@ const FIGHTERS: Fighter[] = [
   ['Плут', 3.1, 14.6, 'party'],
   ['Жрица', 3, 16, 'party'],
   ['Волшебник', 1.7, 15.2, 'party'],
-  ['Кенку 1', 7.4, 12.6, 'enemies', { sheet: 'Кенку' }],
-  ['Кенку 2', 8.6, 11.9, 'enemies', { sheet: 'Кенку' }],
-  ['Кенку 3', 8.6, 13.6, 'enemies', { sheet: 'Кенку' }],
-  ['Кенку 4', 9.5, 10.6, 'enemies', { sheet: 'Кенку' }],
+  ['Кенку 1', 7.4, 12.6, 'enemies', { sheet: 'Кенку', hidden: true }],
+  ['Кенку 2', 8.6, 11.9, 'enemies', { sheet: 'Кенку', hidden: true }],
+  ['Кенку 3', 8.6, 13.6, 'enemies', { sheet: 'Кенку', hidden: true }],
+  ['Кенку 4', 9.5, 10.6, 'enemies', { sheet: 'Кенку', hidden: true }],
   ['Ренаэр', 5.5, 0.55, 'neutral', { sheet: 'Ренейр Неверембер', size: 0.8 }],
 ]
 

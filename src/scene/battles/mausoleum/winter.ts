@@ -2,7 +2,13 @@
 import { crest, SEALED_CRYPT, SEALED_GROUND } from './furniture'
 import { CRYPT, mausoleum, PARTY, YARD } from './place'
 
-const hand = (x: number, y: number, i: number): (typeof PARTY)[number] => [`Рука ${i + 1}`, x, y, 'enemies', { on: CRYPT, sheet: 'Ползающая рука', size: 0.6 }]
+const hand = (x: number, y: number, i: number): (typeof PARTY)[number] => [
+  `Рука ${i + 1}`,
+  x,
+  y,
+  'enemies',
+  { on: CRYPT, sheet: 'Ползающая рука', size: 0.6, hidden: true },
+]
 
 export default mausoleum({
   title: 'Склеп Брандатов',
@@ -21,8 +27,8 @@ export default mausoleum({
     ...PARTY,
     // самое большое дерево у входа; двух соседей оживит, если дверь тронет чужой
     ['Трент', 7.4, 10.8, 'enemies', { sheet: 'Трент', size: 3 }],
-    ['Дерево 1', -1.4, 9.6, 'enemies', { sheet: 'Пробужденное дерево', size: 3 }],
-    ['Дерево 2', 11.2, 10.9, 'enemies', { sheet: 'Пробужденное дерево', size: 3 }],
+    ['Дерево 1', -1.4, 9.6, 'enemies', { sheet: 'Пробужденное дерево', size: 3, hidden: true }],
+    ['Дерево 2', 11.2, 10.9, 'enemies', { sheet: 'Пробужденное дерево', size: 3, hidden: true }],
     ['Ренаэр', 1.3, 12.4, 'neutral', { sheet: 'Ренейр Неверембер' }],
     // выскочат из саркофага Ульда, когда сдвинут крышку
     ...[3.1, 4, 4.9].flatMap((x, i) => [hand(x, -7.6, i), hand(x, -6.7, i + 3)]),

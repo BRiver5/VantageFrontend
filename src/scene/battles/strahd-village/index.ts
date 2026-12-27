@@ -38,7 +38,7 @@ const FIGHTERS: Fighter[] = [
       [2.6, 10.6],
       [4.7, 8.6],
     ] as const
-  ).map(([x, y], i) => foe(`Рой крыс ${i + 1}`, 'Рой крыс', x, y)),
+  ).map(([x, y], i): Fighter => [`Рой крыс ${i + 1}`, x, y, 'enemies', { sheet: 'Рой крыс', hidden: true }]),
   ...(
     [
       [30.6, 18],

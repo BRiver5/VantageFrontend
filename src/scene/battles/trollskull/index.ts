@@ -227,7 +227,7 @@ const FIGHTERS: Fighter[] = [
   ['Жрица', -0.5, 8.5, 'party'],
   ['Волшебник', -0.5, 9.5, 'party'],
   // за стойкой, как при жизни; раненый уходит в пик башни
-  ['Лиф', 6.5, 5.5, 'enemies', { sheet: 'Спектр' }],
+  ['Лиф', 6.5, 5.5, 'enemies', { sheet: 'Спектр', hidden: true }],
 ]
 
 const plan: BattlePlan = {

@@ -148,12 +148,13 @@ const ROOMS: RoomRow[] = [
   ['Помост', ALTAR, dais(1), F.slab, 0.8],
 ]
 
+/** никто в доме не стоит на виду: доспех и метла притворяются вещами, прочие ждут, пока их тронут */
 const foe = (label: string, sheet: string, x: number, y: number, on: string, size?: number): Fighter => [
   label,
   x,
   y,
   'enemies',
-  { on, sheet, ...(size && { size }) },
+  { on, sheet, hidden: true, ...(size && { size }) },
 ]
 const FIGHTERS: Fighter[] = [
   ['Воин', 0.5, 12.5, 'party'],

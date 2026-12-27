@@ -334,6 +334,8 @@ export interface BattleMap {
   layers: MapLayer[]
   /** этажи; пусто или нет — одноуровневая карта */
   levels?: MapLevel[]
+  /** проёмы между этажами: hole — что видно внизу с верхнего, gallery — что видно наверху с нижнего */
+  openings?: { lower: string; upper: string; hole: Pt[]; gallery: Pt[] }[]
   terrain: { elevation: Record<string, number>; difficult: string[]; water: string[]; climbable: string[] }
   objects: MapObject[]
   walls: MapWall[]

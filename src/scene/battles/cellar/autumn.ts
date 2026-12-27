@@ -10,7 +10,7 @@ const eye = (x: number, y: number): Item => ['B:Jar_Eyeball_Small', x, y, 0, { n
 
 const TROGS: Fighter[] = '1.5,3.5 4.4,1.4 3.5,4.5 6.5,1.6 1.5,6.5 4.5,6.6 10.5,6.5'.split(' ').map((p, i) => {
   const [x, y] = p.split(',').map(Number)
-  return [`Троглодит ${i + 1}`, x, y, 'enemies', { sheet: 'Троглодит' }]
+  return [`Троглодит ${i + 1}`, x, y, 'enemies', { sheet: 'Троглодит', hidden: true }]
 })
 
 export default cellar({
