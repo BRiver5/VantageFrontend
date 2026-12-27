@@ -17,8 +17,9 @@
 ## Как идут данные
 
 ```
-событие комнаты map.activated / map.updated / map.token_moved / map.door
-  → rooms/applyEvent.ts            карта на столе в состоянии комнаты (activeMap)
+событие комнаты map.activated / map.updated / map.patch / map.token_moved / map.door
+  → rooms/applyEvent.ts            карта на столе в состоянии комнаты (activeMap);
+                                   map.patch — только изменения (mapPatch.ts), не подошёл — карта перечитывается
   → MapField                       пропсы холста: карта, зритель, наложения (MapOverlays)
   → MapCanvas → canvas/frame.ts    кадр по requestAnimationFrame, только если что-то изменилось
 эфемерное (map.drag, map.aim, map.ping), шаги, эффекты

@@ -90,7 +90,7 @@ export interface RoomEventsPage {
 }
 
 export async function getRoomEvents(id: string, afterSeq = 0, limit = 200): Promise<RoomEventsPage> {
-  const res = await get<{ items?: RoomEventMessage[]; reset?: boolean }>(r(id, `/events?after_seq=${afterSeq}&limit=${limit}`))
+  const res = await get<{ items?: RoomEventMessage[]; reset?: boolean }>(r(id, `/events?after_seq=${afterSeq}&limit=${limit}&patches=true`))
   return { items: res?.items ?? [], reset: res?.reset === true }
 }
 

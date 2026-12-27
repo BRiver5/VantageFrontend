@@ -33,7 +33,13 @@ function reduce(state: RoomData | null, action: Action): RoomData | null {
   if (!state) return state
   if (action.type === 'extras') {
     const { chat, ...rest } = action.extras
-    return { ...state, ...rest, chat: chat ? mergeChat(state.chat, chat) : state.chat }
+    const next = { ...state, ...rest, chat: chat ? mergeChat(state.chat, chat) : state.chat }
+    const map = action.extras.activeMap
+    if (!map) return next
+    // ответ GET мог опоздать: события уже довели карту дальше
+    if (state.activeMap?.id === map.id && state.activeMap.revision > map.revision) next.activeMap = state.activeMap
+    if ((state.staleMap ?? 0) <= map.revision) next.staleMap = undefined
+    return next
   }
   if (action.type === 'invite') return { ...state, room: { ...state.room, invite_code: action.code } }
   const next = applyEvent(state, action.msg)
@@ -219,6 +225,27 @@ export function RoomProvider({ roomId, children }: { roomId: string; children: R
       socketRef.current = null
     }
   }, [roomId, handleEvent, loadExtras])
+
+  // изменение карты пришло не к нашему виду — берём карту целиком
+  const staleMap = data?.staleMap
+  const activeMapId = data?.room.active_map_id
+  useEffect(() => {
+    if (staleMap == null || !activeMapId) return
+    let live = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const load = (pause: number) =>
+      getMap(roomId, activeMapId).then(
+        (activeMap) => live && dispatch({ type: 'extras', extras: { activeMap } }),
+        () => {
+          if (live) timer = setTimeout(() => void load(Math.min(pause * 2, 15000)), pause)
+        },
+      )
+    void load(1000)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [roomId, activeMapId, staleMap])
 
   const subscribe = useCallback((fn: (msg: RoomEventMessage) => void) => {
     listeners.current.add(fn)

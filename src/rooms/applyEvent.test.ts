@@ -258,6 +258,16 @@ describe('applyEvent: карта', () => {
     expect(applyEvent(pl, ev('map.updated', { map: map('m2') })).activeMap?.id).toBe('m1')
   })
 
+  it('map.patch: изменяет свой вид, а к чужому просит перечитать карту', () => {
+    const s = state({}, { activeMap: map('m1', { revision: 1, view_tag: 'A' }) })
+    const patch = { map_id: 'm1', revision: 2, from: 'A', to: 'B', set: { name: 'Новая', revision: 2 } }
+    const next = applyEvent(s, ev('map.patch', patch))
+    expect([next.activeMap?.name, next.activeMap?.view_tag, next.staleMap]).toEqual(['Новая', 'B', undefined])
+    const lost = applyEvent(s, ev('map.patch', { ...patch, from: 'X' }))
+    expect([lost.activeMap?.view_tag, lost.staleMap]).toEqual(['A', 2])
+    expect(applyEvent(s, ev('map.patch', { ...patch, map_id: 'm2' })).activeMap?.view_tag).toBe('A')
+  })
+
   it('map.token_moved и map.door', () => {
     const tok = { id: 't', x: 0, y: 0, elevation_ft: 5 }
     const door = { id: 'w', door: { open: false, locked: true } }

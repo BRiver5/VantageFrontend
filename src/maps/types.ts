@@ -349,6 +349,8 @@ export interface BattleMap {
   fog: { mode: 'off' | 'manual' | 'dynamic'; honest: boolean; shared_party_vision: boolean; explored?: string[]; explored_levels?: Record<string, string[]> }
   /** время сервера в момент отправки (ISO) — для синхронного перехода темноты */
   server_time?: string
+  /** метка вида: к нему ли пришёл map.patch */
+  view_tag?: string
   /** только мастеру */
   triggers?: MapTrigger[]
   spawns?: SpawnCycle[]

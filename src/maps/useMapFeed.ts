@@ -50,7 +50,7 @@ export function useMapFeed({
       setUnitsTick((n) => n + 1)
       return
     }
-    if (msg.type === 'map.updated' || msg.type === 'map.door') {
+    if (msg.type === 'map.updated' || msg.type === 'map.patch' || msg.type === 'map.door') {
       setUnitsTick((n) => n + 1)
       return
     }

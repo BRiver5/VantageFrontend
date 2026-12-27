@@ -170,7 +170,7 @@ export class RoomSocket {
 
     ws.onopen = () => {
       // первое сообщение — токен; сервер ждёт его 5 секунд
-      ws.send(JSON.stringify({ type: 'auth', token }))
+      ws.send(JSON.stringify({ type: 'auth', token, caps: ['map.patch'] }))
       this.helloTimer = setTimeout(() => ws.close(4000), HELLO_TIMEOUT_MS)
     }
     ws.onmessage = (e) => this.handle(e.data)

@@ -26,6 +26,7 @@ import type {
   RoomRole,
   RoomStatus,
 } from '../types/rooms'
+import { applyMapPatch, type MapPatch } from '../maps/mapPatch'
 import type { BattleMap } from '../maps/types'
 import { isGmRole } from './perms/permissions'
 import { chatOf, mergeChat, type RoomData } from './roomData'
@@ -258,6 +259,14 @@ export function applyEvent(state: RoomData, msg: RoomEventMessage): RoomData {
       // обновилась та, что на столе, — заменить; спрятали — убрать со стола
       if (base.activeMap?.id === m.id || base.room.active_map_id === m.id) return { ...base, activeMap: m.revealed || isGmRole(base.me.role) ? m : null }
       return base
+    }
+    case 'map.patch': {
+      const patch = p as unknown as MapPatch
+      if (base.activeMap?.id !== patch.map_id && base.room.active_map_id !== patch.map_id) return base
+      const next = base.activeMap && applyMapPatch(base.activeMap, patch)
+      // патч не к нашей карте (что-то пропустили): RoomProvider перечитает её целиком
+      if (!next) return { ...base, staleMap: Math.max(base.staleMap ?? 0, patch.revision) }
+      return { ...base, activeMap: next.revealed || isGmRole(base.me.role) ? next : null }
     }
     case 'map.token_moved': {
       const am = base.activeMap
