@@ -15,6 +15,14 @@ const PACKS: Record<string, RegExp> = {
   S: /^CH - Seasons\b/,
   // трава и тропы комнатой своего этажа, когда ground занят скалой подвала
   N: /^CH - BIOMES Summer New\b/,
+  // лёд, снег и валуны зимнего биома
+  W: /^CH - BIOMES Winter New\b/,
+  // льдины
+  E: /^CH - Elements\b/,
+  // кости, в том числе великаньи
+  K: /^CH - Death\b/,
+  // лодки и кирки
+  A: /^CH - Above&Below\b/,
 }
 const AT_ONCE = 8
 
