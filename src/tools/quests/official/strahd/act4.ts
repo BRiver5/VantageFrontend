@@ -402,6 +402,7 @@ export const act4: OfficialAct = {
       id: 'p4_baron',
       kind: 'social',
       at: 'baron',
+      battle: { id: 'strahd-baron', floor: 'ground' },
       title: 'Особняк барона',
       page: 101,
       art: [
@@ -501,6 +502,7 @@ export const act4: OfficialAct = {
       id: 'p4_barup',
       kind: 'explore',
       at: 'baron',
+      battle: { id: 'strahd-baron', floor: 'upper' },
       title: 'Верх особняка',
       page: 104,
       read: 'Длинная галерея с пейзажами долины, на которых светит солнце. Художник его явно никогда не видел. За одной из дверей кто-то негромко стонет.',
@@ -581,6 +583,7 @@ export const act4: OfficialAct = {
       id: 'p4_victor',
       kind: 'explore',
       at: 'baron',
+      battle: { id: 'strahd-baron', floor: 'attic' },
       title: 'Чердак Виктора',
       page: 106,
       read: 'Вниз по лестнице сыплется пыль. На двери череп, вырезанный старательно и плохо, и табличка: «ВСЁ НЕ ХОРОШО!». За дверью молодой голос запинается, ругается и начинает заклинание сначала.',
