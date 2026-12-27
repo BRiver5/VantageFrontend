@@ -640,6 +640,7 @@ export const act4: OfficialAct = {
       id: 'p4_wachter',
       kind: 'social',
       at: 'wachter',
+      battle: { id: 'strahd-wachter', floor: 'ground' },
       title: 'Вахтерхаус',
       page: 107,
       art: [
@@ -739,6 +740,7 @@ export const act4: OfficialAct = {
       id: 'p4_wachup',
       kind: 'explore',
       at: 'wachter',
+      battle: { id: 'strahd-wachter', floor: 'upper' },
       title: 'Верх Вахтерхауса',
       page: 110,
       read: 'Зеркала и портреты висят вперемешку, и не сразу понятно, кто смотрит. В одну из дверей кто-то скребётся снизу, у самого пола. «Можно котёнку выйти? Котёнок будет хорошим».',
@@ -811,6 +813,7 @@ export const act4: OfficialAct = {
       id: 'p4_cult',
       kind: 'combat',
       at: 'wachter',
+      battle: { id: 'strahd-wachter', floor: 'cellar' },
       title: 'Книжный клуб',
       page: 111,
       read: 'Холодный подвал с земляным полом. Следы идут от лестницы к лестнице, а потом сворачивают к глухой стене и пропадают в ней. Четыре застеленные кровати у южной стены никем не смяты.',
