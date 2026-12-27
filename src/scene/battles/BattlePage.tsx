@@ -1,6 +1,6 @@
 /**
  * Боевая карта сцены (/tools/quests/campaigns/:campaignId/map/:battleId). Расстановка не сохраняется: жетоны тянутся
- * мышью, двери открываются щелчком, лестница переносит бойца на другой этаж. Себе и в комнату карту отдаёт BattleTake.
+ * мышью, двери открываются щелчком, на лестнице спрашивают, переходить ли бойцу на другой этаж. Себе и в комнату карту отдаёт BattleTake.
  * Рисунки карт видны только вошедшим. Адрес: ?floor= — этаж, ?sc= — сцена, куда вернуться, ?dark=0…1, ?eyes=1 — глазами игрока.
  */
 import { useMemo, useRef, useState } from 'react'
@@ -8,11 +8,11 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useAuth } from '../../auth/AuthContext'
 import { useAsync } from '../../hooks/useAsync'
-import { pointInPolygon } from '../../maps/geometry'
 import { MapCanvas } from '../../maps/MapCanvas'
 import { LevelSwitcher } from '../../maps/LevelSwitcher'
-import { groundLevel, mapOnLevel, othersInView } from '../../maps/levels'
-import type { BattleMap, MapToken, Pt } from '../../maps/types'
+import { groundLevel, mapOnLevel, othersInView, stairsAt } from '../../maps/levels'
+import { StairsAsk } from '../../maps/StairsAsk'
+import type { BattleMap, MapToken, Pt, StairsOffer } from '../../maps/types'
 import { Button, buttonClass, Checkbox, Slider } from '../../ui/kit'
 import { defaultBiome, listBiomes, loadBiome } from '../biome'
 import { BATTLES } from './index'
@@ -45,6 +45,7 @@ export default function BattlePage() {
   const [picked, setPicked] = useState<string | null>(query.get('floor'))
   const [asPlayer, setAsPlayer] = useState(query.get('eyes') === '1')
   const [dark, setDark] = useState<number | null>(query.has('dark') ? Number(query.get('dark')) : null)
+  const [ask, setAsk] = useState<{ id: string; offer: StairsOffer } | null>(null)
   const drag = useRef<string | null>(null)
 
   useAsync(
@@ -97,25 +98,30 @@ export default function BattlePage() {
     )
 
   const tokenAt = (p: Pt): MapToken | undefined => map.tokens.find((t) => Math.hypot(t.x - p.x, t.y - p.y) <= (map.grid.cell_px * t.size) / 2)
+  const moveTo = (id: string, to: Partial<MapToken>) => setFull((m) => m && { ...m, tokens: m.tokens.map((t) => (t.id === id ? { ...t, ...to } : t)) })
   const onPointer = (kind: 'down' | 'move' | 'up', p: Pt) => {
     if (kind === 'down') {
       drag.current = tokenAt(p)?.id ?? null
+      if (drag.current) setAsk(null)
       return !!drag.current
     }
     const id = drag.current
     if (!id) return
-    let up: number | undefined
     if (kind === 'up') {
       drag.current = null
-      const to = map.zones.find((z) => z.stairs_to && z.shape.kind === 'polygon' && pointInPolygon(p, z.shape.points ?? []))?.stairs_to
-      up = full.levels?.find((l) => l.id === to)?.bottom_ft
-      if (to) setPicked(to)
+      const offer = stairsAt(map, level, p)
+      setAsk(offer && { id, offer })
     }
-    setFull(
-      (m) =>
-        m && { ...m, tokens: m.tokens.map((t) => (t.id === id ? { ...t, x: Math.round(p.x), y: Math.round(p.y), elevation_ft: up ?? t.elevation_ft } : t)) },
-    )
+    moveTo(id, { x: Math.round(p.x), y: Math.round(p.y) })
     return true
+  }
+  const climb = () => {
+    if (!ask) return
+    const to = full.levels?.find((l) => l.id === ask.offer.level_id)
+    setAsk(null)
+    if (!to) return
+    moveTo(ask.id, { elevation_ft: to.bottom_ft })
+    setPicked(to.id)
   }
 
   return (
@@ -128,7 +134,17 @@ export default function BattlePage() {
         onPointer={onPointer}
         onDoor={(id) => setFull((m) => m && toggleDoor(m, id))}
       />
-      {(full.levels?.length ?? 0) > 1 && <LevelSwitcher levels={full.levels ?? []} level={level} onLevel={setPicked} />}
+      {(full.levels?.length ?? 0) > 1 && (
+        <LevelSwitcher
+          levels={full.levels ?? []}
+          level={level}
+          onLevel={(l) => {
+            setAsk(null)
+            setPicked(l)
+          }}
+        />
+      )}
+      {ask && <StairsAsk offer={ask.offer} onGo={climb} onStay={() => setAsk(null)} />}
       <aside className="bm-panel" aria-label="Боевая карта">
         <Link to={back} className={buttonClass({ variant: 'link' })}>
           <ArrowLeft aria-hidden="true" /> К сцене
@@ -148,7 +164,14 @@ export default function BattlePage() {
           Глазами игрока
         </Checkbox>
         {unseen && <small>На этом этаже никого из героев нет. Проведите героя по лестнице.</small>}
-        <Button variant="secondary" size="sm" onClick={() => setFull(data.map)}>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            setAsk(null)
+            setFull(data.map)
+          }}
+        >
           Расставить заново
         </Button>
         {user && <BattleTake id={battleId} plan={data.plan} map={data.map} />}

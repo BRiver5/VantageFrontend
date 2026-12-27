@@ -11,14 +11,15 @@
  * идём ровно по клеткам маршрута ({path}); если кто-то ударит — сначала
  * спрашиваем. Мастер вне идущего боя расставляет жетоны (canPlace): куда не
  * дойти пешком, жетон просто ставится.
+ * Встал на лестницу — спрашиваем, переходить ли на другой этаж.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type RefObject } from 'react'
 import { useKeybinding } from '../../input/useKeybinding'
 import { useRoomCommand } from '../../rooms/commands'
 import { cellCenter, cellOf, pathPoints } from '../geometry'
 import type { RulerOverlay } from '../render/ruler'
-import type { BattleMap, MapToken, Pt } from '../types'
-import { moveAlong, previewRoute, routeVerdict, type MoveMode, type Provoke, type RoutePreview } from './api'
+import type { BattleMap, MapToken, Pt, StairsOffer } from '../types'
+import { moveAlong, previewRoute, routeVerdict, takeStairs, type MoveMode, type Provoke, type RoutePreview } from './api'
 import { addWaypoint, elevationStep, feet, floorAt, measure, removeWaypoint, type Cell, type RulerPoint } from './math'
 import { errText } from '../errText'
 
@@ -72,6 +73,7 @@ export function useRuler({
   const [drag, setDrag] = useState<DragRoute | null>(null)
   const [route, setRoute] = useState<RoutePreview | null>(null)
   const [pending, setPending] = useState<PendingMove | null>(null)
+  const [stairs, setStairs] = useState<{ tokenId: string; offer: StairsOffer } | null>(null)
   const seq = useRef(0)
   const grid = map?.grid
 
@@ -131,6 +133,7 @@ export function useRuler({
     (t: MapToken) => {
       if (!map) return
       setPending(null)
+      setStairs(null)
       setRoute(null)
       setDrag({ tokenId: t.id, waypoints: [], elevation: null, cursor: cellOf(map.grid, t) })
     },
@@ -156,7 +159,12 @@ export function useRuler({
     async (m: { tokenId: string; path: [number, number][]; mode: MoveMode; elevation_ft?: number }) => {
       if (!map) return
       try {
-        await moveAlong(roomId, map.id, m.tokenId, { path: m.path, mode: m.mode, ...(m.elevation_ft != null ? { elevation_ft: m.elevation_ft } : {}) })
+        const moved = await moveAlong(roomId, map.id, m.tokenId, {
+          path: m.path,
+          mode: m.mode,
+          ...(m.elevation_ft != null ? { elevation_ft: m.elevation_ft } : {}),
+        })
+        setStairs(moved.stairs ? { tokenId: m.tokenId, offer: moved.stairs } : null)
         onMoved()
       } catch (e) {
         onError(errText(e))
@@ -229,6 +237,28 @@ export function useRuler({
     setRoute(null)
     if (m) void send(m)
   }, [pending, send])
+
+  /** щелчок по жетону на лестнице: спросить ещё раз */
+  const askStairs = useCallback(
+    async (t: MapToken) => {
+      setStairs(null)
+      if (!map?.levels?.length) return
+      const r = await previewRoute(roomId, map.id, t.id, {}).catch(() => null)
+      if (r?.stairs) setStairs({ tokenId: t.id, offer: r.stairs })
+    },
+    [map, roomId],
+  )
+  const climb = useCallback(async () => {
+    if (!map || !stairs) return
+    setStairs(null)
+    try {
+      await takeStairs(roomId, map.id, stairs.tokenId)
+      onMoved()
+    } catch (e) {
+      onError(errText(e))
+    }
+  }, [map, roomId, stairs, onMoved, onError])
+  const stay = useCallback(() => setStairs(null), [])
 
   const dismiss = useCallback(() => {
     setPending(null)
@@ -416,5 +446,9 @@ export function useRuler({
     pending,
     confirm,
     dismiss,
+    stairs: stairs?.offer ?? null,
+    askStairs,
+    climb,
+    stay,
   }
 }

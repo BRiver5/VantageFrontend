@@ -35,6 +35,8 @@
 .rl-warn b { color: var(--danger-soft); font-weight: 600; }
 .rl-warn.is-ask { pointer-events: auto; }
 .rl-warn .ui-btn { flex: none; }
+.rl-warn.is-stairs { top: 56px; box-shadow: inset 0 0 0 1px rgb(var(--gold-2-rgb) / 0.5); }
+.rl-warn.is-stairs b { color: var(--gold-3); }
 
 @media (max-width: 560px) {
   .rl-bar i { display: none; }

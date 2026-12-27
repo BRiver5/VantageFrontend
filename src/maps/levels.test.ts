@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { layerOnLevel, levelAt, mapOnLevel, nextLevel, pruneLevels, setLevelOf, stampLevel, tableLevelOf, tokenLevel, viewLevel } from './levels'
+import { layerOnLevel, levelAt, mapOnLevel, nextLevel, pruneLevels, setLevelOf, stairsAt, stampLevel, tableLevelOf, tokenLevel, viewLevel } from './levels'
 import type { BattleMap, MapLevel, MapToken } from './types'
 
 const LEVELS: MapLevel[] = [
@@ -27,6 +27,21 @@ const base = (over: Partial<BattleMap> = {}): BattleMap =>
     ...over,
   }) as unknown as BattleMap
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id)
+
+describe('stairsAt', () => {
+  it('offers the linked floor only on the stairs of this level', () => {
+    const points = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 0, y: 10 },
+    ]
+    const m = base({ zones: [{ id: 'z', level_id: 'up', stairs_to: 'g', shape: { kind: 'polygon', points } }] as unknown as BattleMap['zones'] })
+    expect(stairsAt(m, 'up', { x: 5, y: 5 })).toEqual({ level_id: 'g', name: 'Первый', up: false })
+    expect(stairsAt(m, 'up', { x: 50, y: 5 })).toBeNull()
+    expect(stairsAt(m, 'g', { x: 5, y: 5 })).toBeNull()
+  })
+})
 
 describe('levelAt', () => {
   it('finds the level by [bottom, top) and falls back below', () => {

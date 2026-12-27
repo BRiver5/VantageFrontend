@@ -250,7 +250,7 @@ export interface MapZone {
   no_weather?: boolean
   /** этаж (BattleMap.levels); нет — на всех этажах */
   level_id?: string | null
-  /** лестница: вошедший жетон переходит на этот этаж */
+  /** лестница: вошедшему жетону предлагают перейти на этот этаж */
   stairs_to?: string | null
 }
 
@@ -403,6 +403,15 @@ export interface MoveResult {
   cost: number
   fall_ft?: number
   log?: unknown[]
+  /** жетон встал на лестницу и ждёт ответа */
+  stairs?: StairsOffer | null
+}
+
+/** куда ведёт лестница под жетоном */
+export interface StairsOffer {
+  level_id: string
+  name: string
+  up: boolean
 }
 
 /** Наведение: что сервер сказал про фигуру */

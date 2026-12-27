@@ -19,6 +19,7 @@ import { pingColor, pingKindFor, userColor, type PingKind } from './pings'
 import { PAUSE_HINT, isPausedStatus } from '../rooms/pause'
 import { RulerHud } from './ruler/RulerHud'
 import { useRuler } from './ruler/useRuler'
+import { StairsAsk } from './StairsAsk'
 import { tokenAt as hitToken } from './render/hit'
 import { TokenHud } from './hud/TokenHud'
 import { useMapHud } from './hud/useMapHud'
@@ -460,6 +461,7 @@ export function MapField({
           setSelected(null)
           setReach(null)
         } else void select(t)
+        void ruler.askStairs(t)
         return
       }
       // по клеткам маршрута с точками; атака по возможности — сначала вопрос
@@ -612,6 +614,7 @@ export function MapField({
           onDismiss={ruler.dismiss}
         />
       )}
+      {ruler.stairs && !ruler.pending && !aim && <StairsAsk offer={ruler.stairs} onGo={() => void ruler.climb()} onStay={ruler.stay} />}
       {hud.hud && hudToken && (
         <TokenHud
           key={hudToken.id}

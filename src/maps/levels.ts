@@ -7,7 +7,7 @@
 import { underground } from '../scene/interiors'
 import type { MapScene } from '../scene/types'
 import { pointInPolygon } from './geometry'
-import type { BattleMap, MapLevel, MapToken } from './types'
+import type { BattleMap, MapLevel, MapToken, Pt, StairsOffer } from './types'
 
 type Leveled = { level_id?: string | null }
 
@@ -48,6 +48,16 @@ export function floorUnder(map: Pick<BattleMap, 'levels'>, t: Pick<MapToken, 'el
 
 /** есть ли вещь на этаже (level null — все этажи) */
 export const onLevel = (x: Leveled, level: string | null): boolean => level == null || x.level_id == null || x.level_id === level
+
+/** лестница этажа level под точкой p и куда она ведёт */
+export function stairsAt(map: Pick<BattleMap, 'levels' | 'zones'>, level: string | null, p: Pt): StairsOffer | null {
+  const zone = map.zones.find(
+    (z) => z.stairs_to && z.stairs_to !== level && onLevel(z, level) && z.shape.kind === 'polygon' && pointInPolygon(p, z.shape.points ?? []),
+  )
+  const to = map.levels?.find((l) => l.id === zone?.stairs_to)
+  const from = map.levels?.find((l) => l.id === level)
+  return to ? { level_id: to.id, name: to.name, up: to.bottom_ft > (from?.bottom_ft ?? 0) } : null
+}
 
 /** бойцы других этажей, которых с этажа level видно через проём (map.openings) */
 export function othersInView(map: Pick<BattleMap, 'levels' | 'openings' | 'tokens'>, level: string | null): MapToken[] {
