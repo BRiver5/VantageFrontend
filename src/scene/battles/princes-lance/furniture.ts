@@ -167,19 +167,29 @@ const CAVES: Item[] = [
   pebbles(20.6, 11.4, 0),
 ]
 
+/** что видно с уступов: обстановка мастерской, пещеры с охраной и тупика, темнее, без теней и без света: пятна от факелов спорили бы с самим уступом */
+const inSight = (x: number, y: number) =>
+  (x < 14.5 && y > 12 && y < 53) || (x > 14.5 && x < 18 && y > 33 && y < 36.2) || (x > 39.6 && x < 49 && y > 48 && y < 58.5)
+const BELOW: Item[] = CAVES.filter(([, x, y]) => inSight(x, y)).map(([ref, x, y, rot, o]): Item => [
+  ref,
+  x,
+  y,
+  rot,
+  {
+    size: o?.size,
+    scale: o?.scale,
+    name: `Внизу: ${o?.name?.toLowerCase()}`,
+    flat: true,
+    z: (o?.z ?? 3) - 10,
+    tint: '#b4b0b6',
+  },
+])
+
 const LEDGES: Item[] = [
+  ...BELOW,
   ['B:Crate_Mid_Open_01', 44.85, 59.9, 0, { name: 'Ящик с камнями', ft: 2, size: [0.8, 0.7] }],
   ['B:Debris_Stone_Block_Pile_04', 44.85, 59.9, 40, { ...small('Камни в ящике'), scale: 0.8 }],
   pebbles(45.4, 61.7, 20),
   ['B:Lever_01', 13.45, 35.95, 0, { ...small('Рычаг: камни над сундуками'), scale: 1.1 }],
-  // что видно внизу
-  ...block(),
-  ...tables(),
-  ...torches(),
-  torch(40.6, 50.8, 90, 15),
-  torch(17.6, 34.3, 270, 10),
-  torch(47.9, 56.6, 270, 15),
-  ['D:chest_4ca', 15.6, 35.2, 340, { name: 'Железный сундук', tint: '#a9b0b8' }],
-  ['D:chest_4ca', 16.75, 35.3, 10, { name: 'Железный сундук', tint: '#a9b0b8' }],
 ]
 export { CAVES, LEDGES }

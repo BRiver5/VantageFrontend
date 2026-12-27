@@ -149,8 +149,8 @@ const F = {
 }
 const DIM = 0.55
 const room = (name: string, on: string, pts: Pts, floor: string, light = DIM): RoomRow => [name, on, pts, floor, light]
-/** дно под уступом: тот же пол, только темнее */
-const below = (name: string, pts: Pts): RoomRow[] => [room(name, LEDGE, pts, F.cave), room(name, LEDGE, pts, F.dim)]
+/** пол далеко внизу: камень под двумя слоями тени, чтобы уступ был светлее */
+const below = (name: string, pts: Pts): RoomRow[] => [F.rough, F.dim, F.dim].map((floor) => room(name, LEDGE, pts, floor, 0.8))
 
 const ROOMS: RoomRow[] = [
   ['Овраг', CAVE, FLOOR.valley, 'N:terrain/ch_grass_base', 1, false],
@@ -179,10 +179,11 @@ const ROOMS: RoomRow[] = [
   ...below('Пещера внизу', FLOOR.guards),
   ...below('Мастерская внизу', FLOOR.shop),
   ...below('Сундуки внизу', C.TRAP),
-  room('Каменная плита внизу', LEDGE, C.SLAB, F.slab, 0.4),
-  room('Лестница', LEDGE, STAIR, F.rough, 0.4),
-  room('Площадка у щели', LEDGE, LANDING, F.cave, 0.8),
-  room('Уступ над входом', LEDGE, OVER_CREEP, F.cave, 0.7),
+  room('Каменная плита внизу', LEDGE, C.SLAB, F.slab, 0.8),
+  room('Каменная плита внизу', LEDGE, C.SLAB, F.dim, 0.8),
+  room('Лестница', LEDGE, STAIR, F.rough, 0.9),
+  room('Площадка у щели', LEDGE, LANDING, F.cave, 1),
+  room('Уступ над входом', LEDGE, OVER_CREEP, F.cave, 1),
 ]
 
 const FIGHTERS: Fighter[] = [
