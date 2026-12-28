@@ -61,6 +61,7 @@ export const BATTLES: Record<string, () => Promise<{ default: BattlePlan }>> = {
   'strahd-wachter': () => import('./strahd-wachter'),
   'strahd-coffin': () => import('./strahd-coffin'),
   'strahd-mill': () => import('./strahd-mill'),
+  'strahd-winery': () => import('./strahd-winery'),
   'strahd-vcamp': () => import('./strahd-vcamp'),
   street: () => import('./street'),
   theatre: () => import('./theatre'),
