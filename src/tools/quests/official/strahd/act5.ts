@@ -61,6 +61,7 @@ export const act5: OfficialAct = {
       kind: 'combat',
       at: 'mill',
       title: 'Старая Костедробилка',
+      battle: { id: 'strahd-mill' },
       page: 124,
       art: [
         [125, 849, 584, 'Старая Костедробилка', 'map'],
