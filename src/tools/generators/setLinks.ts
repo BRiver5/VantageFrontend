@@ -2,7 +2,7 @@
 import type { GeneratedSet, NpcRef, SetMeta } from '../../api/namegen'
 import { refQuery } from '../../npc/npcRef'
 import { readString } from '../../lib/storage'
-import { HUB } from './tree'
+import { genHref } from './tools'
 
 /* ---------- готовые наборы: НИП, таверна, лавка, поселение, банда, зацепка, корабль ---------- */
 
@@ -29,7 +29,7 @@ export const linesOf = (sets: GeneratedSet[]): string[] =>
 
 /** Ссылка на набор: зерно, выбор темы, настройки и перебросы — сервер соберёт тот же набор */
 export const setLink = (meta: SetMeta, set: GeneratedSet, from: Partial<NpcRef>): string =>
-  `${window.location.origin}${HUB}/${meta.id}?${refQuery({ ...from, seed: set.seed ?? undefined, options: set.options, rolls: set.rolls })}`
+  `${window.location.origin}${genHref(meta.id)}?${refQuery({ ...from, seed: set.seed ?? undefined, options: set.options, rolls: set.rolls })}`
 
 /** откуда товар — допишется в описание сохранённого предмета: «лавка «Серебряная Пуговица»» */
 export function goodsSource(set: GeneratedSet): string | undefined {

@@ -1,7 +1,7 @@
 /** Генераторы: настройки из ссылки «Поделиться» и сама ссылка. */
 import { BATCH_SIZE, useNameRoll, type RollOpts } from './kit'
 import type { LengthChoice } from '../../api/namegen'
-import { HUB } from './tree'
+import { genHref } from './tools'
 
 /* ---------- один генератор ---------- */
 
@@ -34,7 +34,7 @@ export function optsFromLink(p: URLSearchParams): { opts: RollOpts; seed?: numbe
   }
 }
 
-/** Ссылка на этот список: зерно с настройками или, если есть закреплённые, сами имена */
+/** Ссылка на этот список: зерно с настройками; у списка, пришедшего готовым, — сами имена */
 export function shareLink(id: string, roll: ReturnType<typeof useNameRoll>): string {
   const b = roll.batch
   const p = new URLSearchParams()
@@ -49,5 +49,5 @@ export function shareLink(id: string, roll: ReturnType<typeof useNameRoll>): str
   } else if (b) {
     p.set('names', b.items.map((n) => n.text).join('|'))
   }
-  return `${window.location.origin}${HUB}/${id}?${p}`
+  return `${window.location.origin}${genHref(id)}?${p}`
 }

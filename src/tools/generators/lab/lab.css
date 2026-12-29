@@ -1,0 +1,73 @@
+/* Черновик «Доска» (задел под отдельный инструмент подготовки к игре). Удаляется вместе с папкой lab. */
+.lab { position: fixed; inset: 0 0 0 var(--sidebar-w-collapsed); z-index: 1; display: flex; flex-direction: column; background: var(--bg-0); color: var(--text); }
+.lab-body { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: auto; }
+.lab h2 { margin: 0; color: var(--gold-4); font: 700 1.5rem/1.15 var(--font-display); text-wrap: balance; }
+.lab h3 { margin: 0; color: var(--text-dim); font: 400 0.82rem/1.4 var(--font-body); letter-spacing: 0; }
+.lab p { margin: 0; }
+.lab .ui-icon-btn--bare { width: 32px; height: 32px; }
+.lab .npc-face-btn { width: auto; height: auto; }
+.lab .ui-icon-btn--bare svg { width: 16px; height: 16px; }
+.lab .ui-btn--bare { min-height: 32px; }
+.lab-photo { display: grid; place-items: center; overflow: hidden; background: var(--bg-1); color: var(--text-dim); }
+.lab-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; animation: npc-face-in 0.25s ease; }
+.lab .gen-art { width: 100%; height: 100%; aspect-ratio: auto; }
+.lab .is-busy { opacity: 0.5; transition: opacity var(--dur-fast); }
+.lab-acts { display: flex; flex-wrap: wrap; align-items: center; }
+.lab-acts.is-words { gap: 2px 18px; }
+.lab-people { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.lab-people li { display: flex; align-items: center; gap: 12px; line-height: 1.35; }
+.lab-people li > span:not(.npc-face) { flex: 1; min-width: 0; }
+.lab-people small { display: block; color: var(--text-dim); font-size: 0.82rem; }
+.lab-people small::first-letter { text-transform: uppercase; }
+
+/* в тесных карточках кнопки товара встают на место цены */
+:is(.lab-card, .lab-block, .lab-col:not(.is-wide)) .gen-good-acts { display: none; }
+:is(.lab-card, .lab-block, .lab-col:not(.is-wide)) .gen-good:hover .gen-good-acts { display: flex; }
+:is(.lab-card, .lab-block, .lab-col:not(.is-wide)) .gen-good:has(.gen-good-acts):hover .gen-good-price { display: none; }
+
+.lab-tools .lab-find { margin-left: auto; }
+/* ================= 4. Доска ================= */
+.lab-board { overflow: hidden; }
+.lab-board-wrap { display: grid; flex: 1; grid-template-columns: 216px minmax(0, 1fr); min-height: 0; }
+.lab-board-list { overflow-y: auto; padding: 14px 16px 24px 24px; background: var(--bg-1); scrollbar-width: thin; }
+.lab-board-list .ui-dd { width: 100%; }
+.lab-board-list section { display: grid; justify-items: start; margin-top: 16px; }
+.lab-board-list .ui-btn { min-height: 29px; color: var(--text); }
+.lab-board-list .ui-btn svg { width: 13px; height: 13px; color: var(--text-dim); }
+.lab-board-list .ui-btn:hover { color: var(--gold-4); }
+.lab-board-stage { position: relative; overflow: hidden; background: radial-gradient(circle, rgb(var(--silver-2-rgb) / 0.13) 1px, transparent 1.5px) var(--bg-0); cursor: grab; touch-action: none; user-select: none; }
+.lab-board-stage:active { cursor: grabbing; }
+.lab-board-plane { position: absolute; transform-origin: 0 0; }
+.lab-board-lines { position: absolute; width: 1px; height: 1px; overflow: visible; }
+.lab-board-lines path { fill: none; stroke: rgb(var(--gold-2-rgb) / 0.6); stroke-width: 2; }
+.lab-card { position: absolute; padding: 0 16px 8px; background: var(--bg-2); box-shadow: 0 10px 28px rgb(0 0 0 / 0.45); font-size: 0.92rem; line-height: 1.45; }
+.lab-card.is-top { z-index: 2; box-shadow: 0 0 0 1px rgb(var(--gold-2-rgb) / 0.5), 0 14px 34px rgb(0 0 0 / 0.55); }
+.lab-card > .ui-close { position: absolute; top: 6px; right: 6px; z-index: 1; background: rgb(0 0 0 / 0.5); }
+.lab-card-pic { height: 160px; margin: 0 -16px 12px; }
+.lab-card-pic > * { width: 100%; height: 100%; }
+.lab-card-pic:has(.lab-photo) { height: 230px; }
+.lab-card-pic .lab-photo img { object-position: 50% 55%; }
+.lab-card h2 { font-size: 1.35rem; }
+.lab-card > h3 { padding: 14px 0 6px; }
+.lab-card .ui-dd { width: 100%; }
+.lab-card-sub { color: var(--text-dim); font-size: 0.86rem; }
+.lab-card-lead { margin-top: 8px !important; color: var(--parchment); }
+.lab-card .lab-people { gap: 6px; margin-top: 10px; }
+.lab-card .lab-people .ui-icon-btn, .lab-card-place .ui-icon-btn { color: var(--gold-3); }
+.lab-card dl { display: grid; gap: 6px; margin: 10px 0 0; }
+.lab-card dt { display: flex; align-items: center; color: var(--text-dim); font-size: 0.78rem; }
+.lab-card dt .ui-icon-btn { width: 24px; height: 20px; }
+.lab-card dt .ui-icon-btn svg { width: 13px; height: 13px; }
+.lab-card dd { margin: 0; }
+.lab-card dd::first-letter { text-transform: uppercase; }
+.lab-card-place { display: flex; align-items: center; justify-content: space-between; }
+.lab-card footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.lab-card-names { margin: 8px 0 0; padding: 0; list-style: none; }
+.lab-card-names .ui-btn { color: var(--parchment); font: 600 1.1rem var(--font-display); text-align: left; white-space: normal; }
+.lab-board-tools { position: absolute; bottom: 14px; left: 14px; display: flex; align-items: center; gap: 8px; padding: 2px 14px; background: var(--bg-1); color: var(--text-dim); font-size: 0.86rem; }
+.lab-board-tools .ui-btn { margin-right: 10px; }
+
+@media (max-width: 1000px) {
+  .lab { inset: 0 0 var(--app-tabbar-h, 0) 0; }
+  .lab-board-wrap { grid-template: 150px minmax(420px, 1fr) / 1fr; }
+}

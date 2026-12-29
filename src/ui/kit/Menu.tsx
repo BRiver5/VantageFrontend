@@ -12,10 +12,12 @@ export interface MenuProps {
   /** прижать к правому краю кнопки */
   align?: 'start' | 'end'
   label: string
+  /** dialog — не список действий, а панель с полями: пунктов нет, закрывается кликом мимо и Escape */
+  role?: 'menu' | 'dialog'
   children: ReactNode
 }
 
-export function Menu({ trigger, align = 'start', label, children }: MenuProps) {
+export function Menu({ trigger, align = 'start', label, role = 'menu', children }: MenuProps) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLSpanElement>(null)
   // выпадающий список внутри меню (поле «тип» и т. п.) открывает свой список в портале: клик по нему — не «мимо»
@@ -30,7 +32,7 @@ export function Menu({ trigger, align = 'start', label, children }: MenuProps) {
       {open && (
         <div
           className={cx('ui-menu', align === 'end' && 'ui-menu--end')}
-          role="menu"
+          role={role}
           aria-label={label}
           onClick={(e) => {
             if ((e.target as Element).closest('[role^="menuitem"]')) setOpen(false)

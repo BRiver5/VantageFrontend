@@ -1,24 +1,15 @@
-/** Генераторы: избранное и недавние, загрузка каталога, поиск на сервере, готовый набор с перебросом. */
-import { useEffect, useMemo, useRef, useState } from 'react'
+/** Генераторы: избранное, последний выбор, загрузка каталога, поиск на сервере. */
+import { useEffect, useMemo, useState } from 'react'
 
 import { toggleFavorite, useFavorites as useFavoriteStore } from '../../favorites/store'
 import { getNamegenCatalog, searchGenerators, type NamegenCatalog } from '../../api/namegen'
-import { useLatest, pushHistory } from './kit'
-import { removeKey, writeJson, readStringList } from '../../lib/storage'
-import { presetsOf } from './catalogData'
+import { readJson, readStringList, removeKey, writeJson } from '../../lib/storage'
+import { placeOf, startOf, type Place, type Tool } from './tools'
 
-/* ---------- избранное и недавние ---------- */
+/* ---------- избранное ---------- */
 
 export const OLD_FAV_KEY = 'vantage.generators.favs'
 export const FAV_KIND = 'generators'
-export const RECENT_KEY = 'vantage.generators.recent'
-
-export function readIds(key: string): string[] {
-  return readStringList(key)
-}
-export function writeIds(key: string, ids: string[]) {
-  writeJson(key, ids)
-}
 
 /** Звёздочки генераторов — в общем избранном сайта (у вошедшего — в аккаунте) */
 export function useFavorites() {
@@ -32,10 +23,10 @@ export function useFavorites() {
 export function useMigrateOldFavs(fav: Fav, catalog: NamegenCatalog | null) {
   useEffect(() => {
     if (!catalog || fav.loading) return
-    const old = readIds(OLD_FAV_KEY)
+    const old = readStringList(OLD_FAV_KEY)
     if (!old.length) return
     removeKey(OLD_FAV_KEY)
-    const title = (id: string) => presetsOf(catalog).find((p) => p.id === id)?.title ?? catalog.generators.find((g) => g.id === id)?.title
+    const title = (id: string) => titleOf(placeOf(catalog, id))
     for (const id of [...old].reverse()) {
       const t = title(id)
       if (t && !fav.isFav(id)) fav.toggle(id, t)
@@ -43,7 +34,38 @@ export function useMigrateOldFavs(fav: Fav, catalog: NamegenCatalog | null) {
   }, [catalog, fav])
 }
 
-export const rememberRecent = (id: string) => writeIds(RECENT_KEY, [id, ...readIds(RECENT_KEY).filter((x) => x !== id)].slice(0, 8))
+/** Как подписать генератор вне его страницы: «Красный дракон», «Таверна» */
+export const titleOf = (place: Place | null): string | undefined => place?.gen?.title ?? place?.tool.label
+
+/* ---------- последний выбор ---------- */
+
+const LAST_KEY = 'vantage.generators.last'
+/** Инструмент открывается там, где его оставили: at — последний адрес, tools — адрес у каждого инструмента, names — его названия */
+interface Last {
+  at?: string
+  tools: Record<string, string>
+  names: Record<string, string>
+}
+
+export function readLast(): Last {
+  const v = readJson(LAST_KEY) as Partial<Last> | null
+  return { at: typeof v?.at === 'string' ? v.at : undefined, tools: v?.tools ?? {}, names: v?.names ?? {} }
+}
+
+export function rememberPlace(place: Place, id: string) {
+  const last = readLast()
+  writeJson(LAST_KEY, {
+    at: id,
+    tools: { ...last.tools, [place.tool.id]: id },
+    names: place.gen ? { ...last.names, [place.tool.id]: id } : last.names,
+  })
+}
+
+/** Куда ведёт строка списка: последнее место в этом инструменте, если оно ещё есть */
+export function lastIn(catalog: NamegenCatalog, tool: Tool, from: 'tools' | 'names' = 'tools'): string | undefined {
+  const id = readLast()[from][tool.id]
+  return id && placeOf(catalog, id)?.tool.id === tool.id ? id : from === 'tools' ? startOf(tool) : undefined
+}
 
 /* ---------- загрузка ---------- */
 
@@ -95,52 +117,4 @@ export function useSearch(query: string): { ids: string[] | null; busy: boolean 
     }
   }, [query])
   return { ids, busy }
-}
-
-/**
- * Набор с сервера: первый бросок, «Ещё», переброс одного поля и история.
- * Пока идёт запрос, кнопки не дают отправить второй.
- */
-export function usePreset<T, F>(make: () => Promise<T>, reroll: (cur: T, f: F) => Promise<T>) {
-  const [cur, setCur] = useState<T | null>(null)
-  const [busy, setBusy] = useState<F | 'all' | null>('all')
-  const [failed, setFailed] = useState(false)
-  const [history, setHistory] = useState<T[]>([])
-  const latest = useLatest()
-  const curRef = useRef<T | null>(null)
-  curRef.current = cur
-
-  const go = (p: Promise<T>, what: F | 'all', remember: boolean) => {
-    const isLatest = latest()
-    setBusy(what)
-    setFailed(false)
-    p.then(
-      (next) => {
-        if (!isLatest()) return
-        const old = curRef.current
-        if (remember && old) setHistory((h) => pushHistory(h, old))
-        setCur(next)
-        setBusy(null)
-      },
-      () => {
-        if (!isLatest()) return
-        setFailed(true)
-        setBusy(null)
-      },
-    )
-  }
-  const roll = (fn = make) => go(fn(), 'all', true)
-  const rerollField = (f: F, how: (cur: T) => Promise<T> = (x) => reroll(x, f)) => cur && go(how(cur), f, false)
-  const pickHistory = (x: T) => {
-    setHistory((h) =>
-      cur
-        ? pushHistory(
-            h.filter((y) => y !== x),
-            cur,
-          )
-        : h.filter((y) => y !== x),
-    )
-    setCur(x)
-  }
-  return { cur, busy, failed, history, roll, rerollField, pickHistory }
 }

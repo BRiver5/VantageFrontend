@@ -1,6 +1,6 @@
 /**
- * Сверка страницы генераторов (/tools/generators) на двух версиях кода: разметка .gen-page на главной,
- * в категориях, поиске, на страницах генераторов и готовых наборов, в открытом верхнем меню.
+ * Сверка страницы генераторов (/tools/generators) на двух версиях кода: разметка .gen-page у каждого
+ * инструмента списка, по старому адресу раздела, в поиске и с открытыми отложенными.
  * Ответы GET общие для обеих версий (кеш), всё, кроме GET и HEAD, блокируется (dev-прокси ведёт в прод);
  * Math.random — с фиксированным зерном. Броски идут POST, поэтому они заблокированы в обеих версиях одинаково.
  *
@@ -42,26 +42,13 @@ async function run(base) {
     await page.goto(base + path, { waitUntil: 'networkidle' })
     await snap(name)
   }
-  await go('/tools/generators', 'hub')
-  const ids = await page.evaluate(() => [...document.querySelectorAll('a[href^="/tools/generators/"]')].map((a) => a.getAttribute('href')).slice(0, 400))
-  const cats = await page.evaluate(() => [...new Set([...document.querySelectorAll('a[href*="cat="]')].map((a) => a.getAttribute('href')))].slice(0, 30))
-  out.links = ids.join(' ') + ' | ' + cats.join(' ')
-  for (const c of cats.slice(0, 8)) await go(c, 'cat ' + c)
-  await go('/tools/generators?q=' + encodeURIComponent('эльф'), 'search')
-  await go('/tools/generators?cat=favs', 'favs')
-  const gens = [...new Set(ids)].filter((h) => !/\?/.test(h)).slice(0, 12)
-  for (const g of gens) await go(g, 'gen ' + g)
-  for (const s of ['npc', 'tavern', 'shop', 'settlement', 'gang', 'hook']) await go('/tools/generators/' + s, 'set ' + s)
-  await go('/tools/generators', 'hub2')
-  const btns = await page.$$('.gen-page nav button')
-  for (let i = 0; i < Math.min(btns.length, 6); i++) {
-    try {
-      await btns[i].click()
-      await snap('nav ' + i)
-    } catch {
-      out['nav ' + i] = 'click fail'
-    }
-  }
+  await go('/tools/generators', 'начало')
+  const ids = await page.evaluate(() => [...new Set([...document.querySelectorAll('.gen-rail a')].map((a) => a.getAttribute('href')))])
+  out.links = ids.join(' ')
+  for (const g of ids) await go(g, 'gen ' + g)
+  await go('/tools/generators?cat=items', 'старый адрес раздела')
+  await go('/tools/generators?q=' + encodeURIComponent('эльф'), 'поиск')
+  await go('/tools/generators?cat=saved', 'отложенные')
   out.errors = errors.join('\n')
   await ctx.close()
   return out

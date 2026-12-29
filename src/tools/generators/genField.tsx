@@ -5,7 +5,8 @@
 import { useState, type InputHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
 import { Dices, ExternalLink, Loader2 } from 'lucide-react'
-import { genUrl, rollName, useGenExample } from './genNames'
+import { rollName, useGenExample } from './genNames'
+import { genHref } from './tools'
 import { IconButton } from '../../ui/kit'
 
 /** 🎲 и ↗ рядом с полем */
@@ -43,7 +44,7 @@ export function GenTools({
       </IconButton>
       <Link
         className="ui-icon-btn"
-        to={genUrl(gen)}
+        to={genHref(gen)}
         target="_blank"
         rel="noopener"
         title="Открыть генератор в новой вкладке"

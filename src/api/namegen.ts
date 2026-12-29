@@ -252,17 +252,7 @@ export const generateSet = (
   opts: Partial<NpcRef> & { avoid?: string[] } = {},
 ) => request<GeneratedSet>(`/namegen/set/${encodeURIComponent(kind)}`, { method: 'POST', body: opts })
 
-/** Типаж НИП: от него занятие, характер, желание, тайна, голос и внешность */
-export interface NpcType {
-  id: string
-  label: string
-}
-
-export const getNpcTypes = (sex: string, age = '') =>
-  request<{ types: NpcType[] }>(`/namegen/npc-types?${new URLSearchParams({ sex, age })}`).then((r) => r.types)
-
-/** npcType — собрать НИП вокруг этого типажа (поле appearance) */
-export const rerollSet = (set: GeneratedSet, field: string, npcType?: string) =>
+export const rerollSet = (set: GeneratedSet, field: string) =>
   request<GeneratedSet>(`/namegen/set/${encodeURIComponent(set.kind)}/reroll`, {
     method: 'POST',
     body: {
@@ -271,7 +261,6 @@ export const rerollSet = (set: GeneratedSet, field: string, npcType?: string) =>
       theme: set.theme ?? 'none',
       options: set.options,
       state: set.state,
-      npc_type: npcType,
       seed: set.seed ?? undefined,
       rolls: set.rolls ?? [],
     },
@@ -286,4 +275,14 @@ export interface GeneratorArt {
   strength: number
 }
 
-export const getGeneratorArt = () => request<{ art: Record<string, GeneratorArt> }>('/namegen/art').then((r) => r.art)
+let artCache: Promise<Record<string, GeneratorArt>> | null = null
+
+/** Картины разделов: одна загрузка на сеанс, при ошибке следующий вызов попробует снова */
+export const getGeneratorArt = (): Promise<Record<string, GeneratorArt>> =>
+  (artCache ??= request<{ art: Record<string, GeneratorArt> }>('/namegen/art').then(
+    (r) => r.art,
+    (e) => {
+      artCache = null
+      throw e
+    },
+  ))

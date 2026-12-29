@@ -486,6 +486,9 @@
 .ui-dd-pop { overscroll-behavior: contain; }
 /* поиск — поле кита, прилипает к верху списка */
 .ui-dd-pop .ui-dd-search { position: sticky; top: -4px; z-index: 1; margin: -4px -4px 4px; padding: 4px; background: var(--menu-bg); }
+/* заголовок группы пунктов */
+.ui-dd-pop .ui-dd-group { padding: 10px 10px 4px; color: var(--ctl-ink-dim); font-size: 0.78rem; }
+.ui-dd-pop .ui-dd-group:first-child { padding-top: 4px; }
 .ui-dd-pop--rich { max-width: min(440px, calc(100vw - 16px)); }
 .ui-dd-img { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid rgb(var(--ctl-line-rgb) / 0.22); background: rgb(var(--ctl-sunken-rgb) / 0.6); overflow: hidden; }
 .ui-dd-img img { max-width: 30px; max-height: 30px; object-fit: contain; }

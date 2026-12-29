@@ -1,28 +1,30 @@
 /**
- * Общие части генераторов имён: бросок с закреплением, фильтрами и «похожими», строки результатов,
- * «Мой список имён», горячие клавиши. Ими пользуются страница генератора и окно выбора имени.
+ * Общие части генераторов имён: бросок с «похожими», «Назад» и «Вперёд», строки результатов, настройки,
+ * отложенные имена, пробел. Ими пользуются страница генератора и окно выбора имени.
  */
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
-import { BookmarkCheck, BookmarkPlus, History, Pin, Sparkles, X } from 'lucide-react'
-import { generateNames, type GenderChoice, type Generated, type LengthChoice } from '../../api/namegen'
+import { cx } from '../../ui/kit/cx'
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
+import { BookmarkCheck, BookmarkPlus, Check, Sparkles } from 'lucide-react'
+import { generateNames, type GenderChoice, type Generated, type GeneratorMeta, type LengthChoice } from '../../api/namegen'
 import { readJson, readString, removeKey, writeJson, writeString } from '../../lib/storage'
-import { Checkbox, IconButton, Segmented, TextField } from '../../ui/kit'
+import { Checkbox, CloseButton, IconButton, TextField } from '../../ui/kit'
+import { MoreOptions, Opt } from './options'
 
 /** Сколько вариантов за бросок: десять — помещаются на экран без прокрутки */
 export const BATCH_SIZE = 10
-export const HISTORY_SIZE = 6
+export const HISTORY_SIZE = 20
 
-export const GENDERS: { key: GenderChoice; label: string }[] = [
-  { key: 'm', label: 'Мужские' },
-  { key: 'f', label: 'Женские' },
-  { key: 'any', label: 'Любые' },
+export const GENDERS: { value: GenderChoice; label: string }[] = [
+  { value: 'any', label: 'Любой пол' },
+  { value: 'm', label: 'Мужские' },
+  { value: 'f', label: 'Женские' },
 ]
 
-export const LENGTHS: { key: LengthChoice; label: string }[] = [
-  { key: 'any', label: 'Любая' },
-  { key: 'short', label: 'Короткие' },
-  { key: 'medium', label: 'Средние' },
-  { key: 'long', label: 'Длинные' },
+export const LENGTHS: { value: LengthChoice; label: string }[] = [
+  { value: 'any', label: 'Любая' },
+  { value: 'short', label: 'Короткие' },
+  { value: 'medium', label: 'Средние' },
+  { value: 'long', label: 'Длинные' },
 ]
 
 /* ---------- мелочи ---------- */
@@ -36,45 +38,30 @@ export function useLatest() {
   }
 }
 
-export function pushHistory<T>(list: T[], item: T): T[] {
-  return [item, ...list].slice(0, HISTORY_SIZE)
+/**
+ * Броски по порядку: «Назад» и «Вперёд», как в браузере. Новый бросок после «Назад» отбрасывает то, что было впереди.
+ */
+export function useTrail<T>() {
+  const [{ list, at }, set] = useState<{ list: T[]; at: number }>({ list: [], at: -1 })
+  const go = (to: number) => {
+    set({ list, at: to })
+    return list[to]
+  }
+  return {
+    cur: at < 0 ? null : list[at],
+    list,
+    push: (x: T) =>
+      set((t) => {
+        const next = [...t.list.slice(0, t.at + 1), x].slice(-HISTORY_SIZE)
+        return { list: next, at: next.length - 1 }
+      }),
+    clear: () => set({ list: [], at: -1 }),
+    back: at > 0 ? () => go(at - 1) : undefined,
+    forward: at < list.length - 1 ? () => go(at + 1) : undefined,
+  }
 }
 
-export function CopiedNote({ text }: { text: string | null }) {
-  return (
-    <p className="gen-status" role="status" aria-live="polite">
-      {text && <span className="it-added">{text}</span>}
-    </p>
-  )
-}
-
-export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { key: T; label: string }[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <Segmented label={label} value={value} options={options.map((o) => ({ value: o.key, label: o.label }))} onChange={onChange} />
-  )
-}
-
-export function HistoryList<T>({ items, label, onPick }: { items: T[]; label: (x: T) => string; onPick: (x: T) => void }) {
-  if (!items.length) return null
-  return (
-    <div className="gen-history">
-      <h3 className="gen-history-title">
-        <History aria-hidden="true" /> Недавние
-      </h3>
-      <ul>
-        {items.map((x, i) => (
-          <li key={i}>
-            <button type="button" className="gen-history-item" onClick={() => onPick(x)} title="Вернуть этот результат">
-              {label(x)}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-/* ---------- «Мой список имён»: находки, которые не хочется потерять ---------- */
+/* ---------- отложенные имена ---------- */
 
 export interface SavedName {
   text: string
@@ -116,7 +103,11 @@ const subscribeSaved = (l: () => void) => {
 }
 
 export function useSavedNames(): SavedName[] {
-  return useSyncExternalStore(subscribeSaved, () => saved, () => saved)
+  return useSyncExternalStore(
+    subscribeSaved,
+    () => saved,
+    () => saved,
+  )
 }
 
 export const isSaved = (list: SavedName[], text: string) => list.some((s) => s.text === text)
@@ -158,46 +149,30 @@ function writeLatin(on: boolean) {
 
 export interface NameBatch {
   items: Generated[]
-  /** зерно запроса — для ссылки; null, если в списке есть закреплённые (их зерном не повторить) */
+  /** зерно запроса — для ссылки; null — список пришёл готовым */
   seed: number | null
   opts: RollOpts
 }
 
-/**
- * Список из десяти вариантов: «Ещё» перебрасывает всё, кроме закреплённых (они остаются на своих
- * местах), смена настроек — тоже. Прошлые списки уходят в историю.
- */
+/** Десять вариантов: «Ещё» и смена настроек бросают заново, прошлые списки возвращает «Назад» */
 export function useNameRoll(genId: string | null, initial: Partial<RollOpts> = {}) {
   const [opts, setOpts] = useState<RollOpts>({ ...DEFAULT_OPTS, latin: readLatin(), ...initial })
-  const [pinned, setPinned] = useState<string[]>([])
-  const [batch, setBatch] = useState<NameBatch | null>(null)
+  const trail = useTrail<NameBatch>()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  const [history, setHistory] = useState<NameBatch[]>([])
   const latest = useLatest()
-  const now = useRef({ batch, pinned, opts })
-  now.current = { batch, pinned, opts }
+  const optsRef = useRef(opts)
+  optsRef.current = opts
 
-  /** fresh — с чистого листа: без закреплённых и без записи в историю */
-  const run = (next: RollOpts = now.current.opts, { seed, fresh = false }: { seed?: number; fresh?: boolean } = {}) => {
+  const run = (next: RollOpts = optsRef.current, seed?: number) => {
     if (!genId) return
-    const cur = fresh ? null : now.current.batch
-    const pins = fresh ? [] : now.current.pinned
-    const kept = cur ? cur.items.filter((n) => pins.includes(n.text)) : []
-    const count = BATCH_SIZE - kept.length
-    if (count < 1) return
     const isLatest = latest()
     setBusy(true)
     setFailed(false)
-    generateNames(genId, { count, ...next, exclude: kept.map((n) => n.text), seed }).then(
+    generateNames(genId, { count: BATCH_SIZE, ...next, seed }).then(
       (r) => {
         if (!isLatest()) return
-        const incoming = [...r.items]
-        // закреплённые стоят где стояли, новые заполняют остальные места
-        const items = kept.length && cur ? cur.items.flatMap((n) => (pins.includes(n.text) ? [n] : incoming.length ? [incoming.shift()!] : [])) : incoming.splice(0)
-        items.push(...incoming)
-        if (cur) setHistory((h) => pushHistory(h, cur))
-        setBatch({ items, seed: kept.length ? null : r.seed, opts: next })
+        trail.push({ items: r.items, seed: r.seed, opts: next })
         setBusy(false)
       },
       () => {
@@ -210,104 +185,100 @@ export function useNameRoll(genId: string | null, initial: Partial<RollOpts> = {
 
   /** Поменять настройки и сразу перебросить */
   const change = (patch: Partial<RollOpts>) => {
-    const next = { ...now.current.opts, ...patch }
+    const next = { ...optsRef.current, ...patch }
+    if (patch.latin !== undefined) writeLatin(patch.latin)
     setOpts(next)
     run(next)
   }
 
-  const togglePin = (text: string) => setPinned((p) => (p.includes(text) ? p.filter((x) => x !== text) : [...p, text]))
-
-  const pickHistory = (b: NameBatch) => {
-    setHistory((h) => (batch ? pushHistory(h.filter((x) => x !== b), batch) : h.filter((x) => x !== b)))
-    setBatch(b)
-    setPinned([])
-  }
-
   /** Новый генератор: всё с нуля */
-  const reset = (next: RollOpts = now.current.opts, seed?: number) => {
-    setBatch(null)
-    setHistory([])
-    setPinned([])
+  const reset = (next: RollOpts = optsRef.current, seed?: number) => {
+    trail.clear()
     setOpts(next)
-    run(next, { seed, fresh: true })
+    run(next, seed)
   }
 
   /** Показать готовый список (из ссылки) без запроса */
   const show = (items: Generated[]) => {
-    setBatch({ items, seed: null, opts: now.current.opts })
-    setHistory([])
-    setPinned([])
+    trail.clear()
+    trail.push({ items, seed: null, opts: optsRef.current })
   }
 
-  const items = batch?.items ?? []
-  const pinnedHere = items.filter((n) => pinned.includes(n.text)).map((n) => n.text)
-  return { opts, change, run, reset, show, batch, items, busy, failed, history, pickHistory, pinned: pinnedHere, togglePin }
+  /** прошлый список — вместе с настройками, с которыми он брошен */
+  const step = (move: (() => NameBatch) | undefined) =>
+    move &&
+    (() => {
+      latest()
+      setBusy(false)
+      setFailed(false)
+      setOpts(move().opts)
+    })
+
+  const batch = trail.cur
+  return { opts, change, run, reset, show, batch, items: batch?.items ?? [], busy, failed, back: step(trail.back), forward: step(trail.forward) }
 }
 
 export type NameRoll = ReturnType<typeof useNameRoll>
 
 /* ---------- строки результатов ---------- */
 
-/**
- * Десять строк: номер, имя, пол; справа — закрепить, похожие, в мой список.
- * Нажатие на саму строку — onMain (скопировать на странице, выбрать в окне).
- */
+/** слух, примета, девиз — предложение: обычным шрифтом, капителью его тяжело читать */
+const SENTENCE = /[.!?…]$/
+
+/** Десять имён; нажатие на имя — onMain (скопировать на странице, выбрать в окне), справа — похожие и «отложить» */
 export function NameRows({
   roll,
   onMain,
   mainTitle,
   source,
+  copied,
 }: {
   roll: NameRoll
-  onMain: (n: Generated, i: number) => void
+  onMain: (n: Generated) => void
   mainTitle: string
-  /** откуда имена — для «Моего списка» */
+  /** откуда имена — для отложенных */
   source: { id: string; title: string }
+  /** только что скопированное имя */
+  copied?: string | null
 }) {
   const savedList = useSavedNames()
   const like = roll.opts.like
-  const steady = useSteadyHeight<HTMLUListElement>(source.id, roll.items)
+  const short = roll.items.length < BATCH_SIZE && !roll.busy && !!roll.batch && (roll.batch.opts.length !== 'any' || !!roll.batch.opts.starts)
   return (
     <>
       {like && (
         <p className="gen-like">
-          <Sparkles aria-hidden="true" /> Похожие на <b>«{like}»</b>
-          <IconButton label="Убрать «похожие»" title="Снова любые" className="gen-like-off" onClick={() => roll.change({ like: '' })}>
-            <X aria-hidden="true" />
-          </IconButton>
+          Похожие на <b>«{like}»</b>
+          <CloseButton size="sm" label="Снова любые" onClick={() => roll.change({ like: '' })} />
         </p>
       )}
-      <ul ref={steady.ref} style={steady.style} className={`gen-names${roll.busy ? ' is-busy' : ''}`} aria-busy={roll.busy}>
+      <ul className={`gen-names${roll.busy ? ' is-busy' : ''}`} aria-busy={roll.busy}>
         {roll.items.map((n, i) => {
-          const pin = roll.pinned.includes(n.text)
           const kept = isSaved(savedList, n.text)
           return (
-            <li key={`${n.text}-${i}`} className={pin ? 'is-pinned' : undefined}>
-              <button type="button" className="gen-name" onClick={() => onMain(n, i)} title={mainTitle}>
-                <span className="gen-name-given">{n.text}</span>
-                {n.sex && (
-                  <span className="gen-name-sex" aria-label={n.sex === 'm' ? 'мужское' : 'женское'}>
-                    {n.sex === 'm' ? '♂' : '♀'}
-                  </span>
+            <li key={`${n.text}-${i}`}>
+              <button type="button" className="gen-name" onClick={() => onMain(n)} title={mainTitle}>
+                <span className={cx('gen-name-given', SENTENCE.test(n.text) && 'is-text')}>{n.text}</span>
+                {copied === n.text ? (
+                  <Check className="gen-name-done" aria-hidden="true" />
+                ) : (
+                  n.sex && (
+                    <span className="gen-name-sex" aria-label={n.sex === 'm' ? 'мужское' : 'женское'}>
+                      {n.sex === 'm' ? '♂' : '♀'}
+                    </span>
+                  )
                 )}
               </button>
               <span className="gen-name-acts">
-                <IconButton
-                  on={pin}
-                  onClick={() => roll.togglePin(n.text)}
-                  title={pin ? 'Открепить' : 'Закрепить: останется при «Ещё»'}
-                  label={pin ? `Открепить «${n.text}»` : `Закрепить «${n.text}»`}
-                >
-                  <Pin aria-hidden="true" />
-                </IconButton>
-                <IconButton onClick={() => roll.change({ like: n.text })} title="Ещё похожих на это" label={`Ещё похожих на «${n.text}»`}>
+                <IconButton shape="bare" onClick={() => roll.change({ like: n.text })} title="Ещё похожих" label={`Ещё похожих на «${n.text}»`}>
                   <Sparkles aria-hidden="true" />
                 </IconButton>
                 <IconButton
+                  shape="bare"
                   on={kept}
                   onClick={() => toggleSaved(n.text, source.id, source.title)}
-                  title={kept ? 'Убрать из моего списка' : 'В мой список имён'}
-                  label={kept ? `Убрать «${n.text}» из моего списка` : `«${n.text}» в мой список`}
+                  title={kept ? 'Убрать из отложенных' : 'Отложить'}
+                  label={kept ? `Убрать «${n.text}» из отложенных` : `Отложить «${n.text}»`}
                 >
                   {kept ? <BookmarkCheck aria-hidden="true" /> : <BookmarkPlus aria-hidden="true" />}
                 </IconButton>
@@ -316,87 +287,54 @@ export function NameRows({
           )
         })}
       </ul>
+      {short && <p className="gen-short">{roll.items.length ? `Нашлось только ${roll.items.length}` : 'Ничего не нашлось'} — смените букву или длину.</p>}
     </>
   )
 }
 
-/**
- * Высота списка не уменьшается между бросками одного генератора: длинное имя в две строки
- * не сдвигает кнопку «Ещё», и её можно жать подряд, не целясь заново.
- * Новый генератор или новая ширина окна — мерить заново.
- */
-function useSteadyHeight<T extends HTMLElement>(scope: string, deps: unknown) {
-  const ref = useRef<T>(null)
-  const [max, setMax] = useState<{ scope: string; h: number }>({ scope, h: 0 })
-  const h = max.scope === scope ? max.h : 0
-  useLayoutEffect(() => {
-    const now = ref.current?.offsetHeight ?? 0
-    if (now > h) setMax({ scope, h: now })
-  }, [scope, deps, h])
-  useEffect(() => {
-    const reset = () => setMax({ scope, h: 0 })
-    window.addEventListener('resize', reset)
-    return () => window.removeEventListener('resize', reset)
-  }, [scope])
-  return { ref, style: h ? { minHeight: h } : undefined }
-}
+/* ---------- настройки имён ---------- */
 
-/** Фильтры по главному слову: длина и первая буква */
-export function NameFilters({ roll }: { roll: NameRoll }) {
-  const [letter, setLetter] = useState(roll.opts.starts)
-  useEffect(() => setLetter(roll.opts.starts), [roll.opts.starts])
+/** Настройки имени: пол — на виду, остальное (фамилия, длина, буква, латиница) — под кнопкой */
+export function NameOptions({ def, roll }: { def: GeneratorMeta; roll: NameRoll }) {
+  const o = roll.opts
+  const [letter, setLetter] = useState(o.starts)
+  useEffect(() => setLetter(o.starts), [o.starts])
+  const changed = Number(o.length !== 'any') + Number(!!o.starts) + Number(!!def.family_label && !o.family) + Number(!!def.latin && o.latin)
   return (
     <>
-      <Seg value={roll.opts.length} options={LENGTHS} label="Длина" onChange={(length) => roll.change({ length })} />
-      <TextField
-        look="plain"
-        size="sm"
-        className="gen-letter"
-        label="На букву"
-        title="Первая буква — пусто, чтобы любая"
-        value={letter}
-        maxLength={1}
-        placeholder="—"
-        aria-label="Первая буква"
-        onChange={(e) => {
-          const v = e.target.value.replace(/[^А-Яа-яЁёA-Za-z]/g, '').slice(0, 1).toUpperCase()
-          setLetter(v)
-          if (v !== roll.opts.starts) roll.change({ starts: v })
-        }}
-        end={
-          letter && (
-            <IconButton label="Любая буква" className="gen-letter-off" onClick={() => (setLetter(''), roll.change({ starts: '' }))}>
-              <X aria-hidden="true" />
-            </IconButton>
-          )
-        }
-      />
+      {def.gendered && <Opt label="Пол" value={o.gender} options={GENDERS} plain={o.gender === 'any'} onChange={(gender) => roll.change({ gender })} />}
+      <MoreOptions count={changed}>
+        <Opt row label="Длина" value={o.length} options={LENGTHS} plain={o.length === 'any'} onChange={(length) => roll.change({ length })} />
+        <TextField
+          look="plain"
+          size="sm"
+          className="gen-letter"
+          label="На букву"
+          value={letter}
+          maxLength={1}
+          placeholder="—"
+          onChange={(e) => {
+            const v = e.target.value
+              .replace(/[^А-Яа-яЁёA-Za-z]/g, '')
+              .slice(0, 1)
+              .toUpperCase()
+            setLetter(v)
+            if (v !== o.starts) roll.change({ starts: v })
+          }}
+        />
+        {def.family_label && (
+          <Checkbox row checked={o.family} onChange={(family) => roll.change({ family })}>
+            {def.family_label}
+          </Checkbox>
+        )}
+        {def.latin && (
+          <Checkbox row checked={o.latin} onChange={(latin) => roll.change({ latin })}>
+            Латиницей
+          </Checkbox>
+        )}
+      </MoreOptions>
     </>
   )
-}
-
-/** Галочка «Латиницей» — у генераторов, которые выдумывают имена */
-export function LatinCheck({ roll }: { roll: NameRoll }) {
-  return (
-    <Checkbox
-      className="gen-check"
-      title="Выдуманные имена латиницей: Skiatrax вместо Скиатракс. Титулы и прозвища остаются русскими"
-      checked={roll.opts.latin}
-      onChange={(on) => {
-        writeLatin(on)
-        roll.change({ latin: on })
-      }}
-    >
-      Латиницей
-    </Checkbox>
-  )
-}
-
-/** Мало нашлось: подсказать ослабить фильтры */
-export function ShortNote({ roll }: { roll: NameRoll }) {
-  const o = roll.batch?.opts
-  if (!roll.batch || roll.busy || roll.items.length >= BATCH_SIZE || !o || (o.length === 'any' && !o.starts)) return null
-  return <p className="it-note gen-short">{roll.items.length ? `Нашлось только ${roll.items.length}` : 'Ничего не нашлось'} — попробуйте другую букву или длину.</p>
 }
 
 /* ---------- горячие клавиши ---------- */
@@ -404,40 +342,40 @@ export function ShortNote({ roll }: { roll: NameRoll }) {
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')
 
-/**
- * Пробел — «Ещё», 1…9 и 0 — строка с этим номером. Не мешают вводу текста; пробел на обычной
- * кнопке нажимает её саму, как и положено.
- */
-export function useRollHotkeys(on: { roll: () => void; row: (i: number) => void }, active = true, root?: RefObject<HTMLElement | null>) {
-  const ref = useRef(on)
-  ref.current = on
+/** Пробел — «Ещё». Не мешает вводу текста; на кнопке, выбранной с клавиатуры, пробел нажимает её саму, как и положено */
+export function useRollKey(roll: () => void, root?: RefObject<HTMLElement | null>) {
+  const ref = useRef(roll)
+  ref.current = roll
   useEffect(() => {
-    if (!active) return
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return
+      if (e.key !== ' ' && e.code !== 'Space') return
       const box = root?.current
-      if (box && e.target instanceof Node && e.target !== document.body && !box.contains(e.target)) return
-      if (e.key === ' ' || e.code === 'Space') {
-        const t = e.target
-        if (t instanceof HTMLElement && t.closest('button, a') && !t.closest('.gen-name')) return
-        e.preventDefault()
-        if (!e.repeat) ref.current.roll()
-        return
+      const t = e.target
+      if (box && t instanceof Node && t !== document.body && !box.contains(t)) return
+      if (t instanceof HTMLElement && t.closest(box ? 'button, a' : 'button, a, [role="dialog"]') && !t.closest('.gen-name')) {
+        // кнопка, нажатая мышью (замок, слово настройки), держит фокус, но пробел остаётся «Ещё»; с клавиатуры пробел нажимает её саму
+        if (box || t !== clicked || !t.closest('.gen-layout') || t.closest('[role="dialog"]')) return
+        t.blur()
       }
-      if (/^[0-9]$/.test(e.key) && !e.repeat) {
-        e.preventDefault()
-        ref.current.row(e.key === '0' ? 9 : Number(e.key) - 1)
-      }
+      e.preventDefault()
+      if (!e.repeat) ref.current()
+    }
+    // чем выбрана кнопка: нажатая мышью помнится, пока фокус не уйдёт с неё клавишей
+    let clicked: Element | null = null
+    const onDown = (e: PointerEvent) => {
+      clicked = e.target instanceof Element ? e.target.closest('button, a') : null
+    }
+    const onMove = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') clicked = null
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [active, root])
-}
-
-export function HotkeysNote({ row }: { row: string }) {
-  return (
-    <span className="it-note gen-keys">
-      <kbd>Пробел</kbd> ещё · <kbd>1</kbd>…<kbd>0</kbd> {row}
-    </span>
-  )
+    window.addEventListener('keydown', onMove, true)
+    window.addEventListener('pointerdown', onDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onMove, true)
+      window.removeEventListener('pointerdown', onDown, true)
+    }
+  }, [root])
 }

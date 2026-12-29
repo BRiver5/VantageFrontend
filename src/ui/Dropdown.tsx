@@ -5,7 +5,7 @@
  * Пункт может нести картинку, вторую строку и что-то справа (цену, метки) — тогда и кнопка
  * показывает картинку и вторую строку выбранного.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useCallback, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useCallback, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { focusSearch, isTouch } from '../input/touch'
@@ -26,6 +26,8 @@ export interface DropdownOption<T extends string> {
   /** неактивен: виден, но не выбирается; причина — в title */
   disabled?: boolean
   title?: string
+  /** заголовок над первым пунктом группы; пункты одной группы идут подряд. Поиск находит и по нему */
+  group?: string
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/ё/g, 'е')
@@ -84,7 +86,7 @@ export function Dropdown<T extends string>({
   const rich = useMemo(() => options.some((o) => o.image !== undefined || o.hint), [options])
   const withSearch = searchable ?? options.length > 8
   const shown = useMemo(
-    () => (q && !onSearch ? options.filter((o) => norm(o.label).includes(norm(q)) || (!!o.hint && norm(o.hint).includes(norm(q)))) : options),
+    () => (q && !onSearch ? options.filter((o) => [o.label, o.hint, o.group].some((s) => s && norm(s).includes(norm(q)))) : options),
     [options, q, onSearch],
   )
 
@@ -238,24 +240,31 @@ export function Dropdown<T extends string>({
             )}
             <ul role="listbox" aria-label={label}>
               {shown.map((o, i) => (
-                <li key={o.value}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={o.value === value}
-                    aria-disabled={o.disabled || undefined}
-                    disabled={o.disabled}
-                    title={o.title}
-                    className={i === active ? 'is-active' : undefined}
-                    onMouseEnter={() => !o.disabled && setActive(i)}
-                    onClick={() => pick(o)}
-                  >
-                    {rich ? <span className="ui-dd-img">{o.image}</span> : o.icon}
-                    {text(o.label, o.hint)}
-                    {o.end !== undefined && <span className="ui-dd-end">{o.end}</span>}
-                    {o.value === value && <Check className="ui-dd-check" aria-hidden="true" />}
-                  </button>
-                </li>
+                <Fragment key={o.value}>
+                  {o.group && o.group !== shown[i - 1]?.group && (
+                    <li className="ui-dd-group" role="presentation">
+                      {o.group}
+                    </li>
+                  )}
+                  <li>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={o.value === value}
+                      aria-disabled={o.disabled || undefined}
+                      disabled={o.disabled}
+                      title={o.title}
+                      className={i === active ? 'is-active' : undefined}
+                      onMouseEnter={() => !o.disabled && setActive(i)}
+                      onClick={() => pick(o)}
+                    >
+                      {rich ? <span className="ui-dd-img">{o.image}</span> : o.icon}
+                      {text(o.label, o.hint)}
+                      {o.end !== undefined && <span className="ui-dd-end">{o.end}</span>}
+                      {o.value === value && <Check className="ui-dd-check" aria-hidden="true" />}
+                    </button>
+                  </li>
+                </Fragment>
               ))}
               {!shown.length && <li className="ui-dd-none">{empty}</li>}
             </ul>

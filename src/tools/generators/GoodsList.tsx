@@ -85,19 +85,42 @@ function GoodCard({ item, real, look, anchor }: { item: SetItem; real: ItemRef |
           {attune && <> (требует настройки)</>}
         </span>
         <dl className="gen-itemcard-stats">
-          <div><dt>Цена</dt><dd>{item.price}</dd></div>
-          {weight && <div><dt>Вес</dt><dd>{weight}</dd></div>}
-          {item.ref && item.qty > 1 && <div><dt>В товаре</dt><dd>×{item.qty}</dd></div>}
+          <div>
+            <dt>Цена</dt>
+            <dd>{item.price}</dd>
+          </div>
+          {weight && (
+            <div>
+              <dt>Вес</dt>
+              <dd>{weight}</dd>
+            </div>
+          )}
+          {item.ref && item.qty > 1 && (
+            <div>
+              <dt>В товаре</dt>
+              <dd>×{item.qty}</dd>
+            </div>
+          )}
         </dl>
         {description && <p className="gen-itemcard-desc">{description}</p>}
         <p className="gen-itemcard-foot">
-          {item.ref
-            ? <>Из справочника{real ? <>: «{real.name}»</> : null} — игрок получит его с правилами</>
-            : look ? <>Свой предмет · картинка: похоже на «{look.name}»</> : <>Свой предмет</>}
+          {item.ref ? (
+            <>Из справочника{real ? <>: «{real.name}»</> : null} — игрок получит его с правилами</>
+          ) : look ? (
+            <>Свой предмет · картинка: похоже на «{look.name}»</>
+          ) : (
+            <>Свой предмет</>
+          )}
         </p>
       </div>
     </div>
   )
+}
+
+/** «Тёмный эль — 6 мм» → что и почём */
+function splitPrice(line: string, price?: string): [string, string] {
+  const at = price && line.endsWith(` — ${price}`) ? line.length - price.length - 3 : line.lastIndexOf(' — ')
+  return at > 0 ? [line.slice(0, at), line.slice(at + 3)] : [line, '']
 }
 
 export function GoodsList({ values, items, source }: { values: string[]; items: (SetItem | null)[]; source?: string }) {
@@ -124,10 +147,18 @@ export function GoodsList({ values, items, source }: { values: string[]; items: 
 
   return (
     <>
-      <ul className="gen-set-list gen-goods">
+      <ul className="gen-goods">
         {values.map((line, i) => {
           const item = items[i]
-          if (!item) return <li key={i}>{line}</li>
+          const [what, price] = splitPrice(line, item?.price)
+          if (!item)
+            return (
+              <li key={i} className="gen-good">
+                <span className="gen-good-thumb" aria-hidden="true" />
+                <span className="gen-good-text">{what}</span>
+                <span className="gen-good-price">{price}</span>
+              </li>
+            )
           const real = item.ref ? refs[item.ref] : null
           const look = item.look ? refs[item.look] : null
           const savedId = saved.get(item.name)
@@ -138,26 +169,37 @@ export function GoodsList({ values, items, source }: { values: string[]; items: 
               onMouseEnter={(e) => setHover({ i, rect: e.currentTarget.getBoundingClientRect() })}
               onMouseLeave={() => setHover((h) => (h?.i === i ? null : h))}
             >
-              <span className={`gen-good-thumb${look?.image ? '' : ' is-empty'}`} aria-hidden="true">
+              <span className={`gen-good-thumb`} aria-hidden="true">
                 {look?.image && <Img src={look.image} alt="" loading="lazy" draggable={false} sizeHint={32} />}
               </span>
               <span className="gen-good-text">
-                {line}
-                {item.ref && <span className="gen-good-real"> · из справочника</span>}
+                {what}
                 {!item.ref && item.rarity && item.rarity !== 'обычный' && <span className="gen-good-magic"> · {item.rarity}</span>}
               </span>
+              <span className="gen-good-price">{price}</span>
               <span className="gen-good-acts">
                 {real && (
-                  <Link className="ui-icon-btn" to={catalogPath(real)} title={`Открыть в справочнике: ${real.name}`} aria-label={`Открыть в справочнике: ${real.name}`}>
+                  <Link
+                    className="ui-icon-btn"
+                    to={catalogPath(real)}
+                    title={`Открыть в справочнике: ${real.name}`}
+                    aria-label={`Открыть в справочнике: ${real.name}`}
+                  >
                     <BookOpen aria-hidden="true" />
                   </Link>
                 )}
                 {savedId ? (
-                  <Link className="ui-icon-btn is-on" to={`/homebrew/${savedId}`} title="Сохранено в «Своё» — открыть" aria-label={`${item.name}: открыть в «Своём»`}>
+                  <Link
+                    className="ui-icon-btn is-on"
+                    to={`/homebrew/${savedId}`}
+                    title="Сохранено в «Своё» — открыть"
+                    aria-label={`${item.name}: открыть в «Своём»`}
+                  >
                     <BookmarkCheck aria-hidden="true" />
                   </Link>
                 ) : (
                   <IconButton
+                    shape="bare"
                     disabled={!user || busy === item.name}
                     onClick={() => void save(item)}
                     title={user ? 'Сохранить в «Своё»: оттуда предмет можно выдать игроку в комнате' : 'Войдите, чтобы сохранять предметы'}
@@ -172,7 +214,11 @@ export function GoodsList({ values, items, source }: { values: string[]; items: 
           )
         })}
       </ul>
-      {error && <p className="gen-good-err" role="alert">{error}</p>}
+      {error && (
+        <p className="gen-good-err" role="alert">
+          {error}
+        </p>
+      )}
     </>
   )
 }

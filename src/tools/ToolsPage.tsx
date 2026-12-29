@@ -6,7 +6,7 @@ import type { LucideIcon } from 'lucide-react'
 const TOOLS: { to: string; title: string; text: string; icon: LucideIcon }[] = [
   { to: '/tools/initiative', title: 'Трекер инициативы', text: 'Очередь ходов, хиты и раунды для героев и монстров', icon: ListOrdered },
   { to: '/tools/encounter', title: 'Сложность боя', text: 'Опыт и сложность по правилам 2014 и 2024', icon: Gauge },
-  { to: '/tools/generators', title: 'Генераторы', text: 'Имена, существа, места, предметы, НИП и таверны', icon: Dices },
+  { to: '/tools/generators', title: 'Генераторы', text: 'НИП, имена, таверны, существа, предметы', icon: Dices },
   { to: '/tools/quests', title: 'Доска заданий', text: 'Квесты: заказчик, места, бои, награда и развилки', icon: ScrollText },
   { to: '/tools/puzzles', title: 'Шифры и головоломки', text: 'Шифровки, рунные замки, загадки и сетки алиби', icon: KeyRound },
   { to: '/homebrew', title: 'Мастерская', text: 'Свои монстры, предметы, книги и миры', icon: FlaskConical },

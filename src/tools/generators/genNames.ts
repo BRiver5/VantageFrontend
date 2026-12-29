@@ -3,7 +3,6 @@
  */
 import { useEffect, useState } from 'react'
 import { generateNames } from '../../api/namegen'
-import { HUB } from './tree'
 
 const EXAMPLES = 12
 const MORE = 10
@@ -49,9 +48,6 @@ export async function rollName(gen: string): Promise<string | null> {
   }
   return queue.shift() ?? null
 }
-
-/** Ссылка на страницу генератора */
-export const genUrl = (gen: string) => `${HUB}/${encodeURIComponent(gen)}`
 
 /** Пример из генератора для placeholder; slot — номер поля в списке, чтобы у строк были разные примеры */
 export function useGenExample(gen: string | null | undefined, slot = 0): string | null {

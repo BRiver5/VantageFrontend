@@ -70,6 +70,7 @@ const ToolsPage = lazyRoute(() => import('./tools/ToolsPage'))
 const EncounterPage = lazyRoute(() => import('./tools/EncounterPage'))
 const EncounterGuidePage = lazyRoute(() => import('./tools/EncounterGuidePage'))
 const GeneratorsPage = lazyRoute(() => import('./tools/GeneratorsPage'))
+const GeneratorsLab = lazyRoute(() => import('./tools/generators/lab/LabPage'))
 const QuestBoardPage = lazyRoute(() => import('./tools/quests/QuestBoardPage'))
 const CampaignsPage = lazyRoute(() => import('./tools/quests/CampaignsPage'))
 const PuzzlesPage = lazyRoute(() => import('./tools/quests/PuzzlesPage'))
@@ -175,6 +176,8 @@ export default function App() {
                 <Route path="/tools/encounter/how" element={<EncounterGuidePage />} />
                 <Route path="/tools/generators" element={<GeneratorsPage />} />
                 <Route path="/tools/generators/:genId" element={<GeneratorsPage />} />
+                {/* черновик «Доска»: задел под инструмент подготовки к игре; убрать вместе с src/tools/generators/lab */}
+                <Route path="/tools/generators/lab/:variant?/:genId?" element={<GeneratorsLab />} />
                 <Route path="/tools/quests" element={<QuestBoardPage />} />
                 <Route path="/tools/quests/campaigns" element={<CampaignsPage />} />
                 <Route path="/tools/quests/campaigns/:campaignId" element={<CampaignsPage />} />

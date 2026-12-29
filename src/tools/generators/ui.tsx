@@ -1,75 +1,69 @@
-/** Генераторы: мелкие общие элементы — загрузка, ошибка, шапка вида, значок категории, кнопка переброса. */
-import { Link } from 'react-router-dom'
-import { ArrowLeft, ChevronRight, Dices, Loader2, RotateCcw, Sparkles, Star } from 'lucide-react'
+/** Генераторы: баннер инструмента, загрузка, ошибка. */
+import { useNavigate } from 'react-router-dom'
+import { Loader2, RotateCcw, Star } from 'lucide-react'
 
-import { Corners } from '../../ornaments'
-import { Button, IconButton } from '../../ui/kit'
-import type { Fav } from './state'
-import { CAT_ICONS, HUB } from './tree'
+import { Button, IconButton, Tabs } from '../../ui/kit'
+import type { NamegenCatalog } from '../../api/namegen'
+import { lastIn, titleOf, type Fav } from './state'
+import { ToolArt } from './ToolArt'
+import { firstName, genHref, type Place } from './tools'
 
-export function Pending({ text = 'Загружаем…' }: { text?: string }) {
+export function Pending() {
   return (
-    <div className="it-empty vt-panel gen-pending" role="status">
-      <Corners size={16} gold />
+    <p className="gen-wait" role="status" aria-label="Загружаем">
       <Loader2 className="gen-spin" aria-hidden="true" />
-      <p>{text}</p>
-    </div>
+    </p>
   )
 }
 
 export function Failed({ retry, text = 'Не удалось связаться с сервером.' }: { retry: () => void; text?: string }) {
   return (
-    <div className="it-empty vt-panel" role="alert">
-      <Corners size={16} gold />
+    <div className="gen-wait" role="alert">
       <p>{text}</p>
-      <Button variant="flat" size="sm" onClick={retry}>
+      <Button variant="flat" onClick={retry}>
         <RotateCcw aria-hidden="true" /> Повторить
       </Button>
     </div>
   )
 }
 
-export interface Crumb {
-  label: string
-  to: string
-}
-
-export function ViewHead({ title, id, fav, crumbs = [] }: { title: string; id: string; fav: Fav; crumbs?: Crumb[] }) {
+/** Картина раздела с названием инструмента; здесь же режим «целиком или только названия» и избранное */
+export function Banner({ catalog, place, id, fav }: { catalog: NamegenCatalog; place: Place; id: string; fav: Fav }) {
+  const navigate = useNavigate()
+  const { tool } = place
+  const names = lastIn(catalog, tool, 'names') ?? firstName(tool)
   const on = fav.isFav(id)
+  const what = place.gen && place.gen.title !== tool.label ? place.gen.title : ''
   return (
-    <header className="gen-view-head">
-      <nav className="gen-crumbs" aria-label="Путь">
-        <Link to={HUB} className="gen-back">
-          <ArrowLeft aria-hidden="true" /> Генераторы
-        </Link>
-        {crumbs.map((c) => (
-          <span key={c.to} className="gen-crumb">
-            <ChevronRight aria-hidden="true" />
-            <Link to={c.to}>{c.label}</Link>
-          </span>
-        ))}
-      </nav>
-      <div className="gen-view-title">
-        <h1>{title}</h1>
-        <IconButton className="gen-fav" on={on} onClick={() => fav.toggle(id, title)} label={on ? 'Убрать из избранного' : 'В избранное'}>
+    <header className="gen-banner">
+      <ToolArt id={tool.art} />
+      <div className="gen-banner-text">
+        <h1>{tool.label}</h1>
+        {what && <p>{what}</p>}
+      </div>
+      <div className="gen-banner-acts">
+        {tool.set && names && (
+          <Tabs
+            inline
+            label="Что создать"
+            value={place.set ? 'set' : 'names'}
+            options={[
+              { value: 'set', label: tool.modes[0] },
+              { value: 'names', label: tool.modes[1] },
+            ]}
+            onChange={(v) => navigate(genHref(v === 'set' ? tool.set!.id : names), { replace: true, state: { keepScroll: true } })}
+          />
+        )}
+        <IconButton
+          shape="bare"
+          on={on}
+          label={on ? 'Убрать из избранного' : 'В избранное'}
+          title={on ? 'Убрать из избранного' : 'В избранное'}
+          onClick={() => fav.toggle(id, titleOf(place) ?? tool.label)}
+        >
           <Star aria-hidden="true" />
         </IconButton>
       </div>
     </header>
-  )
-}
-
-export function CatIcon({ id }: { id: string }) {
-  const Icon = CAT_ICONS[id] ?? Sparkles
-  return <Icon aria-hidden="true" />
-}
-
-/* ---------- общее ---------- */
-
-export function RerollBtn({ onClick, what, busy }: { onClick: () => void; what: string; busy?: boolean }) {
-  return (
-    <IconButton className="gen-reroll" onClick={onClick} disabled={busy} label={`Перебросить: ${what}`}>
-      {busy ? <Loader2 className="gen-spin" aria-hidden="true" /> : <Dices aria-hidden="true" />}
-    </IconButton>
   )
 }
