@@ -83,7 +83,11 @@ export function NpcMaker({ onClose, onDone, done }: { onClose: () => void; onDon
             label={o.label}
             value={opts[o.key] ?? o.default}
             placeholder={`${o.label}: ${o.choices.find((c) => c.key === o.default)?.label.toLowerCase()}`}
-            options={o.choices.map((c) => ({ value: c.key, label: c.key === o.default ? `${o.label}: ${c.label.toLowerCase()}` : c.label }))}
+            options={o.choices.map((c) => ({
+              value: c.key,
+              label: c.key === o.default ? `${o.label}: ${c.label.toLowerCase()}` : c.label,
+              group: c.section,
+            }))}
             onChange={(v) => {
               const next = { ...opts, [o.key]: v }
               setOpts(next)

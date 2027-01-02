@@ -53,7 +53,8 @@ export interface SetOption {
   default: string
   /** «look» — внешность НИП; пусто — общие настройки */
   group?: string
-  choices: { key: string; label: string }[]
+  /** section — заголовок раздела в длинном списке (народы) */
+  choices: { key: string; label: string; section?: string }[]
 }
 
 /** Готовый набор (НИП, таверна, лавка, поселение, банда, зацепка, корабль) — карточка для каталога */

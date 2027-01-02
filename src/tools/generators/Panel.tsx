@@ -113,7 +113,7 @@ export function Panel({ roll, busy, back, forward, changed, onReset, recent, chi
 
 /* ---------- настройки набора ---------- */
 
-const choices = (o: SetOption) => o.choices.map((c) => ({ value: c.key, label: c.label }))
+const choices = (o: SetOption) => o.choices.map((c) => ({ value: c.key, label: c.label, group: c.section }))
 
 /** Настройки набора: общие, край, у НИП — ещё внешность. Любая смена сразу бросает заново */
 export function SetSettings({ meta, themes, ask, onChange }: { meta: SetMeta; themes: ThemeMeta[]; ask: Ask; onChange: (from: Partial<NpcRef>) => void }) {
